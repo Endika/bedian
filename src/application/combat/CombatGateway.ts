@@ -13,6 +13,11 @@ export type CombatError =
   | 'not_active_board'
   | 'conflict'
   | 'cannot_act'
+  | 'unknown_attack'
+  | 'target_not_found'
+  | 'invalid_target'
+  | 'out_of_range'
+  | 'no_line_of_sight'
   | 'nothing_left'
   | 'not_prone'
   | 'turn_moved'
@@ -50,6 +55,8 @@ export type CombatEntry = {
   /** Who plays the slot; null for one the viewer does not see. */
   controller: 'gm' | 'player' | 'companion' | null;
   resources: Resources | null;
+  /** What each creature of the slot has left, in the order of `tokenIds`; null when the server does not say, and `resources` is then every creature's. */
+  creatures: readonly { tokenId: string; resources: Resources }[] | null;
 };
 
 export type CombatView = {
@@ -81,8 +88,13 @@ export type EndTurnRequest = {
 /** What a creature does in its turn that is not an attack. */
 export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand';
 
+/** What an attack is made with: a weapon of the sheet of a character. */
+export type AttackSource = { weaponId: string };
+
 /** What the person asks of the creature of the turn. Standing up spends no action, only movement. */
-export type Act = { kind: 'action'; action: ActionId };
+export type Act =
+  | { kind: 'action'; action: ActionId }
+  | { kind: 'attack'; targetId: string; source: AttackSource };
 
 export type ActRequest = {
   campaignId: string;
@@ -93,8 +105,21 @@ export type ActRequest = {
   act: Act;
 };
 
-/** Where the combat stands once the act is done. */
-export type Acted = { round: number; position: number };
+/** What the attack came to, as far as the server tells the person who made it. */
+export type AttackOutcome = {
+  total: number;
+  natural: number;
+  /** Null when it could not be judged against what was hit: that is not a miss. */
+  outcome: 'hit' | 'miss' | 'crit' | null;
+  /** The armour class it was rolled against; the server tells a player that of the party only. */
+  against: number | null;
+  /** What the target lost after its defences, when the attack did damage. */
+  damage: number | null;
+  fell: 'down' | 'dying' | 'dead' | null;
+};
+
+/** Where the combat stands once the act is done, and what the attack came to when the act was one. */
+export type Acted = { round: number; position: number; attack: AttackOutcome | null };
 
 /** The combat of a table: what each person is told of it, and how it is started, passed on and ended. */
 export type CombatGateway = {

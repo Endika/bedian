@@ -4,12 +4,15 @@ import type { Act, ActionId, CombatEntry, CombatView } from './CombatGateway';
 import {
   ACTION_LABELS,
   ACTION_SPENT,
+  attacksLeftText,
   currentEntry,
   ECONOMY_LABELS,
   economyText,
   movementText,
+  NO_ATTACKS_LEFT,
   NO_MOVEMENT_TO_STAND,
 } from './combatTexts';
+import { resourcesOf } from './resourcesOf';
 
 export type BarAction = {
   id: ActionId;
@@ -24,10 +27,14 @@ export type EconomyChip = { id: keyof typeof ECONOMY_LABELS; text: string; spent
 /** What the person whose creature has the turn sees and may do about it. */
 export type TurnBar = {
   /** The creature that acts: the one chosen of the slot. */
-  actor: { id: string; name: string };
+  actor: BoardToken;
   /** The creatures of the slot, which the person chooses among when there are several. */
   slot: readonly { id: string; name: string }[];
   movement: string;
+  /** «Queda 1 ataque», or null when none is left. */
+  attacks: string | null;
+  /** The attack of a character, which has a sheet to take its attacks from; null for a creature without one. */
+  attack: { why: string | null } | null;
   economy: readonly EconomyChip[];
   actions: readonly BarAction[];
 };
@@ -65,23 +72,28 @@ const action = (id: ActionId, why: string | null): BarAction => ({
  */
 export function turnBar(combat: CombatView | null, inputs: BarInputs): TurnBar | null {
   const entry = combat === null ? null : currentEntry(combat);
-  const left = entry?.resources;
-  if (!entry || !left || !playsIt(entry, inputs.isGm)) return null;
+  if (!entry || !playsIt(entry, inputs.isGm)) return null;
   const creatures = entry.tokenIds.flatMap(
     (id) => inputs.tokens.find((token) => token.id === id) ?? [],
   );
   const by = (id: string | null) => creatures.find((token) => token.id === id);
   const actor = by(inputs.chosenId) ?? by(inputs.selectedId) ?? creatures[0];
-  if (!actor) return null;
+  const left = actor && resourcesOf(entry, actor.id);
+  if (!actor || !left) return null;
   const spentWhy = left.action ? null : ACTION_SPENT;
   const standWhy = left.movementLeftFeet <= 0 ? NO_MOVEMENT_TO_STAND : null;
   return {
-    actor: { id: actor.id, name: actor.label },
+    actor,
     slot: creatures.map(({ id, label }) => ({ id, name: label })),
     movement: movementText(
       distanceText(left.movementLeftFeet, inputs.unit),
       distanceText(left.movementFeet, inputs.unit),
     ),
+    attacks: attacksLeftText(left.attacksLeft),
+    attack:
+      actor.characterId === null
+        ? null
+        : { why: left.action || left.attacksLeft > 0 ? null : NO_ATTACKS_LEFT },
     economy: [
       chip('action', left.action),
       chip('bonus', left.bonus),

@@ -22,6 +22,7 @@ export const entry = (changes: Partial<CombatEntry> = {}): CombatEntry => ({
   mine: false,
   controller: 'player',
   resources: null,
+  creatures: null,
   ...changes,
 });
 
@@ -58,7 +59,7 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
     held: [],
     started: [],
     acts: [],
-    acted: { round: 2, position: 1 },
+    acted: { round: 2, position: 1, attack: null },
     async view(_campaignId, viewer) {
       fake.calls.push(`view:${viewer}`);
       const shown = fake.views.get(viewer) ?? null;

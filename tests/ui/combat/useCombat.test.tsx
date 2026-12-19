@@ -357,18 +357,22 @@ describe('acting in the turn', () => {
   const DASH = { kind: 'action', action: 'dash' } as const;
   const DODGE = { kind: 'action', action: 'dodge' } as const;
   const keysOf = (combat: FakeCombat) =>
-    combat.acts.map(({ requestKey, tokenId, act }) => [requestKey, tokenId, act.action]);
+    combat.acts.map(({ requestKey, tokenId, act }) => [
+      requestKey,
+      tokenId,
+      act.kind === 'action' ? act.action : act.kind,
+    ]);
 
   test('sends the creature and the act with a key, and asks for the combat again', async () => {
     const combat = createFakeCombat(mine);
-    combat.acted = { round: 5, position: 3 };
+    combat.acted = { round: 5, position: 3, attack: null };
     const { seen } = mount(combat);
     await waitFor(() => expect(seen.state?.view).not.toBeNull());
     let told: unknown;
     await act(async () => {
       told = await seen.state?.act('t1', DASH);
     });
-    expect(told).toStrictEqual({ round: 5, position: 3 });
+    expect(told).toStrictEqual({ round: 5, position: 3, attack: null });
     expect(combat.acts).toStrictEqual([
       { campaignId: CAMPAIGN, requestKey: 'key-1', tokenId: 't1', act: DASH },
     ]);
@@ -464,7 +468,7 @@ describe('acting in the turn', () => {
     combat.act = (request) =>
       new Promise((resolve) => {
         combat.acts.push(request);
-        release = () => resolve({ ok: true, value: { round: 5, position: 3 } });
+        release = () => resolve({ ok: true, value: { round: 5, position: 3, attack: null } });
       });
     let first: Promise<unknown> | undefined;
     act(() => {
@@ -491,7 +495,7 @@ describe('acting in the turn', () => {
     let release = () => {};
     combat.act = () =>
       new Promise((resolve) => {
-        release = () => resolve({ ok: true, value: { round: 5, position: 3 } });
+        release = () => resolve({ ok: true, value: { round: 5, position: 3, attack: null } });
       });
     let pending: Promise<unknown> | undefined;
     act(() => {

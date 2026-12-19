@@ -47,8 +47,8 @@ describe('the view of a combat', () => {
       version: 3,
       round: 2,
       entries: [
-        { ...slot, resources },
-        { ...slot, position: 2, resources: null },
+        { ...slot, resources, creatures: null },
+        { ...slot, position: 2, resources: null, creatures: null },
       ],
     });
   });
@@ -63,7 +63,38 @@ describe('the view of a combat', () => {
     expect(viewFromJson(answer([unseen]))?.combat?.entries[0]).toStrictEqual({
       ...unseen,
       resources: null,
+      creatures: null,
     });
+  });
+
+  test('reads what each creature of a slot has left, when the server tells it', () => {
+    const spent = { ...resources, action: false };
+    const read = viewFromJson(
+      answer([
+        {
+          ...slot,
+          resources: spent,
+          creatures: [
+            { tokenId: 't1', resources: spent, extra: 1 },
+            { tokenId: 't2', resources },
+          ],
+        },
+      ]),
+    );
+    expect(read?.combat?.entries[0]?.creatures).toStrictEqual([
+      { tokenId: 't1', resources: spent },
+      { tokenId: 't2', resources },
+    ]);
+  });
+
+  test.each([
+    ['absent', undefined],
+    ['null', null],
+    ['not a list', 'x'],
+    ['with a creature that is not one', [{ tokenId: 't1' }]],
+  ])('reads creatures that are %s as not told, and keeps the slot', (_name, creatures) => {
+    const read = viewFromJson(answer([{ ...slot, resources, creatures }]));
+    expect(read?.combat?.entries[0]).toMatchObject({ resources, creatures: null });
   });
 
   test('tolerates what the server says in a later version', () => {
@@ -132,6 +163,7 @@ describe('the answer of an act', () => {
     expect(actedFromJson({ round: 2, position: 3, replayed: true, extra: 1 })).toStrictEqual({
       round: 2,
       position: 3,
+      attack: null,
     });
   });
 
@@ -143,5 +175,60 @@ describe('the answer of an act', () => {
     null,
   ])('is nothing for %j', (raw) => {
     expect(actedFromJson(raw)).toBeNull();
+  });
+
+  const swing = { total: 17, natural: 12, outcome: 'hit', against: 15, damage: 6, fell: 'down' };
+
+  test('tells what an attack came to', () => {
+    expect(actedFromJson({ round: 2, position: 3, attack: swing })?.attack).toStrictEqual({
+      total: 17,
+      natural: 12,
+      outcome: 'hit',
+      against: 15,
+      damage: 6,
+      fell: 'down',
+    });
+  });
+
+  test('reads what an attack leaves out as none', () => {
+    const bare = { total: 9, natural: 4, outcome: 'miss' };
+    expect(actedFromJson({ round: 2, position: 3, attack: bare })?.attack).toStrictEqual({
+      total: 9,
+      natural: 4,
+      outcome: 'miss',
+      against: null,
+      damage: null,
+      fell: null,
+    });
+  });
+
+  test.each(['hit', 'miss', 'crit', null])('reads the outcome %s', (outcome) => {
+    const read = actedFromJson({ round: 1, position: 1, attack: { ...swing, outcome } });
+    expect(read?.attack?.outcome).toBe(outcome);
+  });
+
+  test.each(['down', 'dying', 'dead'])('reads a fall: %s', (fell) => {
+    const read = actedFromJson({ round: 1, position: 1, attack: { ...swing, fell } });
+    expect(read?.attack?.fell).toBe(fell);
+  });
+
+  test('does not lose a done act because of a fall it does not know', () => {
+    const read = actedFromJson({ round: 1, position: 1, attack: { ...swing, fell: 'fled' } });
+    expect(read?.attack).toStrictEqual({ ...swing, fell: null });
+  });
+
+  test.each([
+    { ...swing, total: 'x' },
+    { ...swing, natural: undefined },
+    { ...swing, outcome: 'maybe' },
+    { ...swing, against: 'x' },
+    { ...swing, damage: 1.5 },
+    'attack',
+  ])('does not lose a done act because its attack is unreadable: %j', (attack) => {
+    expect(actedFromJson({ round: 2, position: 3, attack })).toStrictEqual({
+      round: 2,
+      position: 3,
+      attack: null,
+    });
   });
 });

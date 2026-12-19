@@ -157,7 +157,7 @@ describe('act', () => {
     const { gateway, calls } = fakeApi({ data: { round: 2, position: 3, replayed: true } });
     expect(await gateway.act(request)).toStrictEqual({
       ok: true,
-      value: { round: 2, position: 3 },
+      value: { round: 2, position: 3, attack: null },
     });
     expect(calls).toStrictEqual([
       {
