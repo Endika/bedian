@@ -37,6 +37,9 @@ export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
 /** What a token made of a zone as it walked: the best passive score it had there against the difficulty. */
 export type ZoneMark = { zoneId: string; score: number; dc: number };
 
+/** The map a move writes when its token found secret doors: the whole one, and what players are shown of it. */
+export type RevealedMap = { whole: GridMap; shown: GridMap };
+
 /** A mark as the board keeps it: whose it is and whether it met the difficulty. */
 export type StoredMark = ZoneMark & { tokenId: string; found: boolean };
 
@@ -89,7 +92,9 @@ export type BoardStore = {
    * of the combat in the same step, and only if that turn is still the one given. With `marks`, even
    * none, what the token noticed on the way is written in the same step, each mark only if its score is
    * better than the one kept for that token and zone; the version of the board, the notices and the
-   * record move exactly as they do without them.
+   * record move exactly as they do without them. With `doors` (only along with `marks`) the map is replaced
+   * as `saveMap` does, after the move and in the same step: both are written or neither, and the
+   * version and the notices move once more, as for any door that changes.
    */
   moveToken(
     boardId: string,
@@ -99,6 +104,7 @@ export type BoardStore = {
     sight: Sight,
     spend?: MoveSpend,
     marks?: readonly ZoneMark[],
+    doors?: RevealedMap,
   ): Promise<MoveWriteResult>;
   /** What the tokens of a board have noticed of what the map hides, found or not. */
   marksOf(boardId: string): Promise<StoredMark[]>;

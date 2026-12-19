@@ -177,6 +177,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/propCatalog.ts',
       'src/domain/board/props.ts',
       'src/domain/board/secrets/noticeAlong.ts',
+      'src/domain/board/secrets/revealFoundDoors.ts',
       'src/domain/board/tokenBars.ts',
       'src/domain/board/tokenConditions.ts',
       'src/domain/board/tokenLabel.ts',
