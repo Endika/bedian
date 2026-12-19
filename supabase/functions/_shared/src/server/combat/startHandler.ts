@@ -1,5 +1,6 @@
 // Generated from src/server/combat/startHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { Rng } from '../../domain/shared/Rng.ts';
@@ -10,7 +11,7 @@ import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from 
 import type { CombatRoller } from './combatRoller.ts';
 import { groupsOf, orderOf, type Playing, type RolledGroup } from './initiative.ts';
 import type { CastSeats, CombatEvent, CombatStore, Fighters, NewCombatant } from './ports.ts';
-import { isDying, isUp, statusOf } from './standing.ts';
+import { isDying, isUp } from './standing.ts';
 import type { FlowContext, FlowReply, TurnFlow } from './turnFlow.ts';
 import { idsFromKey } from './uuidFromKey.ts';
 
@@ -113,7 +114,7 @@ export function createStartHandler(deps: StartHandlerDeps) {
     if (!tokens.every((token): token is BoardToken => token !== undefined)) {
       return { ok: false, error: 'token_not_found' };
     }
-    if (tokens.some((token) => ['down', 'dead'].includes(statusOf(token)))) {
+    if (!tokens.every(canFight)) {
       return { ok: false, error: 'token_down' };
     }
     if (!tokens.some((token) => token.side === 'foe' && isUp(token))) {

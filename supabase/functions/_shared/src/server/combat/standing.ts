@@ -1,19 +1,7 @@
 // Generated from src/server/combat/standing.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
-import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions.ts';
-import type { Vital, VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
-
-/**
- * How a token stands. A character at 0 hit points is dying until it is stable or has failed three death
- * saves, which is dead; anything else at 0 is down. A token that counts no hit points is up.
- */
-export function statusOf(token: BoardToken): VitalStatus {
-  const hp = token.hpCurrent;
-  if (token.characterId !== null && token.deathSaves.failures >= DEATH_SAVE_LIMIT) return 'dead';
-  if (hp === null || hp > 0) return 'up';
-  if (token.characterId === null) return 'down';
-  return token.deathSaves.stable ? 'stable' : 'dying';
-}
+import { statusOf } from '../../domain/board/vitalStatus.ts';
+import type { Vital } from '../../domain/mechanics/CombatPolicy.ts';
 
 /** The token as the combat rules read its life. */
 export const vitalOf = (token: BoardToken): Vital => ({
