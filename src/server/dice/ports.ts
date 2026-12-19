@@ -65,6 +65,12 @@ export type RollStore = {
   insertHidden(roll: NewHiddenRoll, secret: RollSecretRow): Promise<InsertResult>;
 };
 
+/** The results of the rolls that are still sealed, which only the server reads. */
+export type RollSecrets = {
+  /** The secret of a sealed roll, or null when there is none. */
+  secretOf(rollId: string): Promise<RollSecretRow | null>;
+};
+
 export type RevealStore = {
   /** Copies the secret into the public row if `userId` is a gm of its campaign and the roll is a gm roll. */
   reveal(rollId: string, userId: string): Promise<RevealResult>;

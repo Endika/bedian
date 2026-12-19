@@ -1,0 +1,179 @@
+import type { BoardToken } from '../../src/domain/board/BoardToken';
+import type {
+  AdvanceResult,
+  ApplyResult,
+  BeginResult,
+  CastSeat,
+  CastSeats,
+  CombatantRow,
+  CombatCampaign,
+  CombatEvent,
+  CombatStore,
+  Fighter,
+  Fighters,
+  StoredCombat,
+  TokenChange,
+} from '../../src/server/combat/ports';
+import type { FakeBoardStore } from './fakeBoardStore';
+
+export type FakeCombats = CombatStore & {
+  campaign: CombatCampaign;
+  /** Every line written, in order, whatever call wrote it. */
+  events: CombatEvent[];
+  /** The combat as it is now, or null. */
+  combat: StoredCombat | null;
+  /** The keys of the actions applied. */
+  keys: string[];
+  /** The next call of this kind throws, as a crash would, before it writes anything. */
+  crashOn(call: 'apply' | 'advance' | 'finish'): void;
+  /** Runs before the next `apply` takes its look at the board, so a test can move it from under the action. */
+  beforeApply(hook: () => void): void;
+};
+
+const rested: Omit<
+  CombatantRow,
+  'tokenId' | 'position' | 'initiative' | 'initiativeBonus' | 'surprised' | 'controller' | 'seatId'
+> = {
+  movedFeet: 0,
+  dashes: 0,
+  actionUsed: false,
+  bonusUsed: false,
+  attacksMade: 0,
+  disengaged: false,
+  dodging: false,
+  reactionUsed: false,
+};
+
+const touched = (token: BoardToken, change: TokenChange): void => {
+  if (change.hpCurrent !== undefined) token.hpCurrent = change.hpCurrent;
+  if (change.conditions !== undefined) token.conditions = [...change.conditions];
+  if (change.exhaustion !== undefined) token.exhaustion = change.exhaustion;
+  token.deathSaves = {
+    successes: change.deathSuccesses ?? token.deathSaves.successes,
+    failures: change.deathFailures ?? token.deathSaves.failures,
+    stable: change.stable ?? token.deathSaves.stable,
+  };
+};
+
+/**
+ * An in-memory combat with the semantics of the database functions of PR7: one combat per campaign, the turn that
+ * is expected, the key that makes an action a no-op the second time, and the version of the board that must be the
+ * one the caller saw. What is applied goes onto the tokens of the fake board.
+ */
+export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
+  const crashes = new Set<string>();
+  let hook: (() => void) | null = null;
+  const crash = (call: 'apply' | 'advance' | 'finish') => {
+    if (crashes.delete(call)) throw new Error(`${call} crashed`);
+  };
+  const fake: FakeCombats = {
+    campaign: { ownerId: 'owner', profileId: 'srd-5.2', activeBoardId: boards.board.id },
+    events: [],
+    combat: null,
+    keys: [],
+    crashOn: (call) => crashes.add(call),
+    beforeApply: (run) => {
+      hook = run;
+    },
+    campaignOf: async () => structuredClone(fake.campaign),
+    current: async () => structuredClone(fake.combat),
+    async begin(input): Promise<BeginResult> {
+      if (fake.combat) return { ok: false, error: 'combat_running' };
+      if (input.boardId !== fake.campaign.activeBoardId) {
+        return { ok: false, error: 'not_active_board' };
+      }
+      fake.combat = {
+        id: input.combatId,
+        campaignId: input.campaignId,
+        boardId: input.boardId,
+        round: 1,
+        position: Math.min(...input.combatants.map(({ position }) => position)),
+        version: 1,
+        combatants: input.combatants.map((one) => ({ ...one, ...rested })),
+      };
+      fake.events.push(...input.events);
+      return { ok: true, combatId: input.combatId };
+    },
+    async apply(input): Promise<ApplyResult> {
+      crash('apply');
+      const run = hook;
+      hook = null;
+      run?.();
+      const { combat } = fake;
+      if (!combat || combat.round !== input.round || combat.position !== input.position) {
+        return { applied: false, reason: 'turn_moved' };
+      }
+      if (fake.keys.includes(input.requestKey)) return { applied: false, reason: 'replayed' };
+      if (boards.board.version !== input.boardVersion) return { applied: false, reason: 'stale' };
+      for (const change of input.tokens) {
+        const token = boards.board.tokens.find(({ id }) => id === change.id) as BoardToken;
+        touched(token, change);
+      }
+      for (const sheet of input.sheets) {
+        for (const token of boards.board.tokens) {
+          if (token.characterId === sheet.characterId && sheet.current !== undefined) {
+            token.hpCurrent = sheet.current;
+          }
+        }
+      }
+      if (input.tokens.length > 0) boards.board.version += 1;
+      fake.keys.push(input.requestKey);
+      fake.events.push(...input.events);
+      combat.version += 1;
+      return { applied: true };
+    },
+    async advance(input): Promise<AdvanceResult> {
+      crash('advance');
+      const { combat } = fake;
+      if (!combat || combat.round !== input.round || combat.position !== input.position) {
+        return { ok: false, reason: 'turn_moved' };
+      }
+      const forward =
+        (input.nextRound === combat.round && input.nextPosition > combat.position) ||
+        input.nextRound === combat.round + 1;
+      if (!forward || !combat.combatants.some(({ position }) => position === input.nextPosition)) {
+        throw new Error('that is not the turn that follows');
+      }
+      combat.combatants = combat.combatants.map((one) =>
+        one.position === input.nextPosition ? { ...one, ...rested } : one,
+      );
+      combat.round = input.nextRound;
+      combat.position = input.nextPosition;
+      combat.version += 1;
+      fake.events.push(...input.events);
+      return { ok: true };
+    },
+    async finish(_combatId, events) {
+      crash('finish');
+      if (!fake.combat) return false;
+      fake.events.push(...events);
+      fake.combat = null;
+      return true;
+    },
+  };
+  return fake;
+}
+
+/** Fighters that are all plain unless a test says otherwise. */
+export function createFakeFighters(): Fighters & { fighters: Map<string, Fighter> } {
+  const fighters = new Map<string, Fighter>();
+  return {
+    fighters,
+    of: async (_profileId, tokens) =>
+      new Map(
+        tokens.map(({ id }) => [
+          id,
+          fighters.get(id) ?? { initiativeModifier: 0, attacksPerAction: 1 },
+        ]),
+      ),
+  };
+}
+
+export function createFakeCastSeats(): CastSeats & { cast: Map<string, CastSeat> } {
+  const cast = new Map<string, CastSeat>();
+  return {
+    cast,
+    of: async (_campaignId, characterIds) =>
+      new Map([...cast].filter(([characterId]) => characterIds.includes(characterId))),
+  };
+}

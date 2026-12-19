@@ -1,5 +1,5 @@
 begin;
-select plan(119);
+select plan(121);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -500,6 +500,16 @@ select is(public.combat_finish((select id from begun2), '[]'), true, 'when it en
 select is(pg_temp.seen(), 'gm ai - -', 'the step is left to finish the turn');
 update public.turn_states set busy_until = null, lease_id = null, phase = 'players', gm_step = null
   where campaign_id = 'c4000000-0000-0000-0000-000000000001';
+
+-- The server may give the id of the combat, so the lines that open it can name it.
+create temp table begun_with_id on commit drop as
+select public.combat_begin(
+  'c4000000-0000-0000-0000-000000000001', (select board from made),
+  '[{"token_id":"11111111-1111-4111-8111-111111111111","position":1,"initiative":15,"controller":"gm"}]', '[]',
+  null, 'c4000000-0000-0000-0000-0000000000a1'
+) as id;
+select is((select id from begun_with_id), 'c4000000-0000-0000-0000-0000000000a1'::uuid, 'a combat may be begun under an id of the server');
+select is(public.combat_finish((select id from begun_with_id), '[]'), true, 'and ends as any other');
 
 -- A board that goes takes its combat with it.
 create temp table begun3 on commit drop as

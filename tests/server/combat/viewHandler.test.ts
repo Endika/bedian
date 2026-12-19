@@ -1,0 +1,236 @@
+import { describe, expect, test } from 'vitest';
+import {
+  ANA,
+  ARIA,
+  BEN,
+  BRAN,
+  CAMPAIGN,
+  cast,
+  GM,
+  GOB1,
+  GOB2,
+  KEY,
+  LIA,
+  ORC,
+  SHADE,
+  world,
+} from './world';
+
+const PERSON = 'd0000000-0000-4000-8000-000000000009';
+const OUTSIDER = 'd0000000-0000-4000-8000-0000000000aa';
+
+const ALL = [ARIA, BRAN, GOB1, GOB2, ORC, SHADE, LIA];
+
+/** Aria (1), the shade (2), the goblins (3), the orc (4), Lia (5) and Bran (6). */
+async function fight(options: Parameters<typeof world>[0] = {}) {
+  const w = world({ naturals: [20, 8, 15, 12, 18, 10], ...options });
+  const reply = await w.start(GM, { campaignId: CAMPAIGN, requestKey: KEY, tokenIds: ALL });
+  expect(reply.ok).toBe(true);
+  const look = (user: string, viewer?: string) =>
+    w.view(user, { campaignId: CAMPAIGN, ...(viewer === undefined ? {} : { viewer }) });
+  return { ...w, look };
+}
+
+const entry = (reply: Awaited<ReturnType<ReturnType<typeof world>['view']>>, position: number) => {
+  if (!reply.ok || !reply.combat) throw new Error('no view');
+  return reply.combat.entries.find((one) => one.position === position);
+};
+
+describe('the view of a combat', () => {
+  test('refuses what is not a request, a stranger and a player who asks as someone else', async () => {
+    const w = await fight();
+    expect(await w.view(GM, { campaignId: 'no' })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(await w.look('stranger')).toStrictEqual({ ok: false, error: 'campaign_not_found' });
+    expect(await w.look(ANA, 'gm')).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(await w.look(ANA, PERSON)).toStrictEqual({ ok: false, error: 'forbidden' });
+  });
+
+  test('lets the game master ask as a player or as a seat holder, and no one else', async () => {
+    const w = await fight();
+    expect(await w.look(GM, OUTSIDER)).toStrictEqual({ ok: false, error: 'player_not_found' });
+    w.boards.setRole(PERSON, 'player');
+    expect((await w.look(GM, PERSON)).ok).toBe(true);
+    w.boards.seat(OUTSIDER);
+    expect((await w.look(GM, OUTSIDER)).ok).toBe(true);
+  });
+
+  test('is empty when there is no combat', async () => {
+    const w = world();
+    expect(await w.view(ANA, { campaignId: CAMPAIGN })).toStrictEqual({ ok: true, combat: null });
+  });
+
+  test('cannot be told when the rules or the board are not there', async () => {
+    const w = await fight();
+    w.combats.campaign.profileId = 'house';
+    expect(await w.look(GM)).toStrictEqual({ ok: false, error: 'unavailable' });
+    w.combats.campaign.profileId = 'srd-5.2';
+    (w.combats.combat as { boardId: string }).boardId = 'b0000000-0000-4000-8000-0000000000ee';
+    expect(await w.look(GM)).toStrictEqual({ ok: false, error: 'unavailable' });
+    w.combats.campaignOf = async () => null;
+    expect(await w.look(GM)).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test('tells the game master the truth when they ask as the game master', async () => {
+    const w = await fight();
+    const reply = await w.look(GM, 'gm');
+    expect(reply).toMatchObject({
+      ok: true,
+      combat: { id: w.combats.combat?.id, version: 1, round: 1 },
+    });
+    expect(entry(reply, 2)).toStrictEqual({
+      position: 2,
+      initiative: 18,
+      current: false,
+      label: 'Sombra',
+      side: 'foe',
+      tokenIds: [SHADE],
+      count: 1,
+      mine: false,
+      resources: {
+        movementFeet: 30,
+        movementLeftFeet: 30,
+        action: true,
+        bonus: true,
+        reaction: true,
+        attacksLeft: 1,
+      },
+    });
+    expect(entry(reply, 3)).toMatchObject({
+      label: 'Goblin',
+      tokenIds: [GOB1, GOB2],
+      count: 2,
+      initiative: 15,
+    });
+    expect(entry(reply, 1)).toMatchObject({ current: true, label: 'Aria', side: 'party' });
+    expect(entry(reply, 5)).toMatchObject({ label: 'Lia', mine: true });
+  });
+
+  test('tells the group only what it sees, and a bare slot for the rest', async () => {
+    const w = await fight({
+      tokens: cast().map((token) =>
+        token.id === SHADE ? { ...token, visibleToParty: false } : token,
+      ),
+    });
+    const reply = await w.look(ANA);
+    expect(entry(reply, 2)).toStrictEqual({
+      position: 2,
+      initiative: null,
+      current: false,
+      label: null,
+      side: null,
+      tokenIds: [],
+      count: 0,
+      mine: false,
+    });
+    const told = JSON.stringify(reply);
+    expect(told).not.toContain(SHADE);
+    expect(told).not.toContain('Sombra');
+    expect(told).not.toContain('shadow');
+    expect(entry(reply, 3)).toMatchObject({
+      label: 'Goblin',
+      side: 'foe',
+      count: 2,
+      tokenIds: [GOB1, GOB2],
+      initiative: 15,
+    });
+  });
+
+  test('counts only the ones of a group it sees', async () => {
+    const w = await fight({
+      tokens: cast().map((token) =>
+        token.id === GOB2 ? { ...token, visibleToParty: false } : token,
+      ),
+    });
+    const reply = await w.look(ANA);
+    expect(entry(reply, 3)).toMatchObject({ count: 1, tokenIds: [GOB1] });
+    expect(JSON.stringify(reply)).not.toContain(GOB2);
+    expect(entry(await w.look(GM, 'gm'), 3)).toMatchObject({ count: 2 });
+  });
+
+  test('shows a disguised creature by its disguise to the group and as it is to the game master', async () => {
+    const w = await fight({
+      tokens: cast().map((token) =>
+        token.id === ORC
+          ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+          : token,
+      ),
+    });
+    expect(entry(await w.look(ANA), 4)).toMatchObject({ label: 'Mercader', side: 'neutral' });
+    expect(JSON.stringify(await w.look(ANA))).not.toContain('Orco');
+    expect(entry(await w.look(GM, 'gm'), 4)).toMatchObject({ label: 'Orco', side: 'foe' });
+    expect(entry(await w.look(GM, 'party'), 4)).toMatchObject({ label: 'Mercader' });
+  });
+
+  test('gives what is left of a turn only to its owner and to the game master', async () => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { initiativeModifier: 0, attacksPerAction: 2 });
+    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA) as NonNullable<
+      typeof w.combats.combat
+    >['combatants'][number];
+    Object.assign(row, { movedFeet: 10, dashes: 1, attacksMade: 1, bonusUsed: true });
+    const own = entry(await w.look(ANA), 1);
+    expect(own).toMatchObject({
+      mine: true,
+      resources: {
+        movementFeet: 60,
+        movementLeftFeet: 50,
+        action: true,
+        bonus: false,
+        reaction: true,
+        attacksLeft: 1,
+      },
+    });
+    expect(entry(await w.look(BEN), 1)).toMatchObject({ mine: false });
+    expect(entry(await w.look(BEN), 1)).not.toHaveProperty('resources');
+    expect(entry(await w.look(BEN), 6)).toHaveProperty('resources');
+    expect(entry(await w.look(ANA), 3)).not.toHaveProperty('resources');
+    expect(entry(await w.look(GM, 'gm'), 1)).toHaveProperty('resources');
+    expect(entry(await w.look(GM, 'party'), 1)).not.toHaveProperty('resources');
+    expect(entry(await w.look(GM, 'party'), 5)).toMatchObject({ mine: true });
+    expect(entry(await w.look(GM, 'party'), 5)).toHaveProperty('resources');
+  });
+
+  test('measures the attacks and the movement a creature has with the rules of its state', async () => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { initiativeModifier: 0, attacksPerAction: 3 });
+    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA) as NonNullable<
+      typeof w.combats.combat
+    >['combatants'][number];
+    const resources = async () => entry(await w.look(ANA), 1)?.resources;
+    expect(await resources()).toMatchObject({ attacksLeft: 3 });
+    Object.assign(row, { actionUsed: true });
+    expect(await resources()).toMatchObject({ attacksLeft: 0, action: false });
+    Object.assign(row, { attacksMade: 2 });
+    expect(await resources()).toMatchObject({ attacksLeft: 1 });
+    Object.assign(row, { attacksMade: 5 });
+    expect(await resources()).toMatchObject({ attacksLeft: 0 });
+    Object.assign(row, { movedFeet: 100, reactionUsed: true });
+    expect(await resources()).toMatchObject({ movementLeftFeet: 0, reaction: false });
+    w.token(ARIA).conditions = ['stunned'];
+    expect(await resources()).toMatchObject({
+      action: false,
+      bonus: false,
+      reaction: false,
+      attacksLeft: 0,
+    });
+    w.token(ARIA).conditions = ['grappled'];
+    w.token(ARIA).exhaustion = 1;
+    expect(await resources()).toMatchObject({ movementFeet: 0 });
+  });
+
+  test('leaves out what the fighters do not know and counts one attack', async () => {
+    const w = await fight();
+    w.fighters.of = async () => new Map();
+    expect(entry(await w.look(ANA), 1)?.resources).toMatchObject({ attacksLeft: 1 });
+  });
+
+  test('leaves out of the order what has left the board', async () => {
+    const w = await fight();
+    w.boards.board.tokens = w.boards.board.tokens.filter(({ id }) => id !== ORC);
+    const reply = await w.look(GM, 'gm');
+    expect(entry(reply, 4)).toBeUndefined();
+  });
+});

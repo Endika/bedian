@@ -9,13 +9,15 @@ import type {
   RevealStore,
   RollRow,
   RollSecretRow,
+  RollSecrets,
   RollStore,
 } from '../../src/server/dice/ports';
 
 export type FakeRollStore = RollStore &
   CampaignMembership &
   CampaignSettings &
-  RevealStore & {
+  RevealStore &
+  RollSecrets & {
     rows: RollRow[];
     secrets: RollSecretRow[];
     /** The gm's switch for physical dice, off until it is turned on, as in the table. */
@@ -82,6 +84,7 @@ export function createFakeRollStore(options: Options = {}): FakeRollStore {
       if (saved.ok) secrets.push(secret);
       return saved;
     },
+    secretOf: async (rollId) => secrets.find((item) => item.roll_id === rollId) ?? null,
     async reveal(rollId, userId): Promise<RevealResult> {
       const index = rows.findIndex((row) => row.id === rollId);
       const found = rows[index];

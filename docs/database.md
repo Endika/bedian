@@ -271,7 +271,7 @@ server's: the database keeps the order and counts what is spent.
 - `turn_states.combat_id` says which combat the table is in. A member may read it (it says nothing secret). In a combat the
   three phases are reused: a slot of the game master is `gm` (`person` at a `humano` table, `ai` at the others), a companion's
   is `companions` with `acting_seat_id`, a player's is `players`. Every turn is a new `round` of `turn_states`.
-- `combat_begin(campaign, board, combatants, events, started_by)` starts it. `combatants` is the order:
+- `combat_begin(campaign, board, combatants, events, started_by, id)` starts it, under `id` if the server gives one (the lines that open a combat name it) and under one of its own if not. `combatants` is the order:
   `[{token_id, position, initiative, initiative_bonus?, surprised?, controller, seat_id?}]`. Refused with `55000`
   `combat_running` if there is one, and `22023` `not_active_board` if the board is not the active one. If no step holds
   the lease the first turn begins at once (`combat_enter_turn`); if one does, it begins when that step is over.
