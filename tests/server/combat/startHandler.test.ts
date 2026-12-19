@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { COMBAT_BODIES } from '../../../src/application/gamelog/combatEvents';
-import { MAX_GROUPS } from '../../../src/server/combat/startHandler';
+import { createCombatBegin, MAX_GROUPS } from '../../../src/server/combat/startHandler';
+import { sequenceRng } from '../../fakes/sequenceRng';
 import { boardToken } from '../board/boardFixtures';
 import {
   ANA,
@@ -55,6 +57,27 @@ describe('starting a combat', () => {
     const { start: begin, combats } = world();
     combats.campaign.profileId = 'house';
     expect(await begin(GM, start())).toStrictEqual({ ok: false, error: 'unavailable' });
+  });
+
+  test('begins nothing for a profile the server does not play, whoever asks', async () => {
+    const w = world();
+    w.combats.campaign.profileId = 'house';
+    const begin = createCombatBegin({
+      store: w.boards,
+      combats: w.combats,
+      fighters: w.fighters,
+      seats: w.seats,
+      combatFor: () => null,
+      roller: w.dice.roller,
+      rng: sequenceRng([0]),
+      sha256: webCryptoSha256,
+    });
+    const reply = await begin({ actor: { kind: 'ai_gm' }, startedBy: null }, w.combats.campaign, {
+      ...start(),
+      surprised: [],
+    });
+    expect(reply).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(w.combats.combat).toBeNull();
   });
 
   test('needs the active board of the campaign', async () => {
