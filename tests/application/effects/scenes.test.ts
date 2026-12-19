@@ -27,6 +27,7 @@ describe('what a scene tells of an attack', () => {
         damageTypeId: 'piercing',
         verdict: 'crit',
         amount: 9,
+        seqs: [1],
       },
     ]);
   });
@@ -155,6 +156,16 @@ describe('what a blow took off', () => {
     expect(only(scenesOf([attack({ ...hit, ...roll }), effect(over)], false)).amount).toBe(6);
   });
 
+  test('is told by the line when no effect line says how much, and a damage with no number adds none', () => {
+    const roll = { damage: { rollId: 'd', spec: '1d6', total: 3, damageTypeId: 'piercing' } };
+    expect(
+      only(scenesOf([attack({ ...hit, ...roll }), effect({ amount: undefined })], false)).amount,
+    ).toBe(3);
+    expect(only(scenesOf([attack({ ...hit, ...roll }), effect({ amount: 0 })], false)).amount).toBe(
+      0,
+    );
+  });
+
   test('is only what damage took off: a creature that is healed by the same one adds nothing', () => {
     const lines = [attack(hit), effect({ what: 'heal', amount: 8 }), effect({ amount: 2 })];
     expect(only(scenesOf(lines, false)).amount).toBe(2);
@@ -202,6 +213,43 @@ describe('what a blow took off', () => {
       false,
     );
     expect(scenes.map(({ amount }) => amount)).toEqual([2, 6]);
+  });
+});
+
+describe('the lines a scene tells', () => {
+  test('are the attack and the effects that follow it on the same creature by the same one', () => {
+    const lines = [
+      said({ seq: 1 }),
+      attack({ rollId: 'one' }, { seq: 2 }),
+      effect({ amount: 2 }, { seq: 3 }),
+      effect({ what: 'heal', amount: 1 }, { seq: 4 }),
+      said({ seq: 5 }),
+      effect({ amount: 9 }, { seq: 6 }),
+      attack({ rollId: 'two' }, { seq: 7 }),
+    ];
+    expect(scenesOf(lines, false).map(({ seqs }) => seqs)).toEqual([[2, 3, 4], [7]]);
+  });
+
+  test('leave out the effects on another creature or by another one', () => {
+    const lines = [
+      attack({}, { seq: 1 }),
+      effect({ who: orc }, { seq: 2 }),
+      effect({}, { seq: 3 }),
+    ];
+    expect(only(scenesOf(lines, false)).seqs).toEqual([1]);
+    const by = [attack({}, { seq: 1 }), effect({ by: orc }, { seq: 2 })];
+    expect(only(scenesOf(by, false)).seqs).toEqual([1]);
+  });
+
+  test('are only the lines the viewer reads', () => {
+    const lines = [
+      attack({ twin: 't' }, { seq: 1, visibility: 'gm' }),
+      effect({ twin: 't' }, { seq: 2, visibility: 'gm' }),
+      attack({ twin: 't', who: null }, { seq: 3 }),
+      effect({ twin: 't', by: null }, { seq: 4 }),
+    ];
+    expect(scenesOf(lines, true).map(({ seqs }) => seqs)).toEqual([[1, 2]]);
+    expect(scenesOf(lines, false).map(({ seqs }) => seqs)).toEqual([[3, 4]]);
   });
 });
 

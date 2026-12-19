@@ -18,6 +18,8 @@ export type Scene = {
   verdict: Verdict | null;
   /** What the blow took off, only for a hit. */
   amount: number | null;
+  /** The numbers of the lines that tell it: the attack and what follows it. */
+  seqs: readonly number[];
 };
 
 type Twinned = { twin?: string };
@@ -29,7 +31,7 @@ const twinOf = ({ content }: GameEvent): string | undefined => (content as Twinn
  * place, whether or not it has a twin: a table that looks as the party must never draw from it. Looking
  * from the master's place, the group's version of a line that has a twin is left out.
  */
-function readable(events: readonly GameEvent[], truth: boolean): readonly GameEvent[] {
+export function readable(events: readonly GameEvent[], truth: boolean): readonly GameEvent[] {
   const mastered = new Set(events.filter((event) => event.visibility === 'gm').map(twinOf));
   return events.filter((event) => {
     if (event.visibility === 'gm') return truth;
@@ -51,17 +53,22 @@ const verdictOf = (roll: CombatRoll): Verdict | null =>
     ? roll.outcome
     : null;
 
-/** The damage the lines that follow an attack, aimed at the same creature by the same one, add up to. */
-function damageAfter(by: Who, target: Who, following: readonly GameEvent[]): number | null {
-  let total: number | null = null;
-  for (const { content } of following) {
+/** The lines that follow an attack and are aimed at the same creature by the same one. */
+function followersOf(by: Who, target: Who, following: readonly GameEvent[]): readonly GameEvent[] {
+  const end = following.findIndex(({ content }) => {
     const effect = content as Partial<CombatEffect>;
-    if (!sameWho(effect.who, target) || !sameWho(effect.by, by)) break;
-    if (effect.what === 'damage' && effect.amount !== undefined) {
-      total = (total ?? 0) + effect.amount;
-    }
-  }
-  return total;
+    return !sameWho(effect.who, target) || !sameWho(effect.by, by);
+  });
+  return end === -1 ? following : following.slice(0, end);
+}
+
+/** The damage that lines add up to, or null when none says any. */
+function damageOf(followers: readonly GameEvent[]): number | null {
+  const amounts = followers.flatMap(({ content }) => {
+    const { what, amount } = content as Partial<CombatEffect>;
+    return what === 'damage' && amount !== undefined ? [amount] : [];
+  });
+  return amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount, 0);
 }
 
 /**
@@ -70,10 +77,11 @@ function damageAfter(by: Who, target: Who, following: readonly GameEvent[]): num
  */
 export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly Scene[] {
   const lines = readable(events, truth);
-  return lines.flatMap(({ content }, index): Scene[] => {
+  return lines.flatMap(({ content, seq }, index): Scene[] => {
     if (!isAttack(content)) return [];
-    const verdict = verdictOf(content);
     const target = content.target ?? null;
+    const followers = followersOf(content.who, target, lines.slice(index + 1));
+    const verdict = verdictOf(content);
     const landed = verdict === 'hit' || verdict === 'crit';
     return [
       {
@@ -84,11 +92,8 @@ export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly
         range: content.range ?? 'melee',
         damageTypeId: content.damage?.damageTypeId,
         verdict,
-        amount: landed
-          ? (damageAfter(content.who, target, lines.slice(index + 1)) ??
-            content.damage?.total ??
-            null)
-          : null,
+        amount: landed ? (damageOf(followers) ?? content.damage?.total ?? null) : null,
+        seqs: [seq, ...followers.map((line) => line.seq)],
       },
     ];
   });

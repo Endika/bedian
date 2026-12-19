@@ -779,6 +779,34 @@ describe('bringing the die into sight', () => {
     );
     expect(scroll).toHaveBeenCalledWith({ block: 'center', behavior: 'auto' });
   });
+
+  test('does not scroll for a roll that is not of this person: it lands where the page is', () => {
+    const scroll = scrolling();
+    const { loadRenderer, clock } = setup();
+    const view = render(
+      <DieStage
+        {...props({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage(),
+          overlay: true,
+          bringIntoView: false,
+        })}
+      />,
+    );
+    view.rerender(
+      <DieStage
+        {...props({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage({ id: 'next' }),
+          overlay: true,
+          bringIntoView: false,
+        })}
+      />,
+    );
+    expect(scroll).not.toHaveBeenCalled();
+  });
 });
 
 describe('a natural 20 or a 1', () => {

@@ -20,11 +20,21 @@ const frameOf = (over: Partial<BoardFrame> = {}): BoardFrame => ({
   ...over,
 });
 
-type Props = { frame?: BoardFrame; fresh?: readonly GameEvent[]; asGm?: boolean; held?: boolean };
+type Props = {
+  frame?: BoardFrame;
+  fresh?: readonly GameEvent[];
+  asGm?: boolean;
+  held?: boolean;
+  told?: (ids: readonly string[]) => void;
+};
 
-const layer = ({ frame = frameOf(), fresh = [], asGm = false, held = false }: Props = {}) => (
-  <EffectLayer frame={frame} fresh={fresh} asGm={asGm} held={held} />
-);
+const layer = ({
+  frame = frameOf(),
+  fresh = [],
+  asGm = false,
+  held = false,
+  told = () => {},
+}: Props = {}) => <EffectLayer frame={frame} fresh={fresh} asGm={asGm} held={held} told={told} />;
 
 const hit = (seq: number, rollId = `r${seq}`, amount = 6): GameEvent[] => [
   attack({ rollId, range: 'ranged', outcome: 'hit' }, { seq }),
@@ -447,6 +457,54 @@ describe('scenes that follow each other', () => {
     view.unmount();
     advance(150);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe('telling the chat', () => {
+  const ids = (n: number) =>
+    Array.from({ length: n }, (_, i) => hit(10 + i * 10, `x${i}`, i + 1)).flat();
+
+  test('a scene tells the chat when its blow lands, and not before', () => {
+    const told = vi.fn();
+    const view = render(layer({ told }));
+    view.rerender(layer({ fresh: hit(10), told }));
+    advance(304);
+    expect(told).not.toHaveBeenCalled();
+    advance(1);
+    expect(told).toHaveBeenCalledOnce();
+    expect(told).toHaveBeenCalledWith(['r10']);
+  });
+
+  test('a scene that has nothing in view tells it at once, since it will not be played', () => {
+    const told = vi.fn();
+    const view = render(layer({ told }));
+    const strangers = [
+      attack({ rollId: 'z', who: orc, target: { ...orc, tokenId: 'o2' } }, { seq: 4 }),
+    ];
+    view.rerender(layer({ fresh: strangers, told }));
+    expect(told).toHaveBeenCalledWith(['z']);
+  });
+
+  test('the scenes that do not fit among the eight that wait are told at once', () => {
+    const told = vi.fn();
+    const view = render(layer({ held: true, told }));
+    view.rerender(layer({ held: true, fresh: ids(8), told }));
+    expect(told).not.toHaveBeenCalled();
+    view.rerender(layer({ held: true, fresh: ids(9), told }));
+    expect(told).toHaveBeenCalledOnce();
+    expect(told).toHaveBeenCalledWith(['x0']);
+    const other = vi.fn();
+    const more = render(layer({ told: other }));
+    more.rerender(layer({ fresh: ids(10), told: other }));
+    expect(other).toHaveBeenCalledWith(['x0', 'x1']);
+  });
+
+  test('a scene that waits tells nothing', () => {
+    const told = vi.fn();
+    const view = render(layer({ held: true, told }));
+    view.rerender(layer({ held: true, fresh: ids(2), told }));
+    advance(5000);
+    expect(told).not.toHaveBeenCalled();
   });
 });
 
