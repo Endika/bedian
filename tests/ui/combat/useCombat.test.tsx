@@ -226,10 +226,11 @@ describe('leaving the table', () => {
   test('drops the answer that was on its way', async () => {
     const combat = createFakeCombat(mine);
     combat.hold = true;
-    const { seen, view } = mount(combat);
+    const { seen, view, tableEvents } = mount(combat);
     await waitFor(() => expect(asked(combat)).toHaveLength(1));
-    view.unmount();
-    await settle();
+    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await act(async () => view.unmount());
     combat.hold = false;
     await act(async () => combat.held.shift()?.());
     expect(seen.state?.view).toBeNull();

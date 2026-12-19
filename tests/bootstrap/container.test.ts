@@ -480,6 +480,21 @@ test('the dossiers are requested through the functions of the real client', asyn
   ]);
 });
 
+test('the combat is requested through the combat function of the real client', async () => {
+  const requests: string[] = [];
+  vi.stubGlobal('fetch', async (input: Request | string | URL, init?: RequestInit) => {
+    requests.push(`${init?.method}:${String(input)}:${init?.body}`);
+    return Response.json({ combat: null });
+  });
+  const { combat } = createServices(CONFIGURED, ORIGIN);
+  const seen = await combat.view('c', 'party');
+  vi.unstubAllGlobals();
+  expect(seen).toStrictEqual({ ok: true, value: null });
+  expect(requests).toStrictEqual([
+    'POST:http://localhost:54321/functions/v1/combat/view:{"campaignId":"c","viewer":"party"}',
+  ]);
+});
+
 test('movement is priced by the SRD mechanics, configured or not', async () => {
   const { srdMovement } = await import('../../src/domain/mechanics/srd/srdMovement');
   expect(createServices({}, ORIGIN).movement).toBe(srdMovement);
