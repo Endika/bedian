@@ -41,6 +41,7 @@ function setup() {
   const proposals = createFakeProposalStore(
     (campaign, user) => campaign === CAMPAIGN && user === GM,
   );
+  const combat = createFakeAiCombat();
   const run = createToolRunner({
     boards,
     move: createMoveHandler({
@@ -60,7 +61,7 @@ function setup() {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
-    combat: createFakeAiCombat(),
+    combat,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   });
@@ -85,7 +86,7 @@ function setup() {
       calls,
       names: { npc1: 'Mara' },
     });
-  return { handler, proposals, boards, rolls, propose };
+  return { handler, proposals, boards, rolls, propose, combat };
 }
 
 const approve = (id: string, extra: object = {}) => ({
@@ -380,5 +381,28 @@ describe('approving a proposal', () => {
       ok: false,
       error: 'invalid_request',
     });
+  });
+});
+
+describe('approving the calls of a fight', () => {
+  test('runs them through the combat as the AI, under keys of the proposal, so an approval acts once', async () => {
+    const { handler, propose, combat } = setup();
+    combat.answers.act = { ok: true, round: 1, position: 1 };
+    const made = await propose([
+      { id: 'a1', name: 'attack', args: { tokenId: T1, targetId: 't2', entry: 'Garras' } },
+      { id: 'a2', name: 'take_action', args: { tokenId: T1, action: 'dash' } },
+    ]);
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id))).toMatchObject({
+      ok: true,
+      tools: [
+        { id: 'a1', name: 'attack', ok: true },
+        { id: 'a2', name: 'take_action', ok: true },
+      ],
+    });
+    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
+      ['act', `${made.id}:0:0`],
+      ['act', `${made.id}:0:1`],
+    ]);
   });
 });

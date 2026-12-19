@@ -16,9 +16,19 @@ export function namesOf(
     if (block.kind === 'speech') mentioned.add(block.speakerId);
   }
   for (const call of calls) {
-    for (const id of [call.args.tokenId, call.args.near]) {
+    for (const value of [
+      call.args.tokenId,
+      call.args.near,
+      call.args.targetId,
+      call.args.targetIds,
+      call.args.tokenIds,
+      call.args.surprised,
+    ]) {
       // Stryker disable next-line ConditionalExpression: equivalent, an argument that is no string is no token id and is never looked up
-      if (typeof id === 'string') mentioned.add(id);
+      for (const id of Array.isArray(value) ? value : [value]) {
+        // Stryker disable next-line ConditionalExpression: equivalent, a value that is no string is no token id and is never looked up
+        if (typeof id === 'string') mentioned.add(id);
+      }
     }
   }
   return Object.fromEntries(

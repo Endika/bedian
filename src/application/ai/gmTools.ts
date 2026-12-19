@@ -392,6 +392,30 @@ export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   return tool.name === 'move_token' ? { ...tool, description: WALKING, args } : tool;
 });
 
+/** What a companion is offered in a combat: its own walk and roll, an attack with a weapon of its sheet and the plain actions. */
+export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [
+  ...COMPANION_TOOLS,
+  ...GM_TOOLS.filter((tool) => tool.name === 'take_action'),
+  ...GM_TOOLS.filter((tool) => tool.name === 'attack').map((tool) => {
+    const {
+      entry: _entry,
+      bonus: _bonus,
+      damage: _damage,
+      damageType: _type,
+      range: _range,
+      weaponId,
+      ...args
+    } = tool.args;
+    const { exactlyOne: _groups, ...rest } = tool;
+    return {
+      ...rest,
+      description:
+        'Attack with a weapon of your sheet a creature that you see: the server rolls to hit and for damage and spends your action. "weaponId" is the id of the weapon.',
+      args: { ...args, weaponId: { ...weaponId, required: true } },
+    } as GmTool;
+  }),
+];
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value instanceof Object && !Array.isArray(value);
 
