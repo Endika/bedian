@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { mainDie } from '../../application/dice/dieScene';
 import { diceErrorMessage } from '../../application/dice/messages';
 import { firstSides } from '../../application/dice/quickRolls';
 import {
@@ -8,12 +9,20 @@ import {
   type RollSecret,
 } from '../../application/dice/RollMessage';
 import { mergeTableLog } from '../../application/dice/tableLog';
+import { dieSound, playAll } from '../../application/effects/soundCues';
 import { useServices } from '../services/ServicesProvider';
+import { useEffectSettings } from '../table/useEffectSettings';
 
 export type Phase = 'idle' | 'waiting' | 'animating';
 
 /** A die to throw: what it shows, what goes to the log once it lands, and the secret that comes with it. */
-export type Throw = { shown: OpenRoll; logged: RollMessage; secret?: RollSecret };
+export type Throw = {
+  shown: OpenRoll;
+  logged: RollMessage;
+  secret?: RollSecret;
+  /** The d20 of an attack, thrown from its line: the blow of its scene sounds after it. */
+  attack?: true;
+};
 
 /** What lands in the log when a die has landed. */
 export type Landing = Pick<Throw, 'logged' | 'secret'>;
@@ -32,7 +41,8 @@ type Options = {
  * the log at once when the board goes out of sight.
  */
 export function useThrowQueue({ userId, animates, onSettled }: Options) {
-  const { dice } = useServices();
+  const { dice, sound } = useServices();
+  const { settings } = useEffectSettings();
   const [phase, setPhase] = useState<Phase>('idle');
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
@@ -102,9 +112,17 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     if (flyingRef.current || queueRef.current.length > 0) dropSpectating();
   }, [animates, phase, flying, queue]);
 
+  // A natural 20 of an attack is left to the critical blow of its scene, which sounds right after.
+  const hear = ({ shown, attack }: Throw) => {
+    const main = mainDie(shown.result.dice);
+    if (!main || (attack && main.value === 20)) return;
+    playAll(sound, dieSound(main.sides, main.value, settings));
+  };
+
   // Only a die on the stage lands, so there is a throw whenever this runs.
   const landed = () => {
     const done = stage as Throw;
+    hear(done);
     if (phase === 'animating') {
       settle(done);
       return;
