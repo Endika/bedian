@@ -219,3 +219,28 @@ describe('the body of an action request', () => {
     expect(parseActBody(body(act))).toBeNull();
   });
 });
+
+describe('the limits of a save and an action request', () => {
+  const asked = (over: object) => save({ source: { custom: { ...CUSTOM_SAVE, ...over } } });
+
+  test('are met to the last target and the last point of difficulty', () => {
+    const targetIds = Array.from(
+      { length: 20 },
+      (_v, n) => `a0000000-0000-4000-8000-0000000001${String(n).padStart(2, '0')}`,
+    );
+    expect(parseActBody(body(save({ targetIds })))).not.toBeNull();
+    expect(parseActBody(body(asked({ dc: 100 })))).not.toBeNull();
+    expect(parseActBody(body(asked({ dc: 0 })))).not.toBeNull();
+  });
+
+  test.each([
+    ['an ability that is a list', asked({ abilityId: ['dex'] })],
+    ['an ability that is nothing', asked({ abilityId: null })],
+    ['a source that is none of the two', save({ source: { spell: {} } })],
+    ['a custom that is nothing', save({ source: { custom: null } })],
+    ['a custom that is a list', save({ source: { custom: [CUSTOM_SAVE] } })],
+    ['an action under another kind', { kind: 'swing', action: 'dash' }],
+  ])('refuse %s', (_name, act) => {
+    expect(parseActBody(body(act))).toBeNull();
+  });
+});
