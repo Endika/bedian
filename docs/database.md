@@ -328,7 +328,7 @@ server's: the database keeps the order and counts what is spent.
     `last_error`, and a `close` only lets go of its lease. A step claimed before the combat is not tried again (it would begin
     the combat again): the first turn begins. One whose combat ended leaves the table with the players.
   - Migration `20270620000000_combat_answers_and_proposals`. An `answer` that finishes reopens the turn (`combat_reopen_if_asked`:
-    a new round of `turn_states`, the answer asked for again) when the owner of the turn spoke or acted in character after the
+    a new round of `turn_states`, the answer asked for again; also when the gm approves the proposal of an answer) when the owner of the turn spoke or acted in character after the
     step was claimed and nobody answered it (`answered_seq` is what the step covered). The proposal that a `foe` or an `answer`
     leaves in `review` is kept in `gm_combat_proposals` (`proposal_id` only, no policy, no grant); `approve_gm_proposal` discards
     and publishes nothing for one that the round no longer waits for (its turn passed or its combat ended), and says `false`.

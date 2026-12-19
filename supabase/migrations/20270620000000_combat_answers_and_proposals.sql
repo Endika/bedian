@@ -149,7 +149,8 @@ end;
 $$;
 
 
--- As it was (20270617000000), except that a proposal of a turn of a combat that the round no longer waits for (the
+-- As it was (20270617000000), except that the approval of an answer reopens the turn if its owner spoke again while
+-- the proposal waited, and that a proposal of a turn of a combat that the round no longer waits for (the
 -- turn passed, or the combat ended) is discarded and publishes nothing.
 create or replace function public.approve_gm_proposal(
   p_id uuid,
@@ -227,6 +228,7 @@ begin
       perform public.turn_mark_answered(v_campaign);
       if public.combat_step_kind(v_state, v_combat) = 'answer' then
         perform public.combat_enter_turn(v_combat.id);
+        perform public.combat_reopen_if_asked(v_campaign);
       else
         update public.combats set turn_done = true where id = v_combat.id;
         update public.turn_states set gm_step = 'ai', proposal_id = null, updated_at = now()
