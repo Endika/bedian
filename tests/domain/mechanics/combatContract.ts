@@ -152,7 +152,7 @@ export function describeCombatPolicy(
           expect(policy.savePasses(9, 10, mode)).toBe(false);
         }
       }
-      expect(policy.savePasses(10, 10, { autoFail: false, penalty: 0 })).toBe(true);
+      expect(policy.savePasses(10, 10, { mode: 'normal', autoFail: false, penalty: 0 })).toBe(true);
     });
 
     it('never raises the damage of a type that the creature is immune to', () => {

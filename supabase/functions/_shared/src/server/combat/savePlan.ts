@@ -2,7 +2,7 @@
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { SaveAct } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
-import { isFixed } from './attackDice.ts';
+import { attackSpec, isFixed } from './attackDice.ts';
 import { effectLines, groupNameOf, groupSees, saveLines } from './combatLog.ts';
 import { type Fall, hurt } from './damage.ts';
 import { leftOf, spentWhole } from './economy.ts';
@@ -113,7 +113,7 @@ export async function planSave(
     } else {
       const bonus = (theirs.saveBonuses?.[save.abilityId] ?? 0) + mode.penalty;
       const rolled = await ctx.roll({
-        spec: `1d20${bonus < 0 ? bonus : `+${bonus}`}`,
+        spec: attackSpec(mode.mode, bonus),
         purpose: 'Salvación',
         visibility: groupSees([target]) ? 'public' : 'gm',
       });
