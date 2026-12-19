@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { TurnAllowance } from '../../../src/domain/mechanics/CombatPolicy';
-import { leftOf, spentOn } from '../../../src/server/combat/economy';
+import { leftOf, spentOn, spentWhole } from '../../../src/server/combat/economy';
 import type { CombatantRow } from '../../../src/server/combat/ports';
 
 const row = (over: Partial<CombatantRow> = {}): CombatantRow => ({
@@ -45,6 +45,14 @@ describe('what is left of a turn to attack with', () => {
     expect(leftOf('action', row(begun), allowance({ attacksPerAction: 1 }))).toBe('nothing_left');
   });
 
+  test('anything but an attack takes the whole action, even after the first attack', () => {
+    expect(leftOf('action', row(), allowance(), true)).toBe('ok');
+    expect(leftOf('action', row({ actionUsed: true, attacksMade: 1 }), allowance(), true)).toBe(
+      'nothing_left',
+    );
+    expect(leftOf('action', row({ actionUsed: true }), allowance(), true)).toBe('nothing_left');
+  });
+
   test('the bonus action and the reaction are one each', () => {
     expect(leftOf('bonus', row(), allowance())).toBe('ok');
     expect(leftOf('bonus', row({ bonusUsed: true }), allowance())).toBe('nothing_left');
@@ -81,5 +89,13 @@ describe('what an attack spends', () => {
     });
     expect(spentOn('bonus', 't')).toStrictEqual({ tokenId: 't', bonusUsed: true });
     expect(spentOn('reaction', 't')).toStrictEqual({ tokenId: 't', reactionUsed: true });
+  });
+});
+
+describe('what the whole of an action takes', () => {
+  test('is the action, the bonus action or the reaction, and no attack', () => {
+    expect(spentWhole('action', 't')).toStrictEqual({ tokenId: 't', actionUsed: true });
+    expect(spentWhole('bonus', 't')).toStrictEqual({ tokenId: 't', bonusUsed: true });
+    expect(spentWhole('reaction', 't')).toStrictEqual({ tokenId: 't', reactionUsed: true });
   });
 });

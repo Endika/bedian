@@ -1,0 +1,71 @@
+// Generated from src/server/combat/actionPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { ActionAct } from './actBody.ts';
+import type { ActContext, PlanReply } from './actContext.ts';
+import { effectLines } from './combatLog.ts';
+import { leftOf, spentWhole } from './economy.ts';
+import type { SpentChange, TokenChange } from './ports.ts';
+
+const SPENT_BY: Record<'dash' | 'disengage' | 'dodge', Omit<SpentChange, 'tokenId'>> = {
+  dash: { dashes: 1 },
+  disengage: { disengaged: true },
+  dodge: { dodging: true },
+};
+
+/**
+ * An action of the turn that is not an attack: dash, disengage or dodge, which take the action (or the bonus action),
+ * or standing up from prone, which takes no action and costs a part of the movement of the turn.
+ */
+export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
+  const { member, policy, actor } = ctx;
+  const { token, row } = member;
+  const allowance = policy.allowance(
+    { speedFeet: token.speedFeet, attacksPerAction: 1 },
+    { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
+  );
+
+  if (act.action === 'stand') {
+    if (!token.conditions.includes('prone')) return { ok: false, error: 'not_prone' };
+    if (!allowance.canAct) return { ok: false, error: 'cannot_act' };
+    const left = allowance.movementFeet + row.dashes * allowance.dashFeet - row.movedFeet;
+    if (left < allowance.standUpFeet) return { ok: false, error: 'nothing_left' };
+    const change: TokenChange = {
+      id: token.id,
+      conditions: token.conditions.filter((one) => one !== 'prone'),
+    };
+    return {
+      ok: true,
+      plan: {
+        tokens: [change],
+        sheets: [],
+        spent: [{ tokenId: token.id, movedFeet: allowance.standUpFeet }],
+        events: await effectLines(
+          actor,
+          { what: 'condition_off', conditionId: 'prone' },
+          token,
+          null,
+          ctx.nextId,
+        ),
+        result: {},
+      },
+    };
+  }
+
+  const free = leftOf(act.economy, row, allowance, true);
+  if (free !== 'ok') return { ok: false, error: free };
+  return {
+    ok: true,
+    plan: {
+      tokens: [],
+      sheets: [],
+      spent: [{ ...spentWhole(act.economy, token.id), ...SPENT_BY[act.action] }],
+      events: await effectLines(
+        actor,
+        { what: 'action', actionId: act.action },
+        token,
+        null,
+        ctx.nextId,
+      ),
+      result: {},
+    },
+  };
+}

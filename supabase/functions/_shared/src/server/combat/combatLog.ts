@@ -179,7 +179,8 @@ export type Effect =
   | { what: 'damage'; amount: number; damageTypeId: string }
   | { what: 'heal'; amount: number }
   | { what: 'down' | 'dying' | 'stable' | 'dead' }
-  | { what: 'condition_on' | 'condition_off'; conditionId: string };
+  | { what: 'condition_on' | 'condition_off'; conditionId: string }
+  | { what: 'action'; actionId: string };
 
 /**
  * What happened to a creature: it takes damage or recovers, falls, is stable or dead, or gains or loses a condition.
@@ -204,6 +205,7 @@ export function effectLines(
       ...('amount' in effect ? { amount: effect.amount } : {}),
       ...('damageTypeId' in effect ? { damage_type_id: effect.damageTypeId } : {}),
       ...('conditionId' in effect ? { condition_id: effect.conditionId } : {}),
+      ...('actionId' in effect ? { action_id: effect.actionId } : {}),
     }),
     nextId,
   );
@@ -268,6 +270,41 @@ export function attackLines(
           : {}),
       };
     },
+    nextId,
+  );
+}
+
+export type SaveFacts = {
+  roll: RollFacts;
+  /** The name of the effect, which a creature the group cannot tell for what it is must not give away. */
+  label: string;
+  dc: number;
+  outcome: 'success' | 'failure';
+};
+
+/** A saving throw of `saver` against an effect of `source`: told to the group as far as it sees them. */
+export function saveLines(
+  actor: EventActor,
+  facts: SaveFacts,
+  saver: BoardToken,
+  source: BoardToken,
+  nextId: () => Promise<string>,
+): Promise<CombatEvent[]> {
+  return lines(
+    actor,
+    'combat_roll',
+    [saver, source],
+    (view) => ({
+      roll_id: facts.roll.id,
+      what: 'save',
+      who: whoIn(view, [saver]),
+      spec: facts.roll.spec,
+      total: facts.roll.total,
+      natural: facts.roll.natural,
+      ...(view.truth || (view.sees(source) && source.cover === null) ? { label: facts.label } : {}),
+      against: facts.dc,
+      outcome: facts.outcome,
+    }),
     nextId,
   );
 }

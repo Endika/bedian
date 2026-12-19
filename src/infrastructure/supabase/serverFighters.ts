@@ -6,10 +6,11 @@ import type {
   Monster,
   MonsterAttack,
   MonsterDamageModifier,
+  MonsterEntry,
   RuleProfile,
 } from '../../domain/rules/RuleProfile';
 import { metersToFeet } from '../../domain/shared/units';
-import type { Fighter, FighterAttack, Fighters } from '../../server/combat/ports';
+import type { Fighter, FighterAttack, FighterSave, Fighters } from '../../server/combat/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import type { RuleProfiles } from './serverSceneSource';
 
@@ -52,8 +53,23 @@ const entryAttack = (name: string, attack: MonsterAttack): FighterAttack => ({
   damage: attack.damage,
 });
 
+const entrySave = ({ name, save }: MonsterEntry): FighterSave[] =>
+  save === null
+    ? []
+    : [
+        {
+          id: name,
+          name,
+          abilityId: save.abilityId,
+          dc: save.dc,
+          damage: save.damage,
+          halfOnSuccess: save.halfOnSuccess,
+        },
+      ];
+
 /** What its stat block gives a creature of the bestiary: its armour class, its attacks and its defences. */
 function creatureOf(monster: Monster): Fighter {
+  const entries = [...monster.actions, ...monster.bonusActions, ...monster.reactions];
   const defences: Defences = {
     immunities: typed(monster.damageImmunities),
     resistances: typed(monster.damageResistances),
@@ -64,9 +80,13 @@ function creatureOf(monster: Monster): Fighter {
     attacksPerAction: monster.attacksPerAction,
     armorClass: monster.armorClass,
     defences,
-    attacks: [...monster.actions, ...monster.bonusActions, ...monster.reactions].flatMap(
-      ({ name, attack }) => (attack === null ? [] : [entryAttack(name, attack)]),
+    attacks: entries.flatMap(({ name, attack }) =>
+      attack === null ? [] : [entryAttack(name, attack)],
     ),
+    saveBonuses: Object.fromEntries(
+      monster.abilities.map(({ abilityId, save }) => [abilityId, save]),
+    ),
+    saves: entries.flatMap(entrySave),
   };
 }
 
@@ -78,6 +98,9 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
+  saveBonuses: Object.fromEntries(
+    stats.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus]),
+  ),
   attacks: stats.weaponAttacks.map(
     (weapon): FighterAttack => ({
       source: 'weapon',

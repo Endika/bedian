@@ -39,6 +39,7 @@ const STATUS: Record<
   not_your_turn: 403,
   cannot_act: 409,
   nothing_left: 409,
+  not_prone: 409,
   turn_moved: 409,
   unknown_attack: 422,
   target_not_found: 404,

@@ -867,6 +867,22 @@ worked out again with the same dice, and a second time is `conflict`; `turn_move
 It answers `{ round, position, attack? }` with `attack` = `{ total, natural, outcome (hit, miss, crit or null), against?,
 damage?, fell? }`: the armour class only to the gm and for a creature of the party, the damage after defences.
 
+`act` is also `{ kind: 'save', targetIds, source, economy? }`, for the gm only (`forbidden`): `source` is `{ entry }` (a save
+of the stat block of the creature of the slot, by name) or `{ custom: { abilityId, dc, damage?, damageTypeId?,
+halfOnSuccess?, conditionId? } }`; 1 to 20 distinct targets (`target_not_found`; `invalid_target` for one that is down,
+dead or a copy). It takes the whole action. The damage is rolled once, each target rolls `1d20` plus its save bonus of the
+ability (less the penalty of its exhaustion); a creature that cannot save (`saveMode`: paralysed, stunned...) fails without a
+roll and no `combat_roll` line. A failure takes all the damage, a success half or nothing (`halfOnSuccess`), the defences
+of the target per type; a failure also gives `conditionId`. The lines are a `combat_roll` (`what: save`, `against` the
+difficulty, `outcome` success or failure) for each roll and `combat_effect` lines for the damage, the fall and the
+conditions. It answers `saves`: `{ tokenId, total, natural, outcome, damage?, fell? }` for each target, `total` and
+`natural` null for a failure without a roll. A save that would write nothing is `invalid_request`.
+
+`act` is also `{ kind: 'action', action, economy? }` with `action` `dash`, `disengage`, `dodge` (the action, or the bonus
+action with `economy: 'bonus'`; a `combat_effect` line `action`) or `stand`: a prone creature on its feet again for half
+its speed of the movement of the turn (`not_prone`, `nothing_left`), written as `condition_off` `prone`. There is no
+`bonus` act with a free note: the record has nowhere to put it yet.
+
 **`end-turn`**: `{ campaignId, requestKey, round, position }`, the turn the caller saw. Anyone of the table may ask, and
 if the turn has moved (a repeated request, someone else got there first) nothing is passed and the answer is the turn the
 combat is on. Otherwise only the gm or the owner of a token of the slot may pass it (`not_your_turn`). The turn goes to
@@ -897,7 +913,7 @@ had.
 
 Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` and `not_your_turn` 403, `campaign_not_found`,
 `board_not_found`, `token_not_found`, `target_not_found`, `player_not_found` and `no_combat` 404, `combat_running`,
-`not_active_board`, `cannot_act`, `nothing_left`, `turn_moved` and `conflict` (a key used for another roll, or the board
+`not_active_board`, `cannot_act`, `nothing_left`, `not_prone`, `turn_moved` and `conflict` (a key used for another roll, or the board
 moving twice) 409, `token_down`, `no_foes`, `too_many_groups`, `unknown_attack`, `invalid_target`, `out_of_range` and
 `no_line_of_sight` 422, `rate_limited` 429,
 `unavailable` 500. The body is at most 4 KiB.

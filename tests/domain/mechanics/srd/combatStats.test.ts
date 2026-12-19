@@ -12,5 +12,6 @@ test('a character brings its initiative, its armour class and its attacks to a f
     attacksPerAction: derived.attacksPerAction,
     armorClass: derived.armorClass.value,
     weaponAttacks: derived.weaponAttacks,
+    savingThrows: derived.savingThrows.map(({ abilityId, bonus }) => ({ abilityId, bonus })),
   });
 });
