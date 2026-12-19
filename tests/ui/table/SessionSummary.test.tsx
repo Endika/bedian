@@ -94,6 +94,19 @@ describe('closing a session', () => {
     expect(fake.calls.some((call) => call.startsWith('summarise'))).toBe(false);
   });
 
+  test('does not ask when somebody else had closed it already', async () => {
+    const fake = createFakeSessions([
+      bareSession({ id: 's1', number: 1, startedAt: 'x', endedAt: null }),
+    ]);
+    fake.end = async () => {
+      Object.assign(fake.sessions[0] as GameSession, { endedAt: 'y', summaryState: 'ready' });
+      return { ok: true, value: { changed: false, session: null } };
+    };
+    await close(fake);
+    expect(await screen.findByText('Resumen de la sesión 1.')).toBeTruthy();
+    expect(fake.calls.some((call) => call.startsWith('summarise'))).toBe(false);
+  });
+
   test('says in plain words if the server could not be asked, and the session stays closed', async () => {
     const fake = createFakeSessions([
       bareSession({ id: 's1', number: 1, startedAt: 'x', endedAt: null }),
@@ -173,6 +186,13 @@ describe('the last session that closed', () => {
     );
     expect(await screen.findByText('Resumen de la sesión 2.')).toBeTruthy();
     expect(screen.queryByText(/sesión 1/)).toBeNull();
+  });
+
+  test('has nothing to say when it was never to have summaries', async () => {
+    const fake = createFakeSessions([session(1, { summaryState: 'none' })]);
+    mount(fake);
+    await button('Empezar una sesión');
+    expect(screen.queryByRole('region', { name: 'Resumen de la sesión 1' })).toBeNull();
   });
 
   test('has nothing to say while no session has closed', async () => {
