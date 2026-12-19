@@ -118,4 +118,7 @@ export const attacksLeftText = (left: number): string | null => {
   if (left < 1) return null;
   return left === 1 ? 'Queda 1 ataque' : `Quedan ${left} ataques`;
 };
-export const NOT_A_TARGET = 'Esa criatura no es un objetivo posible.';
+export const NOT_A_TARGET = 'Ahí no hay a quién atacar.';
+export const ALLY_WORD = 'Aliado';
+export const allyAsk = (name: string): string =>
+  `«${name}» es de tu bando. Elígelo otra vez para atacarlo de todos modos.`;
