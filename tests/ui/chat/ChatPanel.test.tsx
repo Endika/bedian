@@ -1077,6 +1077,38 @@ describe('the combat lines', () => {
   });
 });
 
+describe('the change of who runs the game, in the chat', () => {
+  test('says it with a separator that has its own name, in the words of the mode', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    fake.seat(CAMPAIGN, 'eva', 'gm');
+    const line = (body: unknown, kind: string) =>
+      ({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'eva' },
+        kind,
+        body,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      }) as never;
+    await fake.store.append(line({ mode: 'humano' }, 'gm_mode'));
+    await fake.store.append(line({ mode: 'copiloto' }, 'gm_mode'));
+    await fake.store.append(line({ mode: 'ia' }, 'gm_mode'));
+    await fake.store.append(line({ text: 'La puerta cruje' }, 'narration'));
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    await screen.findByText(/La puerta cruje/);
+    const names = screen.getAllByRole('separator').map((item) => item.getAttribute('aria-label'));
+    expect(names.slice(1)).toStrictEqual([
+      'A partir de aquí dirige quien hace de máster',
+      'A partir de aquí dirige quien hace de máster, con la IA de copiloto',
+      'A partir de aquí dirige la IA',
+    ]);
+    const first = screen.getByRole('separator', { name: 'A partir de aquí dirige la IA' });
+    expect(first.textContent).toBe('A partir de aquí dirige la IA');
+  });
+});
+
 describe('the sessions in the chat', () => {
   const sessionLine = (step: 'start' | 'end', number: number) => ({
     campaignId: CAMPAIGN,

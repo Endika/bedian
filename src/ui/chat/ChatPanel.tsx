@@ -16,6 +16,7 @@ import {
 } from '../../application/gamelog/composer';
 import { fullStamp, sessionLabel, withDays } from '../../application/gamelog/days';
 import type { GameActor } from '../../application/gamelog/GameEvent';
+import { gmModeLabel } from '../../application/gamelog/modeLabel';
 import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { toTimeline } from '../../application/gamelog/timeline';
 import { browserStorage } from '../../application/shared/storage';
@@ -92,6 +93,17 @@ function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now
       return (
         <li role="none" class="chat-day-item">
           {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the session */}
+          <div class="chat-day chat-session" role="separator" aria-label={label}>
+            {label}
+          </div>
+        </li>
+      );
+    }
+    case 'gm_mode': {
+      const label = gmModeLabel(line.mode);
+      return (
+        <li role="none" class="chat-day-item">
+          {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the change */}
           <div class="chat-day chat-session" role="separator" aria-label={label}>
             {label}
           </div>

@@ -33,6 +33,24 @@ describe('a session line', () => {
   });
 });
 
+describe('a line of the mode of the game master', () => {
+  const mode = (body: unknown) => gameEventFromRow(row({ kind: 'gm_mode', body }))?.content;
+
+  test.each(['ia', 'copiloto', 'humano'])('reads where the table goes to %s', (value) => {
+    expect(mode({ mode: value })).toStrictEqual({ kind: 'gm_mode', mode: value });
+  });
+
+  test.each([
+    ['a mode it does not know', { mode: 'robot' }],
+    ['a mode that is not text', { mode: 1 }],
+    ['no mode', {}],
+    ['more than it says', { mode: 'ia', extra: 1 }],
+    ['nothing', null],
+  ])('is left out with %s, as any line it cannot read', (_name, body) => {
+    expect(mode(body)).toBeUndefined();
+  });
+});
+
 describe('gameEventFromRow', () => {
   test('reads a message of a person', () => {
     expect(gameEventFromRow(row())).toStrictEqual({

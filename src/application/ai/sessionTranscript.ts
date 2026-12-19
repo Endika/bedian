@@ -97,6 +97,7 @@ function sentence(
         : `Se revela la tirada reservada de ${roll.who} (${roll.spec}${aside(roll.purpose)}): ${result}`;
     }
     case 'session':
+    case 'gm_mode':
       return null;
     default: {
       const { subject, text } = combatSpeech(content);
