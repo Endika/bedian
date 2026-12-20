@@ -285,6 +285,13 @@ export type BoardStore = {
     color: string | null,
     version: number,
   ): Promise<WriteResult>;
+  /** Sets how hard it is to notice a token that hides, or takes it away with null, and forgets what was noticed of it, in one step, only if the board is still at `version`. */
+  setNoticeDc(
+    boardId: string,
+    tokenId: string,
+    dc: number | null,
+    version: number,
+  ): Promise<WriteResult>;
 };
 
 export type WalkStore = {

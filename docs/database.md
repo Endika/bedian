@@ -521,6 +521,14 @@ server's: the database keeps the order and counts what is spent.
   function tells them. `board_create` and `board_apply_place_many` take it from the tokens they are given;
   `board_apply_border(p_board_id, p_version, p_token_id, p_color)` (service role only) replaces it after the
   `board` function has checked that the caller is the game master or carries the token.
+- `tokens.notice_dc` (1 to 30, `tokens_notice_dc_check`) is how hard it is for the party to notice a token while it is
+  hidden: `tokens.hidden` also means "not yet time for it", so a hidden token with none is never noticed. A character
+  of the party that walks near it makes the passive check of a zone against it, and what it made is kept in
+  `board_secret_marks` under the id of the token as the id of the zone. Noticing a token never shows it: the player is told
+  that something stirs there, and the game master reveals it from the panel of secrets. Players hold no grant on the
+  column, and the `board` function tells them `null`. `board_apply_notice_dc(p_board_id, p_version, p_token_id, p_dc)`
+  (service role only) sets it, or takes it away with null, and forgets what was noticed of the token; the `board/notice-dc`
+  function checks first that the caller is the game master.
 - `tokens.conditions` (`text[]`), `exhaustion` (0 to 6), `death_successes` and `death_failures` (0 to 3) and `stable`
   are what a token carries in a fight, apart from its hit points: ids of the rule profile's conditions (the server
   checks them against the profile; the database checks only that each is a slug of at most 40 characters and that

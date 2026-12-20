@@ -1,11 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cell } from '../../../../src/domain/board/edges';
 import type { GridMap, Light, Zone } from '../../../../src/domain/board/GridMap';
-import {
-  hasCheckedZone,
-  type Noticer,
-  noticeAlong,
-} from '../../../../src/domain/board/secrets/noticeAlong';
+import { type Noticer, noticeAlong } from '../../../../src/domain/board/secrets/noticeAlong';
+import * as opacityModule from '../../../../src/domain/board/visibility/opacity';
 import * as shadowcastModule from '../../../../src/domain/board/visibility/shadowcast';
 import { srdPerception } from '../../../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
@@ -98,22 +95,25 @@ describe('noticeAlong: what is checked', () => {
   });
 });
 
-describe('hasCheckedZone', () => {
-  it('is whether any zone is a trap or a secret with a difficulty, whatever the others are', () => {
-    expect(hasCheckedZone({ zones: [] })).toBe(false);
+describe('what noticeAlong works out', () => {
+  it('is nothing of the light when no zone within reach asks for a check', () => {
+    const opacity = vi.spyOn(opacityModule, 'buildOpacity');
+    const zones = [
+      zone('a', [1], { dc: null }),
+      zone('b', [1], { kind: 'trigger' }),
+      zone('c', [1], { kind: 'area' }),
+      zone('far', [4]),
+    ];
+    expect(run(open(zones), along(0))).toEqual([]);
+    expect(opacity).not.toHaveBeenCalled();
+  });
+
+  it('is the light once, however long the path is', () => {
+    const opacity = vi.spyOn(opacityModule, 'buildOpacity');
     expect(
-      hasCheckedZone({
-        zones: [
-          zone('a', [1], { dc: null }),
-          zone('b', [1], { kind: 'trigger' }),
-          zone('c', [1], { kind: 'area' }),
-        ],
-      }),
-    ).toBe(false);
-    expect(hasCheckedZone({ zones: [zone('a', [1], { kind: 'trigger' }), zone('b', [1])] })).toBe(
-      true,
-    );
-    expect(hasCheckedZone({ zones: [zone('s', [1], { kind: 'secret' })] })).toBe(true);
+      run(open([zone('a', [1]), zone('s', [2], { kind: 'secret' })]), along(0, 1, 2)),
+    ).toHaveLength(2);
+    expect(opacity).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -123,15 +123,11 @@ describe('a zone the database could not keep a mark of', () => {
   it('is not checked when its difficulty is outside 1 to 30, and is at the limits', () => {
     const zones = [0, 1, 30, 31, -5, 99].map((dc) => zone(`dc${dc}`, [1], { dc }));
     expect(ids(zones)).toEqual(['dc1', 'dc30']);
-    expect(hasCheckedZone({ zones: [zone('a', [1], { dc: 0 }), zone('b', [1], { dc: 31 })] })).toBe(
-      false,
-    );
   });
 
   it('is not checked when its id is empty or longer than 64, and is at the limits', () => {
     const zones = ['', 'a', 'b'.repeat(64), 'c'.repeat(65)].map((id) => zone(id, [1]));
     expect(ids(zones)).toEqual(['a', 'b'.repeat(64)]);
-    expect(hasCheckedZone({ zones: [zone('', [1]), zone('c'.repeat(65), [1])] })).toBe(false);
   });
 });
 
