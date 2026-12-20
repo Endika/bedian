@@ -367,9 +367,11 @@ export function fateText(fate: NeedsDiner['fate']): string | null {
 export const failNote = ({ passed, failed }: NeedsDiner['exhaustion']): string | null =>
   passed === failed ? null : `cansancio ${failed} si falla la salvación`;
 
-/** Whether the day would kill, or may kill, somebody. */
-export const anyDeath = (needs: NeedsPreview | null): boolean =>
-  needs?.mode === 'count' && needs.diners.some(({ fate }) => fate !== 'survives');
+/** Who the day would kill, or may kill. */
+export const atRisk = (needs: NeedsPreview | null): string[] =>
+  needs?.mode === 'count'
+    ? needs.diners.filter(({ fate }) => fate !== 'survives').map(({ characterId }) => characterId)
+    : [];
 
 const waterskinsText = ({ full, total }: NeedsView['waterskins']): string => {
   if (total === 0) return 'Sin cantimplora';

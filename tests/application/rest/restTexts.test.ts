@@ -8,7 +8,7 @@ import type {
   RestMember,
 } from '../../../src/application/rest/RestGateway';
 import {
-  anyDeath,
+  atRisk,
   blockedText,
   dayLabel,
   diceText,
@@ -448,19 +448,19 @@ describe('what the dialog says of food and water', () => {
     expect(failNote({ passed: 1, failed: 2 })).toBe('cansancio 2 si falla la salvación');
   });
 
-  test('knows whether the day could kill', () => {
+  test('knows who the day could kill', () => {
     const counting = (fate: NeedsDiner['fate']) => ({
       mode: 'count' as const,
       foodHere: false,
       waterNear: true,
       missing: { rations: 0, waterskins: 0 },
-      diners: [diner(), diner({ fate })],
+      diners: [diner({ characterId: 'a' }), diner({ characterId: 'b', fate })],
     });
-    expect(anyDeath(null)).toBe(false);
-    expect(anyDeath({ mode: 'off' })).toBe(false);
-    expect(anyDeath(counting('survives'))).toBe(false);
-    expect(anyDeath(counting('dies'))).toBe(true);
-    expect(anyDeath(counting('diesIfSaveFails'))).toBe(true);
+    expect(atRisk(null)).toStrictEqual([]);
+    expect(atRisk({ mode: 'off' })).toStrictEqual([]);
+    expect(atRisk(counting('survives'))).toStrictEqual([]);
+    expect(atRisk(counting('dies'))).toStrictEqual(['b']);
+    expect(atRisk(counting('diesIfSaveFails'))).toStrictEqual(['b']);
   });
 });
 
