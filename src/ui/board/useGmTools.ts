@@ -74,6 +74,7 @@ import type { ActsRequest } from '../combat/ActsPanel';
 import type { TurnActs } from '../combat/useCombat';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
+import { useAreaPicker } from './useAreaPicker';
 import { useEdgeEditor } from './useEdgeEditor';
 import { useFogBrush } from './useFogBrush';
 import { useGroupTools } from './useGroupTools';
@@ -181,6 +182,7 @@ export function useGmTools({
   const fog = useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap });
   const edges = useEdgeEditor({ board, view, scene, isGm, whole, seen, screen, control, focusMap });
   const route = useRouteMarker({ board, scene, isGm, seen, control, focusMap });
+  const area = useAreaPicker({ scene, seen, control, focusMap });
 
   const tokenAtCell = (cell: Point): BoardToken | null => {
     const under = tokenAt(map.tokens, cell);
@@ -255,7 +257,7 @@ export function useGmTools({
       return true;
     }
     if (!isGm || event.altKey) return false;
-    if (route.marking?.onKeyDown(event)) return true;
+    if (route.marking?.onKeyDown(event) || area.choosing?.onKeyDown(event)) return true;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
     if (!placing && !group.pasting && (fog.onKeyDown(event) || edges.onKeyDown(event))) return true;
     if (!placing && !group.pasting) {
@@ -324,7 +326,8 @@ export function useGmTools({
               token,
               tokens: view.tokens,
               unit,
-              cellFeet: scene.map.cellFeet,
+              map: scene.map,
+              area: { picking: area.picking, begin: area.begin },
               error: (turnActs as TurnActs).error,
               async run(act, describe) {
                 const done = await (turnActs as TurnActs).act(token.id, act);
@@ -390,9 +393,15 @@ export function useGmTools({
 
   const openToken = menu ? (view.tokens.find((token) => token.id === menu.tokenId) ?? null) : null;
   const open = menu && openToken ? openMenuOf(openToken, menu.step) : null;
+  const menuGone = open === null;
+  const dropArea = area.drop;
+  useEffect(() => {
+    if (menuGone) dropArea();
+  }, [menuGone, dropArea]);
 
   /** Escape: back to the first step, or out of the menu from there. */
   const back = () => {
+    if (area.picking) return;
     const action: MenuAction = { type: 'back' };
     steer(action);
     if (menuReducer(menu, action) === null) focusMap();
@@ -410,7 +419,7 @@ export function useGmTools({
       stopHold();
       // While tokens are being pasted a touch picks the cell, even one with a token on it.
       if (group.pasting) return false;
-      if (route.marking) return false;
+      if (route.marking || area.choosing) return false;
       if (!placing && fog.on) return fog.pointer.grab(point);
       if (!placing && edges.on) return edges.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
@@ -450,6 +459,7 @@ export function useGmTools({
     },
     tap(point) {
       if (route.marking) return route.marking.tap(point);
+      if (area.choosing) return area.choosing.tap(point);
       if (group.pasting) {
         return group.movePasting({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
       }
@@ -540,6 +550,7 @@ export function useGmTools({
     fog,
     edges,
     route,
+    area,
     pieces,
     dragging,
     menu: { open, back, dismiss, onContextMenu },

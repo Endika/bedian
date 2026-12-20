@@ -294,6 +294,18 @@ describe('the acts that the menu asks for', () => {
       economy: 'action',
     });
   });
+
+  test('carry the area of a saving throw only when it has one', () => {
+    const area = { shape: 'cone' as const, x: 1, y: 2, feet: 15, aim: { x: 4, y: 2 } };
+    expect(saveAct(['a'], { entry: 'Aliento' }, 'action', area)).toStrictEqual({
+      kind: 'save',
+      targetIds: ['a'],
+      source: { entry: 'Aliento' },
+      economy: 'action',
+      area,
+    });
+    expect(Object.keys(saveAct(['a'], { entry: 'Aliento' }, 'action', null))).not.toContain('area');
+  });
 });
 
 describe('what is said of a saving throw', () => {

@@ -85,8 +85,9 @@ export function TokenMenu({
   const [level, setLevel] = useState(0);
   const asking =
     amountForm !== null || barForm !== null || borderForm !== null || conditionsForm !== null;
-  const latest = useRef({ onBack, onDismiss });
-  latest.current = { onBack, onDismiss };
+  const picking = acts?.area.picking ?? false;
+  const latest = useRef({ onBack, onDismiss, picking });
+  latest.current = { onBack, onDismiss, picking };
   const renaming = asksName(step);
   const covering = renaming && step !== 'rename';
 
@@ -141,7 +142,9 @@ export function TokenMenu({
 
   useEffect(() => {
     const away = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) latest.current.onDismiss();
+      if (!latest.current.picking && !root.current?.contains(event.target as Node)) {
+        latest.current.onDismiss();
+      }
     };
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -189,7 +192,12 @@ export function TokenMenu({
     <div
       ref={root}
       class="token-menu"
-      style={{ left: `${at.left}px`, top: `${at.top}px`, width: `${MENU_WIDTH}px` }}
+      style={{
+        left: `${at.left}px`,
+        top: `${at.top}px`,
+        width: `${MENU_WIDTH}px`,
+        display: picking ? 'none' : undefined,
+      }}
     >
       {acts ? (
         <ActsPanel {...acts} />
