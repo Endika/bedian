@@ -33,6 +33,47 @@ describe('a session line', () => {
   });
 });
 
+describe('a rest line', () => {
+  const rest = (body: unknown) => gameEventFromRow(row({ kind: 'rest', body }))?.content;
+  const bare = { name: 'Ana' };
+
+  test('reads who got what, and what is left out is none', () => {
+    expect(
+      rest({
+        what: 'long',
+        day: 2,
+        who: [
+          { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 } },
+          { name: 'Bruno', wakes: true },
+          bare,
+        ],
+      }),
+    ).toStrictEqual({
+      kind: 'rest',
+      what: 'long',
+      day: 2,
+      who: [
+        { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 }, wakes: false },
+        { name: 'Bruno', hp: null, exhaustion: null, wakes: true },
+        { name: 'Ana', hp: null, exhaustion: null, wakes: false },
+      ],
+    });
+  });
+
+  test.each([
+    ['a kind of rest it does not know', { what: 'short', day: 1, who: [] }],
+    ['a day that is not whole', { what: 'long', day: 1.5, who: [] }],
+    ['no list', { what: 'long', day: 1 }],
+    ['someone with no name', { what: 'long', day: 1, who: [{ name: '' }] }],
+    ['someone with a name too long', { what: 'long', day: 1, who: [{ name: 'a'.repeat(81) }] }],
+    ['a person that is not one', { what: 'long', day: 1, who: [1] }],
+    ['hit points that are not whole', { what: 'long', day: 1, who: [{ name: 'A', hp: 'x' }] }],
+    ['nothing', null],
+  ])('is left out with %s, as any line it cannot read', (_name, body) => {
+    expect(rest(body)).toBeUndefined();
+  });
+});
+
 describe('a line of the mode of the game master', () => {
   const mode = (body: unknown) => gameEventFromRow(row({ kind: 'gm_mode', body }))?.content;
 
