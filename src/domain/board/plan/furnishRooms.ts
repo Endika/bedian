@@ -34,13 +34,6 @@ function randomFrom(seed: number): () => number {
   };
 }
 
-/** The same whole number for the same text, to seed the choices of `furnishRooms`. */
-export function seedOf(text: string): number {
-  let hash = 2166136261;
-  for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  return hash >>> 0;
-}
-
 const inRoom = (room: PlanRoom, { x, y }: Cell): boolean =>
   x >= room.x && y >= room.y && x < room.x + room.width && y < room.y + room.height;
 

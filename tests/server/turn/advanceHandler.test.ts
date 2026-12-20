@@ -161,6 +161,51 @@ describe('the game master of the AI', () => {
   });
 });
 
+describe('the townsfolk', () => {
+  const BOARD_ID = 'b0000000-0000-4000-8000-000000000001';
+
+  test('walk before the game master reads the scene, so that it narrates where they stand', async () => {
+    const { handler, trace, walked } = setup({ steps: [{ narration: say('Pasa la ronda.') }] });
+    await handler('u1', body);
+    expect(trace).toStrictEqual(['walk', 'scene']);
+    expect(walked).toStrictEqual([BOARD_ID]);
+  });
+
+  test('are asked to walk at every try of a step, and the database walks them once for each answer', async () => {
+    const { handler, walked } = setup({ steps: [{ error: 'unavailable' }] });
+    await handler('u1', body);
+    await handler('u1', body);
+    expect(walked).toStrictEqual([BOARD_ID, BOARD_ID]);
+  });
+
+  test('do not hold the step back when they cannot walk: it goes on and the failure is logged', async () => {
+    const { handler, turns, logs, gmLoads } = setup({
+      walkThrows: true,
+      steps: [{ narration: say('La ronda sigue.') }],
+    });
+    expect(await handler('u1', body)).toMatchObject({ ok: true, ran: 'gm' });
+    expect(logs).toStrictEqual(['advance_walk_threw']);
+    expect(gmLoads).toHaveLength(1);
+    expect(turns.failed).toStrictEqual([]);
+    expect(turns.finished).toHaveLength(1);
+  });
+
+  test('stay where they are when the table has no board', async () => {
+    const { handler, walked } = setup({ board: null });
+    await handler('u1', body);
+    expect(walked).toStrictEqual([]);
+  });
+
+  test('stay where they are in the step of the copilot and in that of a companion', async () => {
+    const copilot = setup({ claim: gmClaim('copiloto'), steps: [{ narration: say('Propongo.') }] });
+    await copilot.handler('u1', body);
+    expect(copilot.walked).toStrictEqual([]);
+    const companion = setup({ claim: companionClaim, steps: [{ narration: say('Hola.') }] });
+    await companion.handler('u1', body);
+    expect(companion.walked).toStrictEqual([]);
+  });
+});
+
 describe('the copilot', () => {
   test('stores a proposal and finishes the step with it and no events', async () => {
     const { handler, turns, proposals, actors, gmLoads } = setup({
