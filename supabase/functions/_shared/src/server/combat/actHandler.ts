@@ -2,15 +2,17 @@
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import type { CampaignRoles } from '../board/ports.ts';
+import { cellsSeenNow } from '../board/sight.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { type Act, type ActBody, parseActBody } from './actBody.ts';
-import type { ActContext, ActError, PlanReply } from './actContext.ts';
+import type { ActError, PlanReply } from './actContext.ts';
 import { planAction } from './actionPlan.ts';
 import { type AttackResult, planAttack } from './attackPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type { CombatCampaign, CombatStore, Fighters } from './ports.ts';
-import { planSave, type SaveResult } from './savePlan.ts';
+import { planSave, type SaveContext, type SaveResult } from './savePlan.ts';
 import { isUp } from './standing.ts';
 import type { TurnFlow } from './turnFlow.ts';
 import { currentSlot, type Member } from './turnOrder.ts';
@@ -35,6 +37,8 @@ export type ActCoreDeps = {
   roller: CombatRoller;
   /** How a rule profile plays a fight, or null for a profile this server does not know. */
   combatFor(profileId: string): CombatPolicy | null;
+  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
+  visionFor(profileId: string): VisionPolicy | null;
   sha256: Sha256;
 };
 
@@ -47,7 +51,7 @@ export type ActSeat =
 
 type Planned = { attack?: AttackResult; saves?: SaveResult[] };
 
-async function planOf(context: ActContext, act: Act): Promise<PlanReply<Planned>> {
+async function planOf(context: SaveContext, act: Act): Promise<PlanReply<Planned>> {
   if (act.kind === 'save') return planSave(context, act);
   if (act.kind === 'action') return planAction(context, act);
   const planned = await planAttack(context, act);
@@ -69,11 +73,12 @@ const ATTEMPTS = 2;
  * so the same dice.
  */
 export function createActCore(deps: ActCoreDeps) {
-  const { combats, fighters, flow, roller, combatFor, sha256 } = deps;
+  const { combats, fighters, flow, roller, combatFor, visionFor, sha256 } = deps;
 
   return async (seat: ActSeat, campaign: CombatCampaign, request: ActBody): Promise<ActReply> => {
     const policy = combatFor(campaign.profileId);
-    if (!policy) return { ok: false, error: 'unavailable' };
+    const vision = visionFor(campaign.profileId);
+    if (!policy || !vision) return { ok: false, error: 'unavailable' };
     const { role, actor } = seat;
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -97,11 +102,12 @@ export function createActCore(deps: ActCoreDeps) {
       }
       if (!isUp(member.token)) return { ok: false, error: 'cannot_act' };
 
-      const context: ActContext = {
+      const context: SaveContext = {
         role,
         actor,
         state,
         member,
+        seenNow: () => cellsSeenNow(board.map, board.tokens, vision),
         policy,
         fighters,
         nextId: ids,
