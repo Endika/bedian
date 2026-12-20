@@ -26,9 +26,9 @@ select set_config('t.seat1', public.add_seat('a0000000-0000-0000-0000-0000000000
 select set_config('t.seat2', public.add_seat('a0000000-0000-0000-0000-000000000001', 'player')::text, true);
 select set_config('t.seat3', public.add_seat('a0000000-0000-0000-0000-000000000001', 'ai')::text, true);
 select set_config('t.seat4', public.add_seat('a0000000-0000-0000-0000-000000000001', 'player')::text, true);
-select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true);
-select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true);
-select set_config('t.tok4', public.create_invite(current_setting('t.seat4')::uuid), true);
+select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
+select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true) is not null;
+select set_config('t.tok4', public.create_invite(current_setting('t.seat4')::uuid), true) is not null;
 
 -- the gm of the table has to be someone who can sit
 select throws_ok($$ select public.take_seat(current_setting('t.seat3')::uuid) $$, '22023', null, 'an AI seat refuses the gm');
