@@ -7,6 +7,8 @@ import {
   cutDoneMessage,
   cutFailedMessage,
   cutMessage,
+  deleteBoardQuestion,
+  deletedBoardMessage,
   doorMessage,
   droppedMessage,
   edgesDoneMessage,
@@ -231,6 +233,45 @@ describe('what the table says of groups of tokens', () => {
   test('says the board the group plays on', () => {
     expect(activatedMessage('La cripta')).toBe(
       'El grupo juega ahora en «La cripta»: lo verá en cuanto se refresque la mesa.',
+    );
+  });
+});
+
+describe('what the table asks and says of deleting a board', () => {
+  const plain = { name: 'La cripta', active: false, hasSource: false };
+
+  test('asks by name, with what is lost, what stays and that it cannot be undone', () => {
+    expect(deleteBoardQuestion(plain, false)).toStrictEqual({
+      buttonLabel: 'Borrar este tablero',
+      title: '¿Borrar el tablero «La cripta»?',
+      body: 'Se perderán sus fichas y su niebla. Se quedan el chat, los personajes y tus mapas. No se puede deshacer.',
+      confirmLabel: 'Borrar el tablero',
+      cancelLabel: 'Conservarlo',
+    });
+  });
+
+  test('names the map it came from when there is one', () => {
+    expect(deleteBoardQuestion({ ...plain, hasSource: true }, false).body).toBe(
+      'Se perderán sus fichas y su niebla. Se quedan el chat, los personajes y el mapa del que salió. No se puede deshacer.',
+    );
+  });
+
+  test('says the combat going on is lost', () => {
+    expect(deleteBoardQuestion(plain, true).body).toBe(
+      'Se perderán sus fichas y su niebla y el combate en curso. Se quedan el chat, los personajes y tus mapas. No se puede deshacer.',
+    );
+  });
+
+  test('says the group will see none when it is the one they play on', () => {
+    expect(deleteBoardQuestion({ ...plain, active: true }, false).body).toBe(
+      'Se perderán sus fichas y su niebla. Se quedan el chat, los personajes y tus mapas. No se puede deshacer. El grupo no verá ningún tablero hasta que elijas otro.',
+    );
+  });
+
+  test('tells afterwards what was done, and what the group sees if it was the active one', () => {
+    expect(deletedBoardMessage('La cripta', false)).toBe('Has borrado el tablero «La cripta».');
+    expect(deletedBoardMessage('La cripta', true)).toBe(
+      'Has borrado el tablero «La cripta». El grupo no verá ningún tablero hasta que elijas otro.',
     );
   });
 });

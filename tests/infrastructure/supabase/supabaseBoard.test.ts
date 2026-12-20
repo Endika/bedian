@@ -656,6 +656,48 @@ describe('activate', () => {
   });
 });
 
+describe('deleteBoard', () => {
+  const withRpc = (reply: { error?: unknown } | { throws: unknown }) => {
+    const calls: { fn: string; args: object }[] = [];
+    const api = {
+      rpc: async (fn: string, args: object) => {
+        calls.push({ fn, args });
+        if ('throws' in reply) throw reply.throws;
+        return { data: null, error: reply.error ?? null };
+      },
+    } as unknown as SupabaseBoardApi;
+    return { gateway: createSupabaseBoard(api), calls };
+  };
+
+  test('calls board_delete with the board and nothing else', async () => {
+    const { gateway, calls } = withRpc({});
+    expect(await gateway.deleteBoard('b')).toStrictEqual({ ok: true, value: null });
+    expect(calls).toStrictEqual([{ fn: 'board_delete', args: { p_board_id: 'b' } }]);
+  });
+
+  test("a board that is not there, or not the person's, is board_not_found", async () => {
+    expect(await withRpc({ error: { code: 'P0002' } }).gateway.deleteBoard('b')).toStrictEqual({
+      ok: false,
+      error: 'board_not_found',
+    });
+  });
+
+  test('any other refusal is unknown, and no connection is network, whether it answers or throws', async () => {
+    expect(await withRpc({ error: { code: '40P01' } }).gateway.deleteBoard('b')).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(await withRpc({ error: new TypeError('x') }).gateway.deleteBoard('b')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+    expect(await withRpc({ throws: new TypeError('x') }).gateway.deleteBoard('b')).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
 describe('goToMap', () => {
   test('calls board/go-to-map with the campaign and the map only, and reads the answer', async () => {
     const { gateway, calls } = fakeApi({ data: { boardId: 'b', created: true } });

@@ -341,6 +341,8 @@ export type BoardGateway = {
   placeMany(request: PlaceManyRequest): Promise<BoardResult<PlaceManyAnswer>>;
   /** Only for the game master. The group is shown this board from the next time the table asks; no board changes. */
   activate(boardId: string): Promise<BoardResult<ActivatedBoard>>;
+  /** Only for the game master. The board goes with its tokens, fog, secrets and the combat on it; the chat, the characters and the map it was copied from stay. If the group played on it, the table is left with no active board. */
+  deleteBoard(boardId: string): Promise<BoardResult<null>>;
   /** Only for the game master. The light the token carried goes with it. */
   remove(request: RemoveTokenRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. A token that leaves the party loses its owner. */

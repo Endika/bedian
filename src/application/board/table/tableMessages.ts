@@ -89,6 +89,34 @@ export const NO_GROUP_BOARD_MESSAGE =
 export const activatedMessage = (name: string): string =>
   `El grupo juega ahora en «${name}»: lo verá en cuanto se refresque la mesa.`;
 
+/** What is asked of the game master before a board is deleted: what is lost, what stays, and what the group sees next. */
+export type BoardDeletion = {
+  buttonLabel: string;
+  title: string;
+  body: string;
+  confirmLabel: string;
+  cancelLabel: string;
+};
+
+export const deleteBoardQuestion = (
+  board: { name: string; active: boolean; hasSource: boolean },
+  combatOn: boolean,
+): BoardDeletion => {
+  const lost = `Se perderán sus fichas y su niebla${combatOn ? ' y el combate en curso' : ''}.`;
+  const kept = `Se quedan el chat, los personajes y ${board.hasSource ? 'el mapa del que salió' : 'tus mapas'}.`;
+  const group = board.active ? ' El grupo no verá ningún tablero hasta que elijas otro.' : '';
+  return {
+    buttonLabel: 'Borrar este tablero',
+    title: `¿Borrar el tablero «${board.name}»?`,
+    body: `${lost} ${kept} No se puede deshacer.${group}`,
+    confirmLabel: 'Borrar el tablero',
+    cancelLabel: 'Conservarlo',
+  };
+};
+
+export const deletedBoardMessage = (name: string, wasActive: boolean): string =>
+  `Has borrado el tablero «${name}».${wasActive ? ' El grupo no verá ningún tablero hasta que elijas otro.' : ''}`;
+
 const plurals = new Intl.PluralRules('es');
 /** Whether a count above zero is one: the grammar says it, so no comparison is left to get wrong. */
 const isOne = (count: number): boolean => plurals.select(count) === 'one';
