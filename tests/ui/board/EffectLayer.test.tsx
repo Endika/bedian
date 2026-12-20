@@ -9,7 +9,7 @@ import type { Services } from '../../../src/application/services';
 import type { BoardFrame } from '../../../src/ui/board/BoardStage';
 import { EffectLayer } from '../../../src/ui/board/EffectLayer';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
-import { attack, effect, goblin, orc, save } from '../../application/effects/lines';
+import { areaLine, attack, effect, goblin, orc, save } from '../../application/effects/lines';
 import { createFakeSound, noStorage } from '../../fakes/fakeSound';
 
 const token = (id: string, x: number, y: number, size = 1): Placed => ({ id, x, y, size });
@@ -22,6 +22,7 @@ const frameOf = (over: Partial<BoardFrame> = {}): BoardFrame => ({
   tokens: [ARIA, GOBLIN],
   fog: null,
   whole: false,
+  bounds: { width: 12, height: 8 },
   ...over,
 });
 
@@ -651,7 +652,7 @@ describe('an area on the board', () => {
     expect(blast.style.getPropertyValue('--y')).toBe('3.00');
     expect(blast.style.getPropertyValue('--r')).toBe('2.25');
     expect(blast.style.getPropertyValue('--delay')).toBe('311ms');
-    expect(blast.querySelector('.fx-type')?.textContent).toBe('fuego');
+    expect(container.querySelector('.fx-tag .fx-type')?.textContent).toBe('fuego');
     const impacts = [...container.querySelectorAll<HTMLElement>('.fx-impact')];
     expect(impacts.map((one) => one.style.getPropertyValue('--delay'))).toEqual(['311ms', '311ms']);
     expect(impacts.map((one) => one.querySelector('.fx-number')?.textContent)).toEqual([
@@ -736,7 +737,7 @@ describe('an area on the board', () => {
     expect(count(container, '.fx-result')).toBe(2);
     expect(count(container, '.fx-shot, .fx-impact')).toBe(0);
     expect(container.querySelector('.fx-calm')?.getAttribute('data-type')).toBe('fire');
-    expect(container.querySelector('.fx-blast .fx-type')?.textContent).toBe('fuego');
+    expect(container.querySelector('.fx-tag .fx-type')?.textContent).toBe('fuego');
     expect(
       [...container.querySelectorAll('.fx-result .fx-number')].map((one) => one.textContent),
     ).toEqual(['−6', '−4']);
@@ -895,5 +896,67 @@ describe('a heal, a shield and a fall on the board', () => {
     expect(drawn()).toEqual([0, 1, 0]);
     advance(1);
     expect(drawn()).toEqual([0, 1, 1]);
+  });
+});
+
+describe('an area with its cells on the board', () => {
+  const crowd = frameOf({ tokens: [ARIA, GOBLIN, ORC] });
+  const told = (over: Parameters<typeof areaLine>[0] = {}): GameEvent[] => [
+    areaLine(over, { seq: 10 }),
+    burn(goblin, 11),
+    burn(orc, 12, 4),
+  ];
+
+  test('is one shape over its cells, with the type of damage written in a place of its own', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: told() }));
+    const { container } = view;
+    expect(count(container, '.fx-blast, .fx-disc')).toBe(0);
+    const ground = container.querySelector('.fx-ground') as SVGElement;
+    expect(ground.getAttribute('viewBox')).toBe('6 1 1 2');
+    expect(ground.querySelector('path')?.getAttribute('d')).toBe('M6 1h1v1h-1zM6 2h1v1h-1z');
+    expect(ground.style.getPropertyValue('--x')).toBe('6.00');
+    expect(ground.style.getPropertyValue('--y')).toBe('1.00');
+    expect(ground.style.getPropertyValue('--cols')).toBe('1');
+    expect(ground.style.getPropertyValue('--rows')).toBe('2');
+    expect(ground.style.getPropertyValue('--delay')).toBe('306ms');
+    expect(container.querySelector('.fx-scene')?.getAttribute('data-type')).toBe('fire');
+    const tag = container.querySelector('.fx-tag') as HTMLElement;
+    expect(tag.querySelector('.fx-type')?.textContent).toBe('fuego');
+    expect(tag.hasAttribute('data-above')).toBe(false);
+    expect(tag.style.getPropertyValue('--w')).toBe('12');
+    expect(tag.style.getPropertyValue('--n')).toBe('5');
+    expect(tag.style.getPropertyValue('--x')).toBe('6.50');
+    expect(tag.style.getPropertyValue('--y')).toBe('5.25');
+    expect(count(container, '.fx-impact')).toBe(2);
+  });
+
+  test('has its word above when the map ends too close below it', () => {
+    const low = frameOf({ tokens: [ARIA, GOBLIN, ORC], bounds: { width: 12, height: 5 } });
+    const view = render(layer({ frame: low }));
+    view.rerender(layer({ frame: low, fresh: told() }));
+    const tag = view.container.querySelector('.fx-tag') as HTMLElement;
+    expect(tag.hasAttribute('data-above')).toBe(true);
+    expect(tag.style.getPropertyValue('--y')).toBe('1.00');
+  });
+
+  test('of a weapon has no word', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: told({ damageTypeId: 'slashing' }) }));
+    expect(count(view.container, '.fx-ground')).toBe(1);
+    expect(count(view.container, '.fx-tag, .fx-type')).toBe(0);
+  });
+
+  test('in the calm version is tinted and still, with the word beyond the marks', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: told() }));
+    const { container } = view;
+    expect(count(container, '.fx-calm .fx-ground')).toBe(1);
+    expect(count(container, '.fx-calm .fx-tag .fx-type')).toBe(1);
+    expect(count(container, '.fx-result')).toBe(2);
   });
 });

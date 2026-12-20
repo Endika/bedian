@@ -1,3 +1,4 @@
+import { cellOfCode } from '../../domain/board/areaCells';
 import type { Cell } from '../../domain/board/edges';
 import { gridLine } from '../../domain/board/gridLine';
 import { type FogShade, isClearCell } from '../board/table/fogShade';
@@ -23,7 +24,13 @@ export type Placed = { id: string; x: number; y: number; size: number };
  * What the person has in view at this moment: the tokens drawn, and the fog over them. `whole` is the
  * game master's own view, whose fog is only a veil and hides nothing.
  */
-export type Frame = { tokens: readonly Placed[]; fog: FogShade | null; whole: boolean };
+export type Frame = {
+  tokens: readonly Placed[];
+  fog: FogShade | null;
+  whole: boolean;
+  /** The size of the map, in cells. */
+  bounds: { width: number; height: number };
+};
 
 export type Weapon = 'arrow' | 'thrown' | 'bolt' | 'slash' | 'thrust' | 'bash';
 
@@ -87,16 +94,36 @@ export type AttackPlan = Timing &
 /** A creature of an area that is in view, and what it lost. */
 export type Landing = Told & { at: Point };
 
-/** What to draw of an area: a shot to the middle of the creatures in view, and a blow on each one at once. */
+/** The ground an area covers: the cells that a line told, or a disc round the creatures in view when none did. */
+export type Blast =
+  | { kind: 'cells'; cells: readonly Cell[] }
+  | {
+      kind: 'disc';
+      /** The middle of the creatures in view: never of one that is not. */
+      centre: Point;
+      /** How far the blast reaches from the centre, in cells. */
+      radius: number;
+    };
+
+/**
+ * Where the type of damage is written: at `at`, which is on the middle of the area but beyond its end and beyond
+ * the numbers of the creatures hit, under it when there is room on the map and above it when there is not.
+ */
+export type Tag = {
+  at: Point;
+  above: boolean;
+  /** The width of the map in cells, which the word is kept within. */
+  within: number;
+};
+
+/** What to draw of an area: a shot to the middle of what it covers, and a blow on each creature in view at once. */
 export type AreaPlan = Timing &
   Kind & {
     kind: 'area';
     origin: Point | null;
     flight: Flight | null;
-    /** The middle of the creatures in view: never of one that is not. */
-    centre: Point;
-    /** How far the blast reaches from the centre, in cells. */
-    radius: number;
+    blast: Blast;
+    tag: Tag;
     landings: readonly Landing[];
   };
 
@@ -311,8 +338,8 @@ const middleOf = (points: readonly Point[]): Point => ({
 const cellAt = ({ x, y }: Point): Cell => ({ x: Math.floor(x), y: Math.floor(y) });
 
 /**
- * The shot of an area goes to the middle of the creatures that are in view and is stopped by fog on
- * the way, up to and including that middle. The middle is made of those creatures only.
+ * The shot of an area goes to the middle of what it covers and is stopped by fog on the way, up to and including
+ * that middle. The middle is made of the cells that were told, or else of the creatures in view, and nothing else.
  */
 function areaFlight(
   frame: Frame,
@@ -334,25 +361,86 @@ function areaFlight(
   };
 }
 
+type Ground = { top: number; bottom: number; left: number; right: number };
+
+function groundOf(blast: Blast): Ground {
+  if (blast.kind === 'disc') {
+    const { centre: middle, radius } = blast;
+    return {
+      top: middle.y - radius,
+      bottom: middle.y + radius,
+      left: middle.x - radius,
+      right: middle.x + radius,
+    };
+  }
+  const xs = blast.cells.map(({ x }) => x);
+  const ys = blast.cells.map(({ y }) => y);
+  return {
+    top: Math.min(...ys),
+    bottom: Math.max(...ys) + 1,
+    left: Math.min(...xs),
+    right: Math.max(...xs) + 1,
+  };
+}
+
+/** The numbers of a creature hit are written above it, as far as a few cells; the type of damage goes beyond them. */
+const TAG_ROOM = 2;
+const BELOW_TOKEN = 0.75;
+
+/**
+ * Where to write the type of damage so that it covers no number: under the area and the lowest creature hit, or,
+ * when the map ends too near below and there is more room above, above the highest one, whose number is the highest of them.
+ */
+function tagOf(frame: Frame, ground: Ground, struck: readonly Point[]): Tag {
+  const lowest = Math.max(ground.bottom, ...struck.map(({ y }) => y + BELOW_TOKEN));
+  const highest = Math.min(ground.top, ...struck.map(({ y }) => y));
+  const across = (ground.left + ground.right) / 2;
+  const roomBelow = frame.bounds.height - lowest;
+  const below = roomBelow >= TAG_ROOM || roomBelow >= highest;
+  return {
+    at: { x: across, y: below ? lowest : highest },
+    above: !below,
+    within: frame.bounds.width,
+  };
+}
+
 function planArea(scene: AreaScene, frame: Frame, options: Options): AreaPlan | null {
   const caster = found(frame, scene.by);
   const struck = scene.hits.flatMap(({ who, amount }) => {
     const token = found(frame, who);
     return token === null ? [] : [{ at: centre(token), amount }];
   });
-  if (struck.length === 0) return null;
-  const middle = middleOf(struck.map(({ at }) => at));
+  const told = scene.cells === null ? null : scene.cells.map(cellOfCode);
+  if (told === null && struck.length === 0) return null;
+  const middle =
+    told === null
+      ? middleOf(struck.map(({ at }) => at))
+      : middleOf(told.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })));
   const { flight, travel } =
     caster === null ? { flight: null, travel: 0 } : areaFlight(frame, options, caster, middle);
-  const reach = Math.max(...struck.map(({ at }) => distance(middle, at)));
+  const blast: Blast =
+    told === null
+      ? {
+          kind: 'disc',
+          centre: middle,
+          radius: Math.max(
+            MIN_BLAST,
+            BLAST_MARGIN + Math.max(...struck.map(({ at }) => distance(middle, at))),
+          ),
+        }
+      : { kind: 'cells', cells: told };
   return {
     ...timingOf(options, travel),
     ...kindOf(scene.damageTypeId),
     kind: 'area',
     origin: caster === null ? null : centre(caster),
     flight,
-    centre: middle,
-    radius: Math.max(MIN_BLAST, reach + BLAST_MARGIN),
+    blast,
+    tag: tagOf(
+      frame,
+      groundOf(blast),
+      struck.map(({ at }) => at),
+    ),
     landings: struck.map(({ at, amount }) => ({
       at,
       verdict: 'hit',
