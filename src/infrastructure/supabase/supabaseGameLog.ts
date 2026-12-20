@@ -29,7 +29,7 @@ type Ordered = {
 
 export type SupabaseGameLogApi = {
   functions: { invoke(name: 'table', options: { body: Record<string, unknown> }): Reply<unknown> };
-  rpc(fn: 'export_game_events' | 'export_game_sessions'): Reply<unknown>;
+  rpc(fn: ExportFunction): Reply<unknown>;
   /** Row level security decides what comes back: only the events the person may read. */
   from(table: 'game_events'): { select(columns: typeof EVENT_COLUMNS): Rows };
 };
@@ -58,6 +58,8 @@ const MISSING = ['PGRST202', 'PGRST205', '42P01'];
 const isMissing = (error: unknown): boolean =>
   isObject(error) && MISSING.includes(String(error.code));
 
+type ExportFunction = 'export_game_events' | 'export_game_sessions' | 'export_character_wear';
+
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 
 const isRows = (data: unknown): data is object[] =>
@@ -72,7 +74,7 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
     }
   };
 
-  const exportRows = (fn: 'export_game_events' | 'export_game_sessions') =>
+  const exportRows = (fn: ExportFunction) =>
     guarded<readonly object[]>(async () => {
       const { data, error } = await api.rpc(fn);
       // Before the migration is live there is nothing to give, and that is not a failure.
@@ -133,5 +135,7 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
     exportMine: () => exportRows('export_game_events'),
 
     exportSessions: () => exportRows('export_game_sessions'),
+
+    exportWear: () => exportRows('export_character_wear'),
   };
 }
