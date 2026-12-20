@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import {
   HIT_DICE_TITLE,
   hitDiceText,
+  needsBlockLines,
   SPENDING,
   spendErrorMessage,
   spendLabel,
@@ -63,6 +64,13 @@ export function RestBlock({ campaignId, characterId, onSpent }: Props) {
     <section class="sheet-block rest-block" aria-labelledby={`rest-block-${characterId}`}>
       <h2 id={`rest-block-${characterId}`}>{HIT_DICE_TITLE}</h2>
       <p>{hitDiceText(view.dice)}</p>
+      {view.needs === null
+        ? null
+        : needsBlockLines(view.needs).map((line) => (
+            <p key={line} class="rest-needs-line">
+              {line}
+            </p>
+          ))}
       {view.open ? <p>{windowText(view)}</p> : null}
       {view.open ? (
         <div class="rest-spend">

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { ORDINARY_DAY } from '../../src/application/rest/RestGateway';
 import { DEFAULT_TABLE_SETTINGS } from '../../src/domain/campaign/tableSettings';
 import {
   createUnconfiguredAccount,
@@ -262,7 +263,8 @@ test('the rest adapter answers network to everything', async () => {
   const rest = createUnconfiguredRest();
   const network = { ok: false, error: 'network' };
   expect(await rest.day('c')).toStrictEqual(network);
-  expect(await rest.preview('c', null)).toStrictEqual(network);
+  expect(await rest.preview('c', null, ORDINARY_DAY)).toStrictEqual(network);
+  expect(await rest.setNeeds('c', 'count')).toStrictEqual(network);
   expect(
     await rest.apply({
       campaignId: 'c',
@@ -271,6 +273,8 @@ test('the rest adapter answers network to everything', async () => {
       characterIds: null,
       kind: 'long',
       interrupted: false,
+      conditions: ORDINARY_DAY,
+      confirmDeaths: false,
     }),
   ).toStrictEqual(network);
   expect(await rest.hitDice('c', 'p')).toStrictEqual(network);
