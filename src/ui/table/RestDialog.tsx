@@ -9,7 +9,7 @@ import {
   type Share,
 } from '../../application/rest/RestGateway';
 import {
-  anyDeath,
+  atRisk,
   blockedText,
   DEATH_CONFIRM,
   dayLabel,
@@ -112,6 +112,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const [corrections, setCorrections] = useState<Corrections>(ORDINARY_DAY.corrections);
   const [changing, setChanging] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
+  const [seenRisk, setSeenRisk] = useState('');
   const [reads, setReads] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -177,7 +178,13 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     needs?.mode === 'count'
       ? needs.diners.find(({ characterId }) => characterId === id)
       : undefined;
-  const deadly = full && anyDeath(needs);
+  const risk = full ? atRisk(needs).join(',') : '';
+  const deadly = risk !== '';
+  // A confirmation is for the people who were at risk when it was given.
+  if (seenRisk !== risk) {
+    setSeenRisk(risk);
+    setConfirmed(false);
+  }
 
   const count = async (mode: 'off' | 'count') => {
     setBusy(true);
