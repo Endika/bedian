@@ -1,11 +1,15 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
-import type { FoundClue, SecretsAnswer, TrapStatus } from '../BoardGateway';
+import type { FoundClue, SecretsAnswer, TrapStatus, ZoneMark } from '../BoardGateway';
 import { ZONE_KIND_LABELS } from '../editor/entities';
 import { CLUE_SENSE_LABELS } from './clueWords';
+import { STIRS } from './foundNotice';
+
+/** What a creature that hides is called in the panel of secrets, for the game master. */
+const HIDING_KIND = 'Criatura oculta';
 
 export const NO_DIFFICULTY = 'Sin dificultad: nadie lo comprobará';
-const UNKNOWN_TOKEN = 'Una ficha';
+export const UNKNOWN_TOKEN = 'Una ficha';
 
 /** What a token made of a zone, as the game master reads it: «Ana 12 contra 15». */
 export type MarkLine = { tokenId: string; text: string; found: boolean };
@@ -37,6 +41,8 @@ export type SecretRow = {
   stepped: string | null;
   /** Whether the game master can mark it as found by the party: it has a difficulty to be found by. */
   canFind: boolean;
+  /** The token to show to the players, for a creature that hides and was noticed; null for anything else. */
+  reveal: string | null;
 };
 
 const times = (count: number) => (count === 1 ? 'una vez' : `${count} veces`);
@@ -67,37 +73,71 @@ export function secretRows(
   unit: DistanceUnit,
 ): SecretRow[] {
   if (answer.view === 'found') {
-    return answer.zones.map(({ id, kind, cells, clue }) => ({
-      id,
-      kind: ZONE_KIND_LABELS[kind],
-      title: ZONE_KIND_LABELS[kind],
-      difficulty: null,
-      marks: [],
-      cells,
-      clue: clue ? clueRow(clue, null) : null,
-      trap: null,
-      stepped: null,
-      canFind: false,
-    }));
+    return [
+      ...answer.zones.map(({ id, kind, cells, clue }) => ({
+        id,
+        kind: ZONE_KIND_LABELS[kind],
+        title: ZONE_KIND_LABELS[kind],
+        difficulty: null,
+        marks: [],
+        cells,
+        clue: clue ? clueRow(clue, null) : null,
+        trap: null,
+        stepped: null,
+        canFind: false,
+        reveal: null,
+      })),
+      ...(answer.stirs ?? []).map(({ id, cells }) => ({
+        id,
+        kind: STIRS,
+        title: STIRS,
+        difficulty: null,
+        marks: [],
+        cells,
+        clue: null,
+        trap: null,
+        stepped: null,
+        canFind: false,
+        reveal: null,
+      })),
+    ];
   }
   const labelOf = (tokenId: string) =>
     tokens.find(({ id }) => id === tokenId)?.label ?? UNKNOWN_TOKEN;
   const names = (ids: readonly string[], label: (id: string) => string) =>
     [...new Set(ids.map(label))].join(', ');
-  return answer.zones.map(({ id, kind, name, dc, cells, marks, clue, trap, stepped }) => ({
-    id,
-    kind: ZONE_KIND_LABELS[kind],
-    title: name === '' ? ZONE_KIND_LABELS[kind] : name,
-    difficulty: dc === null ? NO_DIFFICULTY : `CD ${dc}`,
-    marks: marks.map((mark) => ({
+  const markLines = (marks: readonly ZoneMark[]): MarkLine[] =>
+    marks.map((mark) => ({
       tokenId: mark.tokenId,
       text: `${labelOf(mark.tokenId)} ${mark.score} contra ${mark.dc}`,
       found: mark.found,
+    }));
+  return [
+    ...answer.zones.map(({ id, kind, name, dc, cells, marks, clue, trap, stepped }) => ({
+      id,
+      kind: ZONE_KIND_LABELS[kind],
+      title: name === '' ? ZONE_KIND_LABELS[kind] : name,
+      difficulty: dc === null ? NO_DIFFICULTY : `CD ${dc}`,
+      marks: markLines(marks),
+      cells,
+      clue: clue ? clueRow(clue, distanceText(clue.feet, unit)) : null,
+      trap: trap ? trapRow(trap) : null,
+      stepped: stepped && stepped.length > 0 ? `Pisada por ${names(stepped, labelOf)}` : null,
+      canFind: dc !== null,
+      reveal: null,
     })),
-    cells,
-    clue: clue ? clueRow(clue, distanceText(clue.feet, unit)) : null,
-    trap: trap ? trapRow(trap) : null,
-    stepped: stepped && stepped.length > 0 ? `Pisada por ${names(stepped, labelOf)}` : null,
-    canFind: dc !== null,
-  }));
+    ...(answer.hiding ?? []).map(({ tokenId, name, dc, cells, marks }) => ({
+      id: tokenId,
+      kind: HIDING_KIND,
+      title: name,
+      difficulty: `CD ${dc}`,
+      marks: markLines(marks),
+      cells,
+      clue: null,
+      trap: null,
+      stepped: null,
+      canFind: false,
+      reveal: marks.some(({ found }) => found) ? tokenId : null,
+    })),
+  ];
 }

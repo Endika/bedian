@@ -54,6 +54,12 @@ export type BoardToken = {
   /** Whether the party currently sees it; the server decides, never the client. */
   visibleToParty: boolean;
   hidden: boolean;
+  /**
+   * How hard it is for the party to notice the token while it is hidden, or null when it is not to be noticed: `hidden`
+   * also means that it is not yet time for the token, and then nobody finds it. Only the game master and the server know it:
+   * players are told `null` (`shownToPlayers`).
+   */
+  noticeDc: number | null;
   /** What is left of its hit points, or null when it has none to count. Players read it only for the party. */
   hpCurrent: number | null;
   /** The most hit points it can have; null exactly when `hpCurrent` is. Players read it only for the party. */
@@ -108,7 +114,7 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
 
 /**
  * The token as a player may read it: nothing that tells a copy from the token it copies, nor what
- * creature it is (a disguise would give it away), and the face of the cover where the token wears one.
+ * creature it is (a disguise would give it away), nor how hard it was to notice, and the face of the cover where the token wears one.
  * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
  * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
  * A disguised token wears no portrait and shows no condition nor exhaustion: the disguise tells nothing of the
@@ -126,6 +132,7 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   copyOf: null,
   cover: null,
   monsterId: null,
+  noticeDc: null,
 });
 
 /** A token of the ambient side with no script: the scenery, which is not a person and stays where it is put. */
