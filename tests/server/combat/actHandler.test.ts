@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { createActHandler } from '../../../src/server/combat/actHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { caster, llamarada } from './caster';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
@@ -23,6 +26,27 @@ describe('the first refusals', () => {
     const odd = await fight();
     odd.combats.campaign.profileId = 'house';
     expect(await odd.swing(GM, GOB1)).toStrictEqual(refused('unavailable'));
+  });
+
+  test('is unavailable for a profile whose sight is not known, though its combat is', async () => {
+    const w = await fight();
+    const blind = createActHandler({
+      roles: w.boards,
+      combats: w.combats,
+      fighters: w.fighters,
+      flow: w.flow,
+      roller: w.dice.roller,
+      combatFor: () => srdCombat,
+      visionFor: () => null,
+      sha256: webCryptoSha256,
+    });
+    const reply = await blind(GM, {
+      campaignId: CAMPAIGN,
+      requestKey: ATTACK_KEY,
+      tokenId: ARIA,
+      act: { kind: 'attack', targetId: GOB1, source: { weaponId: 'longsword' } },
+    });
+    expect(reply).toStrictEqual(refused('unavailable'));
   });
 });
 

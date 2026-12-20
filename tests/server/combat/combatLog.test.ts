@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import {
+  areaLines,
   attackLines,
   checkLines,
   effectLines,
@@ -76,6 +77,7 @@ describe('attackLines', () => {
     against: 15,
     outcome: 'hit',
     damage: null,
+    damageTypeId: null,
     groupKnowsResult: true,
   } as const;
 
@@ -107,6 +109,148 @@ describe('attackLines', () => {
     const foe = await attackLines(ACTOR, facts, party(), seen(), nextId);
     expect(forGroup(foe)).not.toHaveProperty('against');
     expect(forGm(foe)).toMatchObject({ against: 15 });
+  });
+});
+
+describe('the damage type of an attack line', () => {
+  const facts = {
+    roll,
+    label: 'Rayo',
+    range: 'ranged',
+    against: 15,
+    outcome: 'miss',
+    damage: null,
+    damageTypeId: 'fire',
+    groupKnowsResult: true,
+  } as const;
+
+  test('is written when the attack missed, to the master and to the group that knows its name', async () => {
+    const lines = await attackLines(ACTOR, facts, seen(), party(), nextId);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.body).toMatchObject({
+      damage_type_id: 'fire',
+      label: 'Rayo',
+      outcome: 'miss',
+    });
+    expect(lines[0]?.body).not.toHaveProperty('damage');
+  });
+
+  test('is told by the same rule as the name: not by a creature that is not what it looks, nor by one that is not seen', async () => {
+    const covered = await attackLines(
+      ACTOR,
+      facts,
+      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      party(),
+      nextId,
+    );
+    expect(forGm(covered)).toMatchObject({ damage_type_id: 'fire' });
+    expect(forGroup(covered)).not.toHaveProperty('damage_type_id');
+    const hidden = await attackLines(ACTOR, facts, unseen(), party(), nextId);
+    expect(forGm(hidden)).toMatchObject({ damage_type_id: 'fire' });
+    expect(forGroup(hidden)).not.toHaveProperty('damage_type_id');
+    expect(forGroup(hidden)).not.toHaveProperty('label');
+  });
+
+  test('is left out when the attack does no damage', async () => {
+    const lines = await attackLines(
+      ACTOR,
+      { ...facts, damageTypeId: null },
+      seen(),
+      party(),
+      nextId,
+    );
+    expect(lines[0]?.body).not.toHaveProperty('damage_type_id');
+  });
+
+  test('goes with the damage of a hit, which has it as well', async () => {
+    const hit = {
+      ...facts,
+      outcome: 'hit',
+      damage: { roll: { id: 'd1', spec: '1d6', total: 4, natural: 0 }, damageTypeId: 'fire' },
+    } as const;
+    const lines = await attackLines(ACTOR, hit, seen(), party(), nextId);
+    expect(lines[0]?.body).toMatchObject({
+      damage_type_id: 'fire',
+      damage: { damage_type_id: 'fire', total: 4 },
+    });
+  });
+});
+
+describe('areaLines', () => {
+  const facts = { shape: 'sphere', damageTypeId: 'fire', cells: [10, 11, 70, 71] } as const;
+  const sees = (...cells: number[]) => new Set(cells);
+
+  test('is one line for everybody when the group sees the caster and all the cells', async () => {
+    const lines = await areaLines(
+      ACTOR,
+      { ...facts, seen: sees(10, 11, 70, 71, 99) },
+      party(),
+      nextId,
+    );
+    expect(lines).toEqual([
+      {
+        actor: ACTOR,
+        kind: 'combat_area',
+        visibility: 'all',
+        body: {
+          who: { token_id: 't-party', name: 'Aldara' },
+          damage_type_id: 'fire',
+          shape: 'sphere',
+          cells: [10, 11, 70, 71],
+        },
+      },
+    ]);
+  });
+
+  test('tells the group only the cells it sees, in the order they are in, and the whole to the master, tied by a twin', async () => {
+    const lines = await areaLines(ACTOR, { ...facts, seen: sees(71, 10) }, party(), nextId);
+    expect(lines.map(({ visibility }) => visibility)).toEqual(['gm', 'all']);
+    expect(forGm(lines)).toEqual({
+      who: { token_id: 't-party', name: 'Aldara' },
+      damage_type_id: 'fire',
+      shape: 'sphere',
+      cells: [10, 11, 70, 71],
+      twin: 'twin-1',
+    });
+    expect(forGroup(lines)).toEqual({
+      who: { token_id: 't-party', name: 'Aldara' },
+      damage_type_id: 'fire',
+      shape: 'sphere',
+      cells: [10, 71],
+      twin: 'twin-1',
+    });
+  });
+
+  test('is only the master’s when the group sees none of the cells, though it sees who casts it', async () => {
+    const lines = await areaLines(ACTOR, { ...facts, seen: sees(5, 6) }, party(), nextId);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ visibility: 'gm', kind: 'combat_area' });
+    expect(lines[0]?.body).toMatchObject({ cells: [10, 11, 70, 71] });
+    expect(lines[0]?.body).not.toHaveProperty('twin');
+  });
+
+  test('does not name a caster that the group does not see, and has no type when the effect has none', async () => {
+    const lines = await areaLines(
+      ACTOR,
+      { ...facts, damageTypeId: null, seen: sees(10, 11, 70, 71) },
+      unseen(),
+      nextId,
+    );
+    expect(forGm(lines)).toMatchObject({ who: { token_id: 't-unseen', name: 'Sombra' } });
+    expect(forGroup(lines)).toMatchObject({ who: null, cells: [10, 11, 70, 71] });
+    expect(forGroup(lines)).not.toHaveProperty('damage_type_id');
+    expect(forGm(lines)).not.toHaveProperty('damage_type_id');
+  });
+
+  test('gives the group the name of a caster that is disguised as the disguise has it', async () => {
+    const lines = await areaLines(
+      ACTOR,
+      { ...facts, seen: sees(10) },
+      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      nextId,
+    );
+    expect(forGroup(lines)).toMatchObject({ who: { name: 'Aldeano' } });
+    expect(forGm(lines)).toMatchObject({ who: { name: 'Orco' } });
   });
 });
 
