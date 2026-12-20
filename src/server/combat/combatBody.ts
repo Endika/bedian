@@ -22,6 +22,8 @@ export type EndTurnBody = {
 
 export type EndBody = { campaignId: string };
 
+export type HoldBody = { campaignId: string; tokenId: string; hold: boolean };
+
 export type ViewBody = { campaignId: string; viewer: string };
 
 const lowerIds = (value: unknown): string[] | null => {
@@ -72,6 +74,14 @@ export function parseEndTurnBody(body: unknown): EndTurnBody | null {
 export function parseEndBody(body: unknown): EndBody | null {
   if (!isRecord(body) || !isUuid(body.campaignId)) return null;
   return { campaignId: body.campaignId.toLowerCase() };
+}
+
+/** Reads the body of a request to keep a reaction or to stop keeping it, or returns null. */
+export function parseHoldBody(body: unknown): HoldBody | null {
+  if (!isRecord(body)) return null;
+  const { campaignId, tokenId, hold } = body;
+  if (!isUuid(campaignId) || !isUuid(tokenId) || typeof hold !== 'boolean') return null;
+  return { campaignId: campaignId.toLowerCase(), tokenId: tokenId.toLowerCase(), hold };
 }
 
 /**

@@ -8,6 +8,10 @@ export type TurnResources = {
   action: boolean;
   bonus: boolean;
   reaction: boolean;
+  /** Whether its player keeps the reaction for something else, so that it makes no opportunity attack. */
+  holdReaction?: boolean;
+  /** The creatures the person sees that would attack this one if it walked out of their reach, and how far each reaches. */
+  threats?: { tokenId: string; reachFeet: number }[];
   attacksLeft: number;
 };
 

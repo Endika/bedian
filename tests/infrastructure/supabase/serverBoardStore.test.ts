@@ -525,6 +525,64 @@ describe('moveToken', () => {
     ).toStrictEqual({ ok: false, error: 'stale' });
   });
 
+  test('writes the attacks it provoked with the move, by their own database function, when it is given them', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 7, error: null } });
+    const attack = {
+      requestKey: 'k1',
+      tokens: [{ id: 't1', hpCurrent: 3 }],
+      sheets: [{ characterId: 'ch1', current: 3, temporary: 0 }],
+      spent: [{ tokenId: 'g1', reactionUsed: true }],
+      events: [
+        {
+          actor: { kind: 'person' as const, userId: 'u1' },
+          kind: 'combat_roll' as const,
+          visibility: 'all' as const,
+          body: { what: 'attack' },
+        },
+      ],
+      fell: true,
+    };
+    const spend = { combatId: 'c1', round: 2, position: 3, feet: 5, attack };
+    expect(
+      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend),
+    ).toStrictEqual({ ok: true, version: 7 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_move_attacked',
+        {
+          p_board_id: BOARD,
+          p_token_id: 't1',
+          p_x: 3,
+          p_y: 4,
+          p_version: 4,
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+          p_combat: 'c1',
+          p_round: 2,
+          p_position: 3,
+          p_feet: 5,
+          p_request_key: 'k1',
+          p_tokens: [{ id: 't1', hp_current: 3 }],
+          p_sheets: [{ character_id: 'ch1', current: 3, temporary: 0 }],
+          p_spent: [{ token_id: 'g1', reaction_used: true }],
+          p_events: [
+            {
+              actor_kind: 'person',
+              actor_user_id: 'u1',
+              actor_seat_id: null,
+              kind: 'combat_roll',
+              visibility: 'all',
+              audience_user_id: null,
+              body: { what: 'attack' },
+            },
+          ],
+          p_fell: true,
+        },
+      ],
+    ]);
+  });
+
   test.each([
     ['40001', 'stale'],
     ['P0002', 'not_found'],

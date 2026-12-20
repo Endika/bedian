@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../src/domain/board/BoardToken';
+import type { MoveSpend } from '../../src/server/board/ports';
 import type {
   AdvanceResult,
   ApplyOutsideResult,
@@ -30,13 +31,24 @@ export type FakeCombats = CombatStore & {
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
   crashOn(call: 'apply' | 'advance' | 'finish' | 'join' | 'applyOutside'): void;
+  /** Writes what a move provoked, as the move does with the walk: the feet of the walker, the attacks, and its fall. */
+  writeMoveAttack(tokenId: string, spend: MoveSpend, boardVersion: number): Promise<void>;
   /** Runs before the next `apply` or `applyOutside` takes its look at the board, so a test can move it from under the action. */
   beforeApply(hook: () => void): void;
 };
 
+/** What a creature spends of its turn, renewed when its turn begins. */
 const rested: Omit<
   CombatantRow,
-  'tokenId' | 'position' | 'initiative' | 'initiativeBonus' | 'surprised' | 'controller' | 'seatId'
+  | 'tokenId'
+  | 'position'
+  | 'initiative'
+  | 'initiativeBonus'
+  | 'surprised'
+  | 'controller'
+  | 'seatId'
+  | 'holdReaction'
+  | 'fellRound'
 > = {
   movedFeet: 0,
   dashes: 0,
@@ -47,6 +59,9 @@ const rested: Omit<
   dodging: false,
   reactionUsed: false,
 };
+
+/** What a creature is born with in the order: its turn fresh, and no switch or fall. */
+const born = { ...rested, holdReaction: false, fellRound: null };
 
 const touched = (token: BoardToken, change: TokenChange): void => {
   if (change.hpCurrent !== undefined) token.hpCurrent = change.hpCurrent;
@@ -80,6 +95,26 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     beforeApply: (run) => {
       hook = run;
     },
+    async writeMoveAttack(tokenId, spend, boardVersion) {
+      const { attack } = spend;
+      const row = fake.combat?.combatants.find((one) => one.tokenId === tokenId);
+      if (!attack || !row) throw new Error('no attack to write');
+      row.movedFeet += spend.feet;
+      const written = await fake.apply({
+        combatId: spend.combatId,
+        round: spend.round,
+        position: spend.position,
+        requestKey: attack.requestKey,
+        boardId: boards.board.id,
+        boardVersion,
+        tokens: attack.tokens,
+        sheets: attack.sheets,
+        spent: attack.spent,
+        events: attack.events,
+      });
+      if (!written.applied) throw new Error(`the attacks were not written: ${written.reason}`);
+      if (attack.fell) row.fellRound = spend.round;
+    },
     campaignOf: async () => structuredClone(fake.campaign),
     current: async () => structuredClone(fake.combat),
     async begin(input): Promise<BeginResult> {
@@ -94,7 +129,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         round: 1,
         position: Math.min(...input.combatants.map(({ position }) => position)),
         version: 1,
-        combatants: input.combatants.map((one) => ({ ...one, ...rested })),
+        combatants: input.combatants.map((one) => ({ ...one, ...born })),
       };
       fake.events.push(...input.events);
       return { ok: true, combatId: input.combatId };
@@ -175,7 +210,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         .map(({ tokenId }) => tokenId);
       const kept = combat.combatants;
       combat.combatants = input.combatants.map((one) => ({
-        ...rested,
+        ...born,
         ...kept.find(({ tokenId }) => tokenId === one.tokenId),
         ...one,
       }));
@@ -188,6 +223,15 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
       combat.version += 1;
       fake.events.push(...input.events);
       return { ok: true };
+    },
+    async holdReaction(combatId, tokenId, hold) {
+      const row =
+        fake.combat?.id === combatId &&
+        fake.combat.combatants.find((one) => one.tokenId === tokenId);
+      if (!row) return false;
+      row.holdReaction = hold;
+      (fake.combat as StoredCombat).version += 1;
+      return true;
     },
     done: async (_campaignId, requestKey) => fake.keys.includes(requestKey),
     async advance(input): Promise<AdvanceResult> {

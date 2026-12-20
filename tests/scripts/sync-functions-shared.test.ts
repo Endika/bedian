@@ -300,6 +300,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/characterSheet.ts',
+      'src/infrastructure/supabase/combatRows.ts',
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBestiary.ts',
@@ -420,10 +421,13 @@ describe('the committed copies of the shared code', () => {
       'src/server/combat/effectPlan.ts',
       'src/server/combat/endHandler.ts',
       'src/server/combat/endTurnHandler.ts',
+      'src/server/combat/holdHandler.ts',
       'src/server/combat/initiative.ts',
       'src/server/combat/joinCombat.ts',
+      'src/server/combat/opportunity.ts',
       'src/server/combat/ports.ts',
       'src/server/combat/reach.ts',
+      'src/server/combat/reactors.ts',
       'src/server/combat/savePlan.ts',
       'src/server/combat/sceneReader.ts',
       'src/server/combat/standing.ts',
@@ -623,7 +627,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(143);
+    expect(changed).toHaveLength(144);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -653,7 +657,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(143);
+    expect(outOfDate(root)).toHaveLength(144);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -665,7 +669,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(143);
-    expect(syncShared(root)).toHaveLength(143);
+    expect(outOfDate(root)).toHaveLength(144);
+    expect(syncShared(root)).toHaveLength(144);
   });
 });
