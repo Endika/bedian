@@ -16,7 +16,9 @@ export type TableNotice =
   /** The combat moved: its order, its turn or who is in it. */
   | { kind: 'combat' }
   /** A session of the table started or ended. */
-  | { kind: 'sessions' };
+  | { kind: 'sessions' }
+  /** The day of the game moved: a long rest was made. */
+  | { kind: 'days' };
 
 /** Whether notices are reaching this screen: they stop when the connection is lost, and nothing says what was missed meanwhile. */
 export type TableLink = 'live' | 'down';

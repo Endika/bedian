@@ -1109,6 +1109,25 @@ describe('the change of who runs the game, in the chat', () => {
   });
 });
 
+describe('the rest in the chat', () => {
+  test('is a separator for the day that begins, with what each person got under it', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'rest',
+      body: { what: 'long', day: 2, who: [{ name: 'Ana', hp: 12 }] },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as never);
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(await screen.findByRole('separator', { name: 'Día 3' })).toBeTruthy();
+    expect(screen.getByText('Descanso largo del día 2. Ana recupera 12 PG.')).toBeTruthy();
+  });
+});
+
 describe('the sessions in the chat', () => {
   const sessionLine = (step: 'start' | 'end', number: number) => ({
     campaignId: CAMPAIGN,

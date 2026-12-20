@@ -15,6 +15,7 @@ import {
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredMaps,
+  createUnconfiguredRest,
   createUnconfiguredSeats,
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
@@ -254,6 +255,16 @@ test('the combat adapter answers network to everything', async () => {
   expect(await combat.holdReaction({ campaignId: 'c', tokenId: 't', hold: true })).toStrictEqual(
     network,
   );
+});
+
+test('the rest adapter answers network to everything', async () => {
+  const rest = createUnconfiguredRest();
+  const network = { ok: false, error: 'network' };
+  expect(await rest.day('c')).toStrictEqual(network);
+  expect(await rest.preview('c', null)).toStrictEqual(network);
+  expect(
+    await rest.apply({ campaignId: 'c', requestKey: 'k', day: 1, characterIds: null }),
+  ).toStrictEqual(network);
 });
 
 test('the sessions adapter answers network to everything', async () => {
