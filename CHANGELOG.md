@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.226.0](https://github.com/Endika/bedian/compare/v0.225.0...v0.226.0) (2026-12-20)
+
+
+### Features
+
+* **server:** the day of the game and the long rest ([0e8c260](https://github.com/Endika/bedian/commit/0e8c2603ff149ee8fa1e2d8f15c9eb0141facca2))
+* **table:** long rests and the day of the game ([7929dee](https://github.com/Endika/bedian/commit/7929deedffeaa3d39daf81d65172f8d7fa8999be))
+
 ## [0.225.0](https://github.com/Endika/bedian/compare/v0.224.0...v0.225.0) (2026-12-20)
 
 
