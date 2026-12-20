@@ -209,6 +209,10 @@ describe('trying the sounds', () => {
       'Fallo',
       'Crítico',
       'Pifia',
+      'Fuego',
+      'Escudo',
+      'Curación',
+      'Caída',
     ]);
     expect(names).toHaveLength(CUES.length);
   });
@@ -233,6 +237,10 @@ describe('trying the sounds', () => {
     ['Fallo', 'miss'],
     ['Crítico', 'crit'],
     ['Pifia', 'fumble'],
+    ['Fuego', 'fire'],
+    ['Escudo', 'shield'],
+    ['Curación', 'heal'],
+    ['Caída', 'fall'],
   ])('%s plays %s', async (name, cue) => {
     mount();
     open();
