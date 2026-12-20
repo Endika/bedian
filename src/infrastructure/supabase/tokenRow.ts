@@ -28,6 +28,8 @@ export type TokenRow = {
   bars?: TokenBars;
   /** Absent in a row of a database that does not have the column yet. */
   border_color?: string | null;
+  /** Absent in a row of a database that does not have the column yet. */
+  notice_dc?: number | null;
   /** Absent in a row of a database that does not have the columns yet. */
   conditions?: string[];
   exhaustion?: number;
@@ -87,6 +89,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     light: row.light,
     visibleToParty: row.visible_to_party,
     hidden: row.hidden,
+    noticeDc: row.notice_dc ?? null,
     hpCurrent: row.hp_current ?? null,
     hpMax: row.hp_max ?? null,
     hpState: null,
@@ -133,6 +136,7 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   light: token.light as TokenRow['light'],
   visible_to_party: token.visibleToParty,
   hidden: token.hidden,
+  notice_dc: token.noticeDc,
   hp_current: token.hpCurrent,
   hp_max: token.hpMax,
   bars: token.bars,

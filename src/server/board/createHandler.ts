@@ -135,6 +135,7 @@ export function createBoardMaker({
       hpState: null,
       bars: NO_BARS,
       borderColor: null,
+      noticeDc: null,
       portraitAssetId: null,
       conditions: NO_CONDITIONS,
       exhaustion: 0,

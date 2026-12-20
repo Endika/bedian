@@ -1087,6 +1087,10 @@
   stroke-width: 2.5;
 }
 
+.found-sign-spot {
+  fill: var(--color-text);
+}
+
 .found-sign-dot {
   fill: var(--color-on-action);
 }

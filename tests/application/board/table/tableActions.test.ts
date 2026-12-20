@@ -95,6 +95,33 @@ describe('sending a move', () => {
     });
   });
 
+  test('asks to set the difficulty to notice the entry says, a number, the one of the Stealth or none', async () => {
+    const setNoticeDc = vi.fn(async () => ({
+      ok: true as const,
+      value: { version: 8, tokens: [] },
+    }));
+    const outcome = await sendChange(gateway({ setNoticeDc }), 'b1', 7, 't1', {
+      kind: 'noticeDc',
+      dc: 15,
+      done: 'Hecho.',
+    });
+    expect(setNoticeDc).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1', dc: 15 });
+    expect(outcome).toStrictEqual({ message: 'Hecho.', reload: true, version: 8 });
+    for (const dc of ['stealth', null] as const) {
+      await sendChange(gateway({ setNoticeDc }), 'b1', 7, 't1', {
+        kind: 'noticeDc',
+        dc,
+        done: 'Hecho.',
+      });
+      expect(setNoticeDc).toHaveBeenLastCalledWith({
+        boardId: 'b1',
+        version: 7,
+        tokenId: 't1',
+        dc,
+      });
+    }
+  });
+
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'move_refused', reason: 'occupied', step: 1 };
     const outcome = await sendMove(

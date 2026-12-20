@@ -9,6 +9,7 @@ import type { Cell } from '../../domain/board/edges';
 import { refusalToPlace } from '../../domain/board/footprint';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { openGroundOf } from '../../domain/board/openGround';
+import { withHidingZones } from '../../domain/board/secrets/hidingCreatures';
 import {
   hasCheckedZone,
   noticeAlong,
@@ -153,6 +154,10 @@ const WRITE_ERRORS = {
  * judged with the door shut, as a wall, so no step of it goes through the door. A find that touches no
  * secret door writes and answers as one that finds nothing; the find of a door is public by design, and
  * the version of the board moves for it.
+ *
+ * A hidden token with a difficulty (`noticeDc`) is noticed as a zone of the map is, and what the token made of it is written as
+ * a mark of the zone that has its id; nothing of it is in the answer to a caller, which holds only the zones of the map, and a
+ * token that is not noticed leaves the move answered, versioned and written as if there were none.
  */
 export function createMoveCore({
   store,
@@ -180,9 +185,13 @@ export function createMoveCore({
     ]).catch(() => null);
     if (read === null) return null;
     const [skillBonuses, stored] = read;
-    const noticed = hasCheckedZone(board.map)
+    const walked = withHidingZones(
+      { ...board.map, tokens: board.tokens.map(toMapToken) },
+      board.tokens,
+    );
+    const noticed = hasCheckedZone(walked)
       ? noticeAlong(
-          { ...board.map, tokens: board.tokens.map(toMapToken) },
+          walked,
           [{ x: token.x, y: token.y }, ...cells],
           {
             size: token.size,
@@ -233,7 +242,9 @@ export function createMoveCore({
       version: saved.version,
       cost,
       tokens: tokensFor(role, tokens, userId),
-      noticed: seen?.noticed ?? [],
+      noticed: (seen?.noticed ?? []).filter(({ zoneId }) =>
+        board.map.zones.some(({ id }) => id === zoneId),
+      ),
       stopped: null,
     };
   }

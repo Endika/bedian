@@ -19,6 +19,10 @@ describe('srdPerception: defaults', () => {
     expect(srdPerception.defaultSkillId).toBe('perception');
     expect(srdPerception.noticeFeet).toBe(10);
   });
+
+  it('hides with Stealth', () => {
+    expect(srdPerception.hidingSkillId).toBe('stealth');
+  });
 });
 
 describe('srdPerception: passive score', () => {

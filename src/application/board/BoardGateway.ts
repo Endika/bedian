@@ -198,6 +198,9 @@ export type SetBarsRequest = RemoveTokenRequest & { bars: TokenBars };
 /** The border colour to give a token as lowercase `#rrggbb`, or null for the colour of its side. */
 export type SetBorderRequest = RemoveTokenRequest & { color: string | null };
 
+/** How hard it is to notice a token that hides: a difficulty, null for none, or `'stealth'` for the one its Stealth makes. */
+export type SetNoticeDcRequest = RemoveTokenRequest & { dc: number | 'stealth' | null };
+
 /** Copies of a token to make: the server puts each on the free cell nearest to it. */
 export type CopyRequest = RemoveTokenRequest & { count: number };
 
@@ -277,13 +280,37 @@ export type SecretAction = 'rearm' | 'disarm' | 'found' | 'finish';
 
 export type SecretActRequest = { boardId: string; zoneId: string; action: SecretAction };
 
+/** A creature that hides, as only the game master reads it: where it is, how hard it is to notice, and what each token made of it. */
+export type HidingCreature = {
+  tokenId: string;
+  name: string;
+  dc: number;
+  cells: readonly number[];
+  marks: readonly ZoneMark[];
+};
+
+/** Something that the tokens of the viewer noticed stir where a creature hides: where it is, and nothing else. The id is made up for the answer. */
+export type Stir = { id: string; cells: readonly number[] };
+
 /**
  * What the map hides to a viewer. `view` says which of the two it is, and it is what to go by: `'gm'` is the
  * whole picture, `'found'` only what the tokens of the viewer found, whoever the viewer is. `viewer` is what was asked for.
  */
 export type SecretsAnswer =
-  | { version: number; viewer: string; view: 'gm'; zones: readonly SecretZone[] }
-  | { version: number; viewer: string; view: 'found'; zones: readonly FoundZone[] };
+  | {
+      version: number;
+      viewer: string;
+      view: 'gm';
+      zones: readonly SecretZone[];
+      hiding?: readonly HidingCreature[];
+    }
+  | {
+      version: number;
+      viewer: string;
+      view: 'found';
+      zones: readonly FoundZone[];
+      stirs?: readonly Stir[];
+    };
 
 /** A board of the game master's own library of maps, made for a campaign: the map is copied, so the library keeps its own. */
 export type CreateBoardRequest = { campaignId: string; mapId: string; name: string };
@@ -369,6 +396,8 @@ export type BoardGateway = {
   setBars(request: SetBarsRequest): Promise<BoardResult<TokensAnswer>>;
   /** For the game master, or the person who carries the token. Gives it a border colour of its own, or null for the one of its side. */
   setBorder(request: SetBorderRequest): Promise<BoardResult<TokensAnswer>>;
+  /** Only for the game master. Sets how hard it is for the party to notice a token that hides, or takes it away; the answer holds no word of what was noticed. */
+  setNoticeDc(request: SetNoticeDcRequest): Promise<BoardResult<TokensAnswer>>;
   /** Only for the game master. Makes copies of a token that look exactly like it: only the game master is told which is the real one. */
   copy(request: CopyRequest): Promise<BoardResult<CopyAnswer>>;
   /** Only for the game master. Makes a token show the group another name and side; the truth stays with the server and the game master. */

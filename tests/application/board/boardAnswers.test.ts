@@ -643,6 +643,26 @@ describe('a token with a border colour and a portrait', () => {
   });
 });
 
+describe('a token with a difficulty to be noticed', () => {
+  test('is read with it, and from a function that does not know it yet as none', () => {
+    const hiding = boardToken({ hidden: true, noticeDc: 14 });
+    expect(tokensAnswerFromJson({ version: 3, tokens: [hiding] })?.tokens).toStrictEqual([hiding]);
+    const { noticeDc: _dc, ...old } = hiding;
+    expect(tokensAnswerFromJson({ version: 3, tokens: [old] })?.tokens).toStrictEqual([
+      boardToken({ hidden: true }),
+    ]);
+  });
+
+  test.each([
+    ['text', '14'],
+    ['a fraction', 1.5],
+  ])('is refused with a difficulty that is %s', (_, noticeDc) => {
+    expect(
+      tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), noticeDc }] }),
+    ).toBeNull();
+  });
+});
+
 describe('a token with conditions and death saves', () => {
   const worn = {
     conditions: ['prone', 'poisoned'],
@@ -721,6 +741,41 @@ describe('secretsAnswerFromJson', () => {
   test('reads a view by what it says it is, whoever was asked', () => {
     expect(secretsAnswerFromJson({ ...found, viewer: 'gm' })).toMatchObject({ view: 'found' });
     expect(secretsAnswerFromJson({ ...whole, viewer: 'party' })).toMatchObject({ view: 'gm' });
+  });
+
+  test('reads the creatures that hide and what stirs, and an answer without them as it always was', () => {
+    const hiding = [
+      {
+        tokenId: 'lobo',
+        name: 'Lobo',
+        dc: 12,
+        cells: [3, 4],
+        marks: [{ tokenId: 't', score: 9, dc: 12, found: false }],
+      },
+    ];
+    const stirs = [{ id: 'stir-0', cells: [3, 4] }];
+    expect(secretsAnswerFromJson({ ...whole, hiding })).toStrictEqual({ ...whole, hiding });
+    expect(secretsAnswerFromJson({ ...found, stirs })).toStrictEqual({ ...found, stirs });
+    expect(secretsAnswerFromJson({ ...whole, hiding: [] })).toStrictEqual({ ...whole, hiding: [] });
+    expect(secretsAnswerFromJson(whole)).not.toHaveProperty('hiding');
+    expect(secretsAnswerFromJson(found)).not.toHaveProperty('stirs');
+  });
+
+  test('refuses them where the view does not tell them, or not as they are', () => {
+    const hiding = [{ tokenId: 'lobo', name: 'Lobo', dc: 12, cells: [3], marks: [] }];
+    const stirs = [{ id: 'stir-0', cells: [3] }];
+    for (const raw of [
+      { ...found, hiding },
+      { ...whole, stirs },
+      { ...whole, hiding: [{ ...hiding[0], dc: null }] },
+      { ...whole, hiding: [{ ...hiding[0], extra: 1 }] },
+      { ...whole, hiding: [{ ...hiding[0], marks: [{ tokenId: 't', score: 1 }] }] },
+      { ...found, stirs: [{ ...stirs[0], name: 'Lobo' }] },
+      { ...found, stirs: [{ id: 'stir-0' }] },
+      { ...found, stirs: null },
+    ]) {
+      expect(secretsAnswerFromJson(raw)).toBeNull();
+    }
   });
 
   test('reads a zone with the clue it is told with, and one without it as it always was', () => {
