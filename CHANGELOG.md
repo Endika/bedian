@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.219.0](https://github.com/Endika/bedian/compare/v0.218.0...v0.219.0) (2026-12-20)
+
+
+### Features
+
+* **table:** draw an area on the cells its line tells ([407d298](https://github.com/Endika/bedian/commit/407d298aa481c8d30aa1eb0e3e8b583d02be9936))
+
 ## [0.218.0](https://github.com/Endika/bedian/compare/v0.217.0...v0.218.0) (2026-12-20)
 
 
