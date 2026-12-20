@@ -59,6 +59,14 @@ export type FakeBoardStore = BoardStore &
     failNextMarks(): void;
     /** What the moves took from a turn, in order. */
     spends: MoveSpend[];
+    /**
+     * Where the attacks that a move provoked are written, as the database function writes them with the move: it says
+     * whether their key was used already, and writes them once the board has moved to `version`.
+     */
+    attackSink: {
+      used(key: string): boolean;
+      write(tokenId: string, spend: MoveSpend, version: number): Promise<void>;
+    } | null;
     /** How many writes took tokens on, off or changed one: a batch is one. */
     tokenWrites: number;
     /** The boards the campaign was told to play on, in order. */
@@ -149,6 +157,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       return structuredClone(store.marks);
     },
     spends: [],
+    attackSink: null,
     fog: emptyFog(initial.map.width, initial.map.height),
     saves: 0,
     doorWrites: 0,
@@ -201,6 +210,9 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       const token = store.board.tokens.find((candidate) => candidate.id === tokenId);
       if (boardId !== store.board.id || !token) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
+      if (spend?.attack && store.attackSink?.used(spend.attack.requestKey)) {
+        return { ok: false, error: 'stale' };
+      }
       store.moves.push({ tokenId, to, version });
       store.markWrites.push(marks);
       for (const mark of marks ?? []) {
@@ -216,6 +228,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       token.y = to.y;
       record(sight);
       store.board.version += 1;
+      if (spend?.attack) await store.attackSink?.write(tokenId, spend, store.board.version);
       if (doors) {
         store.board.map = structuredClone(doors.whole);
         store.shown = structuredClone(doors.shown);

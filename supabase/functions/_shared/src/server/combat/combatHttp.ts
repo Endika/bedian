@@ -4,6 +4,7 @@ import type { ActError } from './actContext.ts';
 import type { ActReply } from './actHandler.ts';
 import type { EndError, EndReply } from './endHandler.ts';
 import type { EndTurnError, EndTurnReply } from './endTurnHandler.ts';
+import type { HoldError, HoldReply } from './holdHandler.ts';
 import type { StartError, StartReply } from './startHandler.ts';
 import type { ViewError, ViewReply } from './viewHandler.ts';
 
@@ -14,6 +15,7 @@ export type CombatHttpDeps = {
   act(userId: string, body: unknown): Promise<ActReply>;
   endTurn(userId: string, body: unknown): Promise<EndTurnReply>;
   end(userId: string, body: unknown): Promise<EndReply>;
+  hold(userId: string, body: unknown): Promise<HoldReply>;
   view(userId: string, body: unknown): Promise<ViewReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
@@ -26,6 +28,7 @@ const STATUS: Record<
   | ActError
   | EndTurnError
   | EndError
+  | HoldError
   | ViewError
   | 'unauthorized'
   | 'method_not_allowed'
@@ -64,7 +67,7 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-const ROUTES = ['start', 'act', 'end-turn', 'end', 'view'] as const;
+const ROUTES = ['start', 'act', 'end-turn', 'end', 'hold', 'view'] as const;
 type Route = (typeof ROUTES)[number];
 
 const HANDLER_OF = {
@@ -72,6 +75,7 @@ const HANDLER_OF = {
   act: 'act',
   'end-turn': 'endTurn',
   end: 'end',
+  hold: 'hold',
   view: 'view',
 } as const satisfies Record<Route, keyof CombatHttpDeps>;
 
@@ -81,7 +85,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `combat/start`, `combat/act`, `combat/end-turn`, `combat/end` or `combat/view` into a response. An error
+ * Turns a request to `combat/start`, `combat/act`, `combat/end-turn`, `combat/end`, `combat/hold` or `combat/view` into a response. An error
  * carries a short code, never a message, a table or a provider.
  */
 export function createCombatHttpHandler(deps: CombatHttpDeps) {

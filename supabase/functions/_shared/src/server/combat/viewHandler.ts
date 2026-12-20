@@ -7,6 +7,7 @@ import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports.ts';
 import { isUuid } from '../ids.ts';
 import { parseViewBody } from './combatBody.ts';
 import type { CombatantRow, CombatStore, Controller, Fighters } from './ports.ts';
+import { type Threat, threatsTo } from './reactors.ts';
 import { type Member, type Slot, slotsOf } from './turnOrder.ts';
 
 export type ViewError =
@@ -108,7 +109,13 @@ export function createViewHandler(deps: ViewHandlerDeps) {
     const toldResources = (slot: Slot) => truth || owned(slot);
     const skills = await fighters.of(
       campaign.profileId,
-      slots.filter(toldResources).flatMap((slot) => told(slot).map(({ token }) => token)),
+      slots.flatMap((slot) => told(slot).map(({ token }) => token)),
+    );
+    const everyone = slots.flatMap((slot) =>
+      told(slot).flatMap(({ token, row }) => {
+        const fighter = skills.get(token.id);
+        return fighter ? [{ token, row, fighter }] : [];
+      }),
     );
 
     const entries = slots.map((slot): CombatEntry => {
@@ -136,6 +143,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
           member.token,
           member.row,
           skills.get(member.token.id)?.attacksPerAction ?? 1,
+          threatsTo(member.token, member.row, everyone, policy),
         );
       return {
         ...entry,
@@ -155,6 +163,7 @@ export function resourcesOf(
   token: BoardToken,
   row: CombatantRow,
   attacksPerAction: number,
+  threats?: Threat[],
 ): Resources {
   const allowance = policy.allowance(
     { speedFeet: token.speedFeet, attacksPerAction },
@@ -168,6 +177,8 @@ export function resourcesOf(
     action: allowance.canAct && !row.actionUsed,
     bonus: allowance.canAct && !row.bonusUsed,
     reaction: allowance.canReact && !row.reactionUsed,
+    holdReaction: row.holdReaction,
+    ...(threats && { threats }),
     attacksLeft: started
       ? Math.max(0, allowance.attacksPerAction - row.attacksMade)
       : row.actionUsed

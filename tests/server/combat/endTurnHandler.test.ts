@@ -22,6 +22,11 @@ const FOES = [GOB1, GOB2, ORC];
 /** Aria (1), the goblins (2), Bran (3) and the orc (4), from naturals given in the order of the ids of their leads. */
 const NATURALS = [20, 10, 15, 5];
 
+const rowOf = (w: Awaited<ReturnType<typeof begun>>, tokenId: string) =>
+  w.combats.combat?.combatants.find((one) => one.tokenId === tokenId) as NonNullable<
+    typeof w.combats.combat
+  >['combatants'][number];
+
 const dying = (token: ReturnType<typeof cast>[number]) => ({
   ...token,
   hpCurrent: 0,
@@ -194,6 +199,25 @@ describe('ending a turn', () => {
   describe('a character that is dying', () => {
     const near = () =>
       begun({ tokens: cast().map((token) => (token.id === BRAN ? dying(token) : token)) });
+
+    test('that fell in its own turn this round, to an attack its walk provoked, rolls its first save in its next turn', async () => {
+      const w = await near();
+      rowOf(w, BRAN).fellRound = 1;
+      await w.end(ANA, 1, 1);
+      await w.end(GM, 1, 2);
+      expect(w.dice.requests).toHaveLength(NATURALS.length);
+      expect(w.token(BRAN).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
+      expect(w.combats.events.some(({ body }) => body.what === 'death_save')).toBe(false);
+    });
+
+    test('that fell in an earlier round rolls as its turn begins', async () => {
+      const w = await near();
+      rowOf(w, BRAN).fellRound = 0;
+      w.dice.naturals.push(12);
+      await w.end(ANA, 1, 1);
+      await w.end(GM, 1, 2);
+      expect(w.token(BRAN).deathSaves.successes).toBe(1);
+    });
 
     test('rolls its death save as its turn begins, with its keys from the combat, and goes on', async () => {
       const w = await near();
