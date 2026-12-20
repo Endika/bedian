@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { toColumns } from '../../../src/application/character/characterDto';
+import type { Character } from '../../../src/domain/character/Character';
 import type { RestFacts } from '../../../src/domain/mechanics/srd/restFacts';
 import {
   createServerRestStore,
@@ -25,6 +26,7 @@ const failingWith = (data: unknown): Reply => ({ data, error: { code: 'x' } });
 const FACTS: RestFacts = {
   maxHitPoints: 30,
   constitutionModifier: 2,
+  saveBonuses: { con: 4, wis: 1 },
   classDice: [{ level: 3, die: 10 }],
 };
 
@@ -33,9 +35,10 @@ const sheetRow = (
   current: number,
   temporary = 0,
   stamp = '2026-12-19T20:00:00.123456+00:00',
+  equipment: Character['equipment'] = [],
 ) => {
   const { schemaVersion, data } = toColumns(
-    makeCharacter({ id, hitPoints: { current, temporary } }),
+    makeCharacter({ id, hitPoints: { current, temporary }, equipment }),
   );
   return { id, profile_id: 'srd-5.2', schema_version: schemaVersion, data, updated_at: stamp };
 };
@@ -287,6 +290,8 @@ describe('the sheets of a table', () => {
             temporaryHitPoints: 3,
             constitutionModifier: 2,
             classDice: [{ level: 3, die: 10 }],
+            saveBonuses: { con: 4, wis: 1 },
+            items: {},
           },
         ],
         [
@@ -298,6 +303,8 @@ describe('the sheets of a table', () => {
             temporaryHitPoints: 0,
             constitutionModifier: 2,
             classDice: [{ level: 3, die: 10 }],
+            saveBonuses: { con: 4, wis: 1 },
+            items: {},
           },
         ],
       ]),
@@ -307,6 +314,22 @@ describe('the sheets of a table', () => {
       ['in', 'characters', 'id', [ALDARA, MULA]],
       ['eq', 'characters', 'profile_id', 'srd-5.2'],
     ]);
+  });
+
+  test('say how many of each thing they carry, whatever the stack it is in', async () => {
+    const { store } = setup({
+      characters: ok([
+        sheetRow(ALDARA, 1, 0, 'stamp', [
+          { itemId: 'rations', quantity: 2, equipped: false },
+          { itemId: 'rope', quantity: 1, equipped: false },
+          { itemId: 'rations', quantity: 3, equipped: true },
+        ]),
+      ]),
+    });
+    expect((await store.sheets('srd-5.2', [ALDARA])).get(ALDARA)?.items).toStrictEqual({
+      rations: 5,
+      rope: 1,
+    });
   });
 
   test('leave out a sheet that cannot be read', async () => {
@@ -359,6 +382,79 @@ describe('what the characters have spent', () => {
   });
 });
 
+describe('whether a table counts food and water', () => {
+  test('is what its row says, or no', async () => {
+    const found = setup({ campaign_days: ok({ needs: 'count' }) });
+    expect(await found.store.needsMode(CAMPAIGN)).toBe('count');
+    expect(found.calls).toStrictEqual([
+      ['select', 'campaign_days', 'needs'],
+      ['eq', 'campaign_days', 'campaign_id', CAMPAIGN],
+    ]);
+    expect(await setup({ campaign_days: ok(null) }).store.needsMode(CAMPAIGN)).toBe('off');
+    await expect(setup({ campaign_days: failing }).store.needsMode(CAMPAIGN)).rejects.toThrow();
+  });
+
+  test('is changed by one call, which says what it did', async () => {
+    const { store, calls } = setup({ rest_needs: ok({ mode: 'count' }) });
+    await store.setNeeds(CAMPAIGN, 'count');
+    expect(calls).toStrictEqual([['rpc', 'rest_needs', { p_campaign: CAMPAIGN, p_mode: 'count' }]]);
+  });
+
+  test.each([
+    ['fails', failing],
+    ['says nothing', ok(null)],
+    ['says another mode', ok({ mode: 'off' })],
+  ])('is not changed when the database %s', async (_, answer) => {
+    await expect(setup({ rest_needs: answer }).store.setNeeds(CAMPAIGN, 'count')).rejects.toThrow(
+      'needs change failed',
+    );
+  });
+});
+
+describe('what hunger and thirst have done to the characters', () => {
+  test('is what they count, for those that have something', async () => {
+    const { store, calls } = setup({
+      character_wear: ok([
+        {
+          character_id: ALDARA,
+          days_without_food: 2,
+          hunger_levels: 1,
+          thirst_levels: 3,
+          empty_waterskins: 4,
+        },
+      ]),
+    });
+    expect(await store.wear([ALDARA, MULA])).toStrictEqual(
+      new Map([
+        [ALDARA, { daysWithoutFood: 2, hungerLevels: 1, thirstLevels: 3, emptyWaterskins: 4 }],
+      ]),
+    );
+    expect(calls).toStrictEqual([
+      [
+        'select',
+        'character_wear',
+        'character_id, days_without_food, hunger_levels, thirst_levels, empty_waterskins',
+      ],
+      ['in', 'character_wear', 'character_id', [ALDARA, MULA]],
+    ]);
+  });
+
+  test('is nothing, and nothing is asked for, with nobody', async () => {
+    const { store, calls } = setup();
+    expect((await store.wear([])).size).toBe(0);
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('fails when the read does', async () => {
+    await expect(setup({ character_wear: failing }).store.wear([ALDARA])).rejects.toThrow(
+      'wear lookup failed',
+    );
+    await expect(setup({ character_wear: ok(null) }).store.wear([ALDARA])).rejects.toThrow(
+      'wear lookup failed',
+    );
+  });
+});
+
 describe('the record of a table', () => {
   test('says whether a line with the key is there', async () => {
     const found = setup({ game_events: ok([{ seq: 4 }]) });
@@ -406,6 +502,43 @@ describe('writing a rest', () => {
         body: { what: 'long', day: 4, who: [{ name: 'Aldara', hp: 25 }] },
       },
     });
+  });
+
+  test('carries what the day took from the equipment and what the characters count, in the shape the database reads', async () => {
+    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    await store.apply({
+      ...WRITE,
+      sheets: [
+        { characterId: ALDARA, updatedAt: 'stamp', take: { rations: 2 } },
+        { characterId: MULA, updatedAt: 'stamp-2' },
+      ],
+      wear: [
+        {
+          characterId: ALDARA,
+          needs: { daysWithoutFood: 1, hungerLevels: 2, thirstLevels: 3, emptyWaterskins: 4 },
+        },
+        { characterId: MULA, spentHitDice: { '8': 1 } },
+      ],
+    });
+    expect(rpcArgs(calls)).toMatchObject({
+      p_sheets: [
+        { character_id: ALDARA, updated_at: 'stamp', take: { rations: 2 } },
+        { character_id: MULA, updated_at: 'stamp-2' },
+      ],
+      p_wear: [
+        {
+          character_id: ALDARA,
+          days_without_food: 1,
+          hunger_levels: 2,
+          thirst_levels: 3,
+          empty_waterskins: 4,
+        },
+        { character_id: MULA, spent_hit_dice: { '8': 1 } },
+      ],
+    });
+    const wear = (rpcArgs(calls) as { p_wear: object[] }).p_wear;
+    expect(wear[0]).not.toHaveProperty('spent_hit_dice');
+    expect(wear[1]).not.toHaveProperty('days_without_food');
   });
 
   test('names a seat as the actor when a companion asks', async () => {

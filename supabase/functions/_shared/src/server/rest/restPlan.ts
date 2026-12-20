@@ -1,14 +1,17 @@
 // Generated from src/server/rest/restPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken.ts';
+import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
 import type { LongRestKind, RestPolicy, Sleeper } from '../../domain/mechanics/RestPolicy.ts';
 import type { TokenChange } from '../combat/ports.ts';
+import { needsLine, type Settled } from './needsPlan.ts';
 import type {
   BoardWrite,
   RestBoard,
   RestedLine,
   RestSheet,
+  RestWrite,
   SheetWrite,
   SpentHitDice,
 } from './ports.ts';
@@ -32,8 +35,8 @@ export type Unreadable = Seen & { sheet: null; sleeper: null; kind: 'unreadable'
 
 export type Member = Readable | Unreadable;
 
-/** A member that rests, and how it ends the rest. */
-export type Rested = { member: Readable; after: Sleeper };
+/** A member that rests, how it ends the rest, and how its day of food and water ended when the table counts it. */
+export type Rested = { member: Readable; after: Sleeper; day?: Settled };
 
 /**
  * How a character stands when its tokens disagree about it, as each keeps its own death saves: by the most
@@ -133,21 +136,23 @@ const sameDice = (a: SpentHitDice, b: SpentHitDice): boolean => {
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 };
 
-/** The changes to the tokens of each board, the sheets and what is spent that a rest makes. */
+/** The changes to the tokens of each board, the sheets and what is spent that a rest makes; `takes` is what leaves each sheet's equipment. */
 export function writesOf(
   boards: readonly RestBoard[],
   rested: readonly Rested[],
+  takes: ReadonlyMap<string, Readonly<Record<string, number>>>,
 ): {
   boards: BoardWrite[];
   sheets: SheetWrite[];
-  wear: { characterId: string; spentHitDice: SpentHitDice }[];
+  wear: RestWrite['wear'][number][];
 } {
   const tokens = new Map<string, TokenChange[]>(boards.map(({ id }) => [id, []]));
-  for (const { member, after } of rested) {
+  for (const { member, after, day } of rested) {
     for (const { boardId, token } of member.placed) {
       const change: TokenChange = {
         id: token.id,
         ...(token.exhaustion === after.exhaustion ? {} : { exhaustion: after.exhaustion }),
+        ...(day?.dies ? { deathSuccesses: 0, deathFailures: DEATH_SAVE_LIMIT, stable: false } : {}),
         ...(member.kind === 'wakes'
           ? {
               deathSuccesses: 0,
@@ -166,20 +171,27 @@ export function writesOf(
       version,
       tokens: tokens.get(id) as TokenChange[],
     })),
-    sheets: rested.map(({ member, after }) => ({
-      characterId: member.characterId,
-      updatedAt: member.sheet.updatedAt,
-      ...(after.hitPoints === member.sleeper.hitPoints ? {} : { current: after.hitPoints }),
-      ...(after.temporaryHitPoints === member.sleeper.temporaryHitPoints
-        ? {}
-        : { temporary: after.temporaryHitPoints }),
-    })),
-    wear: rested
-      .filter(({ member, after }) => !sameDice(member.sleeper.spentHitDice, after.spentHitDice))
-      .map(({ member, after }) => ({
+    sheets: rested.map(({ member, after }) => {
+      const take = takes.get(member.characterId);
+      return {
         characterId: member.characterId,
-        spentHitDice: after.spentHitDice,
-      })),
+        updatedAt: member.sheet.updatedAt,
+        ...(take === undefined ? {} : { take }),
+        ...(after.hitPoints === member.sleeper.hitPoints ? {} : { current: after.hitPoints }),
+        ...(after.temporaryHitPoints === member.sleeper.temporaryHitPoints
+          ? {}
+          : { temporary: after.temporaryHitPoints }),
+      };
+    }),
+    wear: rested.flatMap(({ member, after, day }) => {
+      const dice = sameDice(member.sleeper.spentHitDice, after.spentHitDice)
+        ? {}
+        : { spentHitDice: after.spentHitDice };
+      const needs = day === undefined ? {} : { needs: day.wear };
+      return Object.keys({ ...dice, ...needs }).length === 0
+        ? []
+        : [{ characterId: member.characterId, ...dice, ...needs }];
+    }),
   };
 }
 
@@ -227,7 +239,7 @@ export const diceOf = (policy: RestPolicy, sleeper: Sleeper): DiceCount[] => {
 
 /** What the group is told of who rested: only those it is shown, by the name it knows them by. */
 export function restedLines(rested: readonly Rested[]): RestedLine[] {
-  return rested.flatMap(({ member, after }): RestedLine[] => {
+  return rested.flatMap(({ member, after, day }): RestedLine[] => {
     const shown = shownOf(member);
     if (!shown) return [];
     const gained = after.hitPoints - member.sleeper.hitPoints;
@@ -239,6 +251,7 @@ export function restedLines(rested: readonly Rested[]): RestedLine[] {
           ? {}
           : { exhaustion: { from: member.sleeper.exhaustion, to: after.exhaustion } }),
         ...(member.kind === 'wakes' ? { wakes: true as const } : {}),
+        ...(day === undefined ? {} : needsLine(day)),
       },
     ];
   });
