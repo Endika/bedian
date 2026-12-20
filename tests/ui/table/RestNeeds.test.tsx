@@ -311,6 +311,67 @@ describe('a day that could kill', () => {
     ).toBe(false);
   });
 
+  describe('the confirmation covers only the people it was given for', () => {
+    const confirm = 'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+    const finish = () =>
+      screen.getByRole('button', { name: 'Terminar el día 2' }) as HTMLButtonElement;
+    const sees = async (previews: number) =>
+      waitFor(() => expect(rest.previews.length).toBeGreaterThanOrEqual(previews));
+    let rest: FakeRest;
+
+    const setUp = async () => {
+      rest = deadly();
+      mount(rest);
+      await open();
+      fireEvent.click(box(confirm));
+      expect(box(confirm).checked).toBe(true);
+    };
+
+    test('asks again when the conditions change who is at risk', async () => {
+      await setUp();
+      rest.needs = counting([
+        diner({ fate: 'diesIfSaveFails', save: { abilityId: 'con', dc: 15 } }),
+        diner({ characterId: 'c2', fate: 'survives' }),
+      ]);
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Hay comida aquí' }));
+      await waitFor(() => expect(box(confirm).checked).toBe(false));
+      expect(finish().disabled).toBe(true);
+    });
+
+    test('keeps it while the same people are at risk', async () => {
+      await setUp();
+      const before = rest.previews.length;
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Hay comida aquí' }));
+      await sees(before + 1);
+      expect(box(confirm).checked).toBe(true);
+      expect(finish().disabled).toBe(false);
+    });
+
+    test('asks again when the corrections change who is at risk', async () => {
+      await setUp();
+      rest.needs = counting([diner(), diner({ characterId: 'c2', fate: 'dies' })]);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Cambiar lo que ha comido o bebido cada quien' }),
+      );
+      fireEvent.change(screen.getByLabelText('Comida de Ana'), { target: { value: 'half' } });
+      await waitFor(() => expect(box(confirm).checked).toBe(false));
+    });
+
+    test('asks again when the people who rest change, and when the risk comes back', async () => {
+      await setUp();
+      rest.needs = counting([diner({ characterId: 'c2', fate: 'dies' })]);
+      fireEvent.click(screen.getByRole('checkbox', { name: /^Ana/ }));
+      await waitFor(() => expect(box(confirm).checked).toBe(false));
+      fireEvent.click(box(confirm));
+      rest.needs = counting([diner()]);
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Hay comida aquí' }));
+      await waitFor(() => expect(screen.queryByRole('checkbox', { name: confirm })).toBeNull());
+      rest.needs = counting([diner({ characterId: 'c2', fate: 'dies' })]);
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Hay agua cerca' }));
+      await waitFor(() => expect(box(confirm).checked).toBe(false));
+    });
+  });
+
   test('says it when the server refuses', async () => {
     const rest = deadly();
     rest.applyFailure = 'would_die';
