@@ -15,6 +15,7 @@ import type {
   SpendWrite,
   SpentHitDice,
 } from '../../server/rest/ports';
+import { AI_CAST_COLUMNS } from './aiCast';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import { toTokenChange } from './combatRows';
 import type { RuleProfiles } from './serverSceneSource';
@@ -97,6 +98,16 @@ export type ServerRestApi = {
     };
     select(columns: typeof WEAR_COLUMNS): {
       in(column: 'character_id', values: readonly string[]): Reply<WearRow[]>;
+    };
+  };
+  from(table: 'seat_characters'): {
+    select(columns: typeof AI_CAST_COLUMNS): {
+      eq(
+        column: 'campaign_seats.campaign_id',
+        value: string,
+      ): {
+        eq(column: 'campaign_seats.controller', value: 'ai'): Reply<{ character_id: string }[]>;
+      };
     };
   };
   from(table: 'game_events'): {
@@ -341,6 +352,16 @@ export function createServerRestStore(
         .maybeSingle();
       if (error) throw new Error('window lookup failed');
       return data?.short_rest ?? [];
+    },
+
+    async companions(campaignId) {
+      const { data, error } = await api
+        .from('seat_characters')
+        .select(AI_CAST_COLUMNS)
+        .eq('campaign_seats.campaign_id', campaignId)
+        .eq('campaign_seats.controller', 'ai');
+      if (error || data === null) throw new Error('companions lookup failed');
+      return data.map((row) => row.character_id);
     },
 
     async done(campaignId, requestKey) {

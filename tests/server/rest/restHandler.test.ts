@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { RestPolicy } from '../../../src/domain/mechanics/RestPolicy';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
-import { idsFromKey } from '../../../src/server/combat/uuidFromKey';
+import { idsFromKey, uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import {
   ALDARA,
   ANA,
@@ -822,6 +822,178 @@ describe('spending a hit die', () => {
     expect(w.state.spends.map(({ characterId }) => characterId).sort()).toStrictEqual(
       [ALDARA, BRUNO].sort(),
     );
+  });
+});
+
+describe('the companions in a short rest', () => {
+  const short = (extra: object = {}) => apply({ kind: 'short', ...extra });
+  /** A table where an AI plays the characters named, and the short rest that opens is for those named too. */
+  const open = (companions: string[], window = [ALDARA, BRUNO]) => {
+    const w = world({ roll: () => 6 });
+    w.state.companions = companions;
+    w.state.window = window;
+    return w;
+  };
+  const heals = (w: ReturnType<typeof world>) =>
+    w.state.spends.map(({ characterId, sides, heal }) => [characterId, sides, heal]);
+  /** The key of the hit die a character spends when it has spent that many already. */
+  const dieKey = async (characterId: string, spentSoFar: number) =>
+    idsFromKey(
+      webCryptoSha256,
+      await uuidFromKey(webCryptoSha256, `${await lineKey()}:${characterId}:${spentSoFar}`, 0),
+    )();
+
+  test('spend their dice while they miss the average of one, through the use case of the game master', async () => {
+    const w = open([ALDARA]);
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
+    expect(heals(w)).toStrictEqual([
+      [ALDARA, 10, 6],
+      [ALDARA, 10, 6],
+    ]);
+    expect(w.state.spends[0]).toMatchObject({
+      campaignId: CAMPAIGN,
+      requestKey: await dieKey(ALDARA, 1),
+      limit: 3,
+      maxHitPoints: 20,
+      event: {
+        actor: { kind: 'person', userId: GM },
+        body: { what: 'spent', day: 4, who: [{ name: 'Aldara', die: 10 }] },
+      },
+    });
+    expect(w.state.spends[1]?.requestKey).toBe(await dieKey(ALDARA, 2));
+    expect(w.state.rolls.map(({ spec, purpose }) => [spec, purpose])).toStrictEqual([
+      ['1d10+2', 'Dado de golpe'],
+      ['1d10+2', 'Dado de golpe'],
+    ]);
+  });
+
+  test('stop when the next die would be spent for less than its average', async () => {
+    const w = open([ALDARA]);
+    w.state.spent.set(ALDARA, {});
+    w.state.sheets.set(ALDARA, sheet({ hitPoints: 14, updatedAt: 'stamp-a' }));
+    await w.apply(GM, short());
+    expect(heals(w)).toStrictEqual([[ALDARA, 10, 6]]);
+  });
+
+  test('spend nothing for what they miss that is under the average of the die', async () => {
+    const w = open([ALDARA]);
+    w.state.sheets.set(ALDARA, sheet({ hitPoints: 15, updatedAt: 'stamp-a' }));
+    await w.apply(GM, short());
+    expect(w.state.spends).toStrictEqual([]);
+  });
+
+  test('stop when they have no dice left to spend', async () => {
+    const w = open([ALDARA]);
+    w.state.spent.set(ALDARA, { '10': 2 });
+    await w.apply(GM, short());
+    expect(heals(w)).toStrictEqual([[ALDARA, 10, 6]]);
+  });
+
+  test('are no one whom a person plays, nor one out of the window of the rest', async () => {
+    const w = open([BRUNO], [ALDARA]);
+    w.state.sheets.set(BRUNO, sheet({ hitPoints: 1, updatedAt: 'stamp-b' }));
+    await w.apply(GM, short());
+    expect(w.state.spends).toStrictEqual([]);
+    const people = open([]);
+    await people.apply(GM, short());
+    expect(people.state.spends).toStrictEqual([]);
+  });
+
+  test('go one after another, in the order the table lists them', async () => {
+    const w = open([BRUNO, ALDARA]);
+    w.state.sheets.set(BRUNO, sheet({ hitPoints: 10, updatedAt: 'stamp-b' }));
+    w.state.spent.set(ALDARA, { '10': 2 });
+    await w.apply(GM, short());
+    expect(heals(w)).toStrictEqual([
+      [BRUNO, 10, 6],
+      [ALDARA, 10, 6],
+    ]);
+  });
+
+  test('are all for the long rest that is interrupted, and none for the one that is not or the short one that is', async () => {
+    const long = open([ALDARA]);
+    await long.apply(GM, apply({ interrupted: true }));
+    expect(long.state.spends).toHaveLength(2);
+    const whole = open([ALDARA]);
+    await whole.apply(GM, apply());
+    expect(whole.state.spends).toStrictEqual([]);
+    const nothing = open([ALDARA]);
+    await nothing.apply(GM, short({ interrupted: true }));
+    expect(nothing.state.spends).toStrictEqual([]);
+  });
+
+  test('wait for the rest to be made: a rest that is refused spends nothing', async () => {
+    const w = open([ALDARA]);
+    w.state.combat = true;
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: 'combat_running' });
+    expect(w.state.spends).toStrictEqual([]);
+  });
+
+  test('go on with the dice that are left when the rest is asked for again, and never spend one twice', async () => {
+    const w = open([ALDARA]);
+    w.state.done.add(await lineKey());
+    w.state.spent.set(ALDARA, { '10': 2 });
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
+    expect(w.state.shorts).toStrictEqual([]);
+    expect(w.state.spends.map(({ requestKey }) => requestKey)).toStrictEqual([
+      await dieKey(ALDARA, 2),
+    ]);
+  });
+
+  test('go on as well when the database says another call made the rest', async () => {
+    const w = open([ALDARA]);
+    w.state.shortApplies.push({ applied: false, reason: 'replayed' });
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
+    expect(w.state.spends).toHaveLength(2);
+  });
+
+  test('ask for the same dice every time the same rest is made', async () => {
+    const first = open([ALDARA]);
+    const second = open([ALDARA]);
+    await first.apply(GM, short());
+    await second.apply(GM, short());
+    expect(first.state.spends.map(({ requestKey }) => requestKey)).toStrictEqual(
+      second.state.spends.map(({ requestKey }) => requestKey),
+    );
+    expect(new Set(first.state.spends.map(({ requestKey }) => requestKey)).size).toBe(2);
+  });
+
+  test('stop when a die is not spent: the rest is made all the same', async () => {
+    const closed = open([ALDARA]);
+    closed.state.spendResults.push({ spent: false, reason: 'closed' });
+    expect(await closed.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
+    expect(closed.state.spends).toHaveLength(1);
+    const twice = open([ALDARA]);
+    twice.state.spendResults.push({ spent: false, reason: 'replayed' });
+    await twice.apply(GM, short());
+    expect(twice.state.spends).toHaveLength(1);
+    const unrolled = world({ roll: () => 'fail' });
+    unrolled.state.companions = [ALDARA];
+    unrolled.state.window = [ALDARA];
+    expect(await unrolled.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
+    expect(unrolled.state.spends).toStrictEqual([]);
+  });
+
+  test('each look at their own hit points, not at those of whoever is first at the table', async () => {
+    const w = open([BRUNO]);
+    await w.apply(GM, short());
+    expect(w.state.spends).toStrictEqual([]);
+  });
+
+  test('leave out who is not at the table, whose sheet cannot be read or whose rules are unknown', async () => {
+    const away = open([CLARA], [CLARA]);
+    await away.apply(GM, short());
+    expect(away.state.spends).toStrictEqual([]);
+    const unreadable = open([ALDARA]);
+    unreadable.state.sheets.delete(ALDARA);
+    await unreadable.apply(GM, short());
+    expect(unreadable.state.spends).toStrictEqual([]);
+    const unknown = world({ policy: null });
+    unknown.state.companions = [ALDARA];
+    unknown.state.window = [ALDARA];
+    unknown.state.done.add(await lineKey());
+    expect(await unknown.apply(GM, short())).toMatchObject({ ok: true, replayed: true });
+    expect(unknown.state.spends).toStrictEqual([]);
   });
 });
 
