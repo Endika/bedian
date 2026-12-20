@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap } from '../../domain/board/moveFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
@@ -47,7 +48,12 @@ const tokenOf = (world: TableWorld, id: string) => {
 };
 
 /** The table with the world as `tweak` leaves it, before anything is read from it. */
-async function table(role: 'gm' | 'player', own: boolean, tweak?: Tweak) {
+async function table(
+  role: 'gm' | 'player',
+  own: boolean,
+  tweak?: Tweak,
+  extra: Partial<Parameters<typeof renderApp>[1]> = {},
+) {
   const world = await tableWorld(
     role,
     [{ id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } }],
@@ -68,6 +74,7 @@ async function table(role: 'gm' | 'player', own: boolean, tweak?: Tweak) {
     board: world.gateway,
     seats: world.seats,
     characters: mine,
+    ...extra,
   });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -179,5 +186,63 @@ describe('the sheet at a table run by the game master', () => {
     expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Borrar el personaje' })).toBeNull();
     expect(document.querySelector('fieldset.sheet-grid')?.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('the sheet after the day ends', () => {
+  const gets = (world: TableWorld) =>
+    world.characters.calls.filter((call) => call.startsWith('get:')).length;
+
+  async function resting() {
+    const tableEvents = createFakeTableEvents();
+    const world = await table('player', true, undefined, { tableEvents });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ficha' }));
+    await screen.findByRole('heading', { level: 1, name: 'Aldara la Fuerte' });
+    return { world, tableEvents };
+  }
+
+  test('is read again when the table says a day ended, if nothing on it is waiting to be saved', async () => {
+    const { world, tableEvents } = await resting();
+    const before = gets(world);
+    tableEvents.emit(world.campaignId, { kind: 'days' });
+    await waitFor(() => expect(gets(world)).toBeGreaterThan(before));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Aldara la Fuerte' })).toBeTruthy();
+  });
+
+  test('is not read again for a notice that is not of a day', async () => {
+    const { world, tableEvents } = await resting();
+    const before = gets(world);
+    tableEvents.emit(world.campaignId, { kind: 'sessions' });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(gets(world)).toBe(before);
+  });
+
+  test('keeps the changes that are not saved, and says so, until the person asks to read it again', async () => {
+    const { world, tableEvents } = await resting();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' }));
+    await screen.findByText('Hay cambios sin guardar.');
+    const before = gets(world);
+    tableEvents.emit(world.campaignId, { kind: 'days' });
+    const note = await screen.findByText(/La ficha ha cambiado con un descanso/);
+    expect(note).toBeTruthy();
+    expect(gets(world)).toBe(before);
+    expect(screen.getByText('Hay cambios sin guardar.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Recargar la ficha' }));
+    await waitFor(() =>
+      expect(screen.queryByText(/La ficha ha cambiado con un descanso/)).toBeNull(),
+    );
+    await waitFor(() => expect(gets(world)).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByText('Hay cambios sin guardar.')).toBeNull());
+  });
+
+  test('stops warning once the changes are saved', async () => {
+    const { world, tableEvents } = await resting();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' }));
+    tableEvents.emit(world.campaignId, { kind: 'days' });
+    await screen.findByText(/La ficha ha cambiado con un descanso/);
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() =>
+      expect(screen.queryByText(/La ficha ha cambiado con un descanso/)).toBeNull(),
+    );
   });
 });

@@ -4,6 +4,7 @@ import { withBase } from '../../application/navigation/paths';
 import { PageHeader } from '../layout/PageHeader';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { DayControl } from './DayControl';
 import { SessionControl } from './SessionControl';
 import { SoundSettings } from './SoundSettings';
 
@@ -36,6 +37,11 @@ export function TableHeader({
         <SoundSettings />
         {campaignId === null ? null : (
           <>
+            <DayControl
+              key={`day-${campaignId}`}
+              campaignId={campaignId}
+              isGm={found?.role === 'gm'}
+            />
             <SessionControl key={campaignId} campaignId={campaignId} isGm={found?.role === 'gm'} />
             <a class="button button-quiet" href={withBase(`/campanas/${campaignId}`)}>
               Gestionar la partida
