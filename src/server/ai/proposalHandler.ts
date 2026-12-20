@@ -19,6 +19,12 @@ export type ProposalHandlerDeps<Tool extends { name: string }> = {
   run: ToolRunner;
   /** Settles the first turn of a combat that the approved calls began. */
   combat: Pick<AiCombat, 'settle'>;
+  /** Walks the townsfolk of a board; it throws when it cannot. */
+  walkAmbient(boardId: string): Promise<void>;
+  /** Whether the campaign is in a combat, where nobody walks. */
+  fighting(campaignId: string): Promise<boolean>;
+  /** Called with a short fixed code, never with text from a person or a model. */
+  log(code: string): void;
 };
 
 const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) =>
@@ -28,12 +34,22 @@ const sameBlocks = (a: readonly NarrationBlock[], b: readonly NarrationBlock[]) 
  * The gm approves what the copilot proposed. The text may come back corrected, block by block: the
  * speakers and the kinds stay as proposed, and a block may be removed. The proposal is claimed and its narration published in
  * one step, so a second approval finds nothing, and only then are its tool calls run, through the
- * same use cases as any call of the game master, which decide again whether each one is allowed.
- * Anyone but a gm of the campaign, and any proposal that is not waiting there, gets `not_found`.
+ * same use cases as any call of the game master, which decide again whether each one is allowed. The
+ * townsfolk walk when the proposal is approved, never when it is made, before its calls run and not in a
+ * combat; a proposal that is discarded moves nobody. A table can do without the walk, so a failure is logged
+ * and the approval goes on. Anyone but a gm of the campaign, and any proposal that is not waiting there, gets `not_found`.
  */
 export function createProposalHandler<Tool extends { name: string }>(
   deps: ProposalHandlerDeps<Tool>,
 ) {
+  async function walkTownsfolk(campaignId: string, boardId: string): Promise<void> {
+    try {
+      if (!(await deps.fighting(campaignId))) await deps.walkAmbient(boardId);
+    } catch {
+      deps.log('proposal_walk_threw');
+    }
+  }
+
   return async (userId: string, body: unknown): Promise<ProposalReply> => {
     const request = parseApproveBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -64,6 +80,8 @@ export function createProposalHandler<Tool extends { name: string }>(
     if (!(await deps.proposals.approve(proposal.id, userId, blocks, edited))) {
       return { ok: false, error: 'not_found' };
     }
+
+    await walkTownsfolk(campaignId, proposal.boardId);
 
     const context = { userId, campaignId, boardId: proposal.boardId };
     const results: ToolResult[] = [];

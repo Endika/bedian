@@ -5,7 +5,7 @@ import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { seededRng } from '../../../src/domain/shared/seededRng';
 import { seedOf } from '../../../src/domain/shared/seedOf';
-import { createAmbientWalk } from '../../../src/server/board/ambientWalk';
+import { createAmbientWalk, createBoardWalker } from '../../../src/server/board/ambientWalk';
 import type { Sight, WalkStore, WriteResult } from '../../../src/server/board/ports';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
@@ -62,25 +62,34 @@ function setup(
     ),
   );
   const asked: string[] = [];
-  const writes: { boardId: string; version: number; walk: WalkPlan; sight: Sight }[] = [];
+  const writes: {
+    boardId: string;
+    version: number;
+    walk: WalkPlan;
+    sight: Sight;
+    again: boolean;
+  }[] = [];
   const walks: WalkStore = {
     async memories(boardId) {
       asked.push(boardId);
       return over.memories ?? [];
     },
-    async apply(boardId, version, walk, sight) {
-      writes.push({ boardId, version, walk, sight });
+    async apply(boardId, version, walk, sight, again) {
+      writes.push({ boardId, version, walk, sight, again });
       return over.written ?? { ok: true, version: version + 1 };
     },
   };
-  const walk = createAmbientWalk({
-    boards: store,
+  const deps = {
     walks,
     scripts: over.scripts ?? [SCARED, WANDERER],
-    movementFor: (profileId) => (profileId === 'srd-5.2' && !over.noMovement ? srdMovement : null),
-    visionFor: (profileId) => (profileId === 'srd-5.2' && !over.noVision ? srdVision : null),
-  });
-  return { walk, store, asked, writes };
+    movementFor: (profileId: string) =>
+      profileId === 'srd-5.2' && !over.noMovement ? srdMovement : null,
+    visionFor: (profileId: string) =>
+      profileId === 'srd-5.2' && !over.noVision ? srdVision : null,
+  };
+  const walk = createAmbientWalk({ boards: store, ...deps });
+  const walker = createBoardWalker(deps);
+  return { walk, walker, store, asked, writes };
 }
 
 describe('walking the townsfolk of a board', () => {
@@ -95,6 +104,27 @@ describe('walking the townsfolk of a board', () => {
     expect(write?.walk.moves).toHaveLength(1);
     expect(write?.walk.moves[0]?.tokenId).toBe(NEIGHBOUR);
     expect(write?.sight.seen).toStrictEqual([]);
+    expect(write?.again).toBe(false);
+  });
+
+  test.each([true, false])(
+    'the walker of a loaded board walks again when asked: %s',
+    async (again) => {
+      const { walker, store, writes } = setup();
+      expect(await walker(store.board, again)).toStrictEqual({
+        ok: true,
+        version: store.board.version + 1,
+      });
+      expect(writes.map((write) => write.again)).toStrictEqual([again]);
+    },
+  );
+
+  test('the walker answers a refused write as it is, and throws for a profile it does not know', async () => {
+    const { walker, store } = setup({ written: { ok: false, error: 'stale' } });
+    expect(await walker(store.board, true)).toStrictEqual({ ok: false, error: 'stale' });
+    await expect(walker({ ...store.board, profileId: 'unknown' }, true)).rejects.toThrow(
+      'rule profile unknown',
+    );
   });
 
   test('writes even when nobody walks, so that the board moves its version all the same', async () => {

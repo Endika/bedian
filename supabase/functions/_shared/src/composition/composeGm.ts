@@ -129,6 +129,7 @@ import {
 } from '../server/combat/aiCombat.ts';
 import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
+import { createInCombat } from '../server/combat/inCombat.ts';
 import { createWalkReactions } from '../server/combat/opportunity.ts';
 import { type CombatReader, createCombatReader } from '../server/combat/sceneReader.ts';
 import { createTurnFlow } from '../server/combat/turnFlow.ts';
@@ -354,9 +355,19 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   };
   const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
   const proposals = createServerProposalStore(admin);
+  const walkAmbient = createAmbientWalk({
+    boards,
+    walks: createServerWalkStore(admin),
+    scripts: deps.ambientScripts,
+    movementFor,
+    visionFor,
+  });
   const approveProposal = createProposalHandler({
     roles,
     proposals,
+    walkAmbient,
+    fighting: createInCombat(combats),
+    log: deps.log,
     combat: combatAs(GM_SEAT),
     tools: GM_COMBAT_TOOLS,
     validateNarration,
@@ -433,13 +444,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     companions: deps.companionScenes,
     boards,
     combat: combatAs(GM_SEAT),
-    walkAmbient: createAmbientWalk({
-      boards,
-      walks: createServerWalkStore(admin),
-      scripts: deps.ambientScripts,
-      movementFor,
-      visionFor,
-    }),
+    walkAmbient,
     gm: gmDeps,
     companion: companionDeps,
     clock: { now: () => new Date() },

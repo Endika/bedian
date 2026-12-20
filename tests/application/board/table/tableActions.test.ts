@@ -8,6 +8,7 @@ import { boardFailureMessage } from '../../../../src/application/board/boardMess
 import { placeRequest } from '../../../../src/application/board/table/pieces';
 import {
   refusalOf,
+  sendAmbient,
   sendChange,
   sendDoor,
   sendEdges,
@@ -140,6 +141,29 @@ describe('sending a move', () => {
       expect(outcome.reload).toBe(false);
     },
   );
+});
+
+describe('setting the townsfolk walking', () => {
+  test('asks for the version the screen shows and tells the board to be loaded again', async () => {
+    const ambient = vi.fn(async () => ({ ok: true as const, value: { version: 9 } }));
+    const outcome = await sendAmbient(gateway({ ambient }), 'b1', 8);
+    expect(ambient).toHaveBeenCalledWith({ boardId: 'b1', version: 8 });
+    expect(outcome).toStrictEqual({
+      message: 'El ambiente se ha puesto en marcha: cada cual ha dado sus pasos.',
+      reload: true,
+      version: 9,
+    });
+  });
+
+  test.each([
+    ['stale_version', true],
+    ['in_combat', false],
+    ['board_not_found', false],
+  ] as const)('a refusal %s says why, and loads the board again: %s', async (error, reload) => {
+    const failure: BoardFailure = { ok: false, error };
+    const outcome = await sendAmbient(gateway({ ambient: async () => failure }), 'b1', 8);
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload });
+  });
 });
 
 describe('sending a door', () => {
