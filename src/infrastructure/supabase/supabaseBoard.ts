@@ -16,6 +16,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   routeAnswerFromJson,
+  searchAnswerFromJson,
   secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
@@ -30,6 +31,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 type BoardFunction =
   | 'board/move'
+  | 'board/search'
   | 'board/door'
   | 'board/edges'
   | 'board/fog'
@@ -94,6 +96,10 @@ const CODES = [
   'move_blocked',
   'not_your_turn',
   'turn_moved',
+  'cannot_act',
+  'nothing_left',
+  'conflict',
+  'rate_limited',
   'must_stand',
   'out_of_bounds',
   'cell_occupied',
@@ -225,6 +231,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
+    search: ({ boardId, tokenId, requestKey }) =>
+      call('board/search', { boardId, tokenId, requestKey }, searchAnswerFromJson),
     secrets: ({ boardId, viewer }) =>
       call('board/secrets', { boardId, viewer }, secretsAnswerFromJson),
     secretAct: ({ boardId, zoneId, action }) =>

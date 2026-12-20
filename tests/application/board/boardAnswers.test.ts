@@ -11,6 +11,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   routeAnswerFromJson,
+  searchAnswerFromJson,
   secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
@@ -834,5 +835,24 @@ describe('secretActAnswerFromJson', () => {
     expect(secretActAnswerFromJson({})).toStrictEqual({});
     expect(secretActAnswerFromJson({ extra: 1 })).toStrictEqual({});
     for (const raw of [null, 'ok', 3, undefined]) expect(secretActAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('searchAnswerFromJson', () => {
+  const found = { version: 3, total: 14, natural: 12, found: true };
+
+  test('reads a search, with or without the mark of a replay', () => {
+    expect(searchAnswerFromJson(found)).toStrictEqual(found);
+    expect(searchAnswerFromJson({ ...found, replayed: true })).toStrictEqual({
+      ...found,
+      replayed: true,
+    });
+  });
+
+  test('is null for anything else', () => {
+    expect(searchAnswerFromJson({ version: 3 })).toBeNull();
+    expect(searchAnswerFromJson({ ...found, extra: 1 })).toBeNull();
+    expect(searchAnswerFromJson({ ...found, found: 'yes' })).toBeNull();
+    expect(searchAnswerFromJson(null)).toBeNull();
   });
 });

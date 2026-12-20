@@ -106,6 +106,33 @@ export type RevealedMap = { whole: GridMap; shown: GridMap };
 /** A mark as the board keeps it: whose it is and whether it met the difficulty. */
 export type StoredMark = ZoneMark & { tokenId: string; found: boolean };
 
+/** What a search writes: the lines of its roll, the marks it made, and when a combat is on the turn it was made in and what it spends of it. */
+export type SearchWrite = {
+  campaignId: string;
+  boardId: string;
+  boardVersion: number;
+  /** The key of the first line: asking again with it writes nothing. */
+  requestKey: string;
+  tokenId: string;
+  events: readonly CombatEvent[];
+  marks: readonly ZoneMark[];
+  /** Whether a zone was met the difficulty of for the first time, which the version of the board tells. */
+  found: boolean;
+  turn?: { combatId: string; round: number; position: number; spent: readonly SpentChange[] };
+  /** The map with the doors that the search found, and what the party sees with them; they are written with the rest. */
+  doors?: RevealedMap & { sight: Sight };
+};
+
+/** Why a search was not written: the line was there already, the board or the turn is not what it was, or a combat began. */
+export type SearchWriteResult =
+  | { ok: true; version: number }
+  | { ok: false; reason: 'replayed' | 'stale' | 'turn_moved' | 'combat_running' };
+
+export type SearchStore = {
+  /** Writes a search all or nothing, once for each `requestKey`. */
+  write(search: SearchWrite): Promise<SearchWriteResult>;
+};
+
 /** Placing tokens may also meet the most tokens a board holds. */
 export type PlaceFailure = WriteFailure | 'limit';
 
