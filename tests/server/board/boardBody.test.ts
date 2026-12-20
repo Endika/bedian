@@ -6,6 +6,7 @@ import {
   MAX_PATH_STEPS,
   type NewToken,
   parseActivateBody,
+  parseAmbientBody,
   parseBarsBody,
   parseBorderBody,
   parseCopyBody,
@@ -792,6 +793,31 @@ describe('parseBorderBody', () => {
 
   test('refuses what is no object', () => {
     expect(parseBorderBody(null)).toBeNull();
+  });
+});
+
+describe('parseAmbientBody', () => {
+  const ambient = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    version: 3,
+    ...overrides,
+  });
+
+  test('reads the known fields, with the id in lower case', () => {
+    expect(parseAmbientBody(ambient({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', ambient({ boardId: 'b1' })],
+    ['no version', ambient({ version: undefined })],
+    ['a version of 0', ambient({ version: 0 })],
+  ])('refuses %s', (_, body) => {
+    expect(parseAmbientBody(body)).toBeNull();
   });
 });
 

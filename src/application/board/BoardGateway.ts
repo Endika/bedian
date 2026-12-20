@@ -45,6 +45,7 @@ export type BoardError =
   | 'door_locked'
   | 'forbidden'
   | 'not_a_secret_door'
+  | 'in_combat'
   | 'not_found'
   | 'network'
   | 'unknown';
@@ -92,6 +93,12 @@ export type FogRequest = {
 };
 
 export type FogAnswer = { version: number };
+
+/** The game master sets the townsfolk walking, judged against the version the screen is showing. */
+export type AmbientRequest = { boardId: string; version: number };
+
+/** The new version of the board, which moves by one whether somebody walked or not. */
+export type AmbientAnswer = { version: number };
 
 /** A token the game master makes up: the server gives it its id and makes its size from its category. */
 export type CustomTokenSpec = {
@@ -284,6 +291,8 @@ export type BoardGateway = {
   edges(request: EdgesRequest): Promise<BoardResult<EdgesAnswer>>;
   /** Only for the game master. Covers or reveals cells of the fog the whole party shares; a cell a token sees now is seen whatever is covered. */
   fog(request: FogRequest): Promise<BoardResult<FogAnswer>>;
+  /** Only for the game master. Sets the townsfolk walking once, by rule: the board moves one version and the table is shown where they stand. In a combat nobody moves. */
+  ambient(request: AmbientRequest): Promise<BoardResult<AmbientAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** What the map hides to a viewer, asked as `viewAs` is. Changes nothing. */

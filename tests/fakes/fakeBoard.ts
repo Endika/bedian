@@ -9,6 +9,7 @@ import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
+import { createAmbientHandler } from '../../src/server/board/ambientHandler';
 import { createBarsHandler } from '../../src/server/board/barsHandler';
 import { createBorderHandler } from '../../src/server/board/borderHandler';
 import { createCopyHandler } from '../../src/server/board/copyHandler';
@@ -50,6 +51,8 @@ export type FakeBoard = {
   creator: FakeBoardCreator;
   /** The boards `goToMap` made the active one, in order. */
   goneTo: FakeActivator;
+  /** How many times the townsfolk were walked, and whether the table is in a combat, where they stand still. */
+  ambient: { walked: number; fighting: boolean };
 };
 
 /** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
@@ -140,6 +143,17 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     visionFor,
     newId: () => `a7000000-0000-4000-8000-${String(++transferred).padStart(12, '0')}`,
   });
+  const ambient = { walked: 0, fighting: false };
+  const walkAmbient = createAmbientHandler({
+    store,
+    roles: store,
+    async walk(board) {
+      ambient.walked += 1;
+      store.board.version = board.version + 1;
+      return { ok: true, version: store.board.version };
+    },
+    fighting: async () => ambient.fighting,
+  });
   const create = createCreateHandler(making);
   const goneTo = createFakeActivator();
   const goToMap = createGoToMapHandler({
@@ -151,6 +165,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   return {
     store,
     goneTo,
+    ambient,
     library,
     creator,
     as: (userId) => ({
@@ -195,6 +210,10 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
           cells: cells.map(({ x, y }) => [x, y]),
           mode,
         });
+        return reply.ok ? { ok: true, value: { version: reply.version } } : failure(reply);
+      },
+      async ambient({ boardId, version }) {
+        const reply = await walkAmbient(userId, { boardId, version });
         return reply.ok ? { ok: true, value: { version: reply.version } } : failure(reply);
       },
       async viewAs({ boardId, viewer }) {

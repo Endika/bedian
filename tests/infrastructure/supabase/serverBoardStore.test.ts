@@ -708,9 +708,9 @@ describe('the walks', () => {
     moves: [{ tokenId: 't1', to: { x: 5, y: 6 } }],
     places: [{ tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 } }],
   };
-  const apply = async (rpc: { data: unknown; error: Error }) => {
+  const apply = async (rpc: { data: unknown; error: Error }, again = false) => {
     const { api, calls } = fakeApi({ rpc });
-    return { result: await createServerWalkStore(api).apply(BOARD, 4, walk, SIGHT), calls };
+    return { result: await createServerWalkStore(api).apply(BOARD, 4, walk, SIGHT, again), calls };
   };
 
   test('writes the walk and what the party sees through one database function', async () => {
@@ -730,6 +730,13 @@ describe('the walks', () => {
         },
       ],
     ]);
+  });
+
+  test('a press of the game master calls the function that clears the mark of the round first', async () => {
+    const { result, calls } = await apply({ data: 5, error: null }, true);
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.slice(0, 2)).toStrictEqual(['rpc', 'board_apply_walks_again']);
   });
 
   test.each([

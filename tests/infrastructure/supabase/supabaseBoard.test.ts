@@ -119,6 +119,7 @@ describe('move', () => {
     'door_locked',
     'forbidden',
     'not_a_secret_door',
+    'in_combat',
     'not_found',
   ])('reads the code %s of a refusal', async (code) => {
     const { gateway } = fakeApi({ error: httpError({ error: code }) });
@@ -826,6 +827,23 @@ describe('setBars', () => {
       ).toStrictEqual({ ok: false, error: code });
     },
   );
+});
+
+describe('ambient', () => {
+  test('calls board/ambient with the board and the version, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, junk: 1 } });
+    expect(await gateway.ambient({ boardId: 'b', version: 5, extra: 1 } as never)).toStrictEqual({
+      ok: true,
+      value: { version: 6 },
+    });
+    expect(calls).toStrictEqual([{ name: 'board/ambient', body: { boardId: 'b', version: 5 } }]);
+  });
+
+  test('reads an answer with no version as unknown', async () => {
+    expect(await fakeApi({ data: {} }).gateway.ambient({ boardId: 'b', version: 5 })).toStrictEqual(
+      { ok: false, error: 'unknown' },
+    );
+  });
 });
 
 describe('setBorder', () => {

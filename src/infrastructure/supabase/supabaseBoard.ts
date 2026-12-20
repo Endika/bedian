@@ -46,7 +46,8 @@ type BoardFunction =
   | 'board/disguise'
   | 'board/reveal'
   | 'board/bars'
-  | 'board/border';
+  | 'board/border'
+  | 'board/ambient';
 
 const LIST_COLUMNS =
   'id, name, version, created_at, source_map_id, background_asset_id, campaigns!boards_campaign_id_fkey(active_board_id)';
@@ -96,6 +97,7 @@ const CODES = [
   'door_locked',
   'forbidden',
   'not_a_secret_door',
+  'in_combat',
   'not_found',
 ] as const;
 
@@ -205,6 +207,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         { boardId, version, cells: cells.map(({ x, y }) => [x, y]), mode },
         fogAnswerFromJson,
       ),
+    ambient: ({ boardId, version }) =>
+      call('board/ambient', { boardId, version }, fogAnswerFromJson),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
     secrets: ({ boardId, viewer }) =>
