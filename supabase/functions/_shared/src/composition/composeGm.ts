@@ -342,6 +342,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roller: combatRoller,
     flow: createTurnFlow({ store: combatBoards, combats, roller: combatRoller, sha256 }),
     combatFor,
+    visionFor,
     rng,
     sha256,
   };

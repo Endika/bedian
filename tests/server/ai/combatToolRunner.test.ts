@@ -237,6 +237,68 @@ describe('force_save', () => {
     });
   });
 
+  test('passes on the area that is asked for, with a sphere alone and a cone with the cell it runs towards', async () => {
+    const { combat, run } = setup();
+    const entry = { tokenId: T1, targetIds: [T2], entry: 'Aliento' };
+    await run(
+      context('k'),
+      call('force_save', { ...entry, areaShape: 'sphere', areaX: 4, areaY: 5, areaFeet: 20 }),
+    );
+    expect(combat.calls[0]?.args[3]).toMatchObject({
+      source: { entry: 'Aliento' },
+      area: { shape: 'sphere', x: 4, y: 5, feet: 20 },
+    });
+    expect(combat.calls[0]?.args[3]).not.toHaveProperty('area.aim');
+    await run(
+      context('k2'),
+      call('force_save', {
+        ...entry,
+        areaShape: 'cone',
+        areaX: 4,
+        areaY: 5,
+        areaFeet: 15,
+        aimX: 8,
+        aimY: 5,
+      }),
+    );
+    expect(combat.calls[1]?.args[3]).toMatchObject({
+      area: { shape: 'cone', x: 4, y: 5, feet: 15, aim: { x: 8, y: 5 } },
+    });
+  });
+
+  test.each(['areaShape', 'areaX', 'areaY', 'areaFeet', 'aimX', 'aimY'])(
+    'sends an area when only %s is mentioned',
+    async (name) => {
+      const { combat, run } = setup();
+      await run(
+        context('k'),
+        call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A', [name]: 1 }),
+      );
+      expect(combat.calls[0]?.args[3]).toHaveProperty('area');
+    },
+  );
+
+  test('leaves what the area lacks to the act to refuse, and sends none when none is mentioned', async () => {
+    const { combat, run } = setup();
+    await run(
+      context('k'),
+      call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A', areaX: 1 }),
+    );
+    expect(combat.calls[0]?.args[3]).toMatchObject({ area: { x: 1 } });
+    await run(
+      context('k2'),
+      call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A', aimY: 1 }),
+    );
+    expect(combat.calls[1]?.args[3]).toMatchObject({ area: { aim: { y: 1 } } });
+    await run(
+      context('k3'),
+      call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A', aimX: 2 }),
+    );
+    expect(combat.calls[2]?.args[3]).toMatchObject({ area: { aim: { x: 2 } } });
+    await run(context('k4'), call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A' }));
+    expect(combat.calls[3]?.args[3]).not.toHaveProperty('area');
+  });
+
   test.each(['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'])(
     'refuses an entry sent with %s, and asks for nothing',
     async (extra) => {

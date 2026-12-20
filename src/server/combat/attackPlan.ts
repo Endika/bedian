@@ -181,6 +181,7 @@ export async function planAttack(
       damage: first
         ? { roll: { ...first.roll, total: first.amount }, damageTypeId: first.damageTypeId }
         : null,
+      damageTypeId: attack.damage[0]?.damageTypeId ?? null,
       groupKnowsResult: !isCopy || outcome === 'miss',
     },
     actor,
