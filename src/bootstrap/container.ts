@@ -5,11 +5,14 @@ import {
   forgettingDroppedPortraits,
 } from '../application/assets/forgetReplaced';
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
+import { createEffectSettings } from '../application/effects/effectSettings';
 import { appUrl, recoveryUrl } from '../application/navigation/paths';
 import type { Services } from '../application/services';
 import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
 import { SRD_MECHANICS_ID } from '../domain/mechanics/mechanicsIds';
 import { createContentAmbientLibrary } from '../infrastructure/ambient/contentAmbientLibrary';
+import { browserAudio } from '../infrastructure/audio/browserAudio';
+import { createWebAudioPlayer } from '../infrastructure/audio/webAudioPlayer';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
 import { createSrdProfileSource } from '../infrastructure/character/srdProfileSource';
 import { createSrdCompendium } from '../infrastructure/compendium/srdCompendium';
@@ -77,6 +80,8 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
   const ambient = createContentAmbientLibrary();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
+  const sound = createWebAudioPlayer(browserAudio());
+  const effectSettings = createEffectSettings(() => window.localStorage);
   const { movement, combat: combatRules } = standardMechanics.forProfile({
     mechanicsId: SRD_MECHANICS_ID,
   });
@@ -111,6 +116,8 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       compendium,
       profiles,
       random,
+      sound,
+      effectSettings,
       features: { accounts: false, googleSignIn: false },
     };
   }
@@ -161,6 +168,8 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     compendium,
     profiles,
     random,
+    sound,
+    effectSettings,
     features: { accounts: true, googleSignIn: env.VITE_GOOGLE_AUTH === '1' },
   };
 }
