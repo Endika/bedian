@@ -53,6 +53,8 @@ type DieStageProps = {
   color?: string | null;
   /** The piece of the roller, that travels with the die while it moves. */
   piece?: RollerPiece | null;
+  /** Whether a throw scrolls the page to the die, which only the roll of this person's own hand does. */
+  bringIntoView?: boolean;
   loadRenderer?: LoadRenderer;
   loop?: FrameLoop;
 };
@@ -66,6 +68,7 @@ export function DieStage({
   waitingColor = null,
   color = null,
   piece = null,
+  bringIntoView = true,
   loadRenderer = loadThree,
   loop = browserLoop,
 }: DieStageProps) {
@@ -190,7 +193,7 @@ export function DieStage({
   }, [ready, flat, roll, dice, waiting, shakeSides, waitingColor, loop]);
 
   // The tray is under the board: a roll started from there brings the die into sight.
-  const throwing = overlay && (waiting || roll !== null);
+  const throwing = overlay && bringIntoView && (waiting || roll !== null);
   useEffect(() => {
     if (!throwing || typeof root.current?.scrollIntoView !== 'function') return;
     root.current.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
