@@ -87,6 +87,7 @@ describe('a token of the party that finds a secret zone', () => {
       'cost',
       'tokens',
       'noticed',
+      'stopped',
     ]);
   });
 
