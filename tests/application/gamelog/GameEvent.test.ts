@@ -110,6 +110,16 @@ describe('a rest line', () => {
     expect(rest({ what: 'long', day: 1, who: [], needs: 3 })).toBeUndefined();
   });
 
+  test('reads a night without sleep, and the days a journey closed when it says them', () => {
+    expect(rest({ what: 'sleepless', day: 2, who: [bare] })).toMatchObject({
+      what: 'sleepless',
+      day: 2,
+    });
+    expect(rest({ what: 'sleepless', day: 2, who: [bare] })).not.toHaveProperty('days');
+    expect(rest({ what: 'long', day: 2, days: 30, who: [] })).toMatchObject({ days: 30 });
+    expect(rest({ what: 'long', day: 2, days: 'x', who: [] })).toBeUndefined();
+  });
+
   test('reads a short rest, an interrupted one and a die that was spent', () => {
     expect(rest({ what: 'short', day: 2, who: [bare], interrupted: true })).toMatchObject({
       what: 'short',

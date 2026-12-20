@@ -21,6 +21,11 @@ import {
   finishLabel,
   foodLabel,
   hitDiceText,
+  journeyHeadline,
+  journeyLines,
+  journeyMissingText,
+  journeyRationsText,
+  journeyStopText,
   memberText,
   missingText,
   needsBlockLines,
@@ -31,11 +36,13 @@ import {
   restMemberText,
   restSeparator,
   restSummary,
+  riskOf,
   saveAskedText,
   shortMemberText,
   spendErrorMessage,
   spendLabel,
   spentText,
+  tiredText,
   waterLabel,
   windowText,
 } from '../../../src/application/rest/restTexts';
@@ -61,7 +68,8 @@ const started = (...dice: [number, number, number][]): RestMember['short'] => ({
 test('the day and the button say the number', () => {
   expect(dayLabel(3)).toBe('Día 3');
   expect(endDayLabel(3)).toBe('Terminar el día 3');
-  expect(restSeparator(3)).toBe('Día 4');
+  expect(restSeparator(3, 1)).toBe('Día 4');
+  expect(restSeparator(3, 5)).toBe('Día 8');
 });
 
 describe('what the rest does for a member', () => {
@@ -167,28 +175,60 @@ describe('what a short rest does for a member', () => {
     expect(restMemberText(ana, 'long', true)).toBe(shortMemberText(ana, false));
     expect(restMemberText(ana, 'short', true)).toBe(shortMemberText(ana, true));
   });
+
+  test('says a night without sleep gives nothing but what hunger and thirst do', () => {
+    const ana = member({ exhaustion: { from: 2, to: 3 } });
+    expect(restMemberText(ana, 'sleepless', false)).toBe('no recupera nada, cansancio 2 → 3');
+    expect(restMemberText(member({ exhaustion: { from: 2, to: 2 } }), 'sleepless', false)).toBe(
+      'no recupera nada',
+    );
+    expect(restMemberText(member({ exhaustion: null }), 'sleepless', false)).toBe(
+      'no recupera nada',
+    );
+    expect(restMemberText(member({ kind: 'wakes' }), 'sleepless', false)).toBe('no recupera nada');
+    expect(restMemberText(member({ kind: 'out' }), 'sleepless', false)).toBe(
+      'ha muerto: no participa',
+    );
+    expect(restMemberText(member({ kind: 'refused' }), 'sleepless', false)).toBe(
+      memberText(member({ kind: 'refused' })),
+    );
+  });
 });
 
 describe('what the dialog says of the rest', () => {
   test('tells each one in its own words', () => {
     const words = [
-      restIntro('long', false),
-      restIntro('short', false),
-      restIntro('long', true),
-      restIntro('short', true),
+      restIntro('long', false, 1),
+      restIntro('short', false, 1),
+      restIntro('long', true, 1),
+      restIntro('short', true, 1),
+      restIntro('sleepless', false, 1),
+      restIntro('long', false, 2),
+      restIntro('sleepless', false, 2),
     ];
-    expect(new Set(words).size).toBe(4);
-    expect(restIntro('short', true)).toBe('Un descanso corto interrumpido no da nada.');
+    expect(new Set(words).size).toBe(7);
+    expect(restIntro('short', true, 1)).toBe('Un descanso corto interrumpido no da nada.');
+    expect(restIntro('long', false, 30)).toBe(restIntro('long', false, 2));
+  });
+
+  test('is told of a journey by its words, and a night without sleep by its own', () => {
+    expect(restIntro('long', false, 2)).toContain('varios días');
+    expect(restIntro('sleepless', false, 2)).toContain('sin dormir');
+    expect(restIntro('sleepless', false, 1)).toContain('noche sin dormir');
   });
 
   test('labels the button by what it does', () => {
-    expect(finishLabel('long', false, 3)).toBe('Terminar el día 3');
-    expect(finishLabel('short', false, 3)).toBe('Terminar el descanso corto');
-    expect(finishLabel('long', true, 3)).toBe('Terminar el descanso interrumpido');
-    expect(finishLabel('short', true, 3)).toBe('Terminar el descanso interrumpido');
+    expect(finishLabel('long', false, 3, 1)).toBe('Terminar el día 3');
+    expect(finishLabel('short', false, 3, 1)).toBe('Terminar el descanso corto');
+    expect(finishLabel('long', true, 3, 1)).toBe('Terminar el descanso interrumpido');
+    expect(finishLabel('short', true, 3, 1)).toBe('Terminar el descanso interrumpido');
+    expect(finishLabel('sleepless', false, 3, 1)).toBe('Pasar el día 3 sin dormir');
+    expect(finishLabel('long', false, 3, 2)).toBe('Pasar 2 días');
+    expect(finishLabel('sleepless', false, 3, 30)).toBe('Pasar 30 días');
   });
 
-  test('says that only a long rest that nothing interrupts ends the day', () => {
+  test('says that only a long rest that nothing interrupts, or a night without sleep, ends the day', () => {
+    expect(endsDay({ what: 'sleepless', interrupted: false })).toBe(true);
     expect(endsDay({ what: 'long', interrupted: false })).toBe(true);
     expect(endsDay({ what: 'long', interrupted: true })).toBe(false);
     expect(endsDay({ what: 'short', interrupted: false })).toBe(false);
@@ -300,6 +340,31 @@ describe('what the chat says', () => {
       'Descanso largo del día 2. Ana recupera 12 PG, cansancio 2 → 1. Bruno recupera 12 PG.',
     );
     expect(restSummary(rest({}))).toBe('Descanso largo del día 2.');
+  });
+
+  test('of a night without sleep', () => {
+    expect(restSummary(rest({ what: 'sleepless', day: 4, who: [{ ...ana, hp: null }] }))).toBe(
+      'Noche sin dormir del día 4. Ana cansancio 2 → 1.',
+    );
+  });
+
+  test('of a journey, with what each got in all of it and the rations of all its days', () => {
+    expect(
+      restSummary(
+        rest({
+          day: 4,
+          days: 3,
+          who: [ana],
+          needs: { rations: 5, foodHere: false, waterNear: true },
+        }),
+      ),
+    ).toBe(
+      'Viaje de 3 días con descanso cada noche, del día 4 al 6. Ana recupera 12 PG, cansancio 2 → 1. Se gastan 5 raciones. Hay agua cerca.',
+    );
+    expect(restSummary(rest({ what: 'sleepless', day: 4, days: 2 }))).toBe(
+      'Viaje de 2 días sin dormir, del día 4 al 5.',
+    );
+    expect(restSummary(rest({ day: 4, days: 1 }))).toBe('Descanso largo del día 4.');
   });
 
   test('of a short rest, with who may spend hit dice', () => {
@@ -447,6 +512,32 @@ describe('what the dialog says of food and water', () => {
     expect(failNote({ passed: 1, failed: 2 })).toBe('cansancio 2 si falla la salvación');
   });
 
+  test('knows what a confirmation of a death is for: the people, and the day a journey stops on', () => {
+    const counting = {
+      mode: 'count' as const,
+      foodHere: false,
+      waterNear: true,
+      missing: { rations: 0, waterskins: 0 },
+      diners: [
+        diner({ characterId: 'a', fate: 'dies' }),
+        diner({ characterId: 'b', fate: 'dies' }),
+      ],
+    };
+    const journey = (stop: { day: number; characterIds: string[] } | null) => ({
+      asked: 3,
+      days: 1,
+      stop,
+      rations: [],
+      missing: { rations: 0, waterskins: 0, from: null },
+      tired: [],
+    });
+    expect(riskOf(counting, null)).toBe('a,b');
+    expect(riskOf(null, null)).toBe('');
+    expect(riskOf(counting, journey(null))).toBe('');
+    expect(riskOf(counting, journey({ day: 5, characterIds: ['b'] }))).toBe('5:b');
+    expect(riskOf(counting, journey({ day: 6, characterIds: ['a', 'b'] }))).toBe('6:a,b');
+  });
+
   test('knows who the day could kill', () => {
     const counting = (fate: NeedsDiner['fate']) => ({
       mode: 'count' as const,
@@ -460,6 +551,90 @@ describe('what the dialog says of food and water', () => {
     expect(atRisk(counting('survives'))).toStrictEqual([]);
     expect(atRisk(counting('dies'))).toStrictEqual(['b']);
     expect(atRisk(counting('diesIfSaveFails'))).toStrictEqual(['b']);
+  });
+});
+
+describe('what the dialog says of a journey', () => {
+  const names = (id: string) => (id === 'a' ? 'Ana' : 'Bruno');
+
+  test('says the days it closes and the one it arrives at', () => {
+    expect(journeyHeadline(3, 4)).toBe('Se cierran 3 días: llegan al día 7.');
+    expect(journeyHeadline(1, 4)).toBe('Se cierra 1 día: llegan al día 5.');
+    expect(journeyHeadline(0, 4)).toBe('No se cierra ningún día.');
+  });
+
+  test('says where it stops and who could die, in the singular and the plural', () => {
+    expect(journeyStopText({ day: 4, characterIds: ['b'] }, names)).toBe(
+      'El viaje se para el día 4: Bruno podría morir.',
+    );
+    expect(journeyStopText({ day: 6, characterIds: ['a', 'b'] }, names)).toBe(
+      'El viaje se para el día 6: Ana y Bruno podrían morir.',
+    );
+  });
+
+  test('says the rations that go and whose they are', () => {
+    expect(journeyRationsText([], names)).toBeNull();
+    expect(journeyRationsText([{ fromId: 'a', count: 1 }], names)).toBe(
+      'Se gasta 1 ración: 1 de Ana.',
+    );
+    expect(
+      journeyRationsText(
+        [
+          { fromId: 'a', count: 3 },
+          { fromId: 'b', count: 4 },
+        ],
+        names,
+      ),
+    ).toBe('Se gastan 7 raciones: 3 de Ana, 4 de Bruno.');
+  });
+
+  test('says what is lacking and from which day', () => {
+    expect(journeyMissingText({ rations: 0, waterskins: 0, from: null })).toBeNull();
+    expect(journeyMissingText({ rations: 3, waterskins: 1, from: 5 })).toBe(
+      'Al grupo le faltan 3 raciones y 1 cantimplora llena desde el día 5.',
+    );
+  });
+
+  test('says only what there is to say, in order', () => {
+    const journey = {
+      asked: 5,
+      days: 3,
+      stop: { day: 4, characterIds: ['b'] },
+      rations: [{ fromId: 'a', count: 2 }],
+      missing: { rations: 1, waterskins: 0, from: 5 },
+      tired: [{ characterId: 'a', exhaustion: 1 }],
+    };
+    expect(journeyLines(journey, names)).toStrictEqual([
+      { what: 'stop', text: 'El viaje se para el día 4: Bruno podría morir.' },
+      { what: 'rations', text: 'Se gastan 2 raciones: 2 de Ana.' },
+      { what: 'missing', text: 'Al grupo le faltan 1 ración desde el día 5.' },
+      { what: 'tired', text: 'Llegan con cansancio: Ana 1.' },
+    ]);
+    expect(
+      journeyLines(
+        {
+          ...journey,
+          stop: null,
+          rations: [],
+          missing: { rations: 0, waterskins: 0, from: null },
+          tired: [],
+        },
+        names,
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test('says who arrives tired', () => {
+    expect(tiredText([], names)).toBeNull();
+    expect(
+      tiredText(
+        [
+          { characterId: 'b', exhaustion: 2 },
+          { characterId: 'a', exhaustion: 1 },
+        ],
+        names,
+      ),
+    ).toBe('Llegan con cansancio: Bruno 2, Ana 1.');
   });
 });
 

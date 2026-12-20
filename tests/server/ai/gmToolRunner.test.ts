@@ -16,7 +16,7 @@ import type { SearchReply } from '../../../src/server/board/searchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
-import type { ApplyReply } from '../../../src/server/rest/restHandler';
+import type { ApplyReply } from '../../../src/server/rest/restApply';
 import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';

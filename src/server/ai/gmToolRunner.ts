@@ -11,7 +11,7 @@ import type { AiCombat } from '../combat/aiCombat';
 import { uuidFromKey } from '../combat/uuidFromKey';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
 import type { RollReply } from '../dice/rollHandler';
-import type { ApplyReply } from '../rest/restHandler';
+import type { ApplyReply } from '../rest/restApply';
 import { createCombatTools } from './combatToolRunner';
 import type { ToolCall } from './gmPorts';
 import type { TravelReply } from './placeTravel';

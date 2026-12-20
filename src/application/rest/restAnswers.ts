@@ -14,6 +14,7 @@ import type {
   Change,
   HitDiceSize,
   HitDiceView,
+  JourneyPreview,
   NeedsDiner,
   NeedsMode,
   NeedsPreview,
@@ -127,6 +128,40 @@ const needsView: Parser<NeedsView> = (value) => ({
   thirstLevels: field(value, 'thirstLevels', integer),
 });
 
+const journeyPreview: Parser<JourneyPreview> = (value) => ({
+  asked: field(value, 'asked', integer),
+  days: field(value, 'days', integer),
+  stop: field(
+    value,
+    'stop',
+    nullable((each) => ({
+      day: field(each, 'day', integer),
+      characterIds: field(each, 'characterIds', list(string)),
+    })),
+  ),
+  rations: field(
+    value,
+    'rations',
+    list((each) => ({
+      fromId: field(each, 'fromId', string),
+      count: field(each, 'count', integer),
+    })),
+  ),
+  missing: field(value, 'missing', (each) => ({
+    rations: field(each, 'rations', integer),
+    waterskins: field(each, 'waterskins', integer),
+    from: field(each, 'from', nullable(integer)),
+  })),
+  tired: field(
+    value,
+    'tired',
+    list((each) => ({
+      characterId: field(each, 'characterId', string),
+      exhaustion: field(each, 'exhaustion', integer),
+    })),
+  ),
+});
+
 const currentHitPoints: Parser<HitDiceView['hitPoints']> = (value) => ({
   current: field(value, 'current', integer),
   max: field(value, 'max', integer),
@@ -157,6 +192,7 @@ export const previewFromJson = (raw: unknown): RestPreview | null =>
       day: field(value, 'day', integer),
       members: field(value, 'members', list(member)),
       needs: optionalField(value, 'needs', needsPreview),
+      journey: optionalField(value, 'journey', journeyPreview),
     }),
     raw,
   );

@@ -54,8 +54,12 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
 
   return {
     day: (campaignId) => call('rest/view', { campaignId }, dayFromJson),
-    preview: (campaignId, characterIds, conditions) =>
-      call('rest/preview', { campaignId, characterIds, ...conditions }, previewFromJson),
+    preview: (campaignId, characterIds, conditions, { kind, days }) =>
+      call(
+        'rest/preview',
+        { campaignId, characterIds, kind, days, ...conditions },
+        previewFromJson,
+      ),
     setNeeds: (campaignId, mode) => call('rest/needs', { campaignId, mode }, needsModeFromJson),
     apply: ({
       campaignId,
@@ -63,6 +67,7 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
       day,
       characterIds,
       kind,
+      days,
       interrupted,
       conditions,
       confirmDeaths,
@@ -75,6 +80,7 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
           day,
           characterIds,
           kind,
+          days,
           interrupted,
           confirmDeaths,
           ...conditions,

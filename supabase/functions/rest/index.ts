@@ -24,14 +24,14 @@ import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
+import { createApplyHandler } from '../_shared/src/server/rest/restApply.ts';
 import {
-  createApplyHandler,
   createNeedsHandler,
-  createPreviewHandler,
   createSpendHandler,
   createViewHandler,
 } from '../_shared/src/server/rest/restHandler.ts';
 import { createRestHttpHandler } from '../_shared/src/server/rest/restHttp.ts';
+import { createPreviewHandler } from '../_shared/src/server/rest/restPreview.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
 try {

@@ -20,13 +20,13 @@ import type {
   SpendWrite,
   SpentHitDice,
 } from '../../../src/server/rest/ports';
+import { createApplyHandler } from '../../../src/server/rest/restApply';
 import {
-  createApplyHandler,
   createNeedsHandler,
-  createPreviewHandler,
   createSpendHandler,
   createViewHandler,
 } from '../../../src/server/rest/restHandler';
+import { createPreviewHandler } from '../../../src/server/rest/restPreview';
 import { ALDARA, ANA, BOARD_A, BOARD_B, BRUNO, characterToken, GM, sheet } from './restFixtures';
 
 export const OWNER = 'owner-1';
@@ -122,7 +122,9 @@ export function world(
     async apply(write) {
       state.writes.push(write);
       state.meanwhile?.();
-      return state.applies.shift() ?? { applied: true, day: write.day + 1 };
+      return (
+        state.applies.shift() ?? { applied: true, day: write.day + (write.event.body.days ?? 1) }
+      );
     },
     async openShort(write) {
       state.shorts.push(write);

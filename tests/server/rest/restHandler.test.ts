@@ -399,7 +399,7 @@ describe('a profile with other numbers', () => {
     expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5 });
     expect(w.state.rolls).toHaveLength(2);
     const keys = await Promise.all(
-      [ALDARA, BRUNO].map((id) => idsFromKey(webCryptoSha256, `${KEY}:${id}`)()),
+      [ALDARA, BRUNO].map((id) => idsFromKey(webCryptoSha256, `${KEY}:${id}:0`)()),
     );
     expect(w.state.rolls.map(({ requestKey }) => requestKey)).toStrictEqual(keys);
     expect(w.state.rolls[0]).toStrictEqual({
