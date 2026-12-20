@@ -1127,6 +1127,23 @@ describe('the rest in the chat', () => {
     expect(screen.getByText('Descanso largo del día 2. Ana recupera 12 PG.')).toBeTruthy();
   });
 
+  test('is a separator for the day a journey arrives at', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'rest',
+      body: { what: 'sleepless', day: 2, days: 3, who: [] },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as never);
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(await screen.findByRole('separator', { name: 'Día 5' })).toBeTruthy();
+    expect(screen.getByText('Viaje de 3 días sin dormir, del día 2 al 4.')).toBeTruthy();
+  });
+
   test('is no separator when the day stays: a short rest and a die that was spent', async () => {
     const fake = createFakeGameLog();
     fake.seat(CAMPAIGN, 'ana');

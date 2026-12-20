@@ -214,20 +214,29 @@ describe('what a day costs the group', () => {
   });
 
   test('says what the record says of the group', () => {
-    expect(needsBody(day, { foodHere: false, waterNear: false })).toStrictEqual({ rations: 4 });
-    expect(needsBody(day, { foodHere: true, waterNear: true })).toStrictEqual({
+    expect(needsBody([day], { foodHere: false, waterNear: false })).toStrictEqual({ rations: 4 });
+    expect(needsBody([day], { foodHere: true, waterNear: true })).toStrictEqual({
       rations: 4,
       food_here: true,
       water_near: true,
     });
-    expect(needsBody(day, { foodHere: true, waterNear: false })).toStrictEqual({
+    expect(needsBody([day], { foodHere: true, waterNear: false })).toStrictEqual({
       rations: 4,
       food_here: true,
     });
-    expect(needsBody(day, { foodHere: false, waterNear: true })).toStrictEqual({
+    expect(needsBody([day], { foodHere: false, waterNear: true })).toStrictEqual({
       rations: 4,
       water_near: true,
     });
+  });
+
+  test('adds the rations of every day of a journey', () => {
+    const second = { ...day, diners: [cost({ taken: [{ fromId: 'ana', rations: 1 }] })] };
+    expect(needsBody([day, second], { foodHere: false, waterNear: true })).toStrictEqual({
+      rations: 5,
+      water_near: true,
+    });
+    expect(needsBody([], { foodHere: false, waterNear: false })).toStrictEqual({ rations: 0 });
   });
 });
 
@@ -254,8 +263,13 @@ describe('what it does to the one who sleeps', () => {
   });
 
   test('is told, before it is made, what it will wake with', () => {
-    expect(wakesWith(srdRest, srdNeeds, sleeper(), state({ exhaustion: 2 }))).toBe(1);
-    expect(wakesWith(srdRest, srdNeeds, sleeper(), held)).toBe(2);
+    expect(wakesWith(srdRest, srdNeeds, 'long', sleeper(), state({ exhaustion: 2 }))).toBe(1);
+    expect(wakesWith(srdRest, srdNeeds, 'long', sleeper(), held)).toBe(2);
+  });
+
+  test('is told, before it is made, that it keeps its exhaustion when it does not sleep', () => {
+    expect(wakesWith(srdRest, srdNeeds, 'sleepless', sleeper(), state({ exhaustion: 2 }))).toBe(2);
+    expect(wakesWith(srdRest, srdNeeds, 'sleepless', sleeper(), held)).toBe(3);
   });
 });
 
@@ -264,6 +278,7 @@ describe('what the line of the record says of a creature', () => {
     expect(
       needsLine(
         settle(srdNeeds, cost({ intake: { food: 'half', water: 'none' } }), NO_WEAR, true, null),
+        false,
       ),
     ).toStrictEqual({ food: 'half', water: 'none' });
   });
@@ -273,11 +288,22 @@ describe('what the line of the record says of a creature', () => {
       save: { abilityId: 'con', dc: 10 },
       ifFailed: state({ exhaustion: 6 }),
     });
-    expect(needsLine(settle(srdNeeds, asked, NO_WEAR, true, 4))).toStrictEqual({
+    expect(needsLine(settle(srdNeeds, asked, NO_WEAR, true, 4), false)).toStrictEqual({
       food: 'all',
       water: 'all',
       save: { total: 4, dc: 10 },
       dies: true,
     });
+  });
+
+  test('is only its death when it is the line of a journey', () => {
+    const asked = cost({
+      save: { abilityId: 'con', dc: 10 },
+      ifFailed: state({ exhaustion: 6 }),
+    });
+    expect(needsLine(settle(srdNeeds, asked, NO_WEAR, true, 4), true)).toStrictEqual({
+      dies: true,
+    });
+    expect(needsLine(settle(srdNeeds, asked, NO_WEAR, true, 12), true)).toStrictEqual({});
   });
 });

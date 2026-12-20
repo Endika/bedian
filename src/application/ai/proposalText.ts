@@ -65,7 +65,7 @@ function describeRest({ args }: ProposedCall): string {
   const kind = args.kind === 'short' ? 'short' : 'long';
   const rest = kind === 'short' ? 'corto' : 'largo';
   const interrupted = args.interrupted === true;
-  return `Dejar que el grupo haga un descanso ${rest}${interrupted ? ' interrumpido' : ''}. ${restIntro(kind, interrupted)}`;
+  return `Dejar que el grupo haga un descanso ${rest}${interrupted ? ' interrumpido' : ''}. ${restIntro(kind, interrupted, 1)}`;
 }
 
 /** What the gm reads of a call that will run when the proposal is approved. */

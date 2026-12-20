@@ -160,7 +160,7 @@ import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
 import { isRecord } from '../server/record.ts';
-import { createApplyHandler } from '../server/rest/restHandler.ts';
+import { createApplyHandler } from '../server/rest/restApply.ts';
 import { createSummaryHandler } from '../server/session/summaryHandler.ts';
 import { createAdvanceHandler } from '../server/turn/advanceHandler.ts';
 
