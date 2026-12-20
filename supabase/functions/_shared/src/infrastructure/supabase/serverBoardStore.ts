@@ -413,7 +413,8 @@ type WalkRow = {
 const readRoute = (raw: unknown): Cell[] | null =>
   readOrNull(nullable(list(shape({ x: integer, y: integer }))), raw);
 
-const PARTY_COLUMNS = 'id, tokens!inner(id)';
+// The key is named because the marks of what was noticed relate boards and tokens too.
+const PARTY_COLUMNS = 'id, tokens!tokens_board_id_fkey!inner(id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
 
 const FAILURES = new Map<string | undefined, WriteFailure>([
