@@ -40,6 +40,7 @@ export type BoardError =
   | 'must_stand'
   | 'out_of_bounds'
   | 'cell_occupied'
+  | 'cell_blocked'
   | 'too_far_from_door'
   | 'not_a_door'
   | 'door_locked'
@@ -93,6 +94,15 @@ export type FogRequest = {
 };
 
 export type FogAnswer = { version: number };
+
+/** The route a patrol walks, asked by the game master for a token of the board. */
+export type RouteRequest = { boardId: string; tokenId: string };
+
+/** Sets the route of a patrol from one to twenty cells in the order it walks them, or takes it away with null. */
+export type SetRouteRequest = RouteRequest & { route: readonly Cell[] | null };
+
+/** The route of a patrol, none (an empty list) when it has not one. */
+export type RouteAnswer = { route: Cell[] };
 
 /** The game master sets the townsfolk walking, judged against the version the screen is showing. */
 export type AmbientRequest = { boardId: string; version: number };
@@ -293,6 +303,10 @@ export type BoardGateway = {
   fog(request: FogRequest): Promise<BoardResult<FogAnswer>>;
   /** Only for the game master. Sets the townsfolk walking once, by rule: the board moves one version and the table is shown where they stand. In a combat nobody moves. */
   ambient(request: AmbientRequest): Promise<BoardResult<AmbientAnswer>>;
+  /** Only for the game master, and only for a token whose script patrols. Reads the route it walks: nobody else is ever told it. */
+  route(request: RouteRequest): Promise<BoardResult<RouteAnswer>>;
+  /** Only for the game master. Sets the route a patrol walks, or takes it away; it starts from its first point. Nothing a player is shown changes. */
+  setRoute(request: SetRouteRequest): Promise<BoardResult<RouteAnswer>>;
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** What the map hides to a viewer, asked as `viewAs` is. Changes nothing. */

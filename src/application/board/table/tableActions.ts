@@ -13,6 +13,7 @@ import { backwardOf, type EdgeStep, forwardOf } from './edgeEditing';
 import { type NearDoor, toggleAction } from './nearDoors';
 import { type NewPiece, placeRequest } from './pieces';
 import type { MovePlan } from './planMove';
+import { ROUTE_CLEARED_MESSAGE, ROUTE_SAVED_MESSAGE } from './routeMessages';
 import {
   AMBIENT_DONE_MESSAGE,
   doorMessage,
@@ -42,6 +43,8 @@ export type Outcome = {
   reload: boolean;
   /** The version of the board after something the server accepted: a move, a door, a piece placed or changed. */
   version?: number;
+  /** The server took what was asked, though the board did not change and there is nothing to load again. */
+  done?: true;
 };
 
 /** Failures that mean that what the screen shows is no longer the board. */
@@ -89,6 +92,27 @@ export async function sendAmbient(
   const reply = await gateway.ambient({ boardId, version });
   return reply.ok
     ? { message: AMBIENT_DONE_MESSAGE, reload: true, version: reply.value.version }
+    : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/** Sets the route a patrol walks, or takes it away when it is empty, and says how it went. */
+export async function sendRoute(
+  gateway: BoardGateway,
+  boardId: string,
+  tokenId: string,
+  route: readonly Cell[],
+): Promise<Outcome> {
+  const reply = await gateway.setRoute({
+    boardId,
+    tokenId,
+    route: route.length === 0 ? null : route,
+  });
+  return reply.ok
+    ? {
+        message: route.length === 0 ? ROUTE_CLEARED_MESSAGE : ROUTE_SAVED_MESSAGE,
+        reload: false,
+        done: true,
+      }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 

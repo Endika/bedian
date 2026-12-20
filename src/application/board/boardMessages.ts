@@ -12,6 +12,7 @@ const MESSAGES: Record<BoardError, string> = {
     'La mesa ya tiene todos los tableros que admite: quita alguno antes de llevar otro.',
   out_of_bounds: 'Esa ficha no cabe ahí: se sale del mapa. Elige otra casilla.',
   cell_occupied: 'Esa casilla ya está ocupada: elige otra, o mueve antes la ficha que la ocupa.',
+  cell_blocked: 'Ahí no se puede estar de pie: elige un suelo despejado, sin muros ni agua.',
   map_too_crowded:
     'Ese mapa lleva más fichas de las que caben en un tablero: quita algunas del mapa y vuelve a llevarlo a la mesa.',
   board_full:

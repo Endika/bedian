@@ -22,6 +22,7 @@ import {
   parsePlaceManyBody as parsePlaceManyBodyWith,
   parseRemoveBody,
   parseRemoveCopiesBody,
+  parseRouteBody,
   parseSecretsBody,
   parseTransferBody,
   parseViewBody,
@@ -818,6 +819,56 @@ describe('parseAmbientBody', () => {
     ['a version of 0', ambient({ version: 0 })],
   ])('refuses %s', (_, body) => {
     expect(parseAmbientBody(body)).toBeNull();
+  });
+});
+
+describe('parseRouteBody', () => {
+  const ids = { boardId: BOARD.toLowerCase(), tokenId: TOKEN.toLowerCase() };
+  const ask = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    ...overrides,
+  });
+
+  test('a request with no route reads it', () => {
+    expect(parseRouteBody(ask({ junk: 1 }))).toStrictEqual({ ...ids, route: undefined });
+  });
+
+  test('null takes the route away', () => {
+    expect(parseRouteBody(ask({ route: null }))).toStrictEqual({ ...ids, route: null });
+  });
+
+  test('a list of cells sets it, in order, with nothing else of what is sent along', () => {
+    const route = [
+      { x: 3, y: 4, junk: 1 },
+      { x: 0, y: 0 },
+    ];
+    expect(parseRouteBody(ask({ route }))).toStrictEqual({
+      ...ids,
+      route: [
+        { x: 3, y: 4 },
+        { x: 0, y: 0 },
+      ],
+    });
+    expect(parseRouteBody(ask({ route: [] }))?.route).toStrictEqual([]);
+  });
+
+  test('twenty cells are the most', () => {
+    const cells = (count: number) => Array.from({ length: count }, () => ({ x: 1, y: 1 }));
+    expect(parseRouteBody(ask({ route: cells(20) }))?.route).toHaveLength(20);
+    expect(parseRouteBody(ask({ route: cells(21) }))).toBeNull();
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['a board that is no uuid', ask({ boardId: 'b1' })],
+    ['a token that is no uuid', ask({ tokenId: 5 })],
+    ['a route that is no list', ask({ route: { x: 1, y: 1 } })],
+    ['a cell that is no cell', ask({ route: [{ x: 1 }] })],
+    ['a cell with no number', ask({ route: [{ x: 'a', y: 1 }] })],
+  ])('refuses %s', (_, body) => {
+    expect(parseRouteBody(body)).toBeNull();
   });
 });
 
