@@ -35,6 +35,8 @@ import type { CompanionSceneSource } from '../../server/ai/companionPorts.ts';
 import type { SceneSource } from '../../server/ai/gmPorts.ts';
 import type { FoundReader } from '../../server/board/aiFound.ts';
 import type { CombatReader } from '../../server/combat/sceneReader.ts';
+import type { RestStore } from '../../server/rest/ports.ts';
+import { AI_CAST_COLUMNS } from './aiCast.ts';
 import { createSessionMemory, type SessionMemoryApi } from './serverSessionMemory.ts';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow.ts';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow.ts';
@@ -45,6 +47,9 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 export type RuleProfiles = {
   load(profileId: string): Promise<RuleProfile | null>;
 };
+
+/** What the scene reads of the days of a table: the day it is on and who is in the short rest that is open. */
+export type RestReader = Pick<RestStore, 'day' | 'window'>;
 
 export type SceneBoardRow = {
   id: string;
@@ -71,8 +76,6 @@ type SceneCharacterRow = {
 
 const BOARD_COLUMNS =
   'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors, game_sessions(number))';
-/** The characters cast in the AI seats of a table: every one of them is played by the AI. */
-const AI_CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, controller)';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 /**
@@ -250,6 +253,7 @@ type SceneData = {
 async function readScene(
   api: ServerSceneApi,
   profiles: RuleProfiles,
+  rests: RestReader,
   campaignId: string,
   boardId: string,
 ): Promise<SceneData | null> {
@@ -341,6 +345,7 @@ async function readScene(
         ]
       : [];
   });
+  const window = await rests.window(campaignId);
   let seenProps = props;
   if (props.length > 0) {
     const knows = await known();
@@ -363,6 +368,10 @@ async function readScene(
       cellFeet: map.cellFeet,
       tokens,
       props: seenProps,
+      day: await rests.day(campaignId),
+      shortRest: seated
+        .filter(({ character }) => window.includes(character.id))
+        .map(({ character }) => character.name),
       rolls,
       rollers: new Map(
         rolls.flatMap(({ actorId }) => {
@@ -396,7 +405,12 @@ const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
   tokens.filter(isShownToPlayers);
 
 const partyOf = (seated: SceneData['seated']): PartyMember[] =>
-  seated.map(({ character, token, companion }) => ({ character, tokenId: token.id, companion }));
+  seated.map(({ character, token, companion }) => ({
+    character,
+    tokenId: token.id,
+    companion,
+    exhaustion: token.exhaustion,
+  }));
 
 /** The one character of the person who is not a companion, or null when they have none or several. */
 function soleCharacterOf(seated: SceneData['seated'], userId: string): Character | null {
@@ -424,11 +438,12 @@ export function createServerSceneSource(
   ambientScripts: readonly AmbientScript[],
   combat: CombatReader,
   found: FoundReader,
+  rests: RestReader,
 ): SceneSource {
   const memory = createSessionMemory(api);
   return {
     async load({ campaignId, boardId, userId, input, turns: given }) {
-      const data = await readScene(api, profiles, campaignId, boardId);
+      const data = await readScene(api, profiles, rests, campaignId, boardId);
       if (!data) return null;
       const { profile, table, dossier, scene, tokens, seated, map } = data;
       const turns = given ?? turnsOf(authorOf(seated, userId), input);
@@ -471,11 +486,12 @@ export function createServerCompanionSceneSource(
   profiles: RuleProfiles,
   combat: CombatReader,
   found: FoundReader,
+  rests: RestReader,
 ): CompanionSceneSource {
   const memory = createSessionMemory(api);
   return {
     async load({ campaignId, boardId, userId, companionId, input, turns }) {
-      const data = await readScene(api, profiles, campaignId, boardId);
+      const data = await readScene(api, profiles, rests, campaignId, boardId);
       if (!data) return null;
       const self = data.seated.find(
         ({ character, companion }) => companion && character.id === companionId,
@@ -501,7 +517,11 @@ export function createServerCompanionSceneSource(
           {
             profile,
             table,
-            self: { character: self.character, tokenId: self.token.id },
+            self: {
+              character: self.character,
+              tokenId: self.token.id,
+              exhaustion: self.token.exhaustion,
+            },
             others: partyOf(seated.filter((member) => member !== self)),
             summaries: data.hasSessions ? await memory.group(campaignId) : [],
             scene,

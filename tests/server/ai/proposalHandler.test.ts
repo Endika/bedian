@@ -9,6 +9,7 @@ import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
 import { createProposalHandler } from '../../../src/server/ai/proposalHandler';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
+import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
@@ -43,6 +44,7 @@ const roll: ToolCall = {
 function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
   const boards = table();
   const events: string[] = [];
+  const rested: unknown[] = [];
   const logs: string[] = [];
   const rolls = createFakeRollStore();
   rolls.addMember(CAMPAIGN, GM, 'gm');
@@ -71,6 +73,10 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    rest: async (userId, body) => {
+      rested.push({ userId, body });
+      return { ok: true, day: 4 };
+    },
     combat,
     sha256: webCryptoSha256,
     movementFor: () => srdMovement,
@@ -110,7 +116,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
       calls,
       names: { npc1: 'Mara' },
     });
-  return { handler, proposals, boards, rolls, propose, combat, events, logs };
+  return { handler, proposals, boards, rolls, propose, combat, events, logs, rested };
 }
 
 const approve = (id: string, extra: object = {}) => ({
@@ -118,6 +124,32 @@ const approve = (id: string, extra: object = {}) => ({
   campaignId: CAMPAIGN,
   proposalId: id,
   ...extra,
+});
+
+describe('a proposal that lets the party rest', () => {
+  const rest: ToolCall = { id: 'z1', name: 'rest', args: { kind: 'long', day: 3 } };
+
+  test('rests nobody while it waits, and the party once it is approved, under the key of its call', async () => {
+    const { handler, propose, rested } = setup();
+    const made = await propose([rest]);
+    if (!made.ok) throw new Error('no proposal');
+    expect(rested).toStrictEqual([]);
+    expect(await handler(GM, approve(made.id))).toStrictEqual({
+      ok: true,
+      tools: [{ id: 'z1', name: 'rest', ok: true, data: { day: 4 } }],
+    });
+    expect(rested).toStrictEqual([
+      {
+        userId: GM,
+        body: {
+          campaignId: CAMPAIGN,
+          requestKey: await uuidFromKey(webCryptoSha256, `${made.id}:0:0`, 0),
+          day: 3,
+          kind: 'long',
+        },
+      },
+    ]);
+  });
 });
 
 describe('a proposal that begins a combat', () => {

@@ -16,6 +16,7 @@ import type { SearchReply } from '../../../src/server/board/searchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
+import type { ApplyReply } from '../../../src/server/rest/restHandler';
 import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
@@ -75,8 +76,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     patch?: PatchReply;
     travel?: TravelReply;
     search?: SearchReply;
+    rest?: ApplyReply;
   } = {};
   const searching = createFakeSearch();
+  const rested: { userId: string; body: unknown }[] = [];
   const combat = createFakeAiCombat();
   const run = createToolRunner({
     boards,
@@ -84,6 +87,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     sha256: webCryptoSha256,
     movementFor,
     newId: () => KEY,
+    rest: async (userId, body) => {
+      rested.push({ userId, body });
+      return stub.rest ?? { ok: true, day: 5 };
+    },
     patch: async (userId, body) => {
       bodies.patch.push(body);
       return stub.patch ?? realPatch(userId, body);
@@ -106,7 +113,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, stub, run, rng, combat, keys, searching };
+  return { boards, rolls, bodies, stub, run, rng, combat, keys, searching, rested };
 }
 
 describe('move_token that ends short', () => {
@@ -650,6 +657,59 @@ describe('reveal', () => {
       name: 'reveal',
       ok: false,
       code: 'stale_version',
+      data: {},
+    });
+  });
+});
+
+describe('rest', () => {
+  const rest = (args: ToolCall['args'] = { kind: 'long', day: 4 }) => call('rest', args);
+
+  test('rests the party through the rest use case, as the game master, on the day the call names', async () => {
+    const { run, rested } = setup();
+    const result = await run(context(), rest({ kind: 'short', day: 4 }));
+    expect(result).toStrictEqual({ id: 'call-1', name: 'rest', ok: true, data: { day: 5 } });
+    expect(rested).toStrictEqual([
+      { userId: GM, body: { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'short' } },
+    ]);
+  });
+
+  test('says when something interrupts the rest, and sends nothing else of the call', async () => {
+    const { run, rested } = setup();
+    await run(context(), rest({ kind: 'long', day: 4, interrupted: true }));
+    await run(context(), rest({ kind: 'long', day: 4, interrupted: false }));
+    expect(rested.map(({ body }) => body)).toStrictEqual([
+      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'long', interrupted: true },
+      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'long', interrupted: false },
+    ]);
+  });
+
+  test('names the rest by the key of its call, so a step that is tried again asks for the same one', async () => {
+    const { run, rested } = setup();
+    await run({ ...context(), callKey: 'step:1:0' }, rest());
+    await run({ ...context(), callKey: 'step:1:0' }, rest());
+    await run({ ...context(), callKey: 'step:1:1' }, rest());
+    const keys = rested.map(({ body }) => (body as { requestKey: string }).requestKey);
+    expect(keys[0]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:0', 0));
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:1', 0));
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  test.each([
+    'combat_running',
+    'someone_is_dying',
+    'nobody_to_rest',
+    'day_moved',
+    'forbidden',
+  ] as const)('tells the model why the server refused: %s', async (error) => {
+    const { run, stub } = setup();
+    stub.rest = { ok: false, error };
+    expect(await run(context(), rest())).toStrictEqual({
+      id: 'call-1',
+      name: 'rest',
+      ok: false,
+      code: error,
       data: {},
     });
   });

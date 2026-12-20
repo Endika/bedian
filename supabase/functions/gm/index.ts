@@ -13,6 +13,7 @@ import { createUnavailableTextModel } from '../_shared/src/infrastructure/ai/una
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { createSrdCreatureSource } from '../_shared/src/infrastructure/compendium/srdCreatureSource.ts';
+import { composeRestStore } from '../_shared/src/infrastructure/supabase/restSetup.ts';
 import {
   createServerSpendReserver,
   type ServerSpendApi,
@@ -26,6 +27,7 @@ import type { ServerMapApi } from '../_shared/src/infrastructure/supabase/server
 import type { ServerVitalsApi } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
 import type { ServerPlaceApi } from '../_shared/src/infrastructure/supabase/serverPlaceSource.ts';
 import type { ServerProposalApi } from '../_shared/src/infrastructure/supabase/serverProposalStore.ts';
+import type { ServerRestApi } from '../_shared/src/infrastructure/supabase/serverRestStore.ts';
 import type { ServerRollsApi } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import type { ServerRoundApi } from '../_shared/src/infrastructure/supabase/serverRoundLog.ts';
 import {
@@ -78,7 +80,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerVitalsApi &
   ServerSessionApi &
   ServerTrapApi &
-  ServerSearchApi;
+  ServerSearchApi &
+  ServerRestApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 
@@ -161,6 +164,7 @@ const ambientScripts = await loadAmbientScripts();
 
 const combatReader = composeCombatReader(admin, profiles);
 const foundReader = composeFoundReader(admin);
+const rests = composeRestStore(admin, profiles);
 const gameMaster = bedrockGameMaster();
 
 Deno.serve(
@@ -172,8 +176,21 @@ Deno.serve(
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource(admin, profiles, ambientScripts, combatReader, foundReader),
-    companionScenes: createServerCompanionSceneSource(admin, profiles, combatReader, foundReader),
+    scenes: createServerSceneSource(
+      admin,
+      profiles,
+      ambientScripts,
+      combatReader,
+      foundReader,
+      rests,
+    ),
+    companionScenes: createServerCompanionSceneSource(
+      admin,
+      profiles,
+      combatReader,
+      foundReader,
+      rests,
+    ),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,

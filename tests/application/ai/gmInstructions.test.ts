@@ -30,6 +30,16 @@ describe('the instructions of the game master about the board', () => {
   });
 });
 
+describe('the instructions of the game master about resting', () => {
+  test('let the party rest only through the tool, when the players want it and the place is safe, and leave the numbers to the server', () => {
+    expect(
+      GM_INSTRUCTIONS.split('\n').filter((line) => line.startsWith('- The party rests only')),
+    ).toStrictEqual([
+      '- The party rests only through the rest tool, and only when the players ask for it or agree to it and the place is safe: never offer a rest to hurry them. Never heal, restore hit dice or take away exhaustion in your text, as if it were a rest. The scene tells the day of the game, the exhaustion of each character and whether a short rest is open. After a rest narrate what the party does with it, and none of the numbers: the server worked them out.',
+    ]);
+  });
+});
+
 describe('the instructions of the game master in a combat', () => {
   const rules = GM_INSTRUCTIONS.split('\n').filter(
     (line) =>

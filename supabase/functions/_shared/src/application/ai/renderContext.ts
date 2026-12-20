@@ -17,7 +17,13 @@ import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
 
 /** `companion` marks a character that an AI plays, so the game master and the other companions know whom they may speak for. */
-export type PartyMember = { character: Character; tokenId: string | null; companion?: boolean };
+export type PartyMember = {
+  character: Character;
+  tokenId: string | null;
+  companion?: boolean;
+  /** Its levels of exhaustion, 0 to 6; none when they are not read. */
+  exhaustion?: number;
+};
 
 export type SessionSummary = { session: number; text: string };
 
@@ -47,6 +53,10 @@ export type SceneView = {
   props?: readonly PlacedProp[];
   /** What the characters found of the secrets and traps of the map, and nothing of what they did not find; none when the reader may not be told. */
   found?: readonly FoundView[];
+  /** The day of the game the table is on; none when it is not read. */
+  day?: number;
+  /** The names of the characters of the short rest that is open, who may spend hit dice; none when there is no such rest. */
+  shortRest?: readonly string[];
   /** The ground around the party and the creatures in sight, already written; empty when there is none to tell of. */
   ground?: string;
   /** Recent rolls; only the public ones that are open are written. */
@@ -343,7 +353,7 @@ export function renderCurrentPlace(
 
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
-  { character, tokenId, companion }: PartyMember,
+  { character, tokenId, companion, exhaustion = 0 }: PartyMember,
   profile: RuleProfile,
   unit: DistanceUnit,
 ): string {
@@ -360,7 +370,7 @@ export function renderSheet(
     character.hitPoints.temporary > 0 ? ` (+${character.hitPoints.temporary} temporary)` : '';
   const lines = [
     `## ${JSON.stringify(character.name)} (id ${character.id}${tokenId === null ? '' : `, token ${tokenId}`}${companion === true ? ', AI companion' : ''}): ${species.name}, ${classes}`,
-    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${speedWords(stats.speed, unit)}, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}`,
+    `HP ${character.hitPoints.current}/${stats.maxHitPoints}${temporary}, AC ${stats.armorClass.value}, speed ${speedWords(stats.speed, unit)}, initiative ${signed(stats.initiative)}, proficiency ${signed(stats.proficiencyBonus)}, passive Perception ${stats.passivePerception}${exhaustion > 0 ? `, exhaustion ${exhaustion}` : ''}`,
     list(
       'Abilities',
       stats.abilities.map((a) => `${a.id} ${a.score} (${signed(a.modifier)})`),
@@ -494,6 +504,16 @@ function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster
       ];
 }
 
+/** The day of the game, when the table keeps one, and who may spend hit dice while a short rest is open. */
+const renderDay = ({ day, shortRest = [] }: SceneView): string[] => [
+  ...(day === undefined ? [] : [`Day of the game: ${day}`]),
+  ...(shortRest.length === 0
+    ? []
+    : [
+        `A short rest is open: ${shortRest.map(quote).join(', ')} may spend hit dice, one at a time.`,
+      ]),
+];
+
 /**
  * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
  * wears a disguise, whose truth is for the secrets of the game master.
@@ -519,6 +539,7 @@ export function renderScene(
   return [
     '# Current scene, as the party sees it',
     `Location: ${scene.location}`,
+    ...renderDay(scene),
     `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
