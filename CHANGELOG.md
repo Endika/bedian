@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.221.0](https://github.com/Endika/bedian/compare/v0.220.0...v0.221.0) (2026-12-20)
+
+
+### Features
+
+* **table:** hold the hit points until the blow lands ([8a12088](https://github.com/Endika/bedian/commit/8a1208870d8984108d831988541e868159eedaa1))
+
 ## [0.220.0](https://github.com/Endika/bedian/compare/v0.219.0...v0.220.0) (2026-12-20)
 
 
