@@ -2,11 +2,10 @@ import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import { planWalks } from '../../domain/ambient/planWalks';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
-import type { BoardStore, WalkStore } from './ports';
+import type { BoardStore, LoadedBoard, WalkStore, WriteResult } from './ports';
 import { observe } from './sight';
 
-export type AmbientWalkDeps = {
-  boards: Pick<BoardStore, 'load'>;
+export type BoardWalkerDeps = {
   walks: WalkStore;
   /** The library of scripts: what each townsperson does. */
   scripts: readonly AmbientScript[];
@@ -16,22 +15,16 @@ export type AmbientWalkDeps = {
   visionFor(profileId: string): VisionPolicy | null;
 };
 
+export type AmbientWalkDeps = BoardWalkerDeps & { boards: Pick<BoardStore, 'load'> };
+
 /**
- * Walks the townsfolk of a board for one round, by rule: the plan of `planWalks` is written with what the party
- * sees once they have moved, in one step that moves the board exactly one version, whether somebody walked or
- * not. Nobody is asked: there is no person nor model in it, so there is no check of a role. A board that is not
- * there is left alone. A failure throws, and the caller decides that the table can do without the walk.
+ * Walks the townsfolk of a loaded board for one round, by rule: the plan of `planWalks` is written with what
+ * the party sees once they have moved, in one step that moves the board exactly one version, whether somebody
+ * walked or not. `again` walks them although the answer of the turn was walked for already, as a press of the
+ * game master asks. A rule profile this server does not know throws.
  */
-export function createAmbientWalk({
-  boards,
-  walks,
-  scripts,
-  movementFor,
-  visionFor,
-}: AmbientWalkDeps) {
-  return async (boardId: string): Promise<void> => {
-    const board = await boards.load(boardId);
-    if (board === null) return;
+export function createBoardWalker({ walks, scripts, movementFor, visionFor }: BoardWalkerDeps) {
+  return async (board: LoadedBoard, again: boolean): Promise<WriteResult> => {
     const policy = movementFor(board.profileId);
     const vision = visionFor(board.profileId);
     if (policy === null || vision === null) throw new Error('rule profile unknown');
@@ -45,12 +38,27 @@ export function createAmbientWalk({
     });
     const to = new Map(plan.moves.map((move) => [move.tokenId, move.to]));
     const moved = board.tokens.map((token) => ({ ...token, ...to.get(token.id) }));
-    const written = await walks.apply(
+    return walks.apply(
       board.id,
       board.version,
       plan,
       observe(board.map, moved, vision).sight,
+      again,
     );
+  };
+}
+
+/**
+ * Walks the townsfolk of a board for one round at the step of a turn: nobody is asked, there is no person nor
+ * model in it, so there is no check of a role. A board that is not there is left alone. A failure throws, and
+ * the caller decides that the table can do without the walk.
+ */
+export function createAmbientWalk({ boards, ...deps }: AmbientWalkDeps) {
+  const walk = createBoardWalker(deps);
+  return async (boardId: string): Promise<void> => {
+    const board = await boards.load(boardId);
+    if (board === null) return;
+    const written = await walk(board, false);
     if (!written.ok) throw new Error(`walk not written: ${written.error}`);
   };
 }

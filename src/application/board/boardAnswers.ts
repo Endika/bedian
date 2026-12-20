@@ -167,7 +167,7 @@ export const placeManyAnswerFromJson = (raw: unknown): PlaceManyAnswer | null =>
 export const tokensAnswerFromJson = (raw: unknown): TokensAnswer | null =>
   readOrNull(tokensAnswer, raw);
 
-/** The answer of a fog stroke: the new version. Other fields a newer function may add are ignored. */
+/** The answer of a fog stroke, or of a press that sets the townsfolk walking: the new version. Other fields a newer function may add are ignored. */
 export function fogAnswerFromJson(raw: unknown): FogAnswer | null {
   const version =
     typeof raw === 'object' && raw !== null ? (raw as { version?: unknown }).version : null;
