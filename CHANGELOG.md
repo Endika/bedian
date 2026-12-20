@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.215.0](https://github.com/Endika/bedian/compare/v0.214.0...v0.215.0) (2026-12-20)
+
+
+### Features
+
+* **board:** traps go off ([bd7c843](https://github.com/Endika/bedian/commit/bd7c843cc36001f73f6f13cdc3cfe2fcfbfa4e4f))
+* **combat:** ask for a saving throw outside a turn ([827037a](https://github.com/Endika/bedian/commit/827037a20a9363e475b25fab3c061a4ccf69645a))
+* **maps:** traps with a saving throw and the traps of the SRD to choose from ([8d7e7dd](https://github.com/Endika/bedian/commit/8d7e7dd530b9a185921b361fb1bfc11075e0b4c7))
+
 ## [0.214.0](https://github.com/Endika/bedian/compare/v0.213.0...v0.214.0) (2026-12-20)
 
 
