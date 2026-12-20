@@ -10,6 +10,7 @@ import {
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
+  routeAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
@@ -770,5 +771,38 @@ describe('secretsAnswerFromJson', () => {
     ]) {
       expect(secretsAnswerFromJson(raw)).toBeNull();
     }
+  });
+});
+
+describe('routeAnswerFromJson', () => {
+  test('reads the cells of a route in order, or none', () => {
+    expect(
+      routeAnswerFromJson({
+        route: [
+          { x: 1, y: 2 },
+          { x: 0, y: 0 },
+        ],
+      }),
+    ).toStrictEqual({
+      route: [
+        { x: 1, y: 2 },
+        { x: 0, y: 0 },
+      ],
+    });
+    expect(routeAnswerFromJson({ route: [] })).toStrictEqual({ route: [] });
+  });
+
+  test('ignores fields a newer function may add', () => {
+    expect(routeAnswerFromJson({ route: [], version: 3 })).toStrictEqual({ route: [] });
+  });
+
+  test.each([
+    ['null', null],
+    ['no route', {}],
+    ['a route that is no list', { route: 5 }],
+    ['a cell that is no cell', { route: [{ x: 1 }] }],
+    ['a cell with more than a cell has', { route: [{ x: 1, y: 2, z: 3 }] }],
+  ])('refuses %s', (_, raw) => {
+    expect(routeAnswerFromJson(raw)).toBeNull();
   });
 });

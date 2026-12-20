@@ -681,18 +681,55 @@ describe('the walks', () => {
   test('reads where each wanderer was put and where its walk left it', async () => {
     const { api, calls } = fakeApi({
       walks: {
-        data: [{ token_id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6 }],
+        data: [
+          {
+            token_id: 't1',
+            home_x: 3,
+            home_y: 4,
+            last_x: 5,
+            last_y: 6,
+            route: [
+              { x: 1, y: 2 },
+              { x: 3, y: 2 },
+            ],
+            leg: 1,
+          },
+        ],
         error: null,
       },
     });
     expect(await createServerWalkStore(api).memories(BOARD)).toStrictEqual([
-      { tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 } },
+      {
+        tokenId: 't1',
+        home: { x: 3, y: 4 },
+        last: { x: 5, y: 6 },
+        route: [
+          { x: 1, y: 2 },
+          { x: 3, y: 2 },
+        ],
+        leg: 1,
+      },
     ]);
     expect(calls).toStrictEqual([
       ['from', 'token_walks'],
-      ['select', 'token_id, home_x, home_y, last_x, last_y'],
+      ['select', 'token_id, home_x, home_y, last_x, last_y, route, leg'],
       ['eq', 'board_id', BOARD],
     ]);
+  });
+
+  test.each([
+    ['none', null],
+    ['one that is no list', { x: 1, y: 2 }],
+    ['a cell that is no cell', [{ x: 1 }]],
+    ['a cell with a number that is not whole', [{ x: 1.5, y: 2 }]],
+  ])('reads a route that is %s as no route', async (_, route) => {
+    const { api } = fakeApi({
+      walks: {
+        data: [{ token_id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6, route, leg: 0 }],
+        error: null,
+      },
+    });
+    expect((await createServerWalkStore(api).memories(BOARD))[0]?.route).toBeNull();
   });
 
   test.each([
@@ -706,7 +743,7 @@ describe('the walks', () => {
 
   const walk = {
     moves: [{ tokenId: 't1', to: { x: 5, y: 6 } }],
-    places: [{ tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 } }],
+    places: [{ tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 }, leg: 2 }],
   };
   const apply = async (rpc: { data: unknown; error: Error }, again = false) => {
     const { api, calls } = fakeApi({ rpc });
@@ -724,12 +761,58 @@ describe('the walks', () => {
           p_board_id: BOARD,
           p_version: 4,
           p_moves: [{ id: 't1', x: 5, y: 6 }],
-          p_places: [{ id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6 }],
+          p_places: [{ id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6, leg: 2 }],
           p_explored: 'BQ==',
           p_seen: ['f1', 'f2'],
         },
       ],
     ]);
+  });
+
+  describe('setting a route', () => {
+    const set = async (
+      route: readonly { x: number; y: number }[] | null,
+      rpc: { data: unknown; error: unknown },
+    ) => {
+      const { api, calls } = fakeApi({ rpc: rpc as never });
+      return { result: await createServerWalkStore(api).setRoute(BOARD, 't1', route), calls };
+    };
+
+    test('sends the cells, and only the cells, through one database function', async () => {
+      const { result, calls } = await set([{ x: 1, y: 2, junk: 3 } as never], {
+        data: null,
+        error: null,
+      });
+      expect(result).toStrictEqual({ ok: true });
+      expect(calls).toStrictEqual([
+        [
+          'rpc',
+          'board_set_route',
+          { p_board_id: BOARD, p_token_id: 't1', p_route: [{ x: 1, y: 2 }] },
+        ],
+      ]);
+    });
+
+    test('sends null to take the route away', async () => {
+      const { result, calls } = await set(null, { data: null, error: null });
+      expect(result).toStrictEqual({ ok: true });
+      expect(calls[0]).toStrictEqual([
+        'rpc',
+        'board_set_route',
+        { p_board_id: BOARD, p_token_id: 't1', p_route: null },
+      ]);
+    });
+
+    test.each([
+      ['P0002', 'not_found'],
+      ['22023', 'unavailable'],
+      [undefined, 'unavailable'],
+    ] as const)('the error %s is %s', async (code, error) => {
+      expect((await set([], { data: null, error: { code } })).result).toStrictEqual({
+        ok: false,
+        error,
+      });
+    });
   });
 
   test('a press of the game master calls the function that clears the mark of the round first', async () => {
