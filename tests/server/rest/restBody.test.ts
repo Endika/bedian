@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   MAX_RESTERS,
   parseApplyBody,
+  parseNeedsBody,
   parsePreviewBody,
   parseSpendBody,
   parseViewBody,
@@ -44,13 +45,60 @@ describe('the body of a preview request', () => {
     expect(parsePreviewBody({ campaignId: CAMPAIGN })).toStrictEqual({
       campaignId: CAMPAIGN.toLowerCase(),
       characterIds: null,
+      surroundings: { foodHere: false, waterNear: true, corrections: {} },
     });
   });
 
   test('names who rests, each once, in lower case', () => {
     expect(
       parsePreviewBody({ campaignId: CAMPAIGN, characterIds: [id(1).toUpperCase(), id(2)] }),
-    ).toStrictEqual({ campaignId: CAMPAIGN.toLowerCase(), characterIds: [id(1), id(2)] });
+    ).toMatchObject({ campaignId: CAMPAIGN.toLowerCase(), characterIds: [id(1), id(2)] });
+  });
+
+  test('says whether there is food here and water near', () => {
+    expect(
+      parsePreviewBody({ campaignId: CAMPAIGN, foodHere: true, waterNear: false })?.surroundings,
+    ).toStrictEqual({ foodHere: true, waterNear: false, corrections: {} });
+    expect(
+      parsePreviewBody({ campaignId: CAMPAIGN, foodHere: false, waterNear: true })?.surroundings,
+    ).toMatchObject({ foodHere: false, waterNear: true });
+  });
+
+  test('says what somebody really got, by id in lower case, as much as it says', () => {
+    expect(
+      parsePreviewBody({
+        campaignId: CAMPAIGN,
+        corrections: {
+          [id(1).toUpperCase()]: { food: 'half' },
+          [id(2)]: { water: 'none', food: 'all' },
+          [id(3)]: {},
+        },
+      })?.surroundings.corrections,
+    ).toStrictEqual({
+      [id(1)]: { food: 'half' },
+      [id(2)]: { water: 'none', food: 'all' },
+      [id(3)]: {},
+    });
+  });
+
+  test('takes every share', () => {
+    for (const share of ['all', 'half', 'little', 'none']) {
+      expect(
+        parsePreviewBody({ campaignId: CAMPAIGN, corrections: { [id(1)]: { food: share } } })
+          ?.surroundings.corrections,
+      ).toStrictEqual({ [id(1)]: { food: share } });
+    }
+  });
+
+  test('corrects as many as a table has and no more', () => {
+    const many = (count: number) =>
+      Object.fromEntries(Array.from({ length: count }, (_, n) => [id(n + 1), { food: 'all' }]));
+    expect(
+      parsePreviewBody({ campaignId: CAMPAIGN, corrections: many(MAX_RESTERS) }),
+    ).not.toBeNull();
+    expect(
+      parsePreviewBody({ campaignId: CAMPAIGN, corrections: many(MAX_RESTERS + 1) }),
+    ).toBeNull();
   });
 
   test('holds as many as a table has and no more', () => {
@@ -76,6 +124,19 @@ describe('the body of a preview request', () => {
     { campaignId: CAMPAIGN, characterIds: [id(1), id(1)] },
     { campaignId: CAMPAIGN, characterIds: [id(1), id(1).toUpperCase()] },
     { campaignId: CAMPAIGN, characterIds: null },
+    { campaignId: CAMPAIGN, foodHere: 'yes' },
+    { campaignId: CAMPAIGN, foodHere: null },
+    { campaignId: CAMPAIGN, waterNear: 1 },
+    { campaignId: CAMPAIGN, waterNear: null },
+    { campaignId: CAMPAIGN, corrections: [] },
+    { campaignId: CAMPAIGN, corrections: null },
+    { campaignId: CAMPAIGN, corrections: { nope: { food: 'all' } } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: 'all' } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: null } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: { food: 'lots' } } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: { water: 'lots' } } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: { food: null } } },
+    { campaignId: CAMPAIGN, corrections: { [id(1)]: { water: null } } },
   ])('refuses %j', (body) => {
     expect(parsePreviewBody(body)).toBeNull();
   });
@@ -92,6 +153,8 @@ describe('the body of an apply request', () => {
       day: 4,
       kind: 'long',
       interrupted: false,
+      confirmDeaths: false,
+      surroundings: { foodHere: false, waterNear: true, corrections: {} },
     });
     expect(parseApplyBody(body)?.characterIds).toBeNull();
   });
@@ -108,10 +171,28 @@ describe('the body of an apply request', () => {
     });
   });
 
+  test('says whether the game master accepts that somebody dies', () => {
+    expect(parseApplyBody({ ...body, confirmDeaths: true })?.confirmDeaths).toBe(true);
+    expect(parseApplyBody({ ...body, confirmDeaths: false })?.confirmDeaths).toBe(false);
+  });
+
+  test('carries what the game master says of the day', () => {
+    expect(parseApplyBody({ ...body, foodHere: true })?.surroundings.foodHere).toBe(true);
+  });
+
   test('reads nothing else', () => {
     expect(
       Object.keys(parseApplyBody({ ...body, hitPoints: 99, dice: '9d9' }) ?? {}).sort(),
-    ).toStrictEqual(['campaignId', 'characterIds', 'day', 'interrupted', 'kind', 'requestKey']);
+    ).toStrictEqual([
+      'campaignId',
+      'characterIds',
+      'confirmDeaths',
+      'day',
+      'interrupted',
+      'kind',
+      'requestKey',
+      'surroundings',
+    ]);
   });
 
   test.each([1, 100000])('takes day %i', (day) => {
@@ -134,6 +215,9 @@ describe('the body of an apply request', () => {
     { ...body, interrupted: 'yes' },
     { ...body, interrupted: null },
     { ...body, interrupted: 1 },
+    { ...body, confirmDeaths: 'yes' },
+    { ...body, confirmDeaths: null },
+    { ...body, foodHere: 'yes' },
   ])('refuses %j', (bad) => {
     expect(parseApplyBody(bad)).toBeNull();
   });
@@ -175,5 +259,26 @@ describe('the body of a spend request', () => {
     { ...body, requestKey: undefined },
   ])('refuses %j', (bad) => {
     expect(parseSpendBody(bad)).toBeNull();
+  });
+});
+
+describe('the body of a request to count food and water', () => {
+  test.each(['off', 'count'])('is the campaign, in lower case, and %s', (mode) => {
+    expect(parseNeedsBody({ campaignId: CAMPAIGN, mode })).toStrictEqual({
+      campaignId: CAMPAIGN.toLowerCase(),
+      mode,
+    });
+  });
+
+  test.each([
+    null,
+    'x',
+    {},
+    { campaignId: 'nope', mode: 'count' },
+    { campaignId: CAMPAIGN },
+    { campaignId: CAMPAIGN, mode: 'on' },
+    { campaignId: CAMPAIGN, mode: true },
+  ])('refuses %j', (body) => {
+    expect(parseNeedsBody(body)).toBeNull();
   });
 });

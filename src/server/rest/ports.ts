@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { Share } from '../../domain/mechanics/NeedsPolicy';
 import type { ClassHitDie } from '../../domain/mechanics/RestPolicy';
 import type { TokenChange } from '../combat/ports';
 import type { EventActor } from '../gamelog/ports';
@@ -28,6 +29,21 @@ export type RestSheet = {
   constitutionModifier: number;
   /** The die and the levels of each of its classes. */
   classDice: readonly ClassHitDie[];
+  /** What its sheet adds to the saving throw of each ability. */
+  saveBonuses: Readonly<Record<string, number>>;
+  /** How many of each item it carries, whatever the stack it is in. */
+  items: Readonly<Record<string, number>>;
+};
+
+/** Whether the table counts the food and the water of its days. */
+export type NeedsMode = 'off' | 'count';
+
+/** What a character has of hunger and thirst that its exhaustion does not say, and how many of its waterskins are empty. */
+export type NeedsWear = {
+  daysWithoutFood: number;
+  hungerLevels: number;
+  thirstLevels: number;
+  emptyWaterskins: number;
 };
 
 /** What a character has spent, by the number of sides of the die. */
@@ -41,6 +57,13 @@ export type RestedLine = {
   wakes?: true;
   /** The sides of the hit die it spent. */
   die?: number;
+  /** How much of the food and of the water it needed it had, when the table counts them. */
+  food?: Share;
+  water?: Share;
+  /** The roll of its saving throw against hunger, and what it had to reach. */
+  save?: { total: number; dc: number };
+  /** That hunger or thirst killed it. */
+  dies?: true;
 };
 
 /** What the record says of a rest: the kind of rest, that it was interrupted, or the die one person spent. */
@@ -49,6 +72,8 @@ export type RestEventBody = {
   day: number;
   who: readonly RestedLine[];
   interrupted?: true;
+  /** The rations the group ate, and whether it had food or water at hand, when the table counts them. */
+  needs?: { rations: number; food_here?: true; water_near?: true };
 };
 
 export type RestEvent = {
@@ -67,6 +92,8 @@ export type SheetWrite = {
   updatedAt: string;
   current?: number;
   temporary?: number;
+  /** What leaves its equipment, by item: a stack that runs out is gone. */
+  take?: Readonly<Record<string, number>>;
 };
 
 export type RestWrite = {
@@ -77,7 +104,12 @@ export type RestWrite = {
   day: number;
   boards: readonly BoardWrite[];
   sheets: readonly SheetWrite[];
-  wear: readonly { characterId: string; spentHitDice: SpentHitDice }[];
+  wear: readonly {
+    characterId: string;
+    spentHitDice?: SpentHitDice;
+    /** The counters of food and water once the day is over. */
+    needs?: NeedsWear;
+  }[];
   event: RestEvent;
 };
 
@@ -131,6 +163,12 @@ export type RestStore = {
   ): Promise<ReadonlyMap<string, RestSheet>>;
   /** What the characters have spent; one that has spent nothing is left out. */
   spent(characterIds: readonly string[]): Promise<ReadonlyMap<string, SpentHitDice>>;
+  /** Whether the table counts food and water. */
+  needsMode(campaignId: string): Promise<NeedsMode>;
+  /** What the characters have of hunger and thirst; one that has none is left out. */
+  wear(characterIds: readonly string[]): Promise<ReadonlyMap<string, NeedsWear>>;
+  /** Makes the table count food and water, which starts every counter at 0, or stop; see `rest_needs`. */
+  setNeeds(campaignId: string, mode: NeedsMode): Promise<void>;
   /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
   window(campaignId: string): Promise<readonly string[]>;
   /** Whether a line with this key is in the record already, which is whether the rest was done. */
