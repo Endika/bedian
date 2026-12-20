@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   isExistingAccountError,
   mapAuthError,
+  mapBoardDeleteError,
   mapCampaignError,
   mapCharacterError,
   mapDossierError,
@@ -72,6 +73,22 @@ describe('mapNetworkError', () => {
   test('maps everything else, row level security included, to unknown', () => {
     expect(mapNetworkError({ code: '42501', message: 'permission denied' })).toBe('unknown');
     expect(mapNetworkError(null)).toBe('unknown');
+  });
+});
+
+describe('mapBoardDeleteError', () => {
+  test("a board that is not there, or not the person's to delete, is the same answer", () => {
+    expect(mapBoardDeleteError({ code: 'P0002', message: 'no such board' })).toBe(
+      'board_not_found',
+    );
+  });
+
+  test('maps network failures, and everything else to unknown', () => {
+    expect(mapBoardDeleteError(new TypeError('x'))).toBe('network');
+    expect(mapBoardDeleteError(retryable)).toBe('network');
+    expect(mapBoardDeleteError({ code: '42501' })).toBe('unknown');
+    expect(mapBoardDeleteError({ code: '40P01' })).toBe('unknown');
+    expect(mapBoardDeleteError(null)).toBe('unknown');
   });
 });
 
