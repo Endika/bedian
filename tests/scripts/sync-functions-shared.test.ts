@@ -327,6 +327,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverRoundLog.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
+      'src/infrastructure/supabase/serverSearchStore.ts',
       'src/infrastructure/supabase/serverSessionMemory.ts',
       'src/infrastructure/supabase/serverSessionSummaries.ts',
       'src/infrastructure/supabase/serverSkillBonuses.ts',
@@ -387,6 +388,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/ambientHandler.ts',
       'src/server/board/ambientWalk.ts',
       'src/server/board/barsHandler.ts',
+      'src/server/board/betterMarks.ts',
       'src/server/board/boardBody.ts',
       'src/server/board/boardHttp.ts',
       'src/server/board/borderHandler.ts',
@@ -410,6 +412,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/removeHandler.ts',
       'src/server/board/revealHandler.ts',
       'src/server/board/routeHandler.ts',
+      'src/server/board/searchHandler.ts',
       'src/server/board/secretActHandler.ts',
       'src/server/board/secretsHandler.ts',
       'src/server/board/sheetHitPoints.ts',
@@ -646,7 +649,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(147);
+    expect(changed).toHaveLength(148);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -676,7 +679,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(147);
+    expect(outOfDate(root)).toHaveLength(148);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -688,7 +691,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(147);
-    expect(syncShared(root)).toHaveLength(147);
+    expect(outOfDate(root)).toHaveLength(148);
+    expect(syncShared(root)).toHaveLength(148);
   });
 });

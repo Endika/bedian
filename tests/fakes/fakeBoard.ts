@@ -5,8 +5,11 @@ import {
 } from '../../src/application/board/boardAnswers';
 import { encodeFog } from '../../src/application/board/fogCodec';
 import { packMap } from '../../src/application/board/mapCodec';
+import { webCryptoSha256 } from '../../src/application/dice/verifyCommitment';
 import type { MoveReason } from '../../src/domain/board/MoveError';
+import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
+import { srdPerception } from '../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { createActivateHandler } from '../../src/server/board/activateHandler';
 import { createAmbientHandler } from '../../src/server/board/ambientHandler';
@@ -28,6 +31,7 @@ import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHa
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
 import { createRouteHandler } from '../../src/server/board/routeHandler';
+import { createSearchCore, createSearchHandler } from '../../src/server/board/searchHandler';
 import { createSecretActHandler } from '../../src/server/board/secretActHandler';
 import { createSecretsHandler } from '../../src/server/board/secretsHandler';
 import { createTransferHandler } from '../../src/server/board/transferHandler';
@@ -43,6 +47,8 @@ import {
   type FakeMapLibrary,
 } from './fakeBoardCreator';
 import { conditionIds, createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
+import { createFakeCombats } from './fakeCombats';
+import { createFakeSearchStore } from './fakeSearchStore';
 import { createFakeTraps } from './fakeTrapStates';
 import { createFakeWalkStore } from './fakeWalkStore';
 
@@ -60,6 +66,8 @@ export type FakeBoard = {
   ambient: { walked: number; fighting: boolean };
   /** The routes the fake server keeps, by token. */
   routes: Map<string, { x: number; y: number }[]>;
+  /** The d20 every search of the fake table rolls, and the bonus of Perception its characters have. */
+  dice: { natural: number; bonus: number };
   /** What became of the traps of the board, and what was asked of them. */
   traps: ReturnType<typeof createFakeTraps>['fake'];
 };
@@ -147,6 +155,28 @@ export function createFakeBoard(
     states: traps.states,
     finish: createTrapFinisher(traps.deps),
   });
+  const dice = { natural: 10, bonus: 2 };
+  const combats = createFakeCombats(store);
+  const search = createSearchHandler({
+    store,
+    roles: store,
+    core: createSearchCore({
+      store,
+      searches: createFakeSearchStore(store, combats),
+      combats,
+      roller: async ({ requestKey, spec }) => ({
+        ok: true,
+        roll: { id: requestKey, spec, total: dice.natural + dice.bonus, natural: dice.natural },
+      }),
+      notice: {
+        perceptionFor: (id) => (id === 'srd-5.2' ? srdPerception : null),
+        skills: { of: async () => new Map([['perception', dice.bonus]]) },
+      },
+      visionFor,
+      combatFor: (id) => (id === 'srd-5.2' ? srdCombat : null),
+      sha256: webCryptoSha256,
+    }),
+  });
   const bars = createBarsHandler({ store, roles: store });
   const border = createBorderHandler({ store, roles: store });
   const library = createFakeMapLibrary();
@@ -197,6 +227,7 @@ export function createFakeBoard(
   return {
     store,
     traps: traps.fake,
+    dice,
     goneTo,
     ambient,
     routes: walks.routes,
@@ -271,6 +302,12 @@ export function createFakeBoard(
         const { ok: _ok, ...answer } = reply;
         const value = secretsAnswerFromJson(JSON.parse(JSON.stringify(answer)));
         return value ? { ok: true, value } : failure({ error: 'unavailable' });
+      },
+      async search(request) {
+        const reply = await search(userId, request);
+        if (!reply.ok) return failure(reply);
+        const { ok: _ok, ...value } = reply;
+        return { ok: true, value };
       },
       async secretAct(request) {
         const reply = await secretAct(userId, request);

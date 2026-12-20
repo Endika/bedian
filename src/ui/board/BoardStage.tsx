@@ -12,6 +12,7 @@ import {
   type View,
   zoomPercent,
 } from '../../application/board/editor/viewport';
+import { searchWhy } from '../../application/board/secrets/searchText';
 import { anchorOf } from '../../application/board/secrets/zoneCells';
 import { barMarks, barsSummary } from '../../application/board/table/barMarks';
 import { buildScene } from '../../application/board/table/boardScene';
@@ -72,6 +73,7 @@ import { useBoardView } from './useBoardView';
 import { useGmTools } from './useGmTools';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
+import { useSearch } from './useSearch';
 import { useSeats } from './useSeats';
 import { useSecrets } from './useSecrets';
 import { useSpeechBubbles } from './useSpeechBubbles';
@@ -359,6 +361,10 @@ function LoadedStage({
   const { secretDoor } = control;
   const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width, unit);
   const secretsId = `board-secrets-${board.id}`;
+  const search = useSearch(board.id);
+  const searcher = control.selected ?? mine;
+  const mayLook =
+    searcher !== null && (gm.isGm || (searcher.ownerId === userId && searcher.copyOf === null));
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
     <div class="table-board">
@@ -609,6 +615,16 @@ function LoadedStage({
             >
               <EditorIcon name="fit" />
             </button>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label={mayLook ? `Buscar con ${searcher.label}` : 'Buscar'}
+              aria-disabled={mayLook && !search.busy ? undefined : 'true'}
+              data-tip={mayLook ? `Buscar con ${searcher.label}` : searchWhy(gm.isGm)}
+              onClick={() => mayLook && search.search(searcher)}
+            >
+              <EditorIcon name="search" />
+            </button>
             {gm.isGm ? (
               <button
                 type="button"
@@ -791,7 +807,7 @@ function LoadedStage({
           </p>
         ) : null}
         <p class="table-board-status" role="status">
-          {status}
+          {status || search.said}
         </p>
         <p class="table-board-status table-board-found" role="status">
           {secrets.notice}

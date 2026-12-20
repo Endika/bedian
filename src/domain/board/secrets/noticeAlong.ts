@@ -25,8 +25,8 @@ export type Noticer = {
   skillBonuses: ReadonlyMap<string, number>;
 };
 
-/** The rules that decide what it notices and how far it sees. */
-export type NoticeRules = { vision: VisionPolicy; perception: PerceptionPolicy };
+/** The rules that decide what it notices and how far it sees; with `natural`, what a d20 showed, it is looking on purpose and the score is that of a check instead of a passive one. */
+export type NoticeRules = { vision: VisionPolicy; perception: PerceptionPolicy; natural?: number };
 
 /**
  * What a creature made of a zone along its path: its best passive score against the difficulty,
@@ -90,7 +90,7 @@ export function noticeAlong(
   noticer: Noticer,
   rules: NoticeRules,
 ): ZoneNotice[] {
-  const { vision, perception } = rules;
+  const { vision, perception, natural } = rules;
   const candidates = map.zones.filter(isChecked).map(
     (zone): Candidate => ({
       zone,
@@ -129,7 +129,10 @@ export function noticeAlong(
       const notice = senses[candidate.sense](situation);
       if (notice === null) continue;
       const bonus = noticer.skillBonuses.get(candidate.skillId) ?? 0;
-      const score = perception.passiveScore(bonus, notice);
+      const score =
+        natural === undefined
+          ? perception.passiveScore(bonus, notice)
+          : perception.searchScore(natural, bonus, notice);
       best.set(candidate, Math.max(score, best.get(candidate) ?? score));
     }
     return [...best].map(([candidate, score]) => ({ candidate, score }));

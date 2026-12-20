@@ -1,5 +1,3 @@
-import type { CombatResult } from './CombatGateway';
-
 /** The key of the act the person asked for, and which act it is. */
 export type KeptKey = { signature: string; value: string };
 
@@ -11,5 +9,7 @@ export const keyFor = (kept: KeptKey | null, signature: string, fresh: () => str
   kept?.signature === signature ? kept : { signature, value: fresh() };
 
 /** The key to keep once the act is answered: only one whose fate is unknown, which the person may ask again. */
-export const keptAfter = (key: KeptKey, answer: CombatResult<unknown>): KeptKey | null =>
-  !answer.ok && UNDETERMINED.includes(answer.error) ? key : null;
+export const keptAfter = <Answer extends { ok: true } | { ok: false; error: string }>(
+  key: KeptKey,
+  answer: Answer,
+): KeptKey | null => (!answer.ok && UNDETERMINED.includes(answer.error) ? key : null);
