@@ -177,6 +177,12 @@ export function Account() {
       setExportError(accountErrorMessage(sessioned.error === 'network' ? 'network' : 'unknown'));
       return;
     }
+    const worn = await gameLog.exportWear();
+    if (!worn.ok) {
+      setExporting(false);
+      setExportError(accountErrorMessage(worn.error === 'network' ? 'network' : 'unknown'));
+      return;
+    }
     const library = await maps.exportAll();
     if (!library.ok) {
       setExporting(false);
@@ -209,6 +215,7 @@ export function Account() {
           proposed.value,
           logged.value,
           sessioned.value,
+          worn.value,
         ),
       );
     }
