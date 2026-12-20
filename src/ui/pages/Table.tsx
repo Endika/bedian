@@ -398,7 +398,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
               'table-panel table-sheet',
               <SheetPanel
                 target={sheet}
-                campaignId={quick ? null : campaignId}
+                campaignId={campaignId}
                 back={
                   viewed === null
                     ? null
