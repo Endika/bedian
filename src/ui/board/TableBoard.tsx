@@ -10,6 +10,7 @@ import {
 } from '../../application/board/table/boardChoice';
 import {
   activatedMessage,
+  deletedBoardMessage,
   NO_GROUP_BOARD_MESSAGE,
 } from '../../application/board/table/tableMessages';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -24,6 +25,7 @@ import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { TurnActs } from '../combat/useCombat';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
+import { DeleteBoard } from './DeleteBoard';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import type { Aim } from './useTableControl';
@@ -101,6 +103,7 @@ export function TableBoard({
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
   const noticeRef = useRef<HTMLParagraphElement>(null);
+  const menuRef = useRef<HTMLDetailsElement>(null);
   const focusNext = useRef(false);
 
   // The button that was pressed is gone once its board is the active one: the keyboard goes on from the
@@ -169,6 +172,13 @@ export function TableBoard({
     setActivating(false);
   };
 
+  const deleted = async (gone: BoardSummary) => {
+    (menuRef.current as HTMLDetailsElement).open = false;
+    await load();
+    focusNext.current = true;
+    setSaid(deletedBoardMessage(gone.name, gone.active));
+  };
+
   if (boards === null) {
     return error ? (
       <div class="panel" role="alert">
@@ -188,18 +198,33 @@ export function TableBoard({
   const isGm = role === 'gm';
   const shownId = chooseBoard(boards, picked, isGm);
   const shown = boards.find((candidate) => candidate.id === shownId);
+  const notice = (
+    <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
+      {said}
+    </p>
+  );
   if (!shown) {
-    if (isGm && start) return <div class="panel">{start}</div>;
+    if (isGm && start) {
+      return (
+        <>
+          {notice}
+          <div class="panel">{start}</div>
+        </>
+      );
+    }
     return (
-      <p class="panel">
-        {isGm ? (
-          <>
-            <a href={withBase('/mapas')}>{GM_EMPTY_LEAD}</a>.
-          </>
-        ) : (
-          PLAYER_EMPTY
-        )}
-      </p>
+      <>
+        {isGm ? notice : null}
+        <p class="panel">
+          {isGm ? (
+            <>
+              <a href={withBase('/mapas')}>{GM_EMPTY_LEAD}</a>.
+            </>
+          ) : (
+            PLAYER_EMPTY
+          )}
+        </p>
+      </>
     );
   }
 
@@ -240,12 +265,15 @@ export function TableBoard({
       ) : null}
       {!isGm ? (
         <h2 class="table-board-name">{shown.name}</h2>
-      ) : shown.active && boards.length < 2 ? null : (
+      ) : (
         <div class="table-board-head">
           {shown.active ? null : (
             <>
               <p class="table-board-active">
-                Estás viendo «{shown.name}»: el grupo juega en otro tablero.
+                Estás viendo «{shown.name}»:{' '}
+                {boards.some((candidate) => candidate.active)
+                  ? 'el grupo juega en otro tablero.'
+                  : 'el grupo no juega en ningún tablero.'}
               </p>
               <button
                 type="button"
@@ -257,33 +285,41 @@ export function TableBoard({
               </button>
             </>
           )}
-          {boards.length > 1 ? (
-            <details class="table-board-menu">
-              <summary class="button button-quiet">Cambiar de tablero</summary>
-              <label class="table-board-pick">
-                Tablero{' '}
-                <select
-                  class="control"
-                  value={shown.id}
-                  onChange={(event) => choose(event.currentTarget.value)}
-                >
-                  {boards.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {candidate.active ? `${candidate.name} (activo)` : candidate.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </details>
-          ) : null}
+          <details class="table-board-menu" ref={menuRef}>
+            <summary class="button button-quiet">
+              {boards.length > 1 ? 'Cambiar de tablero' : 'Este tablero'}
+            </summary>
+            <div class="table-board-pick">
+              {boards.length > 1 ? (
+                <label>
+                  Tablero{' '}
+                  <select
+                    class="control"
+                    value={shown.id}
+                    onChange={(event) => choose(event.currentTarget.value)}
+                  >
+                    {boards.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {candidate.active ? `${candidate.name} (activo)` : candidate.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <DeleteBoard
+                key={shown.id}
+                board={shown}
+                combatOn={Boolean(combat)}
+                onDeleted={deleted}
+              />
+            </div>
+          </details>
         </div>
       )}
       {isGm && !boards.some((candidate) => candidate.active) ? (
         <p class="table-board-none">{NO_GROUP_BOARD_MESSAGE}</p>
       ) : null}
-      <p class="form-note table-board-notice" role="status" tabIndex={-1} ref={noticeRef}>
-        {said}
-      </p>
+      {notice}
       {stage}
     </div>
   );
