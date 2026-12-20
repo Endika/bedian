@@ -43,6 +43,17 @@ function SecretSign({ r }: { r: number }) {
   );
 }
 
+/** A spot inside a ring, for something that stirs where nobody sees what. */
+function StirSign({ r }: { r: number }) {
+  return (
+    <>
+      <circle class="found-sign-body" r={r} />
+      <circle class="found-sign-ink" r={r * 0.55} />
+      <circle class="found-sign-spot" r={r * 0.17} />
+    </>
+  );
+}
+
 /** Waves for a clue heard, and a wisp for one smelled: a badge at the corner of the sign, which tells the sense by its shape. */
 function SenseBadge({ sense, r }: { sense: Exclude<ClueSense, 'sight'>; r: number }) {
   const s = r * 0.5;
@@ -78,7 +89,7 @@ function SenseBadge({ sense, r }: { sense: Exclude<ClueSense, 'sight'>; r: numbe
 
 /**
  * What the tokens found, over the board: the cells tinted, and a sign that tells the kind by its shape alone, a
- * triangle for a trap and a lens for the rest, so that it reads without colour. It takes no clicks.
+ * triangle for a trap, a spot in a ring for what stirs and a lens for the rest, so that it reads without colour. It takes no clicks.
  */
 export function SecretOverlay({ view, marks, focus }: Props) {
   const size = Math.max(SIGN_MIN_PX, Math.min(view.cellPx * 0.7, SIGN_MAX_PX));
@@ -95,7 +106,13 @@ export function SecretOverlay({ view, marks, focus }: Props) {
               class="found-sign"
               transform={`translate(${at.x + at.width / 2} ${at.y + at.height / 2})`}
             >
-              {kind === 'trap' ? <TrapSign r={size / 2} /> : <SecretSign r={size / 2} />}
+              {kind === 'trap' ? (
+                <TrapSign r={size / 2} />
+              ) : kind === 'stir' ? (
+                <StirSign r={size / 2} />
+              ) : (
+                <SecretSign r={size / 2} />
+              )}
               {sense === null || sense === 'sight' ? null : (
                 <SenseBadge sense={sense} r={size / 2} />
               )}

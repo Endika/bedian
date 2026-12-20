@@ -53,6 +53,9 @@ const noticedBy = (
 
 type Candidate = { zone: Zone; dc: number; skillId: string; sense: ClueSense; feet: number };
 
+/** What the map lets through and how lit each of its cells is. */
+type Scene = { opacity: ReturnType<typeof buildOpacity>; light: ReturnType<typeof lightLevels> };
+
 /** What a creature standing with a cell of its footprint on `origin` makes of a zone, whatever the position it is in. */
 type Reading = { candidate: Candidate; score: number };
 
@@ -67,9 +70,6 @@ const isChecked = ({ id, kind, dc }: Zone): boolean =>
   id.length >= 1 &&
   id.length <= MAX_ID_LENGTH;
 
-/** Whether any zone of the map asks for a check: when none does, there is nothing to work out. */
-export const hasCheckedZone = (map: Pick<GridMap, 'zones'>): boolean => map.zones.some(isChecked);
-
 const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
 
 /**
@@ -81,8 +81,9 @@ const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
  * line (walls, closed and secret doors and props block it) and the light it perceives there; hearing
  * and smell only fare worse behind them. The best score over the whole path counts. Only a `trap` or
  * a `secret` zone with a difficulty is checked, and a zone that was never seen is left out.
- * Lights that a token carries shine from where the map has that token. The sight, light and
- * opacity are worked out once, and what is read from a cell, once however many positions use it.
+ * Lights that a token carries shine from where the map has that token. The light and the
+ * opacity are worked out once, and not at all when no zone is within reach; and what is read from a cell, once however
+ * many positions use it.
  */
 export function noticeAlong(
   map: GridMap,
@@ -102,8 +103,11 @@ export function noticeAlong(
   );
   const senses = noticedBy(perception);
   const areas = map.zones.filter(({ kind }) => kind === 'area').map(({ cells }) => new Set(cells));
-  const opacity = buildOpacity(map, SIGHT_SCALE);
-  const light = lightLevels(map, opacity, map.lights, vision);
+  let scene: Scene | undefined;
+  const sceneOf = (): Scene => {
+    const opacity = buildOpacity(map, SIGHT_SCALE);
+    return { opacity, light: lightLevels(map, opacity, map.lights, vision) };
+  };
 
   const read = (origin: Cell): Reading[] => {
     const sharedAreas = areas.filter((cells) => cells.has(indexOf(map, origin)));
@@ -117,6 +121,8 @@ export function noticeAlong(
       }),
     );
     if (reachable.length === 0) return [];
+    scene ??= sceneOf();
+    const { opacity, light } = scene;
     const seen = shadowcast(opacity, origin, Math.max(...reachable.map(({ cells }) => cells)));
     const best = new Map<Candidate, number>();
     for (const { candidate, cell, feet } of reachable) {

@@ -1,6 +1,7 @@
 // Generated from src/server/board/secretsHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Clue, GridMap, Zone, ZoneKind } from '../../domain/board/GridMap.ts';
+import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
 import { parseSecretsBody } from './boardBody.ts';
 import type {
   BoardStore,
@@ -37,13 +38,41 @@ export type SecretZone = {
   stepped?: string[];
 };
 
+/** What the game master reads of a creature that hides: where it is, how hard it is to notice and what each token made of it. */
+export type HidingCreature = {
+  tokenId: string;
+  name: string;
+  dc: number;
+  cells: number[];
+  marks: { tokenId: string; score: number; dc: number; found: boolean }[];
+};
+
+/** What a player is told of a creature their tokens noticed while it hides: that something stirred, and where they noticed it, and nothing of what it is or where it went. */
+export type Stir = { id: string; cells: number[] };
+
 /**
  * `view` says which of the two `zones` are: `'gm'` the whole picture, as the game master asked for it
  * as `'gm'`; `'found'` what the tokens of the viewer found, whoever the viewer is. `viewer` is what was asked for.
  */
 export type SecretsReply =
-  | { ok: true; version: number; viewer: string; view: 'gm'; zones: SecretZone[] }
-  | { ok: true; version: number; viewer: string; view: 'found'; zones: FoundZone[] }
+  | {
+      ok: true;
+      version: number;
+      viewer: string;
+      view: 'gm';
+      zones: SecretZone[];
+      /** Written only when a creature hides with a difficulty. */
+      hiding?: HidingCreature[];
+    }
+  | {
+      ok: true;
+      version: number;
+      viewer: string;
+      view: 'found';
+      zones: FoundZone[];
+      /** Written only when the tokens noticed a creature that hides. */
+      stirs?: Stir[];
+    }
   | { ok: false; error: SecretsError };
 
 export type SecretsHandlerDeps = {
@@ -60,6 +89,48 @@ export type SecretsScope = 'gm' | { tokenIds: ReadonlySet<string> };
 /** The zones that can hide something: an area is only where the rest lies. */
 const hides = ({ kind }: Zone): boolean => kind !== 'area';
 
+/** Each creature that hides, with what each token made of it against the difficulty it has now: a score is kept, a difficulty may change. */
+const hidingOf = (hiders: readonly Zone[], marks: readonly StoredMark[]): HidingCreature[] =>
+  hiders.map(({ id, name, dc, cells }) => ({
+    tokenId: id,
+    name,
+    dc: dc as number,
+    cells: [...cells],
+    marks: marks
+      .filter(({ zoneId }) => zoneId === id)
+      .map(({ tokenId, score }) => ({
+        tokenId,
+        score,
+        dc: dc as number,
+        found: score >= (dc as number),
+      })),
+  }));
+
+/**
+ * The places where one of the tokens noticed a creature that hides, which stay where they are when the creature moves on:
+ * each once, with ids that are made up here in the order of the board and tell nothing of the creature. One that is
+ * revealed no longer hides and leaves none.
+ */
+const stirsOf = (
+  hiders: readonly Zone[],
+  marks: readonly StoredMark[],
+  tokenIds: ReadonlySet<string>,
+): Stir[] => {
+  const dcOf = new Map(hiders.map(({ id, dc }) => [id, dc as number]));
+  const places = marks.flatMap(({ zoneId, tokenId, score, cells }) =>
+    cells && tokenIds.has(tokenId) && score >= (dcOf.get(zoneId) ?? Number.POSITIVE_INFINITY)
+      ? [[...cells]]
+      : [],
+  );
+  return [...new Map(places.map((cells) => [String(cells), cells])).values()]
+    .sort(([a], [b]) => (a as number) - (b as number))
+    .map((cells, index) => ({ id: `stir-${index}`, cells }));
+};
+
+type ProjectedSecrets =
+  | { view: 'gm'; zones: SecretZone[]; hiding?: HidingCreature[] }
+  | { view: 'found'; zones: FoundZone[]; stirs?: Stir[] };
+
 /**
  * The one place where what the map hides is cut down for whoever asks. The game master's scope gets every
  * zone that hides something, with the difficulty and every mark; any other scope gets only the zones where one of
@@ -71,12 +142,6 @@ const hides = ({ kind }: Zone): boolean => kind !== 'area';
 export function projectSecrets(
   map: Pick<GridMap, 'zones'>,
   marks: readonly StoredMark[],
-  scope: 'gm',
-  traps?: TrapRead,
-): { view: 'gm'; zones: SecretZone[] };
-export function projectSecrets(
-  map: Pick<GridMap, 'zones'>,
-  marks: readonly StoredMark[],
   scope: { tokenIds: ReadonlySet<string> },
   traps?: TrapRead,
 ): { view: 'found'; zones: FoundZone[] };
@@ -85,17 +150,20 @@ export function projectSecrets(
   marks: readonly StoredMark[],
   scope: SecretsScope,
   traps?: TrapRead,
-): { view: 'gm'; zones: SecretZone[] } | { view: 'found'; zones: FoundZone[] };
+  hiders?: readonly Zone[],
+): ProjectedSecrets;
 export function projectSecrets(
   map: Pick<GridMap, 'zones'>,
   marks: readonly StoredMark[],
   scope: SecretsScope,
   traps?: TrapRead,
-): { view: 'gm'; zones: SecretZone[] } | { view: 'found'; zones: FoundZone[] } {
+  hiders: readonly Zone[] = [],
+): ProjectedSecrets {
   const stateOf = new Map(traps?.states.map((state) => [state.zoneId, state]));
   if (scope === 'gm') {
     return {
       view: 'gm',
+      ...(hiders.length > 0 && { hiding: hidingOf(hiders, marks) }),
       zones: map.zones.filter(hides).map(({ id, kind, name, dc, skillId, cells, clue, trap }) => {
         const state = stateOf.get(id);
         return {
@@ -138,8 +206,10 @@ export function projectSecrets(
   const sprung = new Set(
     traps?.states.filter(({ timesSprung }) => timesSprung > 0).map(({ zoneId }) => zoneId),
   );
+  const stirs = stirsOf(hiders, marks, scope.tokenIds);
   return {
     view: 'found',
+    ...(stirs.length > 0 && { stirs }),
     zones: map.zones
       .filter((zone) => hides(zone) && (found.has(zone.id) || (zone.trap && sprung.has(zone.id))))
       .map(({ id, kind, cells, clue }) => ({
@@ -198,6 +268,7 @@ export function createSecretsHandler({ store, roles, seats, traps }: SecretsHand
         marks,
         viewer === 'gm' ? 'gm' : { tokenIds: new Set(scoped.map(({ id }) => id)) },
         read,
+        hidingZones(board.tokens, board.map.width),
       ),
     };
   };

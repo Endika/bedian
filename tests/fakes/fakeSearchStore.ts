@@ -47,7 +47,7 @@ export function createFakeSearchStore(
         );
         if (!kept) {
           boards.marks.push({ ...mark, tokenId: search.tokenId, found: mark.score >= mark.dc });
-        } else if (mark.score > kept.score) {
+        } else if (mark.score > kept.score || String(mark.cells) !== String(kept.cells)) {
           Object.assign(kept, mark, { found: mark.score >= mark.dc });
         }
       }

@@ -219,10 +219,8 @@ describe('a token of the party that walks', () => {
       zone('sala', [at(3, 1)], { kind: 'area' }),
     ];
     const { store, core, body, reads } = setup({ zones });
-    const spy = vi.spyOn(noticing, 'noticeAlong');
     const marksOf = vi.spyOn(store, 'marksOf');
     expect(await core('u1', body(T1, [[2, 1]]))).toMatchObject({ ok: true, noticed: [] });
-    expect(spy).not.toHaveBeenCalled();
     expect(reads).toHaveLength(1);
     expect(marksOf).toHaveBeenCalledTimes(1);
     expect(store.markWrites).toStrictEqual([[]]);

@@ -1019,6 +1019,46 @@ describe('setBorder', () => {
   );
 });
 
+describe('setNoticeDc', () => {
+  test('calls board/notice-dc with the token, the version and the difficulty, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    expect(
+      await gateway.setNoticeDc({
+        boardId: 'b',
+        tokenId: 't',
+        version: 5,
+        dc: 14,
+        extra: 1,
+      } as never),
+    ).toStrictEqual({ ok: true, value: { version: 6, tokens: [] } });
+    expect(calls).toStrictEqual([
+      { name: 'board/notice-dc', body: { boardId: 'b', tokenId: 't', version: 5, dc: 14 } },
+    ]);
+  });
+
+  test.each([null, 'stealth'] as const)('sends %s as it is', async (dc) => {
+    const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
+    await gateway.setNoticeDc({ boardId: 'b', tokenId: 't', version: 5, dc });
+    expect(calls).toStrictEqual([
+      { name: 'board/notice-dc', body: { boardId: 'b', tokenId: 't', version: 5, dc } },
+    ]);
+  });
+
+  test.each(['token_not_found', 'board_not_found', 'stale_version'] as const)(
+    'reads the code %s of a refusal',
+    async (code) => {
+      expect(
+        await fakeApi({ error: httpError({ error: code }) }).gateway.setNoticeDc({
+          boardId: 'b',
+          tokenId: 't',
+          version: 5,
+          dc: null,
+        }),
+      ).toStrictEqual({ ok: false, error: code });
+    },
+  );
+});
+
 describe('removeCopies', () => {
   test('calls board/remove-copies with the board and the version, and the token when there is one', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });

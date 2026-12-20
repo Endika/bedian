@@ -17,6 +17,7 @@ import {
   parseFogBody,
   parseGoToMapBody,
   parseMoveBody,
+  parseNoticeDcBody,
   parsePatchBody,
   parsePlaceBody as parsePlaceBodyWith,
   parsePlaceManyBody as parsePlaceManyBodyWith,
@@ -834,6 +835,45 @@ describe('parseBorderBody', () => {
 
   test('refuses what is no object', () => {
     expect(parseBorderBody(null)).toBeNull();
+  });
+});
+
+describe('parseNoticeDcBody', () => {
+  const noticeDc = (overrides: Record<string, unknown> = {}) => ({
+    boardId: BOARD,
+    tokenId: TOKEN,
+    version: 3,
+    dc: 14,
+    ...overrides,
+  });
+
+  test('reads the token, the version and the difficulty, with the ids in lower case', () => {
+    expect(parseNoticeDcBody(noticeDc({ junk: 1 }))).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      tokenId: TOKEN.toLowerCase(),
+      version: 3,
+      dc: 14,
+    });
+  });
+
+  test.each([1, 30, null, 'stealth'])('reads %s as the difficulty', (dc) => {
+    expect(parseNoticeDcBody(noticeDc({ dc }))).toMatchObject({ dc });
+  });
+
+  test.each([
+    ['no token', { tokenId: undefined }],
+    ['no difficulty', { dc: undefined }],
+    ['0', { dc: 0 }],
+    ['31', { dc: 31 }],
+    ['a fraction', { dc: 12.5 }],
+    ['text that is a number', { dc: '12' }],
+    ['another word', { dc: 'sigilo' }],
+  ])('refuses %s', (_name, overrides) => {
+    expect(parseNoticeDcBody(noticeDc(overrides))).toBeNull();
+  });
+
+  test('refuses what is no object', () => {
+    expect(parseNoticeDcBody(null)).toBeNull();
   });
 });
 
