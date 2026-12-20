@@ -120,7 +120,7 @@ function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | nu
   const combat = Object.hasOwn(COMBAT_BODIES, row.kind)
     ? readOrNull(COMBAT_BODIES[row.kind] as Parser<CombatContent>, body)
     : null;
-  if (combat !== null) {
+  if (combat !== null && combat.kind !== 'combat_area') {
     const { subject, text: said } = combatSpeech(combat);
     return { author: subject === undefined ? COMBAT_AUTHOR : called(subject), text: said };
   }
