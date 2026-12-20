@@ -48,14 +48,14 @@ select is(
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'),
-  12,
-  'a function writes the notices and eleven triggers call it'
+  13,
+  'a function writes the notices and twelve triggers call it'
 );
 select is(
   (select count(*)::int from pg_proc p
     where p.pronamespace = 'public'::regnamespace and p.proname like 'table\_notice%'
       and p.prosecdef and p.proconfig = array['search_path=""']),
-  12,
+  13,
   'all of them run as the owner with an empty search path'
 );
 select is(
@@ -67,8 +67,8 @@ select is(
 );
 select is(
   (select count(*)::int from pg_trigger where tgname like 'table\_notice%' and not tgisinternal),
-  11,
-  'eleven triggers keep the notices'
+  12,
+  'twelve triggers keep the notices'
 );
 select is(
   (select count(*)::int from pg_publication_tables
