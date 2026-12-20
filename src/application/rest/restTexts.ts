@@ -394,3 +394,21 @@ export function needsBlockLines(view: NeedsView): string[] {
       : []),
   ];
 }
+
+export const ASK_TITLE = 'Pedir un descanso';
+
+export const ASK_LABELS: Readonly<Record<RestMode, string>> = {
+  short: 'Descanso corto',
+  long: 'Descanso largo',
+};
+
+export const ASK_CANCEL = 'No pedirlo';
+
+export const ASKING = 'Pidiéndolo…';
+
+export const ASKED =
+  'Petición enviada en el chat. El descanso solo se hace si el máster lo concede.';
+
+/** The action the chat shows when the table asks the game master for a rest: the name of whoever asks goes before it. */
+export const askMessage = (kind: RestMode): string =>
+  `propone un descanso ${kind === 'long' ? 'largo' : 'corto'}`;
