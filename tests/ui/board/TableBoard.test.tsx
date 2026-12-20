@@ -9,6 +9,7 @@ import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';
 import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAssetGatewayStore } from '../../fakes/fakeAssetGateway';
+import { combatView, createFakeCombat, entry } from '../../fakes/fakeCombatGateway';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { type Call, recordingContext } from '../maps/fakeContext';
@@ -886,7 +887,9 @@ describe('the board the group plays on', () => {
       { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
     ]);
     open(world);
-    expect(await screen.findByText(/Estás viendo «La cripta»/)).toBeTruthy();
+    expect(
+      await screen.findByText('Estás viendo «La cripta»: el grupo no juega en ningún tablero.'),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
   });
@@ -1205,5 +1208,218 @@ describe('what the table is told as it happens', () => {
     act(() => events.emit(world.campaignId, { kind: 'seats' }));
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(asked).toBe(before + 1);
+  });
+});
+
+describe('deleting a board', () => {
+  const MENU = 'Este tablero';
+  const askToDelete = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar este tablero' }));
+    return screen.getByRole('alertdialog');
+  };
+  const confirm = () => fireEvent.click(screen.getByRole('button', { name: 'Borrar el tablero' }));
+  const notice = () => document.querySelector('.table-board-notice') as HTMLElement;
+
+  test('only whoever runs the game is offered it, even with a single board', async () => {
+    const gm = await tableWorld('gm', [cripta]);
+    open(gm);
+    await screen.findByRole('application');
+    expect(screen.getByText(MENU).tagName).toBe('SUMMARY');
+    expect(screen.getByRole('button', { name: 'Borrar este tablero' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
+    cleanup();
+    const player = await tableWorld('player', [cripta]);
+    open(player);
+    await screen.findByRole('application');
+    expect(screen.queryByRole('button', { name: 'Borrar este tablero' })).toBeNull();
+    expect(screen.queryByText(MENU)).toBeNull();
+  });
+
+  test('with several boards the menu is the one that changes them, and holds the button too', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    expect(screen.getByText('Cambiar de tablero')).toBeTruthy();
+    expect(screen.queryByText(MENU)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Borrar este tablero' })).toBeTruthy();
+  });
+
+  test('asks first, by name, with what is lost and what stays, and the safe answer has the focus', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tablero' }), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    const dialog = askToDelete();
+    expect(
+      within(dialog).getByRole('heading', { name: '¿Borrar el tablero «El bosque»?' }),
+    ).toBeTruthy();
+    expect(dialog.textContent).toContain(
+      'Se perderán sus fichas y su niebla. Se quedan el chat, los personajes y tus mapas. No se puede deshacer.',
+    );
+    expect(dialog.textContent).not.toContain('combate');
+    expect(dialog.textContent).not.toContain('ningún tablero');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conservarlo' }));
+    expect(world.gateway.deletions).toStrictEqual([]);
+  });
+
+  test('says the map the board came from stays, when it came from one', async () => {
+    const world = await tableWorld('gm', [{ ...cripta, sourceMapId: 'm1' }]);
+    open(world);
+    await screen.findByRole('application');
+    expect(askToDelete().textContent).toContain('el mapa del que salió');
+  });
+
+  test('keeping it, with the button or with Escape, deletes nothing', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    askToDelete();
+    fireEvent.click(screen.getByRole('button', { name: 'Conservarlo' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    askToDelete();
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(world.gateway.deletions).toStrictEqual([]);
+  });
+
+  test('the board the group plays on says they will see none, and the fight going on is lost with it', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    const combat = createFakeCombat(combatView([entry()]));
+    combat.views.set('gm', combatView([entry()]));
+    open(world, { combat });
+    await screen.findByRole('application');
+    await waitFor(() => expect(combat.calls.length).toBeGreaterThan(0));
+    const dialog = askToDelete();
+    await waitFor(() =>
+      expect(dialog.textContent).toContain(
+        'Se perderán sus fichas y su niebla y el combate en curso.',
+      ),
+    );
+    expect(dialog.textContent).toContain('El grupo no verá ningún tablero hasta que elijas otro.');
+  });
+
+  test('a combat does not count against a board the group does not play on', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    const combat = createFakeCombat(combatView([entry()]));
+    combat.views.set('gm', combatView([entry()]));
+    open(world, { combat });
+    await screen.findByRole('application');
+    await waitFor(() => expect(combat.calls.length).toBeGreaterThan(0));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tablero' }), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    expect(askToDelete().textContent).not.toContain('combate');
+  });
+
+  test('deleting one that is not the active one leaves the group where it was, and the notice says so', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tablero' }), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    (document.querySelector('.table-board-menu') as HTMLDetailsElement).open = true;
+    askToDelete();
+    confirm();
+    await waitFor(() => expect(notice().textContent).toBe('Has borrado el tablero «El bosque».'));
+    expect(world.gateway.deletions).toStrictEqual([B]);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
+    expect(screen.queryByText(/El grupo no tiene mesa/)).toBeNull();
+    expect(document.activeElement).toBe(notice());
+    expect((document.querySelector('.table-board-menu') as HTMLDetailsElement).open).toBe(false);
+  });
+
+  test('deleting the active one with others left tells the master the group has no board to be on', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    askToDelete();
+    confirm();
+    await waitFor(() =>
+      expect(notice().textContent).toBe(
+        'Has borrado el tablero «La cripta». El grupo no verá ningún tablero hasta que elijas otro.',
+      ),
+    );
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(
+      screen.getByText('El grupo no tiene mesa: elige un tablero y pulsa «Llevar al grupo aquí».'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
+    expect(document.activeElement).toBe(notice());
+  });
+
+  test('deleting the last board leaves the way to the library, with the keyboard on the notice', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    open(world);
+    await screen.findByRole('application');
+    askToDelete();
+    confirm();
+    expect(await screen.findByRole('link', { name: GM_EMPTY_LEAD })).toBeTruthy();
+    expect(notice().textContent).toMatch(/^Has borrado el tablero «La cripta»\./);
+    await waitFor(() => expect(document.activeElement).toBe(notice()));
+    expect(screen.queryByRole('application')).toBeNull();
+  });
+
+  test('it is the same in the test table, which then offers to start again', async () => {
+    const world = await tableWorld('gm', [cripta]);
+    renderApp('/bedian/mesa', { auth: world.auth, board: world.gateway });
+    await screen.findByRole('application');
+    askToDelete();
+    confirm();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Empieza la partida' }),
+    ).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(notice()));
+    expect(notice().textContent).toMatch(/^Has borrado el tablero «La cripta»\./);
+  });
+
+  test('a refusal is told in the dialog, which stays to try again', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    world.gateway.failDelete({ ok: false, error: 'network' });
+    open(world);
+    await screen.findByRole('application');
+    askToDelete();
+    confirm();
+    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alertdialog').textContent).toContain(NETWORK_MESSAGE);
+    expect(notice().textContent).toBe('');
+    world.gateway.failDelete(null);
+    confirm();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(world.gateway.deletions).toStrictEqual([A, A]);
+  });
+
+  test('a board that was deleted from another tab meanwhile is told as gone, with no crash', async () => {
+    const world = await tableWorld('gm', [cripta, bosque]);
+    open(world);
+    await screen.findByRole('application');
+    askToDelete();
+    world.gateway.dropBoard(A);
+    confirm();
+    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toBeTruthy();
+    expect(screen.getByRole('alertdialog').textContent).toContain(
+      'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
+    );
+  });
+
+  test('a second tab of the master, and the players, find the board gone when the table says boards changed', async () => {
+    const events = createFakeTableEvents();
+    const gm = await tableWorld('gm', [cripta, bosque]);
+    open(gm, { tableEvents: events });
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    gm.gateway.dropBoard(A);
+    act(() => events.emit(gm.campaignId, { kind: 'boards' }));
+    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
+    cleanup();
+    const player = await tableWorld('player', [cripta]);
+    open(player, { tableEvents: events });
+    await screen.findByRole('application', { name: /^Tablero La cripta/ });
+    player.gateway.dropBoard(A);
+    act(() => events.emit(player.campaignId, { kind: 'boards' }));
+    expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
+    expect(screen.queryByRole('application')).toBeNull();
+    expect(screen.queryAllByRole('alert').filter((alert) => alert.textContent)).toHaveLength(0);
   });
 });
