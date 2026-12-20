@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.206.0](https://github.com/Endika/bedian/compare/v0.205.0...v0.206.0) (2026-12-20)
+
+
+### Features
+
+* **table:** show arrows and blows on the board ([25753cb](https://github.com/Endika/bedian/commit/25753cbfb195b79e7807a9ec201a46f804ef2094))
+* **table:** turn the lines of a fight into scenes ([722cda8](https://github.com/Endika/bedian/commit/722cda8a3a9002c9fb9b3edaad0b68dad1fadae6))
+
 ## [0.205.0](https://github.com/Endika/bedian/compare/v0.204.1...v0.205.0) (2026-12-20)
 
 
