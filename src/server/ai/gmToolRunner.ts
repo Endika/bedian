@@ -3,9 +3,10 @@ import { findPath, type Route } from '../../domain/board/findPath';
 import { findPathNear } from '../../domain/board/findPathNear';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
-import type { MoveReply } from '../board/moveHandler';
+import type { MoveReply, Stopped } from '../board/moveHandler';
 import type { PatchReply } from '../board/patchHandler';
-import type { BoardStore } from '../board/ports';
+import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { SearchReply } from '../board/searchHandler';
 import type { AiCombat } from '../combat/aiCombat';
 import { uuidFromKey } from '../combat/uuidFromKey';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
@@ -13,18 +14,27 @@ import type { RollReply } from '../dice/rollHandler';
 import { createCombatTools } from './combatToolRunner';
 import type { ToolCall } from './gmPorts';
 import type { TravelReply } from './placeTravel';
-import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
+import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult';
 
 export type { ToolContext, ToolResult } from './toolResult';
 
 export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
 
+/** What a move answers to the tools: what the browser is told and, when the walk ended short, where and why. */
+export type Walked =
+  | (Pick<Extract<MoveReply, { ok: true }>, 'ok' | 'version' | 'cost'> & {
+      stopped?: Stopped | null;
+    })
+  | Extract<MoveReply, { ok: false }>;
+
 export type ToolRunnerDeps = {
   boards: BoardStore;
   /** The move use case, which decides alone whether a move is allowed. */
-  move(userId: string, body: unknown, key?: string): Promise<MoveReply>;
+  move(userId: string, body: unknown, key?: string): Promise<Walked>;
   /** The use case that changes a token, which shows a hidden one. */
   patch(userId: string, body: unknown): Promise<PatchReply>;
+  /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */
+  search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
   /** The roll use case. */
   roll(userId: string, body: unknown): Promise<RollReply>;
   /** Takes the table to a place of the dossier and brings the party along, as the game master. */
@@ -47,6 +57,17 @@ export type ToolRunnerDeps = {
  * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
  * The tools that have no use case yet answer `not_available_yet`, which the model reads as a refusal.
  */
+/** Where a walk ended short, and why when everybody saw why. */
+const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
+  !stopped
+    ? {}
+    : {
+        stopped: true,
+        stoppedAtX: stopped.x,
+        stoppedAtY: stopped.y,
+        ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
+      };
+
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);
 
@@ -103,7 +124,13 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       { boardId: board.id, tokenId: token.id, path: route.path, version: board.version },
       context.callKey,
     );
-    if (reply.ok) return succeed(call, { version: reply.version, cost: reply.cost });
+    if (reply.ok) {
+      return succeed(call, {
+        version: reply.version,
+        cost: reply.cost,
+        ...stoppedData(reply.stopped),
+      });
+    }
     return reply.error === 'move_refused'
       ? fail(call, reply.error, { reason: reply.reason, step: reply.step })
       : fail(call, reply.error);
@@ -155,6 +182,20 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     });
   }
 
+  async function search(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const board = await deps.boards.load(context.boardId);
+    if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
+    const reply = await deps.search(
+      board,
+      call.args.tokenId as string,
+      context.callKey === undefined
+        ? deps.newId()
+        : await uuidFromKey(deps.sha256, context.callKey, 0),
+    );
+    if (!reply.ok) return fail(call, reply.error);
+    return succeed(call, { total: reply.total, found: reply.found });
+  }
+
   async function reveal(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await deps.boards.load(context.boardId);
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
@@ -173,6 +214,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   return async (context: ToolContext, call: ToolCall): Promise<ToolResult> => {
     if (call.name === 'move_token') return moveToken(context, call);
     if (call.name === 'reveal') return reveal(context, call);
+    if (call.name === 'search') return search(context, call);
     if (call.name === 'request_roll') return requestRoll(context, call);
     if (call.name === 'go_to_place') return goToPlace(context, call);
     return (await combatTools(context, call)) ?? fail(call, 'not_available_yet');

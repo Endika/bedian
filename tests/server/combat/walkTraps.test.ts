@@ -4,7 +4,7 @@ import type { GridMap, Trap, Zone } from '../../../src/domain/board/GridMap';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
-import { createMoveHandler } from '../../../src/server/board/moveHandler';
+import { createMoveCore } from '../../../src/server/board/moveHandler';
 import { createCombatTurns } from '../../../src/server/combat/boardTurns';
 import { createEffectCore } from '../../../src/server/combat/effectHandler';
 import { createWalkReactions } from '../../../src/server/combat/opportunity';
@@ -12,7 +12,7 @@ import type { CombatCampaign } from '../../../src/server/combat/ports';
 import { createFakeTraps } from '../../fakes/fakeTrapStates';
 import { visionFor } from '../board/boardFixtures';
 import { fight } from './fight';
-import { ANA, ARIA } from './world';
+import { ANA, ARIA, BRAN } from './world';
 
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
@@ -50,7 +50,7 @@ async function walking(zones: Zone[]) {
   const effect = createEffectCore(w.aiDeps);
   traps.deps.effect = async (campaignId, actor, key, request) =>
     effect(actor, campaign, campaignId, key, request);
-  const handle = createMoveHandler({
+  const handle = createMoveCore({
     store: w.boards,
     roles: w.boards,
     movementFor,
@@ -133,6 +133,15 @@ describe('a walk in a combat into a trap', () => {
     expect(w.attacks()).toHaveLength(1);
     expect(w.boards.secretWrites[0]?.trap?.zoneId).toBe('losa');
     expect(w.token(ARIA)).toMatchObject({ x: 4, y: 2 });
+  });
+
+  test('is cut short without a reason when a creature holds the cell of the trap, though the attacks before it were all made', async () => {
+    const w = await walking([trapAt(4, 2)]);
+    Object.assign(w.token(BRAN), { x: 4, y: 2 });
+    w.token(ARIA).hpCurrent = 12;
+    w.roll(15, 3, 4, 3);
+    const reply = await w.go(EAST);
+    expect(reply).toMatchObject({ ok: true, stopped: { x: 3, y: 2, why: null } });
   });
 
   test('is made all the same when no attack is provoked before the trap, with only the move and the effect', async () => {
