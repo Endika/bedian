@@ -1,12 +1,17 @@
 import { looksForParty } from '../../domain/board/BoardToken';
-import type { GridMap, Zone, ZoneKind } from '../../domain/board/GridMap';
+import type { Clue, GridMap, Zone, ZoneKind } from '../../domain/board/GridMap';
 import { parseSecretsBody } from './boardBody';
 import type { BoardStore, CampaignRoles, SeatHolders, StoredMark } from './ports';
 
 export type SecretsError = 'invalid_request' | 'board_not_found' | 'player_not_found';
 
-/** What a player is told of a zone their tokens found: where it is and what it is, and nothing else. */
-export type FoundZone = { id: string; kind: ZoneKind; cells: number[] };
+/** What a player is told of a zone their tokens found: where it is, what it is and the words of its clue, and nothing else. */
+export type FoundZone = {
+  id: string;
+  kind: ZoneKind;
+  cells: number[];
+  clue?: Pick<Clue, 'text' | 'sense'>;
+};
 
 /** What the game master reads of a zone that hides something: all of it, with what each token made of it. */
 export type SecretZone = {
@@ -17,6 +22,7 @@ export type SecretZone = {
   skillId: string | null;
   cells: number[];
   marks: { tokenId: string; score: number; dc: number; found: boolean }[];
+  clue?: Clue;
 };
 
 /**
@@ -43,8 +49,8 @@ const hides = ({ kind }: Zone): boolean => kind !== 'area';
 /**
  * The one place where what the map hides is cut down for whoever asks. The game master's scope gets every
  * zone that hides something, with the difficulty and every mark; any other scope gets only the zones where one of
- * its tokens met the difficulty, as `{id, kind, cells}`: no name, difficulty, score, skill or mark, and no way to
- * tell a zone that was not found from one that is not there.
+ * its tokens met the difficulty, as `{id, kind, cells}` with the words and sense of its clue if it has one: no name,
+ * difficulty, score, skill, mark or distance, and no way to tell a zone that was not found from one that is not there.
  */
 export function projectSecrets(
   map: Pick<GridMap, 'zones'>,
@@ -54,7 +60,7 @@ export function projectSecrets(
   if (scope === 'gm') {
     return {
       view: 'gm',
-      zones: map.zones.filter(hides).map(({ id, kind, name, dc, skillId, cells }) => ({
+      zones: map.zones.filter(hides).map(({ id, kind, name, dc, skillId, cells, clue }) => ({
         id,
         kind,
         name,
@@ -64,6 +70,7 @@ export function projectSecrets(
         marks: marks
           .filter((mark) => mark.zoneId === id)
           .map(({ tokenId, score, dc: markDc, found }) => ({ tokenId, score, dc: markDc, found })),
+        ...(clue && { clue: { ...clue } }),
       })),
     };
   }
@@ -76,7 +83,12 @@ export function projectSecrets(
     view: 'found',
     zones: map.zones
       .filter((zone) => hides(zone) && found.has(zone.id))
-      .map(({ id, kind, cells }) => ({ id, kind, cells: [...cells] })),
+      .map(({ id, kind, cells, clue }) => ({
+        id,
+        kind,
+        cells: [...cells],
+        ...(clue && { clue: { text: clue.text, sense: clue.sense } }),
+      })),
   };
 }
 

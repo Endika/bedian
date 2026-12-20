@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { SecretsAnswer } from '../../../../src/application/board/BoardGateway';
+import type { FoundClue, SecretsAnswer } from '../../../../src/application/board/BoardGateway';
 import { foundNotice, foundSummary } from '../../../../src/application/board/secrets/foundNotice';
 import type { ZoneKind } from '../../../../src/domain/board/GridMap';
 
@@ -51,6 +51,40 @@ describe('the notice of a find', () => {
   test('is told only from one found view to another', () => {
     expect(foundNotice(whole('a'), found(['b', 'trap']))).toBeNull();
     expect(foundNotice(found(), whole('b'))).toBeNull();
+  });
+});
+
+describe('the notice of a find with a clue', () => {
+  const clued = (...zones: [string, ZoneKind, FoundClue?][]): SecretsAnswer => ({
+    version: 3,
+    viewer: 'party',
+    view: 'found',
+    zones: zones.map(([id, kind, clue]) => ({ id, kind, cells: [0], ...(clue && { clue }) })),
+  });
+  const hiss: FoundClue = { text: 'un siseo tras el muro', sense: 'sound' };
+  const smoke: FoundClue = { text: 'un olor a humo', sense: 'smell' };
+  const mark: FoundClue = { text: 'un arañazo en la piedra', sense: 'sight' };
+
+  test('is the words of the clue, as heard, smelled or seen, in place of the words of the kind', () => {
+    expect(foundNotice(clued(), clued(['a', 'trap', hiss]))).toBe('Oyes: un siseo tras el muro');
+    expect(foundNotice(clued(), clued(['a', 'secret', smoke]))).toBe('Hueles: un olor a humo');
+    expect(foundNotice(clued(), clued(['a', 'secret', mark]))).toBe('Ves: un arañazo en la piedra');
+  });
+
+  test('says a clue and a zone without one each as theirs, once, in the order of the zones', () => {
+    expect(
+      foundNotice(clued(), clued(['a', 'trap', hiss], ['b', 'trap'], ['c', 'secret', hiss])),
+    ).toBe('Oyes: un siseo tras el muro. Notas algo raro en el suelo');
+  });
+
+  test('says nothing of a clue that was told before', () => {
+    expect(foundNotice(clued(['a', 'trap', hiss]), clued(['a', 'trap', hiss]))).toBeNull();
+  });
+
+  test('goes with its place in the summary, and the zone without one does not', () => {
+    expect(foundSummary(clued(['a', 'trap', hiss], ['b', 'secret']), 5)).toBe(
+      'Tus fichas han notado una trampa en la columna 1, fila 1 (Oyes: un siseo tras el muro); algo escondido en la columna 1, fila 1.',
+    );
   });
 });
 
