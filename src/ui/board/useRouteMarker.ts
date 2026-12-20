@@ -68,7 +68,6 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
   const inside = (cell: Cell) => cell.x >= 0 && cell.x < width && cell.y >= 0 && cell.y < height;
 
   async function begin(token: BoardToken) {
-    if (control.busy()) return;
     const reply = await gateway.route({ boardId: board.id, tokenId: token.id });
     if (!reply.ok) return control.say(boardFailureMessage(reply));
     const route = reply.value.route;
@@ -83,8 +82,10 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
     focusMap();
   }
 
-  function mark(cell: Cell) {
-    if (!marking || !inside(cell)) return;
+  const cancel = () => leave(ROUTE_CANCELLED_MESSAGE);
+
+  function mark(marking: Marking, cell: Cell) {
+    if (!inside(cell)) return;
     const next = markPoint(marking.route, cell);
     if (next.kind === 'added') {
       setMarking({ ...marking, route: next.route, at: cell });
@@ -92,23 +93,19 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
     } else control.say(next.kind === 'full' ? ROUTE_FULL_MESSAGE : ROUTE_SAME_MESSAGE);
   }
 
-  function removeLast() {
-    if (!marking) return;
+  function removeLast(marking: Marking) {
     if (marking.route.length === 0) return control.say(ROUTE_NONE_MESSAGE);
     const route = withoutLast(marking.route);
     setMarking({ ...marking, route });
     control.say(routeDroppedMessage(route.length));
   }
 
-  function clear() {
-    if (!marking) return;
+  function clear(marking: Marking) {
     setMarking({ ...marking, route: [] });
     control.say(ROUTE_EMPTIED_MESSAGE);
   }
 
-  async function save() {
-    if (!marking || control.busy()) return;
-    const { token, route } = marking;
+  async function save({ token, route }: Marking) {
     const outcome = await control.act(null, () => sendRoute(gateway, board.id, token.id, route));
     if (outcome.done || outcome.reload) {
       setMarking(null);
@@ -117,8 +114,8 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
   }
 
   /** The keys of the marking: arrows move the cursor, Space marks, Backspace takes the last point away, Enter keeps the route and Escape leaves. */
-  function onKeyDown(event: KeyboardEvent): boolean {
-    if (!marking || event.altKey || event.ctrlKey || event.metaKey) return false;
+  function onKeyDown(marking: Marking, event: KeyboardEvent): boolean {
+    if (event.altKey || event.ctrlKey || event.metaKey) return false;
     const step = arrowStep(event.key);
     if (step) {
       event.preventDefault();
@@ -130,10 +127,10 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
       return true;
     }
     const keys: Record<string, () => void> = {
-      ' ': () => mark(marking.at),
-      Backspace: removeLast,
-      Enter: save,
-      Escape: () => leave(ROUTE_CANCELLED_MESSAGE),
+      ' ': () => mark(marking, marking.at),
+      Backspace: () => removeLast(marking),
+      Enter: () => save(marking),
+      Escape: cancel,
     };
     const action = keys[event.key];
     if (!action) return false;
@@ -144,16 +141,18 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
 
   return {
     patrols,
-    on: isGm && marking !== null,
-    token: marking?.token ?? null,
-    route: marking?.route ?? [],
-    at: marking?.at ?? null,
     begin,
-    removeLast,
-    clear,
-    save,
-    cancel: () => leave(ROUTE_CANCELLED_MESSAGE),
-    onKeyDown,
-    pointer: { tap: (point: Point) => mark(cellOfPoint(point, seen.cellPx)) },
+    /** The route being marked and what can be done with it, or null while none is. */
+    marking: marking && {
+      token: marking.token,
+      points: marking.route,
+      at: marking.at,
+      removeLast: () => removeLast(marking),
+      clear: () => clear(marking),
+      save: () => save(marking),
+      cancel,
+      onKeyDown: (event: KeyboardEvent) => onKeyDown(marking, event),
+      tap: (point: Point) => mark(marking, cellOfPoint(point, seen.cellPx)),
+    },
   };
 }

@@ -46,7 +46,7 @@ import type { Frame } from '../../application/effects/effectPlan';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
-import type { Cell, EdgeAddress } from '../../domain/board/edges';
+import type { EdgeAddress } from '../../domain/board/edges';
 import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { TurnActs } from '../combat/useCombat';
@@ -411,7 +411,7 @@ function LoadedStage({
             gm.group.pasting !== null ||
             gm.fog.on ||
             gm.edges.on ||
-            gm.route.on
+            gm.route.marking !== null
           }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
@@ -433,8 +433,12 @@ function LoadedStage({
           landing={gm.group.landing}
           fog={gm.fog}
           route={
-            gm.route.token
-              ? { points: gm.route.route, at: gm.route.at as Cell, size: gm.route.token.size }
+            gm.route.marking
+              ? {
+                  points: gm.route.marking.points,
+                  at: gm.route.marking.at,
+                  size: gm.route.marking.token.size,
+                }
               : null
           }
           hp={marks}
@@ -757,14 +761,14 @@ function LoadedStage({
             onClose={gm.edges.toggle}
           />
         ) : null}
-        {gm.route.token ? (
+        {gm.route.marking ? (
           <RouteBar
-            label={gm.route.token.label}
-            count={gm.route.route.length}
-            onDone={gm.route.save}
-            onUndo={gm.route.removeLast}
-            onClear={gm.route.clear}
-            onCancel={gm.route.cancel}
+            label={gm.route.marking.token.label}
+            count={gm.route.marking.points.length}
+            onDone={gm.route.marking.save}
+            onUndo={gm.route.marking.removeLast}
+            onClear={gm.route.marking.clear}
+            onCancel={gm.route.marking.cancel}
           />
         ) : null}
         {gm.group.pasting ? (
