@@ -1658,6 +1658,122 @@ describe('zones', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
   });
+
+  describe('the trap of a zone', () => {
+    const select = async (kind = 'trap') => {
+      const { compendium } = await openEditor();
+      const canvas = await canvasOf();
+      fireEvent.click(button('Zona'));
+      tap(canvas, 2, 2);
+      await waitFor(() => expect(compendium.calls).toContain('skills'));
+      fireEvent.change(field('Tipo'), { target: { value: kind } });
+    };
+
+    test('is only noticed until the person says what happens, and none of its fields are shown', async () => {
+      await select();
+      expect(screen.getByText('Al pisarla')).toBeTruthy();
+      expect(field('Qué pasa').value).toBe('');
+      expect(screen.queryByLabelText('Salvación')).toBeNull();
+      expect(stored().zones[0]).not.toHaveProperty('trap');
+    });
+
+    test('is for a trap only, and goes with the zone when it becomes something else', async () => {
+      await select('secret');
+      expect(screen.queryByText('Al pisarla')).toBeNull();
+      fireEvent.change(field('Tipo'), { target: { value: 'trap' } });
+      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
+      fireEvent.change(field('Tipo'), { target: { value: 'area' } });
+      expect(stored().zones[0]).not.toHaveProperty('trap');
+      expect(screen.queryByText('Al pisarla')).toBeNull();
+    });
+
+    test('is one of the SRD with a pick, which fills in the name, the check and what it does', async () => {
+      await select();
+      fireEvent.change(field('Qué pasa'), { target: { value: 'collapsing-roof' } });
+      expect(stored().zones[0]).toMatchObject({
+        name: 'Techo que se derrumba',
+        dc: 11,
+        skillId: 'perception',
+        trap: {
+          abilityId: 'dex',
+          dc: 13,
+          damage: '2d10',
+          damageTypeId: 'bludgeoning',
+          halfOnSuccess: true,
+          conditionId: null,
+          rearms: false,
+        },
+      });
+      expect(field('Qué pasa').value).toBe('collapsing-roof');
+      expect(field('Salvación').value).toBe('dex');
+      expect(field('CD de la salvación').value).toBe('13');
+      expect(field(/^Daño/).value).toBe('2d10');
+      fireEvent.change(field('Qué pasa'), { target: { value: 'falling-net' } });
+      expect(stored().zones[0].trap).toMatchObject({
+        dc: 10,
+        damage: null,
+        conditionId: 'restrained',
+      });
+      expect(screen.queryByLabelText('Tipo de daño')).toBeNull();
+    });
+
+    test('is made by hand from a Dexterity save and 1d6, and every field changes what it does', async () => {
+      await select();
+      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
+      expect(stored().zones[0].trap).toStrictEqual({
+        abilityId: 'dex',
+        dc: 12,
+        damage: '1d6',
+        damageTypeId: 'bludgeoning',
+        halfOnSuccess: true,
+        conditionId: null,
+        rearms: false,
+      });
+      fireEvent.change(field('Salvación'), { target: { value: 'con' } });
+      fireEvent.change(field('CD de la salvación'), { target: { value: '18' } });
+      fireEvent.change(field(/^Daño/), { target: { value: ' 3d8 ' } });
+      fireEvent.change(field('Tipo de daño'), { target: { value: 'acid' } });
+      fireEvent.click(screen.getByLabelText('La mitad del daño si la supera'));
+      fireEvent.change(field('Condición si falla'), { target: { value: 'poisoned' } });
+      fireEvent.click(screen.getByLabelText('Se rearma sola'));
+      expect(stored().zones[0].trap).toStrictEqual({
+        abilityId: 'con',
+        dc: 18,
+        damage: '3d8',
+        damageTypeId: 'acid',
+        halfOnSuccess: false,
+        conditionId: 'poisoned',
+        rearms: true,
+      });
+      fireEvent.change(field('Condición si falla'), { target: { value: '' } });
+      expect(stored().zones[0].trap.conditionId).toBeNull();
+    });
+
+    test('does no damage when the damage is emptied, and is a trap of its kind again when the pick is none', async () => {
+      await select();
+      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
+      fireEvent.change(field(/^Daño/), { target: { value: '' } });
+      expect(stored().zones[0].trap).toMatchObject({ damage: null, damageTypeId: null });
+      fireEvent.change(field(/^Daño/), { target: { value: '1d4' } });
+      expect(stored().zones[0].trap).toMatchObject({ damage: '1d4', damageTypeId: 'bludgeoning' });
+      fireEvent.change(field('Qué pasa'), { target: { value: '' } });
+      expect(stored().zones[0]).not.toHaveProperty('trap');
+      fireEvent.change(field('Qué pasa'), { target: { value: '' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    test('says so when the map would not take the damage, and keeps what it had', async () => {
+      await select();
+      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
+      fireEvent.change(field(/^Daño/), { target: { value: 'mucho' } });
+      expect(screen.getByRole('alert').textContent).toBe(
+        'La zona no acepta eso y sigue como estaba.',
+      );
+      expect(stored().zones[0].trap.damage).toBe('1d6');
+      fireEvent.change(field(/^Daño/), { target: { value: '2d6' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
 });
 
 describe('lights', () => {

@@ -1,3 +1,4 @@
+import { isPlainDamage } from '../dice/plainDamage';
 import { isCleanText } from './cleanText';
 import { horizontalCount, verticalCount } from './edges';
 import { footprintCells } from './footprint';
@@ -32,6 +33,9 @@ import {
   type PlacedProp,
   PROP_ROTATIONS,
   TOKEN_SIDES,
+  TRAP_ABILITIES,
+  TRAP_ZONE_KINDS,
+  type Trap,
   type Zone,
 } from './GridMap';
 import { GridMapError, type GridMapReason } from './GridMapError';
@@ -64,6 +68,21 @@ function assertClue({ kind, clue }: Zone, id: string): void {
   ensure(inRange(feet, MIN_CLUE_FEET, MAX_CLUE_FEET), 'zone-clue-invalid', id);
 }
 
+function assertTrap({ kind, trap }: Zone, id: string): void {
+  const { abilityId, dc, damage, damageTypeId, conditionId } = trap as Trap;
+  ensure(TRAP_ZONE_KINDS.includes(kind), 'zone-trap-invalid', id);
+  ensure(TRAP_ABILITIES.includes(abilityId), 'zone-trap-invalid', id);
+  ensure(inRange(dc, MIN_DC, MAX_DC), 'zone-trap-invalid', id);
+  ensure(
+    damage === null
+      ? damageTypeId === null
+      : isPlainDamage(damage) && damageTypeId !== null && isId(damageTypeId),
+    'zone-trap-invalid',
+    id,
+  );
+  ensure(conditionId === null || isId(conditionId), 'zone-trap-invalid', id);
+}
+
 function assertZone(zone: Zone, cellCount: number): void {
   const { id } = zone;
   ensure(
@@ -75,6 +94,7 @@ function assertZone(zone: Zone, cellCount: number): void {
   ensure(zone.dc === null || inRange(zone.dc, MIN_DC, MAX_DC), 'zone-dc-invalid', id);
   ensure(zone.skillId === null || isId(zone.skillId), 'zone-skill-invalid', id);
   if (zone.clue !== undefined) assertClue(zone, id);
+  if (zone.trap !== undefined) assertTrap(zone, id);
   ensure(zone.cells.length > 0, 'zone-empty', id);
   let before = -1;
   for (const cell of zone.cells) {
