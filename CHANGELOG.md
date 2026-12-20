@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.230.0](https://github.com/Endika/bedian/compare/v0.229.0...v0.230.0) (2026-12-20)
+
+
+### Features
+
+* **rest:** companions spend hit dice by rule ([15858a5](https://github.com/Endika/bedian/commit/15858a5f65827f6f0dad4ed28a55d884efe8b294))
+
 ## [0.229.0](https://github.com/Endika/bedian/compare/v0.228.0...v0.229.0) (2026-12-20)
 
 
