@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.208.0](https://github.com/Endika/bedian/compare/v0.207.0...v0.208.0) (2026-12-20)
+
+
+### Features
+
+* **combat:** a step that leaves the reach of a hostile creature provokes it ([6c279ab](https://github.com/Endika/bedian/commit/6c279ab9a53ad46afda82d00c7b668c966c90efd))
+* **combat:** hold a reaction and write the attacks of a walk with the move ([58da2e3](https://github.com/Endika/bedian/commit/58da2e3a39a19bf0554acf0caff652c9dd955865))
+* **combat:** keep the marks and the doors of a walk that provokes attacks ([d766bea](https://github.com/Endika/bedian/commit/d766beab575d44029e0fa1dd16927932123bb490))
+* **combat:** resolve the attacks a walk provokes with the move and hold a reaction ([e9c8fe7](https://github.com/Endika/bedian/commit/e9c8fe7b71a7c7dd5b76b191c658e94022557a68))
+* **table:** switch to hold a reaction and warn in words of the attack a walk provokes ([5e4d88e](https://github.com/Endika/bedian/commit/5e4d88e2dc681e3b3382496e4efd877489f7c3fe))
+
+
+### Bug Fixes
+
+* **combat:** a felled walker stops before a friend's cell, a hidden foe provokes nothing ([1567fe1](https://github.com/Endika/bedian/commit/1567fe1d998acb4e30bc81144ab79f799a29c529))
+
 ## [0.207.0](https://github.com/Endika/bedian/compare/v0.206.0...v0.207.0) (2026-12-20)
 
 
