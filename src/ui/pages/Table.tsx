@@ -60,6 +60,7 @@ import { TurnBanner } from '../table/TurnBanner';
 import { useChatUnread } from '../table/useChatUnread';
 import { useTurn } from '../table/useTurn';
 import { useWide } from '../table/useWide';
+import { withEffects } from '../table/withEffects';
 import '../board/tableBoard.css';
 import '../dice/dice.css';
 import '../table/layout.css';
@@ -497,7 +498,15 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             userId={userId}
             unit={distanceUnit}
             barColors={barColors}
-            overlay={boardVisible ? die : undefined}
+            overlay={
+              boardVisible
+                ? withEffects(die, {
+                    fresh: record.fresh,
+                    asGm: viewerOfTable === GM_VIEWER,
+                    held: phase !== 'idle' || flying || queue.length > 0,
+                  })
+                : undefined
+            }
             onShown={setBoardShown}
             onBoards={setBoards}
             arrival={arrival}

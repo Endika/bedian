@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { createListingWatch, keepNewest } from '../../application/effects/freshEvents';
 import { mergeEvents } from '../../application/gamelog/chatLines';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 import type { MessageRequest } from '../../application/gamelog/GameLogGateway';
@@ -12,6 +13,8 @@ const REFRESH_MS = 5000;
 
 export type GameLogView = {
   events: readonly GameEvent[];
+  /** The newest events that arrived while the person was looking, never the history, a return to the page or the catching up after a lost connection. */
+  fresh: readonly GameEvent[];
   loaded: boolean;
   error: string | null;
   /** Asks for the page before the oldest one held; null when there is none. */
@@ -31,6 +34,8 @@ export type GameLogView = {
 export function useGameLog(campaignId: string): GameLogView {
   const { gameLog } = useServices();
   const [events, setEvents] = useState<readonly GameEvent[]>([]);
+  const [fresh, setFresh] = useState<readonly GameEvent[]>([]);
+  const [watch] = useState(createListingWatch);
   const [older, setOlder] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,17 +64,22 @@ export function useGameLog(campaignId: string): GameLogView {
         await first();
         return;
       }
+      const listing = watch.begin(document.hidden);
       const news = await gameLog.newer(campaignId, newest.current);
-      if (news.ok) {
-        newest.current = Math.max(newest.current, news.value.newest);
-        if (news.value.events.length > 0) {
-          setEvents((held) => mergeEvents(held, news.value.events));
-        }
+      if (!news.ok) {
+        watch.fail(listing);
+        return;
+      }
+      newest.current = Math.max(newest.current, news.value.newest);
+      const lived = watch.end(listing, document.hidden, news.value.events.length);
+      if (news.value.events.length > 0) {
+        setEvents((held) => mergeEvents(held, news.value.events));
+        if (lived) setFresh((held) => keepNewest(held, news.value.events));
       }
     } finally {
       looking.current = false;
     }
-  }, [gameLog, campaignId, first]);
+  }, [gameLog, campaignId, first, watch]);
 
   useEffect(() => {
     looking.current = true;
@@ -78,6 +88,14 @@ export function useGameLog(campaignId: string): GameLogView {
     });
   }, [first]);
   const link = useLiveRefresh(campaignId, isNoticeOf('events'), look);
+  useEffect(() => watch.link(link), [watch, link]);
+  useEffect(() => {
+    const hidden = () => {
+      if (document.hidden) watch.hide();
+    };
+    document.addEventListener('visibilitychange', hidden);
+    return () => document.removeEventListener('visibilitychange', hidden);
+  }, [watch]);
   useRefreshWhileVisible(look, askEvery(link, REFRESH_MS));
 
   const loadOlder = async (before: number) => {
@@ -104,6 +122,7 @@ export function useGameLog(campaignId: string): GameLogView {
 
   return {
     events,
+    fresh,
     loaded,
     error,
     loadOlder: older === null ? null : () => loadOlder(older),

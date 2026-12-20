@@ -40,6 +40,7 @@ import type { CampaignRole } from '../../application/campaign/CampaignAccess';
 import type { Seat } from '../../application/campaign/CampaignSeats';
 import type { CombatView } from '../../application/combat/CombatGateway';
 import { inTurnIds } from '../../application/combat/turnOfCombat';
+import type { Frame } from '../../application/effects/effectPlan';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
@@ -108,8 +109,11 @@ function secretMenuAt(view: View, screen: Size, mapWidth: number, edge: EdgeAddr
 const NO_SCREEN: Size = { width: 0, height: 0 };
 const fitInset = () => NO_INSET;
 
-/** What goes over the board, given the tokens it shows; the table puts its die there. */
-export type BoardOverlay = (tokens: readonly BoardToken[]) => ComponentChildren;
+/** What the board shows at this moment: the view of the person, and what it draws and covers. */
+export type BoardFrame = Frame & { view: View };
+
+/** What goes over the board, given the tokens it shows and how it looks now; the table puts its die and its effects there. */
+export type BoardOverlay = (tokens: readonly BoardToken[], frame: BoardFrame) => ComponentChildren;
 
 type Props = {
   board: BoardSummary;
@@ -430,7 +434,12 @@ function LoadedStage({
         />
         <SecretOverlay view={seen} marks={secrets.marks} focus={secrets.focus} />
         <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
-        {overlay?.(view.tokens)}
+        {overlay?.(view.tokens, {
+          view: seen,
+          tokens: map.tokens,
+          fog: scene.fog,
+          whole: view.viewer === GM_VIEWER,
+        })}
         <div class="table-board-bar">
           {gm.isGm ? (
             <div class="table-board-start">
