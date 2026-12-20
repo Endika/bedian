@@ -1,7 +1,7 @@
-import { type BoardToken, toMapToken } from '../../../domain/board/BoardToken';
+import { type BoardToken, isScenery, toMapToken } from '../../../domain/board/BoardToken';
 import { type FogCellState, fogCellState } from '../../../domain/board/fog/FogMemory';
 import { footprintCells } from '../../../domain/board/footprint';
-import type { GridMap, Light, MapToken, PlacedProp } from '../../../domain/board/GridMap';
+import type { GridMap, Light, PlacedProp } from '../../../domain/board/GridMap';
 import { isPropKnown } from '../../../domain/board/props';
 import { computeVisibility } from '../../../domain/board/visibility/computeVisibility';
 import { lightLevels } from '../../../domain/board/visibility/lightLevels';
@@ -37,11 +37,11 @@ export type BoardScene = {
 
 /**
  * The tokens the server lets through are filtered once more by what the party sees now: the party is
- * always shown, a foe or a neutral only on a cell in sight, and the scenery wherever it has been explored.
+ * always shown, a foe, a neutral or a townsperson only on a cell in sight, and the scenery wherever it has
+ * been explored.
  */
-function isShown(token: MapToken, states: readonly FogCellState[], width: number): boolean {
-  const wanted: readonly FogCellState[] =
-    token.side === 'ambient' ? ['visible', 'explored'] : ['visible'];
+function isShown(token: BoardToken, states: readonly FogCellState[], width: number): boolean {
+  const wanted: readonly FogCellState[] = isScenery(token) ? ['visible', 'explored'] : ['visible'];
   return footprintCells(token).some(({ x, y }) =>
     wanted.includes(states[y * width + x] as FogCellState),
   );
@@ -115,7 +115,7 @@ export function buildScene(view: ViewAnswer, name: string, userId: string): Boar
   const opacity = buildOpacity(whole, SIGHT_SCALE);
   const map: GridMap = {
     ...whole,
-    tokens: tokens.filter((token) => isShown(token, states, whole.width)),
+    tokens: view.tokens.filter((token) => isShown(token, states, whole.width)).map(toMapToken),
     lights: whole.lights.filter((light) => isSeenLight(whole, opacity, states, light)),
     ...(whole.props && {
       props: whole.props.filter((prop) => isPropShown(prop, states, whole.width)),

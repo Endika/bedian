@@ -152,6 +152,19 @@ describe('tokensFor', () => {
     expect(tokensFor('player', tokens, null).map((token) => token.id)).toEqual(['party', 'seen']);
   });
 
+  test('a player gets the townsfolk in sight and the scenery, and not the townsfolk out of sight or hidden', () => {
+    const folk = (id: string, patch: Partial<BoardToken>) =>
+      boardToken({ id, side: 'ambient', ambientScript: 'guard', ...patch });
+    const ambient = [
+      folk('near', { visibleToParty: true }),
+      folk('far', { visibleToParty: false }),
+      folk('hidden', { visibleToParty: true, hidden: true }),
+      folk('urn', { ambientScript: null }),
+    ];
+    expect(tokensFor('player', ambient, null).map((token) => token.id)).toEqual(['near', 'urn']);
+    expect(tokensFor('gm', ambient, null)).toHaveLength(4);
+  });
+
   test('a player is not told which token is a copy, and the game master is', () => {
     const copy = boardToken({ id: 'copy', side: 'foe', visibleToParty: true, copyOf: 'seen' });
     const shown = tokensFor('player', [...tokens, copy], null);
