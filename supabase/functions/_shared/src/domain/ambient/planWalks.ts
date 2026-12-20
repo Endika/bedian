@@ -56,8 +56,6 @@ const gapBetween = (a: Box, b: Box): number =>
 
 const sameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
-const byId = (a: BoardToken, b: BoardToken): number => Number(a.id > b.id) - Number(a.id < b.id);
-
 /** The walkers of the round: by id, from the one the version points at, no more than `MAX_WALKERS`. */
 function turnOf(walkers: readonly BoardToken[], version: number): BoardToken[] {
   const first = version % walkers.length;
@@ -91,9 +89,8 @@ export function planWalks(input: WalkInput): WalkPlan {
     .filter(
       (token) => token.side === 'ambient' && !token.hidden && scriptOf.has(token.ambientScript),
     )
-    .sort(byId);
+    .sort((a, b) => a.id.localeCompare(b.id));
   const plan: WalkPlan = { moves: [], places: [] };
-  if (walkers.length === 0) return plan;
 
   const standing = tokens.map(toMapToken);
   const slotOf = new Map(standing.map((token, index) => [token.id, index]));
@@ -108,7 +105,7 @@ export function planWalks(input: WalkInput): WalkPlan {
 
   /** The cell a token walking towards `goal` ends on with `feet` to walk, or null when it goes nowhere. */
   function walkToward(mover: MapToken, goal: Cell, feet: number): Cell | null {
-    const context = { remainingFeet: feet, allegiance: allegianceOf('ambient'), occupants };
+    const context = { remainingFeet: feet, allegiance: 'party' as const, occupants };
     const route = findPath(world, mover, goal, policy, context);
     if (route === null) return null;
     const { path } = route;
@@ -139,7 +136,7 @@ export function planWalks(input: WalkInput): WalkPlan {
     goals.sort((a, b) => b.gap - a.gap);
     for (const { at } of goals.slice(0, FLEE_TRIES)) {
       const end = walkToward(mover, at, speedFeet);
-      if (end !== null && nearestParty({ ...mover, ...end }) > near) return end;
+      if (nearestParty({ ...mover, ...end }) > near) return end;
     }
     return null;
   }
