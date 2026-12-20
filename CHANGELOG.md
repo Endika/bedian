@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.204.0](https://github.com/Endika/bedian/compare/v0.203.0...v0.204.0) (2026-12-20)
+
+
+### Features
+
+* **board:** ask what the map hides ([81f2b57](https://github.com/Endika/bedian/commit/81f2b57578b22c01468e9201fee1b5875f36dd93))
+* **board:** show what the characters found and open solo tables as the party ([9fde453](https://github.com/Endika/bedian/commit/9fde453a9c57d13d69f477d776802a4607548bea))
+
 ## [0.203.0](https://github.com/Endika/bedian/compare/v0.202.0...v0.203.0) (2026-12-19)
 
 
