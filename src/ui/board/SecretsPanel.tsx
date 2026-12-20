@@ -15,6 +15,8 @@ type Props = {
   busy: boolean;
   problem: string;
   onAct(row: SecretRow, action: SecretAction): void;
+  /** Shows to the players the creature of a row that hides and was noticed. */
+  onReveal(row: SecretRow): void;
   onClose(): void;
 };
 
@@ -29,6 +31,7 @@ export function SecretsPanel({
   busy,
   problem,
   onAct,
+  onReveal,
   onClose,
 }: Props) {
   return (
@@ -106,6 +109,11 @@ export function SecretsPanel({
                       Aplicar su efecto
                     </ActButton>
                   ) : null}
+                  {row.reveal === null ? null : (
+                    <ActButton busy={busy} onClick={() => onReveal(row)}>
+                      Revelar
+                    </ActButton>
+                  )}
                   {row.canFind ? (
                     <ActButton busy={busy} onClick={() => onAct(row, 'found')}>
                       Marcar como encontrada

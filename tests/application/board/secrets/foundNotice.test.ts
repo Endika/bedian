@@ -105,3 +105,57 @@ describe('the summary of a find', () => {
     expect(foundSummary(whole('a'), 5)).toBe('');
   });
 });
+
+describe('what stirs', () => {
+  const stirring = (
+    zones: [string, ZoneKind, number[]?][],
+    ...stirs: [string, number[]?][]
+  ): SecretsAnswer => ({
+    version: 3,
+    viewer: 'party',
+    view: 'found',
+    zones: zones.map(([id, kind, cells]) => ({ id, kind, cells: cells ?? [0] })),
+    stirs: stirs.map(([id, cells]) => ({ id, cells: cells ?? [0] })),
+  });
+
+  test('is told as that something moves there, once however many stir', () => {
+    expect(foundNotice(found(), stirring([], ['stir-0']))).toBe('Algo se mueve ahí');
+    expect(foundNotice(found(), stirring([], ['stir-0'], ['stir-1']))).toBe('Algo se mueve ahí');
+  });
+
+  test('is told after what a zone found, and a zone of the same id as something that stirred is not mistaken for it', () => {
+    expect(foundNotice(found(), stirring([['a', 'trap']], ['stir-0']))).toBe(
+      'Notas algo raro en el suelo. Algo se mueve ahí',
+    );
+    expect(foundNotice(stirring([], ['stir-0']), found(['stir-0', 'trap']))).toBe(
+      'Notas algo raro en el suelo',
+    );
+  });
+
+  test('is not told again, nor when it is no longer there, nor with no earlier answer', () => {
+    expect(foundNotice(stirring([], ['stir-0']), stirring([], ['stir-0']))).toBeNull();
+    expect(foundNotice(stirring([], ['stir-0']), found())).toBeNull();
+    expect(foundNotice(null, stirring([], ['stir-0']))).toBeNull();
+    expect(foundNotice(found(), found())).toBeNull();
+  });
+
+  test('is told once more when a second one stirs', () => {
+    expect(foundNotice(stirring([], ['stir-0']), stirring([], ['stir-0'], ['stir-1']))).toBe(
+      'Algo se mueve ahí',
+    );
+  });
+
+  test('goes with its place in the summary, after what the zones found', () => {
+    expect(foundSummary(stirring([], ['stir-0', [13]]), 5)).toBe(
+      'Tus fichas han notado algo que se mueve en la columna 4, fila 3.',
+    );
+    expect(
+      foundSummary(
+        { ...found(['a', 'trap', [13]]), stirs: [{ id: 'stir-0', cells: [6] }] } as SecretsAnswer,
+        5,
+      ),
+    ).toBe(
+      'Tus fichas han notado una trampa en la columna 4, fila 3; algo que se mueve en la columna 2, fila 2.',
+    );
+  });
+});

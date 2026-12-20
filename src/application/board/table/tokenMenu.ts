@@ -18,6 +18,7 @@ import {
 import { type BORDER_STEP, type BorderCommand, borderEntry } from './tokenBorderMenu';
 import { type CONDITIONS_STEP, conditionsEntry } from './tokenConditionsMenu';
 import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
+import { NOTICE_STEP, type NoticeDcCommand, noticeChoices, noticeEntries } from './tokenNoticeMenu';
 
 /** What the game master changes of a token with one entry of its menu. */
 export type TokenPatch = Pick<
@@ -47,6 +48,7 @@ export type MenuStep =
   | typeof ATTACK_WITH_STEP
   | typeof SAVE_WITH_STEP
   | typeof BORDER_STEP
+  | typeof NOTICE_STEP
   | typeof CONDITIONS_STEP
   | BarStep;
 
@@ -66,7 +68,8 @@ export type MenuCommand =
   | { kind: 'reveal'; done: string }
   | { kind: 'remove'; done: string }
   | BarsCommand
-  | BorderCommand;
+  | BorderCommand
+  | NoticeDcCommand;
 
 /** What an entry asks of the server: every command but the ones that only move the menu, open a sheet or end the turn. */
 export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' | 'endTurn' | 'route' }>;
@@ -181,6 +184,7 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
     ...conditionsEntries(token),
     borderEntry,
     hiddenEntry(token),
+    ...noticeEntries(token),
     going('cover', 'Cambiar disfraz', 'cover'),
     {
       id: 'reveal',
@@ -191,16 +195,27 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
   ];
 }
 
+/** Shows the token to the players, which changes nothing for one that is shown. */
+export const showCommand = (token: BoardToken): PatchCommand => ({
+  kind: 'patch',
+  patch: { hidden: false },
+  done: `${quoted(token)} se muestra a los jugadores.`,
+});
+
+/** Hides the token from the players, or shows it to them if it is hidden. */
+export const hiddenCommand = (token: BoardToken): PatchCommand =>
+  token.hidden
+    ? showCommand(token)
+    : {
+        kind: 'patch',
+        patch: { hidden: true },
+        done: `${quoted(token)} queda oculta a los jugadores.`,
+      };
+
 const hiddenEntry = (token: BoardToken): MenuEntry => ({
   id: 'hidden',
   label: token.hidden ? 'Mostrar a los jugadores' : 'Ocultar a los jugadores',
-  command: {
-    kind: 'patch',
-    patch: { hidden: !token.hidden },
-    done: token.hidden
-      ? `${quoted(token)} se muestra a los jugadores.`
-      : `${quoted(token)} queda oculta a los jugadores.`,
-  },
+  command: hiddenCommand(token),
 });
 
 /** The sides a disguise may show, as the menu says them: the group will take the token for one of them. */
@@ -260,6 +275,7 @@ function ownEntries(token: BoardToken, tokens: readonly BoardToken[]): MenuEntry
     ...conditionsEntries(token),
     borderEntry,
     ...(party ? [] : [hiddenEntry(token)]),
+    ...noticeEntries(token),
     going('side', 'Cambiar bando', 'side'),
     going('rename', 'Renombrar', 'rename'),
     ...(party ? [going('owner', 'Asignar quién la lleva', 'owner')] : []),
@@ -354,6 +370,7 @@ export function entriesOf(
       { id: 'leave-cancel', label: 'Cancelar', command: { kind: 'step', step: 'root' } },
     ];
   }
+  if (step === NOTICE_STEP) return noticeChoices(token);
   if (step === 'side') return sideEntries(token);
   if (step === 'owner') return ownerEntries(token, people);
   if (step === 'copies') return copiesEntries(token);

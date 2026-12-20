@@ -23,6 +23,7 @@ import {
   type TokenSide,
 } from '../../domain/board/GridMap.ts';
 import { isTokenHp } from '../../domain/board/hitPoints.ts';
+import { isDc } from '../../domain/board/secrets/hidingCreatures.ts';
 import { isTokenBars, type TokenBars } from '../../domain/board/tokenBars.ts';
 import { isConditionList, isExhaustion } from '../../domain/board/tokenConditions.ts';
 import { cleanTokenLabel } from '../../domain/board/tokenLabel.ts';
@@ -460,6 +461,17 @@ export function parseBorderBody(body: unknown): BorderBody | null {
   if (!target) return null;
   const { color } = body as Record<string, unknown>;
   return color === null || isHexColor(color) ? { ...target, color } : null;
+}
+
+/** The difficulty to notice a token: a number, null for none, or `'stealth'` for the one its Stealth makes. */
+export type NoticeDcBody = RemoveBody & { dc: number | 'stealth' | null };
+
+/** Reads the body of a request to set how hard it is to notice a token, or returns null: a difficulty a zone may have, `'stealth'`, or null for none. */
+export function parseNoticeDcBody(body: unknown): NoticeDcBody | null {
+  const target = parseRemoveBody(body);
+  if (!target) return null;
+  const { dc } = body as Record<string, unknown>;
+  return dc === null || dc === 'stealth' || isDc(dc) ? { ...target, dc } : null;
 }
 
 /** What to change of a token: what is left out stays as it is. */

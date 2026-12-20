@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken';
+import { withHidingZones } from '../../domain/board/secrets/hidingCreatures';
 import { noticeAlong } from '../../domain/board/secrets/noticeAlong';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors';
 import type { Sha256 } from '../../domain/dice/commitment';
@@ -172,7 +173,10 @@ export function createSearchCore(deps: SearchCoreDeps) {
       const { roll } = rolled;
 
       const noticed = noticeAlong(
-        { ...board.map, tokens: board.tokens.map(toMapToken) },
+        withHidingZones(
+          { ...board.map, tokens: board.tokens.map(toMapToken) },
+          board.tokens.filter(({ side }) => side !== token.side),
+        ),
         [{ x: token.x, y: token.y }],
         {
           size: token.size,
