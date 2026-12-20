@@ -19,6 +19,7 @@ import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHa
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
 import type { RouteReply } from '../../../src/server/board/routeHandler';
+import type { SearchReply } from '../../../src/server/board/searchHandler';
 import type { SecretActReply } from '../../../src/server/board/secretActHandler';
 import type { SecretsReply } from '../../../src/server/board/secretsHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
@@ -33,6 +34,7 @@ type Options = {
   door?: DoorReply | Error;
   view?: ViewReply | Error;
   secrets?: SecretsReply | Error;
+  search?: SearchReply | Error;
   secretAct?: SecretActReply | Error;
   create?: CreateReply | Error;
   place?: PlaceReply | Error;
@@ -69,6 +71,7 @@ function setup({
     viewers: [],
   },
   secrets = { ok: true, version: 4, viewer: 'party', view: 'found', zones: [] },
+  search = { ok: true, version: 5, total: 14, natural: 12, found: false },
   secretAct = { ok: true },
   create = { ok: true, boardId: 'b1', version: 1 },
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
@@ -122,6 +125,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'secrets' });
       if (secrets instanceof Error) throw secrets;
       return secrets;
+    },
+    async search(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'search' });
+      if (search instanceof Error) throw search;
+      return search;
     },
     async secretAct(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'secret-act' });
@@ -434,6 +442,37 @@ describe('a move or door request', () => {
     ['player_not_found', 404],
   ] as const)('a refused secrets request %s is a %i with only its code', async (error, status) => {
     const response = await setup({ secrets: { ok: false, error } }).call('secrets');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
+  test('to the search route goes to its handler and answers the roll without its ok flag', async () => {
+    const { call, seen } = setup();
+    const response = await call('search');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      version: 5,
+      total: 14,
+      natural: 12,
+      found: false,
+    });
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'search' });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['not_your_token', 403],
+    ['not_your_turn', 403],
+    ['cannot_act', 409],
+    ['nothing_left', 409],
+    ['turn_moved', 409],
+    ['conflict', 409],
+    ['rate_limited', 429],
+    ['unavailable', 500],
+  ] as const)('a refused search %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ search: { ok: false, error } }).call('search');
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
@@ -858,6 +897,7 @@ describe('a move or door request', () => {
       door: async () => ({ ok: false, error: 'unavailable' }),
       view: async () => ({ ok: false, error: 'unavailable' }),
       secrets: async () => ({ ok: false, error: 'board_not_found' }),
+      search: async () => ({ ok: false, error: 'unavailable' }),
       secretAct: async () => ({ ok: false, error: 'unavailable' }),
       create: async () => ({ ok: false, error: 'unavailable' }),
       place: async () => ({ ok: false, error: 'unavailable' }),

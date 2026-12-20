@@ -37,6 +37,10 @@ export type BoardError =
   | 'move_blocked'
   | 'not_your_turn'
   | 'turn_moved'
+  | 'cannot_act'
+  | 'nothing_left'
+  | 'conflict'
+  | 'rate_limited'
   | 'must_stand'
   | 'out_of_bounds'
   | 'cell_occupied'
@@ -72,6 +76,18 @@ export type MoveRequest = {
 
 /** The new version, what the move cost in feet, and the tokens the person may see. */
 export type MoveAnswer = { version: number; cost: number; tokens: BoardToken[] };
+
+/** A character looks on purpose for what the map hides; asking again with the same key repeats that search and nothing else. */
+export type SearchRequest = { boardId: string; tokenId: string; requestKey: string };
+
+/** The new version of the board, the roll as the record has it, and whether the character found something it had not: nothing says what, or how hard it was. */
+export type SearchAnswer = {
+  version: number;
+  total: number;
+  natural: number;
+  found: boolean;
+  replayed?: boolean;
+};
 
 export type DoorRequest = { boardId: string; edge: EdgeAddress; action: DoorAction };
 
@@ -322,6 +338,8 @@ export type BoardGateway = {
   /** The game master asks as the party, as a player or as `'gm'`; a player only as the party. Anyone else is told the board is not there. Changes nothing. */
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** What the map hides to a viewer, asked as `viewAs` is. Changes nothing. */
+  /** Searches with a character of the board; in a combat it takes the action of the turn. */
+  search(request: SearchRequest): Promise<BoardResult<SearchAnswer>>;
   secrets(request: SecretsRequest): Promise<BoardResult<SecretsAnswer>>;
   /** Only for the game master. Acts on a zone that hides something; changes nothing a player reads until it is found. */
   secretAct(request: SecretActRequest): Promise<BoardResult<Record<string, never>>>;

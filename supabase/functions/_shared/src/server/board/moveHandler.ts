@@ -21,6 +21,7 @@ import { validateMove } from '../../domain/board/validateMove.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import { betterMarks } from './betterMarks.ts';
 import { parseMoveBody } from './boardBody.ts';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView.ts';
 import type {
@@ -187,17 +188,7 @@ export function createMoveCore({
           { vision: visionFor(board.profileId) as VisionPolicy, perception },
         )
       : [];
-    const kept = new Map(
-      stored
-        .filter(({ tokenId }) => tokenId === token.id)
-        .map(({ zoneId, score }) => [zoneId, score]),
-    );
-    return {
-      noticed,
-      marks: noticed
-        .filter(({ zoneId, score }) => score > (kept.get(zoneId) ?? Number.NEGATIVE_INFINITY))
-        .map(({ zoneId, score, dc }) => ({ zoneId, score, dc })),
-    };
+    return { noticed, marks: betterMarks(noticed, stored, token.id) };
   }
 
   /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
