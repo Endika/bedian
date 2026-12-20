@@ -170,5 +170,6 @@ describe('the body of a hold', () => {
     expect(parseHoldBody({ campaignId: 'x', tokenId: A, hold: true })).toBeNull();
     expect(parseHoldBody({ campaignId: C, tokenId: 'x', hold: true })).toBeNull();
     expect(parseHoldBody([])).toBeNull();
+    expect(parseHoldBody(null)).toBeNull();
   });
 });
