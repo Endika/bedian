@@ -99,6 +99,7 @@ function sentence(
     }
     case 'session':
     case 'gm_mode':
+    case 'combat_area':
       return null;
     default: {
       const { subject, text } = combatSpeech(content);
