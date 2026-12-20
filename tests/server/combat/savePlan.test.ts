@@ -1,7 +1,10 @@
 import { describe, expect, test, vi } from 'vitest';
+import { areaCells } from '../../../src/domain/board/areaCells';
+import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
-import { caster } from './caster';
-import { bodyOf, ok, refused, rollLinesOf } from './fight';
+import { withEdge } from '../../domain/board/moveFixtures';
+import { caster, llamarada } from './caster';
+import { bodyOf, goblin, ok, refused, rollLinesOf } from './fight';
 import { ARIA, BRAN, GOB1, GOB2, SHADE } from './world';
 
 const custom = (what: object) => ({ custom: { abilityId: 'dex', dc: 20, ...what } });
@@ -221,5 +224,160 @@ describe('what a saving throw writes', () => {
     w.roll(1);
     await w.cast([ARIA], custom({ damage: '3', damageTypeId: 'fire' }));
     expect(w.token(ARIA).deathSaves).toMatchObject({ failures: 1 });
+  });
+});
+
+describe('the area of a saving throw', () => {
+  const sphere = (x: number, y: number, feet = 10) => ({ area: { shape: 'sphere', x, y, feet } });
+  const MAP = { width: 40, height: 8, cellFeet: 5 };
+  const areaLinesOf = (w: Awaited<ReturnType<typeof caster>>) =>
+    w.lines().filter(({ kind }) => kind === 'combat_area');
+
+  /** The map with a wall right of column 7 and the light of day, so the party sees the cells to its left. */
+  const walled = (w: Awaited<ReturnType<typeof caster>>) => {
+    let map: GridMap = { ...w.boards.board.map, fog: true, ambientLight: 'bright' };
+    for (let y = 0; y < map.height; y += 1) {
+      map = withEdge(map, { x: 7, y }, { x: 8, y }, { kind: 'wall' });
+    }
+    w.boards.board.map = map;
+  };
+
+  test('is a line of its cells before the rest, told to everybody when the party sees all of them', async () => {
+    const w = await caster();
+    w.roll(10, 5);
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3)));
+    const [first, ...rest] = w.lines();
+    expect(first).toMatchObject({ kind: 'combat_area', visibility: 'all' });
+    expect(bodyOf(first as never)).toEqual({
+      who: { token_id: GOB1, name: 'Goblin' },
+      damage_type_id: 'fire',
+      shape: 'sphere',
+      cells: areaCells({ shape: 'sphere', x: 10, y: 3, feet: 10 }, MAP),
+    });
+    expect(rest.some(({ kind }) => kind === 'combat_area')).toBe(false);
+    expect(areaLinesOf(w)).toHaveLength(1);
+  });
+
+  test('is told to the group with only the cells it sees now, and whole to the game master, never the centre', async () => {
+    const w = await caster();
+    walled(w);
+    w.roll(10, 5);
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(8, 3, 15)));
+    const [gm, all] = areaLinesOf(w);
+    expect(gm).toMatchObject({ visibility: 'gm' });
+    expect(all).toMatchObject({ visibility: 'all' });
+    const whole = areaCells({ shape: 'sphere', x: 8, y: 3, feet: 15 }, MAP);
+    const cells = (line: unknown) => bodyOf(line as never).cells as number[];
+    expect(cells(gm)).toEqual(whole);
+    const told = cells(all);
+    expect(told.length).toBeGreaterThan(0);
+    expect(told.length).toBeLessThan(whole.length);
+    expect(told.every((cell) => cell % 60 < 8)).toBe(true);
+    expect(told).toEqual(whole.filter((cell) => cell % 60 < 8));
+    expect(bodyOf(gm as never).twin).toBe(bodyOf(all as never).twin);
+    expect(JSON.stringify(bodyOf(all as never))).not.toContain(String(8 + 3 * 60 + 1000));
+    expect(Object.keys(bodyOf(all as never)).sort()).toEqual([
+      'cells',
+      'damage_type_id',
+      'shape',
+      'twin',
+      'who',
+    ]);
+  });
+
+  test('is for the game master alone when the group sees none of its cells', async () => {
+    const w = await caster();
+    walled(w);
+    w.roll(10, 5);
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(20, 3)));
+    const lines = areaLinesOf(w);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatchObject({ visibility: 'gm' });
+    expect(bodyOf(lines[0] as never)).not.toHaveProperty('twin');
+  });
+
+  test('carries no type when the effect does no damage, and the first type when it does several', async () => {
+    const w = await caster();
+    w.roll(10);
+    ok(await w.cast([ARIA], custom({ conditionId: 'frightened' }), sphere(10, 3)));
+    expect(bodyOf(areaLinesOf(w)[0] as never)).not.toHaveProperty('damage_type_id');
+    const two = await caster();
+    two.fighters.fighters.set(GOB1, {
+      ...goblin,
+      saves: [
+        {
+          ...llamarada,
+          damage: [
+            { dice: '2', damageTypeId: 'cold' },
+            { dice: '3', damageTypeId: 'fire' },
+          ],
+        },
+      ],
+    });
+    two.roll(10);
+    ok(await two.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3)));
+    expect(bodyOf(areaLinesOf(two)[0] as never)).toMatchObject({ damage_type_id: 'cold' });
+  });
+
+  test('is of a cone or a line that runs towards a cell, as the shape says', async () => {
+    const w = await caster();
+    w.roll(10, 5);
+    const cone = { area: { shape: 'cone', x: 3, y: 1, feet: 15, aim: { x: 9, y: 1 } } };
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, cone));
+    expect(bodyOf(areaLinesOf(w)[0] as never)).toMatchObject({
+      shape: 'cone',
+      cells: areaCells({ shape: 'cone', x: 3, y: 1, feet: 15, aim: { x: 9, y: 1 } }, MAP),
+    });
+  });
+
+  test('is only drawn: the targets are the ones that are named', async () => {
+    const w = await caster();
+    w.roll(10, 5);
+    const reply = await w.cast([ARIA], { entry: 'Llamarada' }, sphere(3, 1, 30));
+    expect(reply).toMatchObject({ saves: [{ tokenId: ARIA }] });
+    expect(w.token(BRAN).hpCurrent).toBe(12);
+    expect(w.token(GOB2).hpCurrent).toBe(30);
+  });
+
+  test('is none when the effect has none', async () => {
+    const w = await caster();
+    w.roll(10, 5);
+    ok(await w.cast([ARIA]));
+    expect(areaLinesOf(w)).toHaveLength(0);
+  });
+
+  test('is refused, and nothing is written, when it starts or aims outside the map', async () => {
+    const w = await caster();
+    w.roll(10, 5);
+    expect(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(40, 3))).toStrictEqual(
+      refused('invalid_request'),
+    );
+    expect(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 8))).toStrictEqual(
+      refused('invalid_request'),
+    );
+    const aimed = { area: { shape: 'line', x: 3, y: 1, feet: 15, aim: { x: 3, y: 8 } } };
+    expect(await w.cast([ARIA], { entry: 'Llamarada' }, aimed)).toStrictEqual(
+      refused('invalid_request'),
+    );
+    const edge = { area: { shape: 'line', x: 39, y: 7, feet: 15, aim: { x: 39, y: 6 } } };
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, edge));
+    expect(w.lines().filter(({ kind }) => kind === 'combat_area')).toHaveLength(1);
+  });
+
+  test('is not made by a player', async () => {
+    const w = await caster();
+    expect(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3), 'u1')).toStrictEqual(
+      refused('not_your_turn'),
+    );
+  });
+
+  test('is told to the group as the disguise of its caster is', async () => {
+    const w = await caster();
+    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral' };
+    w.roll(10, 5);
+    ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3)));
+    const [gm, all] = areaLinesOf(w);
+    expect(bodyOf(gm as never)).toMatchObject({ who: { name: 'Goblin' } });
+    expect(bodyOf(all as never)).toMatchObject({ who: { name: 'Mercader' } });
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap, Light } from '../../../src/domain/board/GridMap';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
-import { observe } from '../../../src/server/board/sight';
+import { cellsSeenNow, observe } from '../../../src/server/board/sight';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { boardToken, FOE, T1, T2 } from './boardFixtures';
 
@@ -196,5 +196,46 @@ describe('who the party sees', () => {
     const tokens = [party, at(3, { id: FOE, side: 'foe', visibleToParty: false })];
     observe(corridor(), tokens, srdVision);
     expect(tokens[1]?.visibleToParty).toBe(false);
+  });
+});
+
+describe('the cells the party sees now', () => {
+  const seenFrom = (tokens: BoardToken[], map = corridor()) =>
+    [...cellsSeenNow(map, tokens, srdVision)].sort((a, b) => a - b);
+
+  test('are those its sight reaches from where its tokens stand, by their number', () => {
+    expect(seenFrom([at(2, { id: T1, side: 'party' })])).toStrictEqual([0, 1, 2, 3, 4]);
+    expect(seenFrom([at(13, { id: T1, side: 'party' })])).toStrictEqual([11, 12, 13, 14, 15]);
+  });
+
+  test('are only what it makes out now, not what it remembered', () => {
+    const map = corridor();
+    const first = observe(map, [at(2, { id: T1, side: 'party' })], srdVision).sight.explored;
+    expect(first.bits[0]).toBe(0b00011111);
+    expect(seenFrom([at(13, { id: T1, side: 'party' })], map)).not.toContain(0);
+  });
+
+  test('stop at a wall', () => {
+    const wall = withEdge(corridor(), { x: 2, y: 0 }, { x: 3, y: 0 }, { kind: 'wall' });
+    expect(seenFrom([at(2, { id: T1, side: 'party' })], wall)).toStrictEqual([0, 1, 2]);
+  });
+
+  test('are every cell of a map with no fog, lit or not', () => {
+    const open = corridor({ fog: false });
+    expect(seenFrom([at(2, { id: T1, side: 'party' })], open)).toStrictEqual(
+      Array.from({ length: 16 }, (_, index) => index),
+    );
+    expect(seenFrom([], open)).toHaveLength(16);
+  });
+
+  test('are numbered as a line of the record numbers them, whatever the width of the map', () => {
+    const grid = { ...openMap(5, 3), fog: false };
+    expect(seenFrom([], grid)).toStrictEqual([
+      0, 1, 2, 3, 4, 60, 61, 62, 63, 64, 120, 121, 122, 123, 124,
+    ]);
+  });
+
+  test('are none when the party is not on the map', () => {
+    expect(seenFrom([at(2, { id: FOE, side: 'foe' })])).toStrictEqual([]);
   });
 });

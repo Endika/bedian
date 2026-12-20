@@ -1,3 +1,4 @@
+import type { AreaShape } from '../../domain/board/areaCells';
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken';
 import type { EventActor } from '../gamelog/ports';
 import type { CombatEvent } from './ports';
@@ -222,6 +223,8 @@ export type AttackFacts = {
   /** The result, when the attack could be judged: a creature with no armour class or a copy of one cannot. */
   outcome: 'hit' | 'miss' | 'crit' | null;
   damage: { roll: RollFacts; damageTypeId: string } | null;
+  /** The type of the damage of the attack, which a miss has too, or null for an attack that does none. */
+  damageTypeId: string | null;
   /** Whether the group is told the result, which it is not of a copy: a hit that does nothing would tell it. */
   groupKnowsResult: boolean;
 };
@@ -255,6 +258,7 @@ export function attackLines(
         total: facts.roll.total,
         natural: facts.roll.natural,
         ...(knowsName ? { label: facts.label } : {}),
+        ...(knowsName && facts.damageTypeId !== null ? { damage_type_id: facts.damageTypeId } : {}),
         target: whoIn(view, [target]),
         ...(knowsArmour && facts.against !== null ? { against: facts.against } : {}),
         ...(told && facts.outcome !== null ? { outcome: facts.outcome } : {}),
@@ -273,6 +277,47 @@ export function attackLines(
     },
     nextId,
   );
+}
+
+export type AreaFacts = {
+  shape: AreaShape;
+  /** The type of the damage the area deals, when it deals any. */
+  damageTypeId: string | null;
+  /** Every cell it covers, by number. */
+  cells: readonly number[];
+  /** The numbers of the cells that the group sees now. */
+  seen: ReadonlySet<number>;
+};
+
+/**
+ * The area of an effect, as a line of its own. The game master is told every cell. The group is told only those it
+ * sees now, and who casts it as far as it sees them; of an area it sees no cell of there is no line for the group,
+ * and no line tells anything of what lies in the cells it does not see.
+ */
+export async function areaLines(
+  actor: EventActor,
+  facts: AreaFacts,
+  caster: BoardToken,
+  nextId: () => Promise<string>,
+): Promise<CombatEvent[]> {
+  const make = (view: View, cells: readonly number[]): Body => ({
+    who: whoIn(view, [caster]),
+    ...(facts.damageTypeId === null ? {} : { damage_type_id: facts.damageTypeId }),
+    shape: facts.shape,
+    cells,
+  });
+  const truth = make(GM_VIEW, facts.cells);
+  const seen = facts.cells.filter((cell) => facts.seen.has(cell));
+  if (seen.length === 0) return [{ actor, kind: 'combat_area', visibility: 'gm', body: truth }];
+  const told = make(GROUP_VIEW, seen);
+  if (JSON.stringify(truth) === JSON.stringify(told)) {
+    return [{ actor, kind: 'combat_area', visibility: 'all', body: truth }];
+  }
+  const twin = await nextId();
+  return [
+    { actor, kind: 'combat_area', visibility: 'gm', body: { ...truth, twin } },
+    { actor, kind: 'combat_area', visibility: 'all', body: { ...told, twin } },
+  ];
 }
 
 export type SaveFacts = {

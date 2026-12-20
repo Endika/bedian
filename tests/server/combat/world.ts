@@ -1,6 +1,7 @@
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ActSeat } from '../../../src/server/combat/actHandler';
 import { createActHandler } from '../../../src/server/combat/actHandler';
 import { type AiCombatDeps, createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
@@ -177,6 +178,7 @@ export function world(
     ...(options.passLimit === undefined ? {} : { passLimit: options.passLimit }),
   });
   const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
+  const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
   const rng = sequenceRng(options.ties ?? Array.from({ length: 50 }, () => 0));
   const aiDeps: AiCombatDeps = {
     store: boards,
@@ -187,6 +189,7 @@ export function world(
     roller: dice.roller,
     flow,
     combatFor,
+    visionFor,
     rng,
     sha256,
   };
@@ -219,6 +222,7 @@ export function world(
       flow,
       roller: dice.roller,
       combatFor,
+      visionFor,
       sha256,
     }),
     endTurn: createEndTurnHandler({ roles: boards, combats, flow, combatFor, sha256 }),
