@@ -102,11 +102,11 @@ describe('a rest request', () => {
   test('is refused when the body is too large, by its header or by its size', async () => {
     const { call } = setup();
     const declared = await call('apply', {
-      headers: { Authorization: `Bearer ${JWT}`, 'Content-Length': String(MAX_BODY_BYTES + 1) },
+      headers: { Authorization: `Bearer ${JWT}`, 'Content-Length': '8193' },
     });
     expect(declared.status).toBe(413);
-    expect((await call('apply', { body: 'x'.repeat(MAX_BODY_BYTES + 1) })).status).toBe(413);
-    expect((await call('apply', { body: 'x'.repeat(MAX_BODY_BYTES) })).status).toBe(200);
+    expect((await call('apply', { body: 'x'.repeat(8193) })).status).toBe(413);
+    expect((await call('apply', { body: 'x'.repeat(8192) })).status).toBe(200);
   });
 
   test('has room for a request that names as many characters as a table may', () => {
