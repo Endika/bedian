@@ -79,6 +79,7 @@ import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHan
 import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCopiesHandler.ts';
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
+import { createRouteHandler } from '../_shared/src/server/board/routeHandler.ts';
 import { createSecretsHandler } from '../_shared/src/server/board/secretsHandler.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
@@ -110,6 +111,9 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
 const library = createServerMapLibrary(admin);
 const scripts = await loadAmbientScripts();
 const ambientScripts = new Set(scripts.map(({ id }) => id));
+const patrolling = new Set(
+  scripts.filter(({ behaviour }) => behaviour.kind === 'patrol').map(({ id }) => id),
+);
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdMaxHitPoints : null,
@@ -151,6 +155,7 @@ const reactions = createWalkReactions({
   combatFor,
   sha256,
 });
+const walks = createServerWalkStore(admin);
 
 const boardMaking = {
   boards: createServerBoardCreator(admin),
@@ -233,14 +238,10 @@ Deno.serve(
     ambient: createAmbientHandler({
       store,
       roles,
-      walk: createBoardWalker({
-        walks: createServerWalkStore(admin),
-        scripts,
-        movementFor,
-        visionFor,
-      }),
+      walk: createBoardWalker({ walks, scripts, movementFor, visionFor }),
       fighting: createInCombat(combats),
     }),
+    route: createRouteHandler({ store, roles, walks, patrolling }),
     secrets: createSecretsHandler({ store, roles, seats: seatHolders }),
     view: createViewHandler({
       store,
