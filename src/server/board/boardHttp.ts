@@ -1,5 +1,6 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
 import type { ActivateError, ActivateReply } from './activateHandler';
+import type { AmbientError, AmbientReply } from './ambientHandler';
 import type { BarsError, BarsReply } from './barsHandler';
 import type { BorderError, BorderReply } from './borderHandler';
 import type { CopyError, CopyReply } from './copyHandler';
@@ -43,6 +44,7 @@ export type BoardHttpDeps = {
   reveal(userId: string, body: unknown): Promise<RevealReply>;
   bars(userId: string, body: unknown): Promise<BarsReply>;
   border(userId: string, body: unknown): Promise<BorderReply>;
+  ambient(userId: string, body: unknown): Promise<AmbientReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -70,6 +72,7 @@ const STATUS: Record<
   | RevealError
   | BarsError
   | BorderError
+  | AmbientError
   | 'unauthorized'
   | 'method_not_allowed'
   | 'payload_too_large'
@@ -95,6 +98,7 @@ const STATUS: Record<
   turn_moved: 409,
   must_stand: 409,
   too_many_boards: 409,
+  in_combat: 409,
   map_too_crowded: 409,
   board_full: 409,
   no_party: 409,
@@ -131,6 +135,7 @@ const ROUTES = [
   'reveal',
   'bars',
   'border',
+  'ambient',
   'activate',
   'go-to-map',
   'transfer',
@@ -155,6 +160,7 @@ const HANDLER_OF = {
   reveal: 'reveal',
   bars: 'bars',
   border: 'border',
+  ambient: 'ambient',
   activate: 'activate',
   'go-to-map': 'goToMap',
   transfer: 'transfer',
@@ -166,7 +172,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/ambient`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

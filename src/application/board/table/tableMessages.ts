@@ -144,6 +144,10 @@ export const FOG_HINT =
 
 export const FOG_ON_MESSAGE =
   'Pincel de niebla: arrastra por el tablero, o mueve el cursor con las flechas, Espacio marca casillas, Intro aplica y Escape sale.';
+export const AMBIENT_DONE_MESSAGE =
+  'El ambiente se ha puesto en marcha: cada cual ha dado sus pasos.';
+export const AMBIENT_TIP = 'Mover el ambiente';
+export const AMBIENT_COMBAT_TIP = 'En un combate el ambiente se queda quieto';
 export const FOG_OFF_MESSAGE = 'Pincel de niebla apagado.';
 export const FOG_NONE_MESSAGE =
   'Este tablero no tiene niebla: no hay nada que tapar ni que revelar.';
