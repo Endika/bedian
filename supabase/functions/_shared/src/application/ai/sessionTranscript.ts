@@ -1,6 +1,7 @@
 // Generated from src/application/ai/sessionTranscript.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { called, combatSpeech } from '../gamelog/combatLines.ts';
 import type { GameEvent } from '../gamelog/GameEvent.ts';
+import { restSummary } from '../rest/restTexts.ts';
 
 /** A line of the record of a session as the model reads it: the event, and who said it as the name of a character. */
 export type SessionLine = {
@@ -101,6 +102,8 @@ function sentence(
     case 'gm_mode':
     case 'combat_area':
       return null;
+    case 'rest':
+      return restSummary(content.day, content.who);
     default: {
       const { subject, text } = combatSpeech(content);
       return subject === undefined ? text : `${called(subject)} ${text}`;
