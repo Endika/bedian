@@ -80,9 +80,11 @@ export function finishLabel(
   interrupted: boolean,
   day: number,
   days: number,
+  stopped = false,
 ): string {
   if (interrupted) return 'Terminar el descanso interrumpido';
   if (kind === 'short') return 'Terminar el descanso corto';
+  if (stopped) return `Pasar ${plural(days, 'día', 'días')}`;
   if (days > 1) return `Pasar ${days} días`;
   return kind === 'long' ? endDayLabel(day) : `Pasar el día ${day} sin dormir`;
 }
@@ -198,10 +200,16 @@ export function restMemberText(member: RestMember, kind: RestMode, interrupted: 
     : shortMemberText(member, kind === 'short' && interrupted);
 }
 
+/** A list of names as it is read aloud: «Ana», «Ana y Bea», «Ana, Bea y Cris». */
+const listOf = (names: readonly string[]): string =>
+  [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' y ');
+
 /** Who stands in the way of the rest, as it is said above the button, or null when nobody does. */
 export function blockedText(chosen: readonly RestMember[]): string | null {
   const names = chosen.filter(({ kind }) => kind === 'refused').map(({ name }) => name);
-  return names.length === 0 ? null : `Primero hay que estabilizar a ${names.join(' y a ')}.`;
+  return names.length === 0
+    ? null
+    : `Primero hay que estabilizar ${listOf(names.map((name) => `a ${name}`))}.`;
 }
 
 const FOOD_WORDS: Readonly<Record<Share, string>> = {
@@ -419,7 +427,7 @@ export function journeyStopText(
   nameOf: (characterId: string) => string,
 ): string {
   const names = stop.characterIds.map(nameOf);
-  return `El viaje se para el día ${stop.day}: ${names.join(' y ')} ${names.length === 1 ? 'podría' : 'podrían'} morir.`;
+  return `El viaje se para el día ${stop.day}: ${listOf(names)} ${names.length === 1 ? 'podría' : 'podrían'} morir.`;
 }
 
 export type JourneyLine = {
