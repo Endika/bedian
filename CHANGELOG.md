@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.204.1](https://github.com/Endika/bedian/compare/v0.204.0...v0.204.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **board:** show townsfolk only while the party sees them ([7efd83d](https://github.com/Endika/bedian/commit/7efd83d0a0a592ca55ae0cd631120f9d080ddf7b))
+
 ## [0.204.0](https://github.com/Endika/bedian/compare/v0.203.0...v0.204.0) (2026-12-20)
 
 
