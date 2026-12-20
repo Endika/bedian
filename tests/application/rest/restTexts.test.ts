@@ -125,6 +125,16 @@ describe('who stands in the way', () => {
         member({ kind: 'refused', name: 'Cora' }),
       ]),
     ).toBe('Primero hay que estabilizar a Bruno y a Cora.');
+    expect(
+      blockedText([
+        member({ kind: 'refused', name: 'Bruno' }),
+        member({ kind: 'refused', name: 'Cora' }),
+        member({ kind: 'refused', name: 'Dani' }),
+      ]),
+    ).toBe('Primero hay que estabilizar a Bruno, a Cora y a Dani.');
+    expect(blockedText([member({ kind: 'refused', name: 'Bruno' })])).toBe(
+      'Primero hay que estabilizar a Bruno.',
+    );
   });
 });
 
@@ -222,6 +232,10 @@ describe('what the dialog says of the rest', () => {
     expect(finishLabel('short', true, 3, 1)).toBe('Terminar el descanso interrumpido');
     expect(finishLabel('sleepless', false, 3, 1)).toBe('Pasar el día 3 sin dormir');
     expect(finishLabel('long', false, 3, 2)).toBe('Pasar 2 días');
+    expect(finishLabel('long', false, 3, 2, true)).toBe('Pasar 2 días');
+    expect(finishLabel('sleepless', false, 3, 1, true)).toBe('Pasar 1 día');
+    expect(finishLabel('short', false, 3, 1, true)).toBe('Terminar el descanso corto');
+    expect(finishLabel('long', true, 3, 1, true)).toBe('Terminar el descanso interrumpido');
     expect(finishLabel('sleepless', false, 3, 30)).toBe('Pasar 30 días');
   });
 
@@ -550,6 +564,12 @@ describe('what the dialog says of a journey', () => {
     expect(journeyStopText({ day: 6, characterIds: ['a', 'b'] }, names)).toBe(
       'El viaje se para el día 6: Ana y Bruno podrían morir.',
     );
+    expect(
+      journeyStopText(
+        { day: 6, characterIds: ['a', 'b', 'c'] },
+        (id) => ({ a: 'Ana', b: 'Bea', c: 'Cris' })[id] as string,
+      ),
+    ).toBe('El viaje se para el día 6: Ana, Bea y Cris podrían morir.');
   });
 
   test('says the rations that go and whose they are', () => {
