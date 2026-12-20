@@ -14,8 +14,8 @@ type Props = {
   onBring(): void;
   /** Puts the foes of the encounter on the board of this place, hidden. */
   onPrepare(encounterId: string): void;
-  /** `prompt` is what the game master read and agreed to send to the AI. */
-  onGenerate(prompt: string): void;
+  /** `prompt` is what the game master read and agreed to send to the AI; `secrets` is whether the map may have traps and secrets. */
+  onGenerate(prompt: string, secrets: boolean): void;
   onBasic(): void;
 };
 
@@ -44,6 +44,7 @@ export function SceneCardView({
   const [expanded, setExpanded] = useState(false);
   const [asking, setAsking] = useState(false);
   const [prompt, setPrompt] = useState('');
+  const [secrets, setSecrets] = useState(false);
   const startingPrompt = () =>
     placeRequest({ name: card.place?.name ?? '', description: card.place?.description ?? '' }) ??
     '';
@@ -97,7 +98,7 @@ export function SceneCardView({
             event.preventDefault();
             if (busy || prompt.trim() === '') return;
             setAsking(false);
-            onGenerate(prompt.trim());
+            onGenerate(prompt.trim(), secrets);
           }}
         >
           <label for={promptId}>Qué debe dibujar la IA</label>
@@ -108,6 +109,14 @@ export function SceneCardView({
             value={prompt}
             onInput={(event) => setPrompt(event.currentTarget.value)}
           />
+          <label class="check-inline">
+            <input
+              type="checkbox"
+              checked={secrets}
+              onChange={(event) => setSecrets(event.currentTarget.checked)}
+            />{' '}
+            Con trampas y secretos
+          </label>
           <p class="form-note">Esto es lo único que se envía a la IA, y el mapa será tuyo.</p>
           <div class="dossier-actions">
             <button class="button" type="submit" disabled={busy || prompt.trim() === ''}>
@@ -160,6 +169,7 @@ export function SceneCardView({
               aria-expanded={asking}
               onClick={() => {
                 setPrompt(startingPrompt());
+                setSecrets(false);
                 setAsking(true);
               }}
             >

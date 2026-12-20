@@ -24,7 +24,7 @@ type Point = { x: number; y: number };
 const keyOf = (x: number, y: number): string => `${x},${y}`;
 
 /** A repeatable stream of whole numbers, as many as asked for, from a whole-number seed. */
-function randomFrom(seed: number): () => number {
+export function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

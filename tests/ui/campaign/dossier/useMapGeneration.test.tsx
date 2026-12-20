@@ -14,6 +14,7 @@ import type {
   GeneratedMap,
   WriterResult,
 } from '../../../../src/application/campaign/dossier/CampaignWriter';
+import { hiddenMessage } from '../../../../src/application/campaign/dossier/hiddenMessage';
 import type { Shelf } from '../../../../src/application/campaign/dossier/placeMap';
 import {
   cancelledButKeptMessage,
@@ -26,7 +27,7 @@ import {
   useMapGeneration,
 } from '../../../../src/ui/campaign/dossier/useMapGeneration';
 import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
-import { mapOf } from '../../../application/board/generated/generatedMapFixtures';
+import { mapOf, RAW_SECRET_PLAN } from '../../../application/board/generated/generatedMapFixtures';
 import { createFakeMapStore } from '../../../fakes/fakeMaps';
 
 afterEach(cleanup);
@@ -106,7 +107,7 @@ test('asks the writer once while a map is being drawn', async () => {
   });
   await settle();
   await ask(ctl, 'other', 'La torre');
-  expect(requests).toStrictEqual([{ campaignId: 'campaign', request: 'El pozo' }]);
+  expect(requests).toStrictEqual([{ campaignId: 'campaign', request: 'El pozo', secrets: false }]);
   expect(ctl().working).toBe('place');
 });
 
@@ -128,6 +129,65 @@ test('keeps the map in the library and says which one it is', async () => {
   expect(ctl().working).toBeNull();
   expect(ctl().notice).toBeNull();
   expect(ctl().unsaved).toBe(false);
+});
+
+const askWithSecrets = (ctl: () => Hook) =>
+  act(async () => {
+    void ctl().ask('place', 'El pozo', 'El pozo', true);
+  });
+const secretMap = () => mapOf(RAW_SECRET_PLAN, true);
+
+test('asks for traps and secrets only when told to, and says how many the map has once it is kept', async () => {
+  const { writer, pending, requests } = manualWriter();
+  const { ctl, made } = setup(createFakeMapStore().as('ana'), writer);
+  await askWithSecrets(ctl);
+  await settle();
+  expect(requests).toStrictEqual([{ campaignId: 'campaign', request: 'El pozo', secrets: true }]);
+  await act(async () => pending[0]?.({ ok: true, value: secretMap() }));
+  await settle();
+  expect(made).toHaveLength(1);
+  expect(ctl().notice).toStrictEqual({ kind: 'hidden', text: hiddenMessage(secretMap().map) });
+  expect(ctl().notice?.text).toContain('3 trampas y secretos');
+  await ask(ctl);
+  await settle();
+  expect(ctl().notice).toBeNull();
+});
+
+test('says how many there are after a retry that keeps the map, as it would have the first time', async () => {
+  const { writer, pending } = manualWriter();
+  const store = createFakeMapStore().as('ana');
+  let refuse = true;
+  const flaky = {
+    ...store,
+    create: (draft: MapDraft) =>
+      refuse ? Promise.resolve({ ok: false, error: 'network' }) : store.create(draft),
+  } as unknown as MapRepository;
+  const { ctl } = setup(flaky, writer);
+  await askWithSecrets(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: secretMap() }));
+  await settle();
+  expect(ctl().notice?.kind).toBe('failed');
+  refuse = false;
+  await act(async () => {
+    void ctl().retrySave();
+  });
+  await settle();
+  expect(ctl().notice).toStrictEqual({ kind: 'hidden', text: hiddenMessage(secretMap().map) });
+});
+
+test('says nothing of them when the wait was cancelled and the map was kept anyway', async () => {
+  const { writer, pending } = manualWriter();
+  const { repo, waiting } = gated(createFakeMapStore().as('ana'));
+  const { ctl } = setup(repo, writer);
+  await askWithSecrets(ctl);
+  await settle();
+  await act(async () => pending[0]?.({ ok: true, value: secretMap() }));
+  await settle();
+  await act(async () => ctl().cancel());
+  await act(async () => waiting.create[0]?.());
+  await settle();
+  expect(ctl().notice?.kind).toBe('cancelled');
 });
 
 test('tells why the writer failed, and frees the place', async () => {

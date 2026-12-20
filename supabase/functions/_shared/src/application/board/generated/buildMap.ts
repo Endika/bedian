@@ -8,10 +8,12 @@ import {
   type Material,
   MIN_SIDE,
   RULE_OF_MATERIAL,
+  SECRET_DOOR_DC,
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap.ts';
 import { furnishRooms } from '../../../domain/board/plan/furnishRooms.ts';
+import { placeSecrets } from '../../../domain/board/plan/placeSecrets.ts';
 import type { PlanLight, PlanRoom, RoomPlan } from '../../../domain/board/plan/RoomPlan.ts';
 import { sharedWall } from '../../../domain/board/plan/sharedWall.ts';
 import { seedOf } from '../../../domain/shared/seedOf.ts';
@@ -89,7 +91,8 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   });
   // Stryker disable next-line ArrayDeclaration: equivalent, an entry that is no cell is in no room
   const doorCells: { x: number; y: number }[] = [];
-  for (const { from, to, state } of plan.doors) {
+  const hiddenDoors: number[][] = [];
+  for (const { from, to, state, secret } of plan.doors) {
     const walls = sharedWall(
       rooms.find((room) => room.id === from) as PlanRoom,
       rooms.find((room) => room.id === to) as PlanRoom,
@@ -98,11 +101,16 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     const { axis, index } = edgeBetween(width, height, a, b) as NonNullable<
       ReturnType<typeof edgeBetween>
     >;
-    (axis === 'horizontal' ? horizontal : vertical)[index] = { kind: 'door', state };
+    (axis === 'horizontal' ? horizontal : vertical)[index] = {
+      kind: secret ? 'secretDoor' : 'door',
+      state,
+    };
     doorCells.push(a, b);
+    if (secret)
+      hiddenDoors.push([a, b].map((cell) => cell.y * width + cell.x).sort((p, q) => p - q));
   }
 
-  const zones: Zone[] = rooms.map((room, index) => ({
+  const areas: Zone[] = rooms.map((room, index) => ({
     id: newId(),
     kind: 'area',
     name: room.name,
@@ -116,6 +124,25 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     seedOf(plan.name),
     newId,
   );
+  const doorZones = hiddenDoors.map(
+    (cells, index): Zone => ({
+      id: newId(),
+      kind: 'secret',
+      name: `Puerta secreta ${index + 1}`,
+      dc: SECRET_DOOR_DC,
+      skillId: null,
+      cells,
+    }),
+  );
+  const zones = [
+    ...areas,
+    ...doorZones,
+    ...placeSecrets(
+      { rooms, width, doorCells, props: furnishing.props, secrets: plan.secrets ?? [] },
+      seedOf(`${plan.name}:secrets`),
+      newId,
+    ),
+  ];
   const map: GridMap = {
     ...blank,
     ...(furnishing.props.length > 0 ? { props: furnishing.props } : {}),

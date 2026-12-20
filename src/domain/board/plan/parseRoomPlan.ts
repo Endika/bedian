@@ -1,6 +1,15 @@
 import { isCleanText } from '../cleanText';
-import { AMBIENT_LIGHTS, type AmbientLight, type DoorState, MAX_SIDE } from '../GridMap';
+import {
+  AMBIENT_LIGHTS,
+  type AmbientLight,
+  type DoorState,
+  MAX_CLUE_LENGTH,
+  MAX_DC,
+  MAX_SIDE,
+  MIN_DC,
+} from '../GridMap';
 import { propById } from '../propCatalog';
+import { SRD_TRAPS } from '../secrets/srdTraps';
 import {
   LIGHT_KINDS,
   type LightKind,
@@ -11,9 +20,12 @@ import {
   type PlanLight,
   type PlanProp,
   type PlanRoom,
+  type PlanSecret,
   PROP_PLACES,
   type PropPlace,
   type RoomPlan,
+  SECRET_KINDS,
+  type SecretKind,
 } from './RoomPlan';
 import { materialForRoomName, PLAN_MATERIALS, type PlanMaterial } from './roomMaterial';
 import { sharedWall } from './sharedWall';
@@ -144,7 +156,12 @@ function layoutIssues(rooms: readonly PlanRoom[]): PlanIssue[] {
   return issues;
 }
 
-function readDoors(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]): PlanDoor[] {
+function readDoors(
+  raw: unknown,
+  rooms: readonly PlanRoom[],
+  issues: PlanIssue[],
+  secrets: boolean,
+): PlanDoor[] {
   const byId = new Map(rooms.map((room) => [room.id, room]));
   const pairs = new Set<string>();
   const items = raw === undefined ? [] : records(raw, 'doors', PLAN_LIMITS.doors, issues);
@@ -178,7 +195,12 @@ function readDoors(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[]
       return;
     }
     pairs.add(key);
-    doors.push({ from: from.id, to: to.id, state: state as DoorState });
+    doors.push({
+      from: from.id,
+      to: to.id,
+      state: state as DoorState,
+      ...(secrets && item.secret === true ? { secret: true } : {}),
+    });
   });
   return doors;
 }
@@ -261,13 +283,54 @@ function readProps(
   return props;
 }
 
-/** The rooms that cannot be reached from the first one through the doors. */
+/**
+ * The traps and secrets of the rooms. As with the props, a trap that is not in the catalogue is a detail the model got wrong:
+ * its entry is dropped with a warning; anything else wrong is an issue. Only a trap carries a trap.
+ */
+function readSecrets(
+  raw: unknown,
+  rooms: readonly PlanRoom[],
+  issues: PlanIssue[],
+  warnings: PlanIssue[],
+): PlanSecret[] {
+  const ids = new Set(rooms.map((room) => room.id));
+  const items = raw === undefined ? [] : records(raw, 'secrets', PLAN_LIMITS.secrets, issues);
+  const secrets: PlanSecret[] = [];
+  items.forEach((item, index) => {
+    const path = `secrets[${index}]`;
+    const text = line(item.text, MAX_CLUE_LENGTH);
+    if (!ids.has(item.room as string)) {
+      issues.push({ path, reason: 'unknown_room', detail: String(item.room) });
+    } else if (!SECRET_KINDS.includes(item.kind as SecretKind)) {
+      issues.push({ path: `${path}.kind`, reason: 'invalid_kind' });
+    } else if (!isInt(item.dc, MIN_DC, MAX_DC)) {
+      issues.push({ path: `${path}.dc`, reason: 'out_of_range', detail: `${MIN_DC} to ${MAX_DC}` });
+    } else if (text === null) {
+      issues.push({ path: `${path}.text`, reason: 'invalid_text' });
+    } else if (item.kind === 'secret') {
+      secrets.push({ room: item.room as string, kind: 'secret', text, dc: item.dc });
+    } else if (SRD_TRAPS.some(({ id }) => id === item.trap)) {
+      secrets.push({
+        room: item.room as string,
+        kind: 'trap',
+        trap: item.trap as string,
+        text,
+        dc: item.dc,
+      });
+    } else {
+      warnings.push({ path: `${path}.trap`, reason: 'unknown_trap', detail: String(item.trap) });
+    }
+  });
+  return secrets;
+}
+
+/** The rooms that cannot be reached from the first one through the doors, which a secret door is not one of. */
 function unreachable(rooms: readonly PlanRoom[], doors: readonly PlanDoor[]): PlanRoom[] {
   const reached = new Set([(rooms[0] as PlanRoom).id]);
   for (let grew = true; grew; ) {
     grew = false;
-    for (const { from, to } of doors) {
-      if (reached.has(from) !== reached.has(to)) {
+    for (const { from, to, secret } of doors) {
+      if (!secret && reached.has(from) !== reached.has(to)) {
         reached.add(from).add(to);
         grew = true;
       }
@@ -280,8 +343,13 @@ function unreachable(rooms: readonly PlanRoom[], doors: readonly PlanDoor[]): Pl
  * Reads a plan from what a model wrote and checks it: the figures are in range, no room covers
  * another, every door is in a wall that its two rooms share, every light is in its room and every
  * room can be reached through the doors. It reports every problem it finds, not only the first.
+ * Traps, secrets and secret doors are only read when `secrets` says the plan was asked for them: otherwise
+ * what the model wrote of them is ignored, and every door is a plain one.
  */
-export function parseRoomPlan(raw: unknown): PlanResult {
+export function parseRoomPlan(
+  raw: unknown,
+  { secrets: withSecrets = false }: { secrets?: boolean } = {},
+): PlanResult {
   if (!isRecord(raw)) return { ok: false, issues: [{ path: '', reason: 'expected_an_object' }] };
   const issues: PlanIssue[] = [];
   const name = line(raw.name, PLAN_LIMITS.mapName);
@@ -294,7 +362,7 @@ export function parseRoomPlan(raw: unknown): PlanResult {
   if (issues.some((issue) => issue.path.startsWith('rooms'))) return { ok: false, issues };
   issues.push(...layoutIssues(rooms));
   const before = issues.length;
-  const doors = readDoors(raw.doors, rooms, issues);
+  const doors = readDoors(raw.doors, rooms, issues, withSecrets);
   const lights = readLights(raw.lights, rooms, issues);
   if (issues.length === before) {
     issues.push(
@@ -307,6 +375,7 @@ export function parseRoomPlan(raw: unknown): PlanResult {
   }
   const warnings: PlanIssue[] = [];
   const props = readProps(raw.props, rooms, issues, warnings);
+  const secrets = withSecrets ? readSecrets(raw.secrets, rooms, issues, warnings) : [];
   return issues.length === 0
     ? {
         ok: true,
@@ -317,6 +386,7 @@ export function parseRoomPlan(raw: unknown): PlanResult {
           doors,
           lights,
           ...(props.length > 0 ? { props } : {}),
+          ...(secrets.length > 0 ? { secrets } : {}),
         },
         warnings,
       }
