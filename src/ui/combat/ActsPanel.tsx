@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { AreaPickRequest, AreaPlace } from '../../application/board/table/areaPicking';
 import { CONDITION_IDS } from '../../application/board/table/conditionLabels';
 import { attackResultText } from '../../application/combat/attackResult';
 import { targetChoices } from '../../application/combat/attackTargets';
@@ -45,8 +46,11 @@ import {
   saveAct,
   saveResultText,
 } from '../../application/combat/gmActs';
+import type { AreaMap } from '../../domain/board/areaCells';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+import { AreaFields } from './AreaFields';
+import { useAreaForm } from './useAreaForm';
 import { useStatBlock } from './useStatBlock';
 
 /** What the menu of a creature in turn offers the game master to do with it. */
@@ -55,8 +59,13 @@ export type ActsRequest = {
   token: BoardToken;
   tokens: readonly BoardToken[];
   unit: DistanceUnit;
-  /** The feet of a cell of the map. */
-  cellFeet: number;
+  /** The size of the map and the feet of a cell of it. */
+  map: AreaMap;
+  /** Where an area is put on the board: the menu hides while it is, and the form is told where it was put. */
+  area: {
+    picking: boolean;
+    begin(label: string, request: AreaPickRequest, done: (place: AreaPlace) => void): void;
+  };
   /** What went wrong with the last thing asked, in Spanish. */
   error: string | null;
   /** Asks for the act; the menu closes and says `describe(answer)` once the server did it. */
@@ -79,7 +88,8 @@ export function ActsPanel({
   token,
   tokens,
   unit,
-  cellFeet,
+  map,
+  area,
   error,
   run,
   onCancel,
@@ -104,7 +114,7 @@ export function ActsPanel({
       : kind === 'attack'
         ? entryAttacks(stat.monster, stat.damageTypes)
         : entrySaves(stat.monster, stat.abilities, stat.damageTypes);
-  const targets = targetChoices(token, tokens, unit, cellFeet);
+  const targets = targetChoices(token, tokens, unit, map.cellFeet);
   const chosen = stage.step === 'targets' ? stage.chosen : null;
   const chooseEntry = ({ name, economy }: EntryChoice): Chosen => ({
     kind,
@@ -114,8 +124,21 @@ export function ActsPanel({
   });
   const customName = kind === 'attack' ? CUSTOM_ATTACK_NAME : CUSTOM_SAVE_NAME;
 
+  const areaForm = useAreaForm({
+    unit,
+    map,
+    caster: token,
+    candidates: tokens.filter(({ id }) => targets.some((target) => target.id === id)),
+    firstTicked: ticked[0],
+    tick: (ids) => setTicked((now) => [...now, ...ids.filter((id) => !now.includes(id))]),
+    refuse: setProblem,
+    label: chosen?.name ?? '',
+    place: area.begin,
+  });
+
   const go = (next: Stage) => {
     setProblem(null);
+    areaForm.reset();
     setStage(next);
   };
 
@@ -134,8 +157,10 @@ export function ActsPanel({
   const askSave = (chosen: Chosen & { kind: 'save' }) => {
     if (ticked.length === 0) return setProblem(NO_TARGET_TICKED);
     if (ticked.length > MAX_SAVE_TARGETS) return setProblem(TOO_MANY_TARGETS);
+    const { drawn } = areaForm;
+    if (!drawn.ok) return setProblem(drawn.message);
     const names = Object.fromEntries(targets.map(({ id, name }) => [id, name]));
-    return send(saveAct(ticked, chosen.source, chosen.economy), (done) =>
+    return send(saveAct(ticked, chosen.source, chosen.economy, drawn.value), (done) =>
       saveResultText(done.saves, { save: chosen.name, targets: names }),
     );
   };
@@ -401,6 +426,7 @@ export function ActsPanel({
             askSave(chosen as Chosen & { kind: 'save' });
           }}
         >
+          <AreaFields unit={unit} picking={area.picking} {...areaForm.fields} />
           {targets.length === 0 ? <p class="token-menu-notice">{NO_TARGETS}</p> : null}
           {targets.map((target) => (
             <label key={target.id} class="token-menu-check">

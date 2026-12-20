@@ -58,6 +58,7 @@ import { useBackgroundImage } from '../maps/useBackgroundImage';
 import { usePortraits } from './usePortraits';
 import '../maps/maps.css';
 import './tableBoard.css';
+import { AreaBar } from './AreaBar';
 import { EdgesPanel } from './EdgesPanel';
 import { FogPanel } from './FogPanel';
 import { isNarrow, opensWide } from './opensWide';
@@ -424,7 +425,8 @@ function LoadedStage({
             gm.group.pasting !== null ||
             gm.fog.on ||
             gm.edges.on ||
-            gm.route.marking !== null
+            gm.route.marking !== null ||
+            gm.area.choosing !== null
           }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
@@ -451,6 +453,18 @@ function LoadedStage({
                   points: gm.route.marking.points,
                   at: gm.route.marking.at,
                   size: gm.route.marking.token.size,
+                }
+              : null
+          }
+          area={
+            gm.area.choosing
+              ? {
+                  cells: gm.area.choosing.cells,
+                  at: gm.area.choosing.at,
+                  origin:
+                    gm.area.choosing.aimed && gm.area.choosing.stage === 'aim'
+                      ? gm.area.choosing.origin
+                      : null,
                 }
               : null
           }
@@ -789,16 +803,6 @@ function LoadedStage({
             onClose={gm.edges.toggle}
           />
         ) : null}
-        {gm.route.marking ? (
-          <RouteBar
-            label={gm.route.marking.token.label}
-            count={gm.route.marking.points.length}
-            onDone={gm.route.marking.save}
-            onUndo={gm.route.marking.removeLast}
-            onClear={gm.route.marking.clear}
-            onCancel={gm.route.marking.cancel}
-          />
-        ) : null}
         {gm.group.pasting ? (
           <fieldset class="table-placing-bar">
             <legend class="visually-hidden">Pegar las fichas</legend>
@@ -815,9 +819,32 @@ function LoadedStage({
             {FREE_MOVE_NOTE}
           </p>
         ) : null}
-        <p class="table-board-status" role="status">
-          {status || search.said}
-        </p>
+        <div class="table-board-foot">
+          {gm.route.marking ? (
+            <RouteBar
+              label={gm.route.marking.token.label}
+              count={gm.route.marking.points.length}
+              onDone={gm.route.marking.save}
+              onUndo={gm.route.marking.removeLast}
+              onClear={gm.route.marking.clear}
+              onCancel={gm.route.marking.cancel}
+            />
+          ) : null}
+          {gm.area.choosing ? (
+            <AreaBar
+              label={gm.area.choosing.label}
+              stage={gm.area.choosing.stage}
+              aimed={gm.area.choosing.aimed}
+              covered={gm.area.choosing.cells.length}
+              onConfirm={gm.area.choosing.confirm}
+              onChangeOrigin={gm.area.choosing.changeOrigin}
+              onCancel={gm.area.choosing.cancel}
+            />
+          ) : null}
+          <p class="table-board-status" role="status">
+            {status || search.said}
+          </p>
+        </div>
         <p class="table-board-status table-board-found" role="status">
           {secrets.notice}
         </p>

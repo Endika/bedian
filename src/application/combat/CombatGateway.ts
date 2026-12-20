@@ -1,3 +1,4 @@
+import type { AreaTemplate } from '../../domain/board/areaCells';
 import type { TokenSide } from '../../domain/board/GridMap';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 
@@ -127,7 +128,14 @@ export type SaveSource = { entry: string } | { custom: CustomSave };
 export type Act =
   | { kind: 'action'; action: ActionId }
   | { kind: 'attack'; targetId: string; source: AttackSource; economy?: Economy }
-  | { kind: 'save'; targetIds: readonly string[]; source: SaveSource; economy?: Economy };
+  | {
+      kind: 'save';
+      targetIds: readonly string[];
+      source: SaveSource;
+      economy?: Economy;
+      /** Where the effect reaches, which only draws it: the targets are the ones named. */
+      area?: AreaTemplate;
+    };
 
 export type ActRequest = {
   campaignId: string;

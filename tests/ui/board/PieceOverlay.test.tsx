@@ -27,6 +27,7 @@ const none = {
   landing: [],
   fog: { mode: 'cover' as const, marked: [], under: [] },
   route: null,
+  area: null,
   hp: [],
   bars: [],
   conditions: [],
@@ -44,6 +45,44 @@ const carryOf = (plan: Carry['plan'], size = 1): Carry => ({
   grip: { x: 0, y: 0 },
   goal: { x: 3, y: 2 },
   plan,
+});
+
+describe('the area being placed', () => {
+  const boxes = (svg: SVGElement, selector: string) =>
+    [...svg.querySelectorAll(selector)].map((rect) => attrs(rect, ['x', 'y', 'width', 'height']));
+
+  test('boxes each cell it covers and the cell of the cursor', () => {
+    const svg = show({
+      area: {
+        cells: [
+          { x: 1, y: 2 },
+          { x: 2, y: 2 },
+        ],
+        at: { x: 3, y: 4 },
+        origin: null,
+      },
+    });
+    expect(boxes(svg, '.piece-area-cell')).toStrictEqual([
+      { x: '50', y: '100', width: '40', height: '40' },
+      { x: '90', y: '100', width: '40', height: '40' },
+    ]);
+    expect(boxes(svg, '.piece-route-cursor')).toStrictEqual([
+      { x: '130', y: '180', width: '40', height: '40' },
+    ]);
+    expect(svg.querySelector('.piece-area-origin')).toBeNull();
+  });
+
+  test('marks the cell it starts on when it has one', () => {
+    const svg = show({ area: { cells: [], at: { x: 3, y: 4 }, origin: { x: 0, y: 1 } } });
+    expect(boxes(svg, '.piece-area-origin')).toStrictEqual([
+      { x: '10', y: '60', width: '40', height: '40' },
+    ]);
+  });
+
+  test('is not drawn when none is being placed', () => {
+    const svg = show();
+    expect(svg.querySelector('.piece-area')).toBeNull();
+  });
 });
 
 describe('the fog brush over the map', () => {
