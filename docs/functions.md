@@ -1071,23 +1071,32 @@ moving twice) 409, `token_down`, `no_foes`, `too_many_groups`, `unknown_attack`,
 
 ## The `rest` function
 
-`POST /functions/v1/rest/view`, `rest/preview` and `rest/apply`, with the person's JWT: the day of a table and its long rest.
+`POST /functions/v1/rest/view`, `rest/preview`, `rest/apply` and `rest/spend`, with the person's JWT: the day of a table, its long and short rests and the hit dice.
 The rules are `RestPolicy` (`srdRest` for `srd-5.2`); a campaign of a profile the function has no policy for answers
 `unavailable`. What it reads and writes is `public.campaign_days` and `public.character_wear`, which the browser cannot
-touch (see "The day of the game" in `database.md`), and everything is written by `rest_apply`.
+touch (see "The day of the game" in `database.md`), and everything is written by `rest_apply`, `rest_short` and `rest_spend`.
 
-**`view`**: `{ campaignId }`, for anyone at the table (a stranger gets `campaign_not_found`). Answers `{ day }`, the first
-until a rest moves it. It is how the web reads the day.
+**`view`**: `{ campaignId, characterId? }`, for anyone at the table (a stranger gets `campaign_not_found`). Answers `{ day }`, the first
+until a rest moves it. It is how the web reads the day. With `characterId` it adds `short`, for the person who plays that
+character (the owner of a token of it that the players are shown) or the gm, and for nobody else: `{ characterId, hitPoints:
+{current, max}, dice: [{sides, total, left, roll}], open }`, where `roll` is what spending a die of that size rolls (`null` when
+none can be spent now) and `open` whether the character is in the short rest that is open. A character that is not at the table
+or cannot be read has no `short`. It is answered with a combat on too.
 
 **`preview`**: `{ campaignId, characterIds? }`, for the gm only (`forbidden` for a player). Answers `{ day, members }`: one for
 each character that has a token, not a copy, on some board of the table (one however many boards it is on), with `kind`
 (`rests`, `wakes` for one that is stable, `refused` for one that is dying, `out` for one that is dead, `unreadable` for a
 sheet the table cannot read), whether it is `chosen` (those that take part, unless `characterIds` names others), its
-`hitPoints`, `temporaryHitPoints` and `exhaustion` before and after and the `dice` the policy rolls for it, if any. It is the
+`hitPoints`, `temporaryHitPoints` and `exhaustion` before and after, the `dice` the policy rolls for it, if any, and `short`
+(`{starts, dice}`: whether it can start a short rest and the hit dice it has, by size, with how many are left). It is the
 same plan `apply` makes with nothing rolled and nothing written, so a house policy shows its dice and not their result. A
 combat on is `combat_running`.
 
-**`apply`**: `{ campaignId, requestKey, day, characterIds? }`, for the gm only, who is the actor of the line. `day` is the day the
+**`apply`**: `{ campaignId, requestKey, day, characterIds?, kind?, interrupted? }`, for the gm only, who is the actor of the line.
+`kind` is `long` (the default) or `short`. A short rest, and a long one that is `interrupted`, keep the day, write the line and
+open the window of those who may spend hit dice (`rest_short`): the characters that can start a short rest (`shortRestStarts`: up),
+among those chosen; one that is dying is left out and does not stop it. A short rest that is `interrupted` gives nothing and
+leaves the window closed. Both answer `{ day }`, the day that stays. `day` is the day the
 person saw: if the table is on another one, nobody rests twice (`day_moved`). It is refused, writing nothing, with
 `combat_running`, `invalid_target` (somebody named is not at the table, is dead or cannot be read), `nobody_to_rest` and
 `someone_is_dying` (a creature that is dying has to be stabilised first, or left out). Nothing else is taken from the
@@ -1100,9 +1109,17 @@ sheets as they were read; if one moved meanwhile (`stale`) the rest is worked ou
 keys, so the same dice, and a second `stale` is `conflict`. The key of the line is the first id derived from `requestKey`:
 asking again with it answers `{ day, replayed: true }` and writes nothing. It answers `{ day }`, the day that begins.
 
+**`spend`**: `{ campaignId, characterId, requestKey, sides }`, for the person who plays the character (`forbidden` for another
+player) and the gm. It spends one hit die in the short rest that is open: `no_short_rest` when none is, `invalid_target` for a
+character that is not in it or cannot be read, `cannot_spend` for a die of that size the character has none left of, or a
+character with no hit points. The policy says what is rolled (`hitDieRoll`: the die and the Constitution modifier) and what it
+heals (`afterHitDie`; in the SRD at least 1 and never above the maximum); the die is rolled as the owner of the campaign under a
+key derived from `requestKey`, so asking again with it answers `{ replayed: true }` and spends nothing more. Several people
+may spend at the same time: `rest_spend` adds to the sheet under a lock. Answers `{ healed }`, what was gained.
+
 Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` 403, `campaign_not_found` 404, `combat_running`, `day_moved`,
-`conflict` and `someone_is_dying` 409, `invalid_target` and `nobody_to_rest` 422, `rate_limited` 429, `unavailable` 500.
-The body is at most 8 KiB.
+`conflict`, `someone_is_dying`, `no_short_rest` and `cannot_spend` 409, `invalid_target` and `nobody_to_rest` 422,
+`rate_limited` 429, `unavailable` 500. The body is at most 8 KiB.
 
 ## Deploying
 

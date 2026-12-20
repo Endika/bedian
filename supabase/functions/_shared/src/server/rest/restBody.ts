@@ -8,11 +8,32 @@ export const MAX_RESTERS = 100;
 /** The most days a campaign counts, as the database allows. */
 const MAX_DAY = 100_000;
 
-export type ViewBody = { campaignId: string };
+/** The most sides a die of the rules has, as the database allows. */
+const MAX_SIDES = 100;
+
+/** A rest is long, which ends the day, or short, which does not. */
+export type RestKind = 'long' | 'short';
+
+/** Who asks, and for which character when they want to see its hit dice. */
+export type ViewBody = { campaignId: string; characterId: string | null };
 
 export type PreviewBody = { campaignId: string; characterIds: string[] | null };
 
-export type ApplyBody = PreviewBody & { requestKey: string; day: number };
+export type ApplyBody = PreviewBody & {
+  requestKey: string;
+  day: number;
+  kind: RestKind;
+  /** Whether something stopped the rest before it was over. */
+  interrupted: boolean;
+};
+
+export type SpendBody = {
+  campaignId: string;
+  characterId: string;
+  requestKey: string;
+  /** The sides of the hit die to spend. */
+  sides: number;
+};
 
 /** The ids of the characters that rest, each once, or null when the body leaves them out, or `undefined` for a list that is not one. */
 const characterIdsOf = (value: unknown): string[] | null | undefined => {
@@ -23,10 +44,14 @@ const characterIdsOf = (value: unknown): string[] | null | undefined => {
   return new Set(ids).size === ids.length ? ids : undefined;
 };
 
-/** Reads the body of a view request, or returns null. */
+/** Reads the body of a view request, or returns null: the campaign, and optionally the character it asks about. */
 export function parseViewBody(body: unknown): ViewBody | null {
   if (!isRecord(body) || !isUuid(body.campaignId)) return null;
-  return { campaignId: body.campaignId.toLowerCase() };
+  const { characterId } = body;
+  if (characterId === undefined)
+    return { campaignId: body.campaignId.toLowerCase(), characterId: null };
+  if (!isUuid(characterId)) return null;
+  return { campaignId: body.campaignId.toLowerCase(), characterId: characterId.toLowerCase() };
 }
 
 /**
@@ -41,14 +66,38 @@ export function parsePreviewBody(body: unknown): PreviewBody | null {
 }
 
 /**
- * Reads the body of an apply request, or returns null: as a preview, with the key of the attempt and the day the
- * person saw, which is the one that ends. Nothing else is read: dice, hit points and amounts are the server's.
+ * Reads the body of an apply request, or returns null: as a preview, with the key of the attempt, the day the
+ * person saw, the kind of rest (long when it says none) and whether it was interrupted. Nothing else is read: dice,
+ * hit points and amounts are the server's.
  */
 export function parseApplyBody(body: unknown): ApplyBody | null {
   const preview = parsePreviewBody(body);
   if (!preview || !isRecord(body)) return null;
-  const { requestKey, day } = body;
+  const { requestKey, day, kind = 'long', interrupted = false } = body;
   if (!isUuid(requestKey)) return null;
   if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > MAX_DAY) return null;
-  return { ...preview, requestKey: requestKey.toLowerCase(), day: day as number };
+  if (kind !== 'long' && kind !== 'short') return null;
+  if (typeof interrupted !== 'boolean') return null;
+  return {
+    ...preview,
+    requestKey: requestKey.toLowerCase(),
+    day: day as number,
+    kind,
+    interrupted,
+  };
+}
+
+/** Reads the body of a spend request, or returns null: the character, the die and the key of the attempt. */
+export function parseSpendBody(body: unknown): SpendBody | null {
+  if (!isRecord(body)) return null;
+  const { campaignId, characterId, requestKey, sides } = body;
+  if (!isUuid(campaignId) || !isUuid(characterId) || !isUuid(requestKey)) return null;
+  if (!Number.isInteger(sides) || (sides as number) < 2 || (sides as number) > MAX_SIDES)
+    return null;
+  return {
+    campaignId: campaignId.toLowerCase(),
+    characterId: characterId.toLowerCase(),
+    requestKey: requestKey.toLowerCase(),
+    sides: sides as number,
+  };
 }

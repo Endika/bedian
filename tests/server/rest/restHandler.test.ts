@@ -94,6 +94,7 @@ describe('the preview of a rest', () => {
           temporaryHitPoints: { from: 3, to: 0 },
           exhaustion: { from: 2, to: 1 },
           dice: null,
+          short: { starts: true, dice: [{ sides: 10, total: 3, left: 2 }] },
         },
         {
           characterId: BRUNO,
@@ -104,6 +105,7 @@ describe('the preview of a rest', () => {
           temporaryHitPoints: { from: 0, to: 0 },
           exhaustion: { from: 0, to: 0 },
           dice: null,
+          short: { starts: true, dice: [{ sides: 10, total: 3, left: 3 }] },
         },
       ],
     });
@@ -157,6 +159,7 @@ describe('the preview of a rest', () => {
       temporaryHitPoints: null,
       exhaustion: null,
       dice: null,
+      short: { starts: false, dice: [] },
     });
   });
 
@@ -226,6 +229,7 @@ describe('ending the day with a long rest', () => {
         wear: [{ characterId: ALDARA, spentHitDice: {} }],
         event: {
           actor: { kind: 'person', userId: GM },
+          visibility: 'all',
           body: {
             what: 'long',
             day: 4,
@@ -424,5 +428,429 @@ describe('a profile with other numbers', () => {
     const keys = w.state.rolls.map(({ requestKey }) => requestKey);
     expect(keys).toHaveLength(4);
     expect(keys.slice(0, 2)).toStrictEqual(keys.slice(2));
+  });
+});
+
+describe('the hit dice of a character', () => {
+  const asking = (characterId: string) => ({ ...asked, characterId });
+
+  test('are told to the game master, for any character of the table', async () => {
+    const w = world();
+    expect(await w.view(GM, asking(ALDARA))).toStrictEqual({
+      ok: true,
+      day: 4,
+      short: {
+        characterId: ALDARA,
+        hitPoints: { current: 5, max: 20 },
+        dice: [{ sides: 10, total: 3, left: 2, roll: '1d10+2' }],
+        open: false,
+      },
+    });
+  });
+
+  test('are told to who plays the character, and to nobody else', async () => {
+    const w = world();
+    const own = await w.view(ANA, asking(BRUNO));
+    expect(own.ok && own.short?.characterId).toBe(BRUNO);
+    expect(await w.view(ANA, asking(ALDARA))).toStrictEqual({ ok: true, day: 4 });
+    expect(await w.view('stranger', asking(BRUNO))).toStrictEqual({
+      ok: false,
+      error: 'campaign_not_found',
+    });
+  });
+
+  test('say whether the character may spend them now, in the short rest that is open', async () => {
+    const w = world();
+    w.state.window = [BRUNO];
+    const open = await w.view(GM, asking(BRUNO));
+    expect(open.ok && open.short?.open).toBe(true);
+    const closed = await w.view(GM, asking(ALDARA));
+    expect(closed.ok && closed.short?.open).toBe(false);
+  });
+
+  test('say no roll for a die that cannot be spent', async () => {
+    const w = world();
+    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', hitPoints: 0 }));
+    w.state.spent.set(ALDARA, { '10': 3 });
+    const bruno = await w.view(GM, asking(BRUNO));
+    expect(bruno.ok && bruno.short?.dice).toStrictEqual([
+      { sides: 10, total: 3, left: 3, roll: null },
+    ]);
+    const aldara = await w.view(GM, asking(ALDARA));
+    expect(aldara.ok && aldara.short?.dice).toStrictEqual([
+      { sides: 10, total: 3, left: 0, roll: null },
+    ]);
+  });
+
+  test('are not told of a character that is not at the table or cannot be read', async () => {
+    const w = world();
+    expect(await w.view(GM, asking(CLARA))).toStrictEqual({ ok: true, day: 4 });
+    w.state.sheets.delete(BRUNO);
+    expect(await w.view(GM, asking(BRUNO))).toStrictEqual({ ok: true, day: 4 });
+  });
+
+  test('are not told for a campaign or a profile the server does not know', async () => {
+    const none = world();
+    none.state.campaign = null;
+    expect(await none.view(GM, asking(ALDARA))).toStrictEqual({ ok: true, day: 4 });
+    expect(await world({ policy: null }).view(GM, asking(ALDARA))).toStrictEqual({
+      ok: true,
+      day: 4,
+    });
+  });
+
+  test('are told even with a combat on', async () => {
+    const w = world();
+    w.state.combat = true;
+    const reply = await w.view(GM, asking(ALDARA));
+    expect(reply.ok && reply.short?.characterId).toBe(ALDARA);
+  });
+});
+
+describe('a short rest', () => {
+  const short = (extra: object = {}) => apply({ kind: 'short', ...extra });
+
+  test('opens the window for everyone that can spend, keeps the day and says who is at it', async () => {
+    const w = world();
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
+    expect(w.state.shorts).toStrictEqual([
+      {
+        campaignId: CAMPAIGN,
+        requestKey: await lineKey(),
+        day: 4,
+        window: [ALDARA, BRUNO],
+        event: {
+          actor: { kind: 'person', userId: GM },
+          visibility: 'all',
+          body: { what: 'short', day: 4, who: [{ name: 'Aldara' }, { name: 'Bruno' }] },
+        },
+      },
+    ]);
+    expect(w.state.writes).toStrictEqual([]);
+    expect(w.state.rolls).toStrictEqual([]);
+  });
+
+  test('is for who is chosen', async () => {
+    const w = world();
+    await w.apply(GM, short({ characterIds: [BRUNO] }));
+    expect(w.state.shorts[0]?.window).toStrictEqual([BRUNO]);
+    expect(w.state.shorts[0]?.event.body.who).toStrictEqual([{ name: 'Bruno' }]);
+  });
+
+  test('does not wait for who is dying, who is left out of it', async () => {
+    const w = world();
+    w.state.sheets.set(ALDARA, sheet({ hitPoints: 0, updatedAt: 'stamp-a' }));
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
+    expect(w.state.shorts[0]?.window).toStrictEqual([BRUNO]);
+    expect(await w.apply(GM, short({ characterIds: [ALDARA] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_target',
+    });
+    expect(w.state.shorts).toHaveLength(1);
+  });
+
+  test('is not made for nobody', async () => {
+    const w = world();
+    w.state.sheets.set(ALDARA, sheet({ hitPoints: 0, updatedAt: 'stamp-a' }));
+    w.state.sheets.set(BRUNO, sheet({ hitPoints: 0, updatedAt: 'stamp-b' }));
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: 'nobody_to_rest' });
+    expect(w.state.shorts).toStrictEqual([]);
+  });
+
+  test('that is interrupted gives nothing and leaves nobody able to spend', async () => {
+    const w = world();
+    expect(await w.apply(GM, short({ interrupted: true }))).toStrictEqual({ ok: true, day: 4 });
+    expect(w.state.shorts[0]?.window).toStrictEqual([]);
+    expect(w.state.shorts[0]?.event.body).toStrictEqual({
+      what: 'short',
+      day: 4,
+      who: [{ name: 'Aldara' }, { name: 'Bruno' }],
+      interrupted: true,
+    });
+  });
+
+  test('is what a long rest is when it is interrupted: the day stays and they may spend', async () => {
+    const w = world();
+    w.state.sheets.set(ALDARA, sheet({ hitPoints: 0, updatedAt: 'stamp-a' }));
+    expect(await w.apply(GM, apply({ interrupted: true }))).toStrictEqual({ ok: true, day: 4 });
+    expect(w.state.writes).toStrictEqual([]);
+    expect(w.state.shorts[0]?.window).toStrictEqual([BRUNO]);
+    expect(w.state.shorts[0]?.event.body).toStrictEqual({
+      what: 'long',
+      day: 4,
+      who: [{ name: 'Bruno' }],
+      interrupted: true,
+    });
+  });
+
+  test('is made once', async () => {
+    const w = world();
+    w.state.done.add(await lineKey());
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
+    expect(w.state.shorts).toStrictEqual([]);
+    expect(w.state.reads).toBe(0);
+  });
+
+  test('is not made for a day that is not the one the person saw, or with a combat on', async () => {
+    const w = world();
+    expect(await w.apply(GM, short({ day: 5 }))).toStrictEqual({ ok: false, error: 'day_moved' });
+    w.state.combat = true;
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: 'combat_running' });
+    expect(w.state.shorts).toStrictEqual([]);
+  });
+
+  test.each(['day_moved', 'combat_running'] as const)(
+    'says %s when the database does',
+    async (reason) => {
+      const w = world();
+      w.state.shortApplies.push({ applied: false, reason });
+      expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: reason });
+    },
+  );
+
+  test('says it was done when the database says another call did it', async () => {
+    const w = world();
+    w.state.shortApplies.push({ applied: false, reason: 'replayed' });
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
+    expect(w.state.shorts).toHaveLength(1);
+  });
+
+  test('is the game master’s alone', async () => {
+    const w = world();
+    expect(await w.apply(ANA, short())).toStrictEqual({ ok: false, error: 'forbidden' });
+  });
+
+  test('leaves out of the line who the group is not shown', async () => {
+    const w = world();
+    w.state.boards = [
+      {
+        id: BOARD_A,
+        version: 7,
+        tokens: [
+          characterToken(1, ALDARA, { label: 'Aldara', side: 'foe', hidden: true }),
+          characterToken(2, BRUNO, { label: 'Bruno' }),
+        ],
+      },
+    ];
+    await w.apply(GM, short());
+    expect(w.state.shorts[0]?.window).toStrictEqual([ALDARA, BRUNO]);
+    expect(w.state.shorts[0]?.event.body.who).toStrictEqual([{ name: 'Bruno' }]);
+  });
+});
+
+describe('spending a hit die', () => {
+  const spendBody = (extra: object = {}) => ({
+    campaignId: CAMPAIGN,
+    characterId: ALDARA,
+    requestKey: KEY,
+    sides: 10,
+    ...extra,
+  });
+  const open = (...who: string[]) => {
+    const w = world({ roll: () => 6 });
+    w.state.window = who;
+    return w;
+  };
+
+  test('rolls the die with the modifier of the sheet and heals what it says, written under the key of the line', async () => {
+    const w = open(ALDARA, BRUNO);
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: true, healed: 6 });
+    expect(w.state.rolls).toStrictEqual([
+      {
+        campaignId: CAMPAIGN,
+        rollerId: OWNER,
+        requestKey: await idsFromKey(webCryptoSha256, `${KEY}:die`)(),
+        spec: '1d10+2',
+        purpose: 'Dado de golpe',
+        visibility: 'public',
+      },
+    ]);
+    expect(w.state.spends).toStrictEqual([
+      {
+        campaignId: CAMPAIGN,
+        requestKey: await lineKey(),
+        characterId: ALDARA,
+        sides: 10,
+        limit: 3,
+        heal: 6,
+        maxHitPoints: 20,
+        event: {
+          actor: { kind: 'person', userId: GM },
+          visibility: 'all',
+          body: { what: 'spent', day: 4, who: [{ name: 'Aldara', die: 10 }] },
+        },
+      },
+    ]);
+  });
+
+  test('is spent by who plays the character, and by nobody else but the game master', async () => {
+    const w = open(ALDARA, BRUNO);
+    expect(await w.spend(ANA, spendBody({ characterId: BRUNO }))).toMatchObject({ ok: true });
+    expect(w.state.spends[0]?.event.actor).toStrictEqual({ kind: 'person', userId: ANA });
+    expect(await w.spend(ANA, spendBody())).toStrictEqual({ ok: false, error: 'forbidden' });
+    expect(await w.spend('stranger', spendBody())).toStrictEqual({
+      ok: false,
+      error: 'campaign_not_found',
+    });
+    expect(w.state.spends).toHaveLength(1);
+  });
+
+  test('heals one hit point at least and never above the maximum', async () => {
+    const w = world({ roll: () => -3 });
+    w.state.window = [ALDARA];
+    await w.spend(GM, spendBody());
+    expect(w.state.spends[0]?.heal).toBe(1);
+    const big = world({ roll: () => 99 });
+    big.state.window = [ALDARA];
+    await big.spend(GM, spendBody());
+    expect(big.state.spends[0]?.heal).toBe(15);
+  });
+
+  test('rolls with a negative modifier as it is', async () => {
+    const w = open(ALDARA);
+    w.state.sheets.set(ALDARA, sheet({ updatedAt: 'stamp-a', constitutionModifier: -2 }));
+    await w.spend(GM, spendBody());
+    expect(w.state.rolls[0]?.spec).toBe('1d10-2');
+  });
+
+  test('is done once: with the key in the record it says so and rolls nothing', async () => {
+    const w = open(ALDARA);
+    w.state.done.add(await lineKey());
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: true, replayed: true });
+    expect(w.state.rolls).toStrictEqual([]);
+    expect(w.state.spends).toStrictEqual([]);
+    expect(w.state.reads).toBe(0);
+  });
+
+  test('rolls the same die for the same key', async () => {
+    const w = open(ALDARA);
+    await w.spend(GM, spendBody());
+    await w.spend(GM, spendBody());
+    expect(w.state.rolls[1]?.requestKey).toBe(w.state.rolls[0]?.requestKey);
+  });
+
+  test('refuses what is not a request', async () => {
+    const w = open(ALDARA);
+    expect(await w.spend(GM, { campaignId: CAMPAIGN })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
+
+  test('is unavailable for a campaign or a profile the server does not know', async () => {
+    const none = open(ALDARA);
+    none.state.campaign = null;
+    expect(await none.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'unavailable' });
+    const unknown = world({ policy: null });
+    unknown.state.window = [ALDARA];
+    expect(await unknown.spend(GM, spendBody())).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+
+  test('needs a short rest that is open', async () => {
+    const w = open();
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'no_short_rest' });
+    expect(w.state.reads).toBe(0);
+  });
+
+  test('is only for who is in it', async () => {
+    const w = open(BRUNO);
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'invalid_target' });
+    expect(await w.spend(GM, spendBody({ characterId: CLARA }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_target',
+    });
+    w.state.window = [ALDARA];
+    w.state.sheets.delete(ALDARA);
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'invalid_target' });
+    expect(w.state.rolls).toStrictEqual([]);
+  });
+
+  test('is for a die the character has left, and for a character that is up', async () => {
+    const w = open(ALDARA, BRUNO);
+    expect(await w.spend(GM, spendBody({ sides: 12 }))).toStrictEqual({
+      ok: false,
+      error: 'cannot_spend',
+    });
+    w.state.spent.set(ALDARA, { '10': 3 });
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'cannot_spend' });
+    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', hitPoints: 0 }));
+    expect(await w.spend(GM, spendBody({ characterId: BRUNO }))).toStrictEqual({
+      ok: false,
+      error: 'cannot_spend',
+    });
+    expect(w.state.rolls).toStrictEqual([]);
+  });
+
+  test('is not spent when the die cannot be rolled', async () => {
+    const w = world({ roll: () => 'fail' });
+    w.state.window = [ALDARA];
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'rate_limited' });
+    expect(w.state.spends).toStrictEqual([]);
+  });
+
+  test('is said to the game master alone when the group is not shown the character', async () => {
+    const w = open(ALDARA);
+    w.state.boards = [
+      {
+        id: BOARD_A,
+        version: 7,
+        tokens: [characterToken(1, ALDARA, { label: 'Aldara', side: 'foe', hidden: true })],
+      },
+    ];
+    await w.spend(GM, spendBody());
+    expect(w.state.spends[0]?.event.visibility).toBe('gm');
+  });
+
+  test('says what the database says: closed, unfit, or done by another call', async () => {
+    const w = open(ALDARA);
+    w.state.spendResults.push({ spent: false, reason: 'closed' });
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'no_short_rest' });
+    w.state.spendResults.push({ spent: false, reason: 'unfit' });
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: false, error: 'cannot_spend' });
+    w.state.spendResults.push({ spent: false, reason: 'replayed' });
+    expect(await w.spend(GM, spendBody())).toStrictEqual({ ok: true, replayed: true });
+  });
+
+  test('can be done by two people at once: each writes what it rolled', async () => {
+    const w = open(ALDARA, BRUNO);
+    await Promise.all([w.spend(GM, spendBody()), w.spend(ANA, spendBody({ characterId: BRUNO }))]);
+    expect(w.state.spends.map(({ characterId }) => characterId).sort()).toStrictEqual(
+      [ALDARA, BRUNO].sort(),
+    );
+  });
+});
+
+describe('a profile with other dice', () => {
+  /** A house with two dice for each level that heals twice what is rolled and lets a die of any size be tried. */
+  const generous: RestPolicy = {
+    ...srdRest,
+    hitDicePool: (classes) => ({ '10': classes.reduce((sum, { level }) => sum + 2 * level, 0) }),
+    hitDieRoll: (_sleeper, sides) => `2d${sides}`,
+    afterHitDie: (sleeper, _sides, rolled) => ({
+      ...sleeper,
+      hitPoints: Math.min(sleeper.maxHitPoints, sleeper.hitPoints + 2 * rolled),
+    }),
+  };
+
+  test('passes through the server as it says it: the dice it has, what it rolls and what it heals', async () => {
+    const w = world({ policy: generous, roll: () => 4 });
+    w.state.window = [ALDARA];
+    await w.spend(GM, { campaignId: CAMPAIGN, characterId: ALDARA, requestKey: KEY, sides: 10 });
+    expect(w.state.rolls[0]?.spec).toBe('2d10');
+    expect(w.state.spends[0]).toMatchObject({ limit: 6, heal: 8 });
+    const view = await w.view(GM, { campaignId: CAMPAIGN, characterId: ALDARA });
+    expect(view.ok && view.short?.dice).toStrictEqual([
+      { sides: 10, total: 6, left: 5, roll: '2d10' },
+    ]);
+  });
+
+  test('has no limit for a die it does not count, which the database then refuses', async () => {
+    const w = world({ policy: generous });
+    w.state.window = [ALDARA];
+    await w.spend(GM, { campaignId: CAMPAIGN, characterId: ALDARA, requestKey: KEY, sides: 6 });
+    expect(w.state.spends[0]?.limit).toBe(0);
   });
 });

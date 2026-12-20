@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { toColumns } from '../../../src/application/character/characterDto';
+import type { RestFacts } from '../../../src/domain/mechanics/srd/restFacts';
 import {
   createServerRestStore,
   type ServerRestApi,
 } from '../../../src/infrastructure/supabase/serverRestStore';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
-import type { RestWrite } from '../../../src/server/rest/ports';
+import type { RestWrite, ShortRestWrite, SpendWrite } from '../../../src/server/rest/ports';
 import { full } from '../../application/ai/contextFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 
@@ -19,6 +20,12 @@ const KEY = 'e0000000-0000-4000-8000-000000000001';
 type Reply = { data: unknown; error: { code?: string } | null };
 const ok = (data: unknown): Reply => ({ data, error: null });
 const failing: Reply = { data: null, error: { code: 'x' } };
+
+const FACTS: RestFacts = {
+  maxHitPoints: 30,
+  constitutionModifier: 2,
+  classDice: [{ level: 3, die: 10 }],
+};
 
 const sheetRow = (
   id: string,
@@ -96,7 +103,7 @@ function setup(
   const store = createServerRestStore(
     api,
     { load: async () => (loads ? full : null) },
-    (profileId) => (knowsMax && profileId === 'srd-5.2' ? () => 30 : null),
+    (profileId) => (knowsMax && profileId === 'srd-5.2' ? (): RestFacts => FACTS : null),
   );
   return { store, calls };
 }
@@ -118,7 +125,35 @@ const WRITE: RestWrite = {
   wear: [{ characterId: ALDARA, spentHitDice: {} }],
   event: {
     actor: { kind: 'person', userId: 'u1' },
+    visibility: 'all',
     body: { what: 'long', day: 4, who: [{ name: 'Aldara', hp: 25 }] },
+  },
+};
+
+const SHORT: ShortRestWrite = {
+  campaignId: CAMPAIGN,
+  requestKey: KEY,
+  day: 4,
+  window: [ALDARA, MULA],
+  event: {
+    actor: { kind: 'person', userId: 'u1' },
+    visibility: 'all',
+    body: { what: 'short', day: 4, who: [{ name: 'Aldara' }], interrupted: true },
+  },
+};
+
+const SPEND: SpendWrite = {
+  campaignId: CAMPAIGN,
+  requestKey: KEY,
+  characterId: ALDARA,
+  sides: 8,
+  limit: 3,
+  heal: 6,
+  maxHitPoints: 30,
+  event: {
+    actor: { kind: 'person', userId: 'u1' },
+    visibility: 'gm',
+    body: { what: 'spent', day: 4, who: [{ name: 'Aldara', die: 8 }] },
   },
 };
 
@@ -150,6 +185,19 @@ describe('the day of a table', () => {
     ]);
     expect(await setup({ campaign_days: ok(null) }).store.day(CAMPAIGN)).toBe(1);
     await expect(setup({ campaign_days: failing }).store.day(CAMPAIGN)).rejects.toThrow();
+  });
+});
+
+describe('who may spend hit dice', () => {
+  test('are the characters of the window of the table, or nobody', async () => {
+    const found = setup({ campaign_days: ok({ short_rest: [ALDARA] }) });
+    expect(await found.store.window(CAMPAIGN)).toStrictEqual([ALDARA]);
+    expect(found.calls).toStrictEqual([
+      ['select', 'campaign_days', 'short_rest'],
+      ['eq', 'campaign_days', 'campaign_id', CAMPAIGN],
+    ]);
+    expect(await setup({ campaign_days: ok(null) }).store.window(CAMPAIGN)).toStrictEqual([]);
+    await expect(setup({ campaign_days: failing }).store.window(CAMPAIGN)).rejects.toThrow();
   });
 });
 
@@ -220,9 +268,21 @@ describe('the sheets of a table', () => {
             hitPoints: 12,
             maxHitPoints: 30,
             temporaryHitPoints: 3,
+            constitutionModifier: 2,
+            classDice: [{ level: 3, die: 10 }],
           },
         ],
-        [MULA, { updatedAt: 'other', hitPoints: 0, maxHitPoints: 30, temporaryHitPoints: 0 }],
+        [
+          MULA,
+          {
+            updatedAt: 'other',
+            hitPoints: 0,
+            maxHitPoints: 30,
+            temporaryHitPoints: 0,
+            constitutionModifier: 2,
+            classDice: [{ level: 3, die: 10 }],
+          },
+        ],
       ]),
     );
     expect(calls).toStrictEqual([
@@ -363,5 +423,85 @@ describe('writing a rest', () => {
     await expect(setup({ rest_apply: reply }).store.apply(WRITE)).rejects.toThrow(
       'rest apply failed',
     );
+  });
+});
+
+describe('opening a short rest', () => {
+  test('is one call with the window and the line, in the shape the database reads', async () => {
+    const { store, calls } = setup({ rest_short: ok({ applied: true }) });
+    expect(await store.openShort(SHORT)).toStrictEqual({ applied: true });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]).toBe('rest_short');
+    expect(rpcArgs(calls)).toStrictEqual({
+      p_campaign: CAMPAIGN,
+      p_request_key: KEY,
+      p_day: 4,
+      p_window: [ALDARA, MULA],
+      p_event: {
+        actor_kind: 'person',
+        actor_user_id: 'u1',
+        actor_seat_id: null,
+        kind: 'rest',
+        visibility: 'all',
+        body: { what: 'short', day: 4, who: [{ name: 'Aldara' }], interrupted: true },
+      },
+    });
+  });
+
+  test.each(['replayed', 'combat_running', 'day_moved'] as const)('says %s', async (reason) => {
+    const { store } = setup({ rest_short: ok({ applied: false, reason }) });
+    expect(await store.openShort(SHORT)).toStrictEqual({ applied: false, reason });
+  });
+
+  test.each([
+    ['fails', failing],
+    ['says nothing', ok(null)],
+    ['says an answer it does not know', ok({ applied: false, reason: 'stale' })],
+    ['says it did not without a reason', ok({ applied: false })],
+  ])('throws when the database %s', async (_, reply) => {
+    await expect(setup({ rest_short: reply }).store.openShort(SHORT)).rejects.toThrow(
+      'short rest failed',
+    );
+  });
+});
+
+describe('spending a hit die', () => {
+  test('is one call with the character, the die, its limits and the line, in the shape the database reads', async () => {
+    const { store, calls } = setup({ rest_spend: ok({ spent: true, healed: 4 }) });
+    expect(await store.spend(SPEND)).toStrictEqual({ spent: true, healed: 4 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[1]).toBe('rest_spend');
+    expect(rpcArgs(calls)).toStrictEqual({
+      p_campaign: CAMPAIGN,
+      p_request_key: KEY,
+      p_character: ALDARA,
+      p_sides: 8,
+      p_limit: 3,
+      p_heal: 6,
+      p_max: 30,
+      p_event: {
+        actor_kind: 'person',
+        actor_user_id: 'u1',
+        actor_seat_id: null,
+        kind: 'rest',
+        visibility: 'gm',
+        body: { what: 'spent', day: 4, who: [{ name: 'Aldara', die: 8 }] },
+      },
+    });
+  });
+
+  test.each(['replayed', 'closed', 'unfit'] as const)('says %s', async (reason) => {
+    const { store } = setup({ rest_spend: ok({ spent: false, reason }) });
+    expect(await store.spend(SPEND)).toStrictEqual({ spent: false, reason });
+  });
+
+  test.each([
+    ['fails', failing],
+    ['says nothing', ok(null)],
+    ['says an answer it does not know', ok({ spent: false, reason: 'because' })],
+    ['says it spent without what it healed', ok({ spent: true })],
+    ['says it did not without a reason', ok({ spent: false })],
+  ])('throws when the database %s', async (_, reply) => {
+    await expect(setup({ rest_spend: reply }).store.spend(SPEND)).rejects.toThrow('spend failed');
   });
 });

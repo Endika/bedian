@@ -10,11 +10,16 @@ import type {
   RestSheet,
   RestStore,
   RestWrite,
+  ShortRestResult,
+  ShortRestWrite,
+  SpendResult,
+  SpendWrite,
   SpentHitDice,
 } from '../../../src/server/rest/ports';
 import {
   createApplyHandler,
   createPreviewHandler,
+  createSpendHandler,
   createViewHandler,
 } from '../../../src/server/rest/restHandler';
 import { ALDARA, ANA, BOARD_A, BOARD_B, BRUNO, characterToken, GM, sheet } from './restFixtures';
@@ -37,7 +42,7 @@ export function world(
         version: 7,
         tokens: [
           characterToken(1, ALDARA, { label: 'Aldara', exhaustion: 2 }),
-          characterToken(2, BRUNO, { label: 'Bruno' }),
+          characterToken(2, BRUNO, { label: 'Bruno', ownerId: ANA }),
         ],
       },
       { id: BOARD_B, version: 3, tokens: [characterToken(3, ALDARA, { label: 'Aldara' })] },
@@ -48,8 +53,14 @@ export function world(
     ]),
     spent: new Map<string, SpentHitDice>([[ALDARA, { '10': 1 }]]),
     done: new Set<string>(),
+    /** Who may spend hit dice, as the short rest that is open says. */
+    window: [] as string[],
     applies: [] as RestApplyResult[],
     writes: [] as RestWrite[],
+    shortApplies: [] as ShortRestResult[],
+    shorts: [] as ShortRestWrite[],
+    spendResults: [] as SpendResult[],
+    spends: [] as SpendWrite[],
     reads: 0,
     rolls: [] as CombatRollRequest[],
     daysAsked: [] as string[],
@@ -79,6 +90,9 @@ export function world(
     async spent(ids) {
       return new Map([...state.spent].filter(([id]) => ids.includes(id)));
     },
+    async window() {
+      return state.window;
+    },
     async done(_, key) {
       return state.done.has(key);
     },
@@ -86,6 +100,14 @@ export function world(
       state.writes.push(write);
       state.meanwhile?.();
       return state.applies.shift() ?? { applied: true, day: write.day + 1 };
+    },
+    async openShort(write) {
+      state.shorts.push(write);
+      return state.shortApplies.shift() ?? { applied: true };
+    },
+    async spend(write) {
+      state.spends.push(write);
+      return state.spendResults.shift() ?? { spent: true, healed: write.heal };
     },
   };
 
@@ -108,8 +130,9 @@ export function world(
   };
   return {
     state,
-    view: createViewHandler({ roles, store }),
+    view: createViewHandler({ roles, store, restFor }),
     preview: createPreviewHandler({ roles, store, restFor }),
     apply: createApplyHandler({ roles, store, restFor, roller, sha256: webCryptoSha256 }),
+    spend: createSpendHandler({ roles, store, restFor, roller, sha256: webCryptoSha256 }),
   };
 }
