@@ -1,16 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import {
   buildMapPrompt,
-  MAP_INSTRUCTIONS,
+  mapInstructions,
   renderPropCatalog,
+  renderTrapCatalog,
 } from '../../../src/application/ai/mapPrompt';
 import { renderTableSettings } from '../../../src/application/ai/renderContext';
 import { buildMapFromPlan } from '../../../src/application/board/generated/buildMap';
+import { MAX_CLUE_LENGTH, MAX_DC, MIN_DC } from '../../../src/domain/board/GridMap';
 import { parseRoomPlan } from '../../../src/domain/board/plan/parseRoomPlan';
 import { LIGHT_KINDS, PLAN_LIMITS, PROP_PLACES } from '../../../src/domain/board/plan/RoomPlan';
 import { PLAN_MATERIALS } from '../../../src/domain/board/plan/roomMaterial';
 import { PROP_CATALOG } from '../../../src/domain/board/propCatalog';
+import { SRD_TRAPS } from '../../../src/domain/board/secrets/srdTraps';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+
+const MAP_INSTRUCTIONS = mapInstructions(false);
 
 describe('the instructions', () => {
   test('tell the model to describe rooms, doors and lights, never cells', () => {
@@ -120,5 +125,77 @@ describe('the prompt', () => {
     });
     expect(user).toContain('- "arañas"');
     expect(user).toContain('- "sangre"');
+  });
+});
+
+describe('the instructions of a map with traps and secrets', () => {
+  const asked = mapInstructions(true);
+  const lastLine = (text: string) => JSON.parse(text.split('\n').at(-1) as string);
+
+  test('are the plain ones when it is not asked for, and say nothing of secrets', () => {
+    expect(MAP_INSTRUCTIONS).not.toMatch(/secret/i);
+    expect(MAP_INSTRUCTIONS).toContain('A place has no hidden or one-way doors.');
+    expect(MAP_INSTRUCTIONS).not.toContain('"secrets"');
+  });
+
+  test('keep every line of the plain ones but those that change', () => {
+    const plain = MAP_INSTRUCTIONS.split('\n');
+    const changed = asked.split('\n').filter((line) => !plain.includes(line));
+    expect(changed).toHaveLength(4);
+    expect(asked.split('\n')).toHaveLength(plain.length + 1);
+  });
+
+  test('describe the secrets with their limits, the traps of the catalogue and who places them', () => {
+    expect(asked).toContain(`up to ${PLAN_LIMITS.secrets} in all`);
+    expect(asked).toContain(`a whole number from ${MIN_DC} to ${MAX_DC}`);
+    expect(asked).toContain(`up to ${MAX_CLUE_LENGTH} characters`);
+    expect(asked).toContain(renderTrapCatalog());
+    expect(asked).toContain('You never write a cell or a damage for them');
+    expect(asked).toContain('"secret": true makes it a secret door');
+  });
+
+  test('say that a secret door is never a way in, instead of that there are none', () => {
+    expect(asked).toContain('a secret door never counts: every room must be reachable without it');
+    expect(asked).not.toContain('hidden or one-way doors');
+    expect(asked).toContain('every room needs an ordinary door too');
+  });
+
+  test('list every trap of the catalogue by id and name', () => {
+    expect(renderTrapCatalog().split('; ')).toHaveLength(SRD_TRAPS.length);
+    for (const { id, name } of SRD_TRAPS) expect(renderTrapCatalog()).toContain(`${id} (${name})`);
+  });
+
+  test('end with an example that is a plan the program accepts with secrets, and draws them', () => {
+    const example = parseRoomPlan(lastLine(asked), { secrets: true });
+    if (!example.ok) throw new Error('the example is not a plan');
+    expect(example.warnings).toStrictEqual([]);
+    expect(example.plan.doors.filter((door) => door.secret)).toHaveLength(1);
+    expect(example.plan.secrets?.map((one) => one.kind)).toStrictEqual(['trap', 'secret']);
+    let next = 0;
+    const map = buildMapFromPlan(example.plan, () => `id-${++next}`);
+    expect(map.zones.map((zone) => zone.kind).sort()).toStrictEqual([
+      'area',
+      'area',
+      'area',
+      'area',
+      'secret',
+      'secret',
+      'trap',
+    ]);
+  });
+
+  test('end with an example that is not one without them: the plain one asks for no secrets', () => {
+    expect(lastLine(MAP_INSTRUCTIONS)).not.toHaveProperty('secrets');
+    expect(lastLine(asked)).toHaveProperty('secrets');
+  });
+
+  test('are the system of the prompt only when asked, and the rest of the prompt is the same', () => {
+    const input = { request: 'Una cripta', tableSettings: DEFAULT_TABLE_SETTINGS };
+    const plain = buildMapPrompt(input);
+    expect(buildMapPrompt({ ...input, secrets: false })).toStrictEqual(plain);
+    expect(plain.system).toBe(MAP_INSTRUCTIONS);
+    const secret = buildMapPrompt({ ...input, secrets: true });
+    expect(secret.system).toBe(asked);
+    expect(secret.user).toBe(plain.user);
   });
 });

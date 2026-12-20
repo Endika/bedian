@@ -175,6 +175,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/plan/furnishRooms.ts',
       'src/domain/board/plan/mapRequest.ts',
       'src/domain/board/plan/parseRoomPlan.ts',
+      'src/domain/board/plan/placeSecrets.ts',
       'src/domain/board/plan/roomMaterial.ts',
       'src/domain/board/plan/sharedWall.ts',
       'src/domain/board/privacy.ts',
