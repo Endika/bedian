@@ -394,7 +394,7 @@ server's: the database keeps the order and counts what is spent.
 - `board_apply_effects(campaign, board, board_version, request_key, tokens, sheets, events)` is the same write when there is no
   combat (the AI hurting, healing or putting a condition on a creature in a scene, or a creature rolling): tokens, sheets and lines in
   one transaction, `service_role` only. It says `{applied, reason?, board_version}` with `reason` `replayed` (the key of the
-  first event is already in the record), `stale` (the board is not at `board_version`) or `combat_running` (the caller must go
+  first event is already in the record), `stale` (the board is not at `board_version`, or is not there any more) or `combat_running` (the caller must go
   through `combat_apply`, which checks the turn); it takes the table's `turn_state_lock`, so it cannot cross a `combat_begin`. The
   board version moves by one only when `tokens` is not empty. At least one event is required; `22023` for a board that is not the
   campaign's.
@@ -470,6 +470,13 @@ server's: the database keeps the order and counts what is spent.
   brought to it. The game master reads every board of the campaign. Tables that already had boards were
   given the oldest one as active, and `board_create` makes the new board the active one when the
   campaign has none (a table whose active board was deleted shows the game master a notice to pick another).
+- `board_delete(p_board_id)` (`authenticated`) deletes a board for the game master of its campaign; anyone else, or a board that
+  is not there, gets `P0002`. It takes the lock of the record and the row of `turn_states` first, as the functions of a combat do,
+  then deletes: the tokens, fog, secrets, marks, walks, proposals and the combat on it go in cascade (the end of the combat gives the
+  table back to the players, unless a step holds the lease: that step's own finish does it, and the `step_combat_id` it keeps
+  makes it finish as a step of a combat that is gone), `active_board_id` becomes null, and the notices `boards` and `combat` tell
+  every screen. The record, the sheets and the map it was copied from stay. A write that meets the board gone answers `not_found`
+  (`P0002`), `combat_apply` says `turn_moved`, and `board_apply_effects` says `stale` (the server reads again and finds none).
 - `public.boards` is one scene of a campaign: `map_snapshot` is the map as players may hold it, in the
   shape of `maps.data` and read with `schema_version`; `version` starts at 1 and moves with every
   change of the board or its tokens (the triggers `boards_touch_version` and

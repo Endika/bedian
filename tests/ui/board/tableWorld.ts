@@ -95,6 +95,12 @@ export type TableWorld = {
     activations: string[];
     /** The game master, from elsewhere, makes a board the active one. */
     moveGroup(boardId: string): void;
+    /** Every request to delete a board. */
+    deletions: string[];
+    /** The next requests to delete a board fail like this, until it is cleared with null. */
+    failDelete(failure: BoardFailure | null): void;
+    /** The board is deleted from elsewhere (another tab, with its notice): the table does not know yet. */
+    dropBoard(boardId: string): void;
   };
   fakes: Map<string, FakeBoard>;
   campaignId: string;
@@ -162,6 +168,7 @@ export async function tableWorld(
     await cast(userId, characterName);
   };
   const fakes = new Map<string, FakeBoard>();
+  const kept = [...specs];
   const firstActive = specs.find((spec) => spec.active) ?? specs[0];
   let activeId = firstActive?.id ?? null;
   for (const spec of specs) {
@@ -178,7 +185,7 @@ export async function tableWorld(
     listed = null;
   }
   const summaries = (): BoardSummary[] =>
-    specs.map((spec, index) => ({
+    kept.map((spec, index) => ({
       id: spec.id,
       name: spec.name,
       version: 7,
@@ -187,6 +194,16 @@ export async function tableWorld(
       ...(spec.sourceMapId ? { sourceMapId: spec.sourceMapId } : {}),
     }));
   let listed: BoardSummary[] | null = null;
+  let deleteFailure: BoardFailure | null = null;
+  const dropBoard = (boardId: string) => {
+    kept.splice(
+      kept.findIndex((spec) => spec.id === boardId),
+      1,
+    );
+    fakes.delete(boardId);
+    if (activeId === boardId) activeId = null;
+    listed = null;
+  };
   let listFailure: BoardFailure | null = null;
   let viewFailure: BoardFailure | null = null;
   let held: Pending[] | null = null;
@@ -220,6 +237,18 @@ export async function tableWorld(
     },
     activations: [],
     moveGroup: setActive,
+    deletions: [],
+    failDelete: (failure) => {
+      deleteFailure = failure;
+    },
+    dropBoard,
+    async deleteBoard(boardId) {
+      gateway.deletions.push(boardId);
+      if (deleteFailure) return deleteFailure;
+      if (!fakes.has(boardId)) return { ok: false, error: 'board_not_found' };
+      dropBoard(boardId);
+      return { ok: true, value: null };
+    },
     async listBoards() {
       gateway.lists += 1;
       const all = listed ?? summaries();
