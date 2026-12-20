@@ -103,7 +103,7 @@ function sentence(
     case 'combat_area':
       return null;
     case 'rest':
-      return restSummary(content.day, content.who);
+      return restSummary(content);
     default: {
       const { subject, text } = combatSpeech(content);
       return subject === undefined ? text : `${called(subject)} ${text}`;

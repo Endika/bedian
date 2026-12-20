@@ -210,3 +210,37 @@
   margin: var(--space-2) 0 0;
   font-size: 0.875rem;
 }
+
+.rest-kinds {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.rest-kind,
+.rest-interrupted {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.rest-kind input,
+.rest-interrupted input {
+  flex: none;
+  min-width: 1.5rem;
+  min-height: 1.5rem;
+}
+
+.rest-block p {
+  margin: 0 0 var(--space-2);
+}
+
+.rest-spend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}

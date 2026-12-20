@@ -24,6 +24,8 @@ export type GameActor =
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
 
+export type RestWhat = 'long' | 'short' | 'spent';
+
 /** What one person of the table got from a rest, as the line of the record says it. */
 export type RestedPerson = {
   name: string;
@@ -32,6 +34,8 @@ export type RestedPerson = {
   exhaustion: { from: number; to: number } | null;
   /** Whether it was only got up from being stable, with no other benefit. */
   wakes: boolean;
+  /** The sides of the hit die it spent, for a line of a die spent. */
+  die: number | null;
 };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
@@ -56,8 +60,15 @@ export type EventContent =
   | { kind: 'session'; step: SessionStep; number: number }
   /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
   | { kind: 'gm_mode'; mode: GmMode }
-  /** The group rested and the day that was ended began another: what each person got. */
-  | { kind: 'rest'; what: 'long'; day: number; who: RestedPerson[] }
+  /** The group rested, or one person spent a hit die of a short rest: what each person got. */
+  | {
+      kind: 'rest';
+      what: RestWhat;
+      day: number;
+      who: RestedPerson[];
+      /** Whether something stopped the rest. */
+      interrupted: boolean;
+    }
   | CombatContent;
 
 export type GameEvent = {
@@ -134,15 +145,17 @@ const restedPerson: Parser<RestedPerson> = (value) => {
     hp: optionalOf(integer)(value.hp),
     exhaustion: optionalOf(exhaustionChange)(value.exhaustion),
     wakes: value.wakes === true,
+    die: optionalOf(integer)(value.die),
   };
 };
 
 const restLine = (value: unknown) => {
   if (!isObject(value)) throw new Mismatch();
   return {
-    what: literal<'long'>('long')(value.what),
+    what: literal<RestWhat>('long', 'short', 'spent')(value.what),
     day: integer(value.day),
     who: list(restedPerson)(value.who),
+    interrupted: value.interrupted === true,
   };
 };
 

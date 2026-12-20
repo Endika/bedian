@@ -1,8 +1,11 @@
 import type {
+  HitDiceView,
   RestError,
   RestGateway,
   RestPreview,
   RestRequest,
+  SpendRequest,
+  Spent,
 } from '../../src/application/rest/RestGateway';
 
 export type FakeRest = RestGateway & {
@@ -18,6 +21,16 @@ export type FakeRest = RestGateway & {
   applied: RestRequest[];
   /** The ids `preview` was asked about, in order. */
   previews: (readonly string[] | null)[];
+  /** What each character may see of its hit dice; the others see nothing. */
+  hitDiceOf: Record<string, HitDiceView>;
+  /** The characters `hitDice` was asked about, in order. */
+  hitDiceAsked: string[];
+  /** The requests `spend` was made with, in order. */
+  spends: SpendRequest[];
+  /** The failure only `spend` answers with. */
+  spendFailure: RestError | null;
+  /** What a die that is spent gives. */
+  spent: Spent;
 };
 
 /** The days of one table kept in memory. */
@@ -29,6 +42,11 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
     applyFailure: null,
     applied: [],
     previews: [],
+    hitDiceOf: {},
+    hitDiceAsked: [],
+    spends: [],
+    spendFailure: null,
+    spent: { healed: 6 },
     day: async () =>
       fake.failure === null
         ? { ok: true, value: fake.current }
@@ -43,8 +61,19 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.applied.push(request);
       const failure = fake.failure ?? fake.applyFailure;
       if (failure !== null) return { ok: false, error: failure };
-      fake.current += 1;
+      if (request.kind === 'long' && !request.interrupted) fake.current += 1;
       return { ok: true, value: fake.current };
+    },
+    hitDice: async (_campaignId, characterId) => {
+      fake.hitDiceAsked.push(characterId);
+      return fake.failure === null
+        ? { ok: true, value: fake.hitDiceOf[characterId] ?? null }
+        : { ok: false, error: fake.failure };
+    },
+    spend: async (request) => {
+      fake.spends.push(request);
+      const failure = fake.failure ?? fake.spendFailure;
+      return failure === null ? { ok: true, value: fake.spent } : { ok: false, error: failure };
     },
     ...over,
   };
