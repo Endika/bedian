@@ -31,7 +31,7 @@ export async function makeNewTokens(
   { roles, roster, bestiary }: { roles: CampaignRoles; roster: CastRoster; bestiary: Bestiary },
   asked: readonly WantedToken[],
   newId: () => string,
-  ignoring: readonly string[],
+  ignoring?: readonly string[],
 ): Promise<{ ok: true; tokens: BoardToken[] } | { ok: false; error: NewTokensError }> {
   const ready = await readyTokens(board, roster, asked, ignoring);
   if (!ready.ok) return ready;
@@ -46,7 +46,7 @@ export async function makeNewTokens(
   if (board.tokens.length + wanted.length > MAX_BOARD_TOKENS) {
     return { ok: false, error: 'board_full' };
   }
-  const standing = board.tokens.filter((token) => !ignoring.includes(token.id));
+  const standing = board.tokens.filter((token) => !ignoring?.includes(token.id));
   const made: BoardToken[] = [];
   for (const token of wanted) {
     const size = FOOTPRINT_OF[token.category];

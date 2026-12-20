@@ -16,8 +16,13 @@ const sheet = (n: number, overrides: Partial<CastCharacter> = {}): CastCharacter
   ...overrides,
 });
 
-function setup(unplaced: string[], cast: CastCharacter[] = [], tokens = [] as never[]) {
-  const store = table({ tokens, map: { ...openMap(10, 10), fog: false } });
+function setup(
+  unplaced: string[],
+  cast: CastCharacter[] = [],
+  tokens = [] as never[],
+  map = { ...openMap(10, 10), fog: false },
+) {
+  const store = table({ tokens, map });
   store.cast.push(...cast);
   const asked: string[] = [];
   let next = 0;
@@ -110,6 +115,33 @@ describe('gathering the party that is on no board', () => {
       [3, 4],
       [5, 4],
     ]);
+  });
+
+  test('starts a new row of a party below the biggest footprint', async () => {
+    const { store, gather } = setup(
+      [CHARACTER(1), CHARACTER(2), CHARACTER(3)],
+      [
+        sheet(1, { traits: { category: 'large', speedFeet: 30, darkvisionFeet: 0 } }),
+        sheet(2),
+        sheet(3),
+      ],
+    );
+    expect(await gather()).toMatchObject({ ok: true, placed: 3 });
+    expect(store.board.tokens.map(({ x, y }) => [x, y])).toStrictEqual([
+      [3, 3],
+      [5, 3],
+      [3, 5],
+    ]);
+  });
+
+  test('works out what the party sees with the characters that arrive', async () => {
+    const { store, gather } = setup([CHARACTER(1)], [sheet(1)], [], {
+      ...openMap(10, 10),
+      fog: true,
+      ambientLight: 'bright',
+    });
+    expect(await gather()).toMatchObject({ ok: true, placed: 1 });
+    expect(store.fog.bits.some((byte) => byte !== 0)).toBe(true);
   });
 
   test('is told when nobody is left to bring, and writes nothing', async () => {
