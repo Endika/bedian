@@ -25,7 +25,7 @@ const modifier = (bonus: number, { advantage, disadvantage, penalty }: Notice): 
  * with disadvantage, which cancel each other. By sight a creature needs a clear line and light it
  * makes out: dim light is a disadvantage and darkness shows nothing. A creature that is blinded,
  * incapacitated or unconscious notices nothing, a poisoned one has disadvantage, and each level of
- * exhaustion takes 2 off. A check made on purpose adds the same to the d20 instead of to the 10. The hidden is noticed within 10 feet, by Perception.
+ * exhaustion takes 2 off. A check made on purpose adds the same to the d20 instead of to the 10. The hidden is noticed within 10 feet, by Perception, and a creature hides with Stealth.
  * Hearing and smell, which the SRD does not rule on, are the table's: they need no light, a wall or a
  * closed door in the way is a disadvantage and not a bar, a deafened creature hears nothing, and
  * everything else is as for sight.
@@ -33,6 +33,7 @@ const modifier = (bonus: number, { advantage, disadvantage, penalty }: Notice): 
 export const srdPerception: PerceptionPolicy = {
   defaultSkillId: 'perception',
   noticeFeet: 10,
+  hidingSkillId: 'stealth',
 
   sight({ light, clearLine, conditions, exhaustion }) {
     if (!clearLine || light === 'dark') return null;
