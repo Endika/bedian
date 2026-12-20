@@ -12,7 +12,7 @@ import type { AiCombat } from '../combat/aiCombat.ts';
 import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody.ts';
 import type { RollReply } from '../dice/rollHandler.ts';
-import type { ApplyReply } from '../rest/restHandler.ts';
+import type { ApplyReply } from '../rest/restApply.ts';
 import { createCombatTools } from './combatToolRunner.ts';
 import type { ToolCall } from './gmPorts.ts';
 import type { TravelReply } from './placeTravel.ts';

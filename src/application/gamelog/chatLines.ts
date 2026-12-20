@@ -38,7 +38,7 @@ export type ChatLine = {
   | { kind: 'session'; step: SessionStep; number: number }
   | { kind: 'gm_mode'; mode: GmMode }
   /** A rest, a hit die spent in it, and, when the rest ends the day, the day that begins. */
-  | { kind: 'rest'; day: number; text: string; endsDay: boolean }
+  | { kind: 'rest'; day: number; days: number; text: string; endsDay: boolean }
   | {
       kind: 'combat';
       /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
@@ -202,6 +202,7 @@ export function toChatLines(
             ...base,
             kind: 'rest',
             day: content.day,
+            days: content.days ?? 1,
             text: restSummary(content),
             endsDay: endsDay(content),
           },

@@ -108,7 +108,7 @@ function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now
           </li>
         );
       }
-      const label = restSeparator(line.day);
+      const label = restSeparator(line.day, line.days);
       return (
         <li role="none" class="chat-day-item">
           {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the day */}

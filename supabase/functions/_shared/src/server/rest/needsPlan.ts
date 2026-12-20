@@ -165,24 +165,25 @@ export const died = (sleeper: Sleeper, state: NeedState): Sleeper => ({
   exhaustion: state.exhaustion,
 });
 
-/** What a creature says of what it ate and drank, and of its save and its death, in the line of the record. */
-export const needsLine = ({
-  cost,
-  save,
-  dies,
-}: Settled): Pick<RestedLine, 'food' | 'water' | 'save' | 'dies'> => ({
-  food: cost.intake.food,
-  water: cost.intake.water,
-  ...(save === null ? {} : { save }),
+/**
+ * What a creature says of what it ate and drank, and of its save and its death, in the line of the record. A
+ * journey says only its death: what it ate and saved were the days of a journey, not the one the line is of.
+ */
+export const needsLine = (
+  { cost, save, dies }: Settled,
+  journey: boolean,
+): Pick<RestedLine, 'food' | 'water' | 'save' | 'dies'> => ({
+  ...(journey ? {} : { food: cost.intake.food, water: cost.intake.water }),
+  ...(save === null || journey ? {} : { save }),
   ...(dies ? { dies: true as const } : {}),
 });
 
 /** What the line of the record says of the group: the rations that went and where there was food or water at hand. */
 export const needsBody = (
-  day: DayCost,
+  days: readonly DayCost[],
   { foodHere, waterNear }: { foodHere: boolean; waterNear: boolean },
 ): NonNullable<RestEventBody['needs']> => ({
-  rations: rationsEaten(day),
+  rations: days.reduce((total, day) => total + rationsEaten(day), 0),
   ...(foodHere ? { food_here: true as const } : {}),
   ...(waterNear ? { water_near: true as const } : {}),
 });
@@ -214,10 +215,14 @@ export type NeedsPreview =
       diners: readonly NeedsDiner[];
     };
 
-/** The exhaustion a creature wakes up with after a day that ends as `state` says. */
+/** The exhaustion a creature wakes up with after a day that ends as `state` says, or goes on with when it does not sleep. */
 export const wakesWith = (
   policy: RestPolicy,
   rules: NeedsRules,
+  kind: 'long' | 'sleepless',
   sleeper: Sleeper,
   state: NeedState,
-): number => slept(rules, state, policy.afterLongRest(dayEnded(sleeper, state), null)).exhaustion;
+): number =>
+  kind === 'sleepless'
+    ? dayEnded(sleeper, state).exhaustion
+    : slept(rules, state, policy.afterLongRest(dayEnded(sleeper, state), null)).exhaustion;

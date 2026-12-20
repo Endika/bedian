@@ -4,6 +4,9 @@ export const MAX_DAY = 100_000;
 
 import type { VitalStatus } from './CombatPolicy.ts';
 
+/** The most days one journey closes at once. */
+export const MAX_JOURNEY_DAYS = 30;
+
 /** What the rules look at of a creature that goes through a long rest. */
 export interface Sleeper {
   readonly status: VitalStatus;

@@ -1,20 +1,20 @@
 import { useRef, useState } from 'preact/hooks';
 import { gameLogErrorMessage } from '../../application/gamelog/messages';
-import type { RestMode } from '../../application/rest/RestGateway';
 import {
   ASK_CANCEL,
   ASK_LABELS,
   ASK_TITLE,
   ASKED,
   ASKING,
+  type AskedRest,
   askMessage,
 } from '../../application/rest/restTexts';
 import { useServices } from '../services/ServicesProvider';
 
-const KINDS: readonly RestMode[] = ['short', 'long'];
+const KINDS: readonly AskedRest[] = ['short', 'long'];
 
 /** The attempt of a person to ask for a rest: asking again for the same one with its key writes it once. */
-type Attempt = { kind: RestMode; key: string };
+type Attempt = { kind: AskedRest; key: string };
 
 /**
  * Asks the table for a rest, in the chat, as one more action of the person: it grants nothing, for the game master
@@ -28,7 +28,7 @@ export function AskForRest({ campaignId }: { campaignId: string }) {
   const [error, setError] = useState<string | null>(null);
   const attempt = useRef<Attempt | null>(null);
 
-  const ask = async (kind: RestMode) => {
+  const ask = async (kind: AskedRest) => {
     setBusy(true);
     setNote(null);
     setError(null);
