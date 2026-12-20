@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.231.0](https://github.com/Endika/bedian/compare/v0.230.0...v0.231.0) (2026-12-20)
+
+
+### Features
+
+* **table:** ask the game master for a rest ([833839d](https://github.com/Endika/bedian/commit/833839d0510ee3d26c43abd12afe66e17712dc39))
+
 ## [0.230.0](https://github.com/Endika/bedian/compare/v0.229.0...v0.230.0) (2026-12-20)
 
 
