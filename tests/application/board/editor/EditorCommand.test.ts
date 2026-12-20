@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
   addZoneCells,
+  applySrdTrap,
   asDrawnInEditor,
   clearBackground,
   createZone,
@@ -33,6 +34,7 @@ import {
   setGridShown,
   setWallsShown,
   setZoneClue,
+  setZoneTrap,
   type TokenDraft,
   toggleFog,
   updateLight,
@@ -49,6 +51,7 @@ import {
 } from '../../../../src/domain/board/edges';
 import type { Diagonal, Edge, GridMap, Terrain } from '../../../../src/domain/board/GridMap';
 import { MAX_PROPS } from '../../../../src/domain/board/GridMap';
+import { SRD_TRAPS } from '../../../../src/domain/board/secrets/srdTraps';
 import { randomMap, simpleMap } from '../../../domain/board/mapFixtures';
 import { placed, withProps } from '../../../domain/board/propFixtures';
 
@@ -873,6 +876,88 @@ describe('zones', () => {
         expect(changed?.kind).toBe(kind);
         expect(changed).not.toHaveProperty('clue');
       }
+    });
+  });
+
+  describe('the trap of a zone', () => {
+    const trap = {
+      abilityId: 'dex',
+      dc: 13,
+      damage: '2d10',
+      damageTypeId: 'bludgeoning',
+      halfOnSuccess: true,
+      conditionId: null,
+      rearms: false,
+    } as const;
+    const trapped = () => setZoneTrap(withZone(), 'z1', trap);
+
+    test('setZoneTrap gives it, changes it and takes it away, and the zone has no key without one', () => {
+      const one = withZone();
+      const given = setZoneTrap(one, 'z1', trap);
+      expect(given.zones[0]?.trap).toStrictEqual(trap);
+      const harder = setZoneTrap(given, 'z1', { ...trap, dc: 20 });
+      expect(harder.zones[0]?.trap?.dc).toBe(20);
+      const gone = setZoneTrap(harder, 'z1', null);
+      expect(gone.zones[0]).toStrictEqual(one.zones[0]);
+      expect(gone.zones[0]).not.toHaveProperty('trap');
+    });
+
+    test('setZoneTrap does nothing for what is already so, an unknown zone, a zone that is not a trap or a trap the map would not take', () => {
+      const given = trapped();
+      expect(setZoneTrap(given, 'z1', { ...trap })).toBe(given);
+      for (const other of [
+        { ...trap, abilityId: 'con' },
+        { ...trap, dc: 14 },
+        { ...trap, damage: '1d6' },
+        { ...trap, damageTypeId: 'fire' },
+        { ...trap, halfOnSuccess: false },
+        { ...trap, conditionId: 'restrained' },
+        { ...trap, rearms: true },
+      ] as const) {
+        expect(setZoneTrap(given, 'z1', other)).not.toBe(given);
+      }
+      const one = withZone();
+      expect(setZoneTrap(one, 'z1', null)).toBe(one);
+      expect(setZoneTrap(one, 'nope', trap)).toBe(one);
+      expect(setZoneTrap(one, 'z1', { ...trap, dc: 31 })).toBe(one);
+      expect(setZoneTrap(one, 'z1', { ...trap, damageTypeId: null })).toBe(one);
+      expect(
+        setZoneTrap(updateZone(one, 'z1', { kind: 'secret' }), 'z1', trap).zones[0],
+      ).not.toHaveProperty('trap');
+    });
+
+    test('updateZone keeps it while the zone is a trap and drops it when it is not', () => {
+      const given = trapped();
+      expect(updateZone(given, 'z1', { name: 'Pozo' }).zones[0]?.trap).toStrictEqual(trap);
+      for (const kind of ['secret', 'trigger', 'area'] as const) {
+        const changed = updateZone(given, 'z1', { kind }).zones[0];
+        expect(changed?.kind).toBe(kind);
+        expect(changed).not.toHaveProperty('trap');
+      }
+    });
+
+    test('applySrdTrap makes the zone the trap of the SRD, once', () => {
+      const [srd] = SRD_TRAPS;
+      if (!srd) throw new Error('the SRD has traps');
+      const made = applySrdTrap(withZone(), 'z1', srd);
+      expect(made.zones[0]).toMatchObject({
+        name: srd.name,
+        dc: srd.dc,
+        skillId: srd.skillId,
+        trap: srd.trap,
+      });
+      expect(applySrdTrap(made, 'z1', srd)).toBe(made);
+      for (const other of [
+        { ...srd, name: 'Otra' },
+        { ...srd, dc: 12 },
+        { ...srd, skillId: 'investigation' },
+        { ...srd, trap: { ...srd.trap, dc: 12 } },
+      ]) {
+        expect(applySrdTrap(made, 'z1', other)).not.toBe(made);
+      }
+      expect(applySrdTrap(made, 'nope', srd)).toBe(made);
+      const secret = updateZone(withZone(), 'z1', { kind: 'secret' });
+      expect(applySrdTrap(secret, 'z1', srd)).toBe(secret);
     });
   });
 
