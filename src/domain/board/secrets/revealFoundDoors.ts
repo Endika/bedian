@@ -1,6 +1,6 @@
 import { type DoorResult, edgeAt, withEdgeAt, workDoor } from '../doors';
 import { type EdgeAddress, horizontalIndex, verticalIndex } from '../edges';
-import type { GridMap } from '../GridMap';
+import type { Edge, GridMap } from '../GridMap';
 import type { ZoneNotice } from './noticeAlong';
 
 /** The four edges that bound the cell at index `cell`. */
@@ -28,8 +28,8 @@ export function revealFoundDoors(map: GridMap, noticed: readonly ZoneNotice[]): 
     if (zone.kind !== 'secret' || !found.has(zone.id)) continue;
     for (const cell of zone.cells) {
       for (const address of edgesOf(map.width, cell)) {
-        const edge = edgeAt(revealed, address);
-        if (edge?.kind !== 'secretDoor') continue;
+        const edge = edgeAt(revealed, address) as Edge;
+        if (edge.kind !== 'secretDoor') continue;
         const worked = workDoor(edge, 'reveal') as Extract<DoorResult, { ok: true }>;
         revealed = withEdgeAt(revealed, address, worked.edge);
       }
