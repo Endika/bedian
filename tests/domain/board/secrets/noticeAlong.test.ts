@@ -228,6 +228,23 @@ describe('noticeAlong: the best score of the path', () => {
   });
 });
 
+describe('noticeAlong: looking on purpose', () => {
+  const looking = (map: GridMap, natural: number, who: Partial<Noticer> = {}) =>
+    noticeAlong(map, along(0), noticer(who), { ...rules, natural }).map(({ score }) => score);
+
+  it('scores the number of the die plus the bonus, with the light and the line against it', () => {
+    expect(looking(open([zone('z', [1])]), 9)).toEqual([11]);
+    expect(looking(open([zone('z', [1])], { ambientLight: 'dim' }), 9)).toEqual([6]);
+    expect(looking(open([zone('z', [1])]), 0)).toEqual([2]);
+  });
+
+  it('makes found whatever meets the difficulty and nothing less', () => {
+    const map = open([zone('z', [1], { dc: 11 })]);
+    expect(noticeAlong(map, along(0), noticer(), { ...rules, natural: 9 })[0]?.found).toBe(true);
+    expect(noticeAlong(map, along(0), noticer(), { ...rules, natural: 8 })[0]?.found).toBe(false);
+  });
+});
+
 describe('noticeAlong: light', () => {
   const dark = (zones: Zone[], lights: Light[] = []) =>
     open(zones, { ambientLight: 'dark', lights });

@@ -49,6 +49,28 @@ describe('srdPerception: passive score', () => {
   });
 });
 
+describe('srdPerception: search score', () => {
+  const plain = { advantage: false, disadvantage: false, penalty: 0 };
+
+  it('is the d20 plus the bonus, whatever its sign', () => {
+    expect(srdPerception.searchScore(12, 0, plain)).toBe(12);
+    expect(srdPerception.searchScore(12, 4, plain)).toBe(16);
+    expect(srdPerception.searchScore(12, -2, plain)).toBe(10);
+  });
+
+  it('is 5 more with advantage, 5 less with disadvantage and cancels one against the other', () => {
+    expect(srdPerception.searchScore(12, 3, { ...plain, advantage: true })).toBe(20);
+    expect(srdPerception.searchScore(12, 3, { ...plain, disadvantage: true })).toBe(10);
+    expect(
+      srdPerception.searchScore(12, 3, { ...plain, advantage: true, disadvantage: true }),
+    ).toBe(15);
+  });
+
+  it('adds the penalty', () => {
+    expect(srdPerception.searchScore(12, 3, { ...plain, penalty: -4 })).toBe(11);
+  });
+});
+
 describe('srdPerception: sight', () => {
   it('notices in bright light along a clear line with nothing against it', () => {
     expect(notice()).toEqual({ advantage: false, disadvantage: false, penalty: 0 });
