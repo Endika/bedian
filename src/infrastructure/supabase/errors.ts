@@ -75,6 +75,12 @@ function mapStoreError(error: unknown): StoreError {
   return 'unknown';
 }
 
+/** `P0002` is a board that is not there, or one the person does not run: the same answer to both. */
+export function mapBoardDeleteError(error: unknown): 'board_not_found' | 'network' | 'unknown' {
+  if (isNetworkError(error)) return 'network';
+  return field(error, 'code') === 'P0002' ? 'board_not_found' : 'unknown';
+}
+
 export function mapCampaignError(error: unknown): CampaignStoreError {
   if (isNetworkError(error)) return 'network';
   const code = field(error, 'code');
