@@ -62,10 +62,17 @@ function describeFight(call: ProposedCall, names: Names): string | null {
 
 /** What the gm reads of a rest the party would take: the kind, and what the server does for it, as the dialog of the rest says it. */
 function describeRest({ args }: ProposedCall): string {
-  const kind = args.kind === 'short' ? 'short' : 'long';
-  const rest = kind === 'short' ? 'corto' : 'largo';
+  const { kind } = args;
   const interrupted = args.interrupted === true;
-  return `Dejar que el grupo haga un descanso ${rest}${interrupted ? ' interrumpido' : ''}. ${restIntro(kind, interrupted, 1)}`;
+  const days = typeof args.days === 'number' ? args.days : 1;
+  if (kind === 'sleepless' || days > 1) {
+    const rest = kind === 'sleepless' ? 'sleepless' : 'long';
+    const time = days === 1 ? 'un día' : `${days} días`;
+    const nights = rest === 'long' ? 'con un descanso largo cada noche' : 'sin dormir';
+    return `Dejar que pase${days === 1 ? '' : 'n'} ${time} ${nights}. ${restIntro(rest, interrupted, days)}`;
+  }
+  const rest = kind === 'short' ? 'short' : 'long';
+  return `Dejar que el grupo haga un descanso ${rest === 'short' ? 'corto' : 'largo'}${interrupted ? ' interrumpido' : ''}. ${restIntro(rest, interrupted, 1)}`;
 }
 
 /** What the gm reads of a call that will run when the proposal is approved. */

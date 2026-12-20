@@ -684,6 +684,14 @@ describe('rest', () => {
     ]);
   });
 
+  test('says how many days a journey takes', async () => {
+    const { run, rested } = setup();
+    await run(context(), rest({ kind: 'sleepless', day: 4, days: 3 }));
+    expect(rested.map(({ body }) => body)).toStrictEqual([
+      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'sleepless', days: 3 },
+    ]);
+  });
+
   test('names the rest by the key of its call, so a step that is tried again asks for the same one', async () => {
     const { run, rested } = setup();
     await run({ ...context(), callKey: 'step:1:0' }, rest());
