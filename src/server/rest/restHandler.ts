@@ -1,7 +1,7 @@
 import { idsFromKey } from '../combat/uuidFromKey';
 import { type NeedsView, needsViewOf } from './needsPlan';
 import type { NeedsMode } from './ports';
-import { parseNeedsBody, parseSpendBody, parseViewBody } from './restBody';
+import { parseNeedsBody, parseSleepBody, parseSpendBody, parseViewBody } from './restBody';
 import { type DiceCount, diceOf, type Member, playedBy, spentLine } from './restPlan';
 import {
   type ApplyDeps,
@@ -30,6 +30,8 @@ export type ViewReply =
   | { ok: false; error: RestError };
 
 export type NeedsReply = { ok: true; mode: NeedsMode } | { ok: false; error: RestError };
+
+export type SleepReply = { ok: true; on: boolean } | { ok: false; error: RestError };
 
 export type SpendReply =
   | { ok: true; healed?: number; replayed?: true }
@@ -168,5 +170,24 @@ export function createNeedsHandler(
     if (known === null || known.rules === null) return { ok: false, error: 'unavailable' };
     await deps.store.setNeeds(request.campaignId, request.mode);
     return { ok: true, mode: request.mode };
+  };
+}
+
+/**
+ * Makes a table ask a save for each night without a long rest, which starts every count of nights at 0, or stop
+ * asking it. Only the game master does, and only under rules that have it.
+ */
+export function createSleepHandler(
+  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
+) {
+  return async (userId: string, body: unknown): Promise<SleepReply> => {
+    const request = parseSleepBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const refusal = await refusalOf(deps.roles, request.campaignId, userId);
+    if (refusal) return { ok: false, error: refusal };
+    const known = await knownOf(deps, request.campaignId);
+    if (known === null || known.rules === null) return { ok: false, error: 'unavailable' };
+    await deps.store.setSleepSaves(request.campaignId, request.on);
+    return { ok: true, on: request.on };
   };
 }

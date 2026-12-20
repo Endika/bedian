@@ -62,7 +62,9 @@ export type RestedLine = {
   water?: Share;
   /** The roll of its saving throw against hunger, and what it had to reach. */
   save?: { total: number; dc: number };
-  /** That hunger or thirst killed it. */
+  /** The roll of its saving throw after a night without sleep, and what it had to reach. */
+  sleep_save?: { total: number; dc: number };
+  /** That hunger, thirst or lack of sleep killed it. */
   dies?: true;
 };
 
@@ -112,6 +114,8 @@ export type RestWrite = {
     spentHitDice?: SpentHitDice;
     /** The counters of food and water once the day is over. */
     needs?: NeedsWear;
+    /** The nights in a row without a long rest once the day is over, for a table that asks a save for them. */
+    sleeplessNights?: number;
   }[];
   event: RestEvent;
 };
@@ -172,6 +176,12 @@ export type RestStore = {
   wear(characterIds: readonly string[]): Promise<ReadonlyMap<string, NeedsWear>>;
   /** Makes the table count food and water, which starts every counter at 0, or stop; see `rest_needs`. */
   setNeeds(campaignId: string, mode: NeedsMode): Promise<void>;
+  /** Whether the table asks a save for each night closed without a long rest. */
+  sleepSaves(campaignId: string): Promise<boolean>;
+  /** The nights in a row each character has gone without a long rest; one that has none is left out. */
+  sleepless(characterIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
+  /** Makes the table ask that save, which starts every counter at 0, or stop; see `rest_sleep`. */
+  setSleepSaves(campaignId: string, on: boolean): Promise<void>;
   /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
   window(campaignId: string): Promise<readonly string[]>;
   /** The characters that an AI plays: the seats of the campaign it controls are cast with them. */

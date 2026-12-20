@@ -4,18 +4,21 @@ import type { RestPolicy, Sleeper } from '../../domain/mechanics/RestPolicy.ts';
 import type { CombatRollFailure } from '../combat/combatRoller.ts';
 import {
   dayEnded,
-  deadly,
   died,
   dinersOf,
+  fateOfNight,
   NO_WEAR,
   type Settled,
+  type Sleepless,
   settle,
+  sleeplessEnd,
+  sleeplessModifier,
   slept,
   takesOf,
 } from './needsPlan.ts';
 import type { NeedsWear } from './ports.ts';
 import type { Readable, Rested } from './restPlan.ts';
-import type { TableNeeds } from './restTable.ts';
+import type { TableNeeds, TableSleep } from './restTable.ts';
 
 /** The nights a trip closes: with a long rest each, or with none. */
 export type Trip = { kind: 'long' | 'sleepless'; nights: number };
@@ -26,6 +29,8 @@ export type Rolled<T> = { ok: true; total: T } | { ok: false; error: CombatRollF
 export type Rolls = {
   /** The roll of the saving throw the day asks of somebody, with what it adds to the roll. */
   save(member: Readable, modifier: number, night: number): Promise<Rolled<number>>;
+  /** The roll of the saving throw that a night without sleep asks of somebody, with what it adds to the roll. */
+  sleepless(member: Readable, modifier: number, night: number): Promise<Rolled<number>>;
   /** What the rules roll for somebody who rests, given the dice. */
   rest(member: Readable, spec: string, night: number): Promise<Rolled<number>>;
 };
@@ -33,10 +38,12 @@ export type Rolls = {
 export type TravelInput = {
   policy: RestPolicy;
   needs: TableNeeds | null;
+  /** The rules of sleep when the table asks a save for each night without a long rest. */
+  sleep: TableSleep | null;
   members: readonly Readable[];
   surroundings: Surroundings;
   trip: Trip;
-  /** Whether the game master accepts that somebody dies of hunger or thirst. */
+  /** Whether the game master accepts that somebody dies of hunger, thirst or lack of sleep. */
   confirmDeaths: boolean;
   rolls: Rolls;
 };
@@ -75,6 +82,7 @@ const SPENT = 'up' as const;
 /** The rolls of a preview: every save passes and no dice are rolled. */
 export const unrolled: Rolls = {
   save: async () => ({ ok: true, total: Number.POSITIVE_INFINITY }),
+  sleepless: async () => ({ ok: true, total: Number.POSITIVE_INFINITY }),
   rest: async () => ({ ok: true, total: 0 }),
 };
 
@@ -104,10 +112,17 @@ async function sleep(
   kind: Trip['kind'],
   member: Readable,
   night: Night | null,
+  tired: Sleepless | null,
   roll: (spec: string) => Promise<Rolled<number>>,
 ): Promise<Rolled<Sleeper>> {
   if (night?.day.dies) return { ok: true, total: died(member.sleeper, night.day.state) };
   const start = night === null ? member.sleeper : dayEnded(member.sleeper, night.day.state);
+  if (tired !== null) {
+    return {
+      ok: true,
+      total: tired.dies ? died(start, tired) : { ...start, exhaustion: tired.exhaustion },
+    };
+  }
   if (kind === 'sleepless') return { ok: true, total: start };
   const spec = policy.longRestRoll(start);
   const rolled = spec === null ? null : await roll(spec);
@@ -149,6 +164,24 @@ async function settleDay(
   return { ok: true, total: { rules, cost, days, takes: takesOf(rules, cost) } };
 }
 
+/** How a night without sleep ends for a creature that is still alive: the save it asks rolled, and what is left of it. */
+async function endSleepless(
+  rolls: Rolls,
+  rules: NeedsRules,
+  member: Readable,
+  night: Night | null,
+  nightsBefore: number,
+  index: number,
+): Promise<Rolled<Sleepless>> {
+  const exhaustion = night === null ? member.sleeper.exhaustion : night.day.state.exhaustion;
+  const save = rules.sleeplessSave(nightsBefore);
+  const bonus = member.sheet.saveBonuses[save.abilityId] ?? 0;
+  const rolled = await rolls.sleepless(member, sleeplessModifier(rules, exhaustion, bonus), index);
+  return rolled.ok
+    ? { ok: true, total: sleeplessEnd(rules, exhaustion, save, rolled.total) }
+    : rolled;
+}
+
 /** The sum of what leaves each member's equipment, night after night. */
 function addTakes(
   all: Map<string, Record<string, number>>,
@@ -170,9 +203,11 @@ function addTakes(
 export async function travel(
   input: TravelInput,
 ): Promise<{ ok: true; travel: Travel } | { ok: false; error: CombatRollFailure }> {
-  const { policy, needs, trip, rolls } = input;
+  const { policy, needs, sleep: asking, trip, rolls } = input;
+  const sleepRules = trip.kind === 'sleepless' ? (asking?.rules ?? null) : null;
   let members = [...input.members];
   let wear: ReadonlyMap<string, NeedsWear> = needs?.wear ?? new Map();
+  const streaks = new Map(asking?.nights);
   const rested = new Map<string, Rested>(
     members.map((member) => [member.characterId, { member, after: member.sleeper }]),
   );
@@ -185,13 +220,13 @@ export async function travel(
     const surroundings = surroundingsOf(input.surroundings, nights);
     const meal =
       needs === null ? null : mealOf({ rules: needs.rules, wear }, members, surroundings);
-    if (meal !== null && deadly(meal.cost) && !input.confirmDeaths) {
-      risk = {
-        night: nights,
-        characterIds: meal.cost.diners
-          .filter(({ fate }) => fate !== 'survives')
-          .map(({ id }) => id),
-      };
+    const endangered = members.filter(
+      (member, index) =>
+        fateOfNight(sleepRules, meal?.cost.diners[index] ?? null, member.sleeper.exhaustion) !==
+        'survives',
+    );
+    if (endangered.length > 0 && !input.confirmDeaths) {
+      risk = { night: nights, characterIds: endangered.map(({ characterId }) => characterId) };
       break;
     }
     const settled =
@@ -200,20 +235,43 @@ export async function travel(
     const ended = settled?.total ?? null;
 
     const next: Readable[] = [];
+    let somebodyDied = ended?.days.some(({ dies }) => dies) ?? false;
     for (const [index, member] of members.entries()) {
       const night =
         ended === null ? null : { day: ended.days[index] as Settled, rules: ended.rules };
-      const rolled = await sleep(policy, trip.kind, member, night, (spec) =>
+      const tired =
+        sleepRules === null || night?.day.dies
+          ? null
+          : await endSleepless(
+              rolls,
+              sleepRules,
+              member,
+              night,
+              streaks.get(member.characterId) ?? 0,
+              nights,
+            );
+      if (tired !== null && !tired.ok) return tired;
+      const sleepless = tired?.total ?? null;
+      const rolledRest = await sleep(policy, trip.kind, member, night, sleepless, (spec) =>
         rolls.rest(member, spec, nights),
       );
-      if (!rolled.ok) return rolled;
+      if (!rolledRest.ok) return rolledRest;
+      if (sleepless?.dies) somebodyDied = true;
+      if (asking !== null) {
+        streaks.set(
+          member.characterId,
+          trip.kind === 'long' ? 0 : (streaks.get(member.characterId) ?? 0) + 1,
+        );
+      }
       const { member: original } = rested.get(member.characterId) as Rested;
       rested.set(member.characterId, {
         member: original,
-        after: rolled.total,
+        after: rolledRest.total,
         ...(night === null ? {} : { day: night.day }),
+        ...(sleepless === null ? {} : { sleepless }),
+        ...(asking === null ? {} : { sleeplessNights: streaks.get(member.characterId) as number }),
       });
-      next.push(carried(member, rolled.total, ended?.takes.get(member.characterId)));
+      next.push(carried(member, rolledRest.total, ended?.takes.get(member.characterId)));
     }
 
     if (ended !== null) {
@@ -228,7 +286,7 @@ export async function travel(
     }
     members = next;
     nights += 1;
-    if (ended?.days.some(({ dies }) => dies)) break;
+    if (somebodyDied) break;
   }
   return { ok: true, travel: { nights, risk, rested: [...rested.values()], costs, takes } };
 }

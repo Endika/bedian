@@ -1,7 +1,13 @@
-import type { Surroundings } from '../../domain/mechanics/NeedsPolicy';
+import type { DayCost, Surroundings } from '../../domain/mechanics/NeedsPolicy';
 import type { LongRestKind, RestPolicy } from '../../domain/mechanics/RestPolicy';
 import { type Travel, travel as travelOf, unrolled } from './journey';
-import { dinersOf, type NeedsPreview, wakesWith } from './needsPlan';
+import {
+  dinersOf,
+  fateOfNight,
+  type NeedsPreview,
+  type SleepPreview,
+  wakesWith,
+} from './needsPlan';
 import { type PreviewBody, parsePreviewBody } from './restBody';
 import {
   type DiceCount,
@@ -17,6 +23,7 @@ import {
   type RestError,
   readIdleTable,
   refusalOf,
+  sleeping,
   type Table,
 } from './restTable';
 
@@ -60,22 +67,35 @@ export type PreviewReply =
       day: number;
       members: PreviewMember[];
       needs?: NeedsPreview;
+      /** What the nights without a long rest ask of the group; nothing for a profile that has no rules for it. */
+      sleep?: SleepPreview;
       /** Only for a journey of more than one day. */
       journey?: JourneyPreview;
     }
   | { ok: false; error: RestError };
 
+/** What the day of food and water costs those who rest, or null when the table does not count it. */
+const dayOf = (
+  { needs }: Table,
+  chosen: readonly Readable[],
+  surroundings: Surroundings,
+): DayCost | null =>
+  needs?.mode === 'count'
+    ? needs.rules.dayCost(dinersOf(needs.rules, chosen, needs.wear), surroundings)
+    : null;
+
 /** What the day costs those who rest, told to the game master before it is made; nothing when the table does not count it. */
 function needsPreviewOf(
-  { policy, needs }: Table,
+  table: Table,
   chosen: readonly Readable[],
   surroundings: Surroundings,
   kind: 'long' | 'sleepless',
 ): NeedsPreview | undefined {
+  const { policy, needs } = table;
   if (needs === null) return undefined;
   if (needs.mode === 'off') return { mode: 'off' };
   const { rules } = needs;
-  const day = rules.dayCost(dinersOf(rules, chosen, needs.wear), surroundings);
+  const day = dayOf(table, chosen, surroundings) as DayCost;
   return {
     mode: 'count',
     foodHere: surroundings.foodHere,
@@ -97,6 +117,29 @@ function needsPreviewOf(
         },
       };
     }),
+  };
+}
+
+/** What the first night asks of those who rest at a table that asks a save for the nights without a long rest. */
+function sleepPreviewOf(
+  table: Table,
+  chosen: readonly Readable[],
+  surroundings: Surroundings,
+  kind: 'long' | 'sleepless',
+): SleepPreview | undefined {
+  const { sleep } = table;
+  if (sleep === null) return undefined;
+  if (!sleep.on) return { on: false };
+  const { rules } = sleep;
+  const sleepRules = kind === 'sleepless' ? rules : null;
+  const day = dayOf(table, chosen, surroundings);
+  return {
+    on: true,
+    diners: chosen.map(({ characterId, sleeper }, index) => ({
+      characterId,
+      save: sleepRules === null ? null : rules.sleeplessSave(sleep.nights.get(characterId) ?? 0),
+      fate: fateOfNight(sleepRules, day?.diners[index] ?? null, sleeper.exhaustion),
+    })),
   };
 }
 
@@ -177,6 +220,7 @@ export function createPreviewHandler(deps: RestDeps) {
     if (chosen === null) return { ok: false, error: 'invalid_target' };
     const kind = request.kind === 'sleepless' ? 'sleepless' : 'long';
     const needs = needsPreviewOf(table, chosen, request.surroundings, kind);
+    const sleep = sleepPreviewOf(table, chosen, request.surroundings, kind);
     // Nothing is rolled in a preview, so it cannot fail.
     const travel =
       request.kind === 'short'
@@ -185,6 +229,7 @@ export function createPreviewHandler(deps: RestDeps) {
             (await travelOf({
               policy: table.policy,
               needs: counting(table),
+              sleep: sleeping(table),
               members: chosen,
               surroundings: request.surroundings,
               trip: { kind, nights: request.days },
@@ -200,6 +245,7 @@ export function createPreviewHandler(deps: RestDeps) {
       day: table.day,
       members: table.members.map(previewOf(table.policy, chosen, finals)),
       ...(needs === undefined ? {} : { needs }),
+      ...(sleep === undefined ? {} : { sleep }),
       // A journey is never short, so it was travelled.
       ...(request.days === 1 ? {} : { journey: journeyOf(table, request.days, travel as Travel) }),
     };

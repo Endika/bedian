@@ -62,7 +62,7 @@ create function pg_temp.mode() returns text language sql as $$
   select needs from public.campaign_days where campaign_id = 'c7000000-0000-0000-0000-000000000001'
 $$;
 create function pg_temp.wear(p_character text) returns jsonb language sql as $$
-  select to_jsonb(w) - 'character_id' from public.character_wear w where w.character_id = p_character::uuid
+  select to_jsonb(w) - 'character_id' - 'sleepless_nights' from public.character_wear w where w.character_id = p_character::uuid
 $$;
 
 -- Nobody but the server reaches it.
@@ -191,7 +191,7 @@ select throws_ok(
 select throws_ok(
   $$ select pg_temp.rest('e7000000-0000-4000-8000-000000000009', 3, '[]',
        '[{"character_id":"c7c00000-0000-0000-0000-000000000001","gold":1}]') $$,
-  '22023', 'the wear of a rest is {character_id, spent_hit_dice, and the counters of food and water}', 'the wear says nothing else');
+  '22023', 'the wear of a rest is {character_id, spent_hit_dice, and the counters of food, water and sleep}', 'the wear says nothing else');
 
 -- The line that says it is kept with the day.
 select is(

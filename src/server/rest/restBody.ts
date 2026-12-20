@@ -32,11 +32,13 @@ export type ApplyBody = PreviewBody & {
   kind: RestKind;
   /** Whether something stopped the rest before it was over. */
   interrupted: boolean;
-  /** Whether the game master accepts that somebody dies of hunger or thirst. */
+  /** Whether the game master accepts that somebody dies of hunger, thirst or lack of sleep. */
   confirmDeaths: boolean;
 };
 
 export type NeedsBody = { campaignId: string; mode: NeedsMode };
+
+export type SleepBody = { campaignId: string; on: boolean };
 
 export type SpendBody = {
   campaignId: string;
@@ -149,6 +151,12 @@ export function parseNeedsBody(body: unknown): NeedsBody | null {
   const { mode } = body;
   if (mode !== 'off' && mode !== 'count') return null;
   return { campaignId: body.campaignId.toLowerCase(), mode };
+}
+
+/** Reads the body of a request to ask a save for the nights without a long rest, or to stop asking it, or returns null. */
+export function parseSleepBody(body: unknown): SleepBody | null {
+  if (!isRecord(body) || !isUuid(body.campaignId) || typeof body.on !== 'boolean') return null;
+  return { campaignId: body.campaignId.toLowerCase(), on: body.on };
 }
 
 /** Reads the body of a spend request, or returns null: the character, the die and the key of the attempt. */

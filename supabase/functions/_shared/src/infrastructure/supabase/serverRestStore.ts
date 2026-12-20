@@ -66,6 +66,9 @@ export type ServerRestApi = {
     select(columns: 'needs'): {
       eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ needs: NeedsMode }> };
     };
+    select(columns: 'sleep_saves'): {
+      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ sleep_saves: boolean }> };
+    };
   };
   from(table: 'combats'): {
     select(columns: 'id'): {
@@ -99,6 +102,12 @@ export type ServerRestApi = {
     };
     select(columns: typeof WEAR_COLUMNS): {
       in(column: 'character_id', values: readonly string[]): Reply<WearRow[]>;
+    };
+    select(columns: 'character_id, sleepless_nights'): {
+      in(
+        column: 'character_id',
+        values: readonly string[],
+      ): Reply<{ character_id: string; sleepless_nights: number }[]>;
     };
   };
   from(table: 'seat_characters'): {
@@ -137,6 +146,7 @@ export type ServerRestApi = {
     fn: 'rest_needs',
     args: { p_campaign: string; p_mode: NeedsMode },
   ): Reply<{ mode: NeedsMode }>;
+  rpc(fn: 'rest_sleep', args: { p_campaign: string; p_on: boolean }): Reply<{ on: boolean }>;
   rpc(
     fn: 'rest_short',
     args: {
@@ -345,6 +355,33 @@ export function createServerRestStore(
       if (error || data?.mode !== mode) throw new Error('needs change failed');
     },
 
+    async sleepSaves(campaignId) {
+      const { data, error } = await api
+        .from('campaign_days')
+        .select('sleep_saves')
+        .eq('campaign_id', campaignId)
+        .maybeSingle();
+      if (error) throw new Error('sleep lookup failed');
+      return data?.sleep_saves ?? false;
+    },
+
+    async sleepless(characterIds) {
+      if (characterIds.length === 0) return new Map();
+      const rows = rowsOf(
+        await api
+          .from('character_wear')
+          .select('character_id, sleepless_nights')
+          .in('character_id', characterIds),
+        'wear',
+      );
+      return new Map(rows.map((row) => [row.character_id, row.sleepless_nights]));
+    },
+
+    async setSleepSaves(campaignId, on) {
+      const { data, error } = await api.rpc('rest_sleep', { p_campaign: campaignId, p_on: on });
+      if (error || data?.on !== on) throw new Error('sleep change failed');
+    },
+
     async window(campaignId) {
       const { data, error } = await api
         .from('campaign_days')
@@ -395,9 +432,10 @@ export function createServerRestStore(
           ...(temporary === undefined ? {} : { temporary }),
           ...(take === undefined ? {} : { take }),
         })),
-        p_wear: write.wear.map(({ characterId, spentHitDice, needs }) => ({
+        p_wear: write.wear.map(({ characterId, spentHitDice, needs, sleeplessNights }) => ({
           character_id: characterId,
           ...(spentHitDice === undefined ? {} : { spent_hit_dice: spentHitDice }),
+          ...(sleeplessNights === undefined ? {} : { sleepless_nights: sleeplessNights }),
           ...(needs === undefined
             ? {}
             : {
