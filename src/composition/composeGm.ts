@@ -21,7 +21,7 @@ import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest'
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest';
 import { APPROVE_ACTION } from '../domain/campaign/proposal/proposalRequest';
 import { SUMMARISE_ACTION } from '../domain/campaign/sessionRequest';
-import { ADVANCE_ACTION } from '../domain/campaign/turn/turnRequest';
+import { ADVANCE_ACTION, OPEN_STORY_ACTION } from '../domain/campaign/turn/turnRequest';
 import type { Sha256 } from '../domain/dice/commitment';
 import { srdCombatStats } from '../domain/mechanics/srd/combatStats';
 import { srdMaxHitPoints } from '../domain/mechanics/srd/sheetHitPoints';
@@ -100,6 +100,10 @@ import {
 } from '../infrastructure/supabase/serverSessionSummaries';
 import { createServerSkillBonuses } from '../infrastructure/supabase/serverSkillBonuses';
 import {
+  createServerStoryLog,
+  type ServerStoryApi,
+} from '../infrastructure/supabase/serverStoryLog';
+import {
   createServerTrapAuthors,
   createServerTrapStates,
   type ServerTrapApi,
@@ -162,6 +166,7 @@ import { isRecord } from '../server/record';
 import { createApplyHandler } from '../server/rest/restApply';
 import { createSummaryHandler } from '../server/session/summaryHandler';
 import { createAdvanceHandler } from '../server/turn/advanceHandler';
+import { createOpenStoryHandler } from '../server/turn/openStoryHandler';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
@@ -180,7 +185,8 @@ export type GmCompositionDeps = {
     ServerSessionApi &
     ServerTrapApi &
     ServerSearchApi &
-    ServerRestApi;
+    ServerRestApi &
+    ServerStoryApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -521,6 +527,16 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     modelConfigured: deps.modelConfigured,
     log: deps.log,
   });
+  const openStory = createOpenStoryHandler({
+    roles,
+    turns: createServerTurnStore(admin),
+    story: createServerStoryLog(admin),
+    scenes: deps.scenes,
+    boards,
+    events: gameEvents,
+    gm: gmDeps,
+    modelConfigured: deps.modelConfigured,
+  });
   const dossier = createDossierHandler({
     model: deps.text,
     roles,
@@ -586,6 +602,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
       if (action === ADVANCE_ACTION) return advance(userId, body);
+      if (action === OPEN_STORY_ACTION) return openStory(userId, body);
       if (action === SUMMARISE_ACTION) return summary(userId, body);
       return turn(userId, body);
     },

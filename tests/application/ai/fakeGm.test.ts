@@ -11,3 +11,10 @@ test('the fake answers in order, records the requests and then falls quiet', asy
   ]);
   expect(gm.requests).toStrictEqual([request, { ...request, input: 'x' }]);
 });
+
+test('the fake opens the story with its answer and records the campaigns', async () => {
+  const gm = createFakeGm([], { ok: false, error: 'already_begun' });
+  expect(await gm.openStory('c1')).toStrictEqual({ ok: false, error: 'already_begun' });
+  expect(await createFakeGm().openStory('c2')).toStrictEqual({ ok: true, value: { narrated: 1 } });
+  expect(gm.opened).toStrictEqual(['c1']);
+});

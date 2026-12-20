@@ -358,7 +358,7 @@ test('a game master and a writer given by the caller replace the function ones, 
   const seen: (() => Promise<string | null>)[] = [];
   const functions = { invoke: async () => ({ data: { companion: 1 }, error: null }) };
   const timedOut = async () => ({ ok: false as const, error: 'timeout' as const });
-  const gm = { takeTurn: timedOut };
+  const gm = { takeTurn: timedOut, openStory: timedOut };
   const writer = { draft: timedOut, draftMap: timedOut };
   const services = createServices(CONFIGURED, ORIGIN, (accessToken) => {
     seen.push(accessToken);

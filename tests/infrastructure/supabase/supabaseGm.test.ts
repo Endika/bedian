@@ -65,6 +65,7 @@ describe('takeTurn', () => {
     'invalid_request',
     'not_found',
     'human_gm',
+    'already_begun',
     'out_of_budget',
     'unavailable',
     'invalid_reply',
@@ -92,6 +93,55 @@ describe('takeTurn', () => {
       error: 'unknown',
     });
     expect(await fakeApi({ throws: new Error('x') }).gateway.takeTurn(REQUEST)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('openStory', () => {
+  test('asks gm to open with the campaign and nothing else, and reads how much it narrated', async () => {
+    const { gateway, calls } = fakeApi({ data: { narrated: 2, extra: true } });
+    expect(await gateway.openStory('c')).toStrictEqual({ ok: true, value: { narrated: 2 } });
+    expect(calls).toStrictEqual([{ name: 'gm', body: { action: 'open', campaignId: 'c' } }]);
+  });
+
+  test('does not trust an answer that does not say how much was narrated', async () => {
+    for (const data of [null, {}, { narrated: '2' }, { narrated: 1.5 }]) {
+      expect(await fakeApi({ data }).gateway.openStory('c')).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test.each([
+    'invalid_request',
+    'not_found',
+    'human_gm',
+    'already_begun',
+    'invalid_reply',
+    'timeout',
+    'unavailable',
+  ])('reads the code %s of the function', async (code) => {
+    const { gateway } = fakeApi({ error: httpError({ error: code }) });
+    expect(await gateway.openStory('c')).toStrictEqual({ ok: false, error: code });
+  });
+
+  test('keeps the cap that was spent', async () => {
+    const { gateway } = fakeApi({ error: httpError({ error: 'out_of_budget', scope: 'daily' }) });
+    expect(await gateway.openStory('c')).toStrictEqual({
+      ok: false,
+      error: 'out_of_budget',
+      scope: 'daily',
+    });
+  });
+
+  test('a request that never arrived is network, and anything else is unknown', async () => {
+    expect(
+      await fakeApi({ throws: new TypeError('offline') }).gateway.openStory('c'),
+    ).toStrictEqual({ ok: false, error: 'network' });
+    expect(await fakeApi({ throws: new Error('x') }).gateway.openStory('c')).toStrictEqual({
       ok: false,
       error: 'unknown',
     });

@@ -174,6 +174,7 @@ test('the game master adapter says there is no AI', async () => {
   const gm = createUnconfiguredGm();
   const noAi = { ok: false, error: 'not_configured' };
   expect(await gm.takeTurn({} as never)).toStrictEqual(noAi);
+  expect(await gm.openStory('c')).toStrictEqual(noAi);
 });
 
 test('the campaign writer adapter says there is no AI', async () => {

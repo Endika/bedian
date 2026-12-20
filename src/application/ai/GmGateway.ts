@@ -5,6 +5,7 @@ export type GmError =
   | 'invalid_request'
   | 'not_found'
   | 'human_gm'
+  | 'already_begun'
   | 'out_of_budget'
   | 'unavailable'
   | 'invalid_reply'
@@ -59,7 +60,12 @@ export type GmTurnAnswer = {
   tools: GmToolReport[];
 };
 
+/** What opening the story did: how many lines of narration and speech the game master wrote. */
+export type StoryOpened = { narrated: number };
+
 /** The turns are played on the server; the screen asks for them and shows what came back. */
 export type GmGateway = {
   takeTurn(request: GmTurnRequest): Promise<GmResult<GmTurnAnswer>>;
+  /** The game master of the campaign has the AI tell the opening of the scene, once, before anyone has written. */
+  openStory(campaignId: string): Promise<GmResult<StoryOpened>>;
 };

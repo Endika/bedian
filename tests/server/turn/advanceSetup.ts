@@ -259,6 +259,7 @@ export function setup(options: Options = {}) {
     log: common.log,
   };
   return {
+    deps,
     handler: createAdvanceHandler(deps),
     rolls,
     combat,

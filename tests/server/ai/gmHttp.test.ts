@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { DossierReply } from '../../../src/server/ai/dossierHandler';
 import { createGmHttpHandler, MAX_BODY_BYTES } from '../../../src/server/ai/gmHttp';
 import type { GmTurnReply } from '../../../src/server/ai/gmTurnHandler';
+import type { OpenStoryReply } from '../../../src/server/turn/openStoryHandler';
 
 const JWT = 'aaa.bbb.ccc';
 const ORIGIN = 'https://endika.github.io';
@@ -16,7 +17,7 @@ const GOOD: GmTurnReply = {
   tools: [],
 };
 
-type Options = { turn?: GmTurnReply | DossierReply | Error; user?: string | null };
+type Options = { turn?: GmTurnReply | DossierReply | OpenStoryReply | Error; user?: string | null };
 
 function setup({ turn = GOOD, user = 'ana' }: Options = {}) {
   const seen: { jwt?: string; user?: string; body?: unknown } = {};
@@ -72,6 +73,7 @@ describe('a game master turn request', () => {
     ['invalid_request', 400],
     ['not_found', 404],
     ['human_gm', 409],
+    ['already_begun', 409],
     ['out_of_budget', 429],
     ['unavailable', 500],
     ['invalid_reply', 502],
@@ -87,6 +89,12 @@ describe('a game master turn request', () => {
     const response = await setup({ turn: { ok: true, dossier: { title: 'La mina' } } }).call();
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({ dossier: { title: 'La mina' } });
+  });
+
+  test('an opened story is answered with how much was narrated', async () => {
+    const response = await setup({ turn: { ok: true, narrated: 2 } }).call();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ narrated: 2 });
   });
 
   test('a spend cap says which one, and nothing else', async () => {
