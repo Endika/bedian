@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.211.0](https://github.com/Endika/bedian/compare/v0.210.0...v0.211.0) (2026-12-20)
+
+
+### Features
+
+* **dice:** throw the dice of a combat on every screen ([b158168](https://github.com/Endika/bedian/commit/b158168c3d4e808779c872eae160eb1ef14fc956))
+
 ## [0.210.0](https://github.com/Endika/bedian/compare/v0.209.0...v0.210.0) (2026-12-20)
 
 
