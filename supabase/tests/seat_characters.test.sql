@@ -45,8 +45,8 @@ select set_config('t.seat2', public.add_seat('a0000000-0000-0000-0000-0000000000
 select set_config('t.seat3', public.add_seat('a0000000-0000-0000-0000-000000000001', 'ai')::text, true);
 select set_config('t.seat4', public.add_seat('a0000000-0000-0000-0000-000000000001', 'ai')::text, true);
 select set_config('t.seat5', public.add_seat('a0000000-0000-0000-0000-000000000001', 'player')::text, true);
-select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true);
-select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true);
+select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
+select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true) is not null;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
 select public.accept_invite(current_setting('t.tok1'));
 set local request.jwt.claims = '{"sub":"cccccccc-cccc-cccc-cccc-cccccccccccc","role":"authenticated"}';

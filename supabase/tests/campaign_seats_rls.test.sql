@@ -65,9 +65,10 @@ select throws_ok(
   $$ select public.create_invite(current_setting('t.seat3')::uuid) $$,
   '22023', null, 'an AI seat takes no invitation'
 );
-select set_config('t.tok_old', public.create_invite(current_setting('t.seat1')::uuid), true);
-select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true);
-select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true);
+-- A printed invitation that begins with «ok-» would be read as one more test.
+select set_config('t.tok_old', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
+select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
+select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true) is not null;
 select is(length(current_setting('t.tok1')), 43, 'a token is 43 base64url characters');
 select ok(current_setting('t.tok1') ~ '^[A-Za-z0-9_-]{43}$', 'with no padding and a url-safe alphabet');
 reset role;
@@ -209,7 +210,7 @@ select is((select count(*)::int from public.campaign_members where user_id = 'cc
 
 -- a fresh invite is good again; carol accepts it
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
-select set_config('t.tok3', public.create_invite(current_setting('t.seat2')::uuid), true);
+select set_config('t.tok3', public.create_invite(current_setting('t.seat2')::uuid), true) is not null;
 select throws_ok($$ select public.create_invite(current_setting('t.seat1')::uuid) $$, '22023', null, 'an occupied seat takes no invitation');
 reset role;
 select is(
@@ -232,7 +233,7 @@ select lives_ok($$ select public.accept_invite(current_setting('t.tok3')) $$, 'c
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
 select public.remove_seat((select id from public.campaign_seats where controller = 'ai' limit 1));
 select set_config('t.seat9', public.add_seat('a0000000-0000-0000-0000-000000000001', 'player')::text, true);
-select set_config('t.tok9', public.create_invite(current_setting('t.seat9')::uuid), true);
+select set_config('t.tok9', public.create_invite(current_setting('t.seat9')::uuid), true) is not null;
 set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}';
 select lives_ok($$ select public.accept_invite(current_setting('t.tok9')) $$, 'a member without a seat accepts');
 select is((select count(*)::int from public.campaign_members where user_id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 1, 'without a second membership row');
@@ -260,7 +261,7 @@ select is((select count(*)::int from public.seat_characters where seat_id = curr
 select is((select count(*)::int from public.campaign_members where user_id = 'dddddddd-dddd-dddd-dddd-dddddddddddd'), 1, 'dan, who had no seat, is untouched');
 
 -- release drops the open invites
-select set_config('t.tok5', public.create_invite(current_setting('t.seat1')::uuid), true);
+select set_config('t.tok5', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
 select lives_ok($$ select public.release_seat(current_setting('t.seat1')::uuid) $$, 'releasing a free seat works');
 reset role;
 select is((select count(*)::int from public.campaign_invites where seat_id = current_setting('t.seat1')::uuid and used_at is null), 0, 'and drops its open invitations');
@@ -268,7 +269,7 @@ select is((select count(*)::int from public.campaign_invites where seat_id = cur
 -- remove_seat takes the person out too, but never a gm
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
-select set_config('t.tok6', public.create_invite(current_setting('t.seat1')::uuid), true);
+select set_config('t.tok6', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
 select lives_ok($$ select public.accept_invite(current_setting('t.tok6')) $$, 'bob comes back with a new invitation');
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
