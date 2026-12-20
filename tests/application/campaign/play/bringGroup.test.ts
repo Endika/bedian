@@ -3,6 +3,7 @@ import type {
   BoardFailure,
   BoardGateway,
   BoardResult,
+  GatheredParty,
   TransferredGroup,
   ViewAnswer,
 } from '../../../../src/application/board/BoardGateway';
@@ -36,6 +37,7 @@ type Script = {
   view?: BoardResult<Pick<ViewAnswer, 'version'>>;
   listed?: BoardResult<readonly { id: string; active: boolean }[]>;
   transferred?: BoardResult<TransferredGroup>;
+  gathered?: BoardResult<GatheredParty>;
   noted?: Awaited<ReturnType<DossierRepository['setCurrentScene']>>;
 };
 
@@ -61,6 +63,7 @@ function setup(script: Script = {}) {
           value: { fromBoardId: 'board-from', moved: 3, elsewhere: 0, version: 8 },
         },
     ),
+    gather: vi.fn(async () => script.gathered ?? { ok: true, value: { placed: 4, version: 8 } }),
   };
   const dossiers = {
     setCurrentScene: vi.fn(async () => script.noted ?? { ok: true, value: null }),
@@ -113,8 +116,19 @@ describe('taking the table to a map', () => {
     expect(board.transfer).not.toHaveBeenCalled();
   });
 
-  test('tells there was no group to bring when no board holds one', async () => {
-    const { toMap } = setup({ transferred: fail('no_party') });
+  test('brings the cast onto the board when no board holds a party', async () => {
+    const { board, toMap } = setup({ transferred: fail('no_party') });
+    expect(await toMap()).toStrictEqual({
+      ok: true,
+      message: groupArrivedMessage(4),
+      arrival: { boardId: TO, created: true },
+    });
+    expect(board.gather).toHaveBeenCalledOnce();
+    expect(board.gather).toHaveBeenCalledWith(TO, 7);
+  });
+
+  test('tells there was no group to bring when nobody is in the cast', async () => {
+    const { toMap } = setup({ transferred: fail('no_party'), gathered: fail('nobody_to_gather') });
     expect(await toMap()).toStrictEqual({
       ok: true,
       message: NO_GROUP_MESSAGE,
@@ -122,15 +136,31 @@ describe('taking the table to a map', () => {
     });
   });
 
+  test('says why the cast could not be brought when gathering fails', async () => {
+    const { toMap } = setup({ transferred: fail('no_party'), gathered: fail('no_room') });
+    expect(await toMap()).toStrictEqual({
+      ok: true,
+      message: groupStayedMessage(boardErrorMessage('no_room')),
+      arrival: { boardId: TO, created: true },
+    });
+  });
+
+  test('does not gather when the group crossed', async () => {
+    const { board, toMap } = setup();
+    await toMap();
+    expect(board.gather).not.toHaveBeenCalled();
+  });
+
   test.each(['no_room', 'stale_version', 'board_full'] as const)(
     'says why the group could not cross on %s',
     async (error) => {
-      const { toMap } = setup({ transferred: fail(error) });
+      const { board, toMap } = setup({ transferred: fail(error) });
       expect(await toMap()).toStrictEqual({
         ok: true,
         message: groupStayedMessage(boardErrorMessage(error)),
         arrival: { boardId: TO, created: true },
       });
+      expect(board.gather).not.toHaveBeenCalled();
     },
   );
 });
@@ -156,6 +186,12 @@ describe('taking the table to a board of the campaign', () => {
     const idle = setup({ listed: { ok: true, value: [{ id: FROM, active: false }] } });
     await idle.toBoard();
     expect(idle.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+  });
+
+  test('brings the cast onto the activated board when no board holds a party', async () => {
+    const { board, toBoard } = setup({ transferred: fail('no_party') });
+    expect(await toBoard()).toStrictEqual({ ok: true, message: groupArrivedMessage(4) });
+    expect(board.gather).toHaveBeenCalledWith(TO, 7);
   });
 
   test('does nothing more when the board cannot be activated', async () => {

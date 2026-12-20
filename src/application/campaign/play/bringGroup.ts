@@ -21,8 +21,8 @@ export type BringOutcome = {
 
 /**
  * Brings the party to a board the table is on already. The server moves the tokens in one step, so a failure
- * leaves the group where it was; a table with no party to bring is told so, which is also what a group that
- * already stands there looks like.
+ * leaves the group where it was. With no party on any board the cast is put on the board instead; a table
+ * with nobody to bring is told so, which is also what a group that already stands there looks like.
  */
 async function crossGroup(
   board: BoardGateway,
@@ -39,12 +39,24 @@ async function crossGroup(
   if (moved.ok) {
     return { ok: true, message: groupArrivedMessage(moved.value.moved, moved.value.elsewhere) };
   }
+  if (moved.error === 'no_party') return gatherCast(board, boardId, view.value.version);
+  return { ok: true, message: groupStayedMessage(boardFailureMessage(moved)) };
+}
+
+/** Puts the cast of the campaign on the board when no board holds a party yet. */
+async function gatherCast(
+  board: BoardGateway,
+  boardId: string,
+  version: number,
+): Promise<BringOutcome> {
+  const gathered = await board.gather(boardId, version);
+  if (gathered.ok) return { ok: true, message: groupArrivedMessage(gathered.value.placed) };
   return {
     ok: true,
     message:
-      moved.error === 'no_party'
+      gathered.error === 'nobody_to_gather'
         ? NO_GROUP_MESSAGE
-        : groupStayedMessage(boardFailureMessage(moved)),
+        : groupStayedMessage(boardFailureMessage(gathered)),
   };
 }
 

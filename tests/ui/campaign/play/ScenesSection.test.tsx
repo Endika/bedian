@@ -133,6 +133,10 @@ function stubBoard(
       ok: true as const,
       value: { fromBoardId: OLD_BOARD, moved: 2, elsewhere: 0, version: 3 },
     })),
+    gather: vi.fn(async (_boardId: string, _version: number) => ({
+      ok: true as const,
+      value: { placed: 3, version: 3 },
+    })),
     create: vi.fn(async ({ mapId, name }: { campaignId: string; mapId: string; name: string }) => {
       const boardId = `board-made-${made.length}`;
       made.push({
@@ -539,10 +543,29 @@ describe('taking the group to a scene', () => {
     expect(screen.queryByText('El grupo está aquí')).toBeNull();
   });
 
-  test('says there was no group to bring when no board held one', async () => {
+  test('brings the cast onto the board when no board held a party', async () => {
     const seated = await seat();
     const board = stubBoard();
     board.transfer.mockResolvedValue({ ok: false, error: 'no_party' } as never);
+    await seated.dossiers.save(seated.campaignId, makeDossier(), NO_DOSSIER_VERSION);
+    renderApp(pathOf(seated.campaignId), {
+      auth: seated.auth,
+      campaigns: seated.campaigns,
+      dossiers: seated.dossiers,
+      maps: seated.maps,
+      board: board as never,
+    });
+    await bring(board, seated);
+    expect(await screen.findByText(groupArrivedMessage(3))).toBeTruthy();
+    expect(board.gather).toHaveBeenCalledWith(NEW_BOARD, 2);
+    expect(within(card('El puerto')).getByText('El grupo está aquí')).toBeTruthy();
+  });
+
+  test('says there was no group to bring when no board held one and nobody is in the cast', async () => {
+    const seated = await seat();
+    const board = stubBoard();
+    board.transfer.mockResolvedValue({ ok: false, error: 'no_party' } as never);
+    board.gather.mockResolvedValue({ ok: false, error: 'nobody_to_gather' } as never);
     await seated.dossiers.save(seated.campaignId, makeDossier(), NO_DOSSIER_VERSION);
     renderApp(pathOf(seated.campaignId), {
       auth: seated.auth,
