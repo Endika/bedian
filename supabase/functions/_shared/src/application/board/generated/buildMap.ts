@@ -9,6 +9,7 @@ import {
   MIN_SIDE,
   RULE_OF_MATERIAL,
   SECRET_DOOR_DC,
+  SECRET_DOOR_NAME,
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap.ts';
@@ -128,7 +129,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     (cells, index): Zone => ({
       id: newId(),
       kind: 'secret',
-      name: `Puerta secreta ${index + 1}`,
+      name: `${SECRET_DOOR_NAME} ${index + 1}`,
       dc: SECRET_DOOR_DC,
       skillId: null,
       cells,

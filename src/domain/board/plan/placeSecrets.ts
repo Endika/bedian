@@ -1,5 +1,5 @@
 import type { Cell } from '../edges';
-import type { PlacedProp, Zone } from '../GridMap';
+import { DEFAULT_CLUE_FEET, type PlacedProp, type Zone } from '../GridMap';
 import { propCells } from '../props';
 import { SRD_TRAPS } from '../secrets/srdTraps';
 import { randomFrom } from './furnishRooms';
@@ -17,8 +17,6 @@ export type SecretsInput = {
 };
 
 const SECRET_NAME = 'Secreto';
-/** How far from the cell the clue of a hidden thing reaches, the distance a hand-made clue starts from. */
-const CLUE_FEET = 10;
 
 /**
  * The zones of the hidden things of a plan. The model chose the room and the trap; the cell is chosen here, never by the model:
@@ -54,7 +52,7 @@ export function placeSecrets(input: SecretsInput, seed: number, newId: () => str
       dc,
       skillId: known?.skillId ?? null,
       cells: [cell],
-      clue: { text, sense: 'sight', feet: CLUE_FEET },
+      clue: { text, sense: 'sight', feet: DEFAULT_CLUE_FEET },
       ...(known ? { trap: { ...known.trap } } : {}),
     });
   }
