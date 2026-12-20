@@ -26,6 +26,7 @@ import type {
   PlaceFailure,
   PlaceResult,
   SeatHolders,
+  WalkStore,
   WriteFailure,
   WriteResult,
 } from '../../server/board/ports.ts';
@@ -112,6 +113,11 @@ export type ServerBoardApi = {
   from(table: 'tokens'): {
     select(columns: typeof TOKEN_COLUMNS): {
       eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
+    };
+  };
+  from(table: 'token_walks'): {
+    select(columns: typeof WALK_COLUMNS): {
+      eq(column: 'board_id', value: string): Reply<WalkRow[]>;
     };
   };
   from(table: 'board_secret_marks'): {
@@ -214,6 +220,23 @@ export type ServerBoardApi = {
       p_snapshot?: unknown;
       p_secret?: unknown;
       p_schema_version?: number;
+    },
+  ): Reply<number>;
+  rpc(
+    fn: 'board_apply_walks',
+    args: {
+      p_board_id: string;
+      p_version: number;
+      p_moves: readonly { id: string; x: number; y: number }[];
+      p_places: readonly {
+        id: string;
+        home_x: number;
+        home_y: number;
+        last_x: number;
+        last_y: number;
+      }[];
+      p_explored: string;
+      p_seen: readonly string[];
     },
   ): Reply<number>;
   rpc(
@@ -342,6 +365,16 @@ export type ServerBoardApi = {
 const MARK_COLUMNS = 'zone_id, token_id, score, dc, found';
 
 type MarkRow = { zone_id: string; token_id: string; score: number; dc: number; found: boolean };
+
+const WALK_COLUMNS = 'token_id, home_x, home_y, last_x, last_y';
+
+type WalkRow = {
+  token_id: string;
+  home_x: number;
+  home_y: number;
+  last_x: number;
+  last_y: number;
+};
 
 const PARTY_COLUMNS = 'id, tokens!inner(id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
@@ -732,6 +765,42 @@ const CREATE_FAILURES = new Map<string | undefined, 'limit' | 'not_found'>([
 ]);
 
 const createdBoard = shape({ id: string, version: integer });
+
+export function createServerWalkStore(api: ServerBoardApi): WalkStore {
+  return {
+    async memories(boardId) {
+      const { data, error } = await api
+        .from('token_walks')
+        .select(WALK_COLUMNS)
+        .eq('board_id', boardId);
+      if (error || data === null) throw new Error('walks lookup failed');
+      return data.map((row) => ({
+        tokenId: row.token_id,
+        home: { x: row.home_x, y: row.home_y },
+        last: { x: row.last_x, y: row.last_y },
+      }));
+    },
+
+    async apply(boardId, version, walk, sight) {
+      return written(
+        await api.rpc('board_apply_walks', {
+          p_board_id: boardId,
+          p_version: version,
+          p_moves: walk.moves.map(({ tokenId, to }) => ({ id: tokenId, x: to.x, y: to.y })),
+          p_places: walk.places.map(({ tokenId, home, last }) => ({
+            id: tokenId,
+            home_x: home.x,
+            home_y: home.y,
+            last_x: last.x,
+            last_y: last.y,
+          })),
+          p_explored: encodeFog(sight.explored),
+          p_seen: sight.seen,
+        }),
+      );
+    },
+  };
+}
 
 export function createServerBoardCreator(api: ServerBoardApi): BoardCreator {
   return {

@@ -280,6 +280,7 @@ function setup(options: {
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    ambientScripts: [],
     modelConfigured: true,
   };
   const handle = composeGm(deps);

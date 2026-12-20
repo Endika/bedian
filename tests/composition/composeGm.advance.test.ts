@@ -132,6 +132,7 @@ function setup(options: Options) {
       if (fn === 'finish_turn_step' || fn === 'fail_turn_step') {
         return done(options.after ?? { phase: 'companions', gm_step: null });
       }
+      if (fn === 'board_apply_walks') return done(5);
       return done({ seq: rpcs.length });
     },
   };
@@ -160,6 +161,7 @@ function setup(options: Options) {
     }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    ambientScripts: [],
     modelConfigured: options.modelConfigured ?? true,
   });
   const advance = () =>
@@ -219,6 +221,25 @@ describe('the advance action through the composition', () => {
         { actor_kind: 'ai_gm', kind: 'narration', visibility: 'all', body: { text: 'Lo logra.' } },
       ],
     });
+  });
+
+  test('walks the townsfolk of the board before the game master plays, once, and not in the step of a companion', async () => {
+    const gm = setup({ claim: gmClaim, steps: [answer({})] });
+    await gm.advance();
+    const names = gm.rpcs.map(({ fn }) => fn);
+    expect(names.filter((fn) => fn === 'board_apply_walks')).toHaveLength(1);
+    expect(names.indexOf('board_apply_walks')).toBeLessThan(names.indexOf('finish_turn_step'));
+    expect(gm.rpcs.find(({ fn }) => fn === 'board_apply_walks')?.args).toStrictEqual({
+      p_board_id: BOARD,
+      p_version: 4,
+      p_moves: [],
+      p_places: [],
+      p_explored: expect.any(String),
+      p_seen: [],
+    });
+    const companion = setup({ claim: companionClaim, steps: [answer({})] });
+    await companion.advance();
+    expect(companion.rpcs.map(({ fn }) => fn)).not.toContain('board_apply_walks');
   });
 
   test('plays a companion step with its roll and its lines under its own seat', async () => {
