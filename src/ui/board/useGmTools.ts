@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'preact/hooks';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
-import { boardFailureMessage } from '../../application/board/boardMessages';
+import { boardErrorMessage, boardFailureMessage } from '../../application/board/boardMessages';
 import type { Size, View } from '../../application/board/editor/viewport';
 import type { BoardScene } from '../../application/board/table/boardScene';
 import { cellOfPoint, cellUnder } from '../../application/board/table/cellAt';
@@ -8,7 +8,12 @@ import { HOLD_MS, holdsForMenu, movedBeyondSlop } from '../../application/board/
 import { type MenuAction, menuReducer } from '../../application/board/table/menuState';
 import { dropOn, type NewPiece, pendingCast } from '../../application/board/table/pieces';
 import { type Placing, placingKey, placingReducer } from '../../application/board/table/placement';
-import { sendChange, sendPlace, sendUndo } from '../../application/board/table/tableActions';
+import {
+  sendAmbient,
+  sendChange,
+  sendPlace,
+  sendUndo,
+} from '../../application/board/table/tableActions';
 import {
   PLACING_CANCELLED_MESSAGE,
   placingCellMessage,
@@ -493,9 +498,17 @@ export function useGmTools({
     else control.say(plan.message);
   }
 
+  /** Sets the townsfolk walking, once for each press; in a combat it says why they do not. */
+  async function walkAmbient() {
+    if (control.busy()) return;
+    if (combat !== null) control.say(boardErrorMessage('in_combat'));
+    else await control.act(null, () => sendAmbient(gateway, board.id, view.version));
+  }
+
   return {
     isGm,
     undo,
+    ambient: { walk: walkAmbient, still: combat !== null },
     pending,
     placing,
     preview,
