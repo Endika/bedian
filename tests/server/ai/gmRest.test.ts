@@ -63,6 +63,23 @@ describe('the game master rests the party', () => {
     expect(rest.state.writes).toHaveLength(1);
   });
 
+  test('a journey closes its days in one write, under the key of the call', async () => {
+    const { rest, run, context, call } = setup();
+    await run(context('turn:1:0'), call({ kind: 'long', day: 4, days: 3 }));
+    expect(rest.state.writes).toHaveLength(1);
+    expect(rest.state.writes[0]?.event.body).toMatchObject({ what: 'long', day: 4, days: 3 });
+  });
+
+  test.each([
+    { kind: 'short', day: 4, days: 2 },
+    { kind: 'long', day: 4, days: 2, interrupted: true },
+  ])('a rest that does not end the day is no journey: %o', async (args) => {
+    const { rest, run, context, call } = setup();
+    const result = await run(context('turn:1:0'), call(args));
+    expect(result).toMatchObject({ ok: false, code: 'invalid_request' });
+    expect(rest.state.writes).toHaveLength(0);
+  });
+
   test('a short rest keeps the day and opens the window of whoever can spend hit dice', async () => {
     const { rest, run, context, call } = setup();
     const result = await run(context('turn:1:0'), call({ kind: 'short', day: 4 }));
