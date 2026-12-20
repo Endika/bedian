@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.207.0](https://github.com/Endika/bedian/compare/v0.206.0...v0.207.0) (2026-12-20)
+
+
+### Features
+
+* **characters:** open the equipment packs ([a79e686](https://github.com/Endika/bedian/commit/a79e68659fe9d91674faa5c8cad063182916bee1))
+
 ## [0.206.0](https://github.com/Endika/bedian/compare/v0.205.0...v0.206.0) (2026-12-20)
 
 
