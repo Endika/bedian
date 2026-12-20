@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
-import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
+import { srdRestFacts } from '../_shared/src/domain/mechanics/srd/restFacts.ts';
 import { srdRest } from '../_shared/src/domain/mechanics/srd/srdRest.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
@@ -27,6 +27,7 @@ import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import {
   createApplyHandler,
   createPreviewHandler,
+  createSpendHandler,
   createViewHandler,
 } from '../_shared/src/server/rest/restHandler.ts';
 import { createRestHttpHandler } from '../_shared/src/server/rest/restHttp.ts';
@@ -47,7 +48,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const store = createServerRestStore(admin, profiles, (profileId) =>
-  profileId === 'srd-5.2' ? srdMaxHitPoints : null,
+  profileId === 'srd-5.2' ? srdRestFacts : null,
 );
 const roles = createServerRoles(admin);
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
@@ -78,8 +79,9 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    view: createViewHandler({ roles, store }),
+    view: createViewHandler({ roles, store, restFor }),
     preview: createPreviewHandler({ roles, store, restFor }),
     apply: createApplyHandler({ roles, store, restFor, roller, sha256 }),
+    spend: createSpendHandler({ roles, store, restFor, roller, sha256 }),
   }),
 );

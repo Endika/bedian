@@ -264,6 +264,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/proficiencies.ts',
       'src/domain/mechanics/srd/replacements.ts',
       'src/domain/mechanics/srd/resolveCharacter.ts',
+      'src/domain/mechanics/srd/restFacts.ts',
       'src/domain/mechanics/srd/sheetHitPoints.ts',
       'src/domain/mechanics/srd/skillBonuses.ts',
       'src/domain/mechanics/srd/skillOffers.ts',
