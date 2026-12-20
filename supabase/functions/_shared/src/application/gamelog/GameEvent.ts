@@ -1,6 +1,7 @@
 // Generated from src/application/gamelog/GameEvent.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings.ts';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message.ts';
+import type { Share } from '../../domain/mechanics/NeedsPolicy.ts';
 import {
   boolean,
   dictionary,
@@ -38,7 +39,17 @@ export type RestedPerson = {
   wakes: boolean;
   /** The sides of the hit die it spent, for a line of a die spent. */
   die: number | null;
+  /** How much of the food and of the water it needed it had, for a table that counts them. */
+  food?: Share;
+  water?: Share;
+  /** The saving throw that hunger asked of it: what it rolled and what it had to reach. */
+  save?: { total: number; dc: number };
+  /** That it died of hunger or thirst. */
+  dies?: true;
 };
+
+/** What a rest of a table that counts food and water says of the group. */
+export type RestNeeds = { rations: number; foodHere: boolean; waterNear: boolean };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
 
@@ -70,6 +81,7 @@ export type EventContent =
       who: RestedPerson[];
       /** Whether something stopped the rest. */
       interrupted: boolean;
+      needs?: RestNeeds;
     }
   | CombatContent;
 
@@ -143,6 +155,18 @@ const exhaustionChange = shape({ from: integer, to: integer });
 /** An object whose fields are read one by one, so that what is not one is a mismatch before any is. */
 const fields: Parser<Record<string, unknown>> = dictionary<unknown>((field) => field);
 
+const share = literal<Share>('all', 'half', 'little', 'none');
+
+const saveRoll = shape({ total: integer, dc: integer });
+
+/** The part of a line that only a table that counts food and water writes: absent when the line does not say it. */
+const presentOf = <T, K extends string>(
+  value: Record<string, unknown>,
+  key: K,
+  parse: Parser<T>,
+): { [P in K]?: T } =>
+  value[key] === undefined ? {} : ({ [key]: parse(value[key]) } as { [P in K]?: T });
+
 const restedPerson: Parser<RestedPerson> = (value) => {
   const person = fields(value);
   return {
@@ -151,6 +175,19 @@ const restedPerson: Parser<RestedPerson> = (value) => {
     exhaustion: optionalOf(exhaustionChange)(person.exhaustion),
     wakes: person.wakes === true,
     die: optionalOf(integer)(person.die),
+    ...presentOf(person, 'food', share),
+    ...presentOf(person, 'water', share),
+    ...presentOf(person, 'save', saveRoll),
+    ...(person.dies === true ? { dies: true as const } : {}),
+  };
+};
+
+const restNeeds = (value: unknown): RestNeeds => {
+  const needs = fields(value);
+  return {
+    rations: integer(needs.rations),
+    foodHere: needs.food_here === true,
+    waterNear: needs.water_near === true,
   };
 };
 
@@ -161,6 +198,7 @@ const restLine = (value: unknown) => {
     day: integer(line.day),
     who: list(restedPerson)(line.who),
     interrupted: line.interrupted === true,
+    ...presentOf(line, 'needs', restNeeds),
   };
 };
 

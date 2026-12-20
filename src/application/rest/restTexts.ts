@@ -2,11 +2,17 @@ import type { EventContent, RestedPerson } from '../gamelog/GameEvent';
 import type {
   HitDiceSize,
   HitDiceView,
+  NeedsDiner,
+  NeedsPreview,
+  NeedsView,
   RestError,
   RestMember,
   RestMode,
+  Share,
   Spent,
 } from './RestGateway';
+
+type RestContent = Extract<EventContent, { kind: 'rest' }>;
 
 export const dayLabel = (day: number): string => `Día ${day}`;
 
@@ -74,6 +80,8 @@ const ERRORS: Readonly<Record<RestError, string>> = {
     'No se puede gastar ese dado de golpe: no queda ninguno de ese tipo o el personaje está a 0 PG.',
   day_moved:
     'El día ya ha cambiado: no se ha hecho nada. Mira cómo ha quedado y vuelve a intentarlo.',
+  would_die:
+    'Con este día alguien podría morir de hambre o de sed. Confírmalo en el diálogo si quieres que ocurra.',
   conflict: 'La mesa ha cambiado mientras tanto. Inténtalo otra vez.',
   rate_limited: 'Demasiadas peticiones seguidas. Espera un momento.',
   unavailable: 'El descanso no está disponible ahora mismo.',
@@ -154,25 +162,90 @@ export function blockedText(chosen: readonly RestMember[]): string | null {
   return names.length === 0 ? null : `Primero hay que estabilizar a ${names.join(' y a ')}.`;
 }
 
+const FOOD_WORDS: Readonly<Record<Share, string>> = {
+  all: 'come lo que necesita',
+  half: 'come la mitad o más',
+  little: 'come menos de la mitad',
+  none: 'no come',
+};
+
+const WATER_WORDS: Readonly<Record<Share, string>> = {
+  all: 'bebe lo que necesita',
+  half: 'bebe la mitad o más',
+  little: 'bebe menos de la mitad',
+  none: 'no bebe',
+};
+
+/** What one person ate and drank, in a few words. */
+export const eatenText = (food: Share, water: Share): string =>
+  food === 'all' && water === 'all'
+    ? 'come y bebe lo que necesita'
+    : `${FOOD_WORDS[food]}, ${WATER_WORDS[water]}`;
+
+const SAVE_NAMES: Readonly<Record<string, string>> = {
+  str: 'Fuerza',
+  dex: 'Destreza',
+  con: 'Constitución',
+  int: 'Inteligencia',
+  wis: 'Sabiduría',
+  cha: 'Carisma',
+};
+
+/** The saving throw that hunger asks for, as it is said before it is rolled. */
+export const saveAskedText = ({ abilityId, dc }: { abilityId: string; dc: number }): string =>
+  `salvación de ${SAVE_NAMES[abilityId] ?? abilityId} (CD ${dc})`;
+
 /** What one person got from the rest, as the chat says it. */
-export function restedText({ name, hp, exhaustion, wakes }: RestedPerson): string {
+export function restedText({
+  name,
+  hp,
+  exhaustion,
+  wakes,
+  food,
+  water,
+  save,
+  dies,
+}: RestedPerson): string {
   const parts: string[] = [];
   if (wakes) parts.push('se despierta con 1 PG');
   else if (hp !== null) parts.push(`recupera ${points(hp)}`);
   if (exhaustion !== null) parts.push(`cansancio ${exhaustion.from} → ${exhaustion.to}`);
+  if (food !== undefined && water !== undefined) parts.push(eatenText(food, water));
+  if (save !== undefined) {
+    parts.push(
+      `salvación de Constitución: ${save.total} contra CD ${save.dc}, ${save.total >= save.dc ? 'la supera' : 'la falla'}`,
+    );
+  }
+  if (dies) parts.push('muere de agotamiento');
   return `${name} ${parts.length === 0 ? 'descansa' : parts.join(', ')}`;
+}
+
+const rationsText = (rations: number): string =>
+  `${rations} ${rations === 1 ? 'ración' : 'raciones'}`;
+
+/** What the chat says of the group's food and water for the day. */
+export function needsSummary({
+  rations,
+  foodHere,
+  waterNear,
+}: NonNullable<RestContent['needs']>): string {
+  const parts = [
+    foodHere
+      ? 'Hay comida en el lugar.'
+      : `${rations === 1 ? 'Se gasta' : 'Se gastan'} ${rationsText(rations)}.`,
+    waterNear ? 'Hay agua cerca.' : 'No hay agua cerca: se vacían cantimploras.',
+  ];
+  return parts.join(' ');
 }
 
 /** The separator of the chat where a day ends: the day that begins. */
 export const restSeparator = (day: number): string => dayLabel(day + 1);
 
-type RestContent = Extract<EventContent, { kind: 'rest' }>;
-
 const spentSummary = ({ name, hp, die }: RestedPerson): string =>
   `${name} gasta un dado de golpe${die === null ? '' : ` (d${die})`}${hp === null ? ': no recupera PG' : ` y recupera ${hp} PG`}.`;
 
 /** What the chat says of a rest: of the day that ended and what each person got, of a short rest, or of a die spent. */
-export function restSummary({ what, day, who, interrupted }: RestContent): string {
+export function restSummary({ what, day, who, interrupted, needs }: RestContent): string {
   if (what === 'spent') return who.map(spentSummary).join(' ');
   const spenders =
     who.length === 0
@@ -186,9 +259,11 @@ export function restSummary({ what, day, who, interrupted }: RestContent): strin
   if (interrupted) {
     return `Los interrumpen: el descanso largo del día ${day} cuenta como corto.${spenders}`;
   }
-  return [`${REST_KIND} del día ${day}.`, ...who.map((person) => `${restedText(person)}.`)].join(
-    ' ',
-  );
+  return [
+    `${REST_KIND} del día ${day}.`,
+    ...who.map((person) => `${restedText(person)}.`),
+    ...(needs === undefined ? [] : [needsSummary(needs)]),
+  ].join(' ');
 }
 
 export const HIT_DICE_TITLE = 'Descanso';
@@ -213,4 +288,109 @@ export function spentText({ healed }: Spent): string {
   return healed === 0
     ? 'Dado gastado: los PG ya estaban al máximo.'
     : `Dado gastado: se recuperan ${healed} PG.`;
+}
+
+export const NEEDS_TITLE = 'Comida y agua';
+
+export const NEEDS_OFF_TEXT =
+  'Comida y agua: sin contar. Las raciones y las cantimploras no se gastan.';
+
+export const NEEDS_TURN_ON = 'Contar comida y agua';
+
+export const NEEDS_TURN_OFF = 'Dejar de contar';
+
+export const NEEDS_ON_NOTE =
+  'Cada persona come una ración al día y, si no hay agua cerca, bebe dos cantimploras llenas. A quien se le acaban las raciones, las toma de quien más lleva entre quienes comparten tablero con ella.';
+
+export const FOOD_HERE_LABEL = 'Hay comida aquí';
+
+export const WATER_NEAR_LABEL = 'Hay agua cerca';
+
+export const NEEDS_CHANGE = 'Cambiar lo que ha comido o bebido cada quien';
+
+export const NEEDS_RESET = 'Dejar como estaba';
+
+export const DEATH_CONFIRM =
+  'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+
+export const SHARE_LABELS: Readonly<Record<Share, string>> = {
+  all: 'Todo lo que necesita',
+  half: 'La mitad o más',
+  little: 'Menos de la mitad',
+  none: 'Nada',
+};
+
+export const foodLabel = (name: string): string => `Comida de ${name}`;
+
+export const waterLabel = (name: string): string => `Agua de ${name}`;
+
+const plural = (count: number, one: string, many: string): string =>
+  `${count} ${count === 1 ? one : many}`;
+
+/** What the group lacks of what it needs, or null when it lacks nothing. */
+export function missingText({
+  rations,
+  waterskins,
+}: {
+  rations: number;
+  waterskins: number;
+}): string | null {
+  const lacks = [
+    ...(rations > 0 ? [plural(rations, 'ración', 'raciones')] : []),
+    ...(waterskins > 0 ? [plural(waterskins, 'cantimplora llena', 'cantimploras llenas')] : []),
+  ];
+  return lacks.length === 0 ? null : `Al grupo le faltan ${lacks.join(' y ')}.`;
+}
+
+/** What the day costs one character: what it eats and drinks, from whose rations, and the save it has to make. */
+export function dinerText(diner: NeedsDiner, nameOf: (characterId: string) => string): string {
+  const from = diner.rations.map(({ fromId, count }) =>
+    fromId === diner.characterId
+      ? `${plural(count, 'ración propia', 'raciones propias')}`
+      : `${plural(count, 'ración', 'raciones')} de ${nameOf(fromId)}`,
+  );
+  const drinks =
+    diner.waterskins > 0 ? [plural(diner.waterskins, 'cantimplora', 'cantimploras')] : [];
+  const where = [...from, ...drinks];
+  const eaten = eatenText(diner.food, diner.water);
+  const said = where.length === 0 ? eaten : `${eaten} (${where.join(', ')})`;
+  return diner.save === null ? said : `${said}; tira la ${saveAskedText(diner.save)}`;
+}
+
+/** What could happen to somebody of the day that they would not live through, or null when nothing. */
+export function fateText(fate: NeedsDiner['fate']): string | null {
+  if (fate === 'dies') return 'morirá';
+  return fate === 'diesIfSaveFails' ? 'morirá si falla la salvación' : null;
+}
+
+/** The note on the exhaustion of somebody who may fail their save, or null when failing changes nothing. */
+export const failNote = ({ passed, failed }: NeedsDiner['exhaustion']): string | null =>
+  passed === failed ? null : `cansancio ${failed} si falla la salvación`;
+
+/** Whether the day would kill, or may kill, somebody. */
+export const anyDeath = (needs: NeedsPreview | null): boolean =>
+  needs?.mode === 'count' && needs.diners.some(({ fate }) => fate !== 'survives');
+
+const waterskinsText = ({ full, total }: NeedsView['waterskins']): string => {
+  if (total === 0) return 'Sin cantimplora';
+  if (total === 1) return full === 1 ? 'Cantimplora llena' : 'Cantimplora vacía';
+  return `Cantimploras llenas: ${full} de ${total}`;
+};
+
+/** What the sheet says of the food and water of the character, in lines. */
+export function needsBlockLines(view: NeedsView): string[] {
+  return [
+    `Raciones: ${view.rations} · ${waterskinsText(view.waterskins)}`,
+    ...(view.daysWithoutFood > 0
+      ? [`Llevas ${plural(view.daysWithoutFood, 'día', 'días')} sin comer.`]
+      : []),
+    ...(view.hungerLevels > 0
+      ? ['Parte de tu cansancio es de hambre: no bajará hasta que comas un día entero.']
+      : []),
+    ...(view.thirstLevels > 0
+      ? [
+          'Parte de tu cansancio es de sed: no bajará hasta que bebas todo lo que necesitas un día entero.',
+        ]
+      : []),
+  ];
 }
