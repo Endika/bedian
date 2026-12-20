@@ -354,7 +354,7 @@ function LoadedStage({
   const selectedId = control.selected?.id ?? null;
   useEffect(() => reportSelected.current?.(selectedId), [selectedId]);
   const { secretDoor } = control;
-  const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width);
+  const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width, unit);
   const secretsId = `board-secrets-${board.id}`;
   const zoomTo = (next: View) => setSeen(keepInReach(next, map, screen));
   return (
