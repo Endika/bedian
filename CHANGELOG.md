@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.236.0](https://github.com/Endika/bedian/compare/v0.235.0...v0.236.0) (2026-12-20)
+
+
+### Features
+
+* **rest:** the hit dice of a companion are told in its name ([7bd5cea](https://github.com/Endika/bedian/commit/7bd5cea377a8488e9af3ad7cfb8de09f93f36790))
+
 ## [0.235.0](https://github.com/Endika/bedian/compare/v0.234.0...v0.235.0) (2026-12-20)
 
 
