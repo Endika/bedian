@@ -214,11 +214,21 @@ describe('who may spend hit dice', () => {
 describe('the characters that an AI plays', () => {
   test('are those cast in the AI seats of the campaign, and nobody when there are none', async () => {
     const found = setup({
-      seat_characters: ok([{ character_id: ALDARA }, { character_id: MULA }]),
+      seat_characters: ok([
+        { seat_id: 's1', character_id: ALDARA },
+        { seat_id: 's2', character_id: MULA },
+      ]),
     });
-    expect(await found.store.companions(CAMPAIGN)).toStrictEqual([ALDARA, MULA]);
+    expect(await found.store.companions(CAMPAIGN)).toStrictEqual([
+      { characterId: ALDARA, seatId: 's1' },
+      { characterId: MULA, seatId: 's2' },
+    ]);
     expect(found.calls).toStrictEqual([
-      ['select', 'seat_characters', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+      [
+        'select',
+        'seat_characters',
+        'seat_id, character_id, campaign_seats!inner(campaign_id, controller)',
+      ],
       ['eq', 'seat_characters', 'campaign_seats.campaign_id', CAMPAIGN],
       ['eq', 'seat_characters', 'campaign_seats.controller', 'ai'],
     ]);

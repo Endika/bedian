@@ -1,4 +1,5 @@
 import { idsFromKey } from '../combat/uuidFromKey';
+import type { EventActor } from '../gamelog/ports';
 import { type NeedsView, needsViewOf } from './needsPlan';
 import type { NeedsMode } from './ports';
 import { parseNeedsBody, parseSleepBody, parseSpendBody, parseViewBody } from './restBody';
@@ -100,7 +101,11 @@ export function createViewHandler(
  */
 export function createSpendHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
-  return async (userId: string, body: unknown): Promise<SpendReply> => {
+  return async (
+    userId: string,
+    body: unknown,
+    actor: EventActor = { kind: 'person', userId },
+  ): Promise<SpendReply> => {
     const request = parseSpendBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const { campaignId, characterId, requestKey, sides } = request;
@@ -143,7 +148,7 @@ export function createSpendHandler(deps: ApplyDeps) {
       heal: after.hitPoints - sleeper.hitPoints,
       maxHitPoints: sleeper.maxHitPoints,
       event: {
-        actor: { kind: 'person', userId },
+        actor,
         visibility: line.visibility,
         body: { what: 'spent', day: table.day, who: line.who },
       },
