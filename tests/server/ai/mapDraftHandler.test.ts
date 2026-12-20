@@ -134,7 +134,14 @@ describe('a game master', () => {
     expect(drafted[0]?.input).toStrictEqual({
       request: 'Una cripta.',
       tableSettings: TABLE.tableSettings,
+      secrets: false,
     });
+  });
+
+  test('is told when the map may have traps and secrets', async () => {
+    const { handle, drafted } = setup();
+    await handle(GM, { ...BODY, secrets: true });
+    expect(drafted[0]?.input.secrets).toBe(true);
   });
 
   test('gets the error the draft ends with, and the cap when it was one', async () => {
