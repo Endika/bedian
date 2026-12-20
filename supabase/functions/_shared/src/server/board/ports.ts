@@ -342,6 +342,11 @@ export type CastRoster = {
   castOf(campaignId: string, characterIds: readonly string[]): Promise<CastCharacter[]>;
 };
 
+export type CastPlacement = {
+  /** The characters cast in a seat of the campaign that have no token on any of its boards, in the order of the seats. */
+  unplacedIn(campaignId: string): Promise<string[]>;
+};
+
 export type CampaignRoles = {
   /** The role of a person in a campaign, or null if they are not in it. */
   roleOf(campaignId: string, userId: string): Promise<BoardRole | null>;

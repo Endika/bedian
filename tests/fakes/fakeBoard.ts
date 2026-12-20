@@ -21,6 +21,7 @@ import { createDisguiseHandler } from '../../src/server/board/disguiseHandler';
 import { createDoorHandler } from '../../src/server/board/doorHandler';
 import { createEdgesHandler } from '../../src/server/board/edgesHandler';
 import { createFogHandler } from '../../src/server/board/fogHandler';
+import { createGatherHandler } from '../../src/server/board/gatherHandler';
 import { createGoToMapHandler } from '../../src/server/board/goToMapHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
 import { createNoticeDcHandler } from '../../src/server/board/noticeDcHandler';
@@ -205,6 +206,21 @@ export function createFakeBoard(
     visionFor,
     newId: () => `a7000000-0000-4000-8000-${String(++transferred).padStart(12, '0')}`,
   });
+  let gathered = 0;
+  const gather = createGatherHandler({
+    store,
+    roles: store,
+    roster: store,
+    placement: {
+      unplacedIn: async () =>
+        store.cast
+          .map(({ characterId }) => characterId)
+          .filter((id) => !store.board.tokens.some(({ characterId }) => characterId === id)),
+    },
+    bestiary: store,
+    visionFor,
+    newId: () => `a8000000-0000-4000-8000-${String(++gathered).padStart(12, '0')}`,
+  });
   const ambient = { walked: 0, fighting: false };
   const walkAmbient = createAmbientHandler({
     store,
@@ -360,6 +376,12 @@ export function createFakeBoard(
         if (!reply.ok) return failure(reply);
         const { ok: _ok, ...value } = reply;
         return { ok: true, value };
+      },
+      async gather(boardId, version) {
+        const reply = await gather(userId, { boardId, version });
+        return reply.ok
+          ? { ok: true, value: { placed: reply.placed, version: reply.version } }
+          : failure(reply);
       },
       async remove(request) {
         const reply = await remove(userId, request);

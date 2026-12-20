@@ -20,6 +20,7 @@ import {
   createServerBoardCreator,
   createServerBoardSources,
   createServerBoardStore,
+  createServerCastPlacement,
   createServerPartyLocator,
   createServerProfiles,
   createServerRoles,
@@ -77,6 +78,7 @@ import { createDisguiseHandler } from '../_shared/src/server/board/disguiseHandl
 import { createDoorHandler } from '../_shared/src/server/board/doorHandler.ts';
 import { createEdgesHandler } from '../_shared/src/server/board/edgesHandler.ts';
 import { createFogHandler } from '../_shared/src/server/board/fogHandler.ts';
+import { createGatherHandler } from '../_shared/src/server/board/gatherHandler.ts';
 import { createGoToMapHandler } from '../_shared/src/server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
 import { createNoticeDcHandler } from '../_shared/src/server/board/noticeDcHandler.ts';
@@ -255,6 +257,15 @@ Deno.serve(
       store,
       roles,
       parties: createServerPartyLocator(admin),
+      visionFor,
+      newId: () => crypto.randomUUID(),
+    }),
+    gather: createGatherHandler({
+      store,
+      roles,
+      roster,
+      placement: createServerCastPlacement(admin),
+      bestiary,
       visionFor,
       newId: () => crypto.randomUUID(),
     }),

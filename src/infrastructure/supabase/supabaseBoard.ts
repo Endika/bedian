@@ -12,6 +12,7 @@ import {
   doorAnswerFromJson,
   edgesAnswerFromJson,
   fogAnswerFromJson,
+  gatheredPartyFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
@@ -44,6 +45,7 @@ type BoardFunction =
   | 'board/activate'
   | 'board/go-to-map'
   | 'board/transfer'
+  | 'board/gather'
   | 'board/remove'
   | 'board/patch'
   | 'board/copy'
@@ -84,6 +86,7 @@ const CODES = [
   'map_too_crowded',
   'board_full',
   'no_party',
+  'nobody_to_gather',
   'no_room',
   'token_not_found',
   'not_your_token',
@@ -264,6 +267,7 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       call('board/go-to-map', { campaignId, mapId }, wentToMapFromJson),
     transfer: (boardId, version, fromBoardId) =>
       call('board/transfer', { boardId, version, fromBoardId }, transferredGroupFromJson),
+    gather: (boardId, version) => call('board/gather', { boardId, version }, gatheredPartyFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),
     patch: ({

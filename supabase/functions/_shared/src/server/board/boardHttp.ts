@@ -10,6 +10,7 @@ import type { DisguiseError, DisguiseReply } from './disguiseHandler.ts';
 import type { DoorError, DoorReply } from './doorHandler.ts';
 import type { EdgesError, EdgesReply } from './edgesHandler.ts';
 import type { FogError, FogReply } from './fogHandler.ts';
+import type { GatherError, GatherReply } from './gatherHandler.ts';
 import type { GoToMapError, GoToMapReply } from './goToMapHandler.ts';
 import type { MoveError, MoveReply } from './moveHandler.ts';
 import type { NoticeDcError, NoticeDcReply } from './noticeDcHandler.ts';
@@ -43,6 +44,7 @@ export type BoardHttpDeps = {
   activate(userId: string, body: unknown): Promise<ActivateReply>;
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
   transfer(userId: string, body: unknown): Promise<TransferReply>;
+  gather(userId: string, body: unknown): Promise<GatherReply>;
   remove(userId: string, body: unknown): Promise<RemoveReply>;
   patch(userId: string, body: unknown): Promise<PatchReply>;
   copy(userId: string, body: unknown): Promise<CopyReply>;
@@ -75,6 +77,7 @@ const STATUS: Record<
   | ActivateError
   | GoToMapError
   | TransferError
+  | GatherError
   | RemoveError
   | PatchError
   | CopyError
@@ -120,6 +123,7 @@ const STATUS: Record<
   board_full: 409,
   no_party: 409,
   no_room: 409,
+  nobody_to_gather: 409,
   no_room_for_copies: 409,
   token_linked: 409,
   character_on_board: 409,
@@ -162,6 +166,7 @@ const ROUTES = [
   'activate',
   'go-to-map',
   'transfer',
+  'gather',
 ] as const;
 type Route = (typeof ROUTES)[number];
 
@@ -191,6 +196,7 @@ const HANDLER_OF = {
   activate: 'activate',
   'go-to-map': 'goToMap',
   transfer: 'transfer',
+  gather: 'gather',
 } as const satisfies Record<Route, keyof BoardHttpDeps>;
 
 const routeOf = (request: Request): Route | null => {
@@ -199,7 +205,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/search`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/secret-act`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/notice-dc`, `board/ambient`, `board/route`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/search`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/secret-act`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/notice-dc`, `board/ambient`, `board/route`, `board/activate`, `board/go-to-map`, `board/transfer` or `board/gather` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

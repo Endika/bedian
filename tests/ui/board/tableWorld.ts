@@ -306,6 +306,8 @@ export async function tableWorld(
     create: (request) => [...fakes.values()][0]?.as(USER).create(request) as never,
     transfer: (boardId, version) =>
       (fakes.get(boardId) as FakeBoard).as(USER).transfer(boardId, version),
+    gather: (boardId, version) =>
+      (fakes.get(boardId) as FakeBoard).as(USER).gather(boardId, version),
     goToMap: (campaignId, mapId) =>
       [...fakes.values()][0]?.as(USER).goToMap(campaignId, mapId) as never,
   };

@@ -10,6 +10,7 @@ import type { DisguiseReply } from '../../../src/server/board/disguiseHandler';
 import type { DoorReply } from '../../../src/server/board/doorHandler';
 import type { EdgesReply } from '../../../src/server/board/edgesHandler';
 import type { FogReply } from '../../../src/server/board/fogHandler';
+import type { GatherReply } from '../../../src/server/board/gatherHandler';
 import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
 import type { NoticeDcReply } from '../../../src/server/board/noticeDcHandler';
@@ -43,6 +44,7 @@ type Options = {
   activate?: ActivateReply | Error;
   goToMap?: GoToMapReply | Error;
   transfer?: TransferReply | Error;
+  gather?: GatherReply | Error;
   remove?: RemoveReply | Error;
   patch?: PatchReply | Error;
   copy?: CopyReply | Error;
@@ -81,6 +83,7 @@ function setup({
   activate = { ok: true, boardId: 'b1' },
   goToMap = { ok: true, boardId: 'b2', created: true },
   transfer = { ok: true, fromBoardId: 'b1', moved: 3, elsewhere: 0, version: 8 },
+  gather = { ok: true, version: 9, placed: 4 },
   remove = { ok: true, version: 10, tokens: [] },
   patch = { ok: true, version: 11, tokens: [] },
   disguise = { ok: true, version: 15, tokens: [] },
@@ -163,6 +166,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'transfer' });
       if (transfer instanceof Error) throw transfer;
       return transfer;
+    },
+    async gather(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'gather' });
+      if (gather instanceof Error) throw gather;
+      return gather;
     },
     async activate(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'activate' });
@@ -670,6 +678,30 @@ describe('a move or door request', () => {
     expect(await response.json()).toStrictEqual({ error });
   });
 
+  test('a gather answers how many it placed and the new version, without its ok', async () => {
+    const { call, seen } = setup();
+    const response = await call('gather');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ version: 9, placed: 4 });
+    expect(seen.route).toBe('gather');
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['stale_version', 409],
+    ['nobody_to_gather', 409],
+    ['no_room', 409],
+    ['board_full', 409],
+    ['owner_not_player', 422],
+    ['character_not_cast', 422],
+    ['unavailable', 500],
+  ] as const)('a refused gather %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ gather: { ok: false, error } }).call('gather');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
   test.each([
     ['invalid_request', 400],
     ['board_not_found', 404],
@@ -691,6 +723,7 @@ describe('a move or door request', () => {
     ['activate', 'activate'],
     ['goToMap', 'go-to-map'],
     ['transfer', 'transfer'],
+    ['gather', 'gather'],
     ['remove', 'remove'],
     ['patch', 'patch'],
     ['copy', 'copy'],
@@ -930,6 +963,7 @@ describe('a move or door request', () => {
       activate: async () => ({ ok: false, error: 'unavailable' }),
       goToMap: async () => ({ ok: false, error: 'unavailable' }),
       transfer: async () => ({ ok: false, error: 'unavailable' }),
+      gather: async () => ({ ok: false, error: 'unavailable' }),
       remove: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       copy: async () => ({ ok: false, error: 'unavailable' }),
