@@ -21,6 +21,8 @@ import { edgeSegment } from '../../application/board/table/edgeSegment';
 import { hpMarks, hpSummary } from '../../application/board/table/hitPointBars';
 import { MENU_WIDTH, menuHeight, menuPosition } from '../../application/board/table/menuPosition';
 import {
+  AMBIENT_COMBAT_TIP,
+  AMBIENT_TIP,
   FREE_MOVE_NOTE,
   FREE_MOVE_OFF_TIP,
   FREE_MOVE_ON_TIP,
@@ -464,6 +466,16 @@ function LoadedStage({
                 onClick={secrets.togglePanel}
               >
                 <EditorIcon name="secrets" />
+              </button>
+              <button
+                type="button"
+                class="icon-button"
+                aria-label="Mover el ambiente"
+                aria-disabled={gm.ambient.still ? 'true' : undefined}
+                data-tip={gm.ambient.still ? AMBIENT_COMBAT_TIP : AMBIENT_TIP}
+                onClick={gm.ambient.walk}
+              >
+                <EditorIcon name="walk" />
               </button>
               <label class="table-board-eye">
                 <EditorIcon name="eye" size={20} />

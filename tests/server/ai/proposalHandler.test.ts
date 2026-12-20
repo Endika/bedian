@@ -22,6 +22,12 @@ const CAMPAIGN = board().campaignId;
 const BOARD = board().id;
 const GM = 'gm';
 
+const noWalk = {
+  walkAmbient: async () => undefined,
+  fighting: async () => false,
+  log: () => undefined,
+};
+
 const move = (x: number, y: number): ToolCall => ({
   id: 'm1',
   name: 'move_token',
@@ -33,8 +39,10 @@ const roll: ToolCall = {
   args: { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Oír', visibility: 'gm' },
 };
 
-function setup() {
+function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
   const boards = table();
+  const events: string[] = [];
+  const logs: string[] = [];
   const rolls = createFakeRollStore();
   rolls.addMember(CAMPAIGN, GM, 'gm');
   rolls.addMember(CAMPAIGN, 'u1', 'player');
@@ -73,7 +81,19 @@ function setup() {
     tools: GM_TOOLS,
     validateNarration,
     validateToolCall,
-    run,
+    run: async (context, call) => {
+      events.push(`run:${call.name}`);
+      return run(context, call);
+    },
+    async walkAmbient(boardId) {
+      events.push(`walk:${boardId}`);
+      if (over.walkFails) throw new Error('no walk');
+    },
+    fighting: async (campaignId) => {
+      events.push(`fighting:${campaignId}`);
+      return over.fighting ?? false;
+    },
+    log: (code) => logs.push(code),
   });
   const propose = (
     calls: ToolCall[] = [],
@@ -88,7 +108,7 @@ function setup() {
       calls,
       names: { npc1: 'Mara' },
     });
-  return { handler, proposals, boards, rolls, propose, combat };
+  return { handler, proposals, boards, rolls, propose, combat, events, logs };
 }
 
 const approve = (id: string, extra: object = {}) => ({
@@ -134,6 +154,60 @@ describe('a proposal that begins a combat', () => {
   });
 });
 
+describe('the townsfolk of a proposal', () => {
+  test('walk when it is approved, before its calls run', async () => {
+    const { handler, events, propose } = setup();
+    const made = await propose([move(2, 1)]);
+    if (!made.ok) throw new Error('no proposal');
+    expect(events).toStrictEqual([]);
+    expect(await handler(GM, approve(made.id))).toMatchObject({ ok: true });
+    expect(events).toStrictEqual([`fighting:${CAMPAIGN}`, `walk:${BOARD}`, 'run:move_token']);
+  });
+
+  test('walk once, however many times it is approved', async () => {
+    const { handler, events, propose } = setup();
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    await handler(GM, approve(made.id));
+    expect(await handler(GM, approve(made.id))).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(events.filter((event) => event.startsWith('walk'))).toHaveLength(1);
+  });
+
+  test('do not walk when the proposal is discarded for another, nor for a refused approval', async () => {
+    const { handler, events, propose } = setup();
+    const first = await propose();
+    const second = await propose();
+    if (!first.ok || !second.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(first.id))).toStrictEqual({ ok: false, error: 'not_found' });
+    expect(await handler('u1', approve(second.id))).toStrictEqual({
+      ok: false,
+      error: 'not_found',
+    });
+    expect(await handler(GM, approve(second.id, { texts: [] }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+    expect(events).toStrictEqual([]);
+  });
+
+  test('stand still in a combat', async () => {
+    const { handler, events, propose } = setup({ fighting: true });
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id))).toMatchObject({ ok: true });
+    expect(events).toStrictEqual([`fighting:${CAMPAIGN}`]);
+  });
+
+  test('are not missed: a walk that fails is logged and the approval goes on', async () => {
+    const { handler, logs, proposals, propose } = setup({ walkFails: true });
+    const made = await propose();
+    if (!made.ok) throw new Error('no proposal');
+    expect(await handler(GM, approve(made.id))).toStrictEqual({ ok: true, tools: [] });
+    expect(logs).toStrictEqual(['proposal_walk_threw']);
+    expect(proposals.published).toHaveLength(1);
+  });
+});
+
 describe('approving a proposal', () => {
   test('publishes the narration as proposed and says nothing was edited', async () => {
     const { handler, proposals, propose } = setup();
@@ -175,6 +249,7 @@ describe('approving a proposal', () => {
       run: async () => {
         throw new Error('nothing should run');
       },
+      ...noWalk,
     });
     await handler(GM, approve(made.id, { texts: ['a', 'b', 'c'] }));
     expect(asked).toStrictEqual([['npc1', 'npc2']]);
@@ -253,6 +328,7 @@ describe('approving a proposal', () => {
       run: async () => {
         throw new Error('nothing should run');
       },
+      ...noWalk,
     });
     const reply = await handler(
       GM,
@@ -412,6 +488,7 @@ describe('approving a proposal', () => {
       run: async () => {
         throw new Error('nothing should run');
       },
+      ...noWalk,
     });
     expect(await loser(GM, approve(made.id))).toStrictEqual({ ok: false, error: 'not_found' });
   });
