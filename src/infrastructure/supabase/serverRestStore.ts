@@ -1,3 +1,6 @@
+import type { Character } from '../../domain/character/Character';
+import type { RestFacts } from '../../domain/mechanics/srd/restFacts';
+import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type {
   RestApplyResult,
   RestBoard,
@@ -5,11 +8,14 @@ import type {
   RestSheet,
   RestStore,
   RestWrite,
+  ShortRestResult,
+  ShortRestWrite,
+  SpendResult,
+  SpendWrite,
   SpentHitDice,
 } from '../../server/rest/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import { toTokenChange } from './combatRows';
-import type { MaxHitPointsOf } from './serverPartyVitals';
 import type { RuleProfiles } from './serverSceneSource';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
@@ -30,7 +36,7 @@ type EventRow = {
   actor_user_id: string | null;
   actor_seat_id: string | null;
   kind: 'rest';
-  visibility: 'all';
+  visibility: RestEvent['visibility'];
   body: RestEvent['body'];
 };
 
@@ -50,6 +56,9 @@ export type ServerRestApi = {
   from(table: 'campaign_days'): {
     select(columns: 'day'): {
       eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ day: number }> };
+    };
+    select(columns: 'short_rest'): {
+      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ short_rest: string[] }> };
     };
   };
   from(table: 'combats'): {
@@ -105,23 +114,55 @@ export type ServerRestApi = {
       p_event: EventRow;
     },
   ): Reply<{ applied: boolean; day?: number; reason?: string }>;
+  rpc(
+    fn: 'rest_short',
+    args: {
+      p_campaign: string;
+      p_request_key: string;
+      p_day: number;
+      p_window: readonly string[];
+      p_event: EventRow;
+    },
+  ): Reply<{ applied: boolean; reason?: string }>;
+  rpc(
+    fn: 'rest_spend',
+    args: {
+      p_campaign: string;
+      p_request_key: string;
+      p_character: string;
+      p_sides: number;
+      p_limit: number;
+      p_heal: number;
+      p_max: number;
+      p_event: EventRow;
+    },
+  ): Reply<{ spent: boolean; healed?: number; reason?: string }>;
 };
 
 const REASONS = ['replayed', 'combat_running', 'day_moved', 'stale'] as const;
 
-const toEventRow = ({ actor, body }: RestEvent): EventRow => ({
+const SHORT_REASONS = ['replayed', 'combat_running', 'day_moved'] as const;
+
+const SPEND_REASONS = ['replayed', 'closed', 'unfit'] as const;
+
+const toEventRow = ({ actor, visibility, body }: RestEvent): EventRow => ({
   actor_kind: actor.kind,
   actor_user_id: actor.kind === 'person' ? actor.userId : null,
   actor_seat_id: actor.kind === 'companion' ? actor.seatId : null,
   kind: 'rest',
-  visibility: 'all',
+  visibility,
   body,
 });
+
+/** How a rule profile derives what a rest looks at of a sheet, or null for a profile this server does not know. */
+export type RestFactsOf = (
+  profileId: string,
+) => ((character: Character, profile: RuleProfile) => RestFacts) | null;
 
 export function createServerRestStore(
   api: ServerRestApi,
   profiles: RuleProfiles,
-  maxHitPointsOf: MaxHitPointsOf,
+  factsOf: RestFactsOf,
 ): RestStore {
   return {
     async campaignOf(campaignId) {
@@ -179,8 +220,8 @@ export function createServerRestStore(
 
     async sheets(profileId, characterIds) {
       const profile = await profiles.load(profileId);
-      const maxOf = maxHitPointsOf(profileId);
-      if (!profile || !maxOf || characterIds.length === 0) return new Map();
+      const factsFor = factsOf(profileId);
+      if (!profile || !factsFor || characterIds.length === 0) return new Map();
       const rows = rowsOf(
         await api
           .from('characters')
@@ -192,19 +233,21 @@ export function createServerRestStore(
       return new Map<string, RestSheet>(
         rows.flatMap((row): [string, RestSheet][] => {
           const character = sheetCharacter(row);
-          return character
-            ? [
-                [
-                  row.id,
-                  {
-                    updatedAt: row.updated_at,
-                    hitPoints: character.hitPoints.current,
-                    maxHitPoints: maxOf(character, profile),
-                    temporaryHitPoints: character.hitPoints.temporary,
-                  },
-                ],
-              ]
-            : [];
+          if (!character) return [];
+          const { maxHitPoints, constitutionModifier, classDice } = factsFor(character, profile);
+          return [
+            [
+              row.id,
+              {
+                updatedAt: row.updated_at,
+                hitPoints: character.hitPoints.current,
+                maxHitPoints,
+                temporaryHitPoints: character.hitPoints.temporary,
+                constitutionModifier,
+                classDice,
+              },
+            ],
+          ];
         }),
       );
     },
@@ -219,6 +262,16 @@ export function createServerRestStore(
         'wear',
       );
       return new Map(rows.map((row) => [row.character_id, row.spent_hit_dice]));
+    },
+
+    async window(campaignId) {
+      const { data, error } = await api
+        .from('campaign_days')
+        .select('short_rest')
+        .eq('campaign_id', campaignId)
+        .maybeSingle();
+      if (error) throw new Error('window lookup failed');
+      return data?.short_rest ?? [];
     },
 
     async done(campaignId, requestKey) {
@@ -261,6 +314,40 @@ export function createServerRestStore(
       const reason = REASONS.find((known) => known === data.reason);
       if (reason === undefined) throw new Error('rest apply failed');
       return { applied: false, reason };
+    },
+
+    async openShort(write: ShortRestWrite): Promise<ShortRestResult> {
+      const { data, error } = await api.rpc('rest_short', {
+        p_campaign: write.campaignId,
+        p_request_key: write.requestKey,
+        p_day: write.day,
+        p_window: write.window,
+        p_event: toEventRow(write.event),
+      });
+      if (error || data === null) throw new Error('short rest failed');
+      if (data.applied) return { applied: true };
+      const reason = SHORT_REASONS.find((known) => known === data.reason);
+      if (reason === undefined) throw new Error('short rest failed');
+      return { applied: false, reason };
+    },
+
+    async spend(write: SpendWrite): Promise<SpendResult> {
+      const { data, error } = await api.rpc('rest_spend', {
+        p_campaign: write.campaignId,
+        p_request_key: write.requestKey,
+        p_character: write.characterId,
+        p_sides: write.sides,
+        p_limit: write.limit,
+        p_heal: write.heal,
+        p_max: write.maxHitPoints,
+        p_event: toEventRow(write.event),
+      });
+      if (error || data === null) throw new Error('spend failed');
+      if (data.spent && typeof data.healed === 'number')
+        return { spent: true, healed: data.healed };
+      const reason = SPEND_REASONS.find((known) => known === data.reason);
+      if (reason === undefined) throw new Error('spend failed');
+      return { spent: false, reason };
     },
   };
 }
