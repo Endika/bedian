@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.228.0](https://github.com/Endika/bedian/compare/v0.227.0...v0.228.0) (2026-12-20)
+
+
+### Features
+
+* **mechanics:** the rules of food, water and sleep ([61888f3](https://github.com/Endika/bedian/commit/61888f36498540caf159655448b10f9277cbf017))
+* **server:** food and water in the long rest ([1a06cd8](https://github.com/Endika/bedian/commit/1a06cd83b3ed76a839ff297537eef713e963f9a0))
+* **table:** food and water at the table ([e891714](https://github.com/Endika/bedian/commit/e891714b007bc1dafc9b913c5771be2169a78c12))
+* **table:** place the area of a saving throw ([00f3ae5](https://github.com/Endika/bedian/commit/00f3ae5e246e70d7dc8d3e8fa9345069bbac1c13))
+
 ## [0.227.0](https://github.com/Endika/bedian/compare/v0.226.0...v0.227.0) (2026-12-20)
 
 
