@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.225.0](https://github.com/Endika/bedian/compare/v0.224.0...v0.225.0) (2026-12-20)
+
+
+### Features
+
+* **board:** notice who is hiding ([ee30741](https://github.com/Endika/bedian/commit/ee30741855b76992ecb75007a6045f895cbcb6b2))
+
 ## [0.224.0](https://github.com/Endika/bedian/compare/v0.223.0...v0.224.0) (2026-12-20)
 
 
