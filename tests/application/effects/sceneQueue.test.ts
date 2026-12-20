@@ -135,6 +135,7 @@ describe('the fall that ends a blow', () => {
     truth: false,
     by: null,
     damageTypeId: 'fire',
+    cells: null,
     hits: hit.map((tokenId) => ({ who: { tokenId, name: 'X' }, amount: 1 })),
     seqs: [1],
   });
