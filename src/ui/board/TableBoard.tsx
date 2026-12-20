@@ -26,6 +26,7 @@ import type { TurnActs } from '../combat/useCombat';
 import { useServices } from '../services/ServicesProvider';
 import { type BoardOverlay, BoardStage, REFRESH_MS } from './BoardStage';
 import { DeleteBoard } from './DeleteBoard';
+import type { Blows } from './useHeldHitPoints';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import type { Aim } from './useTableControl';
@@ -44,6 +45,8 @@ type Props = {
   barColors: BarColors;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
   overlay?: BoardOverlay | undefined;
+  /** The blows of the fight, for the bars of hit points to wait for them. */
+  blows?: Blows | undefined;
   /** Told when there is a board on screen and when there is none. */
   onShown?: ((shown: boolean) => void) | undefined;
   /** What the board gives the speakers of the table: see `BoardStage`. */
@@ -79,6 +82,7 @@ export function TableBoard({
   unit,
   barColors,
   overlay,
+  blows,
   onShown,
   tableSeats,
   onTokens,
@@ -243,6 +247,7 @@ export function TableBoard({
         unit={unit}
         barColors={barColors}
         overlay={overlay}
+        blows={blows}
         onShown={onShown}
         tableSeats={tableSeats}
         onTokens={onTokens}
