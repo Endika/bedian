@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.210.0](https://github.com/Endika/bedian/compare/v0.209.0...v0.210.0) (2026-12-20)
+
+
+### Features
+
+* **maps:** clue fields and a button to find secret doors ([570dd83](https://github.com/Endika/bedian/commit/570dd838760692edd2642652bcfdcb4a27054d98))
+* **maps:** clues with words, sound and smell ([9286065](https://github.com/Endika/bedian/commit/92860657cde85dd74d4a238b349094e5e9e2b01d))
+
 ## [0.209.0](https://github.com/Endika/bedian/compare/v0.208.0...v0.209.0) (2026-12-20)
 
 
