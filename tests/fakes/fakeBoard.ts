@@ -28,8 +28,10 @@ import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHa
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
 import { createRouteHandler } from '../../src/server/board/routeHandler';
+import { createSecretActHandler } from '../../src/server/board/secretActHandler';
 import { createSecretsHandler } from '../../src/server/board/secretsHandler';
 import { createTransferHandler } from '../../src/server/board/transferHandler';
+import { createTrapFinisher } from '../../src/server/board/trapFinish';
 import { createViewHandler } from '../../src/server/board/viewHandler';
 import {
   createFakeActivator,
@@ -41,6 +43,7 @@ import {
   type FakeMapLibrary,
 } from './fakeBoardCreator';
 import { conditionIds, createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
+import { createFakeTraps } from './fakeTrapStates';
 import { createFakeWalkStore } from './fakeWalkStore';
 
 export type FakeBoard = {
@@ -57,6 +60,8 @@ export type FakeBoard = {
   ambient: { walked: number; fighting: boolean };
   /** The routes the fake server keeps, by token. */
   routes: Map<string, { x: number; y: number }[]>;
+  /** What became of the traps of the board, and what was asked of them. */
+  traps: ReturnType<typeof createFakeTraps>['fake'];
 };
 
 /** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
@@ -73,7 +78,11 @@ const AMBIENT_SCRIPTS: ReadonlySet<string> = new Set(['guardia-de-ronda']);
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
 const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
-export function createFakeBoard(initial: LoadedBoard): FakeBoard {
+/** `readTraps`: the secrets of the game master tell what became of the traps, at the cost of one more wait on every answer. */
+export function createFakeBoard(
+  initial: LoadedBoard,
+  { readTraps = false }: { readTraps?: boolean } = {},
+): FakeBoard {
   const store = createFakeBoardStore(initial);
   const move = createMoveHandler({ store, roles: store, movementFor, visionFor });
   const door = createDoorHandler({ store, roles: store, visionFor });
@@ -125,7 +134,19 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   const removeCopies = createRemoveCopiesHandler({ store, roles: store, visionFor });
   const disguise = createDisguiseHandler({ store, roles: store, visionFor });
   const reveal = createRevealHandler({ store, roles: store, visionFor });
-  const secrets = createSecretsHandler({ store, roles: store, seats: store });
+  const traps = createFakeTraps();
+  const secrets = createSecretsHandler({
+    store,
+    roles: store,
+    seats: store,
+    ...(readTraps && { traps: traps.states }),
+  });
+  const secretAct = createSecretActHandler({
+    store,
+    roles: store,
+    states: traps.states,
+    finish: createTrapFinisher(traps.deps),
+  });
   const bars = createBarsHandler({ store, roles: store });
   const border = createBorderHandler({ store, roles: store });
   const library = createFakeMapLibrary();
@@ -175,6 +196,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
   });
   return {
     store,
+    traps: traps.fake,
     goneTo,
     ambient,
     routes: walks.routes,
@@ -249,6 +271,10 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
         const { ok: _ok, ...answer } = reply;
         const value = secretsAnswerFromJson(JSON.parse(JSON.stringify(answer)));
         return value ? { ok: true, value } : failure({ error: 'unavailable' });
+      },
+      async secretAct(request) {
+        const reply = await secretAct(userId, request);
+        return reply.ok ? { ok: true, value: {} } : failure(reply);
       },
       async place(request) {
         const reply = await place(userId, request);

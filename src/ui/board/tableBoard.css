@@ -1189,6 +1189,24 @@
   overflow-wrap: anywhere;
 }
 
+.secret-trap,
+.secret-stepped {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.secret-trap[data-armed='true'] {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.secret-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 .secret-marks li[data-found='true'] {
   color: var(--color-text);
   font-weight: 700;

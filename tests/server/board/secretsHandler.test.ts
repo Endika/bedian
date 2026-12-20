@@ -204,6 +204,7 @@ describe('the secrets the game master reads', () => {
           skillId: null,
           cells: [30],
           marks: [],
+          stepped: [],
         },
       ],
     });
@@ -340,5 +341,139 @@ describe('the clues of what the map hides', () => {
       tokenIds: new Set([T1]),
     }).zones;
     expect(found && 'clue' in found ? found.clue : null).not.toBe(zones[0]?.clue);
+  });
+});
+
+describe('the traps and the zones that warn', () => {
+  const TRAP = {
+    abilityId: 'dex',
+    dc: 13,
+    damage: '2d10',
+    damageTypeId: 'bludgeoning',
+    halfOnSuccess: true,
+    conditionId: null,
+    rearms: false,
+  } as const;
+  const trapped = (): Zone[] => [
+    { ...zone('losa', 'trap', 15, [10, 11]), trap: TRAP },
+    zone('vieja', 'trap', 15, [12]),
+    zone('aviso', 'trigger', null, [30]),
+  ];
+  const states = (...zoneIds: string[]) =>
+    zoneIds.map((zoneId) => ({
+      zoneId,
+      armed: false,
+      timesSprung: 1,
+      pendingTokenId: null,
+      pendingKey: null,
+    }));
+
+  test('tell the game master of each trap whether it is armed, how often it went off and whether its effect is left to do', () => {
+    const read = {
+      states: [
+        { zoneId: 'losa', armed: false, timesSprung: 2, pendingTokenId: T1, pendingKey: 'k' },
+        { zoneId: 'vieja', armed: false, timesSprung: 1, pendingTokenId: null, pendingKey: null },
+      ],
+      stepped: [
+        { zoneId: 'aviso', tokenId: T1 },
+        { zoneId: 'aviso', tokenId: T2 },
+        { zoneId: 'losa', tokenId: T1 },
+      ],
+    };
+    const { zones } = projectSecrets({ zones: trapped() }, [], 'gm', read);
+    expect(zones.map((z) => ('trap' in z ? z.trap : undefined))).toStrictEqual([
+      { armed: false, timesSprung: 2, pending: true },
+      undefined,
+      undefined,
+    ]);
+    expect(zones.map((z) => ('stepped' in z ? z.stepped : undefined))).toStrictEqual([
+      undefined,
+      undefined,
+      [T1, T2],
+    ]);
+  });
+
+  test('say a trap that never went off is armed, and a trigger nobody stepped on has no one on it', () => {
+    const { zones } = projectSecrets({ zones: trapped() }, [], 'gm');
+    expect(zones.map((z) => ('trap' in z ? z.trap : undefined))[0]).toStrictEqual({
+      armed: true,
+      timesSprung: 0,
+      pending: false,
+    });
+    expect(zones.map((z) => ('stepped' in z ? z.stepped : undefined))[2]).toStrictEqual([]);
+  });
+
+  test('are never told to a player, not even the definition of the trap', () => {
+    const read = { states: states('losa'), stepped: [{ zoneId: 'aviso', tokenId: T1 }] };
+    const answer = projectSecrets({ zones: trapped() }, [], { tokenIds: new Set([T1]) }, read);
+    const text = JSON.stringify(answer);
+    for (const secret of [
+      'bludgeoning',
+      'dex',
+      'armed',
+      'timesSprung',
+      'stepped',
+      'aviso',
+      '2d10',
+    ]) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  test('show a trap that went off to everybody, where it is, as one that was found, and not one that did not', () => {
+    const read = { states: states('losa', 'vieja'), stepped: [] };
+    for (const scope of [{ tokenIds: new Set<string>() }, { tokenIds: new Set([T2]) }]) {
+      expect(projectSecrets({ zones: trapped() }, [], scope, read)).toStrictEqual({
+        view: 'found',
+        zones: [{ id: 'losa', kind: 'trap', cells: [10, 11] }],
+      });
+    }
+    const never = { states: [{ ...states('losa')[0], timesSprung: 0 }], stepped: [] } as never;
+    expect(
+      projectSecrets({ zones: trapped() }, [], { tokenIds: new Set() }, never).zones,
+    ).toStrictEqual([]);
+  });
+
+  test('do not give away the words of a clue to those whose tokens did not find the trap that went off', () => {
+    const clue = { text: 'Un olor a azufre', sense: 'smell', feet: 25 } as const;
+    const zones: Zone[] = [{ ...zone('losa', 'trap', 15, [10]), trap: TRAP, clue }];
+    const read = { states: states('losa'), stepped: [] };
+    const missed = projectSecrets(
+      { zones },
+      [mark('losa', T1, 5, 15)],
+      { tokenIds: new Set([T1]) },
+      read,
+    );
+    expect(missed.zones).toStrictEqual([{ id: 'losa', kind: 'trap', cells: [10] }]);
+    const found = projectSecrets(
+      { zones },
+      [mark('losa', T1, 16, 15)],
+      { tokenIds: new Set([T1]) },
+      read,
+    );
+    expect(found.zones).toStrictEqual([
+      { id: 'losa', kind: 'trap', cells: [10], clue: { text: clue.text, sense: 'smell' } },
+    ]);
+  });
+
+  test('are read with the board, and the answer is the plain one when the read fails or there is none', async () => {
+    const { store, ask } = setup();
+    store.board.map = { ...store.board.map, zones: trapped() };
+    const states = {
+      read: async () => {
+        throw new Error('trap lookup failed');
+      },
+      settle: async () => undefined,
+      act: async () => true,
+    };
+    const handle = createSecretsHandler({ store, roles: store, seats: store, traps: states });
+    const failing = await handle('gm', { boardId: BOARD, viewer: 'gm' });
+    expect(failing).toMatchObject({ ok: true, view: 'gm' });
+    expect(failing.ok && failing.view === 'gm' && failing.zones[0]?.trap).toStrictEqual({
+      armed: true,
+      timesSprung: 0,
+      pending: false,
+    });
+    expect(await ask('gm', 'gm')).toMatchObject({ ok: true });
   });
 });
