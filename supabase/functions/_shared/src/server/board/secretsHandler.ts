@@ -2,7 +2,14 @@
 import { looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Clue, GridMap, Zone, ZoneKind } from '../../domain/board/GridMap.ts';
 import { parseSecretsBody } from './boardBody.ts';
-import type { BoardStore, CampaignRoles, SeatHolders, StoredMark } from './ports.ts';
+import type {
+  BoardStore,
+  CampaignRoles,
+  SeatHolders,
+  StoredMark,
+  TrapRead,
+  TrapStates,
+} from './ports.ts';
 
 export type SecretsError = 'invalid_request' | 'board_not_found' | 'player_not_found';
 
@@ -24,6 +31,10 @@ export type SecretZone = {
   cells: number[];
   marks: { tokenId: string; score: number; dc: number; found: boolean }[];
   clue?: Clue;
+  /** What became of a zone that says what it does when somebody goes into it: whether it is armed, how often it went off and whether its effect is still to be written. */
+  trap?: { armed: boolean; timesSprung: number; pending: boolean };
+  /** The tokens that stepped on a zone that warns. */
+  stepped?: string[];
 };
 
 /**
@@ -39,6 +50,8 @@ export type SecretsHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
   seats: SeatHolders;
+  /** Without it a board has no traps and no triggers to tell of. */
+  traps?: TrapStates;
 };
 
 /** Whose finds a view holds: everyone's with their numbers, or those of some tokens. */
@@ -52,27 +65,51 @@ const hides = ({ kind }: Zone): boolean => kind !== 'area';
  * zone that hides something, with the difficulty and every mark; any other scope gets only the zones where one of
  * its tokens met the difficulty, as `{id, kind, cells}` with the words and sense of its clue if it has one: no name,
  * difficulty, score, skill, mark or distance, and no way to tell a zone that was not found from one that is not there.
+ * A trap that went off is where everybody saw it go off, so it is told to every scope as a zone that was found, without
+ * its words if its tokens did not find it.
  */
 export function projectSecrets(
   map: Pick<GridMap, 'zones'>,
   marks: readonly StoredMark[],
   scope: SecretsScope,
+  traps: TrapRead = { states: [], stepped: [] },
 ): { view: 'gm'; zones: SecretZone[] } | { view: 'found'; zones: FoundZone[] } {
+  const stateOf = new Map(traps.states.map((state) => [state.zoneId, state]));
   if (scope === 'gm') {
     return {
       view: 'gm',
-      zones: map.zones.filter(hides).map(({ id, kind, name, dc, skillId, cells, clue }) => ({
-        id,
-        kind,
-        name,
-        dc,
-        skillId,
-        cells: [...cells],
-        marks: marks
-          .filter((mark) => mark.zoneId === id)
-          .map(({ tokenId, score, dc: markDc, found }) => ({ tokenId, score, dc: markDc, found })),
-        ...(clue && { clue: { ...clue } }),
-      })),
+      zones: map.zones.filter(hides).map(({ id, kind, name, dc, skillId, cells, clue, trap }) => {
+        const state = stateOf.get(id);
+        return {
+          id,
+          kind,
+          name,
+          dc,
+          skillId,
+          cells: [...cells],
+          marks: marks
+            .filter((mark) => mark.zoneId === id)
+            .map(({ tokenId, score, dc: markDc, found }) => ({
+              tokenId,
+              score,
+              dc: markDc,
+              found,
+            })),
+          ...(clue && { clue: { ...clue } }),
+          ...(trap && {
+            trap: {
+              armed: state?.armed ?? true,
+              timesSprung: state?.timesSprung ?? 0,
+              pending: state?.pendingKey != null,
+            },
+          }),
+          ...(kind === 'trigger' && {
+            stepped: traps.stepped
+              .filter((step) => step.zoneId === id)
+              .map(({ tokenId }) => tokenId),
+          }),
+        };
+      }),
     };
   }
   const found = new Set(
@@ -80,15 +117,18 @@ export function projectSecrets(
       .filter(({ tokenId, found: met }) => met && scope.tokenIds.has(tokenId))
       .map(({ zoneId }) => zoneId),
   );
+  const sprung = new Set(
+    traps.states.filter(({ timesSprung }) => timesSprung > 0).map(({ zoneId }) => zoneId),
+  );
   return {
     view: 'found',
     zones: map.zones
-      .filter((zone) => hides(zone) && found.has(zone.id))
+      .filter((zone) => hides(zone) && (found.has(zone.id) || (zone.trap && sprung.has(zone.id))))
       .map(({ id, kind, cells, clue }) => ({
         id,
         kind,
         cells: [...cells],
-        ...(clue && { clue: { text: clue.text, sense: clue.sense } }),
+        ...(clue && found.has(id) && { clue: { text: clue.text, sense: clue.sense } }),
       })),
   };
 }
@@ -100,7 +140,7 @@ export function projectSecrets(
  * as a person of the campaign or the holder of a person seat (that person's tokens). Anyone else, or a board
  * that is not there, gets `board_not_found`. It writes nothing.
  */
-export function createSecretsHandler({ store, roles, seats }: SecretsHandlerDeps) {
+export function createSecretsHandler({ store, roles, seats, traps }: SecretsHandlerDeps) {
   return async (userId: string, body: unknown): Promise<SecretsReply> => {
     const request = parseSecretsBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -127,7 +167,10 @@ export function createSecretsHandler({ store, roles, seats }: SecretsHandlerDeps
     const scoped = board.tokens.filter(
       (token) => looksForParty(token) && (wholeParty || token.ownerId === person),
     );
-    const marks = await store.marksOf(board.id);
+    const [marks, read] = await Promise.all([
+      store.marksOf(board.id),
+      traps?.read(board.id).catch(() => undefined),
+    ]);
     return {
       ok: true,
       version: board.version,
@@ -136,6 +179,7 @@ export function createSecretsHandler({ store, roles, seats }: SecretsHandlerDeps
         board.map,
         marks,
         viewer === 'gm' ? 'gm' : { tokenIds: new Set(scoped.map(({ id }) => id)) },
+        read,
       ),
     };
   };

@@ -43,6 +43,9 @@ describe('the panel of secrets', () => {
         ],
         cells: [3],
         clue: null,
+        trap: null,
+        stepped: null,
+        canFind: true,
       },
       {
         id: 'z2',
@@ -52,6 +55,9 @@ describe('the panel of secrets', () => {
         marks: [],
         cells: [4],
         clue: null,
+        trap: null,
+        stepped: null,
+        canFind: false,
       },
     ]);
   });
@@ -77,8 +83,49 @@ describe('the panel of secrets', () => {
         marks: [],
         cells: [2],
         clue: null,
+        trap: null,
+        stepped: null,
+        canFind: false,
       },
     ]);
+  });
+
+  describe('of a trap and a zone that warns', () => {
+    const zone = {
+      id: 'z1',
+      kind: 'trap' as const,
+      name: 'Losa',
+      dc: null,
+      skillId: null,
+      cells: [3],
+      marks: [],
+    };
+    const one = (extra: object) =>
+      secretRows(
+        { version: 1, viewer: 'gm', view: 'gm', zones: [{ ...zone, ...extra }] },
+        tokens,
+        'ft',
+      )[0];
+
+    test.each([
+      [{ armed: true, timesSprung: 0, pending: false }, 'Armada', true],
+      [{ armed: true, timesSprung: 1, pending: false }, 'Armada · ha saltado una vez', true],
+      [{ armed: false, timesSprung: 0, pending: false }, 'Desarmada', false],
+      [{ armed: false, timesSprung: 3, pending: false }, 'Sin rearmar · ha saltado 3 veces', false],
+      [
+        { armed: false, timesSprung: 1, pending: true },
+        'Sin rearmar · ha saltado una vez · falta aplicar su efecto',
+        false,
+      ],
+    ])('says what became of %j', (trap, state, armed) => {
+      expect(one({ trap })?.trap).toStrictEqual({ state, armed, pending: trap.pending });
+    });
+
+    test('says who stepped on a zone that warns, each once, and nothing when nobody has', () => {
+      expect(one({ stepped: [T1, T2, T1] })?.stepped).toBe('Pisada por Ana, Una ficha');
+      expect(one({ stepped: [] })?.stepped).toBeNull();
+      expect(one({})?.stepped).toBeNull();
+    });
   });
 
   test('says the sense and the words of a clue, and its reach only to the master', () => {

@@ -463,7 +463,8 @@ describe('the panel of secrets', () => {
     expect(within(aside).getByText('Aldara 14 contra 12 · lo nota')).toBeTruthy();
     expect(within(aside).queryAllByText('Nadie se ha acercado aún.')).toHaveLength(0);
     expect(within(aside).queryByText('Sala')).toBeNull();
-    expect(within(aside).getByText(/saltan cuando tú lo digas/)).toBeTruthy();
+    expect(within(aside).queryByText(/saltan/)).toBeNull();
+    expect(within(aside).queryByRole('button', { name: /Rearmar|Desarmar/ })).toBeNull();
     expect(within(aside).queryByRole('textbox')).toBeNull();
     expect(signs()).toHaveLength(0);
   });
@@ -548,5 +549,155 @@ describe('the panel of secrets', () => {
       await within(await openPanel()).findByText('Una ficha 17 contra 15 · lo nota'),
     ).toBeTruthy();
     expect(FOE).toBeTruthy();
+  });
+});
+
+describe('the traps in the panel of secrets', () => {
+  const armed: Zone = {
+    ...trap,
+    trap: {
+      abilityId: 'dex',
+      dc: 13,
+      damage: '2d10',
+      damageTypeId: 'bludgeoning',
+      halfOnSuccess: true,
+      conditionId: null,
+      rearms: false,
+    },
+  };
+  const warning: Zone = {
+    id: 'z3',
+    kind: 'trigger',
+    name: 'Aviso',
+    dc: null,
+    skillId: null,
+    cells: [40],
+  };
+  const trapTable = (role: 'gm' | 'player', ...zones: Zone[]) =>
+    tableWorld(role, [{ id: A, name: 'La cripta', map: hiding(...zones) }], null, {
+      readTraps: true,
+    });
+  const panel = () => screen.findByRole('complementary', { name: 'Secretos' });
+  const openPanel = async () => {
+    await screen.findByRole('application');
+    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
+    return panel();
+  };
+  const traps = (world: TableWorld) =>
+    (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).traps;
+
+  test('says whether each trap is armed, and how often it went off', async () => {
+    const world = await trapTable('gm', armed, secret);
+    open(world);
+    const aside = await openPanel();
+    expect(await within(aside).findByText('Armada')).toBeTruthy();
+    cleanup();
+    const sprung = await trapTable('gm', armed);
+    traps(sprung).read = {
+      states: [
+        {
+          zoneId: 'z1',
+          armed: false,
+          timesSprung: 2,
+          pendingTokenId: MINE,
+          pendingKey: 'k',
+        },
+      ],
+      stepped: [],
+    };
+    open(sprung);
+    expect(
+      await within(await openPanel()).findByText(
+        'Sin rearmar · ha saltado 2 veces · falta aplicar su efecto',
+      ),
+    ).toBeTruthy();
+  });
+
+  test('says once, twice, or never for a trap that was put out of use', async () => {
+    const world = await trapTable('gm', armed);
+    traps(world).read = {
+      states: [
+        { zoneId: 'z1', armed: false, timesSprung: 0, pendingTokenId: null, pendingKey: null },
+      ],
+      stepped: [],
+    };
+    open(world);
+    expect(await within(await openPanel()).findByText('Desarmada')).toBeTruthy();
+    cleanup();
+    const once = await trapTable('gm', armed);
+    traps(once).read = {
+      states: [
+        { zoneId: 'z1', armed: true, timesSprung: 1, pendingTokenId: null, pendingKey: null },
+      ],
+      stepped: [],
+    };
+    open(once);
+    expect(await within(await openPanel()).findByText('Armada · ha saltado una vez')).toBeTruthy();
+  });
+
+  test('is disarmed and armed again from the panel, and the state follows', async () => {
+    const world = await trapTable('gm', armed);
+    open(world);
+    const aside = await openPanel();
+    fireEvent.click(await within(aside).findByRole('button', { name: 'Desarmar' }));
+    expect(await within(aside).findByRole('button', { name: 'Rearmar' })).toBeTruthy();
+    expect(within(aside).getByText('Desarmada')).toBeTruthy();
+    expect(traps(world).acts.map(({ what }) => what)).toStrictEqual(['disarm']);
+    fireEvent.click(within(aside).getByRole('button', { name: 'Rearmar' }));
+    expect(await within(aside).findByRole('button', { name: 'Desarmar' })).toBeTruthy();
+    expect(traps(world).acts.map(({ what }) => what)).toStrictEqual(['disarm', 'rearm']);
+  });
+
+  test('is marked as found by the party, and told to a player who then sees it', async () => {
+    const world = await trapTable('gm', armed, warning);
+    open(world);
+    const aside = await openPanel();
+    const buttons = await within(aside).findAllByRole('button', { name: 'Marcar como encontrada' });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0] as HTMLElement);
+    await waitFor(() => expect(traps(world).acts).toHaveLength(1));
+    expect(traps(world).acts[0]).toMatchObject({ zoneId: 'z1', what: 'found', dc: 15 });
+  });
+
+  test('finishes the effect that a trap left to write', async () => {
+    const world = await trapTable('gm', armed);
+    traps(world).read = {
+      states: [
+        { zoneId: 'z1', armed: false, timesSprung: 1, pendingTokenId: MINE, pendingKey: 'k' },
+      ],
+      stepped: [],
+    };
+    open(world);
+    const aside = await openPanel();
+    fireEvent.click(await within(aside).findByRole('button', { name: 'Aplicar su efecto' }));
+    await waitFor(() => expect(traps(world).effects).toHaveLength(1));
+  });
+
+  test('says who stepped on a zone that warns', async () => {
+    const world = await trapTable('gm', warning);
+    traps(world).read = {
+      states: [],
+      stepped: [
+        { zoneId: 'z3', tokenId: MINE },
+        { zoneId: 'z3', tokenId: MINE },
+      ],
+    };
+    open(world);
+    expect(await within(await openPanel()).findByText('Pisada por Aldara')).toBeTruthy();
+  });
+
+  test('shows a problem when what was asked is refused, and no state a player could read', async () => {
+    const world = await trapTable('gm', armed);
+    open(world);
+    const aside = await openPanel();
+    const button = await within(aside).findByRole('button', { name: 'Desarmar' });
+    traps(world).boardThere = false;
+    fireEvent.click(button);
+    expect(await within(aside).findByRole('alert')).toBeTruthy();
+    cleanup();
+    const player = await trapTable('player', armed);
+    open(player);
+    await screen.findByRole('application');
+    expect(document.body.innerHTML).not.toContain('Armada');
   });
 });

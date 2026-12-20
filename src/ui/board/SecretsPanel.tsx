@@ -1,3 +1,4 @@
+import type { SecretAction } from '../../application/board/BoardGateway';
 import type { SecretRow } from '../../application/board/secrets/secretRows';
 import { EditorIcon } from '../maps/icons';
 
@@ -10,11 +11,26 @@ type Props = {
   viewerLabel: string;
   chosen: string | null;
   onChoose(row: SecretRow): void;
+  /** Whether something asked of a zone is on its way, and what went wrong with the last one. */
+  busy: boolean;
+  problem: string;
+  onAct(row: SecretRow, action: SecretAction): void;
   onClose(): void;
 };
 
-/** Read only: what the map hides, and what each token made of it. Choosing a zone shows where it lies on the board. */
-export function SecretsPanel({ id, rows, numbers, viewerLabel, chosen, onChoose, onClose }: Props) {
+/** What the map hides, and what each token made of it. Choosing a zone shows where it lies on the board; the game master arms, disarms or marks as found from here. */
+export function SecretsPanel({
+  id,
+  rows,
+  numbers,
+  viewerLabel,
+  chosen,
+  onChoose,
+  busy,
+  problem,
+  onAct,
+  onClose,
+}: Props) {
   return (
     <aside class="table-pieces table-secrets" id={id} aria-label="Secretos">
       <header class="table-pieces-head">
@@ -31,9 +47,14 @@ export function SecretsPanel({ id, rows, numbers, viewerLabel, chosen, onChoose,
       </header>
       <p class="form-note">
         {numbers
-          ? 'Las trampas aún no saltan solas: saltan cuando tú lo digas.'
+          ? 'Lo que esconde el mapa y lo que ha notado cada ficha.'
           : `Esto es lo que han notado las fichas de ${viewerLabel}.`}
       </p>
+      {problem === '' ? null : (
+        <p class="form-error" role="alert">
+          {problem}
+        </p>
+      )}
       {rows.length === 0 ? (
         <p class="form-note">
           {numbers ? 'Este mapa no esconde nada.' : 'Todavía no han notado nada.'}
@@ -63,6 +84,35 @@ export function SecretsPanel({ id, rows, numbers, viewerLabel, chosen, onChoose,
                   <span class="secret-words">{row.clue.text}</span>
                 </p>
               )}
+              {row.trap === null ? null : (
+                <p class="secret-trap" data-armed={row.trap.armed ? 'true' : 'false'}>
+                  {row.trap.state}
+                </p>
+              )}
+              {row.stepped === null ? null : <p class="secret-stepped">{row.stepped}</p>}
+              {numbers ? (
+                <div class="secret-actions">
+                  {row.trap === null ? null : row.trap.armed ? (
+                    <ActButton busy={busy} onClick={() => onAct(row, 'disarm')}>
+                      Desarmar
+                    </ActButton>
+                  ) : (
+                    <ActButton busy={busy} onClick={() => onAct(row, 'rearm')}>
+                      Rearmar
+                    </ActButton>
+                  )}
+                  {row.trap?.pending ? (
+                    <ActButton busy={busy} onClick={() => onAct(row, 'finish')}>
+                      Aplicar su efecto
+                    </ActButton>
+                  ) : null}
+                  {row.canFind ? (
+                    <ActButton busy={busy} onClick={() => onAct(row, 'found')}>
+                      Marcar como encontrada
+                    </ActButton>
+                  ) : null}
+                </div>
+              ) : null}
               {numbers ? (
                 row.marks.length === 0 ? (
                   <p class="form-note">Nadie se ha acercado aún.</p>
@@ -82,5 +132,21 @@ export function SecretsPanel({ id, rows, numbers, viewerLabel, chosen, onChoose,
         </ul>
       )}
     </aside>
+  );
+}
+
+function ActButton({
+  busy,
+  onClick,
+  children,
+}: {
+  busy: boolean;
+  onClick(): void;
+  children: string;
+}) {
+  return (
+    <button type="button" class="button button-quiet" disabled={busy} onClick={onClick}>
+      {children}
+    </button>
   );
 }

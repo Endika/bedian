@@ -69,10 +69,10 @@ select ok(not has_function_privilege('authenticated', 'public.combat_hold_reacti
   'a person cannot flip the switch but through the server');
 select ok(has_function_privilege('service_role', 'public.combat_hold_reaction(uuid, uuid, boolean)', 'execute'), 'the server can');
 select ok(not has_function_privilege('authenticated',
-  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)', 'execute'),
+  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int, text[], jsonb)', 'execute'),
   'nor make a move that provokes an attack');
 select ok(has_function_privilege('service_role',
-  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)', 'execute'),
+  'public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int, text[], jsonb)', 'execute'),
   'the server can');
 
 -- The switch.

@@ -21,6 +21,7 @@ import type {
   SeatHolders,
   Sight,
   StoredMark,
+  WalkSecrets,
   WriteFailure,
   ZoneMark,
 } from '../../src/server/board/ports';
@@ -53,6 +54,7 @@ export type FakeBoardStore = BoardStore &
     moves: { tokenId: string; to: Cell; version: number }[];
     /** What the marks of each move were as the move was given them, `undefined` for a move that sent none, in order. */
     markWrites: (readonly ZoneMark[] | undefined)[];
+    secretWrites: (WalkSecrets | undefined)[];
     /** What the tokens have noticed, as the table of marks keeps it. */
     marks: StoredMark[];
     /** The next read of the marks fails. */
@@ -145,6 +147,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
     shown: null,
     moves: [],
     markWrites: [],
+    secretWrites: [],
     marks: [],
     failNextMarks: () => {
       marksFailing = true;
@@ -200,6 +203,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       spend,
       marks,
       doors,
+      secrets,
     ): Promise<MoveWriteResult> {
       if (turnGone) {
         turnGone = false;
@@ -215,6 +219,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       }
       store.moves.push({ tokenId, to, version });
       store.markWrites.push(marks);
+      store.secretWrites.push(secrets);
       for (const mark of marks ?? []) {
         const kept = store.marks.find(
           (other) => other.tokenId === tokenId && other.zoneId === mark.zoneId,
