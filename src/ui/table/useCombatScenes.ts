@@ -9,9 +9,13 @@ import {
   waitFor,
 } from '../../application/effects/sceneQueue';
 import { scenesOf } from '../../application/effects/scenes';
+import { type Playable, playAll, soundOf } from '../../application/effects/soundCues';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 import type { BoardFrame } from '../board/BoardStage';
 import { usePrefersReducedMotion } from '../dice/usePrefersReducedMotion';
+import { useServices } from '../services/ServicesProvider';
+import { useEffectSettings } from './useEffectSettings';
+import { useSoundUnlock } from './useSoundUnlock';
 
 /** A scene being played: the plan, and a number that tells it from the others. */
 export type Play = { key: number; plan: Plan };
@@ -34,9 +38,13 @@ export type SceneSource = {
  * The fights of the table as the board plays them, while the board is on screen: the scenes of
  * the lines that arrive from now on, never of those that came before. A scene is planned when it
  * starts, from the tokens in view at that moment; it never holds back a button, a turn or the chat.
+ * Each scene brings its sounds, played once it is drawn.
  */
 export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame: BoardFrame) {
-  const calm = usePrefersReducedMotion();
+  const { sound } = useServices();
+  const { settings } = useEffectSettings();
+  useSoundUnlock();
+  const calm = usePrefersReducedMotion() || settings.calm;
   const [plays, setPlays] = useState<readonly Play[]>([]);
   const queue = useRef<SceneQueue>(EMPTY_QUEUE);
   const shown = useRef(frame);
@@ -45,8 +53,9 @@ export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame:
   const keys = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const next = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef({ calm, held, told });
-  latest.current = { calm, held, told };
+  const owed = useRef<Playable[]>([]);
+  const latest = useRef({ calm, held, told, settings });
+  latest.current = { calm, held, told, settings };
 
   const later = (run: () => void, ms: number) => {
     const timer = setTimeout(() => {
@@ -80,6 +89,7 @@ export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame:
       setPlays((live) => [...live, { key, plan }]);
       const { id } = turn.scene;
       later(() => latest.current.told([id]), plan.impactAt);
+      owed.current.push(...soundOf(plan, turn.short, latest.current.settings));
       later(
         () => setPlays((live) => live.filter((play) => play.key !== key)),
         plan.length + LINGER_MS,
@@ -87,7 +97,7 @@ export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame:
     }
     const wait = waitFor(queue.current, now);
     if (wait !== null && !latest.current.held) next.current = setTimeout(pump, wait);
-  }, []);
+  }, [sound]);
 
   useEffect(() => {
     const news = fresh.filter((event) => event.seq > taken.current);
@@ -102,6 +112,12 @@ export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame:
     if (dropped.length > 0) latest.current.told(dropped.map(({ id }) => id));
     pump();
   }, [fresh]);
+
+  // The sounds wait for the drawing to be on the screen, so that none comes before what it goes with.
+  useEffect(() => {
+    playAll(sound, owed.current);
+    owed.current = [];
+  }, [plays, sound]);
 
   useEffect(pump, [held]);
 
