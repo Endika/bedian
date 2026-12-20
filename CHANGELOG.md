@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.224.0](https://github.com/Endika/bedian/compare/v0.223.0...v0.224.0) (2026-12-20)
+
+
+### Features
+
+* **ai:** what the party has found ([5b90822](https://github.com/Endika/bedian/commit/5b908224574992e85457d8579586e4443a26d680))
+
 ## [0.223.0](https://github.com/Endika/bedian/compare/v0.222.0...v0.223.0) (2026-12-20)
 
 
