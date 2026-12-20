@@ -108,6 +108,7 @@ describe('a token of the party that walks', () => {
       'cost',
       'tokens',
       'noticed',
+      'stopped',
     ]);
     expect(core).toBeTypeOf('function');
   });

@@ -257,3 +257,17 @@ export function createSearchHandler({ store, roles, core }: SearchHandlerDeps) {
     );
   };
 }
+
+/** The AI that plays the game master looks with any token of the board it runs. */
+export const AI_GM_SEARCH: SearchSeat = {
+  role: 'gm',
+  actor: { kind: 'ai_gm' },
+  controls: () => true,
+};
+
+/** A companion of the party looks as a player does, never with an illusory copy; which token is its own is for the tools it is given. */
+export const companionSearch = (seatId: string): SearchSeat => ({
+  role: 'player',
+  actor: { kind: 'companion', seatId },
+  controls: ({ copyOf }) => copyOf === null,
+});
