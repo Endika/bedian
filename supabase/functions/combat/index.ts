@@ -3,6 +3,7 @@ import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
 import { srdCombat } from '../_shared/src/domain/mechanics/srd/srdCombat.ts';
+import { srdVision } from '../_shared/src/domain/mechanics/srd/srdVision.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
@@ -76,6 +77,7 @@ const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest
 
 // The only rule profile there is plays by the SRD; a profile with house rules adds its case here.
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
+const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : null);
 
 const roller = createCombatRoller({
   roll: createRollHandler({
@@ -113,7 +115,16 @@ Deno.serve(
       rng: cryptoRng((array) => crypto.getRandomValues(array)),
       sha256,
     }),
-    act: createActHandler({ roles, combats, fighters, flow, roller, combatFor, sha256 }),
+    act: createActHandler({
+      roles,
+      combats,
+      fighters,
+      flow,
+      roller,
+      combatFor,
+      visionFor,
+      sha256,
+    }),
     endTurn: createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
     end: createEndHandler({ roles, combats }),
     hold: createHoldHandler({ store, roles, combats }),

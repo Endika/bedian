@@ -269,3 +269,71 @@ describe('the limits of a save and an action request', () => {
     expect(parseActBody(body(act))).toBeNull();
   });
 });
+
+describe('the area of a save request', () => {
+  const area = (over: object = {}) => ({ shape: 'sphere', x: 10, y: 3, feet: 20, ...over });
+  const parsed = (value: unknown) => {
+    const read = parseActBody(body(save({ area: value })));
+    return read === null ? null : (read.act as { area?: unknown }).area;
+  };
+
+  test('is read as it is for a sphere or a cube, and a save with none has none', () => {
+    expect(parsed(area())).toStrictEqual({ shape: 'sphere', x: 10, y: 3, feet: 20 });
+    expect(parsed(area({ shape: 'cube' }))).toStrictEqual({ shape: 'cube', x: 10, y: 3, feet: 20 });
+    expect(parseActBody(body(save()))?.act).not.toHaveProperty('area');
+  });
+
+  test('is read with the cell a cone or a line runs towards', () => {
+    expect(parsed(area({ shape: 'cone', aim: { x: 12, y: 3 } }))).toStrictEqual({
+      shape: 'cone',
+      x: 10,
+      y: 3,
+      feet: 20,
+      aim: { x: 12, y: 3 },
+    });
+    expect(parsed(area({ shape: 'line', aim: { x: 10, y: 0 } }))).toMatchObject({ shape: 'line' });
+  });
+
+  test('is refused when a cone or a line has no cell to run towards, or one that is its own, or one that is not a cell', () => {
+    for (const shape of ['cone', 'line']) {
+      expect(parsed(area({ shape }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: 10, y: 3 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: 10, y: 60 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: -1, y: 4 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: 1.5, y: 4 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: 1 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: { y: 1 } }))).toBeNull();
+      expect(parsed(area({ shape, aim: 'east' }))).toBeNull();
+      expect(parsed(area({ shape, aim: { x: 10, y: 4 } }))).not.toBeNull();
+      expect(parsed(area({ shape, aim: { x: 11, y: 3 } }))).not.toBeNull();
+    }
+  });
+
+  test('is refused when a sphere or a cube is given a cell to run towards', () => {
+    expect(parsed(area({ aim: { x: 1, y: 1 } }))).toBeNull();
+    expect(parsed(area({ shape: 'cube', aim: { x: 1, y: 1 } }))).toBeNull();
+  });
+
+  test('is refused when it is not of a shape, a cell and a reach that are possible', () => {
+    expect(parsed(area({ shape: 'torus' }))).toBeNull();
+    expect(parsed(area({ shape: undefined }))).toBeNull();
+    expect(parsed(area({ x: -1 }))).toBeNull();
+    expect(parsed(area({ x: 60 }))).toBeNull();
+    expect(parsed(area({ x: 59 }))).not.toBeNull();
+    expect(parsed(area({ x: 0, y: 0 }))).not.toBeNull();
+    expect(parsed(area({ y: -1 }))).toBeNull();
+    expect(parsed(area({ y: 60 }))).toBeNull();
+    expect(parsed(area({ y: 59 }))).not.toBeNull();
+    expect(parsed(area({ x: 1.5 }))).toBeNull();
+    expect(parsed(area({ y: '3' }))).toBeNull();
+    expect(parsed(area({ feet: 0 }))).toBeNull();
+    expect(parsed(area({ feet: 1 }))).not.toBeNull();
+    expect(parsed(area({ feet: 60 }))).not.toBeNull();
+    expect(parsed(area({ feet: 61 }))).toBeNull();
+    expect(parsed(area({ feet: 2.5 }))).toBeNull();
+    expect(parsed(area({ feet: '20' }))).toBeNull();
+    expect(parsed('sphere')).toBeNull();
+    expect(parsed(null)).toBeNull();
+    expect(parsed([])).toBeNull();
+  });
+});
