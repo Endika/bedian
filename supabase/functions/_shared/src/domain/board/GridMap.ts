@@ -107,6 +107,29 @@ export const CLUE_ZONE_KINDS: readonly ZoneKind[] = ['trap', 'secret'];
 /** What the characters that find the zone are told, and how: the words, the sense that catches them and how far from the zone it reaches, in feet. */
 export type Clue = { text: string; sense: ClueSense; feet: number };
 
+/** The abilities whose saving throw a trap may ask for. */
+export const TRAP_ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+export type TrapAbility = (typeof TRAP_ABILITIES)[number];
+
+/** The kinds of zone that go off when a creature goes into them, so the only ones that may carry a trap. */
+export const TRAP_ZONE_KINDS: readonly ZoneKind[] = ['trap'];
+
+/**
+ * What a trap does to the creature that walks into it: it saves against `dc` with `abilityId`; a failure takes the whole
+ * of `damage` (plain dice, with its type) and gains the condition, a success takes half of the damage when `halfOnSuccess`
+ * says so and nothing else. `rearms` is a trap that is armed again as soon as it has gone off. The difficulty to notice it
+ * is the one of the zone, and is not this one.
+ */
+export type Trap = {
+  abilityId: TrapAbility;
+  dc: number;
+  damage: string | null;
+  damageTypeId: string | null;
+  halfOnSuccess: boolean;
+  conditionId: string | null;
+  rearms: boolean;
+};
+
 /** A set of cells, as indices `y * width + x` without repeats, with what the game needs when someone crosses it. */
 export type Zone = {
   id: string;
@@ -119,8 +142,8 @@ export type Zone = {
   cells: readonly number[];
   /** Written only when the zone has one, as `gridShown` is: a map that uses none is exactly what an older client reads. */
   clue?: Clue;
-  /** What a later version writes of a zone that is a trap, as `clue`. */
-  trap?: Readonly<Record<string, unknown>>;
+  /** Written only when the zone has one, as `clue` is. */
+  trap?: Trap;
 };
 
 /** The moods a stretch of the map can have: glints on water, drifting mist, rain, dust floating in the light. */
