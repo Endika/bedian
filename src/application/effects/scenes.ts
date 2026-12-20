@@ -1,14 +1,20 @@
-import type { CombatEffect, CombatRoll, Who } from '../gamelog/combatEvents';
+import type { CombatEffect, CombatRoll, Signature, Who } from '../gamelog/combatEvents';
 import type { GameEvent } from '../gamelog/GameEvent';
 
 export type Verdict = 'hit' | 'crit' | 'miss';
 
-/** One attack as the person who looks may tell it: who strikes, whom, with what range, and how it went. */
-export type Scene = {
-  /** The roll of the attack, which no other scene shares. */
+type Told = {
+  /** The id of the scene: the roll of an attack, or the kind and the number of the first line of any other. */
   id: string;
   /** Whether it is told from the game master's own lines, which name creatures the group does not see. */
   truth: boolean;
+  /** The numbers of the lines that tell it: the chat shows each of them once the scene has landed. */
+  seqs: readonly number[];
+};
+
+/** One attack as the person who looks may tell it: who strikes, whom, with what range, and how it went. */
+export type AttackScene = Told & {
+  kind: 'attack';
   by: Who;
   target: Who;
   range: 'melee' | 'ranged';
@@ -18,9 +24,29 @@ export type Scene = {
   verdict: Verdict | null;
   /** What the blow took off, only for a hit. */
   amount: number | null;
-  /** The numbers of the lines that tell it: the attack and what follows it. */
-  seqs: readonly number[];
 };
+
+/** What one creature that is seen lost to an area, or null when the line does not say. */
+export type Hit = { who: Signature; amount: number | null };
+
+/** Damage of one type by one creature to two creatures or more that are seen: one blow that reaches them all. */
+export type AreaScene = Told & {
+  kind: 'area';
+  by: Who;
+  damageTypeId: string | undefined;
+  /** Only the creatures the viewer is told of: a creature that is not seen is not here, nor is it counted. */
+  hits: readonly Hit[];
+};
+
+export type HealScene = Told & { kind: 'heal'; who: Signature; amount: number | null };
+
+/** A saving throw that was passed. */
+export type ShieldScene = Told & { kind: 'shield'; who: Signature };
+
+/** A creature that goes down, falls dying or dies. */
+export type FallScene = Told & { kind: 'fall'; who: Signature };
+
+export type Scene = AttackScene | AreaScene | HealScene | ShieldScene | FallScene;
 
 type Twinned = { twin?: string };
 
@@ -71,30 +97,120 @@ function damageOf(followers: readonly GameEvent[]): number | null {
   return amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount, 0);
 }
 
+type Run = { end: number; by: Who; damageTypeId: string | undefined; hits: readonly Hit[] };
+
+const isSave = (content: GameEvent['content']): content is CombatRoll =>
+  (content as Partial<CombatRoll>).what === 'save';
+
 /**
- * The scenes of the attacks among `events`, which are in order of number. `truth` says whether the
+ * The blow of an area that starts at `start`: damage by one creature, of one type, one line for each creature,
+ * with the saving throws and the falls between the lines. Another type, another creature that deals it or a
+ * creature that is hit again starts another blow. It holds only the creatures the lines name, so a line that
+ * names nobody adds nothing, not even to the count; with fewer than two creatures there is no area.
+ */
+function runFrom(lines: readonly GameEvent[], start: number): Run | null {
+  const hits: Hit[] = [];
+  let first: CombatEffect | undefined;
+  const damaged: number[] = [];
+  for (let at = start; at < lines.length; at += 1) {
+    const { content } = lines[at] as GameEvent;
+    if (isSave(content)) continue;
+    if (content.kind !== 'combat_effect') break;
+    if (
+      first === undefined
+        ? content.what !== 'damage'
+        : !sameWho(content.by ?? null, first.by ?? null)
+    )
+      break;
+    if (content.what !== 'damage') continue;
+    if (first !== undefined && content.damageTypeId !== first.damageTypeId) break;
+    first ??= content;
+    const { who, amount } = content;
+    if (who !== null) {
+      if (hits.some((hit) => hit.who.tokenId === who.tokenId)) break;
+      hits.push({ who, amount: amount ?? null });
+    }
+    damaged.push(at);
+  }
+  if (first === undefined || hits.length < 2) return null;
+  return {
+    end: Math.max(...damaged),
+    by: first.by ?? null,
+    damageTypeId: first.damageTypeId,
+    hits,
+  };
+}
+
+const seqsOf = (lines: readonly GameEvent[]): number[] => lines.map(({ seq }) => seq);
+
+/** The scene of an attack and the lines that follow it, and how many follow. */
+function attackAt(lines: readonly GameEvent[], index: number, truth: boolean): AttackScene | null {
+  const { content, seq } = lines[index] as GameEvent;
+  if (!isAttack(content)) return null;
+  const target = content.target ?? null;
+  const followers = followersOf(content.who, target, lines.slice(index + 1));
+  const verdict = verdictOf(content);
+  const landed = verdict === 'hit' || verdict === 'crit';
+  return {
+    kind: 'attack',
+    id: content.rollId,
+    truth,
+    by: content.who,
+    target,
+    range: content.range ?? 'melee',
+    damageTypeId: content.damage?.damageTypeId,
+    verdict,
+    amount: landed ? (damageOf(followers) ?? content.damage?.total ?? null) : null,
+    seqs: [seq, ...seqsOf(followers)],
+  };
+}
+
+const FALLS: ReadonlySet<string | undefined> = new Set(['down', 'dying', 'dead']);
+
+/** The scenes that one creature's own line tells: a saving throw passed, a heal, a fall. */
+function singleAt({ content, seq }: GameEvent, truth: boolean): Scene[] {
+  const base = { truth, seqs: [seq] };
+  if (isSave(content)) {
+    return content.outcome === 'success' && content.who !== null
+      ? [{ ...base, kind: 'shield', id: `shield:${seq}`, who: content.who }]
+      : [];
+  }
+  const { what, who, amount } = content as Partial<CombatEffect>;
+  if (!who) return [];
+  if (what === 'heal') {
+    return [{ ...base, kind: 'heal', id: `heal:${seq}`, who, amount: amount ?? null }];
+  }
+  return FALLS.has(what) ? [{ ...base, kind: 'fall', id: `fall:${seq}`, who }] : [];
+}
+
+/**
+ * The scenes of the fights among `events`, which are in order of number: attacks, areas, saving throws that are passed,
+ * heals and falls, each one with the lines the chat must hold back until it lands. `truth` says whether the
  * viewer looks from the game master's place.
  */
 export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly Scene[] {
   const lines = readable(events, truth);
-  return lines.flatMap(({ content, seq }, index): Scene[] => {
-    if (!isAttack(content)) return [];
-    const target = content.target ?? null;
-    const followers = followersOf(content.who, target, lines.slice(index + 1));
-    const verdict = verdictOf(content);
-    const landed = verdict === 'hit' || verdict === 'crit';
+  // The first line that no attack or area has taken for its own.
+  let free = 0;
+  return lines.flatMap((line, index): Scene[] => {
+    const attack = attackAt(lines, index, truth);
+    if (attack !== null) {
+      free = index + attack.seqs.length;
+      return [attack];
+    }
+    const run = index < free ? null : runFrom(lines, index);
+    if (run === null) return singleAt(line, truth);
+    free = run.end + 1;
+    const { end, ...area } = run;
     return [
       {
-        id: content.rollId,
+        ...area,
+        kind: 'area',
+        id: `area:${line.seq}`,
         truth,
-        by: content.who,
-        target,
-        range: content.range ?? 'melee',
-        damageTypeId: content.damage?.damageTypeId,
-        verdict,
-        amount: landed ? (damageOf(followers) ?? content.damage?.total ?? null) : null,
-        seqs: [seq, ...followers.map((line) => line.seq)],
+        seqs: seqsOf(lines.slice(index, end + 1)),
       },
+      ...singleAt(line, truth),
     ];
   });
 }
