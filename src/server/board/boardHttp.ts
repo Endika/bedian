@@ -18,6 +18,7 @@ import type { RemoveCopiesError, RemoveCopiesReply } from './removeCopiesHandler
 import type { RemoveError, RemoveReply } from './removeHandler';
 import type { RevealError, RevealReply } from './revealHandler';
 import type { RouteError, RouteReply } from './routeHandler';
+import type { SearchError, SearchReply } from './searchHandler';
 import type { SecretActError, SecretActReply } from './secretActHandler';
 import type { SecretsError, SecretsReply } from './secretsHandler';
 import type { TransferError, TransferReply } from './transferHandler';
@@ -27,6 +28,7 @@ export type BoardHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
   move(userId: string, body: unknown): Promise<MoveReply>;
+  search(userId: string, body: unknown): Promise<SearchReply>;
   door(userId: string, body: unknown): Promise<DoorReply>;
   edges(userId: string, body: unknown): Promise<EdgesReply>;
   fog(userId: string, body: unknown): Promise<FogReply>;
@@ -57,6 +59,7 @@ export const MAX_BODY_BYTES = 16384;
 
 const STATUS: Record<
   | MoveError
+  | SearchError
   | DoorError
   | EdgesError
   | FogError
@@ -103,6 +106,9 @@ const STATUS: Record<
   method_not_allowed: 405,
   stale_version: 409,
   turn_moved: 409,
+  cannot_act: 409,
+  nothing_left: 409,
+  conflict: 409,
   must_stand: 409,
   too_many_boards: 409,
   in_combat: 409,
@@ -114,6 +120,7 @@ const STATUS: Record<
   token_linked: 409,
   character_on_board: 409,
   payload_too_large: 413,
+  rate_limited: 429,
   move_refused: 422,
   move_blocked: 422,
   out_of_bounds: 422,
@@ -127,6 +134,7 @@ const STATUS: Record<
 
 const ROUTES = [
   'move',
+  'search',
   'door',
   'edges',
   'fog',
@@ -154,6 +162,7 @@ type Route = (typeof ROUTES)[number];
 
 const HANDLER_OF = {
   move: 'move',
+  search: 'search',
   door: 'door',
   edges: 'edges',
   fog: 'fog',
@@ -184,7 +193,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `board/move`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/secret-act`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/ambient`, `board/route`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
+ * Turns a request to `board/move`, `board/search`, `board/door`, `board/edges`, `board/fog`, `board/view-as`, `board/secrets`, `board/secret-act`, `board/create`, `board/place`, `board/place-many`, `board/remove`, `board/patch`, `board/copy`, `board/remove-copies`, `board/disguise`, `board/reveal`, `board/bars`, `board/border`, `board/ambient`, `board/route`, `board/activate`, `board/go-to-map` or `board/transfer` into a response. An error carries a short code, and
  * a refused move also the rule it broke and the step: never a message, a table or a provider.
  */
 export function createBoardHttpHandler(deps: BoardHttpDeps) {

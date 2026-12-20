@@ -23,6 +23,7 @@ import {
   parseRemoveBody,
   parseRemoveCopiesBody,
   parseRouteBody,
+  parseSearchBody,
   parseSecretActBody,
   parseSecretsBody,
   parseTransferBody,
@@ -1287,5 +1288,29 @@ describe('parseGoToMapBody', () => {
     ['a map that is no uuid', { campaignId: CAMPAIGN, mapId: 'm1' }],
   ])('refuses %s', (_name, body) => {
     expect(parseGoToMapBody(body)).toBeNull();
+  });
+});
+
+describe('parseSearchBody', () => {
+  const ID = 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA';
+  const body = { boardId: ID, tokenId: ID, requestKey: ID };
+
+  test('reads the board, the token and the key, lowercased and nothing else', () => {
+    const lower = ID.toLowerCase();
+    expect(parseSearchBody({ ...body, junk: 1 })).toStrictEqual({
+      boardId: lower,
+      tokenId: lower,
+      requestKey: lower,
+    });
+  });
+
+  test.each(['boardId', 'tokenId', 'requestKey'])('refuses a body with no valid %s', (field) => {
+    expect(parseSearchBody({ ...body, [field]: 'nope' })).toBeNull();
+    expect(parseSearchBody({ ...body, [field]: undefined })).toBeNull();
+  });
+
+  test('refuses what is not an object', () => {
+    expect(parseSearchBody(null)).toBeNull();
+    expect(parseSearchBody('x')).toBeNull();
   });
 });
