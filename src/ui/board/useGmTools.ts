@@ -254,7 +254,7 @@ export function useGmTools({
       return true;
     }
     if (!isGm || event.altKey) return false;
-    if (route.onKeyDown(event)) return true;
+    if (route.marking?.onKeyDown(event)) return true;
     if (event.ctrlKey || event.metaKey) return onClipboardKey(event);
     if (!placing && !group.pasting && (fog.onKeyDown(event) || edges.onKeyDown(event))) return true;
     if (!placing && !group.pasting) {
@@ -409,7 +409,7 @@ export function useGmTools({
       stopHold();
       // While tokens are being pasted a touch picks the cell, even one with a token on it.
       if (group.pasting) return false;
-      if (route.on) return false;
+      if (route.marking) return false;
       if (!placing && fog.on) return fog.pointer.grab(point);
       if (!placing && edges.on) return edges.pointer.grab(point);
       if (!placing && group.takes(shift)) return group.pointer.grab(point);
@@ -448,7 +448,7 @@ export function useGmTools({
       control.pieces.cancel();
     },
     tap(point) {
-      if (route.on) return route.pointer.tap(point);
+      if (route.marking) return route.marking.tap(point);
       if (group.pasting) {
         return group.movePasting({ type: 'pick', cell: cellOfPoint(point, seen.cellPx), map });
       }
@@ -513,7 +513,6 @@ export function useGmTools({
 
   /** Sets the townsfolk walking, once for each press; in a combat it says why they do not. */
   async function walkAmbient() {
-    if (control.busy()) return;
     if (combat !== null) control.say(boardErrorMessage('in_combat'));
     else await control.act(null, () => sendAmbient(gateway, board.id, view.version));
   }

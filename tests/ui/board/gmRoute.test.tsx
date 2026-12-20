@@ -168,6 +168,12 @@ describe('marking a route with the mouse', () => {
     expect(status()).toBe('Ese punto ya es el último de la ruta.');
   });
 
+  test('a tap off the map adds no point', async () => {
+    await begin();
+    tap(-1, 2);
+    expect(dots()).toStrictEqual([]);
+  });
+
   test('a token under a tap is not moved nor chosen while marking', async () => {
     const world = await begin();
     const before = fake(world).store.board.version;
