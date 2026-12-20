@@ -331,6 +331,11 @@ describe('the combat lines', () => {
   const textOf = (content: GameEvent['content']) =>
     (toChatLines([event(1, content, gm)], who)[0] as { text: string }).text;
 
+  test('says nothing of an area, which is only drawn', () => {
+    const area = { kind: 'combat_area', who: ARIA, shape: 'cone', cells: [1, 2] } as const;
+    expect(toChatLines([event(1, area, gm)], who)).toStrictEqual([]);
+  });
+
   test.each([
     [marker({ step: 'start' }), '¡Combate!'],
     [marker({ step: 'round', round: 2 }), 'Asalto 2'],

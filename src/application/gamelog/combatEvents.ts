@@ -2,6 +2,7 @@ import {
   boolean,
   integer,
   isObject,
+  list,
   literal,
   Mismatch,
   nullable,
@@ -56,6 +57,8 @@ export type CombatRoll = {
   outcome?: CombatOutcome;
   range?: 'melee' | 'ranged';
   damage?: { rollId: string; spec: string; total: number; damageTypeId: string };
+  /** The type of the damage of the attack, which a miss tells too: `damage` is only there for a hit. */
+  damageTypeId?: string;
   surprised?: boolean;
   group?: number;
 } & Twinned;
@@ -71,7 +74,18 @@ export type CombatEffect = {
   actionId?: CombatActionId;
 } & Twinned;
 
-export type CombatContent = CombatMarker | CombatRoll | CombatEffect;
+export type AreaShape = 'sphere' | 'cone' | 'line' | 'cube';
+
+/** The cells that an area covers, as the person who reads the line may tell them. */
+export type CombatArea = {
+  kind: 'combat_area';
+  who: Who;
+  damageTypeId?: string;
+  shape: AreaShape;
+  cells: readonly number[];
+} & Twinned;
+
+export type CombatContent = CombatMarker | CombatRoll | CombatEffect | CombatArea;
 
 const wireKey = (key: string): string =>
   key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
@@ -139,6 +153,7 @@ const roll = record(
     outcome,
     range: literal<'melee' | 'ranged'>('melee', 'ranged'),
     damage,
+    damageTypeId: string,
     surprised: boolean,
     group: integer,
     ...twin,
@@ -170,8 +185,18 @@ const effect = record(
   },
 );
 
+const area = record(
+  {
+    who,
+    shape: literal<AreaShape>('sphere', 'cone', 'line', 'cube'),
+    cells: list(integer),
+  },
+  { damageTypeId: string, ...twin },
+);
+
 export const COMBAT_BODIES: Readonly<Record<string, Parser<CombatContent>>> = {
   combat: (value) => ({ kind: 'combat', ...marker(value) }),
   combat_roll: (value) => ({ kind: 'combat_roll', ...roll(value) }),
   combat_effect: (value) => ({ kind: 'combat_effect', ...effect(value) }),
+  combat_area: (value) => ({ kind: 'combat_area', ...area(value) }),
 };

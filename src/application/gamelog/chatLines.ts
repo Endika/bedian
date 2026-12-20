@@ -191,6 +191,8 @@ export function toChatLines(
         return [{ ...base, kind: 'session', step: content.step, number: content.number }];
       case 'gm_mode':
         return [{ ...base, kind: 'gm_mode', mode: content.mode }];
+      case 'combat_area':
+        return [];
       case 'combat':
       case 'combat_roll':
       case 'combat_effect': {
