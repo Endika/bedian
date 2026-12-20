@@ -222,6 +222,13 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     expect(behind).toBeNull();
   });
 
+  test('is made by a foe on a walker of the party side that the group does not see, which is its own business', async () => {
+    const w = await walk();
+    Object.assign(w.token(ARIA), { side: 'neutral', hidden: true });
+    w.roll(15, 3, 15, 2);
+    expect(spentBy(await w.made(EAST))).toStrictEqual([GOB1, GOB2]);
+  });
+
   test('is none when nobody is hostile to the walker, or no combat is on', async () => {
     const w = await walk();
     for (const id of [GOB1, GOB2, ORC]) w.token(id).side = 'party';
