@@ -61,6 +61,55 @@ describe('a rest line', () => {
     });
   });
 
+  test('reads what each ate and drank, the save, the death and what the group spent', () => {
+    expect(
+      rest({
+        what: 'long',
+        day: 2,
+        who: [
+          { name: 'Ana', food: 'little', water: 'all', save: { total: 8, dc: 10 }, dies: true },
+          { name: 'Bruno', dies: false },
+        ],
+        needs: { rations: 3, food_here: true },
+      }),
+    ).toStrictEqual({
+      kind: 'rest',
+      what: 'long',
+      day: 2,
+      interrupted: false,
+      who: [
+        {
+          name: 'Ana',
+          hp: null,
+          exhaustion: null,
+          wakes: false,
+          die: null,
+          food: 'little',
+          water: 'all',
+          save: { total: 8, dc: 10 },
+          dies: true,
+        },
+        { name: 'Bruno', hp: null, exhaustion: null, wakes: false, die: null },
+      ],
+      needs: { rations: 3, foodHere: true, waterNear: false },
+    });
+    expect(
+      rest({ what: 'long', day: 2, who: [], needs: { rations: 0, water_near: true } }),
+    ).toMatchObject({
+      needs: { rations: 0, foodHere: false, waterNear: true },
+    });
+  });
+
+  test('is left out with food it does not know, a save that is not one, or rations that are not whole', () => {
+    expect(rest({ what: 'long', day: 1, who: [{ name: 'A', food: 'lots' }] })).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [{ name: 'A', water: 'lots' }] })).toBeUndefined();
+    expect(
+      rest({ what: 'long', day: 1, who: [{ name: 'A', save: { total: 1 } }] }),
+    ).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [], needs: { rations: 'x' } })).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [], needs: 3 })).toBeUndefined();
+  });
+
   test('reads a short rest, an interrupted one and a die that was spent', () => {
     expect(rest({ what: 'short', day: 2, who: [bare], interrupted: true })).toMatchObject({
       what: 'short',

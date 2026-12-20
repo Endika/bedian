@@ -1,5 +1,8 @@
 import type {
+  DayConditions,
   HitDiceView,
+  NeedsMode,
+  NeedsPreview,
   RestError,
   RestGateway,
   RestPreview,
@@ -19,8 +22,16 @@ export type FakeRest = RestGateway & {
   applyFailure: RestError | null;
   /** The requests `apply` was made with, in order. */
   applied: RestRequest[];
+  /** What the table says of the food and water of its days; null for a server that does not know them. */
+  needs: NeedsPreview | null;
   /** The ids `preview` was asked about, in order. */
   previews: (readonly string[] | null)[];
+  /** What the game master said of the day each time `preview` was asked, in order. */
+  previewConditions: DayConditions[];
+  /** The modes the table was asked to count by, in order. */
+  modes: NeedsMode[];
+  /** The failure only `setNeeds` answers with. */
+  needsFailure: RestError | null;
   /** What each character may see of its hit dice; the others see nothing. */
   hitDiceOf: Record<string, HitDiceView>;
   /** The characters `hitDice` was asked about, in order. */
@@ -41,7 +52,11 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
     failure: null,
     applyFailure: null,
     applied: [],
+    needs: null,
     previews: [],
+    previewConditions: [],
+    modes: [],
+    needsFailure: null,
     hitDiceOf: {},
     hitDiceAsked: [],
     spends: [],
@@ -51,11 +66,17 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.failure === null
         ? { ok: true, value: fake.current }
         : { ok: false, error: fake.failure },
-    preview: async (_campaignId, characterIds) => {
+    preview: async (_campaignId, characterIds, conditions) => {
       fake.previews.push(characterIds);
+      fake.previewConditions.push(conditions);
       return fake.failure === null
-        ? { ok: true, value: { day: fake.current, members: fake.members } }
+        ? { ok: true, value: { day: fake.current, members: fake.members, needs: fake.needs } }
         : { ok: false, error: fake.failure };
+    },
+    setNeeds: async (_campaignId, mode) => {
+      fake.modes.push(mode);
+      const failure = fake.failure ?? fake.needsFailure;
+      return failure === null ? { ok: true, value: mode } : { ok: false, error: failure };
     },
     apply: async (request) => {
       fake.applied.push(request);

@@ -1,25 +1,42 @@
 import { describe, expect, test } from 'vitest';
 import type { EventContent } from '../../../src/application/gamelog/GameEvent';
-import type { HitDiceView, RestError, RestMember } from '../../../src/application/rest/RestGateway';
+import type {
+  HitDiceView,
+  NeedsDiner,
+  NeedsView,
+  RestError,
+  RestMember,
+} from '../../../src/application/rest/RestGateway';
 import {
+  anyDeath,
   blockedText,
   dayLabel,
   diceText,
+  dinerText,
+  eatenText,
   endDayLabel,
   endsDay,
+  failNote,
+  fateText,
   finishLabel,
+  foodLabel,
   hitDiceText,
   memberText,
+  missingText,
+  needsBlockLines,
+  needsSummary,
   restErrorMessage,
   restedText,
   restIntro,
   restMemberText,
   restSeparator,
   restSummary,
+  saveAskedText,
   shortMemberText,
   spendErrorMessage,
   spendLabel,
   spentText,
+  waterLabel,
   windowText,
 } from '../../../src/application/rest/restTexts';
 
@@ -186,6 +203,7 @@ describe('what the block of the sheet says', () => {
     hitPoints: { current: 5, max: 12 },
     dice: rolls.map((roll, index) => ({ sides: 8 + index, total: 3, left: 2, roll })),
     open: true,
+    needs: null,
   });
 
   test('counts the hit dice left of each size', () => {
@@ -233,6 +251,48 @@ describe('what the chat says', () => {
     expect(restedText({ ...ana, hp: null, exhaustion: null })).toBe('Ana descansa');
     expect(restedText({ name: 'Bruno', hp: 9, exhaustion: null, wakes: true, die: null })).toBe(
       'Bruno se despierta con 1 PG',
+    );
+  });
+
+  test('of one person that ate and drank, saved and died', () => {
+    const fed = { ...ana, hp: null, exhaustion: null };
+    expect(restedText({ ...fed, food: 'all', water: 'all' })).toBe(
+      'Ana come y bebe lo que necesita',
+    );
+    expect(restedText({ ...fed, food: 'half', water: 'none' })).toBe(
+      'Ana come la mitad o más, no bebe',
+    );
+    expect(restedText({ ...fed, food: 'little', water: 'little' })).toBe(
+      'Ana come menos de la mitad, bebe menos de la mitad',
+    );
+    expect(restedText({ ...fed, food: 'none', water: 'half' })).toBe(
+      'Ana no come, bebe la mitad o más',
+    );
+    expect(restedText({ ...fed, food: 'little', water: 'all', save: { total: 12, dc: 10 } })).toBe(
+      'Ana come menos de la mitad, bebe lo que necesita, salvación de Constitución: 12 contra CD 10, la supera',
+    );
+    expect(restedText({ ...fed, save: { total: 10, dc: 10 } })).toContain('la supera');
+    expect(restedText({ ...fed, save: { total: 9, dc: 10 }, dies: true })).toBe(
+      'Ana salvación de Constitución: 9 contra CD 10, la falla, muere de agotamiento',
+    );
+    expect(restedText({ ...fed, food: 'all' })).toBe('Ana descansa');
+    expect(restedText({ ...fed, water: 'all' })).toBe('Ana descansa');
+  });
+
+  test('of the food of the group', () => {
+    expect(needsSummary({ rations: 1, foodHere: false, waterNear: true })).toBe(
+      'Se gasta 1 ración. Hay agua cerca.',
+    );
+    expect(needsSummary({ rations: 4, foodHere: false, waterNear: false })).toBe(
+      'Se gastan 4 raciones. No hay agua cerca: se vacían cantimploras.',
+    );
+    expect(needsSummary({ rations: 0, foodHere: true, waterNear: true })).toBe(
+      'Hay comida en el lugar. Hay agua cerca.',
+    );
+    expect(
+      restSummary(rest({ who: [ana], needs: { rations: 2, foodHere: false, waterNear: true } })),
+    ).toBe(
+      'Descanso largo del día 2. Ana recupera 12 PG, cansancio 2 → 1. Se gastan 2 raciones. Hay agua cerca.',
     );
   });
 
@@ -306,4 +366,136 @@ test('every error has its own words', () => {
   ];
   const texts = errors.map(restErrorMessage);
   expect(new Set(texts).size).toBe(errors.length);
+});
+
+describe('what the dialog says of food and water', () => {
+  const diner = (over: Partial<NeedsDiner> = {}): NeedsDiner => ({
+    characterId: 'c1',
+    food: 'all',
+    water: 'all',
+    rations: [],
+    waterskins: 0,
+    save: null,
+    fate: 'survives',
+    exhaustion: { passed: 1, failed: 1 },
+    ...over,
+  });
+  const names = (id: string) => (id === 'c2' ? 'Bruno' : 'Ana');
+
+  test('says what the group lacks, or nothing', () => {
+    expect(missingText({ rations: 0, waterskins: 0 })).toBeNull();
+    expect(missingText({ rations: 1, waterskins: 0 })).toBe('Al grupo le faltan 1 ración.');
+    expect(missingText({ rations: 0, waterskins: 1 })).toBe(
+      'Al grupo le faltan 1 cantimplora llena.',
+    );
+    expect(missingText({ rations: 2, waterskins: 3 })).toBe(
+      'Al grupo le faltan 2 raciones y 3 cantimploras llenas.',
+    );
+  });
+
+  test('says what one eats and drinks', () => {
+    expect(eatenText('all', 'all')).toBe('come y bebe lo que necesita');
+    expect(eatenText('all', 'half')).toBe('come lo que necesita, bebe la mitad o más');
+    expect(dinerText(diner(), names)).toBe('come y bebe lo que necesita');
+  });
+
+  test('says whose rations it eats and what it drinks', () => {
+    expect(
+      dinerText(
+        diner({
+          rations: [
+            { fromId: 'c1', count: 1 },
+            { fromId: 'c2', count: 2 },
+          ],
+          waterskins: 1,
+        }),
+        names,
+      ),
+    ).toBe('come y bebe lo que necesita (1 ración propia, 2 raciones de Bruno, 1 cantimplora)');
+    expect(dinerText(diner({ rations: [{ fromId: 'c1', count: 2 }], waterskins: 2 }), names)).toBe(
+      'come y bebe lo que necesita (2 raciones propias, 2 cantimploras)',
+    );
+    expect(dinerText(diner({ rations: [{ fromId: 'c2', count: 1 }] }), names)).toBe(
+      'come y bebe lo que necesita (1 ración de Bruno)',
+    );
+  });
+
+  test('names whose food and water each control is', () => {
+    expect(foodLabel('Ana')).toBe('Comida de Ana');
+    expect(waterLabel('Ana')).toBe('Agua de Ana');
+  });
+
+  test('says the save it has to make', () => {
+    expect(dinerText(diner({ food: 'little', save: { abilityId: 'con', dc: 10 } }), names)).toBe(
+      'come menos de la mitad, bebe lo que necesita; tira la salvación de Constitución (CD 10)',
+    );
+    expect(saveAskedText({ abilityId: 'str', dc: 12 })).toBe('salvación de Fuerza (CD 12)');
+    expect(saveAskedText({ abilityId: 'dex', dc: 1 })).toBe('salvación de Destreza (CD 1)');
+    expect(saveAskedText({ abilityId: 'int', dc: 1 })).toBe('salvación de Inteligencia (CD 1)');
+    expect(saveAskedText({ abilityId: 'wis', dc: 1 })).toBe('salvación de Sabiduría (CD 1)');
+    expect(saveAskedText({ abilityId: 'cha', dc: 1 })).toBe('salvación de Carisma (CD 1)');
+    expect(saveAskedText({ abilityId: 'luck', dc: 1 })).toBe('salvación de luck (CD 1)');
+  });
+
+  test('says who could die', () => {
+    expect(fateText('survives')).toBeNull();
+    expect(fateText('dies')).toBe('morirá');
+    expect(fateText('diesIfSaveFails')).toBe('morirá si falla la salvación');
+  });
+
+  test('says what failing the save changes', () => {
+    expect(failNote({ passed: 1, failed: 1 })).toBeNull();
+    expect(failNote({ passed: 1, failed: 2 })).toBe('cansancio 2 si falla la salvación');
+  });
+
+  test('knows whether the day could kill', () => {
+    const counting = (fate: NeedsDiner['fate']) => ({
+      mode: 'count' as const,
+      foodHere: false,
+      waterNear: true,
+      missing: { rations: 0, waterskins: 0 },
+      diners: [diner(), diner({ fate })],
+    });
+    expect(anyDeath(null)).toBe(false);
+    expect(anyDeath({ mode: 'off' })).toBe(false);
+    expect(anyDeath(counting('survives'))).toBe(false);
+    expect(anyDeath(counting('dies'))).toBe(true);
+    expect(anyDeath(counting('diesIfSaveFails'))).toBe(true);
+  });
+});
+
+describe('what the sheet says of food and water', () => {
+  const view = (over: Partial<NeedsView> = {}): NeedsView => ({
+    rations: 6,
+    waterskins: { full: 1, total: 1 },
+    daysWithoutFood: 0,
+    hungerLevels: 0,
+    thirstLevels: 0,
+    ...over,
+  });
+
+  test('is the rations and the waterskin', () => {
+    expect(needsBlockLines(view())).toStrictEqual(['Raciones: 6 · Cantimplora llena']);
+    expect(needsBlockLines(view({ waterskins: { full: 0, total: 1 } }))).toStrictEqual([
+      'Raciones: 6 · Cantimplora vacía',
+    ]);
+    expect(needsBlockLines(view({ waterskins: { full: 0, total: 0 } }))).toStrictEqual([
+      'Raciones: 6 · Sin cantimplora',
+    ]);
+    expect(needsBlockLines(view({ waterskins: { full: 1, total: 3 } }))).toStrictEqual([
+      'Raciones: 6 · Cantimploras llenas: 1 de 3',
+    ]);
+  });
+
+  test('says the days without food, and what hunger and thirst hold back', () => {
+    expect(needsBlockLines(view({ daysWithoutFood: 1 }))).toContain('Llevas 1 día sin comer.');
+    expect(needsBlockLines(view({ daysWithoutFood: 2 }))).toContain('Llevas 2 días sin comer.');
+    expect(needsBlockLines(view({ hungerLevels: 1 }))).toContain(
+      'Parte de tu cansancio es de hambre: no bajará hasta que comas un día entero.',
+    );
+    expect(needsBlockLines(view({ thirstLevels: 1 }))).toContain(
+      'Parte de tu cansancio es de sed: no bajará hasta que bebas todo lo que necesitas un día entero.',
+    );
+    expect(needsBlockLines(view())).toHaveLength(1);
+  });
 });
