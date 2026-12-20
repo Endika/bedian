@@ -13,6 +13,7 @@ import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -52,6 +53,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
   const combat = createFakeAiCombat();
   const run = createToolRunner({
     boards,
+    search: createFakeSearch(),
     move: createMoveHandler({
       store: boards,
       roles: boards,

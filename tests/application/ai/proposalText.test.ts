@@ -267,3 +267,18 @@ describe('describeReport', () => {
     );
   });
 });
+
+describe('a search', () => {
+  test('is told as who looks, and by what was done and why it was not', () => {
+    expect(describeCall({ id: 'c', name: 'search', args: { tokenId: 't1' } }, names)).toBe(
+      'Buscar con Mara',
+    );
+    expect(describeCall({ id: 'c', name: 'search', args: { tokenId: 'zz' } }, names)).toBe(
+      'Buscar con una ficha',
+    );
+    expect(describeReport({ id: 'c', name: 'search', ok: true, data: {} })).toBe('Búsqueda hecha.');
+    expect(
+      describeReport({ id: 'c', name: 'search', ok: false, code: 'cannot_act', data: {} }),
+    ).toBe('No se pudo buscar: esa ficha no está en condiciones de actuar.');
+  });
+});

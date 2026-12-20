@@ -6,7 +6,12 @@ import { verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge, GridMap, Zone } from '../../../src/domain/board/GridMap';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
-import { createSearchCore, createSearchHandler } from '../../../src/server/board/searchHandler';
+import {
+  AI_GM_SEARCH,
+  companionSearch,
+  createSearchCore,
+  createSearchHandler,
+} from '../../../src/server/board/searchHandler';
 import type { CombatRoller, CombatRollRequest } from '../../../src/server/combat/combatRoller';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
@@ -580,4 +585,45 @@ describe('what fails', () => {
       expect(searches.writes).toHaveLength(0);
     },
   );
+});
+
+describe('an AI that looks', () => {
+  test('the one that plays the game master looks with any token of the board, signed as such', async () => {
+    const { core, boards, combats } = setup({ natural: 14 });
+    const reply = await core(AI_GM_SEARCH, boards.board, { tokenId: T2, requestKey: KEY });
+    expect(reply).toMatchObject({ ok: true });
+    expect(combats.events[0]).toMatchObject({ actor: { kind: 'ai_gm' }, kind: 'combat_roll' });
+  });
+
+  test('a companion looks as a player does, signed by its seat', async () => {
+    const { core, boards, combats } = setup({ natural: 14 });
+    const reply = await core(companionSearch('seat-1'), boards.board, {
+      tokenId: T1,
+      requestKey: KEY,
+    });
+    expect(reply).toMatchObject({ ok: true, found: true });
+    expect(combats.events[0]).toMatchObject({
+      actor: { kind: 'companion', seatId: 'seat-1' },
+      kind: 'combat_roll',
+    });
+  });
+
+  test('a companion does not look with a token the players are not shown, nor with an illusory copy', async () => {
+    const { core, boards } = setup();
+    const seat = companionSearch('seat-1');
+    expect(await core(seat, boards.board, { tokenId: HIDDEN_FOE, requestKey: KEY })).toStrictEqual({
+      ok: false,
+      error: 'token_not_found',
+    });
+    const copy = boardToken({
+      id: 'a0000000-0000-4000-8000-0000000000c1',
+      ownerId: 'u1',
+      copyOf: T1,
+    });
+    boards.board.tokens.push(copy);
+    expect(await core(seat, boards.board, { tokenId: copy.id, requestKey: KEY })).toStrictEqual({
+      ok: false,
+      error: 'not_your_token',
+    });
+  });
 });
