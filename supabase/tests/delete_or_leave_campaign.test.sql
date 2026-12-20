@@ -20,11 +20,11 @@ set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","r
 select set_config('t.seat1', public.add_seat('a0000000-0000-4000-8000-000000000001', 'player')::text, true);
 select set_config('t.seat2', public.add_seat('a0000000-0000-4000-8000-000000000001', 'player')::text, true);
 select set_config('t.seat3', public.add_seat('a0000000-0000-4000-8000-000000000001', 'player')::text, true);
-select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true);
-select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true);
-select public.create_invite(current_setting('t.seat3')::uuid);
+select set_config('t.tok1', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
+select set_config('t.tok2', public.create_invite(current_setting('t.seat2')::uuid), true) is not null;
+select public.create_invite(current_setting('t.seat3')::uuid) is not null;
 select set_config('t.seat4', public.add_seat('a0000000-0000-4000-8000-000000000002', 'player')::text, true);
-select public.create_invite(current_setting('t.seat4')::uuid);
+select public.create_invite(current_setting('t.seat4')::uuid) is not null;
 
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
 select public.accept_invite(current_setting('t.tok1'));
@@ -78,7 +78,7 @@ select is((select count(*)::int from public.campaign_members where campaign_id =
 -- the seat can be invited again, and the same person takes it with the new invitation
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
-select set_config('t.again', public.create_invite(current_setting('t.seat1')::uuid), true);
+select set_config('t.again', public.create_invite(current_setting('t.seat1')::uuid), true) is not null;
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
 select throws_ok($$ select public.accept_invite(current_setting('t.tok1')) $$, '22023', null, 'the old invitation does not bring them back');
 select lives_ok($$ select public.accept_invite(current_setting('t.again')) $$, 'a new one does');
