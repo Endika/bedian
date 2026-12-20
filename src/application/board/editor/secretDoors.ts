@@ -1,9 +1,7 @@
 import type { EdgeAddress } from '../../../domain/board/edges';
-import { type GridMap, SECRET_DOOR_DC } from '../../../domain/board/GridMap';
+import { type GridMap, SECRET_DOOR_DC, SECRET_DOOR_NAME } from '../../../domain/board/GridMap';
 import { createZone, updateZone } from './EditorCommand';
 import { nextNumberedZoneName } from './entities';
-
-const DOOR_ZONE_LABEL = 'Puerta secreta';
 
 /** The cells of the map on either side of an edge: two, or one for an edge on the border. */
 function cellsBeside(map: GridMap, { axis, index }: EdgeAddress): number[] {
@@ -55,7 +53,7 @@ export function makeDoorsFindable(map: GridMap, newId: () => string): GridMap {
   return secretDoors(map).reduce((current, cells) => {
     if (hasFinder(current, cells)) return current;
     const id = newId();
-    const name = nextNumberedZoneName(current, DOOR_ZONE_LABEL);
+    const name = nextNumberedZoneName(current, SECRET_DOOR_NAME);
     return updateZone(createZone(current, { id, kind: 'secret', name, cells }), id, {
       dc: SECRET_DOOR_DC,
     });

@@ -16,6 +16,10 @@ export const MIN_DC = 1;
 export const MAX_DC = 30;
 /** The difficulty of a secret zone that a secret door gets, the one a table starts from. */
 export const SECRET_DOOR_DC = 15;
+/** What that zone is called, before its number. */
+export const SECRET_DOOR_NAME = 'Puerta secreta';
+/** How far a clue reaches until somebody says otherwise. */
+export const DEFAULT_CLUE_FEET = 10;
 export const MIN_INTENSITY = 1;
 export const MAX_INTENSITY = 3;
 export const MAX_PROPS = 200;

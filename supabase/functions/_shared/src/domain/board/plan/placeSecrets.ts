@@ -1,6 +1,6 @@
 // Generated from src/domain/board/plan/placeSecrets.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Cell } from '../edges.ts';
-import type { PlacedProp, Zone } from '../GridMap.ts';
+import { DEFAULT_CLUE_FEET, type PlacedProp, type Zone } from '../GridMap.ts';
 import { propCells } from '../props.ts';
 import { SRD_TRAPS } from '../secrets/srdTraps.ts';
 import { randomFrom } from './furnishRooms.ts';
@@ -18,8 +18,6 @@ export type SecretsInput = {
 };
 
 const SECRET_NAME = 'Secreto';
-/** How far from the cell the clue of a hidden thing reaches, the distance a hand-made clue starts from. */
-const CLUE_FEET = 10;
 
 /**
  * The zones of the hidden things of a plan. The model chose the room and the trap; the cell is chosen here, never by the model:
@@ -55,7 +53,7 @@ export function placeSecrets(input: SecretsInput, seed: number, newId: () => str
       dc,
       skillId: known?.skillId ?? null,
       cells: [cell],
-      clue: { text, sense: 'sight', feet: CLUE_FEET },
+      clue: { text, sense: 'sight', feet: DEFAULT_CLUE_FEET },
       ...(known ? { trap: { ...known.trap } } : {}),
     });
   }
