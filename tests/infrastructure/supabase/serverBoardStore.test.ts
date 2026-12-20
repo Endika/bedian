@@ -16,6 +16,7 @@ import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
+  createServerWalkStore,
   type ServerBoardApi,
 } from '../../../src/infrastructure/supabase/serverBoardStore';
 import {
@@ -88,6 +89,7 @@ type Replies = {
   campaign?: { data: { profile_id: string } | null; error: Error };
   seats?: { data: { id: string }[] | null; error: Error };
   marks?: { data: unknown; error: Error };
+  walks?: { data: unknown; error: Error };
   rpc?: { data: unknown; error: Error };
 };
 
@@ -120,6 +122,7 @@ function fakeApi(replies: Replies) {
       if (table === 'tokens') return chain('tokens', 'eq');
       if (table === 'fog') return chain('fog', 'maybeSingle');
       if (table === 'board_secret_marks') return chain('marks', 'eq');
+      if (table === 'token_walks') return chain('walks', 'eq');
       if (table === 'campaign_seats') return chain('seats', 'maybeSingle');
       if (table === 'campaigns') return chain('campaign', 'maybeSingle');
       return chain('member', 'maybeSingle');
@@ -671,6 +674,81 @@ describe('marksOf', () => {
   ])('fails when the read does: %j', async (marks) => {
     const { api } = fakeApi({ marks });
     await expect(createServerBoardStore(api).marksOf(BOARD)).rejects.toThrow('marks lookup failed');
+  });
+});
+
+describe('the walks', () => {
+  test('reads where each wanderer was put and where its walk left it', async () => {
+    const { api, calls } = fakeApi({
+      walks: {
+        data: [{ token_id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6 }],
+        error: null,
+      },
+    });
+    expect(await createServerWalkStore(api).memories(BOARD)).toStrictEqual([
+      { tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 } },
+    ]);
+    expect(calls).toStrictEqual([
+      ['from', 'token_walks'],
+      ['select', 'token_id, home_x, home_y, last_x, last_y'],
+      ['eq', 'board_id', BOARD],
+    ]);
+  });
+
+  test.each([
+    { data: null, error: { code: 'XX000' } },
+    { data: null, error: null },
+    { data: [], error: { code: 'XX000' } },
+  ])('fails when the read does: %j', async (walks) => {
+    const { api } = fakeApi({ walks });
+    await expect(createServerWalkStore(api).memories(BOARD)).rejects.toThrow('walks lookup failed');
+  });
+
+  const walk = {
+    moves: [{ tokenId: 't1', to: { x: 5, y: 6 } }],
+    places: [{ tokenId: 't1', home: { x: 3, y: 4 }, last: { x: 5, y: 6 } }],
+  };
+  const apply = async (rpc: { data: unknown; error: Error }) => {
+    const { api, calls } = fakeApi({ rpc });
+    return { result: await createServerWalkStore(api).apply(BOARD, 4, walk, SIGHT), calls };
+  };
+
+  test('writes the walk and what the party sees through one database function', async () => {
+    const { result, calls } = await apply({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_walks',
+        {
+          p_board_id: BOARD,
+          p_version: 4,
+          p_moves: [{ id: 't1', x: 5, y: 6 }],
+          p_places: [{ id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6 }],
+          p_explored: 'BQ==',
+          p_seen: ['f1', 'f2'],
+        },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+    [undefined, 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await apply({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await apply({ data: 'x', error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 });
 

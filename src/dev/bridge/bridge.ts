@@ -121,6 +121,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
   ) as GmCompositionDeps['admin'];
   const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
   const combatReader = composeCombatReader(admin, profiles);
+  const ambientScripts = await loadAmbientScripts();
   const handle = composeGm({
     admin,
     gm: recorder.record(
@@ -132,10 +133,11 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     text: createBridgeTextModel(env.model, { run: deps.run, fetch: deps.fetch }),
     creatures: createSrdCreatureSource(),
     profiles,
+    ambientScripts,
     scenes: createServerSceneSource(
       admin as unknown as ServerSceneApi,
       profiles,
-      await loadAmbientScripts(),
+      ambientScripts,
       combatReader,
     ),
     companionScenes: createServerCompanionSceneSource(

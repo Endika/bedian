@@ -90,6 +90,7 @@ export type Options = {
   sceneThrows?: boolean;
   boardGone?: boolean;
   modelConfigured?: boolean;
+  walkThrows?: boolean;
 };
 
 export const say = (text: string) => [{ kind: 'narration', text }];
@@ -133,6 +134,9 @@ export function setup(options: Options = {}) {
   const actors: StepActor[] = [];
   const order: string[] = [];
   const logs: string[] = [];
+  /** What the step did to the scene and the townsfolk, in order. */
+  const trace: string[] = [];
+  const walked: string[] = [];
   const steps = options.steps ?? [];
   const spend = createFakeSpendReserver({
     dailySpent: options.spent ?? 0,
@@ -207,6 +211,7 @@ export function setup(options: Options = {}) {
   };
   const scenes = {
     async load(request: unknown) {
+      trace.push('scene');
       gmLoads.push(request);
       if (options.sceneThrows) throw new Error('the scene is unreadable');
       return gmScene;
@@ -226,6 +231,11 @@ export function setup(options: Options = {}) {
     },
     boards: options.boardGone ? { ...boards, load: async () => null } : boards,
     combat,
+    async walkAmbient(boardId) {
+      trace.push('walk');
+      walked.push(boardId);
+      if (options.walkThrows) throw new Error('the walk failed');
+    },
     gm(actor) {
       actors.push(actor);
       return {
@@ -259,6 +269,8 @@ export function setup(options: Options = {}) {
     companionLoads,
     actors,
     logs,
+    trace,
+    walked,
   };
 }
 
