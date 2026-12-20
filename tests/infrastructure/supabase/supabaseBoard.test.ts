@@ -226,6 +226,41 @@ describe('move', () => {
   });
 });
 
+describe('search', () => {
+  const request = { boardId: 'b', tokenId: 't', requestKey: 'k', junk: 1 };
+
+  test('calls board/search with the board, the token and the key, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({
+      data: { version: 6, total: 12, natural: 10, found: false },
+    });
+    const reply = await gateway.search(request);
+    expect(calls).toStrictEqual([
+      { name: 'board/search', body: { boardId: 'b', tokenId: 't', requestKey: 'k' } },
+    ]);
+    expect(reply).toStrictEqual({
+      ok: true,
+      value: { version: 6, total: 12, natural: 10, found: false },
+    });
+  });
+
+  test('does not trust an answer that is not a search', async () => {
+    expect(await fakeApi({ data: { version: 6 } }).gateway.search(request)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+
+  test.each(['cannot_act', 'nothing_left', 'conflict', 'rate_limited'])(
+    'reads the refusal %s',
+    async (error) => {
+      expect(await fakeApi({ error: httpError({ error }) }).gateway.search(request)).toStrictEqual({
+        ok: false,
+        error,
+      });
+    },
+  );
+});
+
 describe('door', () => {
   test('calls board/door with the fields of the request and nothing else', async () => {
     const { gateway, calls } = fakeApi({

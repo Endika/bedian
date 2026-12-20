@@ -36,6 +36,10 @@ const MESSAGES: Record<BoardError, string> = {
   move_blocked: 'Algo te cierra el paso: busca otro camino.',
   not_your_turn: 'No es tu turno: espera a que te toque para mover tu ficha.',
   turn_moved: 'El turno ha pasado mientras movías: no se ha movido nada.',
+  cannot_act: 'Esa ficha no está en condiciones de hacer nada ahora mismo.',
+  nothing_left: 'Ya has gastado tu acción en este turno.',
+  conflict: 'La mesa ha cambiado mientras buscabas: inténtalo de nuevo.',
+  rate_limited: 'Estás tirando los dados muy deprisa: espera un momento.',
   must_stand: 'Estás en el suelo: levántate antes de echar a andar.',
   too_far_from_door:
     'La puerta queda lejos: acércate con una de tus fichas para abrirla o cerrarla.',
