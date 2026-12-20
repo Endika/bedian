@@ -1868,7 +1868,7 @@ describe('the boards that hold the party', () => {
     await createServerPartyLocator(api).holdingParty('c1', 'b9');
     expect(calls).toStrictEqual([
       ['from', 'boards'],
-      ['select', 'id, tokens!inner(id)'],
+      ['select', 'id, tokens!tokens_board_id_fkey!inner(id)'],
       ['eq', 'campaign_id', 'c1'],
       ['neq', 'id', 'b9'],
       ['eq', 'tokens.side', 'party'],
