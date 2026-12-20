@@ -211,6 +211,30 @@ describe('who may spend hit dice', () => {
   });
 });
 
+describe('the characters that an AI plays', () => {
+  test('are those cast in the AI seats of the campaign, and nobody when there are none', async () => {
+    const found = setup({
+      seat_characters: ok([{ character_id: ALDARA }, { character_id: MULA }]),
+    });
+    expect(await found.store.companions(CAMPAIGN)).toStrictEqual([ALDARA, MULA]);
+    expect(found.calls).toStrictEqual([
+      ['select', 'seat_characters', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+      ['eq', 'seat_characters', 'campaign_seats.campaign_id', CAMPAIGN],
+      ['eq', 'seat_characters', 'campaign_seats.controller', 'ai'],
+    ]);
+    expect(await setup({ seat_characters: ok([]) }).store.companions(CAMPAIGN)).toStrictEqual([]);
+  });
+
+  test('cannot be read from a failed or an empty answer', async () => {
+    await expect(setup({ seat_characters: failing }).store.companions(CAMPAIGN)).rejects.toThrow(
+      'companions lookup failed',
+    );
+    await expect(setup({ seat_characters: ok(null) }).store.companions(CAMPAIGN)).rejects.toThrow(
+      'companions lookup failed',
+    );
+  });
+});
+
 describe('a combat on the table', () => {
   test('is known by its row', async () => {
     expect(await setup({ combats: ok({ id: 'x' }) }).store.combatRunning(CAMPAIGN)).toBe(true);

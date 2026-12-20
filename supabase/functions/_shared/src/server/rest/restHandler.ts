@@ -13,7 +13,7 @@ import type { LongRestKind, RestPolicy } from '../../domain/mechanics/RestPolicy
 import type { CampaignRoles } from '../board/ports.ts';
 import { attackSpec } from '../combat/attackDice.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
-import { idsFromKey } from '../combat/uuidFromKey.ts';
+import { idsFromKey, uuidFromKey } from '../combat/uuidFromKey.ts';
 import {
   dayEnded,
   deadly,
@@ -45,6 +45,7 @@ import {
   charactersOn,
   type DiceCount,
   diceOf,
+  dieToSpend,
   type Member,
   membersOf,
   namedLines,
@@ -53,6 +54,7 @@ import {
   type Rested,
   restedLines,
   restersOf,
+  spentCount,
   spentLine,
   startsShort,
   takesPart,
@@ -383,6 +385,44 @@ const refusedBy = (reason: 'replayed' | 'combat_running' | 'day_moved' | 'stale'
  */
 export function createApplyHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
+  const spend = createSpendHandler(deps);
+
+  /**
+   * The characters that an AI plays spend their hit dice by rule in the short rest that is open, through the same use
+   * case as a person, which refuses whoever the window does not name. They spend while they miss at least the average of
+   * a die. Each die is spent under a key made of the key of the rest, the character and the dice it has spent so far, so
+   * doing it all again meets the dice already spent and goes on with the next.
+   */
+  const spendForCompanions = async (
+    campaignId: string,
+    userId: string,
+    lineKey: string,
+  ): Promise<void> => {
+    const players = await store.companions(campaignId);
+    const known = players.length === 0 ? null : await knownOf(deps, campaignId);
+    if (!known) return;
+    const { members } = await readTable(store, campaignId, known);
+    for (const characterId of players) {
+      let sleeper = members.find((member) => member.characterId === characterId)?.sleeper ?? null;
+      while (sleeper !== null) {
+        const sides = dieToSpend(known.policy, sleeper);
+        if (sides === null) break;
+        const reply = await spend(userId, {
+          campaignId,
+          characterId,
+          sides,
+          requestKey: await uuidFromKey(
+            sha256,
+            `${lineKey}:${characterId}:${spentCount(sleeper)}`,
+            0,
+          ),
+        });
+        const healed = reply.ok ? reply.healed : undefined;
+        if (healed === undefined) break;
+        sleeper = known.policy.afterHitDie(sleeper, sides, healed);
+      }
+    }
+  };
 
   /** The roll of a saving throw the day asks of somebody, under a key of its own, or the total it rolled. */
   const saveRolled = async (
@@ -563,10 +603,16 @@ export function createApplyHandler(deps: ApplyDeps) {
     if (refusal) return { ok: false, error: refusal };
     const lineKey = await idsFromKey(sha256, request.requestKey)();
     const full = request.kind === 'long' && !request.interrupted;
+    // A short rest that is not interrupted, and a long one that is, open the window of who may spend hit dice.
+    const opensWindow = request.kind === 'short' ? !request.interrupted : request.interrupted;
+    const finish = async (reply: ApplyReply): Promise<ApplyReply> => {
+      if (opensWindow) await spendForCompanions(request.campaignId, userId, lineKey);
+      return reply;
+    };
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       if (await store.done(request.campaignId, lineKey)) {
-        return { ok: true, day: await store.day(request.campaignId), replayed: true };
+        return finish({ ok: true, day: await store.day(request.campaignId), replayed: true });
       }
       const read = await readIdleTable(deps, request.campaignId);
       if (!read.ok) return read;
@@ -581,10 +627,10 @@ export function createApplyHandler(deps: ApplyDeps) {
       if (chosen.length === 0) return { ok: false, error: 'nobody_to_rest' };
 
       const made = await (full ? endDay : openShort)(request, table, chosen, userId, lineKey);
-      if (made?.made === 'done') return { ok: true, day: made.day };
+      if (made?.made === 'done') return finish({ ok: true, day: made.day });
       if (made?.made === 'refused') return { ok: false, error: made.error };
       if (made?.made === 'replayed') {
-        return { ok: true, day: await store.day(request.campaignId), replayed: true };
+        return finish({ ok: true, day: await store.day(request.campaignId), replayed: true });
       }
     }
     return { ok: false, error: 'conflict' };

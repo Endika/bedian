@@ -237,6 +237,26 @@ export const diceOf = (policy: RestPolicy, sleeper: Sleeper): DiceCount[] => {
   }));
 };
 
+/**
+ * The hit die a character that nobody plays spends by rule, or null when it spends none: the biggest it can spend that
+ * is no more than what it misses, for its average is what it expects to heal: «(sides + 1) / 2».
+ */
+export function dieToSpend(policy: RestPolicy, sleeper: Sleeper): number | null {
+  const missing = sleeper.maxHitPoints - sleeper.hitPoints;
+  const sizes = diceOf(policy, sleeper)
+    .map(({ sides }) => sides)
+    .sort((a, b) => b - a);
+  return (
+    sizes.find(
+      (sides) => policy.hitDieRoll(sleeper, sides) !== null && missing >= (sides + 1) / 2,
+    ) ?? null
+  );
+}
+
+/** How many hit dice a character has spent in all, which tells apart each die it spends one after another. */
+export const spentCount = ({ spentHitDice }: Sleeper): number =>
+  Object.values(spentHitDice).reduce((total, spent) => total + spent, 0);
+
 /** What the group is told of who rested: only those it is shown, by the name it knows them by. */
 export function restedLines(rested: readonly Rested[]): RestedLine[] {
   return rested.flatMap(({ member, after, day }): RestedLine[] => {
