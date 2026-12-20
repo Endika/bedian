@@ -5,6 +5,7 @@ import type { DerivationPolicy } from './DerivationPolicy';
 import { MechanicsError } from './MechanicsError';
 import type { MovementPolicy } from './MovementPolicy';
 import { SRD_MECHANICS_ID } from './mechanicsIds';
+import type { NeedsPolicy } from './NeedsPolicy';
 import type { PerceptionPolicy } from './PerceptionPolicy';
 import type { RestPolicy } from './RestPolicy';
 import type { SheetLayout } from './SheetLayout';
@@ -12,6 +13,7 @@ import { srdAdvancement } from './srd/srdAdvancement';
 import { srdCombat } from './srd/srdCombat';
 import { srdDerivation } from './srd/srdDerivation';
 import { srdMovement } from './srd/srdMovement';
+import { srdNeeds } from './srd/srdNeeds';
 import { srdPerception } from './srd/srdPerception';
 import { srdRest } from './srd/srdRest';
 import { srdSheetLayout } from './srd/srdSheetLayout';
@@ -28,6 +30,7 @@ export interface MechanicsPolicies {
   readonly combat: CombatPolicy;
   readonly perception: PerceptionPolicy;
   readonly rest: RestPolicy;
+  readonly needs: NeedsPolicy;
 }
 
 export class MechanicsRegistry {
@@ -55,6 +58,7 @@ export const srdMechanics: MechanicsPolicies = {
   combat: srdCombat,
   perception: srdPerception,
   rest: srdRest,
+  needs: srdNeeds,
 };
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));
