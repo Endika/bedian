@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { GmScene } from '../../../src/server/ai/gmPorts';
+import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { GameEventStore, NewGameEvent } from '../../../src/server/gamelog/ports';
 import {
   createOpenStoryHandler,
@@ -7,7 +9,7 @@ import {
   OPENING_INSTRUCTION,
 } from '../../../src/server/turn/openStoryHandler';
 import { T1 } from '../board/boardFixtures';
-import { CAMPAIGN, OWNER, say, setup, voice } from './advanceSetup';
+import { CAMPAIGN, OWNER, rollCall, say, setup, voice } from './advanceSetup';
 
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
 const body = { action: 'open', campaignId: CAMPAIGN };
@@ -149,6 +151,15 @@ describe('the opening', () => {
     ]);
     expect(reserved).toStrictEqual([OWNER]);
     expect(actors).toStrictEqual([{ kind: 'ai_gm' }]);
+  });
+
+  test('keys the rolls of the opening by the campaign', async () => {
+    const { handler, rolls } = build({
+      steps: [{ toolCalls: [rollCall] }, { narration: say('Hecho.') }],
+    });
+    await handler(OWNER, body);
+    const key = await uuidFromKey(webCryptoSha256, `open:${CAMPAIGN}:1:0`, 0);
+    expect(await rolls.findByKey(CAMPAIGN, key)).not.toBeNull();
   });
 
   test('the instruction tells to open the scene from the hook, the premise, the summary and the place', () => {
