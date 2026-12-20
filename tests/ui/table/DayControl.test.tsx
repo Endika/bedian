@@ -92,6 +92,7 @@ describe('the dialog of the rest', () => {
     );
     const dialog = await open();
     await screen.findByText('Ana');
+    expect(dialog.textContent).toContain('Se cierra el día con un descanso largo');
     expect(dialog.textContent).toContain('recupera 9 PG, cansancio 2 → 1');
     expect(dialog.textContent).toContain('se despierta con 1 PG');
     expect(screen.getByRole('button', { name: 'Terminar el día 2' })).toBeTruthy();
