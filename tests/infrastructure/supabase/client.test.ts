@@ -112,6 +112,13 @@ test('the turn api reads the table, calls the database and invokes the gm functi
   ]);
 });
 
+test('the rest api invokes its function', async () => {
+  const requests = stubFetch();
+  const { rest } = createSupabaseApis(URL_BASE, 'anon-key');
+  await rest.functions.invoke('rest/view', { body: {} });
+  expect(requests.map((r) => r.url)).toStrictEqual([`${URL_BASE}/functions/v1/rest/view`]);
+});
+
 test('the sessions api reads the granted columns of the table, calls its functions and invokes gm', async () => {
   const requests = stubFetch();
   const { sessions } = createSupabaseApis(URL_BASE, 'anon-key');

@@ -28,6 +28,7 @@ import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom } from '../../fakes/fakeProfiles';
+import { createFakeRest } from '../../fakes/fakeRest';
 import { createFakeSessions } from '../../fakes/fakeSessions';
 import { createFakeSound, noStorage } from '../../fakes/fakeSound';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
@@ -97,6 +98,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     turn: createFakeTurn(),
     combat: createFakeCombat(),
     sessions: createFakeSessions(),
+    rest: createFakeRest(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     combatRules: srdCombat,
@@ -147,6 +149,7 @@ test('the profile is cleared when the session ends', async () => {
     turn: createFakeTurn(),
     combat: createFakeCombat(),
     sessions: createFakeSessions(),
+    rest: createFakeRest(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
     combatRules: srdCombat,
