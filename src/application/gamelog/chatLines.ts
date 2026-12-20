@@ -1,5 +1,5 @@
 import type { GmMode } from '../../domain/campaign/tableSettings';
-import { restSummary } from '../rest/restTexts';
+import { endsDay, restSummary } from '../rest/restTexts';
 import type { Author } from '../table/speakers';
 import { COMBAT_BODIES } from './combatEvents';
 import { called, combatSpeech, UNKNOWN_NAME } from './combatLines';
@@ -37,8 +37,8 @@ export type ChatLine = {
   | ({ kind: 'reveal' } & Opened)
   | { kind: 'session'; step: SessionStep; number: number }
   | { kind: 'gm_mode'; mode: GmMode }
-  /** A day ends with a long rest and another begins. */
-  | { kind: 'rest'; day: number; text: string }
+  /** A rest, a hit die spent in it, and, when the rest ends the day, the day that begins. */
+  | { kind: 'rest'; day: number; text: string; endsDay: boolean }
   | {
       kind: 'combat';
       /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
@@ -198,7 +198,13 @@ export function toChatLines(
         return [];
       case 'rest':
         return [
-          { ...base, kind: 'rest', day: content.day, text: restSummary(content.day, content.who) },
+          {
+            ...base,
+            kind: 'rest',
+            day: content.day,
+            text: restSummary(content),
+            endsDay: endsDay(content),
+          },
         ];
       case 'combat':
       case 'combat_roll':
