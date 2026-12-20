@@ -39,4 +39,6 @@ export interface PerceptionPolicy {
   smell(situation: Situation): Notice | null;
   /** The score of a passive check with a skill bonus of `bonus`. */
   passiveScore(bonus: number, notice: Notice): number;
+  /** The score of a check made on purpose, with the number a d20 showed and a skill bonus of `bonus`. */
+  searchScore(natural: number, bonus: number, notice: Notice): number;
 }
