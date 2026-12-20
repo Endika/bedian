@@ -23,6 +23,7 @@ import { makeCharacter } from '../../domain/character/characterFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
+import { createFakeRests } from '../../fakes/fakeRests';
 import { projectColumns } from '../../fakes/projectColumns';
 import { board, boardToken, table, visionFor } from '../../server/board/boardFixtures';
 
@@ -111,6 +112,7 @@ function setup(
   hasRules = true,
   combat = createFakeCombatReader(),
   found: FoundReader = createFakeFoundReader(),
+  rests = createFakeRests(),
 ) {
   const queries: { table: string; steps: unknown[][] }[] = [];
   const api = {
@@ -146,7 +148,7 @@ function setup(
     },
   } as unknown as ServerSceneApi;
   const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
-  const source = createServerCompanionSceneSource(api, profiles, combat, found);
+  const source = createServerCompanionSceneSource(api, profiles, combat, found, rests);
   const load = (
     companionId = BRUNILDA,
     input: string | null = null,
@@ -160,7 +162,7 @@ function setup(
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries, combat, found };
+  return { load, queries, combat, found, rests };
 }
 
 describe('the turns given by the caller to a companion', () => {
@@ -353,6 +355,30 @@ describe('the scene of a companion', () => {
     expect(text).not.toContain('Secreto del máster');
     expect(text).toContain('Aldara');
     expect(scene?.blocks[4]?.content).not.toContain('Brunilda');
+  });
+});
+
+describe('the days and the exhaustion a companion reads', () => {
+  test('are the day of the table, who is in the open short rest, and the exhaustion of itself and of the others', async () => {
+    const world = worldWith({
+      tokens: ok([
+        { ...tokenRow('t-b', BRUNILDA, 'Brunilda'), exhaustion: 2 },
+        { ...tokenRow('t-a', ALDARA, 'Aldara'), exhaustion: 1 },
+      ]),
+    });
+    const rests = createFakeRests(9, [BRUNILDA]);
+    const scene = await setup(
+      world,
+      true,
+      createFakeCombatReader(),
+      createFakeFoundReader(),
+      rests,
+    ).load();
+    const text = scene?.blocks.map((block) => block.content).join('\n');
+    expect(text).toContain('Location: La cripta de Arnel\nDay of the game: 9\n');
+    expect(text).toContain('A short rest is open: "Brunilda" may spend hit dice, one at a time.');
+    expect(text).toMatch(/Brunilda[^\n]*\n[^\n]*passive Perception \d+, exhaustion 2\n/);
+    expect(text).toMatch(/Aldara[^\n]*\n[^\n]*passive Perception \d+, exhaustion 1\n/);
   });
 });
 

@@ -34,6 +34,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, T1, T2, table } from '../board/boardFixtures';
@@ -169,6 +170,7 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    rest: noRest,
     combat,
     sha256: webCryptoSha256,
     movementFor: () => srdMovement,

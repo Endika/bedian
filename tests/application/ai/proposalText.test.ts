@@ -145,6 +145,53 @@ describe('speakerOf', () => {
   });
 });
 
+describe('describeCall of a rest', () => {
+  const rest = (args: Record<string, string | boolean>) =>
+    describeCall({ id: 'c', name: 'rest', args }, names);
+
+  test('says in words what each kind of rest does', () => {
+    expect(rest({ kind: 'long' })).toBe(
+      'Dejar que el grupo haga un descanso largo. Se cierra el día con un descanso largo: quien descansa recupera los puntos de golpe y los dados de golpe gastados, pierde los puntos de golpe temporales y baja un nivel de cansancio. Con un combate en marcha no se puede.',
+    );
+    expect(rest({ kind: 'short' })).toBe(
+      'Dejar que el grupo haga un descanso corto. Un descanso corto dura una hora y no cambia el día. Al terminarlo, quien descansa puede gastar dados de golpe, de uno en uno, y ver cada tirada. Con un combate en marcha no se puede.',
+    );
+  });
+
+  test('says when something interrupts it', () => {
+    expect(rest({ kind: 'long', interrupted: true })).toBe(
+      'Dejar que el grupo haga un descanso largo interrumpido. Interrumpido, el descanso largo vale como uno corto: el día no cambia y quien descansa puede gastar dados de golpe.',
+    );
+    expect(rest({ kind: 'short', interrupted: true })).toBe(
+      'Dejar que el grupo haga un descanso corto interrumpido. Un descanso corto interrumpido no da nada.',
+    );
+    expect(rest({ kind: 'short', interrupted: false })).not.toContain('interrumpido');
+  });
+
+  test('reads a kind it does not know as the long one, which asks the most of the game master', () => {
+    expect(rest({ kind: 'sleepless' })).toContain('descanso largo');
+  });
+
+  test('says how a rest came out', () => {
+    expect(describeReport({ id: 'c', name: 'rest', ok: true, data: { day: 2 } })).toBe(
+      'El grupo ha descansado.',
+    );
+    const refused = (code: string) =>
+      describeReport({ id: 'c', name: 'rest', ok: false, code, data: {} });
+    expect(refused('combat_running')).toBe('No se pudo descansar: hay un combate en marcha.');
+    expect(refused('nobody_to_rest')).toBe(
+      'No se pudo descansar: no hay nadie que pueda descansar.',
+    );
+    expect(refused('someone_is_dying')).toBe(
+      'No se pudo descansar: alguien se está muriendo y primero hay que estabilizarlo.',
+    );
+    expect(refused('day_moved')).toBe('No se pudo descansar: el día ha cambiado mientras tanto.');
+    expect(refused('would_die')).toBe(
+      'No se pudo descansar: alguien podría morir de hambre o de sed, y eso solo se decide desde «Descansar».',
+    );
+  });
+});
+
 describe('describeReport of a fight', () => {
   const done = (name: string) => describeReport({ id: 'c', name, ok: true, data: {} });
   const failed = (name: string, code: string) =>
