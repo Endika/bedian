@@ -86,8 +86,14 @@ export interface NeedsRules {
   readonly portionsPerDay: number;
   /** The full waterskins a creature drinks in a day. */
   readonly waterskinsPerDay: number;
+  /** The item of the equipment that a day of food is. */
+  readonly rationItemId: string;
+  /** The item of the equipment that holds water. */
+  readonly waterskinItemId: string;
   /** How much of what it needs a creature got, given what it got and what it needs. */
   shareOf(got: number, needed: number): Share;
+  /** What a creature adds to the roll of the save the end of the day asks of it, given the bonus of its sheet. */
+  saveModifier(state: NeedState, bonus: number): number;
   /** The save the end of the day asks of a creature that took in `intake`, or null when it asks none. */
   endOfDay(state: NeedState, intake: Intake): NeedSave | null;
   /** The creature when the day is over; `savePassed` only matters when `endOfDay` asked for a save. */

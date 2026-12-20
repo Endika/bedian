@@ -1,6 +1,13 @@
 // Generated from src/server/rest/restHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
-import type { ApplyReply, PreviewReply, RestError, SpendReply, ViewReply } from './restHandler.ts';
+import type {
+  ApplyReply,
+  NeedsReply,
+  PreviewReply,
+  RestError,
+  SpendReply,
+  ViewReply,
+} from './restHandler.ts';
 
 export type RestHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */
@@ -9,6 +16,7 @@ export type RestHttpDeps = {
   preview(userId: string, body: unknown): Promise<PreviewReply>;
   apply(userId: string, body: unknown): Promise<ApplyReply>;
   spend(userId: string, body: unknown): Promise<SpendReply>;
+  needs(userId: string, body: unknown): Promise<NeedsReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -30,6 +38,7 @@ const STATUS: Record<
   day_moved: 409,
   conflict: 409,
   someone_is_dying: 409,
+  would_die: 409,
   no_short_rest: 409,
   cannot_spend: 409,
   payload_too_large: 413,
@@ -39,7 +48,7 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-const ROUTES = ['view', 'preview', 'apply', 'spend'] as const;
+const ROUTES = ['view', 'preview', 'apply', 'spend', 'needs'] as const;
 type Route = (typeof ROUTES)[number];
 
 const routeOf = (request: Request): Route | null => {
@@ -48,7 +57,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `rest/view`, `rest/preview`, `rest/apply` or `rest/spend` into a response. An error carries a short code,
+ * Turns a request to `rest/view`, `rest/preview`, `rest/apply`, `rest/spend` or `rest/needs` into a response. An error carries a short code,
  * never a message, a table or a provider.
  */
 export function createRestHttpHandler(deps: RestHttpDeps) {
