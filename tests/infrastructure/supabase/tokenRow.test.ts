@@ -92,6 +92,19 @@ describe('the bars of a token', () => {
   });
 });
 
+describe('how hard a token is to notice', () => {
+  test('is read from its row, and is none when the row has none or the database has no such column yet', () => {
+    expect(toToken(row({ notice_dc: 14 })).noticeDc).toBe(14);
+    expect(toToken(row({ notice_dc: null })).noticeDc).toBeNull();
+    expect(toToken(row()).noticeDc).toBeNull();
+  });
+
+  test('is written to its row, and a token with none writes none', () => {
+    expect(toTokenRow(boardToken({ noticeDc: 14 })).notice_dc).toBe(14);
+    expect(toTokenRow(boardToken()).notice_dc).toBeNull();
+  });
+});
+
 describe('the border colour of a token', () => {
   test('is read from its row', () => {
     expect(toToken(row({ border_color: '#12ab9f' })).borderColor).toBe('#12ab9f');

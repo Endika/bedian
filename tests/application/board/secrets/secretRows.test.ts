@@ -46,6 +46,7 @@ describe('the panel of secrets', () => {
         trap: null,
         stepped: null,
         canFind: true,
+        reveal: null,
       },
       {
         id: 'z2',
@@ -58,6 +59,7 @@ describe('the panel of secrets', () => {
         trap: null,
         stepped: null,
         canFind: false,
+        reveal: null,
       },
     ]);
   });
@@ -86,6 +88,7 @@ describe('the panel of secrets', () => {
         trap: null,
         stepped: null,
         canFind: false,
+        reveal: null,
       },
     ]);
   });
@@ -203,5 +206,100 @@ describe('the panel of secrets', () => {
       'ft',
     );
     expect(seen?.clue?.sense).toBe('Vista');
+  });
+});
+
+describe('a creature that hides', () => {
+  const wolf = (marks: { tokenId: string; score: number; dc: number; found: boolean }[]) => ({
+    tokenId: 'lobo',
+    name: 'Lobo',
+    dc: 12,
+    cells: [5, 6],
+    marks,
+  });
+  const gm = (...hiding: ReturnType<typeof wolf>[]) =>
+    secretRows({ version: 1, viewer: 'gm', view: 'gm', zones: [], hiding }, tokens, 'ft');
+
+  test('is a row of the master’s panel with its name, its difficulty, its place and what each token made of it', () => {
+    expect(gm(wolf([{ tokenId: T1, score: 9, dc: 12, found: false }]))).toStrictEqual([
+      {
+        id: 'lobo',
+        kind: 'Criatura oculta',
+        title: 'Lobo',
+        difficulty: 'CD 12',
+        marks: [{ tokenId: T1, text: 'Ana 9 contra 12', found: false }],
+        cells: [5, 6],
+        clue: null,
+        trap: null,
+        stepped: null,
+        canFind: false,
+        reveal: null,
+      },
+    ]);
+  });
+
+  test('can be revealed once a token has noticed it, and not before', () => {
+    expect(gm(wolf([]))[0]?.reveal).toBeNull();
+    expect(gm(wolf([{ tokenId: T1, score: 9, dc: 12, found: false }]))[0]?.reveal).toBeNull();
+    expect(
+      gm(
+        wolf([
+          { tokenId: T1, score: 9, dc: 12, found: false },
+          { tokenId: T2, score: 12, dc: 12, found: true },
+        ]),
+      )[0],
+    ).toMatchObject({
+      reveal: 'lobo',
+      marks: [{ text: 'Ana 9 contra 12' }, { text: 'Una ficha 12 contra 12' }],
+    });
+  });
+
+  test('comes after the zones', () => {
+    const zone = {
+      id: 'z',
+      kind: 'secret' as const,
+      name: 'Z',
+      dc: 10,
+      skillId: null,
+      cells: [1],
+      marks: [],
+    };
+    expect(
+      secretRows(
+        { version: 1, viewer: 'gm', view: 'gm', zones: [zone], hiding: [wolf([])] },
+        tokens,
+        'ft',
+      ).map(({ id }) => id),
+    ).toStrictEqual(['z', 'lobo']);
+  });
+
+  test('is, for anyone else, something that stirs where it is, with nothing to reveal', () => {
+    expect(
+      secretRows(
+        {
+          version: 1,
+          viewer: 'party',
+          view: 'found',
+          zones: [{ id: 'z1', kind: 'secret', cells: [2] }],
+          stirs: [{ id: 'stir-0', cells: [5, 6] }],
+        },
+        tokens,
+        'ft',
+      ).slice(1),
+    ).toStrictEqual([
+      {
+        id: 'stir-0',
+        kind: 'Algo se mueve ahí',
+        title: 'Algo se mueve ahí',
+        difficulty: null,
+        marks: [],
+        cells: [5, 6],
+        clue: null,
+        trap: null,
+        stepped: null,
+        canFind: false,
+        reveal: null,
+      },
+    ]);
   });
 });

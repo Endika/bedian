@@ -31,6 +31,8 @@ export interface PerceptionPolicy {
   readonly defaultSkillId: string;
   /** How far, in feet, a creature notices what is hidden when nothing else sets it. */
   readonly noticeFeet: number;
+  /** The skill a creature hides with, whose passive check is the difficulty to notice it when nobody says another. */
+  readonly hidingSkillId: string;
   /** How it notices by sight, or null when it cannot. */
   sight(situation: SightSituation): Notice | null;
   /** How it notices by hearing, or null when it cannot. Light does not matter. */
