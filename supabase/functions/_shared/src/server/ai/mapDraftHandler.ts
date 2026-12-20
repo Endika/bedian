@@ -39,6 +39,10 @@ export function createMapDraftHandler(deps: MapDraftHandlerDeps) {
       { ...deps, estimateMicrousd: MAP_ESTIMATE_MICROUSD },
       { userId, campaignId: request.campaignId },
     );
-    return deps.draft(model, { request: request.request, tableSettings: table.tableSettings });
+    return deps.draft(model, {
+      request: request.request,
+      tableSettings: table.tableSettings,
+      secrets: request.secrets,
+    });
   };
 }

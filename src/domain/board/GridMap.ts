@@ -13,6 +13,8 @@ export const MIN_CLUE_FEET = 5;
 export const MAX_CLUE_FEET = 300;
 export const MIN_DC = 1;
 export const MAX_DC = 30;
+/** The difficulty of a secret zone that a secret door gets, the one a table starts from. */
+export const SECRET_DOOR_DC = 15;
 export const MIN_INTENSITY = 1;
 export const MAX_INTENSITY = 3;
 export const MAX_PROPS = 200;

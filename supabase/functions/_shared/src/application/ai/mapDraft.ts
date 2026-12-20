@@ -22,7 +22,9 @@ type Attempt =
  * must pass `parseRoomPlan`, and the cells come from `buildMapFromPlan`, never from the model, so
  * what comes out is a map that the rules of every map accept. A plan that fails is asked for again
  * once, with what was wrong with it; if the second one fails too the answer is `invalid_draft`.
- * An error of the model is not asked again. The ids of the zones and the lights are made here.
+ * An error of the model is not asked again. The ids of the zones and the lights are made here. Traps, secrets and
+ * secret doors are only in a map that was asked for them (`secrets`): the model is not told of them otherwise, and
+ * what it writes of them anyway is left out.
  */
 export async function draftMap(
   deps: { model: TextModel; newId: () => string },
@@ -31,7 +33,7 @@ export async function draftMap(
   const attempt = async (prompt: TextRequest): Promise<Attempt> => {
     const answer = await deps.model.complete(prompt);
     if (!answer.ok) return answer;
-    const plan = parseRoomPlan(readJson(answer.text));
+    const plan = parseRoomPlan(readJson(answer.text), { secrets: input.secrets === true });
     return plan.ok
       ? { ok: true, map: { name: plan.plan.name, map: buildMapFromPlan(plan.plan, deps.newId) } }
       : { ok: false, error: 'invalid_draft', text: answer.text, issues: plan.issues };
