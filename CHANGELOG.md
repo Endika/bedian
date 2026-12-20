@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.233.0](https://github.com/Endika/bedian/compare/v0.232.0...v0.233.0) (2026-12-20)
+
+
+### Features
+
+* **ai:** journeys of several days ([0660422](https://github.com/Endika/bedian/commit/0660422dac23fcd26ab9ff13669ebdbbbc126d45))
+* **mechanics:** the rule of nights without sleep ([a5096cb](https://github.com/Endika/bedian/commit/a5096cb443834fe1a9d972ac4103f0c61f47e966))
+* **server:** nights without sleep in the rest ([30bc03a](https://github.com/Endika/bedian/commit/30bc03a1d550db39113f5263febfc345b0e29030))
+* **table:** an option for nights without sleep ([39fe753](https://github.com/Endika/bedian/commit/39fe753e30efd66cef67cd7469ba69d6e67eb12f))
+
 ## [0.232.0](https://github.com/Endika/bedian/compare/v0.231.0...v0.232.0) (2026-12-20)
 
 
