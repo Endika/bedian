@@ -40,6 +40,8 @@ type Props = {
     marked: readonly Cell[];
     under: readonly Cell[];
   };
+  /** The route being marked for a patrol: its points in order, the cell of the keyboard cursor and the size of the patrol. */
+  route: RouteMarks | null;
   /** The hit points to show, as far as the person may read them. */
   hp: readonly HpMark[];
   bars: readonly BarMark[];
@@ -48,6 +50,9 @@ type Props = {
 };
 
 type Mark = { x: number; y: number; size: number };
+
+/** The route being marked for a patrol. */
+export type RouteMarks = { points: readonly Cell[]; at: Cell; size: number };
 
 const LABEL_HEIGHT = 24;
 const LABEL_PADDING = 8;
@@ -172,6 +177,36 @@ function ScriptMark({ view, at }: { view: View; at: Mark }) {
     <g class="piece-scripted" transform={`translate(${x + radius}, ${y + radius})`}>
       <circle r={radius} />
       <text y={radius * 0.12}>…</text>
+    </g>
+  );
+}
+
+/** The points of a route in the order the patrol walks them, joined by a line, and the cell the cursor is on. */
+function RouteDrawing({ view, route }: { view: View; route: RouteMarks }) {
+  const centres = route.points.map((cell) =>
+    place(view, cell.x + route.size / 2, cell.y + route.size / 2),
+  );
+  const radius = Math.max(8, Math.min(view.cellPx * 0.3, 14));
+  return (
+    <g class="piece-route">
+      {centres.length > 1 ? (
+        <polyline
+          class="piece-route-line"
+          points={centres.map(({ x, y }) => `${x},${y}`).join(' ')}
+        />
+      ) : null}
+      <rect class="piece-route-cursor" {...footprint(view, route.at, route.size)} />
+      {centres.map(({ x, y }, index) => (
+        <g
+          // A route may pass a cell twice, so only its order tells its points apart.
+          key={index}
+          class="piece-route-point"
+          transform={`translate(${x}, ${y})`}
+        >
+          <circle r={radius} />
+          <text y={radius * 0.1}>{index + 1}</text>
+        </g>
+      ))}
     </g>
   );
 }
@@ -351,6 +386,7 @@ export function PieceOverlay({
   marquee,
   landing,
   fog,
+  route,
   hp,
   bars,
   conditions,
@@ -433,6 +469,7 @@ export function PieceOverlay({
           {...footprint(view, cell, 1)}
         />
       ))}
+      {route ? <RouteDrawing view={view} route={route} /> : null}
       {marquee ? <rect class="piece-marquee" {...marquee} /> : null}
       {placing ? (
         <rect

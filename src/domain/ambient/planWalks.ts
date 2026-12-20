@@ -7,6 +7,7 @@ import type { MovementPolicy } from '../mechanics/MovementPolicy';
 import { seededRng } from '../shared/seededRng';
 import { seedOf } from '../shared/seedOf';
 import type { AmbientReaction, AmbientScript } from './AmbientScript';
+import { patrolCycle } from './patrolRoute';
 
 /** The most townsfolk that walk in one round. */
 export const MAX_WALKERS = 40;
@@ -19,15 +20,25 @@ export const FLEE_DISTANCE = 4;
 
 const WANDER_TRIES = 4;
 const FLEE_TRIES = 6;
+const PATROL_TRIES = 4;
 const STOPPED_BY_PARTY: readonly AmbientReaction[] = ['greet', 'watch', 'call_guards'];
 
-/** Where a wanderer was placed, and the cell its walk left it on, which tells whether somebody else moved it since. */
-export type WalkMemory = { tokenId: string; home: Cell; last: Cell };
+/**
+ * What a townsperson remembers: where a wanderer was placed, the cell its walk left it on, which tells whether
+ * somebody else moved it since, and for a patrol the route it follows and the step of its round it walks to.
+ */
+export type WalkMemory = {
+  tokenId: string;
+  home: Cell;
+  last: Cell;
+  route: readonly Cell[] | null;
+  leg: number;
+};
 
 export type WalkMove = { tokenId: string; to: Cell };
 
-/** What to remember of a wanderer: the place it wanders around and the cell it now stands on. */
-export type WalkPlace = { tokenId: string; home: Cell; last: Cell };
+/** What to remember of a wanderer or a patrol: the place it wanders around, the cell it now stands on and the step it walks to. */
+export type WalkPlace = { tokenId: string; home: Cell; last: Cell; leg: number };
 
 export type WalkPlan = { moves: WalkMove[]; places: WalkPlace[] };
 
@@ -76,7 +87,9 @@ function turnOf(walkers: readonly BoardToken[], version: number): BoardToken[] {
  * `FLEE_DISTANCE` cells; one that greets, watches or calls the guards stands still with someone within
  * `STOP_DISTANCE`. Otherwise a wanderer rests half of the rounds and else walks, at half its speed, to a cell
  * within its radius of the place it was put; that place is where it stands when somebody else moved it. A patrol
- * has no route yet and stays still, like whoever stays where it is.
+ * walks its route at half its speed, point after point (`patrolCycle` says in which order), and carries on from
+ * where it is if somebody else moved it; one without a route stays still, like whoever stays where it is.
+ * A point it cannot reach is passed over, and a patrol looks at no more than `PATROL_TRIES` of them in a round.
  */
 export function planWalks(input: WalkInput): WalkPlan {
   const { map, tokens, scripts, memories, version, policy } = input;
@@ -154,6 +167,28 @@ export function planWalks(input: WalkInput): WalkPlan {
     return null;
   }
 
+  /** Walks a patrol towards the point of its round it is due to, and says the step it stands at afterwards. */
+  function patrol(
+    mover: MapToken,
+    route: readonly Cell[],
+    leg: number,
+    speedFeet: number,
+  ): { end: Cell | null; leg: number } {
+    const cycle = patrolCycle(route);
+    let step = leg % cycle.length;
+    for (let looked = 0, tried = 0; looked < cycle.length && tried < PATROL_TRIES; looked++) {
+      const goal = route[cycle[step] as number] as Cell;
+      if (!sameCell(goal, mover)) {
+        tried++;
+        const end = walkToward(mover, goal, speedFeet / 2);
+        if (end !== null)
+          return { end, leg: sameCell(end, goal) ? (step + 1) % cycle.length : step };
+      }
+      step = (step + 1) % cycle.length;
+    }
+    return { end: null, leg: step };
+  }
+
   for (const token of turnOf(walkers, version)) {
     const script = scriptOf.get(token.ambientScript) as AmbientScript;
     const index = slotOf.get(token.id) as number;
@@ -166,24 +201,33 @@ export function planWalks(input: WalkInput): WalkPlan {
     const seen = token.visibleToParty;
     const near = seen ? nearestParty(mover) : Number.POSITIVE_INFINITY;
 
+    const route = memory?.route ?? null;
+    const { behaviour } = script;
     let end: Cell | null = null;
+    let leg = memory?.leg ?? 0;
     if (script.reaction === 'flee' && near <= FLEE_DISTANCE) {
       end = flee(mover, token.speedFeet);
     } else if (!(STOPPED_BY_PARTY.includes(script.reaction) && near <= STOP_DISTANCE)) {
-      end =
-        script.behaviour.kind === 'wander'
-          ? wander(mover, home, script.behaviour.radius, token.speedFeet)
-          : null;
+      if (behaviour.kind === 'wander') {
+        end = wander(mover, home, behaviour.radius, token.speedFeet);
+      } else if (behaviour.kind === 'patrol' && route !== null) {
+        ({ end, leg } = patrol(mover, route, leg, token.speedFeet));
+      }
     }
 
     if (end !== null) {
       plan.moves.push({ tokenId: token.id, to: end });
       standing[index] = { ...mover, ...end };
     }
-    if (script.behaviour.kind === 'wander') {
+    if (behaviour.kind === 'wander' || (behaviour.kind === 'patrol' && route !== null)) {
       const last = end ?? { x: mover.x, y: mover.y };
-      if (memory === undefined || !sameCell(memory.home, home) || !sameCell(memory.last, last)) {
-        plan.places.push({ tokenId: token.id, home, last });
+      if (
+        memory === undefined ||
+        !sameCell(memory.home, home) ||
+        !sameCell(memory.last, last) ||
+        memory.leg !== leg
+      ) {
+        plan.places.push({ tokenId: token.id, home, last, leg });
       }
     }
   }
