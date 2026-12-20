@@ -41,6 +41,7 @@ import {
   CLUE_ZONE_KINDS,
   type Clue,
   type ClueSense,
+  DEFAULT_CLUE_FEET,
   type FlickerKind,
   FOOTPRINT_OF,
   type GridMap,
@@ -339,7 +340,7 @@ function TokenPreview({
 
 const place = (x: number, y: number): string => `columna ${x + 1}, fila ${y + 1}`;
 
-const DEFAULT_CLUE: Pick<Clue, 'sense' | 'feet'> = { sense: 'sight', feet: 10 };
+const DEFAULT_CLUE: Pick<Clue, 'sense' | 'feet'> = { sense: 'sight', feet: DEFAULT_CLUE_FEET };
 
 /**
  * The words a trap or a secret gives to whoever finds it, the sense that catches them and how far from the zone it
