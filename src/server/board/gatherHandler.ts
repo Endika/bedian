@@ -67,7 +67,7 @@ export function createGatherHandler({
 
     const unplaced = await placement.unplacedIn(board.campaignId);
     const asked = unplaced.map((characterId) => ({ characterId, x: 0, y: 0 }));
-    const ready = await readyTokens(board, roster, asked, []);
+    const ready = await readyTokens(board, roster, asked);
     if (!ready.ok) return ready;
     if (ready.tokens.length === 0) return { ok: false, error: 'nobody_to_gather' };
 
@@ -78,7 +78,7 @@ export function createGatherHandler({
       ...(plan.spots[index] as PasteSpot).at,
     }));
 
-    const made = await makeNewTokens(board, { roles, roster, bestiary }, wanted, newId, []);
+    const made = await makeNewTokens(board, { roles, roster, bestiary }, wanted, newId);
     if (!made.ok) return made;
     const { sight } = observe(board.map, [...board.tokens, ...made.tokens], vision);
     const saved = await store.placeTokens(board.id, made.tokens, board.version, sight);
