@@ -1,4 +1,4 @@
-import type { CombatContent, CombatEffect, CombatMarker, CombatRoll, Who } from './combatEvents';
+import type { CombatEffect, CombatMarker, CombatRoll, Who } from './combatEvents';
 import { actionPhrase, conditionPhrase, damagePhrase, OUTCOME_WORDS } from './combatLabels';
 
 export const UNKNOWN_NAME = 'Desconocido';
@@ -93,7 +93,10 @@ function effectText(effect: CombatEffect): string {
 /** What a combat line says and who it is about: nobody for a marker, whoever acts for the rest (null if unseen). */
 export type CombatSpeech = { subject: Who | undefined; text: string };
 
-export function combatSpeech(content: CombatContent): CombatSpeech {
+/** The lines of a combat that are told in words: an area is only drawn. */
+export type SpokenCombat = CombatMarker | CombatRoll | CombatEffect;
+
+export function combatSpeech(content: SpokenCombat): CombatSpeech {
   switch (content.kind) {
     case 'combat':
       return { subject: undefined, text: markerText(content) };

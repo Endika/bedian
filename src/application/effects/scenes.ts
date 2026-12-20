@@ -18,7 +18,7 @@ export type AttackScene = Told & {
   by: Who;
   target: Who;
   range: 'melee' | 'ranged';
-  /** Only a blow that landed tells the type of its damage. */
+  /** The type of its damage, when the line tells it: a miss does so only when the line names the type itself. */
   damageTypeId: string | undefined;
   /** Null when the line does not say: a copy or a creature that is not seen. */
   verdict: Verdict | null;
@@ -159,7 +159,7 @@ function attackAt(lines: readonly GameEvent[], index: number, truth: boolean): A
     by: content.who,
     target,
     range: content.range ?? 'melee',
-    damageTypeId: content.damage?.damageTypeId,
+    damageTypeId: content.damageTypeId ?? content.damage?.damageTypeId,
     verdict,
     amount: landed ? (damageOf(followers) ?? content.damage?.total ?? null) : null,
     seqs: [seq, ...seqsOf(followers)],
