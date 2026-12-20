@@ -43,6 +43,7 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   hpState: null,
   bars: NO_BARS,
   borderColor: null,
+  noticeDc: null,
   conditions: NO_CONDITIONS,
   exhaustion: 0,
   deathSaves: NO_DEATH_SAVES,

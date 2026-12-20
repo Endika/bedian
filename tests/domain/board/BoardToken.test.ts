@@ -91,6 +91,11 @@ describe('mayBeVoiced', () => {
 });
 
 describe('shownToPlayers', () => {
+  test('tells nothing of how hard the token is to notice', () => {
+    expect(shownToPlayers(boardToken({ hidden: true, noticeDc: 14 }), null).noticeDc).toBeNull();
+    expect(shownToPlayers(boardToken({ noticeDc: 14 }), 'u1').noticeDc).toBeNull();
+  });
+
   describe('bars', () => {
     const fuerza = { name: 'Fuerza', current: 4, max: 10, extra: 5, shown: true };
     const magia = { name: 'Magia', current: 1, max: 3, extra: 0, shown: false };
