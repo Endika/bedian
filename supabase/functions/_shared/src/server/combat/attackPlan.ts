@@ -69,7 +69,7 @@ function reachOf(attack: Attack, feet: number): Reach | null {
  */
 export async function planAttack(
   ctx: ActContext,
-  act: AttackAct,
+  act: Omit<AttackAct, 'kind'>,
 ): Promise<PlanReply<AttackResult>> {
   const { state, member, policy, role } = ctx;
   const { board, combat } = state;

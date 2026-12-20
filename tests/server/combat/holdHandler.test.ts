@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { createHoldHandler } from '../../../src/server/combat/holdHandler';
+import type { StoredCombat } from '../../../src/server/combat/ports';
 import { fight, refused } from './fight';
-import { ANA, ARIA, BEN, BRAN, CAMPAIGN, GM, GOB1 } from './world';
+import { ANA, ARIA, BEN, BRAN, CAMPAIGN, GM, GOB1, SHADE } from './world';
 
 async function held() {
   const w = await fight();
@@ -54,6 +55,25 @@ describe('keeping a reaction', () => {
     w2.token(ARIA).side = 'foe';
     w2.token(ARIA).visibleToParty = false;
     expect(await w2.ask(ANA, ARIA)).toStrictEqual(refused('token_not_found'));
+  });
+
+  test('is refused for a creature on the board that is not in the order, to its owner as well as to the game master', async () => {
+    const w = await held();
+    expect(await w.ask(GM, SHADE)).toStrictEqual(refused('token_not_found'));
+    w.combats.combat = {
+      ...(w.combats.combat as StoredCombat),
+      combatants: (w.combats.combat as StoredCombat).combatants.filter(
+        ({ tokenId }) => tokenId !== ARIA,
+      ),
+    };
+    expect(await w.ask(ANA, ARIA)).toStrictEqual(refused('token_not_found'));
+    expect(await w.ask(GM, ARIA)).toStrictEqual(refused('token_not_found'));
+  });
+
+  test('is refused when the board of the combat is gone', async () => {
+    const w = await held();
+    w.combats.combat = { ...(w.combats.combat as StoredCombat), boardId: 'gone' };
+    expect(await w.ask(GM, ARIA)).toStrictEqual(refused('token_not_found'));
   });
 
   test('is refused to a stranger, for a body that is none, and when there is no combat or it just ended', async () => {
