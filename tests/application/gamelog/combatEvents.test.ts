@@ -45,6 +45,7 @@ const FULL = {
     outcome: 'hit',
     range: 'melee',
     damage: { roll_id: 'r2', spec: '1d6+2', total: 6, damage_type_id: 'slashing' },
+    damage_type_id: 'fire',
     surprised: false,
     group: 2,
     twin: TWIN,
@@ -59,15 +60,23 @@ const FULL = {
     action_id: 'dodge',
     twin: TWIN,
   },
+  combat_area: {
+    who: aria,
+    damage_type_id: 'fire',
+    shape: 'cone',
+    cells: [3, 4, 12],
+    twin: TWIN,
+  },
 } as const;
 
 const MINIMAL = {
   combat: { combat_id: COMBAT, step: 'start', round: 1 },
   combat_roll: { roll_id: 'r1', what: 'initiative', who: null, spec: '1d20', total: 9 },
   combat_effect: { what: 'down', who: null },
+  combat_area: { who: null, shape: 'sphere', cells: [1] },
 } as const;
 
-const KINDS = ['combat', 'combat_roll', 'combat_effect'] as const;
+const KINDS = ['combat', 'combat_roll', 'combat_effect', 'combat_area'] as const;
 
 const read = (kind: string, body: unknown) => gameEventFromRow(row(kind, body));
 
@@ -106,6 +115,7 @@ describe('the combat events', () => {
       outcome: 'hit',
       range: 'melee',
       damage: { rollId: 'r2', spec: '1d6+2', total: 6, damageTypeId: 'slashing' },
+      damageTypeId: 'fire',
       surprised: false,
       group: 2,
       twin: TWIN,
@@ -124,6 +134,54 @@ describe('the combat events', () => {
       actionId: 'dodge',
       twin: TWIN,
     });
+  });
+
+  test('reads an area with all its keys', () => {
+    expect(read('combat_area', FULL.combat_area)?.content).toStrictEqual({
+      kind: 'combat_area',
+      who: { tokenId: ID, name: 'Aria' },
+      damageTypeId: 'fire',
+      shape: 'cone',
+      cells: [3, 4, 12],
+      twin: TWIN,
+    });
+  });
+
+  test('reads an area that has only the keys that are required', () => {
+    expect(read('combat_area', MINIMAL.combat_area)?.content).toStrictEqual({
+      kind: 'combat_area',
+      who: null,
+      shape: 'sphere',
+      cells: [1],
+    });
+  });
+
+  test('reads the type of the damage of an attack that missed', () => {
+    const missed = {
+      ...MINIMAL.combat_roll,
+      what: 'attack',
+      outcome: 'miss',
+      damage_type_id: 'cold',
+    };
+    expect(read('combat_roll', missed)?.content).toMatchObject({
+      outcome: 'miss',
+      damageTypeId: 'cold',
+    });
+    expect(read('combat_roll', { ...missed, damage_type_id: 4 })).toBeNull();
+  });
+
+  test('reads the cells of an area as whole numbers, any number of them, and nothing else', () => {
+    const cells = (value: unknown) => read('combat_area', { ...FULL.combat_area, cells: value });
+    expect(cells([])?.content).toMatchObject({ cells: [] });
+    expect(cells([0, 7])?.content).toMatchObject({ cells: [0, 7] });
+    for (const bad of [[1.5], ['1'], [null], [[1]], 'x', 3, null]) expect(cells(bad)).toBeNull();
+  });
+
+  test('reads an area of each shape it knows and no other', () => {
+    for (const shape of ['sphere', 'cone', 'line', 'cube']) {
+      expect(read('combat_area', { ...FULL.combat_area, shape })).not.toBeNull();
+    }
+    expect(read('combat_area', { ...FULL.combat_area, shape: 'cylinder' })).toBeNull();
   });
 
   test('reads the bodies that have only the keys that are required, and leaves the rest out', () => {

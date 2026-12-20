@@ -396,6 +396,12 @@ describe('the combat in the lines of a step', () => {
     expect(await recent([row])).toStrictEqual([]);
   });
 
+  test('leaves out the line of an area, which is only drawn and says nothing', async () => {
+    expect(
+      await recent([gmRow(1, 'combat_area', { who: null, shape: 'sphere', cells: [1, 2] })]),
+    ).toStrictEqual([]);
+  });
+
   test('leaves out a kind that is not of a combat, even one named as an inherited key', async () => {
     expect(await recent([gmRow(1, 'toString', {}), gmRow(2, 'combat_unknown', {})])).toStrictEqual(
       [],
