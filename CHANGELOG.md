@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.222.0](https://github.com/Endika/bedian/compare/v0.221.0...v0.222.0) (2026-12-20)
+
+
+### Features
+
+* **ai:** maps with traps and secrets ([e3f04f7](https://github.com/Endika/bedian/commit/e3f04f776d484340e4e5335969b361eab4068f6d))
+
 ## [0.221.0](https://github.com/Endika/bedian/compare/v0.220.0...v0.221.0) (2026-12-20)
 
 
