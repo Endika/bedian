@@ -4,23 +4,31 @@ import type { LongRestKind, RestPolicy } from '../../domain/mechanics/RestPolicy
 import type { CampaignRoles } from '../board/ports.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
 import { idsFromKey } from '../combat/uuidFromKey.ts';
-import type { RestBoard, RestCampaign, RestStore } from './ports.ts';
+import type { RestBoard, RestCampaign, RestEvent, RestStore } from './ports.ts';
 import {
   type ApplyBody,
   type PreviewBody,
   parseApplyBody,
   parsePreviewBody,
+  parseSpendBody,
   parseViewBody,
 } from './restBody.ts';
 import {
   blockers,
   charactersOn,
+  type DiceCount,
+  diceOf,
   type Member,
   membersOf,
+  namedLines,
+  playedBy,
   type Readable,
   type Rested,
   restedLines,
   restersOf,
+  spentLine,
+  startsShort,
+  takesPart,
   writesOf,
 } from './restPlan.ts';
 
@@ -34,6 +42,8 @@ export type RestError =
   | 'nobody_to_rest'
   | 'someone_is_dying'
   | 'day_moved'
+  | 'no_short_rest'
+  | 'cannot_spend'
   | CombatRollFailure;
 
 export type RestDeps = {
@@ -48,7 +58,19 @@ export type ApplyDeps = RestDeps & {
   sha256: Sha256;
 };
 
-export type ViewReply = { ok: true; day: number } | { ok: false; error: RestError };
+/** What a person sees of the hit dice of a character they play, or of any when they run the table. */
+export type ShortView = {
+  characterId: string;
+  hitPoints: { current: number; max: number };
+  /** One for each size of die; `roll` is what spending one rolls, or null when it cannot be spent now. */
+  dice: (DiceCount & { roll: string | null })[];
+  /** Whether the character is in the short rest that is open, and so may spend them. */
+  open: boolean;
+};
+
+export type ViewReply =
+  | { ok: true; day: number; short?: ShortView }
+  | { ok: false; error: RestError };
 
 /** What changes for one of the characters of the table, as the game master is told it before confirming. */
 export type PreviewMember = {
@@ -64,6 +86,8 @@ export type PreviewMember = {
   exhaustion: { from: number; to: number } | null;
   /** The dice that are rolled for them when the rest is made, or null when none are. */
   dice: string | null;
+  /** What a short rest is for them: whether they can start one, and the hit dice they could spend in it. */
+  short: { starts: boolean; dice: DiceCount[] };
 };
 
 export type PreviewReply =
@@ -74,9 +98,13 @@ export type ApplyReply =
   | { ok: true; day: number; replayed?: true }
   | { ok: false; error: RestError };
 
-type Table = {
-  campaign: RestCampaign;
-  policy: RestPolicy;
+export type SpendReply =
+  | { ok: true; healed?: number; replayed?: true }
+  | { ok: false; error: RestError };
+
+type Known = { campaign: RestCampaign; policy: RestPolicy };
+
+type Table = Known & {
   day: number;
   boards: readonly RestBoard[];
   members: Member[];
@@ -93,35 +121,86 @@ async function refusalOf(
   return role === 'gm' ? null : 'forbidden';
 }
 
-/** The table as it is now: the day, the boards and who is at it. A combat on says so before anything else. */
-async function readTable(
+/** The campaign and how its profile lets creatures rest, or null for one this server does not know. */
+async function knownOf(
   { store, restFor }: Pick<RestDeps, 'store' | 'restFor'>,
   campaignId: string,
-): Promise<{ ok: true; table: Table } | { ok: false; error: 'unavailable' | 'combat_running' }> {
+): Promise<Known | null> {
   const campaign = await store.campaignOf(campaignId);
   const policy = campaign && restFor(campaign.profileId);
-  if (!campaign || !policy) return { ok: false, error: 'unavailable' };
-  if (await store.combatRunning(campaignId)) return { ok: false, error: 'combat_running' };
+  return campaign && policy ? { campaign, policy } : null;
+}
+
+/** The table as it is now: the day, the boards and who is at it. */
+async function readTable(store: RestStore, campaignId: string, known: Known): Promise<Table> {
+  const { campaign, policy } = known;
   const day = await store.day(campaignId);
   const boards = await store.boards(campaignId);
   const characterIds = charactersOn(boards);
   const sheets = await store.sheets(campaign.profileId, characterIds);
   const spent = await store.spent(characterIds);
+  return { ...known, day, boards, members: membersOf(policy, boards, sheets, spent) };
+}
+
+/** The table as it is now when it is at rest. A combat on says so before anything else. */
+async function readIdleTable(
+  deps: Pick<RestDeps, 'store' | 'restFor'>,
+  campaignId: string,
+): Promise<{ ok: true; table: Table } | { ok: false; error: 'unavailable' | 'combat_running' }> {
+  const known = await knownOf(deps, campaignId);
+  if (!known) return { ok: false, error: 'unavailable' };
+  if (await deps.store.combatRunning(campaignId)) return { ok: false, error: 'combat_running' };
+  return { ok: true, table: await readTable(deps.store, campaignId, known) };
+}
+
+/** What a person is told of the hit dice of one character, or nothing when they may not know them. */
+function shortViewOf(
+  { policy, members }: Table,
+  window: readonly string[],
+  characterId: string,
+  mayRead: (member: Member) => boolean,
+): ShortView | undefined {
+  const member = members.find((found) => found.characterId === characterId);
+  if (!member || member.sleeper === null || !mayRead(member)) return undefined;
+  const { sleeper } = member;
   return {
-    ok: true,
-    table: { campaign, policy, day, boards, members: membersOf(policy, boards, sheets, spent) },
+    characterId,
+    hitPoints: { current: sleeper.hitPoints, max: sleeper.maxHitPoints },
+    dice: diceOf(policy, sleeper).map((count) => ({
+      ...count,
+      roll: policy.hitDieRoll(sleeper, count.sides),
+    })),
+    open: window.includes(characterId),
   };
 }
 
-/** What the day of the table is, for anyone at it. */
-export function createViewHandler({ roles, store }: Pick<RestDeps, 'roles' | 'store'>) {
+/**
+ * What the day of the table is, for anyone at it; and, when it asks about a character, the hit dice of it for the
+ * person who plays it or runs the table.
+ */
+export function createViewHandler(deps: Pick<RestDeps, 'roles' | 'store' | 'restFor'>) {
+  const { roles, store } = deps;
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    if ((await roles.roleOf(request.campaignId, userId)) === null) {
-      return { ok: false, error: 'campaign_not_found' };
-    }
-    return { ok: true, day: await store.day(request.campaignId) };
+    const role = await roles.roleOf(request.campaignId, userId);
+    if (role === null) return { ok: false, error: 'campaign_not_found' };
+    const { campaignId, characterId } = request;
+    const dayOnly = async (): Promise<ViewReply> => ({
+      ok: true,
+      day: await store.day(campaignId),
+    });
+    if (characterId === null) return dayOnly();
+    const known = await knownOf(deps, campaignId);
+    if (known === null) return dayOnly();
+    const table = await readTable(store, campaignId, known);
+    const short = shortViewOf(
+      table,
+      await store.window(campaignId),
+      characterId,
+      (member) => role === 'gm' || playedBy(member, userId),
+    );
+    return { ok: true, day: table.day, ...(short ? { short } : {}) };
   };
 }
 
@@ -137,6 +216,7 @@ function previewOf(policy: RestPolicy, chosen: readonly Member[]) {
         temporaryHitPoints: null,
         exhaustion: null,
         dice: null,
+        short: { starts: false, dice: [] },
       };
     }
     const before = member.sleeper;
@@ -148,13 +228,14 @@ function previewOf(policy: RestPolicy, chosen: readonly Member[]) {
       temporaryHitPoints: { from: before.temporaryHitPoints, to: after.temporaryHitPoints },
       exhaustion: { from: before.exhaustion, to: after.exhaustion },
       dice: policy.longRestRoll(before),
+      short: { starts: policy.shortRestStarts(before.status), dice: diceOf(policy, before) },
     };
   };
 }
 
 /**
- * What a long rest would do for each character of the table, for the game master who is about to end the day. It
- * is the plan the rest makes, with nothing rolled and nothing written.
+ * What a rest would do for each character of the table, for the game master who is about to make it. It is the
+ * plan the rest makes, with nothing rolled and nothing written.
  */
 export function createPreviewHandler(deps: RestDeps) {
   return async (userId: string, body: unknown): Promise<PreviewReply> => {
@@ -162,10 +243,10 @@ export function createPreviewHandler(deps: RestDeps) {
     if (!request) return { ok: false, error: 'invalid_request' };
     const refusal = await refusalOf(deps.roles, request.campaignId, userId);
     if (refusal) return { ok: false, error: refusal };
-    const read = await readTable(deps, request.campaignId);
+    const read = await readIdleTable(deps, request.campaignId);
     if (!read.ok) return read;
     const { table } = read;
-    const chosen = restersOf(table.members, request.characterIds);
+    const chosen = restersOf(table.members, request.characterIds, takesPart);
     if (chosen === null) return { ok: false, error: 'invalid_target' };
     return {
       ok: true,
@@ -178,11 +259,23 @@ export function createPreviewHandler(deps: RestDeps) {
 /** The attempts a rest is made again from the start because a board or a sheet moved while it was worked out. */
 const ATTEMPTS = 2;
 
+/** How a rest went: it was made, it had been made, it must be made again from the start, or it was refused. */
+type Made =
+  | { made: 'done'; day: number }
+  | { made: 'replayed' }
+  | { made: 'retry' }
+  | { made: 'refused'; error: RestError };
+
+const refusedBy = (reason: 'replayed' | 'combat_running' | 'day_moved' | 'stale'): Made => {
+  if (reason === 'replayed') return { made: 'replayed' };
+  return reason === 'stale' ? { made: 'retry' } : { made: 'refused', error: reason };
+};
+
 /**
- * Ends the day of a table with a long rest, for the game master, who says so in the record. It is made against
- * the table as it is and written once: all or nothing. `requestKey` names the rest, so asking again with it
- * changes nothing; and if something moved meanwhile it is made again from the start with the same keys, so the
- * same dice. `day` is the day the person saw: if the table is on another one, nobody rests twice.
+ * Rests the table: a long rest that nothing interrupts ends the day, and the others do not move it and leave open
+ * who may spend hit dice. `requestKey` names the rest, so asking again with it changes nothing; and if something
+ * moved meanwhile it is made again from the start with the same keys, so the same dice. `day` is the day the person
+ * saw: if the table is on another one, nobody rests twice.
  */
 export function createApplyHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
@@ -212,48 +305,153 @@ export function createApplyHandler(deps: ApplyDeps) {
     };
   };
 
+  const eventOf = (userId: string, body: RestEvent['body']): RestEvent => ({
+    actor: { kind: 'person', userId },
+    visibility: 'all',
+    body,
+  });
+
+  /** The long rest that ends the day, for the characters that can take it. */
+  const endDay = async (
+    request: ApplyBody,
+    table: Table,
+    chosen: readonly Readable[],
+    userId: string,
+    lineKey: string,
+  ): Promise<Made> => {
+    if (blockers(chosen).length > 0) return { made: 'refused', error: 'someone_is_dying' };
+    const rested: Rested[] = [];
+    for (const member of chosen) {
+      const done = await rest(request, table, member);
+      if (!done.ok) return { made: 'refused', error: done.error };
+      rested.push(done.rested);
+    }
+    const applied = await store.apply({
+      campaignId: request.campaignId,
+      requestKey: lineKey,
+      day: table.day,
+      ...writesOf(table.boards, rested),
+      event: eventOf(userId, { what: 'long', day: table.day, who: restedLines(rested) }),
+    });
+    return applied.applied ? { made: 'done', day: applied.day } : refusedBy(applied.reason);
+  };
+
+  /** A short rest, or a long one that was interrupted: the day stays and the characters may spend hit dice. */
+  const openShort = async (
+    request: ApplyBody,
+    table: Table,
+    chosen: readonly Readable[],
+    userId: string,
+    lineKey: string,
+  ): Promise<Made> => {
+    const nothing = request.kind === 'short' && request.interrupted;
+    const opened = await store.openShort({
+      campaignId: request.campaignId,
+      requestKey: lineKey,
+      day: table.day,
+      window: nothing ? [] : chosen.map(({ characterId }) => characterId),
+      event: eventOf(userId, {
+        what: request.kind,
+        day: table.day,
+        who: namedLines(chosen),
+        ...(request.interrupted ? { interrupted: true as const } : {}),
+      }),
+    });
+    return opened.applied ? { made: 'done', day: table.day } : refusedBy(opened.reason);
+  };
+
   return async (userId: string, body: unknown): Promise<ApplyReply> => {
     const request = parseApplyBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const refusal = await refusalOf(roles, request.campaignId, userId);
     if (refusal) return { ok: false, error: refusal };
     const lineKey = await idsFromKey(sha256, request.requestKey)();
+    const full = request.kind === 'long' && !request.interrupted;
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       if (await store.done(request.campaignId, lineKey)) {
         return { ok: true, day: await store.day(request.campaignId), replayed: true };
       }
-      const read = await readTable(deps, request.campaignId);
+      const read = await readIdleTable(deps, request.campaignId);
       if (!read.ok) return read;
       const { table } = read;
       if (table.day !== request.day) return { ok: false, error: 'day_moved' };
-      const chosen = restersOf(table.members, request.characterIds);
+      const chosen = restersOf(
+        table.members,
+        request.characterIds,
+        full ? takesPart : startsShort(table.policy),
+      );
       if (chosen === null) return { ok: false, error: 'invalid_target' };
       if (chosen.length === 0) return { ok: false, error: 'nobody_to_rest' };
-      if (blockers(chosen).length > 0) return { ok: false, error: 'someone_is_dying' };
 
-      const rested: Rested[] = [];
-      for (const member of chosen) {
-        const done = await rest(request, table, member);
-        if (!done.ok) return done;
-        rested.push(done.rested);
-      }
-      const applied = await store.apply({
-        campaignId: request.campaignId,
-        requestKey: lineKey,
-        day: table.day,
-        ...writesOf(table.boards, rested),
-        event: {
-          actor: { kind: 'person', userId },
-          body: { what: 'long', day: table.day, who: restedLines(rested) },
-        },
-      });
-      if (applied.applied) return { ok: true, day: applied.day };
-      if (applied.reason === 'replayed') {
+      const made = await (full ? endDay : openShort)(request, table, chosen, userId, lineKey);
+      if (made.made === 'done') return { ok: true, day: made.day };
+      if (made.made === 'refused') return { ok: false, error: made.error };
+      if (made.made === 'replayed') {
         return { ok: true, day: await store.day(request.campaignId), replayed: true };
       }
-      if (applied.reason !== 'stale') return { ok: false, error: applied.reason };
     }
     return { ok: false, error: 'conflict' };
+  };
+}
+
+/**
+ * Spends one hit die of a character of the short rest that is open, for the person who plays it or the game master.
+ * The die is rolled by the server under a key of its own, so asking again with `requestKey` meets the same roll and
+ * spends nothing more; and whoever spends at the same time as another, spends: the write adds to the sheet.
+ */
+export function createSpendHandler(deps: ApplyDeps) {
+  const { roles, store, roller, sha256 } = deps;
+  return async (userId: string, body: unknown): Promise<SpendReply> => {
+    const request = parseSpendBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const { campaignId, characterId, requestKey, sides } = request;
+    const role = await roles.roleOf(campaignId, userId);
+    if (role === null) return { ok: false, error: 'campaign_not_found' };
+    const lineKey = await idsFromKey(sha256, requestKey)();
+    if (await store.done(campaignId, lineKey)) return { ok: true, replayed: true };
+    const known = await knownOf(deps, campaignId);
+    if (!known) return { ok: false, error: 'unavailable' };
+    const window = await store.window(campaignId);
+    if (window.length === 0) return { ok: false, error: 'no_short_rest' };
+
+    const table = await readTable(store, campaignId, known);
+    const member = table.members.find((found) => found.characterId === characterId);
+    if (!member || member.sleeper === null) return { ok: false, error: 'invalid_target' };
+    if (role !== 'gm' && !playedBy(member, userId)) return { ok: false, error: 'forbidden' };
+    if (!window.includes(characterId)) return { ok: false, error: 'invalid_target' };
+    const { policy } = known;
+    const { sleeper } = member;
+    const spec = policy.hitDieRoll(sleeper, sides);
+    if (spec === null) return { ok: false, error: 'cannot_spend' };
+
+    const rolled = await roller({
+      campaignId,
+      rollerId: known.campaign.ownerId,
+      requestKey: await idsFromKey(sha256, `${requestKey}:die`)(),
+      spec,
+      purpose: 'Dado de golpe',
+      visibility: 'public',
+    });
+    if (!rolled.ok) return rolled;
+    const after = policy.afterHitDie(sleeper, sides, rolled.roll.total);
+    const line = spentLine(member, sides);
+    const spent = await store.spend({
+      campaignId,
+      requestKey: lineKey,
+      characterId,
+      sides,
+      limit: sleeper.hitDice[sides] ?? 0,
+      heal: after.hitPoints - sleeper.hitPoints,
+      maxHitPoints: sleeper.maxHitPoints,
+      event: {
+        actor: { kind: 'person', userId },
+        visibility: line.visibility,
+        body: { what: 'spent', day: table.day, who: line.who },
+      },
+    });
+    if (spent.spent) return { ok: true, healed: spent.healed };
+    if (spent.reason === 'replayed') return { ok: true, replayed: true };
+    return { ok: false, error: spent.reason === 'closed' ? 'no_short_rest' : 'cannot_spend' };
   };
 }

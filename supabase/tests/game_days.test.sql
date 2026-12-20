@@ -105,7 +105,7 @@ select ok(public.game_event_body_ok('rest',
   '{"what":"long","day":4,"who":[{"name":"Aldara","hp":15,"exhaustion":{"from":2,"to":1},"wakes":true},{"name":"Bruno"}]}'),
   'a rest names who recovered what');
 select ok(public.game_event_body_ok('rest', '{"what":"long","day":1,"who":[]}'), 'a rest that nobody needed is a line too');
-select ok(not public.game_event_body_ok('rest', '{"what":"short","day":4,"who":[]}'), 'only long rests so far');
+select ok(not public.game_event_body_ok('rest', '{"what":"nap","day":4,"who":[]}'), 'a rest is long, short or a die spent');
 select ok(not public.game_event_body_ok('rest', '{"what":"long","day":0,"who":[]}'), 'days start at 1');
 select ok(not public.game_event_body_ok('rest', '{"what":"long","day":4,"who":{}}'), 'the group is a list');
 select ok(not public.game_event_body_ok('rest', '{"what":"long","day":4,"who":[],"extra":1}'), 'with nothing else in it');
