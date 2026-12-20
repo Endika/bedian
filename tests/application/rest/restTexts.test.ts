@@ -161,6 +161,7 @@ describe('what the dialog says of the rest', () => {
       restIntro('short', true),
     ];
     expect(new Set(words).size).toBe(4);
+    expect(restIntro('long', false)).toContain('Se cierra el día con un descanso largo');
     expect(restIntro('short', true)).toBe('Un descanso corto interrumpido no da nada.');
   });
 
