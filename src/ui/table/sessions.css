@@ -295,3 +295,20 @@
   gap: var(--space-2);
   margin-bottom: var(--space-2);
 }
+
+.rest-ask {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.rest-ask fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rest-ask legend {
+  padding: 0 0 var(--space-2);
+  font-weight: 600;
+}

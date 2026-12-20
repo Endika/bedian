@@ -18,6 +18,8 @@ type Props = {
   campaignId: string;
   /** Whether the table rests, and so its characters have hit dice to spend: the quick game has no days. */
   rests: boolean;
+  /** Whether an AI runs or advises the table, so that its people may ask it for a rest. */
+  asksRests?: boolean;
 };
 
 const RESTED_NOTE =
@@ -28,10 +30,12 @@ const RELOAD = 'Recargar la ficha';
 function RestedSheet({
   campaignId,
   rests,
+  asksRests,
   target,
 }: {
   campaignId: string;
   rests: boolean;
+  asksRests: boolean;
   target: Extract<SheetTarget, { kind: 'character' }>;
 }) {
   const [revision, setRevision] = useState(0);
@@ -45,7 +49,12 @@ function RestedSheet({
   return (
     <>
       {rests ? (
-        <RestBlock campaignId={campaignId} characterId={target.characterId} onSpent={rested} />
+        <RestBlock
+          campaignId={campaignId}
+          characterId={target.characterId}
+          onSpent={rested}
+          asks={asksRests}
+        />
       ) : null}
       {behind ? (
         <div class="compendium-notice" role="status">
@@ -108,7 +117,7 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
 }
 
 /** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
-export function SheetPanel({ target, back, campaignId, rests }: Props) {
+export function SheetPanel({ target, back, campaignId, rests, asksRests = false }: Props) {
   return (
     <div class="table-sheet-body">
       {back ? (
@@ -117,7 +126,7 @@ export function SheetPanel({ target, back, campaignId, rests }: Props) {
         </button>
       ) : null}
       {target.kind === 'character' ? (
-        <RestedSheet campaignId={campaignId} rests={rests} target={target} />
+        <RestedSheet campaignId={campaignId} rests={rests} asksRests={asksRests} target={target} />
       ) : null}
       {target.kind === 'monster' ? (
         <MonsterSheet key={target.monsterId} monsterId={target.monsterId} label={target.label} />
