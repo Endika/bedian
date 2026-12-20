@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { addableItems } from '../../../../application/character/sheet/addItem';
 import {
   MAX_COINS,
@@ -10,6 +10,7 @@ import {
   withQuantity,
   withRestoredItem,
 } from '../../../../application/character/sheet/edits';
+import { openingMessage, openPack } from '../../../../application/character/sheet/openPack';
 import type { EquipmentEntry } from '../../../../domain/character/Character';
 import { Facts } from '../../compendium/parts';
 import { SelectField } from '../controls';
@@ -101,6 +102,18 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
     setMessage(`Has soltado ${name}.`);
     change((found) => withoutItem(found, itemId));
   };
+  const status = useRef<HTMLDivElement>(null);
+  const open = (itemId: string) => {
+    const opening = openPack(character, profile, itemId);
+    setMessage(openingMessage(opening));
+    setDropped(null);
+    if (!opening.opened) return;
+    const gone = character.equipment.some(
+      (entry) => entry.itemId === itemId && entry.quantity === 1,
+    );
+    change(() => opening.character);
+    if (gone) status.current?.focus();
+  };
   return (
     <section class="sheet-block" aria-labelledby="sheet-equipment">
       <h2 id="sheet-equipment">Equipo</h2>
@@ -137,18 +150,32 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
                 {item.equipped ? <span class="print-only">Equipado</span> : null}
               </>
             ) : null}
-            <button
-              type="button"
-              class="button button-quiet no-print"
-              aria-label={`Soltar ${item.name}`}
-              onClick={() => drop(item.itemId, item.name)}
+            <span
+              class={`sheet-item-actions no-print${item.openable ? ' sheet-item-actions-wide' : ''}`}
             >
-              Soltar
-            </button>
+              {item.openable ? (
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  aria-label={`Abrir ${item.name}`}
+                  onClick={() => open(item.itemId)}
+                >
+                  Abrir
+                </button>
+              ) : null}
+              <button
+                type="button"
+                class="button button-quiet"
+                aria-label={`Soltar ${item.name}`}
+                onClick={() => drop(item.itemId, item.name)}
+              >
+                Soltar
+              </button>
+            </span>
           </li>
         ))}
       </ul>
-      <div class="sheet-dropped no-print" role="status">
+      <div class="sheet-dropped no-print" role="status" tabIndex={-1} ref={status}>
         {message}
         {dropped === null ? null : (
           <button

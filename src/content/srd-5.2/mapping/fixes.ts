@@ -8,6 +8,7 @@ import type {
   FeatChoiceSpec,
   FeatureChoice,
   GrantedSpell,
+  ItemContent,
   ItemStack,
   LanguageTables,
   MagicItemVariant,
@@ -55,6 +56,8 @@ export interface ClassFixes {
    * stays as the source has it. The note of a stack is the English key of the glossary.
    */
   readonly packages: Readonly<Record<string, readonly ItemStack[]>>;
+  /** What each equipment pack holds, by item id, in pieces: the data lists the packs as opaque objects. */
+  readonly packContents: Readonly<Record<string, readonly ItemContent[]>>;
   /** The picks a feature gives, by feature id. Weapon Mastery is not here: it is a class table. */
   readonly choices: Readonly<Record<string, readonly ChoiceSpec[]>>;
   /** What the orders of the cleric and the druid give, by option id. */
@@ -198,6 +201,13 @@ const isStack = (value: unknown): value is ItemStack =>
   (typeof value.itemId === 'string' ||
     typeof value.categoryId === 'string' ||
     value.chosenTool === true);
+
+const isContent = (value: unknown): value is ItemContent =>
+  isRecord(value) &&
+  Object.keys(value).length === 2 &&
+  typeof value.itemId === 'string' &&
+  Number.isInteger(value.quantity) &&
+  (value.quantity as number) > 0;
 
 /** The keys each kind of choice needs besides its kind and id. */
 const CHOICE_KEYS: ReadonlyMap<unknown, readonly string[]> = new Map([
@@ -414,6 +424,7 @@ function list<V>(name: string, data: unknown, valid: (value: unknown) => value i
 export function parseClassFixes(raw: Raw): ClassFixes {
   return {
     packages: table('packages', raw.packages, listOf(isStack)),
+    packContents: table('packContents', raw.packContents, listOf(isContent)),
     choices: table('choices', raw.choices, listOf(isChoice)),
     optionGrants: table('optionGrants', raw.optionGrants, isGrants),
     optionPrerequisites: table('optionPrerequisites', raw.optionPrerequisites, isPrerequisite),

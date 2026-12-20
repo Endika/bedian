@@ -2,6 +2,7 @@ import type {
   Armor,
   ArmorCategory,
   Item,
+  ItemContent,
   Money,
   Weapon,
   WeaponCategory,
@@ -140,7 +141,34 @@ function mapArmor(
   };
 }
 
-export function mapEquipment(raw: readonly RawEquipment[], glossary: Glossary): MappedEquipment {
+function assertPackContents(
+  raw: readonly RawEquipment[],
+  packContents: Readonly<Record<string, readonly ItemContent[]>>,
+): void {
+  const known = new Set(raw.map(({ index }) => index));
+  const gear = new Set(
+    raw
+      .filter(({ damage, armor_class }) => damage === undefined && armor_class === undefined)
+      .map(({ index }) => index),
+  );
+  for (const [packId, contents] of Object.entries(packContents)) {
+    if (!gear.has(packId)) {
+      throw new Error(`The pack contents of "${packId}" name an item that is not gear`);
+    }
+    for (const { itemId } of contents) {
+      if (!known.has(itemId)) {
+        throw new Error(`The pack "${packId}" holds "${itemId}", which the equipment lacks`);
+      }
+    }
+  }
+}
+
+export function mapEquipment(
+  raw: readonly RawEquipment[],
+  glossary: Glossary,
+  packContents: Readonly<Record<string, readonly ItemContent[]>>,
+): MappedEquipment {
+  assertPackContents(raw, packContents);
   const items: Item[] = [];
   const weapons: Weapon[] = [];
   const armors: Armor[] = [];
@@ -151,7 +179,8 @@ export function mapEquipment(raw: readonly RawEquipment[], glossary: Glossary): 
     } else if (entry.armor_class !== undefined) {
       armors.push(mapArmor(entry, base, entry.armor_class));
     } else {
-      items.push(base);
+      const contents = packContents[entry.index];
+      items.push(contents === undefined ? base : { ...base, contents });
     }
   }
   return { items, weapons, armors };

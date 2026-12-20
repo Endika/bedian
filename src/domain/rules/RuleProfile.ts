@@ -527,6 +527,12 @@ export type WeaponMastery =
   | 'topple'
   | 'vex';
 
+/** What an item holds, counted in pieces: 7 flasks of oil are 7, whatever the bundle they are sold in. */
+export interface ItemContent {
+  readonly itemId: string;
+  readonly quantity: number;
+}
+
 /** Weight is in kilograms, as in the Spanish SRD. */
 export interface Item {
   readonly id: string;
@@ -536,6 +542,8 @@ export interface Item {
   readonly weight: number | null;
   /** Units sold together for the cost, such as 20 arrows; costs and weights are per bundle. */
   readonly bundleSize: number;
+  /** What a pack holds, the SRD's equipment packs; the others hold nothing. */
+  readonly contents?: readonly ItemContent[];
 }
 
 /** Distances are in metres. */

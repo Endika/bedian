@@ -17,6 +17,7 @@ import monsterSpeeds from '../../../../src/content/srd-5.2/fixes/monster-speeds.
 import multiclassing from '../../../../src/content/srd-5.2/fixes/multiclassing.json';
 import optionGrants from '../../../../src/content/srd-5.2/fixes/option-grants.json';
 import optionPrerequisites from '../../../../src/content/srd-5.2/fixes/option-prerequisites.json';
+import packContents from '../../../../src/content/srd-5.2/fixes/pack-contents.json';
 import packages from '../../../../src/content/srd-5.2/fixes/packages.json';
 import progressionColumns from '../../../../src/content/srd-5.2/fixes/progression-columns.json';
 import replacementRules from '../../../../src/content/srd-5.2/fixes/replacement-rules.json';
@@ -34,6 +35,7 @@ import { type ClassFixes, parseClassFixes } from '../../../../src/content/srd-5.
 /** The fix data as it ships, checked by the parser. */
 export const realFixes: ClassFixes = parseClassFixes({
   packages,
+  packContents,
   choices,
   optionGrants,
   optionPrerequisites,
@@ -68,6 +70,7 @@ export const realFixes: ClassFixes = parseClassFixes({
 
 export const noFixes: ClassFixes = {
   packages: {},
+  packContents: {},
   choices: {},
   optionGrants: {},
   optionPrerequisites: {},

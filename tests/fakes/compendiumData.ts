@@ -453,6 +453,10 @@ export const equipmentBook: EquipmentBook = {
       categories: ['adventuring-gear', 'tools'],
       weight: null,
       cost: null,
+      contents: [
+        { itemId: 'arrows', quantity: 20 },
+        { itemId: 'lost', quantity: 1 },
+      ],
     }),
     gear({ id: 'arrows', name: 'Flechas', categories: ['ammunition'], bundleSize: 20 }),
   ],

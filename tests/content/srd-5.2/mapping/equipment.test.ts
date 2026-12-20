@@ -64,7 +64,7 @@ const rope: RawEquipment = {
 
 describe('mapEquipment', () => {
   it('maps a melee weapon', () => {
-    expect(mapEquipment([longsword], glossary).weapons).toEqual([
+    expect(mapEquipment([longsword], glossary, {}).weapons).toEqual([
       {
         id: 'longsword',
         name: 'Espada larga',
@@ -87,7 +87,7 @@ describe('mapEquipment', () => {
   });
 
   it('maps a ranged weapon with its ammunition and long range in metres', () => {
-    expect(mapEquipment([longbow], glossary).weapons[0]).toMatchObject({
+    expect(mapEquipment([longbow], glossary, {}).weapons[0]).toMatchObject({
       category: 'martial',
       ranged: true,
       range: { normal: 45, long: 180 },
@@ -98,7 +98,7 @@ describe('mapEquipment', () => {
   });
 
   it('maps a thrown weapon and a simple one', () => {
-    expect(mapEquipment([javelin], glossary).weapons[0]).toMatchObject({
+    expect(mapEquipment([javelin], glossary, {}).weapons[0]).toMatchObject({
       category: 'simple',
       ranged: false,
       range: null,
@@ -109,24 +109,27 @@ describe('mapEquipment', () => {
 
   it('keeps a weapon without a mastery property as null', () => {
     const { mastery: _mastery, ...improvised } = longsword;
-    expect(mapEquipment([improvised], glossary).weapons[0]?.mastery).toBeNull();
+    expect(mapEquipment([improvised], glossary, {}).weapons[0]?.mastery).toBeNull();
     const { properties: _properties, ...bare } = longsword;
-    expect(mapEquipment([bare], glossary).weapons[0]?.properties).toEqual([]);
+    expect(mapEquipment([bare], glossary, {}).weapons[0]?.properties).toEqual([]);
   });
 
   it('keeps a ranged weapon with no long range as null', () => {
     const short: RawEquipment = { ...longbow, range: { normal: 30 } };
-    expect(mapEquipment([short], glossary).weapons[0]?.range).toEqual({ normal: 9, long: null });
+    expect(mapEquipment([short], glossary, {}).weapons[0]?.range).toEqual({
+      normal: 9,
+      long: null,
+    });
   });
 
   it('rejects a ranged weapon with no range', () => {
     const { range: _range, ...rangeless } = longbow;
-    expect(() => mapEquipment([rangeless], glossary)).toThrow('Weapon "longbow" has no range');
+    expect(() => mapEquipment([rangeless], glossary, {})).toThrow('Weapon "longbow" has no range');
   });
 
   it('rejects a weapon of no known weapon category', () => {
     const unsorted: RawEquipment = { ...longsword, equipment_categories: categories('weapons') };
-    expect(() => mapEquipment([unsorted], glossary)).toThrow(
+    expect(() => mapEquipment([unsorted], glossary, {})).toThrow(
       '"longsword" has no known weapon category',
     );
   });
@@ -139,11 +142,11 @@ describe('mapEquipment', () => {
       weight: 1,
       quantity: 20,
     };
-    expect(mapEquipment([arrows], glossary).items[0]).toMatchObject({
+    expect(mapEquipment([arrows], glossary, {}).items[0]).toMatchObject({
       bundleSize: 20,
       weight: 0.5,
     });
-    expect(mapEquipment([rope], glossary).items[0]?.bundleSize).toBe(1);
+    expect(mapEquipment([rope], glossary, {}).items[0]?.bundleSize).toBe(1);
   });
 
   it('moves the hide armor from the light to the medium armors', () => {
@@ -152,7 +155,7 @@ describe('mapEquipment', () => {
       equipment_categories: categories('armor', 'light-armor'),
       armor_class: { base: 12, dex_bonus: true, max_bonus: 2 },
     };
-    const [armor] = mapEquipment([hide], glossary).armors;
+    const [armor] = mapEquipment([hide], glossary, {}).armors;
     expect(armor?.category).toBe('medium');
     expect(armor?.categories).toEqual(['armor', 'medium-armor']);
     expect(usedCategories([hide])).toEqual(['armor', 'medium-armor']);
@@ -164,7 +167,7 @@ describe('mapEquipment', () => {
       equipment_categories: categories('armor', 'medium-armor'),
       armor_class: { base: 12, dex_bonus: true, max_bonus: 2 },
     };
-    expect(() => mapEquipment([fixed], glossary)).toThrow(
+    expect(() => mapEquipment([fixed], glossary, {})).toThrow(
       'The category fix for "hide-armor" no longer applies',
     );
   });
@@ -173,7 +176,7 @@ describe('mapEquipment', () => {
     'also files %s under tools',
     (category) => {
       const kit: RawEquipment = { index: 'rope', equipment_categories: categories(category) };
-      expect(mapEquipment([kit], glossary).items[0]?.categories).toEqual([category, 'tools']);
+      expect(mapEquipment([kit], glossary, {}).items[0]?.categories).toEqual([category, 'tools']);
     },
   );
 
@@ -182,7 +185,7 @@ describe('mapEquipment', () => {
       index: 'rope',
       equipment_categories: categories('adventuring-gear', 'other-tools'),
     };
-    expect(mapEquipment([kit], glossary).items[0]?.categories).toEqual([
+    expect(mapEquipment([kit], glossary, {}).items[0]?.categories).toEqual([
       'adventuring-gear',
       'other-tools',
       'tools',
@@ -194,11 +197,11 @@ describe('mapEquipment', () => {
       index: 'rope',
       equipment_categories: categories('musical-instruments', 'tools'),
     };
-    expect(mapEquipment([lute], glossary).items[0]?.categories).toEqual([
+    expect(mapEquipment([lute], glossary, {}).items[0]?.categories).toEqual([
       'musical-instruments',
       'tools',
     ]);
-    expect(mapEquipment([rope], glossary).items[0]?.categories).toEqual(['adventuring-gear']);
+    expect(mapEquipment([rope], glossary, {}).items[0]?.categories).toEqual(['adventuring-gear']);
   });
 
   it('rejects armor whose Dexterity cap breaks the SRD rule of its category', () => {
@@ -206,7 +209,7 @@ describe('mapEquipment', () => {
       ...chainMail,
       equipment_categories: categories('armor', 'medium-armor'),
     };
-    expect(() => mapEquipment([wrong], glossary)).toThrow(
+    expect(() => mapEquipment([wrong], glossary, {})).toThrow(
       'Armor "chain-mail" is medium but has a Dexterity cap of 0',
     );
     const lightWithCap: RawEquipment = {
@@ -214,7 +217,7 @@ describe('mapEquipment', () => {
       equipment_categories: categories('armor', 'light-armor'),
       armor_class: { base: 11, dex_bonus: true, max_bonus: 2 },
     };
-    expect(() => mapEquipment([lightWithCap], glossary)).toThrow(
+    expect(() => mapEquipment([lightWithCap], glossary, {})).toThrow(
       'is light but has a Dexterity cap of 2',
     );
   });
@@ -224,7 +227,7 @@ describe('mapEquipment', () => {
       ...longsword,
       equipment_categories: categories('weapons', 'melee-weapons', 'martial-weapons'),
     };
-    expect(mapEquipment([shuffled], glossary).weapons[0]?.category).toBe('martial');
+    expect(mapEquipment([shuffled], glossary, {}).weapons[0]?.category).toBe('martial');
   });
 
   it('maps armor with no Dexterity cap', () => {
@@ -237,7 +240,7 @@ describe('mapEquipment', () => {
       str_minimum: 0,
       stealth_disadvantage: false,
     };
-    expect(mapEquipment([leather], glossary).armors).toEqual([
+    expect(mapEquipment([leather], glossary, {}).armors).toEqual([
       {
         id: 'leather-armor',
         name: 'Armadura de cuero',
@@ -255,7 +258,7 @@ describe('mapEquipment', () => {
   });
 
   it('maps heavy armor with a strength requirement and no Dexterity bonus', () => {
-    expect(mapEquipment([chainMail], glossary).armors[0]).toMatchObject({
+    expect(mapEquipment([chainMail], glossary, {}).armors[0]).toMatchObject({
       category: 'heavy',
       baseAc: 16,
       dexCap: 0,
@@ -276,7 +279,7 @@ describe('mapEquipment', () => {
       equipment_categories: categories('armor', 'shields'),
       armor_class: { base: 2, dex_bonus: false },
     };
-    const [medium, shielded] = mapEquipment([breastplate, shield], glossary).armors;
+    const [medium, shielded] = mapEquipment([breastplate, shield], glossary, {}).armors;
     expect(medium).toMatchObject({
       category: 'medium',
       dexCap: 2,
@@ -290,11 +293,13 @@ describe('mapEquipment', () => {
 
   it('rejects armor of no known category', () => {
     const odd: RawEquipment = { ...chainMail, equipment_categories: categories('armor') };
-    expect(() => mapEquipment([odd], glossary)).toThrow('"chain-mail" has no known armor category');
+    expect(() => mapEquipment([odd], glossary, {})).toThrow(
+      '"chain-mail" has no known armor category',
+    );
   });
 
   it('maps everything else as a plain item with metric weight', () => {
-    expect(mapEquipment([rope], glossary).items).toEqual([
+    expect(mapEquipment([rope], glossary, {}).items).toEqual([
       {
         id: 'rope',
         name: 'Cuerda',
@@ -312,18 +317,51 @@ describe('mapEquipment', () => {
       equipment_categories: categories('gaming-sets'),
       weight: 0,
     };
-    expect(mapEquipment([dice], glossary).items[0]).toMatchObject({ cost: null, weight: null });
+    expect(mapEquipment([dice], glossary, {}).items[0]).toMatchObject({ cost: null, weight: null });
   });
 
   it('sorts each kind of equipment into its list', () => {
-    const mapped = mapEquipment([rope, longsword, chainMail, javelin], glossary);
+    const mapped = mapEquipment([rope, longsword, chainMail, javelin], glossary, {});
     expect(mapped.items.map((i) => i.id)).toEqual(['rope']);
     expect(mapped.weapons.map((i) => i.id)).toEqual(['longsword', 'javelin']);
     expect(mapped.armors.map((i) => i.id)).toEqual(['chain-mail']);
   });
 
+  describe('pack contents', () => {
+    const pack: RawEquipment = { ...rope, index: 'book' };
+    const contents = { book: [{ itemId: 'rope', quantity: 2 }] };
+
+    it('gives the pack what it holds and nothing else', () => {
+      const { items } = mapEquipment([rope, pack], glossary, contents);
+      expect(items[0]).not.toHaveProperty('contents');
+      expect(items[1]?.contents).toEqual([{ itemId: 'rope', quantity: 2 }]);
+    });
+
+    it('accepts what a weapon or an armor is among the contents', () => {
+      expect(() =>
+        mapEquipment([longsword, pack], glossary, {
+          book: [{ itemId: 'longsword', quantity: 1 }],
+        }),
+      ).not.toThrow();
+    });
+
+    it('fails when a pack is not gear', () => {
+      expect(() => mapEquipment([longsword], glossary, { longsword: [] })).toThrow(
+        'The pack contents of "longsword" name an item that is not gear',
+      );
+      expect(() => mapEquipment([chainMail], glossary, { 'chain-mail': [] })).toThrow('not gear');
+      expect(() => mapEquipment([rope], glossary, { missing: [] })).toThrow('not gear');
+    });
+
+    it('fails when the pack holds an item the equipment lacks', () => {
+      expect(() => mapEquipment([pack], glossary, contents)).toThrow(
+        'The pack "book" holds "rope", which the equipment lacks',
+      );
+    });
+  });
+
   it('fails when an item has no translation', () => {
-    expect(() => mapEquipment([rope], without(glossary, 'items', 'rope'))).toThrow(
+    expect(() => mapEquipment([rope], without(glossary, 'items', 'rope'), {})).toThrow(
       MissingTranslationError,
     );
   });

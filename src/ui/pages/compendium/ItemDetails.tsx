@@ -5,6 +5,7 @@ import {
   type EquipmentDetail,
   equipmentName,
   findEquipment,
+  packLines,
   weaponDamageText,
   weaponRangeText,
   weaponTerms,
@@ -194,6 +195,19 @@ export function EquipmentDetailPage({ id }: { id: string }) {
         <Sheet title={detail.item.name} trail={[categoryCrumb('equipment')]}>
           <EquipmentFacts detail={detail} book={book} />
           {detail.kind === 'poison' ? <RichText text={detail.item.description} /> : null}
+          {detail.kind === 'gear' && (detail.item.contents ?? []).length > 0 ? (
+            <section aria-labelledby="equipment-contents">
+              <h2 id="equipment-contents">Contenido</h2>
+              <ul>
+                {packLines(book, detail.item).map((line) => (
+                  <li key={line.id}>
+                    {line.quantity} ×{' '}
+                    <EntryLink path={pathFor('equipment', line.id)}>{line.name}</EntryLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </Sheet>
       )}
     </LoadedItem>
