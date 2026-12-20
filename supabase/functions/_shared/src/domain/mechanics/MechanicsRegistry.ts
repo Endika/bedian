@@ -7,12 +7,14 @@ import { MechanicsError } from './MechanicsError.ts';
 import type { MovementPolicy } from './MovementPolicy.ts';
 import { SRD_MECHANICS_ID } from './mechanicsIds.ts';
 import type { PerceptionPolicy } from './PerceptionPolicy.ts';
+import type { RestPolicy } from './RestPolicy.ts';
 import type { SheetLayout } from './SheetLayout.ts';
 import { srdAdvancement } from './srd/srdAdvancement.ts';
 import { srdCombat } from './srd/srdCombat.ts';
 import { srdDerivation } from './srd/srdDerivation.ts';
 import { srdMovement } from './srd/srdMovement.ts';
 import { srdPerception } from './srd/srdPerception.ts';
+import { srdRest } from './srd/srdRest.ts';
 import { srdSheetLayout } from './srd/srdSheetLayout.ts';
 import { srdVision } from './srd/srdVision.ts';
 import type { VisionPolicy } from './VisionPolicy.ts';
@@ -26,6 +28,7 @@ export interface MechanicsPolicies {
   readonly vision: VisionPolicy;
   readonly combat: CombatPolicy;
   readonly perception: PerceptionPolicy;
+  readonly rest: RestPolicy;
 }
 
 export class MechanicsRegistry {
@@ -52,6 +55,7 @@ export const srdMechanics: MechanicsPolicies = {
   vision: srdVision,
   combat: srdCombat,
   perception: srdPerception,
+  rest: srdRest,
 };
 
 export const standardMechanics = new MechanicsRegistry(new Map([[SRD_MECHANICS_ID, srdMechanics]]));

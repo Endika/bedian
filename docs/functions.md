@@ -1,6 +1,6 @@
 # Edge Functions
 
-Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets`, `gm`, `table` and `combat`.
+Server-side code runs as Supabase Edge Functions (Deno). They are `roll`, `board`, `assets`, `gm`, `table`, `combat` and `rest`.
 
 ## Layout
 
@@ -1068,6 +1068,41 @@ Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` and `not_your_tur
 moving twice) 409, `token_down`, `no_foes`, `too_many_groups`, `unknown_attack`, `invalid_target`, `out_of_range` and
 `no_line_of_sight` 422, `rate_limited` 429,
 `unavailable` 500. The body is at most 4 KiB.
+
+## The `rest` function
+
+`POST /functions/v1/rest/view`, `rest/preview` and `rest/apply`, with the person's JWT: the day of a table and its long rest.
+The rules are `RestPolicy` (`srdRest` for `srd-5.2`); a campaign of a profile the function has no policy for answers
+`unavailable`. What it reads and writes is `public.campaign_days` and `public.character_wear`, which the browser cannot
+touch (see "The day of the game" in `database.md`), and everything is written by `rest_apply`.
+
+**`view`**: `{ campaignId }`, for anyone at the table (a stranger gets `campaign_not_found`). Answers `{ day }`, the first
+until a rest moves it. It is how the web reads the day.
+
+**`preview`**: `{ campaignId, characterIds? }`, for the gm only (`forbidden` for a player). Answers `{ day, members }`: one for
+each character that has a token, not a copy, on some board of the table (one however many boards it is on), with `kind`
+(`rests`, `wakes` for one that is stable, `refused` for one that is dying, `out` for one that is dead, `unreadable` for a
+sheet the table cannot read), whether it is `chosen` (those that take part, unless `characterIds` names others), its
+`hitPoints`, `temporaryHitPoints` and `exhaustion` before and after and the `dice` the policy rolls for it, if any. It is the
+same plan `apply` makes with nothing rolled and nothing written, so a house policy shows its dice and not their result. A
+combat on is `combat_running`.
+
+**`apply`**: `{ campaignId, requestKey, day, characterIds? }`, for the gm only, who is the actor of the line. `day` is the day the
+person saw: if the table is on another one, nobody rests twice (`day_moved`). It is refused, writing nothing, with
+`combat_running`, `invalid_target` (somebody named is not at the table, is dead or cannot be read), `nobody_to_rest` and
+`someone_is_dying` (a creature that is dying has to be stabilised first, or left out). Nothing else is taken from the
+request: hit points, dice and amounts are the policy's. For each of those who rest the policy says which dice to roll
+(`longRestRoll`; none in the SRD), rolled as the **owner** of the campaign under a key derived from `requestKey` and the
+character, and what the character is after the rest (`afterLongRest`); the server writes that and nothing it was not
+told. A stable creature wakes up with 1 hit point, its death saves cleared and no other benefit. The exhaustion is
+written on every token of the character. Everything goes through `rest_apply` in one transaction with the boards and the
+sheets as they were read; if one moved meanwhile (`stale`) the rest is worked out again once from the start with the same
+keys, so the same dice, and a second `stale` is `conflict`. The key of the line is the first id derived from `requestKey`:
+asking again with it answers `{ day, replayed: true }` and writes nothing. It answers `{ day }`, the day that begins.
+
+Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` 403, `campaign_not_found` 404, `combat_running`, `day_moved`,
+`conflict` and `someone_is_dying` 409, `invalid_target` and `nobody_to_rest` 422, `rate_limited` 429, `unavailable` 500.
+The body is at most 8 KiB.
 
 ## Deploying
 
