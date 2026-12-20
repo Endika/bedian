@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.227.0](https://github.com/Endika/bedian/compare/v0.226.0...v0.227.0) (2026-12-20)
+
+
+### Features
+
+* **account:** export what characters have spent of hit dice ([3227b87](https://github.com/Endika/bedian/commit/3227b873196e3495f9e07b2e43cb2643c7589134))
+* **server:** short rests and hit dice ([6a340ad](https://github.com/Endika/bedian/commit/6a340ad4aff6dac65fa759708964cb93511e9b5c))
+* **table:** short rests and hit dice at the table ([2a8851f](https://github.com/Endika/bedian/commit/2a8851f82d44b9c4165824e2e73937ed6afcaca2))
+
 ## [0.226.0](https://github.com/Endika/bedian/compare/v0.225.0...v0.226.0) (2026-12-20)
 
 
