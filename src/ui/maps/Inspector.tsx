@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { CLUE_SENSE_HELP, clueReachText } from '../../application/board/editor/clueHelp';
 import {
   placementProblem,
   rotateProp,
+  setZoneClue,
   updateLight,
   updateToken,
   updateZone,
@@ -19,20 +21,30 @@ import {
 } from '../../application/board/editor/entities';
 import { propRulesText, propSizeText } from '../../application/board/editor/propPicker';
 import { placementMessage, removeSelection } from '../../application/board/editor/tools';
+import { CLUE_SENSE_LABELS } from '../../application/board/secrets/clueWords';
 import { LOAD_ERROR } from '../../application/compendium/messages';
+import { sameClue } from '../../domain/board/clues';
 import {
+  CLUE_SENSES,
+  CLUE_ZONE_KINDS,
+  type Clue,
+  type ClueSense,
   type FlickerKind,
   FOOTPRINT_OF,
   type GridMap,
+  MAX_CLUE_FEET,
+  MAX_CLUE_LENGTH,
   MAX_DC,
   MAX_LABEL_LENGTH,
   MAX_LIGHT_FEET,
   MAX_ZONE_NAME_LENGTH,
+  MIN_CLUE_FEET,
   MIN_DC,
   SIZE_CATEGORIES,
   type SizeCategory,
   TOKEN_SIDES,
   type TokenSide,
+  type Zone,
   type ZoneKind,
 } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
@@ -99,7 +111,8 @@ function TextField({
   max,
   onCommit,
   focusTarget,
-}: FieldProps<string> & { max: number; focusTarget?: string }) {
+  optional = false,
+}: FieldProps<string> & { max: number; focusTarget?: string; optional?: boolean }) {
   const [text, setText] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const messageId = useMessageId();
@@ -119,7 +132,7 @@ function TextField({
         onInput={(event) => setText(event.currentTarget.value)}
         onChange={(event) => {
           const next = event.currentTarget.value;
-          if (next.trim() === '') {
+          if (next.trim() === '' && !optional) {
             setError('No puede quedarse vacío.');
             return;
           }
@@ -309,6 +322,78 @@ function TokenPreview({
 
 const place = (x: number, y: number): string => `columna ${x + 1}, fila ${y + 1}`;
 
+const DEFAULT_CLUE: Pick<Clue, 'sense' | 'feet'> = { sense: 'sight', feet: 10 };
+
+/**
+ * The words a trap or a secret gives to whoever finds it, the sense that catches them and how far from the zone it
+ * does. Without words there is no clue, so the sense and the distance wait, and are used when the words come.
+ */
+function ClueFields({
+  map,
+  zone,
+  onApply,
+  onRefusal,
+}: {
+  map: GridMap;
+  zone: Zone;
+  onApply(map: GridMap): void;
+  onRefusal(refusal: Refusal): void;
+}) {
+  const [waiting, setWaiting] = useState(DEFAULT_CLUE);
+  useEffect(() => setWaiting(DEFAULT_CLUE), [zone.id]);
+  const { clue } = zone;
+  const sense = clue?.sense ?? waiting.sense;
+  const feet = clue?.feet ?? waiting.feet;
+  const write = (next: Clue | null): Refusal => {
+    const changed = setZoneClue(map, zone.id, next);
+    if (changed === map) {
+      const wanted = next === null ? clue !== undefined : !sameClue(clue, next);
+      const refusal = wanted ? ZONE_REFUSAL : null;
+      onRefusal(refusal);
+      return refusal;
+    }
+    onRefusal(null);
+    onApply(changed);
+    return null;
+  };
+  const change = (patch: Partial<Pick<Clue, 'sense' | 'feet'>>): Refusal => {
+    if (clue === undefined) {
+      setWaiting({ sense, feet, ...patch });
+      return null;
+    }
+    return write({ ...clue, ...patch });
+  };
+  return (
+    <>
+      <h3 class="inspector-subhead">Pista al notarlo</h3>
+      <TextField
+        label="Palabras (vacío si no dice nada)"
+        value={clue?.text ?? ''}
+        max={MAX_CLUE_LENGTH}
+        optional
+        onCommit={(text) => write(text.trim() === '' ? null : { text: text.trim(), sense, feet })}
+      />
+      <Segmented<ClueSense>
+        label="Se nota con"
+        value={sense}
+        options={CLUE_SENSES.map((value) => ({ value, label: CLUE_SENSE_LABELS[value] }))}
+        onCommit={(next) => change({ sense: next })}
+      />
+      <p class="tool-hint">{CLUE_SENSE_HELP[sense]}</p>
+      <NumberField
+        label={`Distancia (${distanceUnitName(EDITOR_DISTANCE_UNIT)})`}
+        value={feet}
+        min={MIN_CLUE_FEET}
+        max={MAX_CLUE_FEET}
+        step={distanceStep(EDITOR_DISTANCE_UNIT)}
+        codec={distances(EDITOR_DISTANCE_UNIT)}
+        onCommit={(next) => change({ feet: next as number })}
+      />
+      <p class="tool-hint">{clueReachText(feet, map.cellFeet, EDITOR_DISTANCE_UNIT)}</p>
+    </>
+  );
+}
+
 function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map: GridMap): void }) {
   const { compendium } = useServices();
   // The compendium serves the skills of the rules in force (the SRD 5.2 for now), so a house-rules
@@ -367,6 +452,9 @@ function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map:
         options={skillOptions}
         onCommit={(skillId) => apply({ skillId: skillId === '' ? null : skillId })}
       />
+      {CLUE_ZONE_KINDS.includes(zone.kind) ? (
+        <ClueFields map={map} zone={zone} onApply={onApply} onRefusal={setNotice} />
+      ) : null}
       {state.status === 'failed' ? (
         <p class="map-notice" role="alert">
           {LOAD_ERROR}{' '}
