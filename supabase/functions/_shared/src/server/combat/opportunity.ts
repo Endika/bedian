@@ -1,5 +1,5 @@
 // Generated from src/server/combat/opportunity.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
@@ -151,7 +151,8 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
               seesMover:
                 clearLine(board.map, reactor.token, stands(before)) &&
                 !reactor.token.conditions.includes('blinded') &&
-                !course.walker.conditions.includes('invisible'),
+                !course.walker.conditions.includes('invisible') &&
+                (allegianceOf(reactor.token.side) === 'foe' || isShownToPlayers(token)),
             },
           );
           if (!provoked) continue;

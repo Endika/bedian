@@ -938,13 +938,13 @@ creatures (so a large one is counted by its nearest cells) and the walker standi
 creature of the combat that is hostile and on its feet, in the order of the initiative. A creature that reacts makes its
 attack as the `act` of an attack does (`planAttack`: same dice, same lines, same twins), and the next step meets what
 the attack left. Nobody is waited for. A walker that drops stops on the cell where it was hit and only the feet walked
-until there are spent; its death saves wait for its next turn (`fell_round` on `combatants`: `turnFlow` leaves the
+until there are spent (a walker that falls on the cell of a friend it was crossing stays on the last cell before it where it may stand, or where it began); its death saves wait for its next turn (`fell_round` on `combatants`: `turnFlow` leaves the
 save of a creature that fell this round to the next one, so the turn left half done still rolls at its end as before).
 The move, the damage, the reactions spent and the lines are written by one call, `board_move_attacked`, which takes
 `combat_lock` (the same order as `board_move_noticing`: turn lock, combat, board) and calls `board_apply_move` and
 `combat_apply`, so a request that finds the board changed, or its key used, writes nothing and attacks nobody twice.
 The dice hang from `opportunity:<key>`: the key is the one of the AI step (`<stepKey>:<steps>:<index>`) when it asks,
-else it comes from the combat, the round, the version of the board and the token. The attacker hidden from the group
+else it comes from the combat, the round, the version of the board and the token. A creature of the party does not react to a walker the group is not shown (`isShownToPlayers`, judged by the walker as the walk begins), so the attack would not give it away. The attacker hidden from the group
 attacks all the same, with the twin lines of any attack (`who: null`, no label for the group). The answer of `board/move`
 says nothing of the attacks: the record does. A roll that cannot be made (`rate_limited`) answers `unavailable` and writes nothing.
 
