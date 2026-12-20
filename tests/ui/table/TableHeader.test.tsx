@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
+import { createFakeRest } from '../../fakes/fakeRest';
 import { bareSession, createFakeSessions } from '../../fakes/fakeSessions';
 import { renderApp } from '../renderApp';
 
@@ -117,5 +118,17 @@ describe('the header of a table', () => {
       expect(sessions.calls).toStrictEqual([]);
       expect(screen.queryByText('Sesión 1 en curso')).toBeNull();
     });
+  });
+
+  test('says the day of the game when the server has days, and has a way to rest only for its game master', async () => {
+    const { auth, store, campaigns } = await seat();
+    const id = store.seedCampaign(USER, 'La mina perdida');
+    renderApp(`/bedian/campanas/${id}/mesa`, {
+      auth,
+      campaigns,
+      rest: createFakeRest({ current: 5 }),
+    });
+    expect(await screen.findByText('Día 5')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Descansar' })).toBeTruthy();
   });
 });
