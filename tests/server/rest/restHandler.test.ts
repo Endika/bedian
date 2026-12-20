@@ -38,6 +38,7 @@ describe('the day of a table', () => {
     expect(await w.view(GM, asked)).toStrictEqual({ ok: true, day: 4 });
     expect(await w.view(ANA, asked)).toStrictEqual({ ok: true, day: 4 });
     expect(w.state.daysAsked).toStrictEqual([CAMPAIGN, CAMPAIGN]);
+    expect(w.state.reads).toBe(0);
   });
 
   test('is not told to a stranger or to what is not a request', async () => {

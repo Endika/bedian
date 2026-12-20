@@ -45,8 +45,8 @@ export function parsePreviewBody(body: unknown): PreviewBody | null {
  */
 export function parseApplyBody(body: unknown): ApplyBody | null {
   const preview = parsePreviewBody(body);
-  if (!preview || !isRecord(body)) return null;
-  const { requestKey, day } = body;
+  if (!preview) return null;
+  const { requestKey, day } = body as Record<string, unknown>;
   if (!isUuid(requestKey)) return null;
   if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > MAX_DAY) return null;
   return { ...preview, requestKey: requestKey.toLowerCase(), day: day as number };

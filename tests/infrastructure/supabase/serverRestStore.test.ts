@@ -4,7 +4,7 @@ import {
   createServerRestStore,
   type ServerRestApi,
 } from '../../../src/infrastructure/supabase/serverRestStore';
-import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { type StoredTokenRow, TOKEN_COLUMNS } from '../../../src/infrastructure/supabase/tokenRow';
 import type { RestWrite } from '../../../src/server/rest/ports';
 import { full } from '../../application/ai/contextFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
@@ -19,6 +19,7 @@ const KEY = 'e0000000-0000-4000-8000-000000000001';
 type Reply = { data: unknown; error: { code?: string } | null };
 const ok = (data: unknown): Reply => ({ data, error: null });
 const failing: Reply = { data: null, error: { code: 'x' } };
+const failingWith = (data: unknown): Reply => ({ data, error: { code: 'x' } });
 
 const sheetRow = (
   id: string,
@@ -136,7 +137,9 @@ describe('the campaign of a rest', () => {
       ['eq', 'campaigns', 'id', CAMPAIGN],
     ]);
     expect(await setup({ campaigns: ok(null) }).store.campaignOf(CAMPAIGN)).toBeNull();
-    await expect(setup({ campaigns: failing }).store.campaignOf(CAMPAIGN)).rejects.toThrow();
+    await expect(setup({ campaigns: failing }).store.campaignOf(CAMPAIGN)).rejects.toThrow(
+      'campaign lookup failed',
+    );
   });
 });
 
@@ -149,7 +152,9 @@ describe('the day of a table', () => {
       ['eq', 'campaign_days', 'campaign_id', CAMPAIGN],
     ]);
     expect(await setup({ campaign_days: ok(null) }).store.day(CAMPAIGN)).toBe(1);
-    await expect(setup({ campaign_days: failing }).store.day(CAMPAIGN)).rejects.toThrow();
+    await expect(setup({ campaign_days: failing }).store.day(CAMPAIGN)).rejects.toThrow(
+      'day lookup failed',
+    );
   });
 });
 
@@ -157,7 +162,15 @@ describe('a combat on the table', () => {
   test('is known by its row', async () => {
     expect(await setup({ combats: ok({ id: 'x' }) }).store.combatRunning(CAMPAIGN)).toBe(true);
     expect(await setup({ combats: ok(null) }).store.combatRunning(CAMPAIGN)).toBe(false);
-    await expect(setup({ combats: failing }).store.combatRunning(CAMPAIGN)).rejects.toThrow();
+    const asked = setup({ combats: ok(null) });
+    await asked.store.combatRunning(CAMPAIGN);
+    expect(asked.calls).toStrictEqual([
+      ['select', 'combats', 'id'],
+      ['eq', 'combats', 'campaign_id', CAMPAIGN],
+    ]);
+    await expect(setup({ combats: failing }).store.combatRunning(CAMPAIGN)).rejects.toThrow(
+      'combat lookup failed',
+    );
   });
 });
 
@@ -182,10 +195,10 @@ describe('the boards of a table', () => {
       [BOARD_B, 3, ['t2']],
     ]);
     expect(boards[0]?.tokens[0]?.exhaustion).toBe(2);
-    expect(calls.filter(([kind]) => kind === 'in')).toStrictEqual([
-      ['in', 'tokens', 'board_id', [BOARD_A, BOARD_B]],
-    ]);
+    expect(calls[0]).toStrictEqual(['select', 'boards', 'id, version']);
     expect(calls[1]).toStrictEqual(['eq', 'boards', 'campaign_id', CAMPAIGN]);
+    expect(calls[2]).toStrictEqual(['select', 'tokens', TOKEN_COLUMNS]);
+    expect(calls[3]).toStrictEqual(['in', 'tokens', 'board_id', [BOARD_A, BOARD_B]]);
   });
 
   test('are none, and no tokens are asked for, when it has none', async () => {
@@ -195,14 +208,16 @@ describe('the boards of a table', () => {
   });
 
   test('fail when a read does', async () => {
-    await expect(setup({ boards: failing }).store.boards(CAMPAIGN)).rejects.toThrow();
-    await expect(
-      setup({ boards: ok([{ id: BOARD_A, version: 1 }]), tokens: failing }).store.boards(CAMPAIGN),
-    ).rejects.toThrow();
-    await expect(setup({ boards: ok(null) }).store.boards(CAMPAIGN)).rejects.toThrow();
-    await expect(
-      setup({ boards: ok([{ id: BOARD_A, version: 1 }]), tokens: ok(null) }).store.boards(CAMPAIGN),
-    ).rejects.toThrow();
+    const one = ok([{ id: BOARD_A, version: 1 }]);
+    const boards = (answers: Record<string, Reply>) => setup(answers).store.boards(CAMPAIGN);
+    await expect(boards({ boards: failing })).rejects.toThrow('boards lookup failed');
+    await expect(boards({ boards: failingWith([]) })).rejects.toThrow('boards lookup failed');
+    await expect(boards({ boards: ok(null) })).rejects.toThrow('boards lookup failed');
+    await expect(boards({ boards: one, tokens: failing })).rejects.toThrow('tokens lookup failed');
+    await expect(boards({ boards: one, tokens: failingWith([]) })).rejects.toThrow(
+      'tokens lookup failed',
+    );
+    await expect(boards({ boards: one, tokens: ok(null) })).rejects.toThrow('tokens lookup failed');
   });
 });
 
@@ -249,12 +264,10 @@ describe('the sheets of a table', () => {
   });
 
   test('fail when a read does', async () => {
-    await expect(
-      setup({ characters: failing }).store.sheets('srd-5.2', [ALDARA]),
-    ).rejects.toThrow();
-    await expect(
-      setup({ characters: ok(null) }).store.sheets('srd-5.2', [ALDARA]),
-    ).rejects.toThrow();
+    const sheets = (reply: Reply) => setup({ characters: reply }).store.sheets('srd-5.2', [ALDARA]);
+    await expect(sheets(failing)).rejects.toThrow('sheet lookup failed');
+    await expect(sheets(failingWith([sheetRow(ALDARA, 1)]))).rejects.toThrow('sheet lookup failed');
+    await expect(sheets(ok(null))).rejects.toThrow('sheet lookup failed');
   });
 });
 
@@ -277,8 +290,10 @@ describe('what the characters have spent', () => {
   });
 
   test('fails when the read does', async () => {
-    await expect(setup({ character_wear: failing }).store.spent([ALDARA])).rejects.toThrow();
-    await expect(setup({ character_wear: ok(null) }).store.spent([ALDARA])).rejects.toThrow();
+    const spent = (reply: Reply) => setup({ character_wear: reply }).store.spent([ALDARA]);
+    await expect(spent(failing)).rejects.toThrow('wear lookup failed');
+    await expect(spent(failingWith([]))).rejects.toThrow('wear lookup failed');
+    await expect(spent(ok(null))).rejects.toThrow('wear lookup failed');
   });
 });
 
@@ -293,8 +308,10 @@ describe('the record of a table', () => {
       ['limit', 'game_events', 1],
     ]);
     expect(await setup({ game_events: ok([]) }).store.done(CAMPAIGN, KEY)).toBe(false);
-    await expect(setup({ game_events: failing }).store.done(CAMPAIGN, KEY)).rejects.toThrow();
-    await expect(setup({ game_events: ok(null) }).store.done(CAMPAIGN, KEY)).rejects.toThrow();
+    const done = (reply: Reply) => setup({ game_events: reply }).store.done(CAMPAIGN, KEY);
+    await expect(done(failing)).rejects.toThrow('record lookup failed');
+    await expect(done(failingWith([]))).rejects.toThrow('record lookup failed');
+    await expect(done(ok(null))).rejects.toThrow('record lookup failed');
   });
 });
 

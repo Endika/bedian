@@ -57,6 +57,8 @@ describe('the body of a preview request', () => {
     { campaignId: CAMPAIGN, characterIds: [] },
     { campaignId: CAMPAIGN, characterIds: 'x' },
     { campaignId: CAMPAIGN, characterIds: [7] },
+    { campaignId: CAMPAIGN, characterIds: [id(1), 7] },
+    { campaignId: CAMPAIGN, characterIds: [id(1), id(2), 'nope'] },
     { campaignId: CAMPAIGN, characterIds: [id(1), id(1)] },
     { campaignId: CAMPAIGN, characterIds: [id(1), id(1).toUpperCase()] },
     { campaignId: CAMPAIGN, characterIds: null },
