@@ -31,6 +31,8 @@ export default defineConfig({
       },
     },
     environment: 'jsdom',
+    // Longer than the wait for a page that loads lazily (tests/setup.ts), which the first test of a file pays.
+    testTimeout: 15_000,
     setupFiles: ['tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
   },
