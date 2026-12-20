@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.205.0](https://github.com/Endika/bedian/compare/v0.204.1...v0.205.0) (2026-12-20)
+
+
+### Features
+
+* **board:** find secret doors ([db2e94c](https://github.com/Endika/bedian/commit/db2e94ceb94890556dce2435650d72e034c0c075))
+
 ## [0.204.1](https://github.com/Endika/bedian/compare/v0.204.0...v0.204.1) (2026-12-20)
 
 
