@@ -15,6 +15,12 @@ import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
+/** The rows of a read that must have an answer, or the failure of the lookup named. */
+const rowsOf = <T>({ data, error }: Awaited<Reply<T>>, lookup: string): T => {
+  if (error || data === null) throw new Error(`${lookup} lookup failed`);
+  return data;
+};
+
 type Json = Record<string, unknown>;
 
 type TokenOfBoard = StoredTokenRow & { board_id: string };
@@ -149,21 +155,25 @@ export function createServerRestStore(
     },
 
     async boards(campaignId): Promise<readonly RestBoard[]> {
-      const found = await api.from('boards').select('id, version').eq('campaign_id', campaignId);
-      if (found.error || found.data === null) throw new Error('boards lookup failed');
-      if (found.data.length === 0) return [];
-      const { data, error } = await api
-        .from('tokens')
-        .select(TOKEN_COLUMNS)
-        .in(
-          'board_id',
-          found.data.map(({ id }) => id),
-        );
-      if (error || data === null) throw new Error('tokens lookup failed');
-      return found.data.map(({ id, version }) => ({
+      const boards = rowsOf(
+        await api.from('boards').select('id, version').eq('campaign_id', campaignId),
+        'boards',
+      );
+      if (boards.length === 0) return [];
+      const tokens = rowsOf(
+        await api
+          .from('tokens')
+          .select(TOKEN_COLUMNS)
+          .in(
+            'board_id',
+            boards.map(({ id }) => id),
+          ),
+        'tokens',
+      );
+      return boards.map(({ id, version }) => ({
         id,
         version,
-        tokens: data.filter((row) => row.board_id === id).map(toToken),
+        tokens: tokens.filter((row) => row.board_id === id).map(toToken),
       }));
     },
 
@@ -171,14 +181,16 @@ export function createServerRestStore(
       const profile = await profiles.load(profileId);
       const maxOf = maxHitPointsOf(profileId);
       if (!profile || !maxOf || characterIds.length === 0) return new Map();
-      const { data, error } = await api
-        .from('characters')
-        .select(SHEET_COLUMNS)
-        .in('id', characterIds)
-        .eq('profile_id', profileId);
-      if (error || data === null) throw new Error('sheet lookup failed');
+      const rows = rowsOf(
+        await api
+          .from('characters')
+          .select(SHEET_COLUMNS)
+          .in('id', characterIds)
+          .eq('profile_id', profileId),
+        'sheet',
+      );
       return new Map<string, RestSheet>(
-        data.flatMap((row): [string, RestSheet][] => {
+        rows.flatMap((row): [string, RestSheet][] => {
           const character = sheetCharacter(row);
           return character
             ? [
@@ -199,23 +211,27 @@ export function createServerRestStore(
 
     async spent(characterIds) {
       if (characterIds.length === 0) return new Map();
-      const { data, error } = await api
-        .from('character_wear')
-        .select('character_id, spent_hit_dice')
-        .in('character_id', characterIds);
-      if (error || data === null) throw new Error('wear lookup failed');
-      return new Map(data.map((row) => [row.character_id, row.spent_hit_dice]));
+      const rows = rowsOf(
+        await api
+          .from('character_wear')
+          .select('character_id, spent_hit_dice')
+          .in('character_id', characterIds),
+        'wear',
+      );
+      return new Map(rows.map((row) => [row.character_id, row.spent_hit_dice]));
     },
 
     async done(campaignId, requestKey) {
-      const { data, error } = await api
-        .from('game_events')
-        .select('seq')
-        .eq('campaign_id', campaignId)
-        .eq('request_key', requestKey)
-        .limit(1);
-      if (error || data === null) throw new Error('record lookup failed');
-      return data.length > 0;
+      const rows = rowsOf(
+        await api
+          .from('game_events')
+          .select('seq')
+          .eq('campaign_id', campaignId)
+          .eq('request_key', requestKey)
+          .limit(1),
+        'record',
+      );
+      return rows.length > 0;
     },
 
     async apply(write: RestWrite): Promise<RestApplyResult> {
