@@ -26,7 +26,7 @@ export type GameActor =
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
 
-export type RestWhat = 'long' | 'short' | 'spent';
+export type RestWhat = 'long' | 'short' | 'sleepless' | 'spent';
 
 /** What one person of the table got from a rest, as the line of the record says it. */
 export type RestedPerson = {
@@ -76,7 +76,10 @@ export type EventContent =
   | {
       kind: 'rest';
       what: RestWhat;
+      /** The day it was made on; the first of the days a journey closed. */
       day: number;
+      /** The days a journey closed in a row, when it was more than one. */
+      days?: number;
       who: RestedPerson[];
       /** Whether something stopped the rest. */
       interrupted: boolean;
@@ -193,8 +196,9 @@ const restNeeds = (value: unknown): RestNeeds => {
 const restLine = (value: unknown) => {
   const line = fields(value);
   return {
-    what: literal<RestWhat>('long', 'short', 'spent')(line.what),
+    what: literal<RestWhat>('long', 'short', 'sleepless', 'spent')(line.what),
     day: integer(line.day),
+    ...presentOf(line, 'days', integer),
     who: list(restedPerson)(line.who),
     interrupted: line.interrupted === true,
     ...presentOf(line, 'needs', restNeeds),

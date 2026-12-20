@@ -2,6 +2,7 @@ import type { EventContent, RestedPerson } from '../gamelog/GameEvent';
 import type {
   HitDiceSize,
   HitDiceView,
+  JourneyPreview,
   NeedsDiner,
   NeedsPreview,
   NeedsView,
@@ -23,6 +24,8 @@ export const endDayLabel = (day: number): string => `Terminar el día ${day}`;
 
 const REST_KIND = 'Descanso largo';
 
+const NIGHT_AWAKE = 'Noche sin dormir';
+
 const LONG_INTRO =
   'Se cierra el día con un descanso largo: quien descansa recupera los puntos de golpe y los dados de golpe gastados, pierde los puntos de golpe temporales y baja un nivel de cansancio. Con un combate en marcha no se puede.';
 
@@ -34,27 +37,53 @@ const INTERRUPTED_LONG_INTRO =
 
 const INTERRUPTED_SHORT_INTRO = 'Un descanso corto interrumpido no da nada.';
 
+const SLEEPLESS_INTRO =
+  'Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta. Con un combate en marcha no se puede.';
+
+const JOURNEY_INTRO =
+  'Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.';
+
+const SLEEPLESS_JOURNEY_INTRO =
+  'Pasan varios días seguidos sin dormir: nadie recupera nada. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.';
+
 /** What the dialog says of the rest it is about to make. */
-export function restIntro(kind: RestMode, interrupted: boolean): string {
+export function restIntro(kind: RestMode, interrupted: boolean, days: number): string {
   if (interrupted) return kind === 'long' ? INTERRUPTED_LONG_INTRO : INTERRUPTED_SHORT_INTRO;
-  return kind === 'long' ? LONG_INTRO : SHORT_INTRO;
+  if (kind === 'short') return SHORT_INTRO;
+  if (days > 1) return kind === 'long' ? JOURNEY_INTRO : SLEEPLESS_JOURNEY_INTRO;
+  return kind === 'long' ? LONG_INTRO : SLEEPLESS_INTRO;
 }
 
-export const KIND_LABELS: Readonly<Record<RestMode, string>> = {
+/** What the person chooses to do: rest for a night, rest for an hour, or let several days go by. */
+export type Plan = 'long' | 'short' | 'journey';
+
+export const KIND_LABELS: Readonly<Record<Plan, string>> = {
   long: 'Descanso largo: cierra el día',
   short: 'Descanso corto',
+  journey: 'Pasar varios días',
 };
+
+export const JOURNEY_DAYS_LABEL = 'Días';
+
+export const JOURNEY_SLEEP_LABEL = 'Descansan cada noche';
 
 export const INTERRUPTED_LABEL = 'Los interrumpen';
 
-/** Whether a rest ends the day: only a long one that nothing interrupts does. */
+/** Whether a rest ends the day: a long one that nothing interrupts does, and so does a night without sleep. */
 export const endsDay = ({ what, interrupted }: { what: string; interrupted: boolean }): boolean =>
-  what === 'long' && !interrupted;
+  what === 'sleepless' || (what === 'long' && !interrupted);
 
 /** The label of the button that makes the rest. */
-export function finishLabel(kind: RestMode, interrupted: boolean, day: number): string {
+export function finishLabel(
+  kind: RestMode,
+  interrupted: boolean,
+  day: number,
+  days: number,
+): string {
   if (interrupted) return 'Terminar el descanso interrumpido';
-  return kind === 'long' ? endDayLabel(day) : 'Terminar el descanso corto';
+  if (kind === 'short') return 'Terminar el descanso corto';
+  if (days > 1) return `Pasar ${days} días`;
+  return kind === 'long' ? endDayLabel(day) : `Pasar el día ${day} sin dormir`;
 }
 
 export const SPELLS_NOTE =
@@ -150,11 +179,23 @@ export function shortMemberText(member: RestMember, givesNothing: boolean): stri
     : 'no le quedan dados de golpe que gastar';
 }
 
+/** What a night without sleep would do for one character: nothing but what hunger and thirst do. */
+function sleeplessText(member: RestMember): string {
+  if (member.kind !== 'rests' && member.kind !== 'wakes') return memberText(member);
+  const { exhaustion } = member;
+  const tired = exhaustion !== null && exhaustion.from !== exhaustion.to;
+  return tired
+    ? `no recupera nada, cansancio ${exhaustion.from} → ${exhaustion.to}`
+    : 'no recupera nada';
+}
+
 /** What the rest the dialog is about to make would do for one character, in a few words. */
-export const restMemberText = (member: RestMember, kind: RestMode, interrupted: boolean): string =>
-  kind === 'long' && !interrupted
+export function restMemberText(member: RestMember, kind: RestMode, interrupted: boolean): string {
+  if (kind === 'sleepless') return sleeplessText(member);
+  return kind === 'long' && !interrupted
     ? memberText(member)
     : shortMemberText(member, kind === 'short' && interrupted);
+}
 
 /** Who stands in the way of the rest, as it is said above the button, or null when nobody does. */
 export function blockedText(chosen: readonly RestMember[]): string | null {
@@ -238,14 +279,22 @@ export function needsSummary({
   return parts.join(' ');
 }
 
-/** The separator of the chat where a day ends: the day that begins. */
-export const restSeparator = (day: number): string => dayLabel(day + 1);
+/** The separator of the chat where the days of a rest end: the day that begins. */
+export const restSeparator = (day: number, days: number): string => dayLabel(day + days);
 
 const spentSummary = ({ name, hp, die }: RestedPerson): string =>
   `${name} gasta un dado de golpe${die === null ? '' : ` (d${die})`}${hp === null ? ': no recupera PG' : ` y recupera ${hp} PG`}.`;
 
-/** What the chat says of a rest: of the day that ended and what each person got, of a short rest, or of a die spent. */
-export function restSummary({ what, day, who, interrupted, needs }: RestContent): string {
+/** What the chat says first of the days that a night or a journey closed. */
+function closingText({ what, day, days = 1 }: RestContent): string {
+  if (days === 1) return `${what === 'sleepless' ? NIGHT_AWAKE : REST_KIND} del día ${day}.`;
+  const how = what === 'sleepless' ? 'sin dormir' : 'con descanso cada noche';
+  return `Viaje de ${days} días ${how}, del día ${day} al ${day + days - 1}.`;
+}
+
+/** What the chat says of a rest: of the days that ended and what each person got, of a short rest, or of a die spent. */
+export function restSummary(content: RestContent): string {
+  const { what, day, who, interrupted, needs } = content;
   if (what === 'spent') return who.map(spentSummary).join(' ');
   const spenders =
     who.length === 0
@@ -260,7 +309,7 @@ export function restSummary({ what, day, who, interrupted, needs }: RestContent)
     return `Los interrumpen: el descanso largo del día ${day} cuenta como corto.${spenders}`;
   }
   return [
-    `${REST_KIND} del día ${day}.`,
+    closingText(content),
     ...who.map((person) => `${restedText(person)}.`),
     ...(needs === undefined ? [] : [needsSummary(needs)]),
   ].join(' ');
@@ -327,19 +376,89 @@ export const waterLabel = (name: string): string => `Agua de ${name}`;
 const plural = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
 
-/** What the group lacks of what it needs, or null when it lacks nothing. */
-export function missingText({
+const lacksOf = ({
   rations,
   waterskins,
 }: {
   rations: number;
   waterskins: number;
-}): string | null {
+}): string | null => {
   const lacks = [
     ...(rations > 0 ? [plural(rations, 'ración', 'raciones')] : []),
     ...(waterskins > 0 ? [plural(waterskins, 'cantimplora llena', 'cantimploras llenas')] : []),
   ];
-  return lacks.length === 0 ? null : `Al grupo le faltan ${lacks.join(' y ')}.`;
+  return lacks.length === 0 ? null : lacks.join(' y ');
+};
+
+/** What the group lacks of what it needs, or null when it lacks nothing. */
+export function missingText(missing: { rations: number; waterskins: number }): string | null {
+  const lacks = lacksOf(missing);
+  return lacks === null ? null : `Al grupo le faltan ${lacks}.`;
+}
+
+/** What the group lacks over the days of a journey and from which day, or null when it lacks nothing. */
+export function journeyMissingText(missing: {
+  rations: number;
+  waterskins: number;
+  from: number | null;
+}): string | null {
+  const lacks = lacksOf(missing);
+  return lacks === null ? null : `Al grupo le faltan ${lacks} desde el día ${missing.from}.`;
+}
+
+/** The days a journey closes, and the one it arrives at. */
+export const journeyHeadline = (days: number, from: number): string =>
+  days === 0
+    ? 'No se cierra ningún día.'
+    : `${days === 1 ? 'Se cierra' : 'Se cierran'} ${plural(days, 'día', 'días')}: llegan al día ${from + days}.`;
+
+/** Where the journey stops, and who could die in the night it does not close. */
+export function journeyStopText(
+  stop: { day: number; characterIds: readonly string[] },
+  nameOf: (characterId: string) => string,
+): string {
+  const names = stop.characterIds.map(nameOf);
+  return `El viaje se para el día ${stop.day}: ${names.join(' y ')} ${names.length === 1 ? 'podría' : 'podrían'} morir.`;
+}
+
+export type JourneyLine = {
+  what: 'stop' | 'rations' | 'missing' | 'tired';
+  text: string;
+};
+
+/** What the game master is told of a journey besides its days, in the order of what matters: only what there is to say. */
+export function journeyLines(
+  journey: JourneyPreview,
+  nameOf: (characterId: string) => string,
+): JourneyLine[] {
+  const lines: { what: JourneyLine['what']; text: string | null }[] = [
+    { what: 'stop', text: journey.stop === null ? null : journeyStopText(journey.stop, nameOf) },
+    { what: 'rations', text: journeyRationsText(journey.rations, nameOf) },
+    { what: 'missing', text: journeyMissingText(journey.missing) },
+    { what: 'tired', text: tiredText(journey.tired, nameOf) },
+  ];
+  return lines.flatMap(({ what, text }) => (text === null ? [] : [{ what, text }]));
+}
+
+/** The rations that go over a journey and whose they are, or null when none go. */
+export function journeyRationsText(
+  rations: readonly { fromId: string; count: number }[],
+  nameOf: (characterId: string) => string,
+): string | null {
+  if (rations.length === 0) return null;
+  const total = rations.reduce((sum, { count }) => sum + count, 0);
+  const whose = rations.map(({ fromId, count }) => `${count} de ${nameOf(fromId)}`);
+  return `${total === 1 ? 'Se gasta' : 'Se gastan'} ${plural(total, 'ración', 'raciones')}: ${whose.join(', ')}.`;
+}
+
+/** Who arrives tired and how much, or null when nobody does. */
+export function tiredText(
+  tired: readonly { characterId: string; exhaustion: number }[],
+  nameOf: (characterId: string) => string,
+): string | null {
+  if (tired.length === 0) return null;
+  const whom = tired.map(({ characterId, exhaustion }) => `${nameOf(characterId)} ${exhaustion}`);
+  return `Llegan con cansancio: ${whom.join(', ')}.`;
 }
 
 /** What the day costs one character: what it eats and drinks, from whose rations, and the save it has to make. */
@@ -373,6 +492,15 @@ export const atRisk = (needs: NeedsPreview | null): string[] =>
     ? needs.diners.filter(({ fate }) => fate !== 'survives').map(({ characterId }) => characterId)
     : [];
 
+/**
+ * What a confirmation that somebody may die is for: who, and for a journey the day it stops on. It is the same
+ * text while it is the same risk, and empty when there is none.
+ */
+export function riskOf(needs: NeedsPreview | null, journey: JourneyPreview | null): string {
+  if (journey === null) return atRisk(needs).join(',');
+  return journey.stop === null ? '' : `${journey.stop.day}:${journey.stop.characterIds.join(',')}`;
+}
+
 const waterskinsText = ({ full, total }: NeedsView['waterskins']): string => {
   if (total === 0) return 'Sin cantimplora';
   if (total === 1) return full === 1 ? 'Cantimplora llena' : 'Cantimplora vacía';
@@ -399,7 +527,10 @@ export function needsBlockLines(view: NeedsView): string[] {
 
 export const ASK_TITLE = 'Pedir un descanso';
 
-export const ASK_LABELS: Readonly<Record<RestMode, string>> = {
+/** The rests the table may ask the game master for: nobody asks for a night without sleep. */
+export type AskedRest = Exclude<RestMode, 'sleepless'>;
+
+export const ASK_LABELS: Readonly<Record<AskedRest, string>> = {
   short: 'Descanso corto',
   long: 'Descanso largo',
 };
@@ -412,5 +543,5 @@ export const ASKED =
   'Petición enviada en el chat. El descanso solo se hace si el máster lo concede.';
 
 /** The action the chat shows when the table asks the game master for a rest: the name of whoever asks goes before it. */
-export const askMessage = (kind: RestMode): string =>
+export const askMessage = (kind: AskedRest): string =>
   `propone un descanso ${kind === 'long' ? 'largo' : 'corto'}`;

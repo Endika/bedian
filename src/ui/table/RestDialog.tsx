@@ -9,7 +9,6 @@ import {
   type Share,
 } from '../../application/rest/RestGateway';
 import {
-  atRisk,
   blockedText,
   DEATH_CONFIRM,
   dayLabel,
@@ -20,6 +19,10 @@ import {
   finishLabel,
   foodLabel,
   INTERRUPTED_LABEL,
+  JOURNEY_DAYS_LABEL,
+  JOURNEY_SLEEP_LABEL,
+  journeyHeadline,
+  journeyLines,
   KIND_LABELS,
   missingText,
   NEEDS_CHANGE,
@@ -29,6 +32,7 @@ import {
   NEEDS_TITLE,
   NEEDS_TURN_OFF,
   NEEDS_TURN_ON,
+  type Plan,
   REST_BUSY,
   REST_CANCEL,
   REST_LOADING,
@@ -36,11 +40,13 @@ import {
   restErrorMessage,
   restIntro,
   restMemberText,
+  riskOf,
   SHARE_LABELS,
   SPELLS_NOTE,
   WATER_NEAR_LABEL,
   waterLabel,
 } from '../../application/rest/restTexts';
+import { MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
 import { useModal } from '../layout/useModal';
 import { useServices } from '../services/ServicesProvider';
 
@@ -52,6 +58,16 @@ type Props = {
 };
 
 type Loaded = { preview: RestPreview } | { error: string } | null;
+
+const PLANS: readonly Plan[] = ['long', 'short', 'journey'];
+
+/** The days a person typed, or null when they are not a day count a journey can have. */
+const daysOf = (text: string): number | null => {
+  const days = Number(text);
+  return text.trim() !== '' && Number.isInteger(days) && days >= 1 && days <= MAX_JOURNEY_DAYS
+    ? days
+    : null;
+};
 
 type Corrections = DayConditions['corrections'];
 
@@ -103,9 +119,12 @@ function Corrector({
 export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const { rest } = useServices();
   const [loaded, setLoaded] = useState<Loaded>(null);
-  const [needs, setNeeds] = useState<RestPreview['needs']>(null);
-  const [kind, setKind] = useState<RestMode>('long');
-  const [interrupted, setInterrupted] = useState(false);
+  // What the server said last: what the rest does for each one changes with what is asked.
+  const [latest, setLatest] = useState<RestPreview | null>(null);
+  const [plan, setPlan] = useState<Plan>('long');
+  const [daysText, setDaysText] = useState('3');
+  const [sleeps, setSleeps] = useState(true);
+  const [interruptedOn, setInterruptedOn] = useState(false);
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [foodHere, setFoodHere] = useState(ORDINARY_DAY.foodHere);
   const [waterNear, setWaterNear] = useState(ORDINARY_DAY.waterNear);
@@ -122,8 +141,15 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const cancel = useRef<HTMLButtonElement>(null);
   const { box, onKeyDown } = useModal(cancel, onCancel);
 
-  const preview = loaded !== null && 'preview' in loaded ? loaded.preview : null;
-  const full = kind === 'long' && !interrupted;
+  const preview = loaded !== null && 'preview' in loaded ? latest : null;
+  const journeying = plan === 'journey';
+  const typedDays = daysOf(daysText);
+  const nights = journeying ? (typedDays ?? 1) : 1;
+  const kind: RestMode = journeying && !sleeps ? 'sleepless' : plan === 'short' ? 'short' : 'long';
+  const interrupted = interruptedOn && !journeying;
+  const full = kind !== 'short' && !interrupted;
+  const needs = preview?.needs ?? null;
+  const journey = journeying ? (preview?.journey ?? null) : null;
   const chosen = useMemo(
     () =>
       (preview?.members ?? []).filter((member) => member.chosen && !left.has(member.characterId)),
@@ -134,7 +160,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const counting = needs?.mode === 'count';
   // Who the day of food and water is worked out for: everyone, or those that are not left out.
   const askedFor =
-    counting && left.size > 0
+    left.size > 0
       ? chosen
           .filter((member) => takesPart(member, true))
           .map(({ characterId }) => characterId)
@@ -148,11 +174,14 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   useEffect(() => {
     let current = true;
     rest
-      .preview(campaignId, askedFor === '' ? null : askedFor.split(','), conditions)
+      .preview(campaignId, askedFor === '' ? null : askedFor.split(','), conditions, {
+        kind,
+        days: nights,
+      })
       .then((read) => {
         if (!current) return;
         if (read.ok) {
-          setNeeds(read.value.needs);
+          setLatest(read.value);
           based.current = true;
           setLoaded((now) => (now !== null && 'preview' in now ? now : { preview: read.value }));
         } else if (based.current) setError(restErrorMessage(read.error));
@@ -161,7 +190,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     return () => {
       current = false;
     };
-  }, [rest, campaignId, askedFor, conditions, reads]);
+  }, [rest, campaignId, askedFor, conditions, kind, nights, reads]);
 
   const toggle = (id: string) =>
     setLeft((now) => {
@@ -178,7 +207,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     needs?.mode === 'count'
       ? needs.diners.find(({ characterId }) => characterId === id)
       : undefined;
-  const risk = full ? atRisk(needs).join(',') : '';
+  const risk = full ? riskOf(needs, journey) : '';
   const deadly = risk !== '';
   // A confirmation is for the people who were at risk when it was given.
   if (seenRisk !== risk) {
@@ -197,7 +226,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     }
     based.current = false;
     setLoaded(null);
-    setNeeds(null);
+    setLatest(null);
     setFoodHere(ORDINARY_DAY.foodHere);
     setWaterNear(ORDINARY_DAY.waterNear);
     setCorrections(ORDINARY_DAY.corrections);
@@ -215,6 +244,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       day: preview.day,
       characterIds: left.size === 0 ? null : rested.map(({ characterId }) => characterId),
       kind,
+      days: nights,
       interrupted,
       conditions: counting ? conditions : ORDINARY_DAY,
       confirmDeaths: deadly && confirmed,
@@ -251,20 +281,40 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
         {preview !== null && knowsShort(preview) ? (
           <fieldset class="rest-kinds">
             <legend class="visually-hidden">Tipo de descanso</legend>
-            {(['long', 'short'] as const).map((option) => (
+            {PLANS.map((option) => (
               <label key={option} class="rest-kind">
                 <input
                   type="radio"
                   name="rest-kind"
-                  checked={kind === option}
-                  onChange={() => setKind(option)}
+                  checked={plan === option}
+                  onChange={() => setPlan(option)}
                 />
                 {KIND_LABELS[option]}
               </label>
             ))}
           </fieldset>
         ) : null}
-        <p id="rest-body">{restIntro(kind, interrupted)}</p>
+        {journeying && preview !== null && knowsShort(preview) ? (
+          <div class="rest-journey-setup">
+            <label class="rest-days">
+              {JOURNEY_DAYS_LABEL}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_JOURNEY_DAYS}
+                value={daysText}
+                aria-invalid={typedDays === null}
+                onInput={(event) => setDaysText(event.currentTarget.value)}
+              />
+            </label>
+            <label class="rest-kind">
+              <input type="checkbox" checked={sleeps} onChange={() => setSleeps((now) => !now)} />
+              {JOURNEY_SLEEP_LABEL}
+            </label>
+          </div>
+        ) : null}
+        <p id="rest-body">{restIntro(kind, interrupted, nights)}</p>
         {loaded === null ? <p role="status">{REST_LOADING}</p> : null}
         {loaded !== null && 'error' in loaded ? (
           <p class="form-error" role="alert">
@@ -272,39 +322,52 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
           </p>
         ) : null}
         {preview === null ? null : (
-          <ul class="rest-members">
-            {preview.members.map((member) => {
-              const id = `rest-${member.characterId}`;
-              const can = full ? selectable(member) : takesPart(member, false);
-              const diner =
-                full && !left.has(member.characterId) ? dinerOf(member.characterId) : undefined;
-              const fate = diner === undefined ? null : fateText(diner.fate);
-              const note = diner === undefined ? null : failNote(diner.exhaustion);
-              return (
-                <li key={member.characterId} class={`rest-member rest-${member.kind}`}>
-                  <input
-                    id={id}
-                    type="checkbox"
-                    checked={member.chosen && can && !left.has(member.characterId)}
-                    disabled={!can || !member.chosen}
-                    onChange={() => toggle(member.characterId)}
-                  />
-                  <label for={id}>
-                    <strong>{member.name}</strong> {restMemberText(member, kind, interrupted)}
-                    {diner === undefined ? null : (
-                      <span class="rest-need">
-                        {dinerText(diner, nameOf)}
-                        {note === null ? '' : ` (${note})`}
-                      </span>
-                    )}
-                    {fate === null ? null : (
-                      <span class="rest-fate">{`${member.name} ${fate}.`}</span>
-                    )}
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+          <>
+            <ul class="rest-members">
+              {preview.members.map((member) => {
+                const id = `rest-${member.characterId}`;
+                const can = full ? selectable(member) : takesPart(member, false);
+                const diner =
+                  full && !left.has(member.characterId) ? dinerOf(member.characterId) : undefined;
+                const fate = diner === undefined ? null : fateText(diner.fate);
+                const note = diner === undefined ? null : failNote(diner.exhaustion);
+                return (
+                  <li key={member.characterId} class={`rest-member rest-${member.kind}`}>
+                    <input
+                      id={id}
+                      type="checkbox"
+                      checked={member.chosen && can && !left.has(member.characterId)}
+                      disabled={!can || !member.chosen}
+                      onChange={() => toggle(member.characterId)}
+                    />
+                    <label for={id}>
+                      <strong>{member.name}</strong> {restMemberText(member, kind, interrupted)}
+                      {diner === undefined ? null : (
+                        <span class="rest-need">
+                          {dinerText(diner, nameOf)}
+                          {note === null ? '' : ` (${note})`}
+                        </span>
+                      )}
+                      {fate === null ? null : (
+                        <span class="rest-fate">{`${member.name} ${fate}.`}</span>
+                      )}
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+            {journey === null ? null : (
+              <section class="rest-journey" aria-labelledby="rest-journey-title">
+                <h3 id="rest-journey-title">{KIND_LABELS.journey}</h3>
+                <p>{journeyHeadline(journey.days, preview.day)}</p>
+                {journeyLines(journey, nameOf).map(({ what, text }) => (
+                  <p key={what} class={what === 'stop' ? 'rest-fate' : undefined}>
+                    {text}
+                  </p>
+                ))}
+              </section>
+            )}
+          </>
         )}
         {preview !== null && full && needs !== null ? (
           <section class="rest-needs" aria-labelledby="rest-needs-title">
@@ -386,12 +449,12 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
             )}
           </section>
         ) : null}
-        {preview !== null && knowsShort(preview) ? (
+        {preview !== null && knowsShort(preview) && !journeying ? (
           <label class="rest-interrupted">
             <input
               type="checkbox"
               checked={interrupted}
-              onChange={() => setInterrupted((now) => !now)}
+              onChange={() => setInterruptedOn((now) => !now)}
             />
             {INTERRUPTED_LABEL}
           </label>
@@ -406,7 +469,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
             {DEATH_CONFIRM}
           </label>
         ) : null}
-        {preview !== null && full && rested.length > 0 && blocked === null ? (
+        {preview !== null && kind === 'long' && full && rested.length > 0 && blocked === null ? (
           <p class="rest-note">{SPELLS_NOTE}</p>
         ) : null}
         {blocked === null ? null : (
@@ -431,6 +494,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
               preview === null ||
               blocked !== null ||
               rested.length === 0 ||
+              (journeying && typedDays === null) ||
               (deadly && !confirmed)
             }
             onClick={confirm}
@@ -439,7 +503,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
               ? REST_BUSY
               : preview === null
                 ? REST_TITLE
-                : finishLabel(kind, interrupted, preview.day)}
+                : finishLabel(kind, interrupted, preview.day, nights)}
           </button>
         </div>
       </div>

@@ -1,13 +1,9 @@
 // Generated from src/server/rest/restHttp.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http.ts';
-import type {
-  ApplyReply,
-  NeedsReply,
-  PreviewReply,
-  RestError,
-  SpendReply,
-  ViewReply,
-} from './restHandler.ts';
+import type { ApplyReply } from './restApply.ts';
+import type { NeedsReply, SpendReply, ViewReply } from './restHandler.ts';
+import type { PreviewReply } from './restPreview.ts';
+import type { RestError } from './restTable.ts';
 
 export type RestHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */

@@ -1,5 +1,5 @@
 import type { Intake, Share, Surroundings } from '../../domain/mechanics/NeedsPolicy';
-import { MAX_DAY } from '../../domain/mechanics/RestPolicy';
+import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
 import type { NeedsMode } from './ports';
@@ -10,8 +10,8 @@ export const MAX_RESTERS = 100;
 /** The most sides a die of the rules has, as the database allows. */
 const MAX_SIDES = 100;
 
-/** A rest is long, which ends the day, or short, which does not. */
-export type RestKind = 'long' | 'short';
+/** A rest is long, which ends the day, or short, which does not; a night without sleep ends the day with no rest. */
+export type RestKind = 'long' | 'short' | 'sleepless';
 
 /** Who asks, and for which character when they want to see its hit dice. */
 export type ViewBody = { campaignId: string; characterId: string | null };
@@ -21,6 +21,9 @@ export type PreviewBody = {
   campaignId: string;
   characterIds: string[] | null;
   surroundings: Surroundings;
+  kind: RestKind;
+  /** The days it closes in a row: one for a night, more for a journey. */
+  days: number;
 };
 
 export type ApplyBody = PreviewBody & {
@@ -90,25 +93,32 @@ export function parseViewBody(body: unknown): ViewBody | null {
 
 /**
  * Reads the body of a preview request, or returns null: the campaign, and who rests. Without the people it is
- * all of the table that can.
+ * all of the table that can. The kind of rest is long when it says none, and a short one lasts no more than a day.
  */
 export function parsePreviewBody(body: unknown): PreviewBody | null {
   if (!isRecord(body) || !isUuid(body.campaignId)) return null;
   const characterIds = characterIdsOf(body.characterIds);
-  const { foodHere = false, waterNear = true } = body;
+  const { foodHere = false, waterNear = true, kind = 'long', days = 1 } = body;
   const corrections = correctionsOf(body.corrections);
   if (characterIds === undefined || corrections === undefined) return null;
   if (typeof foodHere !== 'boolean' || typeof waterNear !== 'boolean') return null;
+  if (kind !== 'long' && kind !== 'short' && kind !== 'sleepless') return null;
+  if (!Number.isInteger(days) || (days as number) < 1 || (days as number) > MAX_JOURNEY_DAYS) {
+    return null;
+  }
+  if (kind === 'short' && days !== 1) return null;
   return {
     campaignId: body.campaignId.toLowerCase(),
     characterIds,
     surroundings: { foodHere, waterNear, corrections },
+    kind,
+    days: days as number,
   };
 }
 
 /**
  * Reads the body of an apply request, or returns null: as a preview, with the key of the attempt, the day the
- * person saw, the kind of rest (long when it says none) and whether it was interrupted. Nothing else is read: dice,
+ * person saw and whether it was interrupted, which a journey or a night without sleep cannot be. Nothing else is read: dice,
  * hit points and amounts are the server's.
  */
 export function parseApplyBody(body: unknown): ApplyBody | null {
@@ -117,19 +127,17 @@ export function parseApplyBody(body: unknown): ApplyBody | null {
   const {
     requestKey,
     day,
-    kind = 'long',
     interrupted = false,
     confirmDeaths = false,
   } = body as Record<string, unknown>;
   if (!isUuid(requestKey)) return null;
   if (!Number.isInteger(day) || (day as number) < 1 || (day as number) > MAX_DAY) return null;
-  if (kind !== 'long' && kind !== 'short') return null;
   if (typeof interrupted !== 'boolean' || typeof confirmDeaths !== 'boolean') return null;
+  if (interrupted && (preview.kind === 'sleepless' || preview.days > 1)) return null;
   return {
     ...preview,
     requestKey: requestKey.toLowerCase(),
     day: day as number,
-    kind,
     interrupted,
     confirmDeaths,
   };
