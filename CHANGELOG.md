@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.209.0](https://github.com/Endika/bedian/compare/v0.208.0...v0.209.0) (2026-12-20)
+
+
+### Features
+
+* **ambient:** townsfolk wander on their own ([f8ebe89](https://github.com/Endika/bedian/commit/f8ebe8928a3b1044ad02a6b51b6352fcc8fd20c4))
+* **db:** keep where the townsfolk wander and walk them in one write ([035f419](https://github.com/Endika/bedian/commit/035f41979f289e99ea250c1388ca5775208a7339))
+
 ## [0.208.0](https://github.com/Endika/bedian/compare/v0.207.0...v0.208.0) (2026-12-20)
 
 
