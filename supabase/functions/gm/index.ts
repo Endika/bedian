@@ -30,6 +30,7 @@ import {
   type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
 import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/serverSessionSummaries.ts';
+import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerTurnApi } from '../_shared/src/infrastructure/supabase/serverTurnStore.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
 import {
@@ -70,7 +71,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCombatApi &
   ServerFightersApi &
   ServerVitalsApi &
-  ServerSessionApi;
+  ServerSessionApi &
+  ServerTrapApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 

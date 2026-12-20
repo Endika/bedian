@@ -16,6 +16,7 @@ import {
   type ZoneNotice,
 } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
+import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
@@ -30,10 +31,16 @@ import type {
   MoveSpend,
   MoveWriteResult,
   SkillBonusSource,
+  SpringTrap,
+  TrapRead,
+  TrapState,
   WalkReactions,
+  WalkSecrets,
   ZoneMark,
 } from './ports.ts';
 import { observe } from './sight.ts';
+import { createTrapFinisher, pendingOf, type TrapDeps, type TrapFinisher } from './trapFinish.ts';
+import { hasEffect, trapKeys, trapText } from './trapPlay.ts';
 
 export type MoveError =
   | 'invalid_request'
@@ -79,6 +86,8 @@ export type MoveHandlerDeps = {
   notice?: NoticeDeps;
   /** What a walk in the turn of a combat provokes in the creatures that see it; without it a walk provokes nothing. */
   reactions?: WalkReactions;
+  /** Without it no trap goes off and no trigger warns. */
+  traps?: TrapDeps;
 };
 
 const FREE_REFUSALS = {
@@ -146,7 +155,9 @@ export function createMoveCore({
   turns,
   notice,
   reactions,
+  traps,
 }: MoveHandlerDeps) {
+  const finishing = traps && createTrapFinisher(traps);
   /** What `token` notices as it walks `cells` from where it stands, or null when it does not look for the board's party or its reads fail. */
   async function noticing(
     board: LoadedBoard,
@@ -199,6 +210,7 @@ export function createMoveCore({
     role: BoardRole,
     userId: string,
     spend?: MoveSpend,
+    secrets?: WalkSecrets,
   ): Promise<MoveOutcome> {
     const vision = visionFor(board.profileId) as VisionPolicy;
     const moved = board.tokens.map((other) =>
@@ -216,6 +228,7 @@ export function createMoveCore({
       spend,
       seen?.marks,
       found ? { whole: found, shown: projectMapForPlayers(found) } : undefined,
+      secrets,
     );
     if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
     return {
@@ -224,6 +237,32 @@ export function createMoveCore({
       cost,
       tokens: tokensFor(role, tokens, userId),
       noticed: seen?.noticed ?? [],
+    };
+  }
+
+  /** What the zones that act when somebody goes into them are, or null when the token does not look for the party's, there is no way to read them or the read fails: the token just moves. */
+  async function readTraps(board: LoadedBoard, token: BoardToken): Promise<TrapRead | null> {
+    if (!traps || !looksForParty(token)) return null;
+    return traps.states.read(board.id).catch(() => null);
+  }
+
+  /** The trap that goes off with the move of `token`, written as the zone says, with the lines and the keys of this time. */
+  async function springing(
+    board: LoadedBoard,
+    token: BoardToken,
+    { zone }: TrapCut,
+    states: ReadonlyMap<string, TrapState>,
+  ): Promise<SpringTrap> {
+    const deps = traps as TrapDeps;
+    const count = (states.get(zone.id)?.timesSprung ?? 0) + 1;
+    const keys = await trapKeys(deps.sha256, board.id, zone.id, count);
+    return {
+      zoneId: zone.id,
+      count,
+      rearms: zone.trap.rearms,
+      effectKey: hasEffect(zone.trap) ? keys.effectKey : null,
+      lineKey: keys.lineKey,
+      lines: [{ actor: await deps.authorOf(board.campaignId), text: trapText(token, zone) }],
     };
   }
 
@@ -299,18 +338,38 @@ export function createMoveCore({
       }
     };
 
+    const walking = await readTraps(board, token);
+    const states = new Map(walking?.states.map((state) => [state.zoneId, state]));
+    const start = { x: token.x, y: token.y };
+    const cut = walking
+      ? trapCut(
+          board.map,
+          (zoneId) => {
+            const state = states.get(zoneId);
+            return !state || (state.armed && state.pendingKey === null);
+          },
+          start,
+          request.path,
+          token.size,
+        )
+      : null;
+    const path = cut ? request.path.slice(0, cut.steps) : request.path;
     const along =
       turn && reactions
         ? await reactions.along({
             board,
             token,
-            cells: request.path,
+            cells: path,
             key,
           })
         : ({ ok: true, walk: null } as const);
     if (!along.ok) return { ok: false, error: 'unavailable' };
     const { walk } = along;
-    const reached = walk ? stoppedAt(walk.steps) : { ...checked, cells: request.path.length };
+    const reached = walk
+      ? stoppedAt(walk.steps)
+      : cut
+        ? stoppedAt(cut.steps)
+        : { ...checked, cells: request.path.length };
     const spend = turn
       ? {
           combatId: turn.combatId,
@@ -321,16 +380,42 @@ export function createMoveCore({
         }
       : undefined;
     const afterAttacks = walk ? { ...board, tokens: walk.tokens } : board;
-    return save(
+    const cells = request.path.slice(0, reached.cells);
+    const sprung =
+      cut && reached.cells === cut.steps ? await springing(board, token, cut, states) : null;
+    const steps = walking
+      ? newTriggers(
+          board.map,
+          new Set(walking.stepped.map(({ zoneId }) => zoneId)),
+          start,
+          cells,
+          token.size,
+        )
+      : [];
+    const outcome = await save(
       afterAttacks,
       token,
       reached.end,
-      request.path.slice(0, reached.cells),
+      cells,
       reached.cost,
       role,
       userId,
       spend,
+      steps.length > 0 || sprung ? { steps, trap: sprung } : undefined,
     );
+    if (!outcome.ok || !walking) return outcome;
+    const pending = [
+      ...walking.states.flatMap(pendingOf),
+      ...(sprung?.effectKey
+        ? [{ zoneId: sprung.zoneId, tokenId: token.id, key: sprung.effectKey }]
+        : []),
+    ];
+    if (pending.length === 0) return outcome;
+    await (finishing as TrapFinisher)(board, pending);
+    const fresh = await store.load(board.id).catch(() => null);
+    return fresh
+      ? { ...outcome, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }
+      : outcome;
   };
 }
 

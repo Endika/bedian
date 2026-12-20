@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
+import { composeTraps } from '../_shared/src/composition/composeGm.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
@@ -55,6 +56,7 @@ import {
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
+import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createAmbientHandler } from '../_shared/src/server/board/ambientHandler.ts';
@@ -80,9 +82,11 @@ import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCop
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
 import { createRouteHandler } from '../_shared/src/server/board/routeHandler.ts';
+import { createSecretActHandler } from '../_shared/src/server/board/secretActHandler.ts';
 import { createSecretsHandler } from '../_shared/src/server/board/secretsHandler.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../_shared/src/server/board/transferHandler.ts';
+import { createTrapFinisher } from '../_shared/src/server/board/trapFinish.ts';
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { createCombatTurns } from '../_shared/src/server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
@@ -107,7 +111,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerVitalsApi &
   ServerCombatApi &
   ServerFightersApi &
-  ServerRollsApi;
+  ServerRollsApi &
+  ServerTrapApi;
 const library = createServerMapLibrary(admin);
 const scripts = await loadAmbientScripts();
 const ambientScripts = new Set(scripts.map(({ id }) => id));
@@ -134,28 +139,34 @@ const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : 
 
 const combats = createServerCombatStore(admin);
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-// What a walk provokes is rolled as a fight is: by the owner of the campaign, silently, with keys that come from the move.
-const reactions = createWalkReactions({
-  combats,
-  fighters: createServerFighters(admin, profiles, (profileId) =>
-    profileId === 'srd-5.2' ? srdCombatStats : null,
-  ),
-  roller: createCombatRoller({
-    roll: createRollHandler({
-      store: createServerRollStore(admin),
-      membership: createServerMembership(admin),
-      settings: createServerSettings(admin),
-      events: silentRollEvents,
-      rng: cryptoRng((array) => crypto.getRandomValues(array)),
-      sha256,
-      newId: () => crypto.randomUUID(),
-    }),
-    secrets: createServerRollSecrets(admin),
+const fighters = createServerFighters(admin, profiles, (profileId) =>
+  profileId === 'srd-5.2' ? srdCombatStats : null,
+);
+// What a walk provokes, and what a trap makes of it, is rolled as a fight is: by the owner of the campaign, silently, with keys that come from the move.
+const roller = createCombatRoller({
+  roll: createRollHandler({
+    store: createServerRollStore(admin),
+    membership: createServerMembership(admin),
+    settings: createServerSettings(admin),
+    events: silentRollEvents,
+    rng: cryptoRng((array) => crypto.getRandomValues(array)),
+    sha256,
+    newId: () => crypto.randomUUID(),
   }),
+  secrets: createServerRollSecrets(admin),
+});
+const reactions = createWalkReactions({ combats, fighters, roller, combatFor, sha256 });
+const traps = composeTraps(admin, {
+  store,
+  combats,
+  fighters,
+  conditions: createServerConditions(profiles),
+  roller,
   combatFor,
   sha256,
 });
 const walks = createServerWalkStore(admin);
+const finish = createTrapFinisher(traps);
 
 const boardMaking = {
   boards: createServerBoardCreator(admin),
@@ -184,6 +195,7 @@ Deno.serve(
       turns: createCombatTurns({ combats, combatFor }),
       notice: { perceptionFor, skills: createServerSkillBonuses(admin, profiles) },
       reactions,
+      traps,
     }),
     door: createDoorHandler({ store, roles, visionFor }),
     edges: createEdgesHandler({ store, roles, visionFor }),
@@ -242,7 +254,8 @@ Deno.serve(
       fighting: createInCombat(combats),
     }),
     route: createRouteHandler({ store, roles, walks, patrolling }),
-    secrets: createSecretsHandler({ store, roles, seats: seatHolders }),
+    secrets: createSecretsHandler({ store, roles, seats: seatHolders, traps: traps.states }),
+    secretAct: createSecretActHandler({ store, roles, states: traps.states, finish }),
     view: createViewHandler({
       store,
       roles,

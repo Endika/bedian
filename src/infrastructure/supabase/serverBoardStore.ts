@@ -52,6 +52,7 @@ import {
   toToken,
   toTokenRow,
 } from './tokenRow';
+import { toTrapJson } from './trapRows';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -201,6 +202,8 @@ export type ServerBoardApi = {
       p_snapshot?: unknown;
       p_secret?: unknown;
       p_schema_version?: number;
+      p_steps?: readonly string[];
+      p_trap?: unknown;
     },
   ): Reply<number>;
   rpc(
@@ -227,6 +230,8 @@ export type ServerBoardApi = {
       p_snapshot?: unknown;
       p_secret?: unknown;
       p_schema_version?: number;
+      p_steps?: readonly string[];
+      p_trap?: unknown;
     },
   ): Reply<number>;
   rpc(
@@ -376,7 +381,14 @@ export type ServerBoardApi = {
 
 const MARK_COLUMNS = 'zone_id, token_id, score, dc, found';
 
-type MarkRow = { zone_id: string; token_id: string; score: number; dc: number; found: boolean };
+/** A step on a zone that warns has no score and no difficulty: it is a mark, but not of a check. */
+type MarkRow = {
+  zone_id: string;
+  token_id: string;
+  score: number | null;
+  dc: number | null;
+  found: boolean | null;
+};
 
 const WALK_COLUMNS = 'token_id, home_x, home_y, last_x, last_y, route, leg';
 
@@ -482,7 +494,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       return fog === 'unreadable' ? emptyFog(width, height) : fog;
     },
 
-    async moveToken(boardId, tokenId, to, version, sight, spend, marks, doors) {
+    async moveToken(boardId, tokenId, to, version, sight, spend, marks, doors, secrets) {
       const args = {
         p_board_id: boardId,
         p_token_id: tokenId,
@@ -492,7 +504,12 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         p_explored: encodeFog(sight.explored),
         p_seen: sight.seen,
       };
-      const noticed = marks?.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc }));
+      const noticed =
+        marks?.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })) ?? (secrets && []);
+      const walked = secrets && {
+        p_steps: secrets.steps,
+        ...(secrets.trap && { p_trap: toTrapJson(secrets.trap) }),
+      };
       const door = doors && {
         p_snapshot: packMap(doors.shown),
         p_secret: packMap(doors.whole),
@@ -515,6 +532,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
             p_fell: attack.fell,
             ...(noticed && { p_marks: noticed }),
             ...door,
+            ...walked,
           }),
         );
       }
@@ -527,7 +545,13 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
       return moved(
         noticed === undefined
           ? await api.rpc('board_apply_move', { ...args, ...turn })
-          : await api.rpc('board_move_noticing', { ...args, ...turn, p_marks: noticed, ...door }),
+          : await api.rpc('board_move_noticing', {
+              ...args,
+              ...turn,
+              p_marks: noticed,
+              ...door,
+              ...walked,
+            }),
       );
     },
 
@@ -537,13 +561,19 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         .select(MARK_COLUMNS)
         .eq('board_id', boardId);
       if (error || data === null) throw new Error('marks lookup failed');
-      return data.map((row) => ({
-        zoneId: row.zone_id,
-        tokenId: row.token_id,
-        score: row.score,
-        dc: row.dc,
-        found: row.found,
-      }));
+      return data.flatMap((row) =>
+        row.score === null || row.dc === null
+          ? []
+          : [
+              {
+                zoneId: row.zone_id,
+                tokenId: row.token_id,
+                score: row.score,
+                dc: row.dc,
+                found: row.found === true,
+              },
+            ],
+      );
     },
 
     async saveFog(boardId, explored, version) {
