@@ -23,7 +23,13 @@ const member = (over: Partial<RestMember> = {}): RestMember => ({
   temporaryHitPoints: null,
   exhaustion: { from: 2, to: 1 },
   dice: null,
+  short: null,
   ...over,
+});
+
+const mayShort = (left = 2): RestMember['short'] => ({
+  starts: true,
+  dice: [{ sides: 8, total: 3, left }],
 });
 
 function mount(rest: FakeRest, isGm = true) {
@@ -243,5 +249,126 @@ describe('the dialog of the rest', () => {
     release();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(rest.applied).toHaveLength(1);
+  });
+});
+
+describe('the dialog of a short rest', () => {
+  const table = () =>
+    createFakeRest({
+      current: 4,
+      members: [
+        member({ short: mayShort() }),
+        member({
+          characterId: 'c2',
+          name: 'Bruno',
+          kind: 'refused',
+          short: { starts: false, dice: [] },
+        }),
+      ],
+    });
+  const kind = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
+
+  test('is offered only when the server knows short rests', async () => {
+    mount(createFakeRest({ members: [member()] }));
+    await open();
+    await screen.findByText('Ana');
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: 'Los interrumpen' })).toBeNull();
+  });
+
+  test('starts as a long rest, and says who may spend hit dice when it is a short one', async () => {
+    mount(table());
+    const dialog = await open();
+    await screen.findByText('Ana');
+    expect(kind('Descanso largo: cierra el día').checked).toBe(true);
+    expect(screen.getByRole('button', { name: 'Terminar el día 4' })).toBeTruthy();
+    fireEvent.click(kind('Descanso corto'));
+    expect(kind('Descanso corto').checked).toBe(true);
+    expect(dialog.textContent).toContain('podrá gastar dados de golpe: 2 de 3 (d8)');
+    expect(dialog.textContent).toContain('está a 0 PG: no puede empezar el descanso');
+    expect(dialog.textContent).toContain('Un descanso corto dura una hora');
+    expect(screen.queryByText(/espacios de conjuro/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Terminar el descanso corto' })).toBeTruthy();
+  });
+
+  test('does not wait for who is dying, who cannot be chosen in it', async () => {
+    mount(table());
+    await open();
+    await screen.findByText('Ana');
+    expect(screen.getByText('Primero hay que estabilizar a Bruno.')).toBeTruthy();
+    fireEvent.click(kind('Descanso corto'));
+    expect(screen.queryByText(/Primero hay que estabilizar/)).toBeNull();
+    expect((screen.getByRole('checkbox', { name: /Bruno/ }) as HTMLInputElement).disabled).toBe(
+      true,
+    );
+    expect(
+      (screen.getByRole('button', { name: 'Terminar el descanso corto' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(false);
+  });
+
+  test('makes a short rest that keeps the day', async () => {
+    const rest = table();
+    mount(rest);
+    await open();
+    await screen.findByText('Ana');
+    fireEvent.click(kind('Descanso corto'));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso corto' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(rest.applied).toHaveLength(1);
+    expect(rest.applied[0]).toMatchObject({
+      day: 4,
+      kind: 'short',
+      interrupted: false,
+      characterIds: null,
+    });
+    expect(await screen.findByText('Día 4')).toBeTruthy();
+  });
+
+  test('leaves out who is not chosen, naming the rest', async () => {
+    const rest = createFakeRest({
+      members: [
+        member({ short: mayShort() }),
+        member({ characterId: 'c2', name: 'Bruno', short: mayShort() }),
+      ],
+    });
+    mount(rest);
+    await open();
+    await screen.findByText('Bruno');
+    fireEvent.click(kind('Descanso corto'));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Bruno/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso corto' }));
+    await waitFor(() => expect(rest.applied).toHaveLength(1));
+    expect(rest.applied[0]?.characterIds).toStrictEqual(['c1']);
+  });
+
+  test('says when they are interrupted, and a long rest then counts as a short one', async () => {
+    const rest = table();
+    mount(rest);
+    const dialog = await open();
+    await screen.findByText('Ana');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Los interrumpen' }));
+    expect(dialog.textContent).toContain('Interrumpido, el descanso largo vale como uno corto');
+    expect(dialog.textContent).toContain('podrá gastar dados de golpe: 2 de 3 (d8)');
+    expect(screen.queryByText(/Primero hay que estabilizar/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso interrumpido' }));
+    await waitFor(() => expect(rest.applied).toHaveLength(1));
+    expect(rest.applied[0]).toMatchObject({ kind: 'long', interrupted: true });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await screen.findByText('Día 4')).toBeTruthy();
+  });
+
+  test('says that a short rest that is interrupted gives nothing', async () => {
+    const rest = table();
+    mount(rest);
+    const dialog = await open();
+    await screen.findByText('Ana');
+    fireEvent.click(kind('Descanso corto'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Los interrumpen' }));
+    expect(dialog.textContent).toContain('Un descanso corto interrumpido no da nada.');
+    expect(dialog.textContent).toContain('no recibe nada');
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso interrumpido' }));
+    await waitFor(() => expect(rest.applied).toHaveLength(1));
+    expect(rest.applied[0]).toMatchObject({ kind: 'short', interrupted: true });
   });
 });

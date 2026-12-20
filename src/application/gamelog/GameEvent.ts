@@ -2,6 +2,7 @@ import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
 import {
   boolean,
+  dictionary,
   integer,
   isObject,
   list,
@@ -24,6 +25,8 @@ export type GameActor =
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
 
+export type RestWhat = 'long' | 'short' | 'spent';
+
 /** What one person of the table got from a rest, as the line of the record says it. */
 export type RestedPerson = {
   name: string;
@@ -32,6 +35,8 @@ export type RestedPerson = {
   exhaustion: { from: number; to: number } | null;
   /** Whether it was only got up from being stable, with no other benefit. */
   wakes: boolean;
+  /** The sides of the hit die it spent, for a line of a die spent. */
+  die: number | null;
 };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
@@ -56,8 +61,15 @@ export type EventContent =
   | { kind: 'session'; step: SessionStep; number: number }
   /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
   | { kind: 'gm_mode'; mode: GmMode }
-  /** The group rested and the day that was ended began another: what each person got. */
-  | { kind: 'rest'; what: 'long'; day: number; who: RestedPerson[] }
+  /** The group rested, or one person spent a hit die of a short rest: what each person got. */
+  | {
+      kind: 'rest';
+      what: RestWhat;
+      day: number;
+      who: RestedPerson[];
+      /** Whether something stopped the rest. */
+      interrupted: boolean;
+    }
   | CombatContent;
 
 export type GameEvent = {
@@ -127,22 +139,27 @@ const optionalOf =
 
 const exhaustionChange = shape({ from: integer, to: integer });
 
+/** An object whose fields are read one by one, so that what is not one is a mismatch before any is. */
+const fields: Parser<Record<string, unknown>> = dictionary<unknown>((field) => field);
+
 const restedPerson: Parser<RestedPerson> = (value) => {
-  if (!isObject(value)) throw new Mismatch();
+  const person = fields(value);
   return {
-    name: bounded(1, 80)(value.name),
-    hp: optionalOf(integer)(value.hp),
-    exhaustion: optionalOf(exhaustionChange)(value.exhaustion),
-    wakes: value.wakes === true,
+    name: bounded(1, 80)(person.name),
+    hp: optionalOf(integer)(person.hp),
+    exhaustion: optionalOf(exhaustionChange)(person.exhaustion),
+    wakes: person.wakes === true,
+    die: optionalOf(integer)(person.die),
   };
 };
 
 const restLine = (value: unknown) => {
-  if (!isObject(value)) throw new Mismatch();
+  const line = fields(value);
   return {
-    what: literal<'long'>('long')(value.what),
-    day: integer(value.day),
-    who: list(restedPerson)(value.who),
+    what: literal<RestWhat>('long', 'short', 'spent')(line.what),
+    day: integer(line.day),
+    who: list(restedPerson)(line.who),
+    interrupted: line.interrupted === true,
   };
 };
 
@@ -205,10 +222,7 @@ const actorOf = (row: Envelope): GameActor => {
 
 type Read = { seq: number; event?: GameEvent };
 
-const seqOf: Parser<number> = (value) => {
-  if (!isObject(value)) throw new Mismatch();
-  return integer(value.seq);
-};
+const seqOf: Parser<number> = (value) => integer(fields(value).seq);
 
 const unknownKind: Parser<never> = () => {
   throw new Mismatch();

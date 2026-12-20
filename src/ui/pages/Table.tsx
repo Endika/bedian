@@ -400,6 +400,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
               <SheetPanel
                 target={sheet}
                 campaignId={campaignId}
+                rests={!quick}
                 back={
                   viewed === null
                     ? null

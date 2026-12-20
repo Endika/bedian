@@ -8,6 +8,7 @@ import { SheetView } from '../pages/characters/sheet/SheetView';
 import { LoadedItem } from '../pages/compendium/Detail';
 import { StatBlock } from '../pages/compendium/MonsterDetail';
 import { useServices } from '../services/ServicesProvider';
+import { RestBlock } from './RestBlock';
 
 type Props = {
   target: SheetTarget;
@@ -15,6 +16,8 @@ type Props = {
   back: { label: string; run(): void } | null;
   /** The table whose days end with a rest that changes the sheets. */
   campaignId: string;
+  /** Whether the table rests, and so its characters have hit dice to spend: the quick game has no days. */
+  rests: boolean;
 };
 
 const RESTED_NOTE =
@@ -24,9 +27,11 @@ const RELOAD = 'Recargar la ficha';
 /** A character's sheet that is read again when the day of the table ends, unless it holds changes that are not saved: those are never replaced unasked. */
 function RestedSheet({
   campaignId,
+  rests,
   target,
 }: {
   campaignId: string;
+  rests: boolean;
   target: Extract<SheetTarget, { kind: 'character' }>;
 }) {
   const [revision, setRevision] = useState(0);
@@ -39,6 +44,9 @@ function RestedSheet({
   useLiveRefresh(campaignId, isNoticeOf('days'), rested);
   return (
     <>
+      {rests ? (
+        <RestBlock campaignId={campaignId} characterId={target.characterId} onSpent={rested} />
+      ) : null}
       {behind ? (
         <div class="compendium-notice" role="status">
           <p>{RESTED_NOTE}</p>
@@ -100,7 +108,7 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
 }
 
 /** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
-export function SheetPanel({ target, back, campaignId }: Props) {
+export function SheetPanel({ target, back, campaignId, rests }: Props) {
   return (
     <div class="table-sheet-body">
       {back ? (
@@ -108,7 +116,9 @@ export function SheetPanel({ target, back, campaignId }: Props) {
           {back.label}
         </button>
       ) : null}
-      {target.kind === 'character' ? <RestedSheet campaignId={campaignId} target={target} /> : null}
+      {target.kind === 'character' ? (
+        <RestedSheet campaignId={campaignId} rests={rests} target={target} />
+      ) : null}
       {target.kind === 'monster' ? (
         <MonsterSheet key={target.monsterId} monsterId={target.monsterId} label={target.label} />
       ) : null}
