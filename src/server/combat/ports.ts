@@ -59,7 +59,7 @@ export type NewCombatant = Pick<
  */
 export type CombatEvent = {
   actor: EventActor;
-  kind: 'combat' | 'combat_roll' | 'combat_effect';
+  kind: 'combat' | 'combat_roll' | 'combat_effect' | 'combat_area';
   visibility: 'all' | 'gm';
   body: Readonly<Record<string, unknown>>;
 };

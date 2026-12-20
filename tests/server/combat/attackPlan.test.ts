@@ -339,3 +339,40 @@ describe('a request that finds the board moved and then the key used', () => {
     expect(calls).toBe(2);
   });
 });
+
+describe('the type of damage an attack tells', () => {
+  test('is written when it misses, which tells no damage', async () => {
+    const w = await fight();
+    w.roll(2, 1);
+    ok(await w.swing(ANA, GOB1));
+    const [line] = rollLinesOf(w.lines());
+    expect(bodyOf(line as never)).toMatchObject({ outcome: 'miss', damage_type_id: 'slashing' });
+    expect(bodyOf(line as never)).not.toHaveProperty('damage');
+  });
+
+  test('is the first type of the attack, written with the hit as well', async () => {
+    const w = await fight();
+    w.roll(15, 4);
+    ok(await w.swing(ANA, GOB1));
+    expect(bodyOf(rollLinesOf(w.lines())[0] as never)).toMatchObject({
+      damage_type_id: 'slashing',
+      damage: { damage_type_id: 'slashing' },
+    });
+  });
+
+  test('is not written by an attack that does no damage, nor told of an attacker that is not seen', async () => {
+    const none = await fight();
+    none.passTo(GOB1);
+    none.roll(15);
+    ok(await none.act(GM, { ...garras, source: { entry: 'Presa' } }, { tokenId: GOB1 }));
+    expect(bodyOf(rollLinesOf(none.lines())[0] as never)).not.toHaveProperty('damage_type_id');
+    const hidden = await fight();
+    hidden.token(GOB1).hidden = true;
+    hidden.passTo(GOB1);
+    hidden.roll(2);
+    ok(await hidden.act(GM, garras, { tokenId: GOB1 }));
+    const [gm, all] = rollLinesOf(hidden.lines());
+    expect(bodyOf(gm as never)).toMatchObject({ damage_type_id: 'slashing' });
+    expect(bodyOf(all as never)).not.toHaveProperty('damage_type_id');
+  });
+});

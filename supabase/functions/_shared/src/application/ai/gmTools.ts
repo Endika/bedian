@@ -1,4 +1,5 @@
 // Generated from src/application/ai/gmTools.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells.ts';
 import { isCleanText } from '../../domain/board/cleanText.ts';
 import { MAX_ID_LENGTH, MAX_LABEL_LENGTH, MAX_SIDE, TOKEN_SIDES } from '../../domain/board/GridMap.ts';
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError.ts';
@@ -219,7 +220,7 @@ export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'force_save',
     description:
-      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId".',
+      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId". The targets are always the ones in "targetIds". To have the board draw where an effect of an area reaches, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY", the cell they run towards), which only draws it.',
     args: {
       tokenId: id('The creature that causes the effect, which must be of the turn'),
       targetIds: { type: 'ids', maxItems: MAX_TARGETS, description: 'Who rolls', required: true },
@@ -243,6 +244,22 @@ export const GM_TOOLS: readonly GmTool[] = [
         required: false,
       },
       conditionId: id('The condition a failure gives', false),
+      areaShape: {
+        type: 'enum',
+        values: AREA_SHAPES,
+        description: 'The shape of the area, which a sphere and a cube are centred on its cell',
+        required: false,
+      },
+      areaX: coordinate('column where the area is centred or starts', false),
+      areaY: coordinate('row where the area is centred or starts', false),
+      areaFeet: integer(
+        'The radius of a sphere, the side of a cube, the length of a cone or a line, in feet',
+        1,
+        MAX_AREA_FEET,
+        false,
+      ),
+      aimX: coordinate('column of the cell a cone or a line runs towards', false),
+      aimY: coordinate('row of the cell a cone or a line runs towards', false),
       economy: ECONOMY,
     },
     exactlyOne: [['entry'], ['abilityId', 'dc']],
