@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.212.0](https://github.com/Endika/bedian/compare/v0.211.0...v0.212.0) (2026-12-20)
+
+
+### Features
+
+* **dice:** hear a natural 1 and a natural 20 land ([78f5467](https://github.com/Endika/bedian/commit/78f5467fa4f4640ce196137b72e904b3ad71b276))
+* **table:** sounds for the fight, with volume and mute ([83b001f](https://github.com/Endika/bedian/commit/83b001ff64e55f244a12d034753583772dfd0139))
+
 ## [0.211.0](https://github.com/Endika/bedian/compare/v0.210.0...v0.211.0) (2026-12-20)
 
 
