@@ -54,6 +54,15 @@ export function SecretsPanel({ id, rows, numbers, viewerLabel, chosen, onChoose,
                   <span class="secret-difficulty">{row.difficulty}</span>
                 )}
               </button>
+              {row.clue === null ? null : (
+                <p class="secret-clue">
+                  <span class="secret-sense">{row.clue.sense}</span>
+                  {row.clue.reach === null ? null : (
+                    <span class="secret-reach">{row.clue.reach}</span>
+                  )}
+                  <span class="secret-words">{row.clue.text}</span>
+                </p>
+              )}
               {numbers ? (
                 row.marks.length === 0 ? (
                   <p class="form-note">Nadie se ha acercado aún.</p>

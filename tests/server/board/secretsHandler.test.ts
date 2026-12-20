@@ -272,3 +272,73 @@ describe('projectSecrets', () => {
     expect(whole?.cells).not.toBe(zones[0]?.cells);
   });
 });
+
+describe('the clues of what the map hides', () => {
+  const clue = { text: 'Un olor a azufre', sense: 'smell', feet: 25 } as const;
+  const hissing = { text: 'Un siseo tras el muro', sense: 'sound', feet: 15 } as const;
+  const clued = (): Zone[] => [
+    { ...zone('losa', 'trap', 15, [10, 11]), clue },
+    { ...zone('puerta', 'secret', 12, [20]), clue: hissing },
+    zone('grieta', 'secret', 10, [40]),
+  ];
+
+  test('go with a zone that was found as its words and its sense, and not how far it reaches', () => {
+    const marks = [mark('losa', T1, 16, 15), mark('grieta', T1, 12, 10)];
+    expect(projectSecrets({ zones: clued() }, marks, { tokenIds: new Set([T1]) })).toStrictEqual({
+      view: 'found',
+      zones: [
+        { id: 'losa', kind: 'trap', cells: [10, 11], clue: { text: clue.text, sense: 'smell' } },
+        { id: 'grieta', kind: 'secret', cells: [40] },
+      ],
+    });
+  });
+
+  test('never go with a zone that was missed: nothing of it is in the answer, the words, the sense or the distance', () => {
+    const marks = [mark('losa', T1, 9, 15), mark('puerta', T1, 12, 12)];
+    const answer = projectSecrets({ zones: clued() }, marks, { tokenIds: new Set([T1]) });
+    expect(answer).toStrictEqual({
+      view: 'found',
+      zones: [
+        {
+          id: 'puerta',
+          kind: 'secret',
+          cells: [20],
+          clue: { text: hissing.text, sense: 'sound' },
+        },
+      ],
+    });
+    const text = JSON.stringify(answer);
+    for (const secret of [clue.text, 'smell', '"feet"', '25', '15', 'azufre']) {
+      expect(text).not.toContain(secret);
+    }
+  });
+
+  test('are the same for a player whose tokens missed every clue as when the map has none', () => {
+    const marks = [mark('losa', T1, 9, 15), mark('puerta', T1, 9, 12)];
+    const scope = { tokenIds: new Set([T1]) };
+    const plain = clued().map(({ clue: _clue, ...rest }) => rest);
+    expect(projectSecrets({ zones: clued() }, marks, scope)).toStrictEqual(
+      projectSecrets({ zones: plain }, marks, scope),
+    );
+  });
+
+  test('are all told to the game master looking as the game master, with the distance', () => {
+    const { zones } = projectSecrets({ zones: clued() }, [], 'gm');
+    expect(zones.map((z) => ('clue' in z ? z.clue : undefined))).toStrictEqual([
+      clue,
+      hissing,
+      undefined,
+    ]);
+    expect(Object.hasOwn(zones[2] ?? {}, 'clue')).toBe(false);
+  });
+
+  test('are copied, so that nothing written to the answer reaches the map', () => {
+    const zones = clued();
+    const [whole] = projectSecrets({ zones }, [], 'gm').zones;
+    expect(whole && 'clue' in whole ? whole.clue : null).not.toBe(clue);
+    const [found] = projectSecrets({ zones }, [mark('losa', T1, 16, 15)], {
+      tokenIds: new Set([T1]),
+    }).zones;
+    expect(found && 'clue' in found ? found.clue : null).not.toBe(zones[0]?.clue);
+  });
+});

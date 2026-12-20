@@ -267,6 +267,103 @@ describe('what a player’s tokens found', () => {
   });
 });
 
+describe('the clue of what a player’s tokens found', () => {
+  const hiss = { text: 'un siseo tras el muro', sense: 'sound', feet: 20 } as const;
+  const smell = { text: '<img src=x onerror=alert(1)> humo', sense: 'smell', feet: 20 } as const;
+
+  test('is told as its words in the notice, the mark and the description, never read as markup', async () => {
+    const events = createFakeTableEvents();
+    const world = await table('player', { ...trap, clue: hiss }, { ...secret, clue: smell });
+    open(world, { tableEvents: events });
+    await board();
+    await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
+    noticed(world, 'z1', 17, 15);
+    nextVersion(world, events);
+    await waitFor(() => expect(notice()).toBe('Oyes: un siseo tras el muro'));
+    expect(signs('trap')[0]?.getAttribute('data-sense')).toBe('sound');
+    expect(signs('trap')[0]?.querySelector('.found-sense')).not.toBeNull();
+    noticed(world, 'z2', 14, 12);
+    nextVersion(world, events);
+    await waitFor(() => expect(notice()).toBe('Hueles: <img src=x onerror=alert(1)> humo'));
+    expect(document.querySelector('.table-board img[src="x"]')).toBeNull();
+    expect(document.querySelector('img[src="x"]')).toBeNull();
+    expect(document.querySelector('.visually-hidden[id^="board-summary"]')?.textContent).toContain(
+      'una trampa en la columna 4, fila 2 (Oyes: un siseo tras el muro)',
+    );
+  });
+
+  test('gives a clue seen no badge, and a zone without one the words of its kind', async () => {
+    const events = createFakeTableEvents();
+    const world = await table(
+      'player',
+      { ...trap, clue: { text: 'un arañazo', sense: 'sight', feet: 10 } },
+      secret,
+    );
+    open(world, { tableEvents: events });
+    await board();
+    await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
+    noticed(world, 'z1', 17, 15);
+    noticed(world, 'z2', 14, 12);
+    nextVersion(world, events);
+    await waitFor(() => expect(notice()).toBe('Ves: un arañazo. Notas algo escondido por aquí'));
+    expect(document.querySelectorAll('.found-sense')).toHaveLength(0);
+  });
+
+  test('says nothing of a clue that was missed, and the page is the one of a map with none', async () => {
+    const pages: string[] = [];
+    for (const zones of [
+      [trap, secret],
+      [
+        { ...trap, clue: hiss },
+        { ...secret, clue: smell },
+      ],
+    ]) {
+      const events = createFakeTableEvents();
+      const world = await table('player', ...zones);
+      open(world, { tableEvents: events });
+      await board();
+      await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
+      noticed(world, 'z1', 5, 15);
+      noticed(world, 'z2', 5, 12);
+      nextVersion(world, events);
+      await waitFor(() => expect(world.gateway.asked).toHaveLength(2));
+      await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 50))));
+      pages.push(document.body.innerHTML);
+      cleanup();
+    }
+    expect(pages[1]).toBe(pages[0]);
+    for (const leak of ['siseo', 'humo', 'sound', 'smell']) expect(pages[1]).not.toContain(leak);
+  });
+
+  test('is read by the master in the panel, with the sense, the words and how far it reaches', async () => {
+    const world = await table('gm', { ...trap, clue: hiss }, secret);
+    open(world);
+    await board();
+    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
+    const aside = await screen.findByRole('complementary', { name: 'Secretos' });
+    expect(await within(aside).findByText('Oído')).toBeTruthy();
+    expect(within(aside).getByText('un siseo tras el muro')).toBeTruthy();
+    expect(within(aside).getByText('6 m')).toBeTruthy();
+    expect(aside.querySelectorAll('.secret-clue')).toHaveLength(1);
+  });
+
+  test('is read by the master looking as the party as the words of what was found, without the reach', async () => {
+    const world = await table('gm', { ...trap, clue: hiss });
+    noticed(world, 'z1', 17, 15);
+    open(world);
+    await board();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
+      target: { value: 'party' },
+    });
+    await waitFor(() => expect(signs()).toHaveLength(1));
+    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
+    const aside = await screen.findByRole('complementary', { name: 'Secretos' });
+    expect(within(aside).getByText('un siseo tras el muro')).toBeTruthy();
+    expect(within(aside).getByText('Oído')).toBeTruthy();
+    expect(aside.textContent).not.toContain('6 m');
+  });
+});
+
 describe('the game master looking as the party or a person', () => {
   const viewer = () => screen.getByRole('combobox', { name: 'Ver como' });
 

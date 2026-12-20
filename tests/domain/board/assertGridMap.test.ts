@@ -3,6 +3,9 @@ import { assertGridMap } from '../../../src/domain/board/assertGridMap';
 import { emptyEdges } from '../../../src/domain/board/edges';
 import {
   type AmbienceLayer,
+  CLUE_SENSES,
+  type Clue,
+  type ClueSense,
   DIAGONALS,
   type Diagonal,
   type GridMap,
@@ -221,6 +224,54 @@ describe('the zones', () => {
     rejects(withZones(zone({ skillId: '' })), 'zone-skill-invalid', 'z1');
     rejects(withZones(zone({ skillId: 'a\u0000' })), 'zone-skill-invalid', 'z1');
     rejects(withZones(zone({ skillId: 'a'.repeat(65) })), 'zone-skill-invalid', 'z1');
+  });
+
+  describe('with a clue', () => {
+    const clued = (clue: Partial<Clue>, overrides: Partial<Zone> = {}) =>
+      withZones(
+        zone({
+          kind: 'trap',
+          clue: { text: 'Un olor a humo', sense: 'smell', feet: 10, ...clue },
+          ...overrides,
+        }),
+      );
+
+    test('accept a trap or a secret with words of 1 to 160 characters, a sense and feet of 5 to 300', () => {
+      accepts(clued({}));
+      accepts(clued({}, { kind: 'secret' }));
+      accepts(clued({ text: 'a'.repeat(160) }));
+      accepts(clued({ text: 'ñ😀'.repeat(80) }));
+      accepts(clued({ feet: 5 }));
+      accepts(clued({ feet: 300 }));
+      for (const sense of CLUE_SENSES) accepts(clued({ sense }));
+    });
+
+    test('refuse words that are empty, only spaces or longer than 160', () => {
+      rejects(clued({ text: '' }), 'zone-clue-invalid', 'z1');
+      rejects(clued({ text: '   ' }), 'zone-clue-invalid', 'z1');
+      rejects(clued({ text: 'a'.repeat(161) }), 'zone-clue-invalid', 'z1');
+    });
+
+    test('refuse control characters and lone surrogates in the words', () => {
+      for (const bad of ['a\u0000b', 'a\nb', 'a\ud800b']) {
+        rejects(clued({ text: bad }), 'text-invalid', 'z1');
+      }
+    });
+
+    test('refuse a sense that is not sight, sound or smell', () => {
+      rejects(clued({ sense: 'touch' as ClueSense }), 'zone-clue-invalid', 'z1');
+    });
+
+    test('refuse feet outside 5 to 300 or not whole', () => {
+      rejects(clued({ feet: 4 }), 'zone-clue-invalid', 'z1');
+      rejects(clued({ feet: 301 }), 'zone-clue-invalid', 'z1');
+      rejects(clued({ feet: 7.5 }), 'zone-clue-invalid', 'z1');
+    });
+
+    test('refuse a clue on a zone that hides nothing', () => {
+      rejects(clued({}, { kind: 'trigger' }), 'zone-clue-invalid', 'z1');
+      rejects(clued({}, { kind: 'area' }), 'zone-clue-invalid', 'z1');
+    });
   });
 
   test('refuse an empty zone', () => {
