@@ -8,8 +8,18 @@ export interface Sleeper {
   readonly temporaryHitPoints: number;
   /** Levels of exhaustion, 0 to 6. */
   readonly exhaustion: number;
+  /** How many hit dice it has, by the number of sides of the die. */
+  readonly hitDice: Readonly<Record<string, number>>;
   /** How many hit dice it has spent since it last rested, by the number of sides of the die. */
   readonly spentHitDice: Readonly<Record<string, number>>;
+  /** What a hit die adds to its roll. */
+  readonly constitutionModifier: number;
+}
+
+/** What a class gives of the hit dice of a character: as many dice as levels, of the die of the class. */
+export interface ClassHitDie {
+  readonly level: number;
+  readonly die: number;
 }
 
 /**
@@ -25,4 +35,14 @@ export interface RestPolicy {
   longRestRoll(sleeper: Sleeper): string | null;
   /** The creature after the rest, given what was rolled for it (null when nothing was). */
   afterLongRest(sleeper: Sleeper, rolled: number | null): Sleeper;
+  /** Whether a creature in this state can start a short rest, which is what lets it spend hit dice. */
+  shortRestStarts(status: VitalStatus): boolean;
+  /** The hit dice a creature has, by the number of sides of the die, given what its classes give. */
+  hitDicePool(classes: readonly ClassHitDie[]): Readonly<Record<string, number>>;
+  /** How many hit dice of each size a creature can still spend. */
+  hitDiceLeft(sleeper: Sleeper): Readonly<Record<string, number>>;
+  /** What is rolled to spend a hit die of that many sides, or null when the creature cannot spend one. */
+  hitDieRoll(sleeper: Sleeper, sides: number): string | null;
+  /** The creature after it spends a hit die of that many sides, given the total that was rolled for it. */
+  afterHitDie(sleeper: Sleeper, sides: number, rolled: number): Sleeper;
 }
