@@ -7,7 +7,7 @@ import { createCombatTurns } from '../../../src/server/combat/boardTurns';
 import { createWalkReactions } from '../../../src/server/combat/opportunity';
 import { visionFor } from '../board/boardFixtures';
 import { bodyOf, fight, goblin } from './fight';
-import { ANA, ARIA, GM, GOB1, GOB2, SHADE } from './world';
+import { ANA, ARIA, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
 
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
@@ -117,6 +117,78 @@ describe('a walk in the turn of a combat that provokes an attack', () => {
     expect(again).toStrictEqual({ ok: false, error: 'stale_version' });
     expect(w.requests()).toHaveLength(asked);
     expect(w.combats.events).toHaveLength(written);
+  });
+
+  describe('that fells the walker on the cell of a friend it was crossing', () => {
+    test('puts it back where it started when that was the first step', async () => {
+      const w = await walking();
+      Object.assign(w.token(BRAN), { x: 1, y: 2 });
+      w.token(ARIA).hpCurrent = 4;
+      w.roll(15, 3);
+      const reply = await w.go(ANA, ARIA, [
+        [1, 2],
+        [1, 3],
+        [1, 4],
+      ]);
+      expect(reply).toMatchObject({ ok: true, cost: 0 });
+      expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1, hpCurrent: 0 });
+      expect(w.row(ARIA).movedFeet).toBe(0);
+      expect(w.row(ARIA).fellRound).toBe(1);
+    });
+
+    test('puts it on the last cell before the friend when that was a later step, paying only up to there', async () => {
+      const w = await walking();
+      Object.assign(w.token(BRAN), { x: 3, y: 2 });
+      w.token(ARIA).hpCurrent = 4;
+      w.roll(15, 3);
+      const reply = await w.go(ANA, ARIA, EAST);
+      expect(reply).toMatchObject({ ok: true, cost: 5 });
+      expect(w.token(ARIA)).toMatchObject({ x: 2, y: 2, hpCurrent: 0 });
+      expect(w.row(ARIA).movedFeet).toBe(5);
+    });
+
+    test('does the same for a friend that only the server sees', async () => {
+      const w = await walking();
+      Object.assign(w.token(ORC), { x: 1, y: 2, side: 'neutral', hidden: true });
+      w.token(ARIA).hpCurrent = 4;
+      w.roll(15, 3);
+      const reply = await w.go(ANA, ARIA, [
+        [1, 2],
+        [1, 3],
+        [1, 4],
+      ]);
+      expect(reply).toMatchObject({ ok: true, cost: 0 });
+      expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1 });
+    });
+  });
+
+  test('a foe that the group does not see provokes nothing from the party, and nothing is rolled or written', async () => {
+    const w = await walking();
+    w.passTo(GOB1);
+    w.token(GOB1).hidden = true;
+    const written = w.combats.events.length;
+    const reply = await w.go(GM, GOB1, [
+      [2, 2],
+      [2, 3],
+      [2, 4],
+    ]);
+    expect(reply.ok).toBe(true);
+    expect(w.requests()).toHaveLength(0);
+    expect(w.combats.events).toHaveLength(written);
+    expect(w.row(ARIA).reactionUsed).toBe(false);
+  });
+
+  test('a foe that is not shown to the party provokes nothing either', async () => {
+    const w = await walking();
+    w.passTo(GOB1);
+    w.token(GOB1).visibleToParty = false;
+    const reply = await w.go(GM, GOB1, [
+      [2, 2],
+      [2, 3],
+      [2, 4],
+    ]);
+    expect(reply.ok).toBe(true);
+    expect(w.requests()).toHaveLength(0);
   });
 
   test('is refused as unavailable, with nothing moved, when a die cannot be rolled', async () => {
