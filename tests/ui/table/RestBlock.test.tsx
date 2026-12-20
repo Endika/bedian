@@ -22,6 +22,7 @@ const view = (over: Partial<HitDiceView> = {}): HitDiceView => ({
     { sides: 10, total: 2, left: 0, roll: null },
   ],
   open: true,
+  needs: null,
   ...over,
 });
 
@@ -49,6 +50,34 @@ describe('the block of hit dice of a sheet', () => {
     expect(await screen.findByRole('heading', { name: 'Descanso' })).toBeTruthy();
     expect(screen.getByText('Dados de golpe: 2 de 3 (d8), 0 de 2 (d10)')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  test('says the food and water of the character when the table counts them', async () => {
+    mount(
+      createFakeRest({
+        hitDiceOf: {
+          c1: view({
+            needs: {
+              rations: 6,
+              waterskins: { full: 1, total: 1 },
+              daysWithoutFood: 2,
+              hungerLevels: 1,
+              thirstLevels: 1,
+            },
+          }),
+        },
+      }),
+    );
+    expect(await screen.findByText('Raciones: 6 · Cantimplora llena')).toBeTruthy();
+    expect(screen.getByText('Llevas 2 días sin comer.')).toBeTruthy();
+    expect(screen.getByText(/de hambre/)).toBeTruthy();
+    expect(screen.getByText(/de sed/)).toBeTruthy();
+  });
+
+  test('says nothing of food and water when the table does not count them', async () => {
+    mount(createFakeRest({ hitDiceOf: { c1: view() } }));
+    await screen.findByRole('heading', { name: 'Descanso' });
+    expect(screen.queryByText(/Raciones/)).toBeNull();
   });
 
   test('offers a button for each die that can be spent, with its roll, while the rest is open', async () => {

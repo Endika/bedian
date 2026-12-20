@@ -14,9 +14,14 @@ import type {
   Change,
   HitDiceSize,
   HitDiceView,
+  NeedsDiner,
+  NeedsMode,
+  NeedsPreview,
+  NeedsView,
   RestKind,
   RestMember,
   RestPreview,
+  Share,
   ShortMember,
   Spent,
 } from './RestGateway';
@@ -66,6 +71,62 @@ const member: Parser<RestMember> = (value) => ({
   short: optionalField(value, 'short', shortMember),
 });
 
+const share = literal<Share>('all', 'half', 'little', 'none');
+
+const needsDiner: Parser<NeedsDiner> = (value) => ({
+  characterId: field(value, 'characterId', string),
+  food: field(value, 'food', share),
+  water: field(value, 'water', share),
+  rations: field(
+    value,
+    'rations',
+    list((each) => ({
+      fromId: field(each, 'fromId', string),
+      count: field(each, 'count', integer),
+    })),
+  ),
+  waterskins: field(value, 'waterskins', integer),
+  save: field(
+    value,
+    'save',
+    nullable((each) => ({
+      abilityId: field(each, 'abilityId', string),
+      dc: field(each, 'dc', integer),
+    })),
+  ),
+  fate: field(value, 'fate', literal<NeedsDiner['fate']>('survives', 'dies', 'diesIfSaveFails')),
+  exhaustion: field(value, 'exhaustion', (each) => ({
+    passed: field(each, 'passed', integer),
+    failed: field(each, 'failed', integer),
+  })),
+});
+
+const needsPreview: Parser<NeedsPreview> = (value) => {
+  const mode = field(value, 'mode', literal<NeedsMode>('off', 'count'));
+  if (mode === 'off') return { mode };
+  return {
+    mode,
+    foodHere: field(value, 'foodHere', boolean),
+    waterNear: field(value, 'waterNear', boolean),
+    missing: field(value, 'missing', (each) => ({
+      rations: field(each, 'rations', integer),
+      waterskins: field(each, 'waterskins', integer),
+    })),
+    diners: field(value, 'diners', list(needsDiner)),
+  };
+};
+
+const needsView: Parser<NeedsView> = (value) => ({
+  rations: field(value, 'rations', integer),
+  waterskins: field(value, 'waterskins', (each) => ({
+    full: field(each, 'full', integer),
+    total: field(each, 'total', integer),
+  })),
+  daysWithoutFood: field(value, 'daysWithoutFood', integer),
+  hungerLevels: field(value, 'hungerLevels', integer),
+  thirstLevels: field(value, 'thirstLevels', integer),
+});
+
 const currentHitPoints: Parser<HitDiceView['hitPoints']> = (value) => ({
   current: field(value, 'current', integer),
   max: field(value, 'max', integer),
@@ -83,6 +144,7 @@ const hitDiceView: Parser<HitDiceView> = (value) => ({
     })),
   ),
   open: field(value, 'open', boolean),
+  needs: optionalField(value, 'needs', needsView),
 });
 
 /** The day a `view` or an `apply` answer says, or null when it does not say one. */
@@ -94,9 +156,14 @@ export const previewFromJson = (raw: unknown): RestPreview | null =>
     (value) => ({
       day: field(value, 'day', integer),
       members: field(value, 'members', list(member)),
+      needs: optionalField(value, 'needs', needsPreview),
     }),
     raw,
   );
+
+/** The mode a `needs` answer says. */
+export const needsModeFromJson = (raw: unknown): NeedsMode | null =>
+  readOrNull((value) => field(value, 'mode', literal<NeedsMode>('off', 'count')), raw);
 
 /** What a `view` answer says of the hit dice of a character, or null when it is not an answer; it holds null when it says none. */
 export const hitDiceFromJson = (raw: unknown): { short: HitDiceView | null } | null =>
