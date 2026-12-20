@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.236.1](https://github.com/Endika/bedian/compare/v0.236.0...v0.236.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **board:** find the party on another board again ([0e605df](https://github.com/Endika/bedian/commit/0e605df23e3d2272fa89a13eba3d66f4291b1c4e))
+
 ## [0.236.0](https://github.com/Endika/bedian/compare/v0.235.0...v0.236.0) (2026-12-20)
 
 
