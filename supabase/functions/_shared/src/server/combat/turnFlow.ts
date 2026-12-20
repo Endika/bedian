@@ -157,10 +157,18 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
     return { ok: false, error: 'unavailable' };
   }
 
-  /** Arrives at the slot the turn is on: its dying characters roll their saves. */
+  /**
+   * Arrives at the slot the turn is on: its dying characters roll their saves. One that fell this very round did so in
+   * its own turn, to an attack its walk provoked, and its first save is the one of its next turn.
+   */
   async function arrive(ctx: FlowContext, state: State): Promise<Arrival> {
     const slot = currentSlot(state.combat, state.board);
-    const dying = slot.tokens.filter(isDying);
+    const fell = new Set(
+      state.combat.combatants
+        .filter(({ fellRound }) => fellRound === state.combat.round)
+        .map(({ tokenId }) => tokenId),
+    );
+    const dying = slot.tokens.filter((token) => isDying(token) && !fell.has(token.id));
     if (dying.length === 0) return { ok: true, state, acts: acts(slot), saved: false };
     for (const token of dying) {
       const saved = await deathSave(ctx, state.combat, token.id);

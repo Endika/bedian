@@ -22,7 +22,7 @@ export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolR
 export type ToolRunnerDeps = {
   boards: BoardStore;
   /** The move use case, which decides alone whether a move is allowed. */
-  move(userId: string, body: unknown): Promise<MoveReply>;
+  move(userId: string, body: unknown, key?: string): Promise<MoveReply>;
   /** The use case that changes a token, which shows a hidden one. */
   patch(userId: string, body: unknown): Promise<PatchReply>;
   /** The roll use case. */
@@ -98,12 +98,11 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       if (!route) return fail(call, 'no_route_near');
     }
     if (route.path.length === 0) return fail(call, 'already_there');
-    const reply = await deps.move(context.userId, {
-      boardId: board.id,
-      tokenId: token.id,
-      path: route.path,
-      version: board.version,
-    });
+    const reply = await deps.move(
+      context.userId,
+      { boardId: board.id, tokenId: token.id, path: route.path, version: board.version },
+      context.callKey,
+    );
     if (reply.ok) return succeed(call, { version: reply.version, cost: reply.cost });
     return reply.error === 'move_refused'
       ? fail(call, reply.error, { reason: reply.reason, step: reply.step })

@@ -25,6 +25,7 @@ function setup(reply: Reply | Error = { ok: true, round: 2 }, user: string | nul
     act: answer('act'),
     endTurn: answer('endTurn'),
     end: answer('end'),
+    hold: answer('hold'),
     view: answer('view'),
   });
   const call = (route = 'start', init: RequestInit = {}) =>
@@ -45,6 +46,7 @@ describe('a combat request', () => {
     ['act', 'act'],
     ['end-turn', 'endTurn'],
     ['end', 'end'],
+    ['hold', 'hold'],
     ['view', 'view'],
   ])('to %s goes to its handler with the person and the body as sent', async (route, handler) => {
     const { call, seen } = setup();

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { goblin } from './fight';
 import {
   ANA,
   ARIA,
@@ -27,6 +28,8 @@ const UNSPENT = {
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
 };
 
@@ -190,6 +193,7 @@ describe('the view of a combat', () => {
         action: true,
         bonus: false,
         reaction: true,
+        holdReaction: false,
         attacksLeft: 1,
       },
     });
@@ -239,6 +243,8 @@ describe('the view of a combat', () => {
     expect(await resources()).toMatchObject({ attacksLeft: 0 });
     Object.assign(row, { movedFeet: 100, reactionUsed: true });
     expect(await resources()).toMatchObject({ movementLeftFeet: 0, reaction: false });
+    Object.assign(row, { holdReaction: true });
+    expect(await resources()).toMatchObject({ holdReaction: true });
     w.token(ARIA).conditions = ['stunned'];
     expect(await resources()).toMatchObject({
       action: false,
@@ -264,7 +270,7 @@ describe('the view of a combat', () => {
     expect(entry(reply, 4)).toBeUndefined();
   });
 
-  test('calls a slot its own when any creature of it is, and asks the rules only about what it tells', async () => {
+  test('calls a slot its own when any creature of it is, and asks the rules only about what it sees', async () => {
     const w = await fight();
     const order = w.combats.combat?.combatants ?? [];
     for (const row of order) if (row.tokenId === BRAN) row.position = 1;
@@ -275,6 +281,61 @@ describe('the view of a combat', () => {
       return of(profileId, tokens);
     };
     expect(entry(await w.look(BEN), 1)).toMatchObject({ mine: true, count: 2 });
-    expect(asked).toStrictEqual([ARIA, BRAN]);
+    expect(asked).toStrictEqual([ARIA, BRAN, GOB1, GOB2, ORC, LIA]);
+    expect(asked).not.toContain(SHADE);
+  });
+
+  describe('the creatures that would attack one that walks away', () => {
+    const armed = async () => {
+      const w = await fight();
+      for (const id of [GOB1, GOB2, SHADE]) w.fighters.fighters.set(id, goblin);
+      const threats = async (user: string, viewer?: string) =>
+        entry(await w.look(user, viewer), 1)?.resources?.threats;
+      return { ...w, threats };
+    };
+    const row = (w: Awaited<ReturnType<typeof armed>>, id: string) =>
+      w.combats.combat?.combatants.find(({ tokenId }) => tokenId === id) as NonNullable<
+        typeof w.combats.combat
+      >['combatants'][number];
+
+    test('are told to the one who plays the walker, only of the creatures the group sees', async () => {
+      const w = await armed();
+      expect(await w.threats(ANA)).toStrictEqual([
+        { tokenId: GOB1, reachFeet: 5 },
+        { tokenId: GOB2, reachFeet: 5 },
+      ]);
+    });
+
+    test('are all of them to the game master, who sees the one hidden too', async () => {
+      const w = await armed();
+      const told = (await w.threats(GM, 'gm'))?.map(({ tokenId }) => tokenId);
+      expect(told?.slice().sort()).toStrictEqual([GOB1, GOB2, SHADE].sort());
+    });
+
+    test('leave out the one that holds its reaction, has spent it or cannot act', async () => {
+      const w = await armed();
+      row(w, GOB1).holdReaction = true;
+      row(w, GOB2).reactionUsed = true;
+      expect(await w.threats(ANA)).toStrictEqual([]);
+      row(w, GOB1).holdReaction = false;
+      w.token(GOB1).conditions = ['stunned'];
+      expect(await w.threats(ANA)).toStrictEqual([]);
+      w.token(GOB1).conditions = [];
+      expect(await w.threats(ANA)).toStrictEqual([{ tokenId: GOB1, reachFeet: 5 }]);
+    });
+
+    test('are none for a walker that disengaged, and none of a creature without a melee attack', async () => {
+      const w = await armed();
+      w.fighters.fighters.set(GOB2, { ...goblin, attacks: [] });
+      expect(await w.threats(ANA)).toStrictEqual([{ tokenId: GOB1, reachFeet: 5 }]);
+      row(w, ARIA).disengaged = true;
+      expect(await w.threats(ANA)).toStrictEqual([]);
+    });
+
+    test('are none of a creature that is not hostile', async () => {
+      const w = await armed();
+      w.token(GOB1).side = 'party';
+      expect((await w.threats(ANA))?.map(({ tokenId }) => tokenId)).toStrictEqual([GOB2]);
+    });
   });
 });

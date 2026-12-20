@@ -910,7 +910,7 @@ refresh the list, clear it, and export it as `ia-llamadas-<timestamp>.json`.
 
 ## The `combat` function
 
-`POST /functions/v1/combat/start`, `combat/act`, `combat/end-turn`, `combat/end` and `combat/view`, with the person's JWT. The rules
+`POST /functions/v1/combat/start`, `combat/act`, `combat/end-turn`, `combat/end`, `combat/hold` and `combat/view`, with the person's JWT. The rules
 are `CombatPolicy` (`srdCombat` for `srd-5.2`); a campaign of a profile the function has no policy for answers
 `unavailable`. The state is `public.combats` and `public.combatants` (see "The combat of a table" in `database.md`);
 every change goes through `combat_begin`, `combat_apply`, `combat_advance` and `combat_finish`, which put their lines in
@@ -928,6 +928,33 @@ under that id continues it, and any other start while one runs is `combat_runnin
 see rolls sealed (`gm` visibility). The order is 1..n by initiative, then modifier, then a draw. It answers
 `{ combatId, ended: false, round, position }` after passing over what cannot act: a character that is dying rolls its
 death saving throw as its turn begins, and the turn rests on the first slot that can act or has to save.
+
+**Opportunity attacks.** A walk in the turn of a combat that leaves the reach of a hostile creature provokes an attack
+of it. `CombatPolicy.provokes(departure, reactor)` is the rule: it holds when the step starts within the reach of the
+reactor (the first melee attack it has) and ends outside it, and not when the walker disengaged or was moved by the gm
+outside its turn (a placement walks nothing), nor when the reactor has spent its reaction, holds it (`hold`), cannot act,
+or does not see the mover. `createWalkReactions` asks it at every step of the path, with the footprints of both
+creatures (so a large one is counted by its nearest cells) and the walker standing on the cell it leaves, for every
+creature of the combat that is hostile and on its feet, in the order of the initiative. A creature that reacts makes its
+attack as the `act` of an attack does (`planAttack`: same dice, same lines, same twins), and the next step meets what
+the attack left. Nobody is waited for. A walker that drops stops on the cell where it was hit and only the feet walked
+until there are spent; its death saves wait for its next turn (`fell_round` on `combatants`: `turnFlow` leaves the
+save of a creature that fell this round to the next one, so the turn left half done still rolls at its end as before).
+The move, the damage, the reactions spent and the lines are written by one call, `board_move_attacked`, which takes
+`combat_lock` (the same order as `board_move_noticing`: turn lock, combat, board) and calls `board_apply_move` and
+`combat_apply`, so a request that finds the board changed, or its key used, writes nothing and attacks nobody twice.
+The dice hang from `opportunity:<key>`: the key is the one of the AI step (`<stepKey>:<steps>:<index>`) when it asks,
+else it comes from the combat, the round, the version of the board and the token. The attacker hidden from the group
+attacks all the same, with the twin lines of any attack (`who: null`, no label for the group). The answer of `board/move`
+says nothing of the attacks: the record does. A roll that cannot be made (`rate_limited`) answers `unavailable` and writes nothing.
+
+**`hold`**: `{ campaignId, tokenId, hold }`, to keep the reaction of a creature of the order for something else (`hold: true`) or to stop
+keeping it, at any time, in its turn or out of it: the person who owns the creature, or the gm for any. A creature that holds its
+reaction makes no opportunity attack. A player who names a creature that is not theirs, or not in the order, is told
+`token_not_found` and nothing else; `no_combat` when there is none. The view tells whoever may read a creature's resources
+whether it holds (`resources.holdReaction`), and `resources.threats` (`{ tokenId, reachFeet }`) the creatures the viewer sees that would attack
+that creature if it walked out of their reach: it is how the board warns of an opportunity attack in words, and
+never names one the viewer does not see.
 
 **`act`**: `{ campaignId, requestKey, tokenId, act }`, for what a creature does in its turn. `tokenId` must be a creature
 of the slot whose turn it is: a player names one of theirs, the gm any; a player who is not in turn, or names a creature
@@ -987,7 +1014,7 @@ truth) or the id of a player or seat holder (`player_not_found`); a player askin
 It answers `{ combat: null }` with no combat, else `{ combat: { id, version, round, entries } }`, an entry for each slot
 with `position`, `initiative`, `current`, `label`, `side`, `tokenIds`, `count`, `mine`, `controller` (who plays the slot: `gm`, `player` or `companion`) and, only for the gm's own view and
 for the owner of the slot, `resources` (`movementFeet`, `movementLeftFeet`, `action`, `bonus`, `reaction`,
-`attacksLeft`) of the first creature, and `creatures` (`{ tokenId, resources }`) with those of each one the viewer sees. A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
+`holdReaction`, `threats`, `attacksLeft`) of the first creature, and `creatures` (`{ tokenId, resources }`) with those of each one the viewer sees. A slot the viewer does not see is bare (`null` and empty); a disguised token shows its cover. It writes
 nothing.
 
 **The record.** Each step writes `combat` lines (start, round, turn, end), `combat_roll` lines (initiative, death
