@@ -72,6 +72,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
     status: 'ready',
     createdAt: '2026-12-21',
   } as const;
+  const wear = { character_id: 'p1', spent_hit_dice: { '8': 2 } };
   expect(
     serializeOwnData(
       data,
@@ -86,6 +87,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       copilot,
       [event],
       [session],
+      [wear],
     ),
   ).toBe(
     JSON.stringify(
@@ -102,6 +104,7 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
         copilot,
         gameEvents: [event],
         gameSessions: [session],
+        characterWear: [wear],
       },
       null,
       2,
@@ -121,8 +124,9 @@ test('serializes the own data, the characters, the campaigns, the maps, the roll
       { proposals: [], narrations: [] },
       [],
       [],
+      [],
     ),
   ).toBe(
-    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  },\n  "gameEvents": [],\n  "gameSessions": []\n}',
+    '{\n  "userId": "u1",\n  "email": "a@b",\n  "displayName": "ana",\n  "createdAt": "2026-12-11",\n  "dieColor": "azure",\n  "characters": [],\n  "campaigns": [],\n  "seats": [],\n  "dossiers": [],\n  "maps": [],\n  "rolls": [],\n  "rollSecrets": [],\n  "assets": [],\n  "copilot": {\n    "proposals": [],\n    "narrations": []\n  },\n  "gameEvents": [],\n  "gameSessions": [],\n  "characterWear": []\n}',
   );
 });

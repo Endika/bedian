@@ -318,7 +318,7 @@ the next short rest (which sets it again, or to nothing when it was interrupted)
 - The line `rest` is `long`, `short` or `spent` (one person, with the `die` it spent); `interrupted` marks a rest that was stopped.
   `game_event_body_ok` is the version of `20270801000000` with those changes.
 - `export_character_wear()` gives a person what their characters have spent, `[{character_id, spent_hit_dice}]`, for the export
-  of their data. Deleting a character or an account takes `character_wear` with it.
+  of their data; the account export calls it through `GameLogGateway.exportWear` and puts the answer in `characterWear` (no file is downloaded if it fails). Deleting a character or an account takes `character_wear` with it.
 
 ## The turn of the table
 
