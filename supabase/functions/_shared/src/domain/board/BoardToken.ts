@@ -128,21 +128,32 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   monsterId: null,
 });
 
+/** A token of the ambient side with no script: the scenery, which is not a person and stays where it is put. */
+export const isScenery = (token: Pick<BoardToken, 'side' | 'ambientScript'>): boolean =>
+  token.side === 'ambient' && token.ambientScript === null;
+
+/**
+ * Whether the sight of the party decides what players are shown of the token: every foe and neutral,
+ * and the townsfolk, the ambient tokens that carry a script. The party and the scenery are not watched.
+ */
+export const isWatched = (token: Pick<BoardToken, 'side' | 'ambientScript'>): boolean =>
+  token.side !== 'party' && !isScenery(token);
+
 /**
  * Whether players are shown the token. The party and the scenery are always theirs to see, unless the
  * game master hid the scenery; anything else must be in sight of the party and not hidden. The
  * `tokens` policy of the database says the same.
  */
 export const isShownToPlayers = (token: BoardToken): boolean =>
-  token.side === 'party' || (!token.hidden && (token.side === 'ambient' || token.visibleToParty));
+  token.side === 'party' || (!token.hidden && (!isWatched(token) || token.visibleToParty));
 
 /**
  * Whom the game master may give a voice: what the party sees, never a player character or a companion,
- * and never a creature that cannot speak. `speaks` is whether the creature the token is made from can,
+ * nor the scenery, and never a creature that cannot speak. `speaks` is whether the creature the token is made from can,
  * or null when the token is no known creature, which may speak.
  */
 export const mayBeVoiced = (token: BoardToken, speaks: boolean | null): boolean =>
-  token.side !== 'party' && token.visibleToParty && !token.hidden && speaks !== false;
+  isWatched(token) && token.visibleToParty && !token.hidden && speaks !== false;
 
 /** Only foes are hostile to the party: the rest can be walked through like allies. */
 export const allegianceOf = (side: TokenSide): Allegiance => (side === 'foe' ? 'foe' : 'party');

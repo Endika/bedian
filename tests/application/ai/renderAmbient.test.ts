@@ -82,13 +82,14 @@ test('several tokens keep their order, share a script and skip an unknown one', 
   ]);
 });
 
-test('the characters of the scene are the tokens players are shown that carry a script', () => {
+test('the characters of the scene are the tokens players are shown, those the party sees, that carry a script', () => {
   const guard = (patch = {}) =>
     boardToken({
       id: 't1',
       side: 'ambient',
       ambientScript: 'pregonera',
       label: 'Pregonera',
+      visibleToParty: true,
       ...patch,
     });
   expect(placedAmbientOf([guard()])).toStrictEqual([
@@ -98,6 +99,7 @@ test('the characters of the scene are the tokens players are shown that carry a 
     placedAmbientOf([
       guard({ id: 't2', ambientScript: null }),
       guard({ id: 't3', hidden: true }),
+      guard({ id: 't5', visibleToParty: false }),
       boardToken({ id: 't4', side: 'foe', visibleToParty: true }),
     ]),
   ).toStrictEqual([]);

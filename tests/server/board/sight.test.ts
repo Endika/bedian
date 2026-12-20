@@ -155,6 +155,18 @@ describe('who the party sees', () => {
     expect(sight.seen).toStrictEqual([FOE, NEUTRAL]);
   });
 
+  test('a townsperson in the light of the party is seen, and one outside it, or one without a script, is not worked out', () => {
+    const tokens = [
+      party,
+      at(3, { id: FOE, side: 'ambient', ambientScript: 'guard', visibleToParty: false }),
+      at(9, { id: NEUTRAL, side: 'ambient', ambientScript: 'guard', visibleToParty: true }),
+      at(2, { id: SCENERY, side: 'ambient', ambientScript: null, visibleToParty: false }),
+    ];
+    const { tokens: after, sight } = observe(corridor(), tokens, srdVision);
+    expect(after.map((token) => token.visibleToParty)).toStrictEqual([false, true, false, false]);
+    expect(sight.seen).toStrictEqual([FOE]);
+  });
+
   test('the party and the scenery keep the flag they had, in light or not', () => {
     const tokens = [
       { ...party, visibleToParty: true },

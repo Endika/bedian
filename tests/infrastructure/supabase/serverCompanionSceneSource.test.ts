@@ -234,6 +234,29 @@ describe('the scene of a companion', () => {
     expect(text).not.toContain('t-lurker');
   });
 
+  test('is told of the townsfolk in sight and of none out of it', async () => {
+    const townsperson = (id: string, label: string, over: Partial<TokenRow> = {}) =>
+      ({
+        ...tokenRow(id, ALDARA, label),
+        side: 'ambient',
+        character_id: null,
+        ambient_script: 'guardia',
+        ...over,
+      }) as TokenRow;
+    const world = worldWith({
+      tokens: ok([
+        tokenRow('t-b', BRUNILDA, 'Brunilda'),
+        tokenRow('t-a', ALDARA, 'Aldara'),
+        townsperson('t-near', 'Guardia cercana'),
+        townsperson('t-far', 'Guardia lejana', { visible_to_party: false }),
+      ]),
+    });
+    const text = (await setup(world).load())?.blocks.map((b) => b.content).join('\n') as string;
+    expect(text).toContain('t-near "Guardia cercana"');
+    expect(text).not.toContain('Guardia lejana');
+    expect(text).not.toContain('t-far');
+  });
+
   test('puts the stored personality, quoted, in the prompt of the turn, with the instructions of a companion', async () => {
     const scene = await setup().load();
     const text = scene?.blocks.map((b) => b.content).join('\n') as string;
