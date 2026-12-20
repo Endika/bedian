@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdRestFacts } from '../_shared/src/domain/mechanics/srd/restFacts.ts';
+import { srdNeeds } from '../_shared/src/domain/mechanics/srd/srdNeeds.ts';
 import { srdRest } from '../_shared/src/domain/mechanics/srd/srdRest.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
@@ -26,6 +27,7 @@ import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import {
   createApplyHandler,
+  createNeedsHandler,
   createPreviewHandler,
   createSpendHandler,
   createViewHandler,
@@ -55,6 +57,7 @@ const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest
 
 // The only rule profile there is plays by the SRD; a profile with house rules adds its case here.
 const restFor = (profileId: string) => (profileId === 'srd-5.2' ? srdRest : null);
+const needsFor = (profileId: string) => (profileId === 'srd-5.2' ? srdNeeds : null);
 
 const roller = createCombatRoller({
   roll: createRollHandler({
@@ -79,9 +82,10 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    view: createViewHandler({ roles, store, restFor }),
-    preview: createPreviewHandler({ roles, store, restFor }),
-    apply: createApplyHandler({ roles, store, restFor, roller, sha256 }),
-    spend: createSpendHandler({ roles, store, restFor, roller, sha256 }),
+    view: createViewHandler({ roles, store, restFor, needsFor }),
+    preview: createPreviewHandler({ roles, store, restFor, needsFor }),
+    apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256 }),
+    spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256 }),
+    needs: createNeedsHandler({ roles, store, restFor, needsFor }),
   }),
 );

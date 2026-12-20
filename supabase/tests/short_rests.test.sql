@@ -158,7 +158,8 @@ select is(pg_temp.short('e9000000-0000-4000-8000-000000000020', 2, '[]'), '{"app
 select is((select jsonb_array_length(public.export_character_wear())), 0, 'a stranger exports nothing');
 select set_config('request.jwt.claims', '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}', true);
 select is((select jsonb_agg(w) from jsonb_array_elements(public.export_character_wear()) w where w ->> 'character_id' = 'c9c00000-0000-0000-0000-000000000001'),
-  '[{"character_id": "c9c00000-0000-0000-0000-000000000001", "spent_hit_dice": {"8": 2, "10": 1}}]'::jsonb,
+  '[{"character_id": "c9c00000-0000-0000-0000-000000000001", "spent_hit_dice": {"8": 2, "10": 1},
+    "hunger_levels": 0, "thirst_levels": 0, "empty_waterskins": 0, "days_without_food": 0}]'::jsonb,
   'the owner exports what their character spent');
 select public.delete_account_of('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb');
 select is((select count(*)::int from public.character_wear where character_id in (

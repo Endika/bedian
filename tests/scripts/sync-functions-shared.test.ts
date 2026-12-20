@@ -486,6 +486,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/http.ts',
       'src/server/ids.ts',
       'src/server/record.ts',
+      'src/server/rest/needsPlan.ts',
       'src/server/rest/ports.ts',
       'src/server/rest/restBody.ts',
       'src/server/rest/restHandler.ts',

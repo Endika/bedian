@@ -26,6 +26,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
     preview: answer('preview'),
     apply: answer('apply'),
     spend: answer('spend'),
+    needs: answer('needs'),
   });
   const call = (route = 'apply', init: RequestInit = {}) =>
     handle(
@@ -40,7 +41,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
 }
 
 describe('a rest request', () => {
-  test.each(['view', 'preview', 'apply', 'spend'])(
+  test.each(['view', 'preview', 'apply', 'spend', 'needs'])(
     'to %s goes to its handler with the person and the body as sent',
     async (route) => {
       const { call, seen } = setup();
@@ -74,6 +75,7 @@ describe('a rest request', () => {
     ['day_moved', 409],
     ['conflict', 409],
     ['someone_is_dying', 409],
+    ['would_die', 409],
     ['no_short_rest', 409],
     ['cannot_spend', 409],
     ['invalid_target', 422],

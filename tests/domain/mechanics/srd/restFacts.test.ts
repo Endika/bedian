@@ -13,6 +13,7 @@ describe('srdRestFacts', () => {
     expect(srdRestFacts(character, full)).toStrictEqual({
       maxHitPoints: srdDerivation.derive(character, full).maxHitPoints,
       constitutionModifier: 2,
+      saveBonuses: { str: 3, dex: 0, con: 5, int: 0, wis: 0, cha: 0 },
       classDice: [
         { level: 3, die: 10 },
         { level: 2, die: 8 },
