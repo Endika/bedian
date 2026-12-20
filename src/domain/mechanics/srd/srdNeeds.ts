@@ -1,5 +1,6 @@
 import { dayCostOf } from '../dayCost';
 import type { Intake, NeedSave, NeedState, NeedsPolicy, NeedsRules, Share } from '../NeedsPolicy';
+import { EXHAUSTION_ROLL_PENALTY } from './srdCombat';
 
 /** SRD 5.2.1 "Exhaustion": «You die if your Exhaustion level is 6». */
 const FATAL_EXHAUSTION = 6;
@@ -33,12 +34,16 @@ function levelsOf(
 const rules: NeedsRules = {
   portionsPerDay: 1,
   waterskinsPerDay: 2,
+  rationItemId: 'rations',
+  waterskinItemId: 'waterskin',
 
   shareOf(got, needed): Share {
     if (got >= needed) return 'all';
     if (got * 2 >= needed) return 'half';
     return got > 0 ? 'little' : 'none';
   },
+
+  saveModifier: (state, bonus) => bonus - EXHAUSTION_ROLL_PENALTY * state.exhaustion,
 
   endOfDay: (_state, intake) => (intake.food === 'little' ? MALNUTRITION_SAVE : null),
 

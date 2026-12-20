@@ -1,0 +1,222 @@
+import type {
+  DayCost,
+  Diner,
+  DinerCost,
+  Fate,
+  NeedSave,
+  NeedState,
+  NeedsRules,
+  Share,
+} from '../../domain/mechanics/NeedsPolicy';
+import type { RestPolicy, Sleeper } from '../../domain/mechanics/RestPolicy';
+import type { NeedsWear, RestEventBody, RestedLine, RestSheet } from './ports';
+
+/** Who eats and drinks at the table: a character with its place on the boards and what it carries. */
+export type Eater = {
+  characterId: string;
+  placed: readonly { boardId: string }[];
+  sleeper: Pick<Sleeper, 'exhaustion'>;
+  sheet: Pick<RestSheet, 'items'>;
+};
+
+/** What a character that has never been hungry has of it. */
+export const NO_WEAR: NeedsWear = {
+  daysWithoutFood: 0,
+  hungerLevels: 0,
+  thirstLevels: 0,
+  emptyWaterskins: 0,
+};
+
+/** What a creature carries to eat and drink: its rations, its waterskins and how many of them are full. */
+const stockOf = (rules: NeedsRules, { items }: Eater['sheet'], worn: NeedsWear) => {
+  const waterskins = items[rules.waterskinItemId] ?? 0;
+  return {
+    rations: items[rules.rationItemId] ?? 0,
+    waterskins,
+    fullWaterskins: Math.max(0, waterskins - worn.emptyWaterskins),
+  };
+};
+
+/** The people of the table as the rules see them eat: what they carry, which boards they share and how they stand. */
+export const dinersOf = (
+  rules: NeedsRules,
+  eaters: readonly Eater[],
+  wear: ReadonlyMap<string, NeedsWear>,
+): Diner[] =>
+  eaters.map(({ characterId, placed, sleeper, sheet }) => {
+    const worn = wear.get(characterId) ?? NO_WEAR;
+    const { rations, fullWaterskins } = stockOf(rules, sheet, worn);
+    return {
+      id: characterId,
+      boards: placed.map(({ boardId }) => boardId),
+      state: {
+        exhaustion: sleeper.exhaustion,
+        daysWithoutFood: worn.daysWithoutFood,
+        hungerLevels: worn.hungerLevels,
+        thirstLevels: worn.thirstLevels,
+      },
+      rations,
+      fullWaterskins,
+    };
+  });
+
+/** What a person is told of what their character carries and what hunger and thirst hold of it. */
+export type NeedsView = {
+  rations: number;
+  waterskins: { full: number; total: number };
+  daysWithoutFood: number;
+  hungerLevels: number;
+  thirstLevels: number;
+};
+
+export function needsViewOf(
+  rules: NeedsRules,
+  sheet: Eater['sheet'],
+  wear: NeedsWear | undefined,
+): NeedsView {
+  const worn = wear ?? NO_WEAR;
+  const { rations, waterskins, fullWaterskins } = stockOf(rules, sheet, worn);
+  return {
+    rations,
+    waterskins: { full: fullWaterskins, total: waterskins },
+    daysWithoutFood: worn.daysWithoutFood,
+    hungerLevels: worn.hungerLevels,
+    thirstLevels: worn.thirstLevels,
+  };
+}
+
+/** How a creature's day ended: what it cost, what it is left with and what has to be written for it. */
+export type Settled = {
+  cost: DinerCost;
+  /** The roll of its saving throw, when the day asked for one. */
+  save: { total: number; dc: number } | null;
+  state: NeedState;
+  /** What it counts of hunger and thirst once the day is over. */
+  wear: NeedsWear;
+  /** Whether what is left of it is dead. */
+  dies: boolean;
+};
+
+/** The end of a day for one creature, given what it rolled for the save the day asked it, if it did. */
+export function settle(
+  rules: NeedsRules,
+  cost: DinerCost,
+  before: NeedsWear,
+  waterNear: boolean,
+  total: number | null,
+): Settled {
+  const save = cost.save === null ? null : { total: total as number, dc: cost.save.dc };
+  const state = save === null || save.total >= save.dc ? cost.ifPassed : cost.ifFailed;
+  return {
+    cost,
+    save,
+    state,
+    wear: {
+      daysWithoutFood: state.daysWithoutFood,
+      hungerLevels: state.hungerLevels,
+      thirstLevels: state.thirstLevels,
+      emptyWaterskins: waterNear ? 0 : before.emptyWaterskins + cost.waterskins,
+    },
+    dies: rules.isFatal(state),
+  };
+}
+
+/** What each one lends of the equipment of the others for the day, by who it is taken from: the rations that go. */
+export function takesOf(rules: NeedsRules, day: DayCost): Map<string, Record<string, number>> {
+  const takes = new Map<string, Record<string, number>>();
+  for (const { taken } of day.diners) {
+    for (const { fromId, rations } of taken) {
+      const mine = takes.get(fromId) ?? {};
+      mine[rules.rationItemId] = (mine[rules.rationItemId] ?? 0) + rations;
+      takes.set(fromId, mine);
+    }
+  }
+  return takes;
+}
+
+/** The rations the group ate. */
+export const rationsEaten = (day: DayCost): number =>
+  day.diners.reduce(
+    (total, { taken }) => total + taken.reduce((eaten, { rations }) => eaten + rations, 0),
+    0,
+  );
+
+/** Whether somebody would die of the day, or might if they fail their save. */
+export const deadly = (day: DayCost): boolean => day.diners.some(({ fate }) => fate !== 'survives');
+
+/** The creature as it goes to sleep: with the exhaustion that hunger and thirst left it. */
+export const dayEnded = (sleeper: Sleeper, state: NeedState): Sleeper => ({
+  ...sleeper,
+  exhaustion: state.exhaustion,
+});
+
+/** The creature after the rest, which cannot recover the exhaustion that hunger and thirst hold. */
+export const slept = (rules: NeedsRules, state: NeedState, rested: Sleeper): Sleeper => ({
+  ...rested,
+  exhaustion: rules.exhaustionAfterRest(state, rested.exhaustion),
+});
+
+/** The creature that did not live to rest. */
+export const died = (sleeper: Sleeper, state: NeedState): Sleeper => ({
+  ...sleeper,
+  hitPoints: 0,
+  temporaryHitPoints: 0,
+  exhaustion: state.exhaustion,
+});
+
+/** What a creature says of what it ate and drank, and of its save and its death, in the line of the record. */
+export const needsLine = ({
+  cost,
+  save,
+  dies,
+}: Settled): Pick<RestedLine, 'food' | 'water' | 'save' | 'dies'> => ({
+  food: cost.intake.food,
+  water: cost.intake.water,
+  ...(save === null ? {} : { save }),
+  ...(dies ? { dies: true as const } : {}),
+});
+
+/** What the line of the record says of the group: the rations that went and where there was food or water at hand. */
+export const needsBody = (
+  day: DayCost,
+  { foodHere, waterNear }: { foodHere: boolean; waterNear: boolean },
+): NonNullable<RestEventBody['needs']> => ({
+  rations: rationsEaten(day),
+  ...(foodHere ? { food_here: true as const } : {}),
+  ...(waterNear ? { water_near: true as const } : {}),
+});
+
+/** What the game master is told of what the day costs one creature, before anything is done. */
+export type NeedsDiner = {
+  characterId: string;
+  food: Share;
+  water: Share;
+  /** Whose rations it eats, and how many of each; its own first. */
+  rations: readonly { fromId: string; count: number }[];
+  /** The full waterskins it empties. */
+  waterskins: number;
+  save: NeedSave | null;
+  fate: Fate;
+  /** The exhaustion it ends up with after the night: if it passes its save (or has none) and if it fails. */
+  exhaustion: { passed: number; failed: number };
+};
+
+/** What the day costs the group, told before anything is done. */
+export type NeedsPreview =
+  | { mode: 'off' }
+  | {
+      mode: 'count';
+      foodHere: boolean;
+      waterNear: boolean;
+      /** What the group lacks: rations and waterskins that nobody has to give. */
+      missing: DayCost['missing'];
+      diners: readonly NeedsDiner[];
+    };
+
+/** The exhaustion a creature wakes up with after a day that ends as `state` says. */
+export const wakesWith = (
+  policy: RestPolicy,
+  rules: NeedsRules,
+  sleeper: Sleeper,
+  state: NeedState,
+): number => slept(rules, state, policy.afterLongRest(dayEnded(sleeper, state), null)).exhaustion;
