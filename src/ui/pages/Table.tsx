@@ -15,6 +15,7 @@ import { fightOn } from '../../application/effects/combatDice';
 import { actorName } from '../../application/gamelog/actorName';
 import type { GameActor } from '../../application/gamelog/GameEvent';
 import { withBase } from '../../application/navigation/paths';
+import { mayAskForRest } from '../../application/rest/askForRest';
 import { ownCharacterToken } from '../../application/table/ownSheet';
 import { createSpeakers } from '../../application/table/speakers';
 import { shownTab, TAB_LABELS, type TableTab, visibleTabs } from '../../application/table/tabs';
@@ -399,6 +400,9 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
               'table-panel table-sheet',
               <SheetPanel
                 target={sheet}
+                campaignId={campaignId}
+                rests={!quick}
+                asksRests={mayAskForRest({ quick, gmMode })}
                 back={
                   viewed === null
                     ? null

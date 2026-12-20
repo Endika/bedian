@@ -11,6 +11,7 @@ import type { AiCombat } from '../combat/aiCombat';
 import { uuidFromKey } from '../combat/uuidFromKey';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
 import type { RollReply } from '../dice/rollHandler';
+import type { ApplyReply } from '../rest/restApply';
 import { createCombatTools } from './combatToolRunner';
 import type { ToolCall } from './gmPorts';
 import type { TravelReply } from './placeTravel';
@@ -44,6 +45,8 @@ export type ToolRunnerDeps = {
     fromBoardId: string,
     placeId: string,
   ): Promise<TravelReply>;
+  /** The use case of the rest the game master's own button goes through. */
+  rest(userId: string, body: unknown): Promise<ApplyReply>;
   /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
   combat: AiCombat;
   movementFor(profileId: string): MovementPolicy | null;
@@ -196,6 +199,22 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return succeed(call, { total: reply.total, found: reply.found });
   }
 
+  /** Rests the party through the rest use case, which decides alone who rests, rolls every die and refuses a combat or a day that is over. */
+  async function rest(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const reply = await deps.rest(context.userId, {
+      campaignId: context.campaignId,
+      requestKey:
+        context.callKey === undefined
+          ? deps.newId()
+          : await uuidFromKey(deps.sha256, context.callKey, 0),
+      day: call.args.day,
+      kind: call.args.kind,
+      ...(call.args.days === undefined ? {} : { days: call.args.days }),
+      ...(call.args.interrupted === undefined ? {} : { interrupted: call.args.interrupted }),
+    });
+    return reply.ok ? succeed(call, { day: reply.day }) : fail(call, reply.error);
+  }
+
   async function reveal(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await deps.boards.load(context.boardId);
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
@@ -217,6 +236,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (call.name === 'search') return search(context, call);
     if (call.name === 'request_roll') return requestRoll(context, call);
     if (call.name === 'go_to_place') return goToPlace(context, call);
+    if (call.name === 'rest') return rest(context, call);
     return (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
   };
 }

@@ -1,16 +1,97 @@
+import { useRef, useState } from 'preact/hooks';
 import type { SheetTarget } from '../../application/board/table/sheetTarget';
 import { monsterTypeLine } from '../../application/compendium/format';
+import { isNoticeOf } from '../../application/table/noticeRules';
+import { useLiveRefresh } from '../board/useLiveRefresh';
 import { LoadedCharacter } from '../pages/characters/sheet/LoadedCharacter';
 import { SheetView } from '../pages/characters/sheet/SheetView';
 import { LoadedItem } from '../pages/compendium/Detail';
 import { StatBlock } from '../pages/compendium/MonsterDetail';
 import { useServices } from '../services/ServicesProvider';
+import { RestBlock } from './RestBlock';
 
 type Props = {
   target: SheetTarget;
   /** What the person can go back to: their own sheet, or nothing but closing this one. */
   back: { label: string; run(): void } | null;
+  /** The table whose days end with a rest that changes the sheets. */
+  campaignId: string;
+  /** Whether the table rests, and so its characters have hit dice to spend: the quick game has no days. */
+  rests: boolean;
+  /** Whether an AI runs or advises the table, so that its people may ask it for a rest. */
+  asksRests?: boolean;
 };
+
+const RESTED_NOTE =
+  'La ficha ha cambiado con un descanso, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
+const RELOAD = 'Recargar la ficha';
+
+/** A character's sheet that is read again when the day of the table ends, unless it holds changes that are not saved: those are never replaced unasked. */
+function RestedSheet({
+  campaignId,
+  rests,
+  asksRests,
+  target,
+}: {
+  campaignId: string;
+  rests: boolean;
+  asksRests: boolean;
+  target: Extract<SheetTarget, { kind: 'character' }>;
+}) {
+  const [revision, setRevision] = useState(0);
+  const [behind, setBehind] = useState(false);
+  const dirty = useRef(false);
+  const rested = () => {
+    if (dirty.current) setBehind(true);
+    else setRevision((count) => count + 1);
+  };
+  useLiveRefresh(campaignId, isNoticeOf('days'), rested);
+  return (
+    <>
+      {rests ? (
+        <RestBlock
+          campaignId={campaignId}
+          characterId={target.characterId}
+          onSpent={rested}
+          asks={asksRests}
+        />
+      ) : null}
+      {behind ? (
+        <div class="compendium-notice" role="status">
+          <p>{RESTED_NOTE}</p>
+          <button
+            type="button"
+            class="button button-quiet"
+            onClick={() => {
+              setBehind(false);
+              dirty.current = false;
+              setRevision((count) => count + 1);
+            }}
+          >
+            {RELOAD}
+          </button>
+        </div>
+      ) : null}
+      <LoadedCharacter
+        key={`${target.characterId}:${revision}`}
+        id={target.characterId}
+        title={target.label}
+        source={target.own ? 'own' : 'party'}
+      >
+        {(opened) => (
+          <SheetView
+            {...opened}
+            mode={target.own ? 'table' : 'viewing'}
+            onDirty={(now) => {
+              dirty.current = now;
+              if (!now) setBehind(false);
+            }}
+          />
+        )}
+      </LoadedCharacter>
+    </>
+  );
+}
 
 function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }) {
   const { compendium } = useServices();
@@ -36,7 +117,7 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
 }
 
 /** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
-export function SheetPanel({ target, back }: Props) {
+export function SheetPanel({ target, back, campaignId, rests, asksRests = false }: Props) {
   return (
     <div class="table-sheet-body">
       {back ? (
@@ -45,14 +126,7 @@ export function SheetPanel({ target, back }: Props) {
         </button>
       ) : null}
       {target.kind === 'character' ? (
-        <LoadedCharacter
-          key={target.characterId}
-          id={target.characterId}
-          title={target.label}
-          source={target.own ? 'own' : 'party'}
-        >
-          {(opened) => <SheetView {...opened} mode={target.own ? 'table' : 'viewing'} />}
-        </LoadedCharacter>
+        <RestedSheet campaignId={campaignId} rests={rests} asksRests={asksRests} target={target} />
       ) : null}
       {target.kind === 'monster' ? (
         <MonsterSheet key={target.monsterId} monsterId={target.monsterId} label={target.label} />

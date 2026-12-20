@@ -1109,6 +1109,65 @@ describe('the change of who runs the game, in the chat', () => {
   });
 });
 
+describe('the rest in the chat', () => {
+  test('is a separator for the day that begins, with what each person got under it', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'rest',
+      body: { what: 'long', day: 2, who: [{ name: 'Ana', hp: 12 }] },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as never);
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(await screen.findByRole('separator', { name: 'Día 3' })).toBeTruthy();
+    expect(screen.getByText('Descanso largo del día 2. Ana recupera 12 PG.')).toBeTruthy();
+  });
+
+  test('is a separator for the day a journey arrives at', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    await fake.store.append({
+      campaignId: CAMPAIGN,
+      actor: { kind: 'person', userId: 'eva' },
+      kind: 'rest',
+      body: { what: 'sleepless', day: 2, days: 3, who: [] },
+      visibility: 'all',
+      audienceUserId: null,
+      requestKey: null,
+    } as never);
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(await screen.findByRole('separator', { name: 'Día 5' })).toBeTruthy();
+    expect(screen.getByText('Viaje de 3 días sin dormir, del día 2 al 4.')).toBeTruthy();
+  });
+
+  test('is no separator when the day stays: a short rest and a die that was spent', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const line = (body: object) =>
+      ({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'rest',
+        body,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      }) as never;
+    await fake.store.append(line({ what: 'short', day: 2, who: [{ name: 'Ana' }] }));
+    await fake.store.append(line({ what: 'spent', day: 2, who: [{ name: 'Ana', hp: 6, die: 8 }] }));
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(
+      await screen.findByText('Descanso corto del día 2. Pueden gastar dados de golpe: Ana.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Ana gasta un dado de golpe (d8) y recupera 6 PG.')).toBeTruthy();
+    expect(screen.queryByRole('separator', { name: /Día/ })).toBeNull();
+  });
+});
+
 describe('the sessions in the chat', () => {
   const sessionLine = (step: 'start' | 'end', number: number) => ({
     campaignId: CAMPAIGN,

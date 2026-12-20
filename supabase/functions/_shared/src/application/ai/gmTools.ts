@@ -4,6 +4,7 @@ import { isCleanText } from '../../domain/board/cleanText.ts';
 import { MAX_ID_LENGTH, MAX_LABEL_LENGTH, MAX_SIDE, TOKEN_SIDES } from '../../domain/board/GridMap.ts';
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError.ts';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec.ts';
+import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy.ts';
 
 export const MAX_TEXT_LENGTH = 200;
 export const MAX_LIST_ITEMS = 30;
@@ -357,6 +358,31 @@ export const GM_TOOLS: readonly GmTool[] = [
     args: { placeId: id('The id of the place in the dossier') },
   },
   {
+    name: 'rest',
+    description:
+      'Let the party rest, only when the players ask for it or agree to it and the place is safe. "long" is a night of sleep: it ends the day of the game, and everyone who rests recovers all their hit points and hit dice and loses a level of exhaustion. "short" is about an hour: it does not change the day, and then each character may spend hit dice, one at a time, which the server rolls. "sleepless" is a night with no sleep: it ends the day and gives nothing, and when the table asks for it every character that takes part rolls a Constitution saving throw, which the server rolls, and a failed one adds a level of exhaustion (you cannot turn that option on). For a journey of several days send "days" with "long" or "sleepless": the days go by one after another in one call, each with its night, and the journey stops before a night in which somebody could die of exhaustion (hunger, thirst or lack of sleep), so read in the result the day it reached. Send "interrupted": true when something stops the rest before it is over: a short rest then gives nothing and a long one only counts as a short one. The server decides who can rest and rolls every die: the day and the days of a journey are the only numbers you send. It is refused while a combat runs, while somebody is dying, when the day you send is over, and when somebody could die of exhaustion in the first night, which only the person who runs the table may decide.',
+    args: {
+      kind: {
+        type: 'enum',
+        values: ['short', 'long', 'sleepless'],
+        description: 'The kind of rest',
+        required: true,
+      },
+      day: integer('The day of the game, as the scene shows it', 1, MAX_DAY),
+      days: integer(
+        'For a journey, how many days go by; one when omitted. Not for a short or interrupted rest',
+        1,
+        MAX_JOURNEY_DAYS,
+        false,
+      ),
+      interrupted: {
+        type: 'boolean',
+        description: 'True if something stops the rest before it is over; false when omitted',
+        required: false,
+      },
+    },
+  },
+  {
     name: 'grant_xp',
     description: 'Give experience points to characters.',
     args: {
@@ -397,9 +423,20 @@ const IN_PLAY = new Set([
 /** The tools that only make sense in a combat that is running. */
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
+/** The tools that are offered only while there is no combat: nobody rests in the middle of one. */
+const OUT_OF_COMBAT = new Set(['rest']);
+
 /** The tools the game master is offered when there is no combat. `start_combat` is one of them, and in a combat it adds creatures to it. */
-export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter((tool) =>
-  IN_PLAY.has(tool.name),
+export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
+  (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name),
+);
+
+/**
+ * Every tool a call of the game master may name when it is approved, which may be after the table went into a combat:
+ * the server still refuses what the table cannot do then.
+ */
+export const GM_PROPOSABLE_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
+  (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name) || COMBAT_ONLY.has(tool.name),
 );
 
 /** What the game master is offered in a combat: the same, and what only a combat has use for. */

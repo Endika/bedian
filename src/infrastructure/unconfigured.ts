@@ -14,6 +14,7 @@ import type { CharacterRepository } from '../application/character/CharacterRepo
 import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
 import type { GameLogGateway } from '../application/gamelog/GameLogGateway';
+import type { RestGateway } from '../application/rest/RestGateway';
 import type { SessionGateway } from '../application/table/SessionGateway';
 import type { TableEvents } from '../application/table/TableEvents';
 import type { TurnGateway } from '../application/table/TurnGateway';
@@ -138,6 +139,7 @@ export function createUnconfiguredGameLog(): GameLogGateway {
     newer: async () => UNAVAILABLE,
     exportMine: async () => UNAVAILABLE,
     exportSessions: async () => UNAVAILABLE,
+    exportWear: async () => UNAVAILABLE,
   };
 }
 
@@ -221,6 +223,18 @@ export function createUnconfiguredCombat(): CombatGateway {
     act: async () => UNAVAILABLE,
     end: async () => UNAVAILABLE,
     holdReaction: async () => UNAVAILABLE,
+  };
+}
+
+export function createUnconfiguredRest(): RestGateway {
+  return {
+    day: async () => UNAVAILABLE,
+    preview: async () => UNAVAILABLE,
+    setNeeds: async () => UNAVAILABLE,
+    setSleepSaves: async () => UNAVAILABLE,
+    apply: async () => UNAVAILABLE,
+    hitDice: async () => UNAVAILABLE,
+    spend: async () => UNAVAILABLE,
   };
 }
 

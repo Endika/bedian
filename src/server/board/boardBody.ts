@@ -212,6 +212,8 @@ export type NewToken = {
   y: number;
   speedFeet: number;
   hidden: boolean;
+  /** How hard it is for the party to notice it while it hides, or null for one that nobody notices. */
+  noticeDc: number | null;
   ownerId: string | null;
   /** Its hit points: what is left and the most it can have, both null for a token with none to count. */
   hpCurrent: number | null;
@@ -255,8 +257,8 @@ function readHitPoints(hp: unknown): HitPointsChange | null {
 /**
  * Reads a token to place, or returns null. Every field is required but the owner, which only a token
  * of the party may have, the ambient script, which only a token of the ambient side may have and
- * which must be one of `scripts`, the slug of the creature it is made from and its hit points
- * (`hp`, as `{ current, max }`); all four are none when left out. The size follows from the category, so
+ * which must be one of `scripts`, the slug of the creature it is made from, how hard it is to notice
+ * (which a token of the party never has) and its hit points (`hp`, as `{ current, max }`); all five are none when left out. The size follows from the category, so
  * none is read. A token of the party is never hidden: players always see it. The label comes back
  * trimmed and the owner lowercase.
  */
@@ -273,6 +275,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     ownerId = null,
     ambientScript = null,
     monsterId = null,
+    noticeDc = null,
     hp = null,
   } = token;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
@@ -287,6 +290,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
   }
   if (ownerId !== null && (!isUuid(ownerId) || side !== 'party')) return null;
   if (side === 'party' && hidden) return null;
+  if (noticeDc !== null && (side === 'party' || !isDc(noticeDc))) return null;
   if (monsterId !== null && !isMonsterId(monsterId)) return null;
   const points = readHitPoints(hp);
   if (points === null) return null;
@@ -302,6 +306,7 @@ function readNewToken(token: unknown, scripts: ReadonlySet<string>): NewToken | 
     y,
     speedFeet: speedFeet as number,
     hidden,
+    noticeDc,
     ownerId: ownerId === null ? null : ownerId.toLowerCase(),
     ...points,
   };

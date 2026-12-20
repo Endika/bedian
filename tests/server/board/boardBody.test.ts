@@ -489,6 +489,7 @@ describe('parsePlaceBody', () => {
         y: 4,
         speedFeet: 40,
         hidden: true,
+        noticeDc: null,
         ownerId: null,
         hpCurrent: null,
         hpMax: null,
@@ -536,6 +537,23 @@ describe('parsePlaceBody', () => {
       ordinary(parsePlaceBody(place({ ...ambient, ambientScript: null }))).ambientScript,
     ).toBeNull();
     expect(ordinary(parsePlaceBody(place(ambient))).ambientScript).toBeNull();
+  });
+
+  test('reads how hard a token is to notice, and takes none as none', () => {
+    expect(ordinary(parsePlaceBody(place({ noticeDc: 30 }))).noticeDc).toBe(30);
+    expect(ordinary(parsePlaceBody(place({ hidden: false, noticeDc: 1 }))).noticeDc).toBe(1);
+    expect(ordinary(parsePlaceBody(place({ noticeDc: null }))).noticeDc).toBeNull();
+    expect(ordinary(parsePlaceBody(place())).noticeDc).toBeNull();
+  });
+
+  test.each([0, 31, 12.5, '12'])('refuses %j as how hard a token is to notice', (noticeDc) => {
+    expect(parsePlaceBody(place({ noticeDc }))).toBeNull();
+  });
+
+  test('refuses a token of the party that is hard to notice, which is never hidden', () => {
+    const party = { side: 'party', hidden: false };
+    expect(parsePlaceBody(place({ ...party, noticeDc: 12 }))).toBeNull();
+    expect(parsePlaceBody(place({ ...party, noticeDc: null }))).not.toBeNull();
   });
 
   test('reads the creature of a token of the bestiary, and takes none as none', () => {
@@ -1193,6 +1211,7 @@ describe('parsePlaceManyBody', () => {
           y: 4,
           speedFeet: 40,
           hidden: true,
+          noticeDc: null,
           ownerId: null,
           hpCurrent: null,
           hpMax: null,
@@ -1207,6 +1226,7 @@ describe('parsePlaceManyBody', () => {
           y: 4,
           speedFeet: 40,
           hidden: false,
+          noticeDc: null,
           ownerId: OWNER.toLowerCase(),
           hpCurrent: null,
           hpMax: null,

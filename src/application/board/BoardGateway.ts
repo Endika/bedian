@@ -141,6 +141,8 @@ export type CustomTokenSpec = {
   y: number;
   speedFeet: number;
   hidden: boolean;
+  /** How hard it is for the party to notice it while it hides, never for a token of the party; none when left out. */
+  noticeDc?: number | null;
   /** A player of the campaign who moves it, only for a token of the party; none when left out. */
   ownerId?: string | null;
 };

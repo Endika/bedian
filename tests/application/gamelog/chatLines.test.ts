@@ -307,6 +307,59 @@ describe('the line of the mode of the game master', () => {
   });
 });
 
+describe('the line of a long rest', () => {
+  test('says the day that ended and what each person got', () => {
+    const [line] = toChatLines(
+      [
+        event(2, {
+          kind: 'rest',
+          what: 'long',
+          day: 3,
+          interrupted: false,
+          who: [
+            { name: 'Ana', hp: 12, exhaustion: { from: 2, to: 1 }, wakes: false, die: null },
+            { name: 'Bruno', hp: null, exhaustion: null, wakes: true, die: null },
+          ],
+        }),
+      ],
+      who,
+    );
+    expect(line).toStrictEqual({
+      seq: 2,
+      who: 'Ana',
+      createdAt: '2027-01-01T00:00:02Z',
+      by: { actor: ana },
+      kind: 'rest',
+      day: 3,
+      days: 1,
+      endsDay: true,
+      text: 'Descanso largo del día 3. Ana recupera 12 PG, cansancio 2 → 1. Bruno se despierta con 1 PG.',
+    });
+  });
+
+  test('says the days a journey closed, and that a night without sleep ends the day too', () => {
+    const [journey] = toChatLines(
+      [event(2, { kind: 'rest', what: 'long', day: 3, days: 4, interrupted: false, who: [] })],
+      who,
+    );
+    expect(journey).toMatchObject({ kind: 'rest', day: 3, days: 4, endsDay: true });
+    const [night] = toChatLines(
+      [event(2, { kind: 'rest', what: 'sleepless', day: 3, interrupted: false, who: [] })],
+      who,
+    );
+    expect(night).toMatchObject({ day: 3, days: 1, endsDay: true });
+  });
+
+  test.each([
+    ['a short rest', { what: 'short', interrupted: false }],
+    ['a long rest that was interrupted', { what: 'long', interrupted: true }],
+    ['a die that was spent', { what: 'spent', interrupted: false }],
+  ] as const)('does not end the day in %s', (_, over) => {
+    const [line] = toChatLines([event(2, { kind: 'rest', day: 3, who: [], ...over })], who);
+    expect(line).toMatchObject({ kind: 'rest', day: 3, endsDay: false });
+  });
+});
+
 describe('the combat lines', () => {
   const ARIA = { tokenId: ID, name: 'Aria' };
   const FOE = { tokenId: '10000000-0000-4000-8000-000000000002', name: 'Goblin' };

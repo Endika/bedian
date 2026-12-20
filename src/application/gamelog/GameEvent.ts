@@ -1,9 +1,12 @@
 import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
+import type { Share } from '../../domain/mechanics/NeedsPolicy';
 import {
   boolean,
+  dictionary,
   integer,
   isObject,
+  list,
   literal,
   Mismatch,
   nullable,
@@ -22,6 +25,32 @@ export type GameActor =
 
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
+
+export type RestWhat = 'long' | 'short' | 'sleepless' | 'spent';
+
+/** What one person of the table got from a rest, as the line of the record says it. */
+export type RestedPerson = {
+  name: string;
+  /** The hit points it gained, or null when it gained none. */
+  hp: number | null;
+  exhaustion: { from: number; to: number } | null;
+  /** Whether it was only got up from being stable, with no other benefit. */
+  wakes: boolean;
+  /** The sides of the hit die it spent, for a line of a die spent. */
+  die: number | null;
+  /** How much of the food and of the water it needed it had, for a table that counts them. */
+  food?: Share;
+  water?: Share;
+  /** The saving throw that hunger asked of it: what it rolled and what it had to reach. */
+  save?: { total: number; dc: number };
+  /** The saving throw that a night without sleep asked of it: what it rolled and what it had to reach. */
+  sleepSave?: { total: number; dc: number };
+  /** That it died of hunger, thirst or lack of sleep. */
+  dies?: true;
+};
+
+/** What a rest of a table that counts food and water says of the group. */
+export type RestNeeds = { rations: number; foodHere: boolean; waterNear: boolean };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
 
@@ -45,6 +74,19 @@ export type EventContent =
   | { kind: 'session'; step: SessionStep; number: number }
   /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
   | { kind: 'gm_mode'; mode: GmMode }
+  /** The group rested, or one person spent a hit die of a short rest: what each person got. */
+  | {
+      kind: 'rest';
+      what: RestWhat;
+      /** The day it was made on; the first of the days a journey closed. */
+      day: number;
+      /** The days a journey closed in a row, when it was more than one. */
+      days?: number;
+      who: RestedPerson[];
+      /** Whether something stopped the rest. */
+      interrupted: boolean;
+      needs?: RestNeeds;
+    }
   | CombatContent;
 
 export type GameEvent = {
@@ -107,6 +149,65 @@ const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: 
 
 const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
 
+const optionalOf =
+  <T>(parse: Parser<T>): Parser<T | null> =>
+  (value) =>
+    value === undefined ? null : parse(value);
+
+const exhaustionChange = shape({ from: integer, to: integer });
+
+/** An object whose fields are read one by one, so that what is not one is a mismatch before any is. */
+const fields: Parser<Record<string, unknown>> = dictionary<unknown>((field) => field);
+
+const share = literal<Share>('all', 'half', 'little', 'none');
+
+const saveRoll = shape({ total: integer, dc: integer });
+
+/** The part of a line that only a table that counts food and water writes: absent when the line does not say it. */
+const presentOf = <T, K extends string>(
+  value: Record<string, unknown>,
+  key: K,
+  parse: Parser<T>,
+): { [P in K]?: T } =>
+  value[key] === undefined ? {} : ({ [key]: parse(value[key]) } as { [P in K]?: T });
+
+const restedPerson: Parser<RestedPerson> = (value) => {
+  const person = fields(value);
+  return {
+    name: bounded(1, 80)(person.name),
+    hp: optionalOf(integer)(person.hp),
+    exhaustion: optionalOf(exhaustionChange)(person.exhaustion),
+    wakes: person.wakes === true,
+    die: optionalOf(integer)(person.die),
+    ...presentOf(person, 'food', share),
+    ...presentOf(person, 'water', share),
+    ...presentOf(person, 'save', saveRoll),
+    ...(person.sleep_save === undefined ? {} : { sleepSave: saveRoll(person.sleep_save) }),
+    ...(person.dies === true ? { dies: true as const } : {}),
+  };
+};
+
+const restNeeds = (value: unknown): RestNeeds => {
+  const needs = fields(value);
+  return {
+    rations: integer(needs.rations),
+    foodHere: needs.food_here === true,
+    waterNear: needs.water_near === true,
+  };
+};
+
+const restLine = (value: unknown) => {
+  const line = fields(value);
+  return {
+    what: literal<RestWhat>('long', 'short', 'sleepless', 'spent')(line.what),
+    day: integer(line.day),
+    ...presentOf(line, 'days', integer),
+    who: list(restedPerson)(line.who),
+    interrupted: line.interrupted === true,
+    ...presentOf(line, 'needs', restNeeds),
+  };
+};
+
 const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   ...COMBAT_BODIES,
   message: (value) => {
@@ -133,6 +234,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   },
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
+  rest: (value) => ({ kind: 'rest', ...restLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);
     return { kind: 'roll_revealed', rollId, ...rest };
@@ -165,10 +267,7 @@ const actorOf = (row: Envelope): GameActor => {
 
 type Read = { seq: number; event?: GameEvent };
 
-const seqOf: Parser<number> = (value) => {
-  if (!isObject(value)) throw new Mismatch();
-  return integer(value.seq);
-};
+const seqOf: Parser<number> = (value) => integer(fields(value).seq);
 
 const unknownKind: Parser<never> = () => {
   throw new Mismatch();

@@ -72,6 +72,22 @@ describe('what a line says', () => {
     ]);
   });
 
+  test('a day that ends is told with what each person got', () => {
+    const rest = {
+      kind: 'rest' as const,
+      what: 'long' as const,
+      day: 2,
+      interrupted: false,
+      who: [{ name: 'Ana', hp: 12, exhaustion: null, wakes: false, die: null }],
+    };
+    expect(transcriptOf('group', [line(1, rest)])).toStrictEqual([
+      'Descanso largo del día 2. Ana recupera 12 PG.',
+    ]);
+    expect(transcriptOf('group', [line(1, { ...rest, what: 'short', who: [] })])).toStrictEqual([
+      'Descanso corto del día 2.',
+    ]);
+  });
+
   test('the lines of a session itself are no part of what happened', () => {
     expect(
       transcriptOf('gm', [line(1, { kind: 'session', step: 'start', number: 1 })]),

@@ -38,6 +38,7 @@ import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { createFakeCombats } from '../../fakes/fakeCombats';
 import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
+import { createFakeRests } from '../../fakes/fakeRests';
 import { createFakeSearchStore } from '../../fakes/fakeSearchStore';
 import { projectColumns } from '../../fakes/projectColumns';
 import { board, boardToken, visionFor } from '../../server/board/boardFixtures';
@@ -207,6 +208,7 @@ function setup(
   profile: 'srd' | 'none' = 'srd',
   combat = createFakeCombatReader(),
   found: FoundReader = createFakeFoundReader(),
+  rests = createFakeRests(),
 ) {
   const { api, queries } = fakeClient(world);
   const loaded: string[] = [];
@@ -216,7 +218,7 @@ function setup(
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource(api, profiles, ambientScripts, combat, found);
+  const source = createServerSceneSource(api, profiles, ambientScripts, combat, found, rests);
   const load = (
     input: string | null = null,
     userId = USER,
@@ -229,7 +231,7 @@ function setup(
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries, loaded, combat, found };
+  return { load, queries, loaded, combat, found, rests };
 }
 
 const sceneOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
@@ -237,6 +239,44 @@ const sceneOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =
 
 const allText = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
   scene?.blocks.map((b) => b.content).join('\n');
+
+describe('the days and the exhaustion of the scene', () => {
+  test('tells the day the table is on, and nobody rests while no short rest is open', async () => {
+    const { load, rests } = setup(
+      worldWith(),
+      'srd',
+      createFakeCombatReader(),
+      createFakeFoundReader(),
+      createFakeRests(7),
+    );
+    const text = sceneOf(await load());
+    expect(text).toContain('Location: La cripta de Arnel\nDay of the game: 7\n');
+    expect(text).not.toContain('short rest');
+    expect(rests.asked).toStrictEqual([
+      { method: 'window', campaignId: CAMPAIGN },
+      { method: 'day', campaignId: CAMPAIGN },
+    ]);
+  });
+
+  test('tells who is in the short rest that is open, only those of the party it knows', async () => {
+    const world = worldWith({
+      tokens: ok([tokenRow({}), tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran' })]),
+      characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
+    });
+    const rests = createFakeRests(2, [BRAN, 'someone-far-away']);
+    const text = sceneOf(
+      await setup(world, 'srd', createFakeCombatReader(), createFakeFoundReader(), rests).load(),
+    );
+    expect(text).toContain('A short rest is open: "Bran" may spend hit dice, one at a time.');
+    expect(text).not.toContain('"Aldara" may spend');
+  });
+
+  test('tells the exhaustion of each character of the party, from the token', async () => {
+    const world = worldWith({ tokens: ok([tokenRow({ exhaustion: 3 })]) });
+    const party = (await setup(world).load())?.blocks.find((b) => b.content.startsWith('# Party'));
+    expect(party?.content).toMatch(/passive Perception \d+, exhaustion 3\n/);
+  });
+});
 
 describe('the scene of a board', () => {
   test('reads each table by the ids it was asked for, never the secrets of the board', async () => {
@@ -289,7 +329,7 @@ describe('the scene of a board', () => {
       {
         table: 'seat_characters',
         steps: [
-          ['select', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+          ['select', 'seat_id, character_id, campaign_seats!inner(campaign_id, controller)'],
           ['eq', 'campaign_seats.campaign_id', CAMPAIGN],
           ['eq', 'campaign_seats.controller', 'ai'],
         ],
@@ -397,6 +437,7 @@ describe('the scene of a board', () => {
       [
         '# Current scene, as the party sees it',
         'Location: La cripta de Arnel',
+        'Day of the game: 4',
         'Map: 8 by 5 cells, 1.5 metres each.',
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-aldara "Aldara" (party) at 1,2, size 1',

@@ -1,3 +1,4 @@
+import { restIntro } from '../rest/restTexts';
 import type { GmToolReport } from './GmGateway';
 import type { NarrationBlock } from './narration';
 import type { ProposedCall } from './proposals';
@@ -59,6 +60,22 @@ function describeFight(call: ProposedCall, names: Names): string | null {
   }
 }
 
+const NIGHTS = { long: 'con un descanso largo cada noche', sleepless: 'sin dormir' } as const;
+
+/** What the gm reads of a rest the party would take: the kind, and what the server does for it, as the dialog of the rest says it. */
+function describeRest({ args }: ProposedCall): string {
+  const { kind } = args;
+  const interrupted = args.interrupted === true;
+  const days = typeof args.days === 'number' ? args.days : 1;
+  if (kind === 'sleepless' || days > 1) {
+    const rest = kind === 'sleepless' ? 'sleepless' : 'long';
+    const time = days === 1 ? 'un día' : `${days} días`;
+    return `Dejar que pase${days === 1 ? '' : 'n'} ${time} ${NIGHTS[rest]}. ${restIntro(rest, interrupted, days)}`;
+  }
+  const rest = kind === 'short' ? 'short' : 'long';
+  return `Dejar que el grupo haga un descanso ${rest === 'short' ? 'corto' : 'largo'}${interrupted ? ' interrumpido' : ''}. ${restIntro(rest, interrupted, 1)}`;
+}
+
 /** What the gm reads of a call that will run when the proposal is approved. */
 export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
@@ -80,6 +97,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
   const fight = describeFight(call, names);
   if (fight !== null) return fight;
   if (call.name === 'go_to_place') return 'Llevar al grupo a otro lugar de la campaña';
+  if (call.name === 'rest') return describeRest(call);
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
 
@@ -103,6 +121,7 @@ const DONE: Readonly<Record<string, string>> = {
   take_action: 'Acción hecha.',
   start_combat: 'Combate iniciado.',
   end_combat: 'Combate terminado.',
+  rest: 'El grupo ha descansado.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -120,6 +139,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   take_action: 'No se pudo hacer la acción',
   start_combat: 'No se pudo iniciar el combate',
   end_combat: 'No se pudo terminar el combate',
+  rest: 'No se pudo descansar',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -153,6 +173,11 @@ const REASONS: Readonly<Record<string, string>> = {
   invalid_target: 'esa ficha no se puede cambiar',
   conflict: 'la mesa ha cambiado mientras tanto',
   no_foes: 'no hay nadie enfrente',
+  combat_running: 'hay un combate en marcha',
+  nobody_to_rest: 'no hay nadie que pueda descansar',
+  someone_is_dying: 'alguien se está muriendo y primero hay que estabilizarlo',
+  day_moved: 'el día ha cambiado mientras tanto',
+  would_die: 'alguien podría morir de agotamiento, y eso solo se decide desde «Descansar»',
 };
 
 /** What each call of an approved proposal came to, in a line each. */

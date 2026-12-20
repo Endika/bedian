@@ -35,6 +35,7 @@ const scenery = {
   y: 2,
   speedFeet: 0,
   hidden: false,
+  noticeDc: null,
   ownerId: null,
   hpCurrent: null,
   hpMax: null,

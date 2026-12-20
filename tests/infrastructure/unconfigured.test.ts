@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { ONE_NIGHT, ORDINARY_DAY } from '../../src/application/rest/RestGateway';
 import { DEFAULT_TABLE_SETTINGS } from '../../src/domain/campaign/tableSettings';
 import {
   createUnconfiguredAccount,
@@ -15,6 +16,7 @@ import {
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredMaps,
+  createUnconfiguredRest,
   createUnconfiguredSeats,
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
@@ -110,6 +112,7 @@ test('the game log adapter answers network to everything', async () => {
   expect(await log.newer('c', 1)).toStrictEqual(network);
   expect(await log.exportMine()).toStrictEqual(network);
   expect(await log.exportSessions()).toStrictEqual(network);
+  expect(await log.exportWear()).toStrictEqual(network);
 });
 
 test('the copilot adapter has no AI, and answers network to the rest', async () => {
@@ -254,6 +257,32 @@ test('the combat adapter answers network to everything', async () => {
   expect(await combat.holdReaction({ campaignId: 'c', tokenId: 't', hold: true })).toStrictEqual(
     network,
   );
+});
+
+test('the rest adapter answers network to everything', async () => {
+  const rest = createUnconfiguredRest();
+  const network = { ok: false, error: 'network' };
+  expect(await rest.day('c')).toStrictEqual(network);
+  expect(await rest.preview('c', null, ORDINARY_DAY, ONE_NIGHT)).toStrictEqual(network);
+  expect(await rest.setNeeds('c', 'count')).toStrictEqual(network);
+  expect(await rest.setSleepSaves('c', true)).toStrictEqual(network);
+  expect(
+    await rest.apply({
+      campaignId: 'c',
+      requestKey: 'k',
+      day: 1,
+      characterIds: null,
+      kind: 'long',
+      days: 1,
+      interrupted: false,
+      conditions: ORDINARY_DAY,
+      confirmDeaths: false,
+    }),
+  ).toStrictEqual(network);
+  expect(await rest.hitDice('c', 'p')).toStrictEqual(network);
+  expect(
+    await rest.spend({ campaignId: 'c', characterId: 'p', requestKey: 'k', sides: 8 }),
+  ).toStrictEqual(network);
 });
 
 test('the sessions adapter answers network to everything', async () => {

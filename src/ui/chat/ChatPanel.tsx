@@ -19,6 +19,7 @@ import type { GameActor } from '../../application/gamelog/GameEvent';
 import { gmModeLabel } from '../../application/gamelog/modeLabel';
 import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { toTimeline } from '../../application/gamelog/timeline';
+import { restSeparator } from '../../application/rest/restTexts';
 import { browserStorage } from '../../application/shared/storage';
 import type { Speakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
@@ -96,6 +97,25 @@ function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now
           <div class="chat-day chat-session" role="separator" aria-label={label}>
             {label}
           </div>
+        </li>
+      );
+    }
+    case 'rest': {
+      if (!line.endsDay) {
+        return (
+          <li role="none" class="chat-day-item">
+            <p class="chat-rest">{line.text}</p>
+          </li>
+        );
+      }
+      const label = restSeparator(line.day, line.days);
+      return (
+        <li role="none" class="chat-day-item">
+          {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the day */}
+          <div class="chat-day chat-session" role="separator" aria-label={label}>
+            {label}
+          </div>
+          <p class="chat-rest">{line.text}</p>
         </li>
       );
     }

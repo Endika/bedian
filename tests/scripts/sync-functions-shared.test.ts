@@ -108,6 +108,8 @@ describe('the committed copies of the shared code', () => {
       'src/application/gamelog/combatLabels.ts',
       'src/application/gamelog/combatLines.ts',
       'src/application/gamelog/readers.ts',
+      'src/application/rest/RestGateway.ts',
+      'src/application/rest/restTexts.ts',
       'src/composition/composeGm.ts',
       'src/content/ambient/index.ts',
       'src/content/ambient/scripts.es.json',
@@ -237,9 +239,12 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/MechanicsError.ts',
       'src/domain/mechanics/MechanicsRegistry.ts',
       'src/domain/mechanics/MovementPolicy.ts',
+      'src/domain/mechanics/NeedsPolicy.ts',
       'src/domain/mechanics/PerceptionPolicy.ts',
+      'src/domain/mechanics/RestPolicy.ts',
       'src/domain/mechanics/SheetLayout.ts',
       'src/domain/mechanics/VisionPolicy.ts',
+      'src/domain/mechanics/dayCost.ts',
       'src/domain/mechanics/mechanicsIds.ts',
       'src/domain/mechanics/srd/abilityScores.ts',
       'src/domain/mechanics/srd/armorClass.ts',
@@ -262,6 +267,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/proficiencies.ts',
       'src/domain/mechanics/srd/replacements.ts',
       'src/domain/mechanics/srd/resolveCharacter.ts',
+      'src/domain/mechanics/srd/restFacts.ts',
       'src/domain/mechanics/srd/sheetHitPoints.ts',
       'src/domain/mechanics/srd/skillBonuses.ts',
       'src/domain/mechanics/srd/skillOffers.ts',
@@ -274,7 +280,9 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/srd/srdCreation.ts',
       'src/domain/mechanics/srd/srdDerivation.ts',
       'src/domain/mechanics/srd/srdMovement.ts',
+      'src/domain/mechanics/srd/srdNeeds.ts',
       'src/domain/mechanics/srd/srdPerception.ts',
+      'src/domain/mechanics/srd/srdRest.ts',
       'src/domain/mechanics/srd/srdSheetFacts.ts',
       'src/domain/mechanics/srd/srdSheetLayout.ts',
       'src/domain/mechanics/srd/srdVision.ts',
@@ -310,9 +318,11 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/compendium/srdCreatureSource.ts',
       'src/infrastructure/r2/r2ObjectStorage.ts',
       'src/infrastructure/random/cryptoRng.ts',
+      'src/infrastructure/supabase/aiCast.ts',
       'src/infrastructure/supabase/characterSheet.ts',
       'src/infrastructure/supabase/combatRows.ts',
       'src/infrastructure/supabase/markJson.ts',
+      'src/infrastructure/supabase/restSetup.ts',
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBestiary.ts',
@@ -327,6 +337,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/supabase/serverPartyVitals.ts',
       'src/infrastructure/supabase/serverPlaceSource.ts',
       'src/infrastructure/supabase/serverProposalStore.ts',
+      'src/infrastructure/supabase/serverRestStore.ts',
       'src/infrastructure/supabase/serverRollStore.ts',
       'src/infrastructure/supabase/serverRoundLog.ts',
       'src/infrastructure/supabase/serverSceneSource.ts',
@@ -477,6 +488,17 @@ describe('the committed copies of the shared code', () => {
       'src/server/http.ts',
       'src/server/ids.ts',
       'src/server/record.ts',
+      'src/server/rest/journey.ts',
+      'src/server/rest/needsPlan.ts',
+      'src/server/rest/ports.ts',
+      'src/server/rest/restApply.ts',
+      'src/server/rest/restBody.ts',
+      'src/server/rest/restCompanions.ts',
+      'src/server/rest/restHandler.ts',
+      'src/server/rest/restHttp.ts',
+      'src/server/rest/restPlan.ts',
+      'src/server/rest/restPreview.ts',
+      'src/server/rest/restTable.ts',
       'src/server/session/ports.ts',
       'src/server/session/summaryBody.ts',
       'src/server/session/summaryHandler.ts',
@@ -654,7 +676,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(149);
+    expect(changed).toHaveLength(154);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -684,7 +706,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(149);
+    expect(outOfDate(root)).toHaveLength(154);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -696,7 +718,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(149);
-    expect(syncShared(root)).toHaveLength(149);
+    expect(outOfDate(root)).toHaveLength(154);
+    expect(syncShared(root)).toHaveLength(154);
   });
 });

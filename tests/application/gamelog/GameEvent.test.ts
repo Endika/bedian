@@ -33,6 +33,145 @@ describe('a session line', () => {
   });
 });
 
+describe('a rest line', () => {
+  const rest = (body: unknown) => gameEventFromRow(row({ kind: 'rest', body }))?.content;
+  const bare = { name: 'Ana' };
+
+  test('reads who got what, and what is left out is none', () => {
+    expect(
+      rest({
+        what: 'long',
+        day: 2,
+        who: [
+          { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 } },
+          { name: 'Bruno', wakes: true },
+          bare,
+        ],
+      }),
+    ).toStrictEqual({
+      kind: 'rest',
+      what: 'long',
+      day: 2,
+      interrupted: false,
+      who: [
+        { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 }, wakes: false, die: null },
+        { name: 'Bruno', hp: null, exhaustion: null, wakes: true, die: null },
+        { name: 'Ana', hp: null, exhaustion: null, wakes: false, die: null },
+      ],
+    });
+  });
+
+  test('reads what each ate and drank, the save, the death and what the group spent', () => {
+    expect(
+      rest({
+        what: 'long',
+        day: 2,
+        who: [
+          { name: 'Ana', food: 'little', water: 'all', save: { total: 8, dc: 10 }, dies: true },
+          { name: 'Bruno', dies: false },
+        ],
+        needs: { rations: 3, food_here: true },
+      }),
+    ).toStrictEqual({
+      kind: 'rest',
+      what: 'long',
+      day: 2,
+      interrupted: false,
+      who: [
+        {
+          name: 'Ana',
+          hp: null,
+          exhaustion: null,
+          wakes: false,
+          die: null,
+          food: 'little',
+          water: 'all',
+          save: { total: 8, dc: 10 },
+          dies: true,
+        },
+        { name: 'Bruno', hp: null, exhaustion: null, wakes: false, die: null },
+      ],
+      needs: { rations: 3, foodHere: true, waterNear: false },
+    });
+    expect(
+      rest({ what: 'long', day: 2, who: [], needs: { rations: 0, water_near: true } }),
+    ).toMatchObject({
+      needs: { rations: 0, foodHere: false, waterNear: true },
+    });
+  });
+
+  test('reads the save of a night without sleep, and a death it caused', () => {
+    expect(
+      rest({
+        what: 'sleepless',
+        day: 2,
+        who: [{ name: 'Ana', sleep_save: { total: 7, dc: 15 }, dies: true }],
+      }),
+    ).toMatchObject({
+      who: [{ name: 'Ana', sleepSave: { total: 7, dc: 15 }, dies: true }],
+    });
+    const plain = rest({ what: 'sleepless', day: 2, who: [{ name: 'Ana' }] });
+    expect(plain).toMatchObject({ who: [{ name: 'Ana' }] });
+    expect(plain).not.toMatchObject({ who: [{ sleepSave: expect.anything() }] });
+  });
+
+  test('is left out with food it does not know, a save that is not one, or rations that are not whole', () => {
+    expect(rest({ what: 'long', day: 1, who: [{ name: 'A', food: 'lots' }] })).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [{ name: 'A', water: 'lots' }] })).toBeUndefined();
+    expect(
+      rest({ what: 'long', day: 1, who: [{ name: 'A', save: { total: 1 } }] }),
+    ).toBeUndefined();
+    expect(
+      rest({ what: 'sleepless', day: 1, who: [{ name: 'A', sleep_save: { total: 1 } }] }),
+    ).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [], needs: { rations: 'x' } })).toBeUndefined();
+    expect(rest({ what: 'long', day: 1, who: [], needs: 3 })).toBeUndefined();
+  });
+
+  test('reads a night without sleep, and the days a journey closed when it says them', () => {
+    expect(rest({ what: 'sleepless', day: 2, who: [bare] })).toMatchObject({
+      what: 'sleepless',
+      day: 2,
+    });
+    expect(rest({ what: 'sleepless', day: 2, who: [bare] })).not.toHaveProperty('days');
+    expect(rest({ what: 'long', day: 2, days: 30, who: [] })).toMatchObject({ days: 30 });
+    expect(rest({ what: 'long', day: 2, days: 'x', who: [] })).toBeUndefined();
+  });
+
+  test('reads a short rest, an interrupted one and a die that was spent', () => {
+    expect(rest({ what: 'short', day: 2, who: [bare], interrupted: true })).toMatchObject({
+      what: 'short',
+      interrupted: true,
+    });
+    expect(rest({ what: 'long', day: 2, who: [], interrupted: true })).toMatchObject({
+      what: 'long',
+      interrupted: true,
+    });
+    expect(rest({ what: 'short', day: 2, who: [] })).toMatchObject({ interrupted: false });
+    expect(rest({ what: 'spent', day: 2, who: [{ name: 'Ana', hp: 6, die: 8 }] })).toStrictEqual({
+      kind: 'rest',
+      what: 'spent',
+      day: 2,
+      interrupted: false,
+      who: [{ name: 'Ana', hp: 6, exhaustion: null, wakes: false, die: 8 }],
+    });
+  });
+
+  test.each([
+    ['a kind of rest it does not know', { what: 'nap', day: 1, who: [] }],
+    ['a die that is not whole', { what: 'spent', day: 1, who: [{ name: 'A', die: 'x' }] }],
+    ['a day that is not whole', { what: 'long', day: 1.5, who: [] }],
+    ['no list', { what: 'long', day: 1 }],
+    ['someone with no name', { what: 'long', day: 1, who: [{ name: '' }] }],
+    ['someone with a name too long', { what: 'long', day: 1, who: [{ name: 'a'.repeat(81) }] }],
+    ['a person that is not one', { what: 'long', day: 1, who: [1] }],
+    ['hit points that are not whole', { what: 'long', day: 1, who: [{ name: 'A', hp: 'x' }] }],
+    ['nothing', null],
+  ])('is left out with %s, as any line it cannot read', (_name, body) => {
+    expect(rest(body)).toBeUndefined();
+  });
+});
+
 describe('a line of the mode of the game master', () => {
   const mode = (body: unknown) => gameEventFromRow(row({ kind: 'gm_mode', body }))?.content;
 

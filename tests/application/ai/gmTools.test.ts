@@ -3,6 +3,7 @@ import {
   COMPANION_COMBAT_TOOLS,
   COMPANION_TOOLS,
   GM_COMBAT_TOOLS,
+  GM_PROPOSABLE_TOOLS,
   GM_TOOLS,
   GM_TOOLS_IN_PLAY,
   type GmTool,
@@ -121,9 +122,51 @@ describe('the catalogue of a companion', () => {
       'reveal',
       'start_combat',
       'go_to_place',
+      'rest',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
     expect(GM_TOOLS_IN_PLAY[10]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
+    expect(GM_TOOLS_IN_PLAY[11]).toBe(GM_TOOLS.find((tool) => tool.name === 'rest'));
+  });
+
+  test('never offers a rest in a combat, to a companion, nor leaves it out of what may be approved', () => {
+    const rest = GM_TOOLS.find((tool) => tool.name === 'rest');
+    expect(rest).toBeDefined();
+    expect(GM_COMBAT_TOOLS).not.toContain(rest);
+    expect(COMPANION_TOOLS).not.toContain(rest);
+    expect(COMPANION_COMBAT_TOOLS).not.toContain(rest);
+    expect(GM_PROPOSABLE_TOOLS).toContain(rest);
+    expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
+      ...GM_COMBAT_TOOLS.map((tool) => tool.name),
+      'rest',
+    ]);
+  });
+
+  test('a rest is a kind, the day it is seen on, the days it lasts and whether it was interrupted, and no other number', () => {
+    expect(args('rest', { kind: 'short', day: 4 })).toStrictEqual({ kind: 'short', day: 4 });
+    expect(args('rest', { kind: 'long', day: 4, interrupted: true })).toStrictEqual({
+      kind: 'long',
+      day: 4,
+      interrupted: true,
+    });
+    expect(error('rest', {})).toBe('rest: missing argument "kind"');
+    expect(error('rest', { kind: 'long' })).toBe('rest: missing argument "day"');
+    expect(error('rest', { kind: 'restless', day: 4 })).toBe(
+      'rest: "kind" must be one of short, long, sleepless',
+    );
+    expect(error('rest', { kind: 'long', day: 4, interrupted: 'yes' })).toBe(
+      'rest: "interrupted" must be true or false',
+    );
+    expect(error('rest', { kind: 'long', day: 4, hitPoints: 10 })).toBe(
+      'rest: unexpected argument "hitPoints"',
+    );
+    expect(args('rest', { kind: 'sleepless', day: 4, days: 30 })).toStrictEqual({
+      kind: 'sleepless',
+      day: 4,
+      days: 30,
+    });
+    expect(error('rest', { kind: 'long', day: 4, days: 31 })).toContain('"days"');
+    expect(error('rest', { kind: 'long', day: 4, days: 0 })).toContain('"days"');
   });
 
   test('offers in a combat the same and what only a combat is for, and may begin one or add to it', () => {
@@ -187,6 +230,7 @@ describe('the catalogue', () => {
       'start_combat',
       'end_combat',
       'go_to_place',
+      'rest',
       'grant_xp',
       'give_item',
     ]);
@@ -263,6 +307,7 @@ describe('the catalogue', () => {
       start_combat: ['tokenIds:ids', 'surprised?:ids'],
       end_combat: [],
       go_to_place: ['placeId:id'],
+      rest: ['kind:enum', 'day:integer', 'days?:integer', 'interrupted?:boolean'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
       give_item: ['characterId:id', 'itemId:id', 'quantity?:integer'],
     });
