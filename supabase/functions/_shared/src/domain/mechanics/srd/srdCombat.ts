@@ -113,6 +113,15 @@ export const srdCombat: CombatPolicy = {
     };
   },
 
+  provokes({ feetBefore, feetAfter, disengaged, walking }, reactor) {
+    const { reachFeet, allowance } = reactor;
+    if (reachFeet === null || !walking || disengaged || reactor.holding) return false;
+    if (!allowance.canAct || !allowance.canReact || reactor.reactionUsed || !reactor.seesMover) {
+      return false;
+    }
+    return feetBefore <= reachFeet && feetAfter > reachFeet;
+  },
+
   attackOutcome(natural, total, armorClass, autoCrit) {
     if (natural === FUMBLE_NATURAL) return 'miss';
     if (natural === REVIVING_NATURAL) return 'critical';
