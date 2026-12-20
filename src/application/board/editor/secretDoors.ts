@@ -1,7 +1,7 @@
 import type { EdgeAddress } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { createZone, updateZone } from './EditorCommand';
-import { nextZoneName } from './entities';
+import { nextNumberedZoneName } from './entities';
 
 /** The difficulty of a secret zone that a secret door gets, the one a table starts from. */
 export const SECRET_DOOR_DC = 15;
@@ -58,7 +58,7 @@ export function makeDoorsFindable(map: GridMap, newId: () => string): GridMap {
   return secretDoors(map).reduce((current, cells) => {
     if (hasFinder(current, cells)) return current;
     const id = newId();
-    const name = nextZoneName(current, 'secret', DOOR_ZONE_LABEL);
+    const name = nextNumberedZoneName(current, DOOR_ZONE_LABEL);
     return updateZone(createZone(current, { id, kind: 'secret', name, cells }), id, {
       dc: SECRET_DOOR_DC,
     });
