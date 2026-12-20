@@ -2,7 +2,6 @@ import { GM_MODES, type GmMode } from '../../domain/campaign/tableSettings';
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
 import {
   boolean,
-  dictionary,
   integer,
   isObject,
   list,
@@ -128,25 +127,22 @@ const optionalOf =
 
 const exhaustionChange = shape({ from: integer, to: integer });
 
-/** An object whose fields are read one by one, so that what is not one is a mismatch before any is. */
-const fields: Parser<Record<string, unknown>> = dictionary<unknown>((field) => field);
-
 const restedPerson: Parser<RestedPerson> = (value) => {
-  const person = fields(value);
+  if (!isObject(value)) throw new Mismatch();
   return {
-    name: bounded(1, 80)(person.name),
-    hp: optionalOf(integer)(person.hp),
-    exhaustion: optionalOf(exhaustionChange)(person.exhaustion),
-    wakes: person.wakes === true,
+    name: bounded(1, 80)(value.name),
+    hp: optionalOf(integer)(value.hp),
+    exhaustion: optionalOf(exhaustionChange)(value.exhaustion),
+    wakes: value.wakes === true,
   };
 };
 
 const restLine = (value: unknown) => {
-  const line = fields(value);
+  if (!isObject(value)) throw new Mismatch();
   return {
-    what: literal<'long'>('long')(line.what),
-    day: integer(line.day),
-    who: list(restedPerson)(line.who),
+    what: literal<'long'>('long')(value.what),
+    day: integer(value.day),
+    who: list(restedPerson)(value.who),
   };
 };
 
@@ -209,7 +205,10 @@ const actorOf = (row: Envelope): GameActor => {
 
 type Read = { seq: number; event?: GameEvent };
 
-const seqOf: Parser<number> = (value) => integer(fields(value).seq);
+const seqOf: Parser<number> = (value) => {
+  if (!isObject(value)) throw new Mismatch();
+  return integer(value.seq);
+};
 
 const unknownKind: Parser<never> = () => {
   throw new Mismatch();
