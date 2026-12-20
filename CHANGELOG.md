@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.229.0](https://github.com/Endika/bedian/compare/v0.228.0...v0.229.0) (2026-12-20)
+
+
+### Features
+
+* **ai:** the game master lets the party rest ([aee62be](https://github.com/Endika/bedian/commit/aee62be8318d5d789201e9cc632c1c4fa86b6fd2))
+
 ## [0.228.0](https://github.com/Endika/bedian/compare/v0.227.0...v0.228.0) (2026-12-20)
 
 
