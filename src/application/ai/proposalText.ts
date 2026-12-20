@@ -177,7 +177,7 @@ const REASONS: Readonly<Record<string, string>> = {
   nobody_to_rest: 'no hay nadie que pueda descansar',
   someone_is_dying: 'alguien se está muriendo y primero hay que estabilizarlo',
   day_moved: 'el día ha cambiado mientras tanto',
-  would_die: 'alguien podría morir de hambre o de sed, y eso solo se decide desde «Descansar»',
+  would_die: 'alguien podría morir de agotamiento, y eso solo se decide desde «Descansar»',
 };
 
 /** What each call of an approved proposal came to, in a line each. */

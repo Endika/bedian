@@ -10,6 +10,7 @@ import type {
 import {
   atRisk,
   blockedText,
+  DEATH_CONFIRM,
   dayLabel,
   diceText,
   dinerText,
@@ -37,8 +38,14 @@ import {
   restSeparator,
   restSummary,
   riskOf,
+  SLEEP_OFF_TEXT,
+  SLEEP_ON_NOTE,
+  SLEEP_TITLE,
+  SLEEP_TURN_OFF,
+  SLEEP_TURN_ON,
   saveAskedText,
   shortMemberText,
+  sleepDinerText,
   spendErrorMessage,
   spendLabel,
   spentText,
@@ -328,6 +335,12 @@ describe('what the chat says', () => {
     expect(restedText({ ...fed, save: { total: 9, dc: 10 }, dies: true })).toBe(
       'Ana salvación de Constitución: 9 contra CD 10, la falla, muere de agotamiento',
     );
+    expect(restedText({ ...fed, sleepSave: { total: 15, dc: 15 } })).toBe(
+      'Ana salvación de Constitución por no dormir: 15 contra CD 15, la supera',
+    );
+    expect(restedText({ ...fed, sleepSave: { total: 14, dc: 15 }, dies: true })).toBe(
+      'Ana salvación de Constitución por no dormir: 14 contra CD 15, la falla, muere de agotamiento',
+    );
     expect(restedText({ ...fed, food: 'all' })).toBe('Ana descansa');
     expect(restedText({ ...fed, water: 'all' })).toBe('Ana descansa');
   });
@@ -545,11 +558,34 @@ describe('what the dialog says of food and water', () => {
       missing: { rations: 0, waterskins: 0, from: null },
       tired: [],
     });
-    expect(riskOf(counting, null)).toBe('a,b');
-    expect(riskOf(null, null)).toBe('');
-    expect(riskOf(counting, journey(null))).toBe('');
-    expect(riskOf(counting, journey({ day: 5, characterIds: ['b'] }))).toBe('5:b');
-    expect(riskOf(counting, journey({ day: 6, characterIds: ['a', 'b'] }))).toBe('6:a,b');
+    expect(riskOf(counting, null, null)).toBe('a,b');
+    expect(riskOf(null, null, null)).toBe('');
+    expect(riskOf(counting, null, journey(null))).toBe('');
+    expect(riskOf(counting, null, journey({ day: 5, characterIds: ['b'] }))).toBe('5:b');
+    expect(riskOf(counting, null, journey({ day: 6, characterIds: ['a', 'b'] }))).toBe('6:a,b');
+  });
+
+  test('counts the people the night asks a save of when the table asks it, and not what food says alone', () => {
+    const sleep = (fates: NeedsDiner['fate'][]) => ({
+      on: true as const,
+      diners: fates.map((fate, at) => ({ characterId: `s${at}`, save: null, fate })),
+    });
+    expect(atRisk(null, sleep(['survives', 'diesIfSaveFails', 'dies']))).toStrictEqual([
+      's1',
+      's2',
+    ]);
+    expect(atRisk(null, sleep(['survives']))).toStrictEqual([]);
+    expect(atRisk(null, { on: false })).toStrictEqual([]);
+    const counting = {
+      mode: 'count' as const,
+      foodHere: false,
+      waterNear: true,
+      missing: { rations: 0, waterskins: 0 },
+      diners: [diner({ characterId: 'a', fate: 'dies' })],
+    };
+    expect(atRisk(counting, { on: false })).toStrictEqual(['a']);
+    expect(atRisk(counting, sleep(['survives']))).toStrictEqual([]);
+    expect(riskOf(null, sleep(['dies']), null)).toBe('s0');
   });
 
   test('knows who the day could kill', () => {
@@ -560,11 +596,38 @@ describe('what the dialog says of food and water', () => {
       missing: { rations: 0, waterskins: 0 },
       diners: [diner({ characterId: 'a' }), diner({ characterId: 'b', fate })],
     });
-    expect(atRisk(null)).toStrictEqual([]);
-    expect(atRisk({ mode: 'off' })).toStrictEqual([]);
-    expect(atRisk(counting('survives'))).toStrictEqual([]);
-    expect(atRisk(counting('dies'))).toStrictEqual(['b']);
-    expect(atRisk(counting('diesIfSaveFails'))).toStrictEqual(['b']);
+    expect(atRisk(null, null)).toStrictEqual([]);
+    expect(atRisk({ mode: 'off' }, null)).toStrictEqual([]);
+    expect(atRisk(counting('survives'), null)).toStrictEqual([]);
+    expect(atRisk(counting('dies'), null)).toStrictEqual(['b']);
+    expect(atRisk(counting('diesIfSaveFails'), null)).toStrictEqual(['b']);
+  });
+});
+
+describe('what the dialog says of the nights without sleep', () => {
+  test('says the save of one character and what failing it costs', () => {
+    expect(sleepDinerText({ abilityId: 'con', dc: 15 })).toBe(
+      'tira la salvación de Constitución (CD 15); si la falla, gana un nivel de cansancio',
+    );
+  });
+
+  test('says the rule and the way to turn it on and off', () => {
+    expect(SLEEP_TITLE).toBe('Noches sin dormir');
+    expect(SLEEP_OFF_TEXT).toBe(
+      'Noches sin dormir: sin salvación. Una noche sin descanso largo no cansa a nadie.',
+    );
+    expect(SLEEP_ON_NOTE).toBe(
+      'Cada noche que se cierra sin descanso largo, quien participa tira una salvación de Constitución contra el cansancio: CD 10 la primera noche seguida y 5 más por cada noche que sigue. Quien la falla gana un nivel de cansancio. Un descanso largo empieza la cuenta de nuevo.',
+    );
+    expect(SLEEP_TURN_ON).toBe('Pedir salvación por no dormir');
+    expect(SLEEP_TURN_OFF).toBe('Dejar de pedirla');
+  });
+
+  test('says that a death can be of exhaustion, whatever its cause', () => {
+    expect(DEATH_CONFIRM).toBe('Entiendo que alguien puede morir de agotamiento, y quiero seguir.');
+    expect(restErrorMessage('would_die')).toBe(
+      'Con este día alguien podría morir de agotamiento. Confírmalo en el diálogo si quieres que ocurra.',
+    );
   });
 });
 

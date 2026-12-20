@@ -104,6 +104,18 @@ export type NeedsPreview =
       diners: readonly NeedsDiner[];
     };
 
+/** What a night costs one character at a table that asks a save for the nights without a long rest. */
+export type SleepDiner = {
+  characterId: string;
+  /** The save the night asks of it, with its difficulty, or null when the night is a long rest. */
+  save: { abilityId: string; dc: number } | null;
+  /** What the night could do to it, whatever the cause: hunger, thirst or that save. */
+  fate: NeedsDiner['fate'];
+};
+
+/** What the nights without a long rest ask of the group: `on` is whether the table asks a save for them. */
+export type SleepPreview = { on: false } | { on: true; diners: readonly SleepDiner[] };
+
 /** What a person is told of what their character carries of food and water. */
 export type NeedsView = {
   rations: number;
@@ -135,6 +147,8 @@ export type RestPreview = {
   members: readonly RestMember[];
   /** Null when the server does not count food and water. */
   needs: NeedsPreview | null;
+  /** Null when the server does not know the save of the nights without sleep. */
+  sleep: SleepPreview | null;
   /** Null for a single night, and for a server that does not know journeys. */
   journey: JourneyPreview | null;
 };
@@ -155,7 +169,7 @@ export type RestRequest = {
   interrupted: boolean;
   /** What the game master says of the day, for a table that counts food and water. */
   conditions: DayConditions;
-  /** Whether the game master accepts that somebody dies of hunger or thirst. */
+  /** Whether the game master accepts that somebody dies of hunger, thirst or lack of sleep. */
   confirmDeaths: boolean;
 };
 
@@ -193,6 +207,8 @@ export type RestGateway = {
   ): Promise<RestResult<RestPreview>>;
   /** Makes the table count food and water, or stop counting them. */
   setNeeds(campaignId: string, mode: NeedsMode): Promise<RestResult<NeedsMode>>;
+  /** Makes the table ask a save for each night without a long rest, or stop asking it. */
+  setSleepSaves(campaignId: string, on: boolean): Promise<RestResult<boolean>>;
   /** Makes the rest for the game master; answers the day that begins, or the one that stays for a short rest. A journey is all or nothing. */
   apply(request: RestRequest): Promise<RestResult<number>>;
   /** The hit dice of a character, or null when the person may not see them or the server has none to show. */

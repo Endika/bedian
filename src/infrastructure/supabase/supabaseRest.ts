@@ -4,13 +4,20 @@ import {
   hitDiceFromJson,
   needsModeFromJson,
   previewFromJson,
+  sleepSavesFromJson,
   spentFromJson,
 } from '../../application/rest/restAnswers';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type RestFunction = 'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend' | 'rest/needs';
+type RestFunction =
+  | 'rest/view'
+  | 'rest/preview'
+  | 'rest/apply'
+  | 'rest/spend'
+  | 'rest/needs'
+  | 'rest/sleep';
 
 export type SupabaseRestApi = {
   functions: { invoke(name: RestFunction, options: { body: object }): Reply<unknown> };
@@ -61,6 +68,7 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
         previewFromJson,
       ),
     setNeeds: (campaignId, mode) => call('rest/needs', { campaignId, mode }, needsModeFromJson),
+    setSleepSaves: (campaignId, on) => call('rest/sleep', { campaignId, on }, sleepSavesFromJson),
     apply: ({
       campaignId,
       requestKey,

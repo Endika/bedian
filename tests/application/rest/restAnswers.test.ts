@@ -4,6 +4,7 @@ import {
   hitDiceFromJson,
   needsModeFromJson,
   previewFromJson,
+  sleepSavesFromJson,
   spentFromJson,
 } from '../../../src/application/rest/restAnswers';
 
@@ -55,6 +56,7 @@ describe('the preview', () => {
         { ...bare, short: null },
       ],
       needs: null,
+      sleep: null,
       journey: null,
     });
   });
@@ -66,6 +68,7 @@ describe('the preview', () => {
       day: 2,
       members: [{ ...member, short: shortMember }],
       needs: null,
+      sleep: null,
       journey: null,
     });
   });
@@ -292,5 +295,57 @@ describe('the mode of food and water', () => {
 
   test.each([[{ mode: 'on' }], [{}], [null]])('is nothing in %j', (raw) => {
     expect(needsModeFromJson(raw)).toBeNull();
+  });
+});
+
+describe('the preview of the nights without sleep', () => {
+  const read = (sleep: unknown) => previewFromJson({ day: 2, members: [], sleep })?.sleep;
+
+  test('is read when the table does not ask the save', () => {
+    expect(read({ on: false, more: 1 })).toStrictEqual({ on: false });
+  });
+
+  test('is read with each character, its save and what the night could do to it', () => {
+    expect(
+      read({
+        on: true,
+        diners: [
+          { characterId: 'c1', save: { abilityId: 'con', dc: 15 }, fate: 'survives' },
+          { characterId: 'c2', save: null, fate: 'diesIfSaveFails' },
+          { characterId: 'c3', save: null, fate: 'dies' },
+        ],
+      }),
+    ).toStrictEqual({
+      on: true,
+      diners: [
+        { characterId: 'c1', save: { abilityId: 'con', dc: 15 }, fate: 'survives' },
+        { characterId: 'c2', save: null, fate: 'diesIfSaveFails' },
+        { characterId: 'c3', save: null, fate: 'dies' },
+      ],
+    });
+  });
+
+  test('is null when the server does not say it', () => {
+    expect(read(undefined)).toBeNull();
+  });
+
+  test.each([
+    [{ on: 'yes' }],
+    [{ on: true }],
+    [{ on: true, diners: [{ characterId: 'c1', save: null, fate: 'maybe' }] }],
+    [{ on: true, diners: [{ characterId: 'c1', save: { abilityId: 'con' }, fate: 'dies' }] }],
+  ])('makes the whole preview unreadable for %j', (sleep) => {
+    expect(previewFromJson({ day: 2, members: [], sleep })).toBeNull();
+  });
+});
+
+describe('the save of the nights without sleep', () => {
+  test('is read', () => {
+    expect(sleepSavesFromJson({ on: true })).toBe(true);
+    expect(sleepSavesFromJson({ on: false })).toBe(false);
+  });
+
+  test.each([[{ on: 'true' }], [{}], [null]])('is nothing in %j', (raw) => {
+    expect(sleepSavesFromJson(raw)).toBeNull();
   });
 });

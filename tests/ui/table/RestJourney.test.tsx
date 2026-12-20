@@ -263,7 +263,7 @@ describe('a journey that stops before somebody could die', () => {
       journey: journey({ asked: 5, days: 2, stop: { day: 4, characterIds: ['c2'] } }),
       needs: counting([diner(), diner({ characterId: 'c2' })]),
     });
-  const confirm = 'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+  const confirm = 'Entiendo que alguien puede morir de agotamiento, y quiero seguir.';
 
   test('says where it stops and who could die, before confirming', async () => {
     mount(stopping());

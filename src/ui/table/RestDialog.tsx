@@ -42,7 +42,13 @@ import {
   restMemberText,
   riskOf,
   SHARE_LABELS,
+  SLEEP_OFF_TEXT,
+  SLEEP_ON_NOTE,
+  SLEEP_TITLE,
+  SLEEP_TURN_OFF,
+  SLEEP_TURN_ON,
   SPELLS_NOTE,
+  sleepDinerText,
   WATER_NEAR_LABEL,
   waterLabel,
 } from '../../application/rest/restTexts';
@@ -149,6 +155,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const interrupted = interruptedOn && !journeying;
   const full = kind !== 'short' && !interrupted;
   const needs = preview?.needs ?? null;
+  const sleep = preview?.sleep ?? null;
   const journey = journeying ? (preview?.journey ?? null) : null;
   const chosen = useMemo(
     () =>
@@ -207,7 +214,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     needs?.mode === 'count'
       ? needs.diners.find(({ characterId }) => characterId === id)
       : undefined;
-  const risk = full ? riskOf(needs, journey) : '';
+  const risk = full ? riskOf(needs, sleep, journey) : '';
   const deadly = risk !== '';
   // A journey that stops before the risk can go as far as that without anybody accepting a death.
   const safeDays =
@@ -221,6 +228,15 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
     setConfirmed(false);
   }
 
+  /** Reads the preview again from scratch, after the game master changed what the table counts. */
+  const reread = () => {
+    based.current = false;
+    setLoaded(null);
+    setLatest(null);
+    setConfirmed(false);
+    setReads((now) => now + 1);
+  };
+
   const count = async (mode: 'off' | 'count') => {
     setBusy(true);
     setError(null);
@@ -230,14 +246,22 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       setError(restErrorMessage(done.error));
       return;
     }
-    based.current = false;
-    setLoaded(null);
-    setLatest(null);
     setFoodHere(ORDINARY_DAY.foodHere);
     setWaterNear(ORDINARY_DAY.waterNear);
     setCorrections(ORDINARY_DAY.corrections);
-    setConfirmed(false);
-    setReads((now) => now + 1);
+    reread();
+  };
+
+  const asking = async (on: boolean) => {
+    setBusy(true);
+    setError(null);
+    const done = await rest.setSleepSaves(campaignId, on);
+    setBusy(false);
+    if (!done.ok) {
+      setError(restErrorMessage(done.error));
+      return;
+    }
+    reread();
   };
 
   const confirm = async () => {
@@ -335,7 +359,14 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
                 const can = full ? selectable(member) : takesPart(member, false);
                 const diner =
                   full && !left.has(member.characterId) ? dinerOf(member.characterId) : undefined;
-                const fate = diner === undefined ? null : fateText(diner.fate);
+                const asked =
+                  full && !left.has(member.characterId) && sleep?.on
+                    ? sleep.diners.find(({ characterId }) => characterId === member.characterId)
+                    : undefined;
+                // What the night asks says what hunger and thirst do as well, so it is the one to read when there is one.
+                const askedSave = asked?.save ?? null;
+                const doomed = asked ?? diner;
+                const fate = doomed === undefined ? null : fateText(doomed.fate);
                 const note = diner === undefined ? null : failNote(diner.exhaustion);
                 return (
                   <li key={member.characterId} class={`rest-member rest-${member.kind}`}>
@@ -353,6 +384,9 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
                           {dinerText(diner, nameOf)}
                           {note === null ? '' : ` (${note})`}
                         </span>
+                      )}
+                      {askedSave === null ? null : (
+                        <span class="rest-need">{sleepDinerText(askedSave)}</span>
                       )}
                       {fate === null ? null : (
                         <span class="rest-fate">{`${member.name} ${fate}.`}</span>
@@ -453,6 +487,20 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
                 </button>
               </>
             )}
+          </section>
+        ) : null}
+        {preview !== null && full && sleep !== null ? (
+          <section class="rest-needs" aria-labelledby="rest-sleep-title">
+            <h3 id="rest-sleep-title">{SLEEP_TITLE}</h3>
+            <p>{sleep.on ? SLEEP_ON_NOTE : SLEEP_OFF_TEXT}</p>
+            <button
+              type="button"
+              class="button button-quiet"
+              disabled={busy}
+              onClick={() => asking(!sleep.on)}
+            >
+              {sleep.on ? SLEEP_TURN_OFF : SLEEP_TURN_ON}
+            </button>
           </section>
         ) : null}
         {preview !== null && knowsShort(preview) && !journeying ? (

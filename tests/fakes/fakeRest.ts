@@ -8,6 +8,7 @@ import type {
   RestGateway,
   RestPreview,
   RestRequest,
+  SleepPreview,
   SpendRequest,
   Spent,
   Trip,
@@ -26,6 +27,12 @@ export type FakeRest = RestGateway & {
   applied: RestRequest[];
   /** What the table says of the food and water of its days; null for a server that does not know them. */
   needs: NeedsPreview | null;
+  /** What the table says of the save of its nights without sleep; null for a server that does not know it. */
+  sleep: SleepPreview | null;
+  /** What the table was asked about the save of its nights without sleep, in order. */
+  sleeps: boolean[];
+  /** The failure only `setSleepSaves` answers with. */
+  sleepFailure: RestError | null;
   /** The ids `preview` was asked about, in order. */
   previews: (readonly string[] | null)[];
   /** What the game master said of the day each time `preview` was asked, in order. */
@@ -60,6 +67,9 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
     applied: [],
     needs: null,
     journey: null,
+    sleep: null,
+    sleeps: [],
+    sleepFailure: null,
     previewTrips: [],
     previews: [],
     previewConditions: [],
@@ -85,6 +95,7 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
               day: fake.current,
               members: fake.members,
               needs: fake.needs,
+              sleep: fake.sleep,
               journey: fake.journey,
             },
           }
@@ -94,6 +105,11 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.modes.push(mode);
       const failure = fake.failure ?? fake.needsFailure;
       return failure === null ? { ok: true, value: mode } : { ok: false, error: failure };
+    },
+    setSleepSaves: async (_campaignId, on) => {
+      fake.sleeps.push(on);
+      const failure = fake.failure ?? fake.sleepFailure;
+      return failure === null ? { ok: true, value: on } : { ok: false, error: failure };
     },
     apply: async (request) => {
       fake.applied.push(request);
