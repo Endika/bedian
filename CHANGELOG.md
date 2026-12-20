@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.218.0](https://github.com/Endika/bedian/compare/v0.217.0...v0.218.0) (2026-12-20)
+
+
+### Features
+
+* **board:** let the game master delete a board ([1cba08e](https://github.com/Endika/bedian/commit/1cba08ed924cad9885120a476f05ed21481dd2ba))
+
 ## [0.217.0](https://github.com/Endika/bedian/compare/v0.216.0...v0.217.0) (2026-12-20)
 
 
