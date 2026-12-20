@@ -18,35 +18,35 @@ export const torreDelRelojero: CatalogEntry = {
     scenes: [
       {
         id: '1051b980-71ca-455d-bfa4-36820100b5b9',
-        placeIds: [],
+        placeIds: ['b6f0b1a8-c3a8-4237-8b06-d36d54b9452b'],
         title: 'Trece campanadas',
         summary:
           'En la plaza mayor, de noche, el reloj da las doce y una más. La concejala Brisa Calderón espera al grupo bajo la torre, con una carta del Consejo. Quien se quede escuchando oirá, entre campanada y campanada, un ritmo irregular: tres golpes cortos y uno largo, repetidos. Es una señal.',
       },
       {
         id: '50e31047-b748-4d66-b69b-fe0df18af41e',
-        placeIds: [],
+        placeIds: ['ad1fdd04-748b-4ec3-95fb-c22082b25fed'],
         title: 'El taller',
         summary:
           'La puerta sin picaporte se abre con una contraseña que se escucha en el reloj: la palabra del día va tallada en una moneda en la mesa. Dentro, un taller ordenado en exceso, con herramientas limpias y ningún polvo. La relojera falsa recibe al grupo con cortesía distante y responde con evasivas. Tic, el homúnculo, observa desde un estante.',
       },
       {
         id: 'c25cbbd8-5c8c-44b8-a95e-db5553c9fdbe',
-        placeIds: [],
+        placeIds: ['94495da4-50df-43b0-bd3a-d0ed7aae566a'],
         title: 'La escalera de las horas',
         summary:
           'Doce rellanos, cada uno con una puerta y una esfera que marca una hora distinta. Para subir hay que abrir cada puerta con la hora correcta, deducida del orden de las campanadas y de pistas en los rellanos. Los fallos activan constructos guardianes. Si el grupo escucha la señal y la sigue, se salta tres plantas.',
       },
       {
         id: 'a8ac06d0-c896-45c8-af84-965ef08be12c',
-        placeIds: [],
+        placeIds: ['7ef4a28b-b4aa-41bf-b655-c952a93512af'],
         title: 'El corazón del reloj',
         summary:
           'Una sala llena de ruedas y péndulos. Entre dos engranajes, atada con alambre, está Maelis Thorne, débil pero viva. Con cuidado, se puede liberarla sin parar el mecanismo; si el reloj se detiene de golpe, la campana cae sobre la plaza. Maelis revela que la Llave de Bronce está escondida en el péndulo mayor.',
       },
       {
         id: 'f2d805e4-b796-4e0a-a7d8-f625e816392e',
-        placeIds: [],
+        placeIds: ['fc45cab6-9b12-47c2-9c1f-800bce020a4c'],
         title: 'La campana',
         summary:
           'Arriba, entre la campana y el viento, el doppelganger muestra su verdad: si el grupo llega con la llave, exige que se la entreguen a cambio de dejarlos marchar. Puede combatirse, engañarse con un reflejo o delatar el trato de Aurelio Fenn ante la gente de la plaza. Una gárgola vigila el tejado y ataca si el combate se hace ruidoso.',
@@ -70,6 +70,15 @@ export const torreDelRelojero: CatalogEntry = {
           'Sala baja con bancos, relojes sin terminar y estantes de herramientas. Todo está en su sitio.',
         secret:
           'En un cajón cerrado hay un retrato de Maelis con una cicatriz en la mano izquierda. La relojera falsa no la tiene.',
+      },
+      {
+        id: '94495da4-50df-43b0-bd3a-d0ed7aae566a',
+        mapId: null,
+        name: 'La escalera de las horas',
+        description:
+          'Una escalera de caracol con doce rellanos. Cada puerta tiene una esfera que marca una hora distinta.',
+        secret:
+          'Los rellanos tienen grabado el orden de las campanadas. Quien siga la señal de tres golpes cortos y uno largo se salta tres plantas.',
       },
       {
         id: '7ef4a28b-b4aa-41bf-b655-c952a93512af',
@@ -134,8 +143,11 @@ export const torreDelRelojero: CatalogEntry = {
     encounters: [
       {
         id: '9bd26c21-8903-4258-a91e-89b1e4c53d82',
-        placeId: null,
-        foeList: [],
+        placeId: 'ad1fdd04-748b-4ec3-95fb-c22082b25fed',
+        foeList: [
+          { monsterId: 'animated-armor', count: 1 },
+          { monsterId: 'animated-flying-sword', count: 1 },
+        ],
         title: 'El taller que se defiende',
         where: 'El taller y la escalera',
         foes: '1 × Armadura animada; 1 × Espada voladora animada',
@@ -144,8 +156,8 @@ export const torreDelRelojero: CatalogEntry = {
       },
       {
         id: '0733a189-755d-4a8b-b164-3864253b3fea',
-        placeId: null,
-        foeList: [],
+        placeId: 'ad1fdd04-748b-4ec3-95fb-c22082b25fed',
+        foeList: [{ monsterId: 'homunculus', count: 1 }],
         title: 'El ayudante curioso',
         where: 'El taller',
         foes: '1 × Homúnculo',
@@ -154,8 +166,8 @@ export const torreDelRelojero: CatalogEntry = {
       },
       {
         id: 'c0344903-6887-41e5-acba-60ea59858923',
-        placeId: null,
-        foeList: [],
+        placeId: 'fc45cab6-9b12-47c2-9c1f-800bce020a4c',
+        foeList: [{ monsterId: 'doppelganger', count: 1 }],
         title: 'El rostro robado',
         where: 'La campana',
         foes: '1 × Doppelganger',
@@ -164,8 +176,8 @@ export const torreDelRelojero: CatalogEntry = {
       },
       {
         id: '257d662b-d848-4ee8-bac0-4e4d43e9d64b',
-        placeId: null,
-        foeList: [],
+        placeId: 'fc45cab6-9b12-47c2-9c1f-800bce020a4c',
+        foeList: [{ monsterId: 'gargoyle', count: 1 }],
         title: 'La guardiana de piedra',
         where: 'El tejado de la torre',
         foes: '1 × Gárgola',
