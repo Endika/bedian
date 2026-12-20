@@ -1,13 +1,19 @@
 import { describe, expect, test } from 'vitest';
+import type { Sleeper } from '../../../src/domain/mechanics/RestPolicy';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
 import type { RestSheet } from '../../../src/server/rest/ports';
 import {
   blockers,
   charactersOn,
+  diceOf,
   membersOf,
+  namedLines,
+  playedBy,
   type Readable,
   restedLines,
   restersOf,
+  spentLine,
+  startsShort,
   takesPart,
   writesOf,
 } from '../../../src/server/rest/restPlan';
@@ -72,12 +78,37 @@ describe('who is at the table', () => {
       maxHitPoints: 20,
       temporaryHitPoints: 3,
       exhaustion: 1,
+      hitDice: { '10': 3 },
       spentHitDice: { '8': 2 },
+      constitutionModifier: 2,
     });
     expect(aldara?.sheet).toStrictEqual(sheet());
     expect(aldara?.kind).toBe('rests');
     expect(bruno?.sleeper.exhaustion).toBe(2);
     expect(bruno?.sleeper.spentHitDice).toStrictEqual({});
+  });
+
+  test('has the dice its classes give, as the policy pools them', () => {
+    const [aldara] = membersOf(
+      srdRest,
+      boards,
+      sheets([
+        [
+          ALDARA,
+          sheet({
+            classDice: [
+              { level: 2, die: 8 },
+              { level: 3, die: 10 },
+              { level: 1, die: 8 },
+            ],
+            constitutionModifier: -1,
+          }),
+        ],
+      ]),
+      new Map(),
+    ) as Readable[];
+    expect(aldara?.sleeper.hitDice).toStrictEqual({ '8': 3, '10': 3 });
+    expect(aldara?.sleeper.constitutionModifier).toBe(-1);
   });
 
   test('cannot be read when its sheet cannot', () => {
@@ -158,7 +189,9 @@ describe('who rests', () => {
   });
 
   test('is all of those that take part when nobody is named', () => {
-    expect(restersOf(members, null)?.map(({ characterId }) => characterId)).toStrictEqual([ALDARA]);
+    expect(
+      restersOf(members, null, takesPart)?.map(({ characterId }) => characterId),
+    ).toStrictEqual([ALDARA]);
   });
 
   test('is those that are named, in that order', () => {
@@ -171,10 +204,9 @@ describe('who rests', () => {
       ]),
       new Map(),
     );
-    expect(restersOf(table, [BRUNO, ALDARA])?.map(({ characterId }) => characterId)).toStrictEqual([
-      BRUNO,
-      ALDARA,
-    ]);
+    expect(
+      restersOf(table, [BRUNO, ALDARA], takesPart)?.map(({ characterId }) => characterId),
+    ).toStrictEqual([BRUNO, ALDARA]);
   });
 
   test.each([
@@ -183,7 +215,30 @@ describe('who rests', () => {
     ['a sheet that cannot be read', [CLARA]],
     ['one of them among others that are fine', [ALDARA, CLARA]],
   ])('is nobody when %s is named', (_, ids) => {
-    expect(restersOf(members, ids)).toBeNull();
+    expect(restersOf(members, ids, takesPart)).toBeNull();
+  });
+
+  test('starts a short rest only when it is up', () => {
+    const all = membersOf(
+      srdRest,
+      [
+        board(BOARD_A, [
+          characterToken(1, ALDARA),
+          characterToken(2, BRUNO),
+          characterToken(3, CLARA),
+        ]),
+      ],
+      sheets([
+        [ALDARA, sheet({ hitPoints: 0 })],
+        [BRUNO, sheet({ hitPoints: 4 })],
+      ]),
+      new Map(),
+    );
+    expect(all.map(startsShort(srdRest))).toStrictEqual([false, true, false]);
+    expect(
+      restersOf(all, null, startsShort(srdRest))?.map(({ characterId }) => characterId),
+    ).toStrictEqual([BRUNO]);
+    expect(restersOf(all, [ALDARA], startsShort(srdRest))).toBeNull();
   });
 
   test('stands in the way for those that are dying and nobody else', () => {
@@ -357,5 +412,119 @@ describe('what the group is told of a rest', () => {
     expect(
       restedLines([{ member, after: srdRest.afterLongRest(member.sleeper, null) }])[0]?.name,
     ).toBe('Aldara');
+  });
+});
+
+describe('the hit dice of a character', () => {
+  const sleeper = (overrides: Partial<Sleeper> = {}): Sleeper => ({
+    status: 'up',
+    hitPoints: 5,
+    maxHitPoints: 20,
+    temporaryHitPoints: 0,
+    exhaustion: 0,
+    hitDice: { '8': 3, '10': 5 },
+    spentHitDice: { '10': 2 },
+    constitutionModifier: 1,
+    ...overrides,
+  });
+
+  test('are counted by size, with how many are left, from the smallest', () => {
+    expect(diceOf(srdRest, sleeper())).toStrictEqual([
+      { sides: 8, total: 3, left: 3 },
+      { sides: 10, total: 5, left: 3 },
+    ]);
+    expect(diceOf(srdRest, sleeper({ hitDice: {} }))).toStrictEqual([]);
+  });
+
+  test('are left to the policy to count', () => {
+    const odd = { ...srdRest, hitDiceLeft: () => ({ '10': 1 }) };
+    expect(diceOf(odd, sleeper())).toStrictEqual([
+      { sides: 8, total: 3, left: 0 },
+      { sides: 10, total: 5, left: 1 },
+    ]);
+  });
+});
+
+describe('who is at a short rest, who spends and what the group is told', () => {
+  const OWNER = 'person-1';
+  const table = [
+    board(BOARD_A, [
+      characterToken(1, ALDARA, { label: 'Aldara', ownerId: OWNER }),
+      characterToken(2, BRUNO, {
+        label: 'Bruno',
+        ownerId: OWNER,
+        cover: { label: 'Mercader', side: 'neutral' },
+      }),
+      characterToken(3, CLARA, { label: 'Clara', ownerId: OWNER, side: 'foe', hidden: true }),
+    ]),
+    board(BOARD_B, [characterToken(4, ALDARA, { label: 'Aldara del bosque', ownerId: null })]),
+  ];
+  const members = membersOf(
+    srdRest,
+    table,
+    sheets([
+      [ALDARA, sheet()],
+      [BRUNO, sheet()],
+      [CLARA, sheet()],
+    ]),
+    new Map(),
+  );
+  const [aldara, bruno, clara] = members as [Readable, Readable, Readable];
+
+  test('lists the people that are shown, by the name the group knows them by', () => {
+    expect(namedLines(members)).toStrictEqual([{ name: 'Aldara' }, { name: 'Mercader' }]);
+    expect(namedLines([])).toStrictEqual([]);
+  });
+
+  test('is played by whoever owns a token of it that is shown', () => {
+    expect(playedBy(aldara, OWNER)).toBe(true);
+    expect(playedBy(aldara, 'someone-else')).toBe(false);
+    expect(playedBy(clara, OWNER)).toBe(false);
+    const other = membersOf(
+      srdRest,
+      [board(BOARD_B, [characterToken(4, ALDARA, { ownerId: null })])],
+      sheets([[ALDARA, sheet()]]),
+      new Map(),
+    )[0] as Readable;
+    expect(playedBy(other, OWNER)).toBe(false);
+  });
+
+  test('is played through the token that is theirs even when another is the first', () => {
+    const both = membersOf(
+      srdRest,
+      [
+        board(BOARD_A, [characterToken(1, ALDARA, { ownerId: null })]),
+        board(BOARD_B, [characterToken(2, ALDARA, { ownerId: OWNER })]),
+      ],
+      sheets([[ALDARA, sheet()]]),
+      new Map(),
+    )[0] as Readable;
+    expect(playedBy(both, OWNER)).toBe(true);
+  });
+
+  test('says a die spent to everyone when the group is shown the character', () => {
+    expect(spentLine(aldara, 8)).toStrictEqual({
+      visibility: 'all',
+      who: [{ name: 'Aldara', die: 8 }],
+    });
+    expect(spentLine(bruno, 10).who[0]?.name).toBe('Mercader');
+  });
+
+  test('says it to the game master alone, by its name, when the group is not shown it', () => {
+    expect(spentLine(clara, 6)).toStrictEqual({
+      visibility: 'gm',
+      who: [{ name: 'Clara', die: 6 }],
+    });
+    const long = membersOf(
+      srdRest,
+      [
+        board(BOARD_A, [
+          characterToken(1, ALDARA, { label: 'ñ'.repeat(81), side: 'foe', hidden: true }),
+        ]),
+      ],
+      sheets([[ALDARA, sheet()]]),
+      new Map(),
+    )[0] as Readable;
+    expect(spentLine(long, 6).who[0]?.name).toBe('ñ'.repeat(80));
   });
 });
