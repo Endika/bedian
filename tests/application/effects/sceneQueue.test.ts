@@ -19,6 +19,7 @@ const scene = (id: string): Scene => ({
   damageTypeId: undefined,
   verdict: 'hit',
   amount: 1,
+  seqs: [1],
 });
 
 const ids = (scenes: readonly Scene[]) => scenes.map(({ id }) => id);

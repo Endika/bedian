@@ -24,6 +24,13 @@ describe('rollerPiece', () => {
     });
   });
 
+  test('is none when the token the roll names is not in view, whatever else the roller moves', () => {
+    const seats = [seat('u-1', [{ id: 'c-a', name: 'Aldara', principal: true }])];
+    expect(
+      rollerPiece({ actorId: 'u-1', actorTokenId: 'unseen' }, [aldara, brann], seats),
+    ).toBeNull();
+  });
+
   test('is the main character of the seat when the roll names none', () => {
     const seats = [
       seat('u-1', [
