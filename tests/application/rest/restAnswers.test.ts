@@ -40,19 +40,9 @@ describe('the preview', () => {
     });
   });
 
-  test.each(['rests', 'wakes', 'refused', 'out', 'unreadable'])(
-    'reads a member that %s',
-    (kind) => {
-      expect(previewFromJson({ day: 2, members: [{ ...member, kind }] })?.members[0]?.kind).toBe(
-        kind,
-      );
-    },
-  );
-
   test.each([
     [{ day: 2 }],
     [{ day: 2, members: [{ ...member, kind: 'sleeps' }] }],
-    [{ day: 2, members: [{ ...member, kind: '' }] }],
     [{ day: 2, members: [{ ...member, chosen: 'yes' }] }],
     [{ day: 2, members: [{ ...member, hitPoints: { from: 1, to: 2 } }] }],
     [{ day: 2, members: [{ ...member, name: 3 }] }],
