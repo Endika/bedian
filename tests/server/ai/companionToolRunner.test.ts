@@ -26,7 +26,28 @@ const roll = (characterId: string): ToolCall => ({
   args: { characterId, dice: '1d20', reason: 'Check' },
 });
 
+const search = (tokenId: string): ToolCall => ({ id: 's', name: 'search', args: { tokenId } });
+
 describe('what a companion may call', () => {
+  test('looking around with its own token goes through to the runner', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, search('token-own'))).toMatchObject({ ok: true });
+    expect(ran).toStrictEqual([search('token-own')]);
+  });
+
+  test('looking around with the token of another is refused and not run', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, search('token-other'))).toStrictEqual({
+      id: 's',
+      name: 'search',
+      ok: false,
+      code: 'not_own_token',
+      data: {},
+      detail: 'you may only look with your own token',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
   test('moving its own token goes through to the runner', async () => {
     const { run, ran } = setup();
     expect(await run(context, move('token-own'))).toStrictEqual({
@@ -134,7 +155,7 @@ describe('what a companion may call', () => {
       ok: false,
       code: 'not_a_companion_tool',
       data: {},
-      detail: 'you may only move your token and roll for yourself',
+      detail: 'you may only move your token, look around and roll for yourself',
     });
     expect(ran).toStrictEqual([]);
   });
@@ -165,6 +186,16 @@ describe('a companion in a combat', () => {
     id: 't',
     name: 'take_action',
     args: { tokenId, action: 'dodge' },
+  });
+
+  test('looks around only with its own token, as it does out of a combat', async () => {
+    const { run, ran } = inCombat();
+    expect(await run(context, search('token-own'))).toMatchObject({ ok: true });
+    expect(await run(context, search('token-other'))).toMatchObject({
+      ok: false,
+      code: 'not_own_token',
+    });
+    expect(ran).toStrictEqual([search('token-own')]);
   });
 
   test('attacks with a weapon and acts with its own token', async () => {

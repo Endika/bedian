@@ -8,19 +8,23 @@ import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
+import type { GridMap } from '../../../src/domain/board/GridMap';
 import {
   createServerCompanionSceneSource,
   type RuleProfiles,
   type ServerSceneApi,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import { type TokenRow, toTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { createFoundReader, type FoundReader } from '../../../src/server/board/aiFound';
 import { createPlaceHandler } from '../../../src/server/board/placeHandler';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
+import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
 import { projectColumns } from '../../fakes/projectColumns';
-import { table, visionFor } from '../../server/board/boardFixtures';
+import { board, boardToken, table, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -106,6 +110,7 @@ function setup(
   world: Record<string, Reply> = worldWith(),
   hasRules = true,
   combat = createFakeCombatReader(),
+  found: FoundReader = createFakeFoundReader(),
 ) {
   const queries: { table: string; steps: unknown[][] }[] = [];
   const api = {
@@ -141,7 +146,7 @@ function setup(
     },
   } as unknown as ServerSceneApi;
   const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
-  const source = createServerCompanionSceneSource(api, profiles, combat);
+  const source = createServerCompanionSceneSource(api, profiles, combat, found);
   const load = (
     companionId = BRUNILDA,
     input: string | null = null,
@@ -155,7 +160,7 @@ function setup(
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries, combat };
+  return { load, queries, combat, found };
 }
 
 describe('the turns given by the caller to a companion', () => {
@@ -195,6 +200,75 @@ describe('the scene of a companion', () => {
   test('is the one the companion reads, with its own token and character', async () => {
     const scene = await setup().load();
     expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA });
+  });
+
+  test('is told what its own token found and nobody else’s: it only asks for that', async () => {
+    const found = createFakeFoundReader([
+      {
+        zoneId: 'puerta',
+        kind: 'secret',
+        cells: [10],
+        clue: { text: 'Un rastro de polvo', sense: 'sight' },
+        by: ['t-b'],
+      },
+    ]);
+    const { load } = setup(worldWith(), true, createFakeCombatReader(), found);
+    const scene = await load();
+    expect(found.asked).toStrictEqual([{ boardId: BOARD, tokenIds: ['t-b'] }]);
+    expect(scene?.blocks.map((b) => b.content).join('\n')).toContain(
+      '- puerta secret at 2,1, 1 cell, found by "Brunilda": "Un rastro de polvo" (sight)',
+    );
+  });
+
+  test('is not told what another character found, whoever they are, even from the same board', async () => {
+    const map: GridMap = {
+      ...openMap(8, 8),
+      zones: [
+        {
+          id: 'puerta',
+          kind: 'secret',
+          name: 'Puerta del fondo',
+          dc: 12,
+          skillId: null,
+          cells: [20],
+          clue: { text: 'Un aire frío', sense: 'sight', feet: 10 },
+        },
+      ],
+    };
+    const boards = createFakeBoardStore(
+      board(
+        {
+          tokens: [
+            boardToken({ id: 't-b', ownerId: GM, label: 'Brunilda' }),
+            boardToken({ id: 't-a', ownerId: GM, label: 'Aldara' }),
+          ],
+        },
+        map,
+      ),
+    );
+    boards.marks.push({ zoneId: 'puerta', tokenId: 't-a', score: 15, dc: 12, found: true });
+    const { load } = setup(
+      worldWith(),
+      true,
+      createFakeCombatReader(),
+      createFoundReader({ store: boards }),
+    );
+    const text = (await load())?.blocks.map((b) => b.content).join('\n') as string;
+    for (const leak of ['Found by the party', 'puerta', 'Un aire frío', 'Puerta del fondo']) {
+      expect(text).not.toContain(leak);
+    }
+    boards.marks.push({ zoneId: 'puerta', tokenId: 't-b', score: 14, dc: 12, found: true });
+    const own = (await load())?.blocks.map((b) => b.content).join('\n') as string;
+    expect(own).toContain(
+      '- puerta secret at 4,2, 1 cell, found by "Brunilda": "Un aire frío" (sight)',
+    );
+    expect(own).not.toContain('found by "Aldara"');
+    expect(own).not.toContain('Puerta del fondo');
+  });
+
+  test('is not told of finds when there are none', async () => {
+    const scene = await setup().load();
+    expect(scene?.blocks.map((b) => b.content).join('\n')).not.toContain('Found by the party');
   });
 
   test('is not told what only the game master knows: a copy reads as any other token', async () => {

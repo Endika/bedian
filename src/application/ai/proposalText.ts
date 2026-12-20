@@ -71,6 +71,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
       ? `Recolocar a ${who} en la casilla ${cell}, sin tener en cuenta muros ni distancia`
       : `Mover a ${who} a la casilla ${cell}`;
   }
+  if (call.name === 'search') return `Buscar con ${nameOf(args.tokenId, names)}`;
   if (call.name === 'request_roll') {
     const reason = text(args.reason);
     const secret = args.visibility === 'gm' ? ', en secreto' : '';
@@ -89,6 +90,7 @@ export function speakerOf(block: NarrationBlock, names: Names): string {
 
 const DONE: Readonly<Record<string, string>> = {
   move_token: 'Ficha movida.',
+  search: 'Búsqueda hecha.',
   request_roll: 'Tirada hecha.',
   go_to_place: 'El grupo ha llegado al nuevo lugar.',
   apply_damage: 'Daño aplicado.',
@@ -105,6 +107,7 @@ const DONE: Readonly<Record<string, string>> = {
 
 const NOT_DONE: Readonly<Record<string, string>> = {
   move_token: 'No se pudo mover la ficha',
+  search: 'No se pudo buscar',
   request_roll: 'No se pudo hacer la tirada',
   go_to_place: 'No se pudo llevar al grupo',
   apply_damage: 'No se pudo aplicar el daño',
@@ -138,6 +141,7 @@ const REASONS: Readonly<Record<string, string>> = {
   turn_moved: 'el turno ya ha pasado',
   not_your_turn: 'esa criatura no tiene el turno',
   nothing_left: 'ya no le queda nada de ese turno',
+  cannot_act: 'esa ficha no está en condiciones de actuar',
   out_of_range: 'el objetivo está fuera de alcance',
   target_not_found: 'el objetivo ya no está',
   at_full_health: 'ya tiene todos sus puntos de vida',
