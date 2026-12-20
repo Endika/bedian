@@ -1,14 +1,41 @@
 // Generated from src/server/rest/restHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Sha256 } from '../../domain/dice/commitment.ts';
+import type {
+  DayCost,
+  Diner,
+  DinerCost,
+  NeedSave,
+  NeedsPolicy,
+  NeedsRules,
+  Surroundings,
+} from '../../domain/mechanics/NeedsPolicy.ts';
 import type { LongRestKind, RestPolicy } from '../../domain/mechanics/RestPolicy.ts';
 import type { CampaignRoles } from '../board/ports.ts';
+import { attackSpec } from '../combat/attackDice.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
 import { idsFromKey } from '../combat/uuidFromKey.ts';
-import type { RestBoard, RestCampaign, RestEvent, RestStore } from './ports.ts';
+import {
+  dayEnded,
+  deadly,
+  died,
+  dinersOf,
+  type NeedsPreview,
+  type NeedsView,
+  NO_WEAR,
+  needsBody,
+  needsViewOf,
+  type Settled,
+  settle,
+  slept,
+  takesOf,
+  wakesWith,
+} from './needsPlan.ts';
+import type { NeedsMode, NeedsWear, RestBoard, RestCampaign, RestEvent, RestStore } from './ports.ts';
 import {
   type ApplyBody,
   type PreviewBody,
   parseApplyBody,
+  parseNeedsBody,
   parsePreviewBody,
   parseSpendBody,
   parseViewBody,
@@ -42,6 +69,7 @@ export type RestError =
   | 'nobody_to_rest'
   | 'someone_is_dying'
   | 'day_moved'
+  | 'would_die'
   | 'no_short_rest'
   | 'cannot_spend'
   | CombatRollFailure;
@@ -51,6 +79,8 @@ export type RestDeps = {
   store: RestStore;
   /** How a rule profile lets a creature rest, or null for a profile this server does not know. */
   restFor(profileId: string): RestPolicy | null;
+  /** How a rule profile makes hunger and thirst tell, or null for a profile this server does not know. */
+  needsFor(profileId: string): NeedsPolicy | null;
 };
 
 export type ApplyDeps = RestDeps & {
@@ -66,6 +96,8 @@ export type ShortView = {
   dice: (DiceCount & { roll: string | null })[];
   /** Whether the character is in the short rest that is open, and so may spend them. */
   open: boolean;
+  /** What it carries to eat and drink and what hunger and thirst hold of it, when the table counts them. */
+  needs?: NeedsView;
 };
 
 export type ViewReply =
@@ -91,23 +123,30 @@ export type PreviewMember = {
 };
 
 export type PreviewReply =
-  | { ok: true; day: number; members: PreviewMember[] }
+  | { ok: true; day: number; members: PreviewMember[]; needs?: NeedsPreview }
   | { ok: false; error: RestError };
 
 export type ApplyReply =
   | { ok: true; day: number; replayed?: true }
   | { ok: false; error: RestError };
 
+export type NeedsReply = { ok: true; mode: NeedsMode } | { ok: false; error: RestError };
+
 export type SpendReply =
   | { ok: true; healed?: number; replayed?: true }
   | { ok: false; error: RestError };
 
-type Known = { campaign: RestCampaign; policy: RestPolicy };
+type Known = { campaign: RestCampaign; policy: RestPolicy; rules: NeedsPolicy | null };
+
+/** Whether the table counts food and water under the rules it plays by, and what its characters have of them. */
+type TableNeeds = { rules: NeedsPolicy; mode: NeedsMode; wear: ReadonlyMap<string, NeedsWear> };
 
 type Table = Known & {
   day: number;
   boards: readonly RestBoard[];
   members: Member[];
+  /** Null for a profile that has no rules for them. */
+  needs: TableNeeds | null;
 };
 
 /** Why the person may not run the table, or null when they do: a person who is not at it does not know it is there. */
@@ -123,28 +162,51 @@ async function refusalOf(
 
 /** The campaign and how its profile lets creatures rest, or null for one this server does not know. */
 async function knownOf(
-  { store, restFor }: Pick<RestDeps, 'store' | 'restFor'>,
+  { store, restFor, needsFor }: Pick<RestDeps, 'store' | 'restFor' | 'needsFor'>,
   campaignId: string,
 ): Promise<Known | null> {
   const campaign = await store.campaignOf(campaignId);
   const policy = campaign && restFor(campaign.profileId);
-  return campaign && policy ? { campaign, policy } : null;
+  return campaign && policy ? { campaign, policy, rules: needsFor(campaign.profileId) } : null;
+}
+
+/** Whether the table counts food and water and, when it does, what hunger and thirst hold of its characters. */
+async function needsOf(
+  store: RestStore,
+  campaignId: string,
+  rules: NeedsPolicy,
+  characterIds: readonly string[],
+): Promise<TableNeeds> {
+  const mode = await store.needsMode(campaignId);
+  return { rules, mode, wear: mode === 'count' ? await store.wear(characterIds) : new Map() };
 }
 
 /** The table as it is now: the day, the boards and who is at it. */
 async function readTable(store: RestStore, campaignId: string, known: Known): Promise<Table> {
-  const { campaign, policy } = known;
+  const { campaign, policy, rules } = known;
   const day = await store.day(campaignId);
   const boards = await store.boards(campaignId);
   const characterIds = charactersOn(boards);
   const sheets = await store.sheets(campaign.profileId, characterIds);
   const spent = await store.spent(characterIds);
-  return { ...known, day, boards, members: membersOf(policy, boards, sheets, spent) };
+  return {
+    ...known,
+    day,
+    boards,
+    members: membersOf(policy, boards, sheets, spent),
+    needs: rules === null ? null : await needsOf(store, campaignId, rules, characterIds),
+  };
 }
+
+/** A creature's day of food and water, and the rules it was made under. */
+type Night = { day: Settled; rules: NeedsRules };
+
+/** The table's rules of food and water when it counts them, or null. */
+const counting = ({ needs }: Table): TableNeeds | null => (needs?.mode === 'count' ? needs : null);
 
 /** The table as it is now when it is at rest. A combat on says so before anything else. */
 async function readIdleTable(
-  deps: Pick<RestDeps, 'store' | 'restFor'>,
+  deps: Pick<RestDeps, 'store' | 'restFor' | 'needsFor'>,
   campaignId: string,
 ): Promise<{ ok: true; table: Table } | { ok: false; error: 'unavailable' | 'combat_running' }> {
   const known = await knownOf(deps, campaignId);
@@ -155,7 +217,7 @@ async function readIdleTable(
 
 /** What a person is told of the hit dice of one character, or nothing when they may not know them. */
 function shortViewOf(
-  { policy, members }: Table,
+  { policy, members, needs }: Table,
   window: readonly string[],
   characterId: string,
   mayRead: (member: Member) => boolean,
@@ -171,6 +233,9 @@ function shortViewOf(
       roll: policy.hitDieRoll(sleeper, count.sides),
     })),
     open: window.includes(characterId),
+    ...(needs?.mode === 'count'
+      ? { needs: needsViewOf(needs.rules, member.sheet, needs.wear.get(characterId)) }
+      : {}),
   };
 }
 
@@ -178,7 +243,9 @@ function shortViewOf(
  * What the day of the table is, for anyone at it; and, when it asks about a character, the hit dice of it for the
  * person who plays it or runs the table.
  */
-export function createViewHandler(deps: Pick<RestDeps, 'roles' | 'store' | 'restFor'>) {
+export function createViewHandler(
+  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
+) {
   const { roles, store } = deps;
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
@@ -204,7 +271,46 @@ export function createViewHandler(deps: Pick<RestDeps, 'roles' | 'store' | 'rest
   };
 }
 
-function previewOf(policy: RestPolicy, chosen: readonly Member[]) {
+/** What the day costs those who rest, told to the game master before it is made; nothing when the table does not count it. */
+function needsPreviewOf(
+  { policy, needs }: Table,
+  chosen: readonly Readable[],
+  surroundings: Surroundings,
+): NeedsPreview | undefined {
+  if (needs === null) return undefined;
+  if (needs.mode === 'off') return { mode: 'off' };
+  const { rules } = needs;
+  const day = rules.dayCost(dinersOf(rules, chosen, needs.wear), surroundings);
+  return {
+    mode: 'count',
+    foodHere: surroundings.foodHere,
+    waterNear: surroundings.waterNear,
+    missing: day.missing,
+    diners: day.diners.map((diner) => {
+      const { sleeper } = chosen.find(({ characterId }) => characterId === diner.id) as Readable;
+      return {
+        characterId: diner.id,
+        food: diner.intake.food,
+        water: diner.intake.water,
+        rations: diner.taken.map(({ fromId, rations }) => ({ fromId, count: rations })),
+        waterskins: diner.waterskins,
+        save: diner.save,
+        fate: diner.fate,
+        exhaustion: {
+          passed: wakesWith(policy, rules, sleeper, diner.ifPassed),
+          failed: wakesWith(policy, rules, sleeper, diner.ifFailed),
+        },
+      };
+    }),
+  };
+}
+
+function previewOf(policy: RestPolicy, chosen: readonly Member[], night: NeedsPreview | undefined) {
+  const wakes = new Map(
+    night?.mode === 'count'
+      ? night.diners.map(({ characterId, exhaustion }) => [characterId, exhaustion.passed])
+      : [],
+  );
   return (member: Member): PreviewMember => {
     const base = { characterId: member.characterId, name: member.name, kind: member.kind };
     const picked = chosen.includes(member);
@@ -226,7 +332,10 @@ function previewOf(policy: RestPolicy, chosen: readonly Member[]) {
       chosen: picked,
       hitPoints: { from: before.hitPoints, to: after.hitPoints, max: before.maxHitPoints },
       temporaryHitPoints: { from: before.temporaryHitPoints, to: after.temporaryHitPoints },
-      exhaustion: { from: before.exhaustion, to: after.exhaustion },
+      exhaustion: {
+        from: before.exhaustion,
+        to: wakes.get(member.characterId) ?? after.exhaustion,
+      },
       dice: policy.longRestRoll(before),
       short: { starts: policy.shortRestStarts(before.status), dice: diceOf(policy, before) },
     };
@@ -248,10 +357,12 @@ export function createPreviewHandler(deps: RestDeps) {
     const { table } = read;
     const chosen = restersOf(table.members, request.characterIds, takesPart);
     if (chosen === null) return { ok: false, error: 'invalid_target' };
+    const needs = needsPreviewOf(table, chosen, request.surroundings);
     return {
       ok: true,
       day: table.day,
-      members: table.members.map(previewOf(table.policy, chosen)),
+      members: table.members.map(previewOf(table.policy, chosen, needs)),
+      ...(needs === undefined ? {} : { needs }),
     };
   };
 }
@@ -280,28 +391,64 @@ const refusedBy = (reason: 'replayed' | 'combat_running' | 'day_moved' | 'stale'
 export function createApplyHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
 
+  /** The roll of a saving throw the day asks of somebody, under a key of its own, or the total it rolled. */
+  const saveRolled = async (
+    { requestKey, campaignId }: ApplyBody,
+    campaign: RestCampaign,
+    rules: NeedsRules,
+    member: Readable,
+    diner: Diner,
+    save: NeedSave,
+  ): Promise<{ ok: true; total: number } | { ok: false; error: CombatRollFailure }> => {
+    const bonus = member.sheet.saveBonuses[save.abilityId] ?? 0;
+    const rolled = await roller({
+      campaignId,
+      rollerId: campaign.ownerId,
+      requestKey: await idsFromKey(sha256, `${requestKey}:${member.characterId}:need`)(),
+      spec: attackSpec('normal', rules.saveModifier(diner.state, bonus)),
+      purpose: 'Salvación contra el hambre',
+      visibility: 'public',
+    });
+    return rolled.ok ? { ok: true, total: rolled.roll.total } : rolled;
+  };
+
   /** The member after the rest, with the dice the policy asks for rolled under a key of their own. */
   const rest = async (
     { campaignId, requestKey }: ApplyBody,
     { campaign, policy }: Table,
     member: Readable,
+    night: Night | null,
   ): Promise<{ ok: true; rested: Rested } | { ok: false; error: CombatRollFailure }> => {
-    const spec = policy.longRestRoll(member.sleeper);
-    if (spec === null) {
-      return { ok: true, rested: { member, after: policy.afterLongRest(member.sleeper, null) } };
+    const settled = night === null ? {} : { day: night.day };
+    if (night?.day.dies) {
+      return {
+        ok: true,
+        rested: { member, after: died(member.sleeper, night.day.state), ...settled },
+      };
     }
-    const rolled = await roller({
-      campaignId,
-      rollerId: campaign.ownerId,
-      requestKey: await idsFromKey(sha256, `${requestKey}:${member.characterId}`)(),
-      spec,
-      purpose: 'Descanso largo',
-      visibility: 'public',
-    });
-    if (!rolled.ok) return rolled;
+    const start = night === null ? member.sleeper : dayEnded(member.sleeper, night.day.state);
+    const spec = policy.longRestRoll(start);
+    let total: number | null = null;
+    if (spec !== null) {
+      const rolled = await roller({
+        campaignId,
+        rollerId: campaign.ownerId,
+        requestKey: await idsFromKey(sha256, `${requestKey}:${member.characterId}`)(),
+        spec,
+        purpose: 'Descanso largo',
+        visibility: 'public',
+      });
+      if (!rolled.ok) return rolled;
+      total = rolled.roll.total;
+    }
+    const after = policy.afterLongRest(start, total);
     return {
       ok: true,
-      rested: { member, after: policy.afterLongRest(member.sleeper, rolled.roll.total) },
+      rested: {
+        member,
+        after: night === null ? after : slept(night.rules, night.day.state, after),
+        ...settled,
+      },
     };
   };
 
@@ -310,6 +457,44 @@ export function createApplyHandler(deps: ApplyDeps) {
     visibility: 'all',
     body,
   });
+
+  /** How the day ends for each of those who rest, when the table counts food and water: what it costs and the saves. */
+  const endOfDay = async (
+    request: ApplyBody,
+    table: Table,
+    { rules, wear }: TableNeeds,
+    chosen: readonly Readable[],
+  ): Promise<
+    | { ok: true; nights: Night[]; cost: DayCost; takes: ReturnType<typeof takesOf> }
+    | { ok: false; error: 'would_die' | CombatRollFailure }
+  > => {
+    const diners = dinersOf(rules, chosen, wear);
+    const cost = rules.dayCost(diners, request.surroundings);
+    if (deadly(cost) && !request.confirmDeaths) return { ok: false, error: 'would_die' };
+    const nights: Night[] = [];
+    for (const [index, member] of chosen.entries()) {
+      const each = cost.diners[index] as DinerCost;
+      let total: number | null = null;
+      if (each.save !== null) {
+        const rolled = await saveRolled(
+          request,
+          table.campaign,
+          rules,
+          member,
+          diners[index] as Diner,
+          each.save,
+        );
+        if (!rolled.ok) return rolled;
+        total = rolled.total;
+      }
+      const before = wear.get(member.characterId) ?? NO_WEAR;
+      nights.push({
+        day: settle(rules, each, before, request.surroundings.waterNear, total),
+        rules,
+      });
+    }
+    return { ok: true, nights, cost, takes: takesOf(rules, cost) };
+  };
 
   /** The long rest that ends the day, for the characters that can take it. */
   const endDay = async (
@@ -320,9 +505,12 @@ export function createApplyHandler(deps: ApplyDeps) {
     lineKey: string,
   ): Promise<Made> => {
     if (blockers(chosen).length > 0) return { made: 'refused', error: 'someone_is_dying' };
+    const needs = counting(table);
+    const counted = needs === null ? null : await endOfDay(request, table, needs, chosen);
+    if (counted !== null && !counted.ok) return { made: 'refused', error: counted.error };
     const rested: Rested[] = [];
-    for (const member of chosen) {
-      const done = await rest(request, table, member);
+    for (const [index, member] of chosen.entries()) {
+      const done = await rest(request, table, member, counted?.nights[index] ?? null);
       if (!done.ok) return { made: 'refused', error: done.error };
       rested.push(done.rested);
     }
@@ -330,8 +518,13 @@ export function createApplyHandler(deps: ApplyDeps) {
       campaignId: request.campaignId,
       requestKey: lineKey,
       day: table.day,
-      ...writesOf(table.boards, rested),
-      event: eventOf(userId, { what: 'long', day: table.day, who: restedLines(rested) }),
+      ...writesOf(table.boards, rested, counted?.takes ?? new Map()),
+      event: eventOf(userId, {
+        what: 'long',
+        day: table.day,
+        who: restedLines(rested),
+        ...(counted === null ? {} : { needs: needsBody(counted.cost, request.surroundings) }),
+      }),
     });
     return applied.applied ? { made: 'done', day: applied.day } : refusedBy(applied.reason);
   };
@@ -453,5 +646,24 @@ export function createSpendHandler(deps: ApplyDeps) {
     if (spent.spent) return { ok: true, healed: spent.healed };
     if (spent.reason === 'replayed') return { ok: true, replayed: true };
     return { ok: false, error: spent.reason === 'closed' ? 'no_short_rest' : 'cannot_spend' };
+  };
+}
+
+/**
+ * Makes a table count the food and the water of its days, which starts every counter at 0, or stop counting them,
+ * which lets go of what hunger and thirst held back. Only the game master does, and only under rules that have them.
+ */
+export function createNeedsHandler(
+  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
+) {
+  return async (userId: string, body: unknown): Promise<NeedsReply> => {
+    const request = parseNeedsBody(body);
+    if (!request) return { ok: false, error: 'invalid_request' };
+    const refusal = await refusalOf(deps.roles, request.campaignId, userId);
+    if (refusal) return { ok: false, error: refusal };
+    const known = await knownOf(deps, request.campaignId);
+    if (known === null || known.rules === null) return { ok: false, error: 'unavailable' };
+    await deps.store.setNeeds(request.campaignId, request.mode);
+    return { ok: true, mode: request.mode };
   };
 }
