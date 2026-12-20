@@ -137,14 +137,14 @@ export function PlayCampaign({
   const problemWith = (card: SceneCard, placeId: string): string | null =>
     sceneProblem(linkSceneMap(held.current.dossier, card.id, placeId, crypto.randomUUID()));
 
-  const generate = (card: SceneCard, prompt: string) => {
+  const generate = (card: SceneCard, prompt: string, secrets: boolean) => {
     const placeId = card.place?.id ?? crypto.randomUUID();
     const problem = problemWith(card, placeId);
     setMessage(problem ?? '');
     if (problem !== null) return;
     drawing.current = card.id;
     setDrawingScene(card.id);
-    void generation.ask(placeId, prompt, mapNameOf(card));
+    void generation.ask(placeId, prompt, mapNameOf(card), secrets);
   };
 
   /** A blank map in the library under `name`, or null with the reason said. */
@@ -297,7 +297,7 @@ export function PlayCampaign({
               }
               onBring={() => void bring(card as LinkedCard)}
               onPrepare={(encounterId) => void prepare(card as LinkedCard, encounterId)}
-              onGenerate={(prompt) => generate(card, prompt)}
+              onGenerate={(prompt, secrets) => generate(card, prompt, secrets)}
               onBasic={() => void basic(card)}
             />
           ))}
