@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { CLUE_SENSE_HELP, clueReachText } from '../../application/board/editor/clueHelp';
 import {
+  applySrdTrap,
   placementProblem,
   rotateProp,
   setZoneClue,
+  setZoneTrap,
   updateLight,
   updateToken,
   updateZone,
@@ -21,7 +23,17 @@ import {
 } from '../../application/board/editor/entities';
 import { propRulesText, propSizeText } from '../../application/board/editor/propPicker';
 import { placementMessage, removeSelection } from '../../application/board/editor/tools';
+import {
+  CUSTOM_TRAP_CHOICE,
+  DEFAULT_TRAP,
+  NO_TRAP_CHOICE,
+  srdTrapById,
+  TRAP_ABILITY_OPTIONS,
+  TRAP_DAMAGE_TYPES,
+  trapChoice,
+} from '../../application/board/editor/trapHelp';
 import { CLUE_SENSE_LABELS } from '../../application/board/secrets/clueWords';
+import { CONDITION_IDS } from '../../application/board/table/conditionLabels';
 import { LOAD_ERROR } from '../../application/compendium/messages';
 import { sameClue } from '../../domain/board/clues';
 import {
@@ -44,12 +56,16 @@ import {
   type SizeCategory,
   TOKEN_SIDES,
   type TokenSide,
+  TRAP_ZONE_KINDS,
+  type Trap,
+  type TrapAbility,
   type Zone,
   type ZoneKind,
 } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { type PropDefinition, propById } from '../../domain/board/propCatalog';
 import { propsOf, turnedSize } from '../../domain/board/props';
+import { SRD_TRAPS } from '../../domain/board/secrets/srdTraps';
 import {
   type DistanceUnit,
   distanceFieldValue,
@@ -100,6 +116,7 @@ function attempt<Patch extends object>(
   return changes ? refusal : null;
 }
 
+const MAX_TRAP_DAMAGE_LENGTH = 24;
 const ZONE_REFUSAL = 'La zona no acepta eso y sigue como estaba.';
 const LIGHT_REFUSAL = 'Así la luz no alumbraría: deja al menos un radio.';
 const TOKEN_REFUSAL = 'La ficha no se queda así y sigue como estaba.';
@@ -394,6 +411,132 @@ function ClueFields({
   );
 }
 
+/**
+ * What happens to a creature of the party that walks into a trap: the saving throw it asks for, the damage and the
+ * condition of a failed one, and whether it sets itself again. A trap with nothing here is only noticed.
+ */
+function TrapFields({
+  map,
+  zone,
+  onApply,
+  onRefusal,
+}: {
+  map: GridMap;
+  zone: Zone;
+  onApply(map: GridMap): void;
+  onRefusal(refusal: Refusal): void;
+}) {
+  const { trap } = zone;
+  const write = (changed: GridMap, wanted: boolean): Refusal => {
+    if (changed === map) {
+      const refusal = wanted ? ZONE_REFUSAL : null;
+      onRefusal(refusal);
+      return refusal;
+    }
+    onRefusal(null);
+    onApply(changed);
+    return null;
+  };
+  const change = (patch: Partial<Trap>): Refusal =>
+    write(setZoneTrap(map, zone.id, { ...(trap as Trap), ...patch }), true);
+  const choose = (choice: string): Refusal => {
+    if (choice === NO_TRAP_CHOICE)
+      return write(setZoneTrap(map, zone.id, null), trap !== undefined);
+    const srd = srdTrapById(choice);
+    return write(
+      srd ? applySrdTrap(map, zone.id, srd) : setZoneTrap(map, zone.id, DEFAULT_TRAP),
+      true,
+    );
+  };
+  return (
+    <>
+      <h3 class="inspector-subhead">Al pisarla</h3>
+      <SelectField<string>
+        label="Qué pasa"
+        value={trapChoice(trap)}
+        options={[
+          { value: NO_TRAP_CHOICE, label: 'Nada: solo se nota' },
+          ...SRD_TRAPS.map(({ id, name }) => ({ value: id, label: `${name} (SRD)` })),
+          { value: CUSTOM_TRAP_CHOICE, label: 'A medida' },
+        ]}
+        onCommit={choose}
+      />
+      {trap ? (
+        <>
+          <SelectField<TrapAbility>
+            label="Salvación"
+            value={trap.abilityId}
+            options={TRAP_ABILITY_OPTIONS}
+            onCommit={(abilityId) => change({ abilityId })}
+          />
+          <NumberField
+            label="CD de la salvación"
+            value={trap.dc}
+            min={MIN_DC}
+            max={MAX_DC}
+            onCommit={(dc) => change({ dc: dc as number })}
+          />
+          <TextField
+            label="Daño (vacío si no hace)"
+            value={trap.damage ?? ''}
+            max={MAX_TRAP_DAMAGE_LENGTH}
+            optional
+            onCommit={(text) =>
+              change(
+                text.trim() === ''
+                  ? { damage: null, damageTypeId: null }
+                  : {
+                      damage: text.trim(),
+                      damageTypeId: trap.damageTypeId ?? DEFAULT_TRAP.damageTypeId,
+                    },
+              )
+            }
+          />
+          {trap.damage === null ? null : (
+            <>
+              <SelectField<string>
+                label="Tipo de daño"
+                value={trap.damageTypeId as string}
+                options={TRAP_DAMAGE_TYPES}
+                onCommit={(damageTypeId) => change({ damageTypeId })}
+              />
+              <label class="check-inline">
+                <input
+                  type="checkbox"
+                  checked={trap.halfOnSuccess}
+                  onChange={(event) => change({ halfOnSuccess: event.currentTarget.checked })}
+                />
+                La mitad del daño si la supera
+              </label>
+            </>
+          )}
+          <SelectField<string>
+            label="Condición si falla"
+            value={trap.conditionId ?? ''}
+            options={[
+              { value: '', label: 'Ninguna' },
+              ...CONDITION_IDS.map(({ id, name }) => ({ value: id, label: name })),
+            ]}
+            onCommit={(id) => change({ conditionId: id === '' ? null : id })}
+          />
+          <label class="check-inline">
+            <input
+              type="checkbox"
+              checked={trap.rearms}
+              onChange={(event) => change({ rearms: event.currentTarget.checked })}
+            />
+            Se rearma sola
+          </label>
+          <p class="tool-hint">
+            Salta una vez cuando una ficha del grupo entra en la zona, y la ficha se queda donde
+            pisó. Hasta que salta, la mesa solo sabe de ella si alguien la nota.
+          </p>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map: GridMap): void }) {
   const { compendium } = useServices();
   // The compendium serves the skills of the rules in force (the SRD 5.2 for now), so a house-rules
@@ -454,6 +597,9 @@ function ZoneForm({ map, id, onApply }: { map: GridMap; id: string; onApply(map:
       />
       {CLUE_ZONE_KINDS.includes(zone.kind) ? (
         <ClueFields map={map} zone={zone} onApply={onApply} onRefusal={setNotice} />
+      ) : null}
+      {TRAP_ZONE_KINDS.includes(zone.kind) ? (
+        <TrapFields map={map} zone={zone} onApply={onApply} onRefusal={setNotice} />
       ) : null}
       {state.status === 'failed' ? (
         <p class="map-notice" role="alert">
