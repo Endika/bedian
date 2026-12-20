@@ -181,6 +181,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/privacy.ts',
       'src/domain/board/propCatalog.ts',
       'src/domain/board/props.ts',
+      'src/domain/board/secrets/hidingCreatures.ts',
       'src/domain/board/secrets/noticeAlong.ts',
       'src/domain/board/secrets/revealFoundDoors.ts',
       'src/domain/board/secrets/srdTraps.ts',
@@ -311,6 +312,7 @@ describe('the committed copies of the shared code', () => {
       'src/infrastructure/random/cryptoRng.ts',
       'src/infrastructure/supabase/characterSheet.ts',
       'src/infrastructure/supabase/combatRows.ts',
+      'src/infrastructure/supabase/markJson.ts',
       'src/infrastructure/supabase/serverAiLedger.ts',
       'src/infrastructure/supabase/serverAssetStore.ts',
       'src/infrastructure/supabase/serverBestiary.ts',
@@ -405,6 +407,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/board/goToMapHandler.ts',
       'src/server/board/moveHandler.ts',
       'src/server/board/newTokens.ts',
+      'src/server/board/noticeDcHandler.ts',
       'src/server/board/patchHandler.ts',
       'src/server/board/placeHandler.ts',
       'src/server/board/placeManyHandler.ts',
@@ -651,7 +654,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(148);
+    expect(changed).toHaveLength(149);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -681,7 +684,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(148);
+    expect(outOfDate(root)).toHaveLength(149);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -693,7 +696,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(148);
-    expect(syncShared(root)).toHaveLength(148);
+    expect(outOfDate(root)).toHaveLength(149);
+    expect(syncShared(root)).toHaveLength(149);
   });
 });

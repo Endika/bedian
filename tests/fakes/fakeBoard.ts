@@ -23,6 +23,7 @@ import { createEdgesHandler } from '../../src/server/board/edgesHandler';
 import { createFogHandler } from '../../src/server/board/fogHandler';
 import { createGoToMapHandler } from '../../src/server/board/goToMapHandler';
 import { createMoveHandler } from '../../src/server/board/moveHandler';
+import { createNoticeDcHandler } from '../../src/server/board/noticeDcHandler';
 import { createPatchHandler } from '../../src/server/board/patchHandler';
 import { createPlaceHandler } from '../../src/server/board/placeHandler';
 import { createPlaceManyHandler } from '../../src/server/board/placeManyHandler';
@@ -179,6 +180,12 @@ export function createFakeBoard(
   });
   const bars = createBarsHandler({ store, roles: store });
   const border = createBorderHandler({ store, roles: store });
+  const noticeDc = createNoticeDcHandler({
+    store,
+    roles: store,
+    perceptionFor: () => srdPerception,
+    skills: { of: async () => new Map([['stealth', 3]]) },
+  });
   const library = createFakeMapLibrary();
   const creator = createFakeBoardCreator([initial.campaignId]);
   let created = 0;
@@ -395,6 +402,12 @@ export function createFakeBoard(
       },
       async setBorder(request) {
         const reply = await border(userId, request);
+        return reply.ok
+          ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
+          : failure(reply);
+      },
+      async setNoticeDc(request) {
+        const reply = await noticeDc(userId, request);
         return reply.ok
           ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
           : failure(reply);

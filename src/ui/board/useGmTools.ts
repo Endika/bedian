@@ -61,6 +61,7 @@ import {
   SAVE_WITH_STEP,
   type ServerCommand,
   seatPeople,
+  showCommand,
 } from '../../application/board/table/tokenMenu';
 import { type LastMove, planUndo } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -517,9 +518,16 @@ export function useGmTools({
     else await control.act(null, () => sendAmbient(gateway, board.id, view.version));
   }
 
+  /** Shows a token to the players, as the entry of its menu does; one that is not there any more is left alone. */
+  function show(tokenId: string) {
+    const token = view.tokens.find(({ id }) => id === tokenId);
+    if (token) run(token, showCommand(token));
+  }
+
   return {
     isGm,
     undo,
+    show,
     ambient: { walk: walkAmbient, still: combat !== null },
     pending,
     placing,

@@ -60,3 +60,30 @@ test('the master’s own view, or none, marks nothing', () => {
     ),
   ).toStrictEqual([]);
 });
+
+test('what stirs is marked on its cells as such, after the zones, with no sense', () => {
+  expect(
+    foundMarks(
+      {
+        version: 1,
+        viewer: 'party',
+        view: 'found',
+        zones: [{ id: 'a', kind: 'secret', cells: [0] }],
+        stirs: [{ id: 'stir-0', cells: [6, 7] }],
+      },
+      5,
+    ),
+  ).toStrictEqual([
+    { id: 'a', kind: 'secret', cells: [{ x: 0, y: 0 }], anchor: { x: 0, y: 0 }, sense: null },
+    {
+      id: 'stir-0',
+      kind: 'stir',
+      cells: [
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+      ],
+      anchor: { x: 2, y: 1 },
+      sense: null,
+    },
+  ]);
+});

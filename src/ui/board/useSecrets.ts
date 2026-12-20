@@ -3,7 +3,12 @@ import type { SecretAction, SecretsAnswer } from '../../application/board/BoardG
 import { boardFailureMessage } from '../../application/board/boardMessages';
 import { type FoundMark, foundMarks } from '../../application/board/secrets/foundMarks';
 import { foundNotice, foundSummary } from '../../application/board/secrets/foundNotice';
-import { type SecretRow, secretRows } from '../../application/board/secrets/secretRows';
+import { hidingNotice } from '../../application/board/secrets/hidingNotice';
+import {
+  type SecretRow,
+  secretRows,
+  UNKNOWN_TOKEN,
+} from '../../application/board/secrets/secretRows';
 import { zoneCells } from '../../application/board/secrets/zoneCells';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
@@ -72,6 +77,8 @@ export function useSecrets(
   wanted.current = { boardId, viewer, version, tick: asked };
   const last = useRef<Known | null>(null);
   const running = useRef(false);
+  const named = useRef(tokens);
+  named.current = tokens;
 
   useEffect(() => {
     if (running.current) return;
@@ -86,7 +93,13 @@ export function useSecrets(
             last.current?.boardId === ask.boardId && last.current.viewer === ask.viewer
               ? last.current.answer
               : null;
-          const text = foundNotice(before, reply.value);
+          const text =
+            foundNotice(before, reply.value) ??
+            hidingNotice(
+              before,
+              reply.value,
+              (id) => named.current.find((token) => token.id === id)?.label ?? UNKNOWN_TOKEN,
+            );
           last.current = { boardId: ask.boardId, viewer: ask.viewer, answer: reply.value };
           setKnown(last.current);
           if (text !== null) setSaid((now) => ({ text, seq: now.seq + 1 }));

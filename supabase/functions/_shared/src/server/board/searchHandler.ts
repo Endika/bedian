@@ -1,5 +1,6 @@
 // Generated from src/server/board/searchHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken.ts';
+import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
 import { noticeAlong } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
@@ -172,8 +173,16 @@ export function createSearchCore(deps: SearchCoreDeps) {
       if (!rolled.ok) return { ok: false, error: rolled.error };
       const { roll } = rolled;
 
+      const hiders = hidingZones(
+        board.tokens.filter(({ side }) => side !== token.side),
+        board.map.width,
+      );
       const noticed = noticeAlong(
-        { ...board.map, tokens: board.tokens.map(toMapToken) },
+        {
+          ...board.map,
+          tokens: board.tokens.map(toMapToken),
+          zones: [...board.map.zones, ...hiders],
+        },
         [{ x: token.x, y: token.y }],
         {
           size: token.size,
@@ -185,7 +194,7 @@ export function createSearchCore(deps: SearchCoreDeps) {
         { vision, perception, natural: roll.natural },
       );
       const revealed = revealFoundDoors(board.map, noticed);
-      const found = foundNew(noticed, stored, token.id);
+      const found = foundNew(noticed, stored, token.id, hiders);
       const written = await searches.write({
         campaignId: board.campaignId,
         boardId: board.id,
@@ -198,7 +207,7 @@ export function createSearchCore(deps: SearchCoreDeps) {
           token,
           ids,
         ),
-        marks: betterMarks(noticed, stored, token.id),
+        marks: betterMarks(noticed, stored, token.id, hiders),
         found,
         ...(turn.turn && { turn: turn.turn }),
         ...(revealed && {

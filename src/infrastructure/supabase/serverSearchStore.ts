@@ -2,6 +2,7 @@ import { encodeFog } from '../../application/board/fogCodec';
 import { packMap, schemaVersionOf } from '../../application/board/mapCodec';
 import type { SearchStore, SearchWriteResult } from '../../server/board/ports';
 import { type EventRow, type Json, toEventRow, toSpentChange } from './combatRows';
+import { type MarkJson, toMarkJson } from './markJson';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -16,7 +17,7 @@ export type ServerSearchApi = {
       p_request_key: string;
       p_token_id: string;
       p_events: readonly EventRow[];
-      p_marks: readonly { zone_id: string; score: number; dc: number }[];
+      p_marks: readonly MarkJson[];
       p_bump: boolean;
       p_combat?: string;
       p_round?: number;
@@ -42,7 +43,7 @@ export function createServerSearchStore(api: ServerSearchApi): SearchStore {
         p_request_key: search.requestKey,
         p_token_id: search.tokenId,
         p_events: search.events.map(toEventRow),
-        p_marks: search.marks.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })),
+        p_marks: search.marks.map(toMarkJson),
         p_bump: search.found,
         ...(turn && {
           p_combat: turn.combatId,
