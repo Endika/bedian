@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.234.0](https://github.com/Endika/bedian/compare/v0.233.0...v0.234.0) (2026-12-20)
+
+
+### Features
+
+* **board:** an eye for the search button ([7e8a791](https://github.com/Endika/bedian/commit/7e8a791a04c554aa2d519243647344cf7b896db9))
+
 ## [0.233.0](https://github.com/Endika/bedian/compare/v0.232.0...v0.233.0) (2026-12-20)
 
 
