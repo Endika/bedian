@@ -210,6 +210,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
           : await uuidFromKey(deps.sha256, context.callKey, 0),
       day: call.args.day,
       kind: call.args.kind,
+      ...(call.args.days === undefined ? {} : { days: call.args.days }),
       ...(call.args.interrupted === undefined ? {} : { interrupted: call.args.interrupted }),
     });
     return reply.ok ? succeed(call, { day: reply.day }) : fail(call, reply.error);
