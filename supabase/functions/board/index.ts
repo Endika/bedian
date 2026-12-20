@@ -55,6 +55,10 @@ import {
   createServerSettings,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import {
+  createServerSearchStore,
+  type ServerSearchApi,
+} from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
@@ -82,6 +86,10 @@ import { createRemoveCopiesHandler } from '../_shared/src/server/board/removeCop
 import { createRemoveHandler } from '../_shared/src/server/board/removeHandler.ts';
 import { createRevealHandler } from '../_shared/src/server/board/revealHandler.ts';
 import { createRouteHandler } from '../_shared/src/server/board/routeHandler.ts';
+import {
+  createSearchCore,
+  createSearchHandler,
+} from '../_shared/src/server/board/searchHandler.ts';
 import { createSecretActHandler } from '../_shared/src/server/board/secretActHandler.ts';
 import { createSecretsHandler } from '../_shared/src/server/board/secretsHandler.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
@@ -112,6 +120,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCombatApi &
   ServerFightersApi &
   ServerRollsApi &
+  ServerSearchApi &
   ServerTrapApi;
 const library = createServerMapLibrary(admin);
 const scripts = await loadAmbientScripts();
@@ -167,6 +176,7 @@ const traps = composeTraps(admin, {
 });
 const walks = createServerWalkStore(admin);
 const finish = createTrapFinisher(traps);
+const notice = { perceptionFor, skills: createServerSkillBonuses(admin, profiles) };
 
 const boardMaking = {
   boards: createServerBoardCreator(admin),
@@ -193,9 +203,23 @@ Deno.serve(
       movementFor,
       visionFor,
       turns: createCombatTurns({ combats, combatFor }),
-      notice: { perceptionFor, skills: createServerSkillBonuses(admin, profiles) },
+      notice,
       reactions,
       traps,
+    }),
+    search: createSearchHandler({
+      store,
+      roles,
+      core: createSearchCore({
+        store,
+        searches: createServerSearchStore(admin),
+        combats,
+        roller,
+        notice,
+        visionFor,
+        combatFor,
+        sha256,
+      }),
     }),
     door: createDoorHandler({ store, roles, visionFor }),
     edges: createEdgesHandler({ store, roles, visionFor }),

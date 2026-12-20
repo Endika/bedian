@@ -39,6 +39,7 @@ import type {
   PlaceManyAnswer,
   PlaceTokenAnswer,
   RouteAnswer,
+  SearchAnswer,
   SecretsAnswer,
   TokensAnswer,
   TransferredGroup,
@@ -155,6 +156,15 @@ const doorAnswer = shape({
 
 /** The answer of a move as the function sends it, or null if it is not exactly that. */
 export const moveAnswerFromJson = (raw: unknown): MoveAnswer | null => readOrNull(moveAnswer, raw);
+
+const searchAnswer = withOptional(
+  shape({ version: integer, total: integer, natural: integer, found: boolean }),
+  { replayed: boolean },
+);
+
+/** The answer of a search as the function sends it, or null if it is not exactly that. */
+export const searchAnswerFromJson = (raw: unknown): SearchAnswer | null =>
+  readOrNull(searchAnswer, raw);
 
 /** The answer of a place as the function sends it, or null if it is not exactly that. */
 export const placeAnswerFromJson = (raw: unknown): PlaceTokenAnswer | null =>
