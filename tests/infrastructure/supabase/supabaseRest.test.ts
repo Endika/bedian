@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { ORDINARY_DAY } from '../../../src/application/rest/RestGateway';
+import { ONE_NIGHT, ORDINARY_DAY } from '../../../src/application/rest/RestGateway';
 import { createSupabaseRest } from '../../../src/infrastructure/supabase/supabaseRest';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -11,6 +11,7 @@ const REQUEST = {
   day: 2,
   characterIds: null,
   kind: 'long',
+  days: 1,
   interrupted: false,
   conditions: ORDINARY_DAY,
   confirmDeaths: false,
@@ -74,14 +75,20 @@ describe('day', () => {
 describe('preview', () => {
   test('names who it asks about and reads the members', async () => {
     const { gateway, calls } = fakeApi({ data: { day: 2, members: [] } });
-    expect(await gateway.preview(CAMPAIGN, ['c1'], ORDINARY_DAY)).toStrictEqual({
+    expect(await gateway.preview(CAMPAIGN, ['c1'], ORDINARY_DAY, ONE_NIGHT)).toStrictEqual({
       ok: true,
-      value: { day: 2, members: [], needs: null },
+      value: { day: 2, members: [], needs: null, journey: null },
     });
     expect(calls).toStrictEqual([
       {
         name: 'rest/preview',
-        body: { campaignId: CAMPAIGN, characterIds: ['c1'], ...ORDINARY_DAY },
+        body: {
+          campaignId: CAMPAIGN,
+          characterIds: ['c1'],
+          kind: 'long',
+          days: 1,
+          ...ORDINARY_DAY,
+        },
       },
     ]);
   });
@@ -93,10 +100,12 @@ describe('preview', () => {
       waterNear: false,
       corrections: { c1: { food: 'half' } },
     } as const;
-    await gateway.preview(CAMPAIGN, null, conditions);
+    await gateway.preview(CAMPAIGN, null, conditions, { kind: 'sleepless', days: 7 });
     expect(calls[0]?.body).toStrictEqual({
       campaignId: CAMPAIGN,
       characterIds: null,
+      kind: 'sleepless',
+      days: 7,
       ...conditions,
     });
   });
@@ -133,6 +142,7 @@ describe('apply', () => {
           day: 2,
           characterIds: null,
           kind: 'long',
+          days: 1,
           interrupted: false,
           confirmDeaths: false,
           ...ORDINARY_DAY,
@@ -150,6 +160,12 @@ describe('apply', () => {
     } as const;
     await gateway.apply({ ...REQUEST, conditions, confirmDeaths: true });
     expect(calls[0]?.body).toMatchObject({ ...conditions, confirmDeaths: true });
+  });
+
+  test('says the days of a journey', async () => {
+    const { gateway, calls } = fakeApi({ data: { day: 9 } });
+    await gateway.apply({ ...REQUEST, kind: 'sleepless', days: 7 });
+    expect(calls[0]?.body).toMatchObject({ kind: 'sleepless', days: 7 });
   });
 
   test('says the kind of rest and whether it was interrupted', async () => {
