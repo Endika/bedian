@@ -282,7 +282,7 @@ describe('a day that could kill', () => {
     expect(dialog.textContent).toContain('Bruno morirá.');
     const finish = screen.getByRole('button', { name: 'Terminar el día 2' }) as HTMLButtonElement;
     expect(finish.disabled).toBe(true);
-    fireEvent.click(box('Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.'));
+    fireEvent.click(box('Entiendo que alguien puede morir de agotamiento, y quiero seguir.'));
     expect(finish.disabled).toBe(false);
     fireEvent.click(finish);
     await waitFor(() => expect(rest.applied).toHaveLength(1));
@@ -297,7 +297,7 @@ describe('a day that could kill', () => {
     ];
     mount(rest);
     await open();
-    const confirm = 'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+    const confirm = 'Entiendo que alguien puede morir de agotamiento, y quiero seguir.';
     fireEvent.click(box(confirm));
     fireEvent.click(box(confirm));
     expect(
@@ -312,7 +312,7 @@ describe('a day that could kill', () => {
   });
 
   describe('the confirmation covers only the people it was given for', () => {
-    const confirm = 'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+    const confirm = 'Entiendo que alguien puede morir de agotamiento, y quiero seguir.';
     const finish = () =>
       screen.getByRole('button', { name: 'Terminar el día 2' }) as HTMLButtonElement;
     const sees = async (previews: number) =>
@@ -377,7 +377,7 @@ describe('a day that could kill', () => {
     rest.applyFailure = 'would_die';
     mount(rest);
     await open();
-    fireEvent.click(box('Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.'));
+    fireEvent.click(box('Entiendo que alguien puede morir de agotamiento, y quiero seguir.'));
     fireEvent.click(screen.getByRole('button', { name: 'Terminar el día 2' }));
     expect((await screen.findByRole('alert')).textContent).toContain('podría morir');
     await act(async () => {});

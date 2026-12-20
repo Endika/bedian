@@ -77,7 +77,7 @@ describe('preview', () => {
     const { gateway, calls } = fakeApi({ data: { day: 2, members: [] } });
     expect(await gateway.preview(CAMPAIGN, ['c1'], ORDINARY_DAY, ONE_NIGHT)).toStrictEqual({
       ok: true,
-      value: { day: 2, members: [], needs: null, journey: null },
+      value: { day: 2, members: [], needs: null, sleep: null, journey: null },
     });
     expect(calls).toStrictEqual([
       {
@@ -125,6 +125,30 @@ describe('counting food and water', () => {
     expect(await gateway.setNeeds(CAMPAIGN, 'off')).toStrictEqual({
       ok: false,
       error: 'forbidden',
+    });
+  });
+});
+
+describe('the save of the nights without sleep', () => {
+  test.each([true, false])('asks for it to be %s and answers what was set', async (on) => {
+    const { gateway, calls } = fakeApi({ data: { on } });
+    expect(await gateway.setSleepSaves(CAMPAIGN, on)).toStrictEqual({ ok: true, value: on });
+    expect(calls).toStrictEqual([{ name: 'rest/sleep', body: { campaignId: CAMPAIGN, on } }]);
+  });
+
+  test('fails with the code the server gives', async () => {
+    const { gateway } = fakeApi({ error: httpError('forbidden') });
+    expect(await gateway.setSleepSaves(CAMPAIGN, true)).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
+  });
+
+  test('is unknown when the answer is not one', async () => {
+    const { gateway } = fakeApi({ data: {} });
+    expect(await gateway.setSleepSaves(CAMPAIGN, true)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
     });
   });
 });

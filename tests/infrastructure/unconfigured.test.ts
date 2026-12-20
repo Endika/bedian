@@ -265,6 +265,7 @@ test('the rest adapter answers network to everything', async () => {
   expect(await rest.day('c')).toStrictEqual(network);
   expect(await rest.preview('c', null, ORDINARY_DAY, ONE_NIGHT)).toStrictEqual(network);
   expect(await rest.setNeeds('c', 'count')).toStrictEqual(network);
+  expect(await rest.setSleepSaves('c', true)).toStrictEqual(network);
   expect(
     await rest.apply({
       campaignId: 'c',

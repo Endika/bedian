@@ -24,6 +24,8 @@ import type {
   RestPreview,
   Share,
   ShortMember,
+  SleepDiner,
+  SleepPreview,
   Spent,
 } from './RestGateway';
 
@@ -117,6 +119,24 @@ const needsPreview: Parser<NeedsPreview> = (value) => {
   };
 };
 
+const sleepDiner: Parser<SleepDiner> = (value) => ({
+  characterId: field(value, 'characterId', string),
+  save: field(
+    value,
+    'save',
+    nullable((each) => ({
+      abilityId: field(each, 'abilityId', string),
+      dc: field(each, 'dc', integer),
+    })),
+  ),
+  fate: field(value, 'fate', literal<SleepDiner['fate']>('survives', 'dies', 'diesIfSaveFails')),
+});
+
+const sleepPreview: Parser<SleepPreview> = (value) =>
+  field(value, 'on', boolean)
+    ? { on: true, diners: field(value, 'diners', list(sleepDiner)) }
+    : { on: false };
+
 const needsView: Parser<NeedsView> = (value) => ({
   rations: field(value, 'rations', integer),
   waterskins: field(value, 'waterskins', (each) => ({
@@ -192,6 +212,7 @@ export const previewFromJson = (raw: unknown): RestPreview | null =>
       day: field(value, 'day', integer),
       members: field(value, 'members', list(member)),
       needs: optionalField(value, 'needs', needsPreview),
+      sleep: optionalField(value, 'sleep', sleepPreview),
       journey: optionalField(value, 'journey', journeyPreview),
     }),
     raw,
@@ -200,6 +221,10 @@ export const previewFromJson = (raw: unknown): RestPreview | null =>
 /** The mode a `needs` answer says. */
 export const needsModeFromJson = (raw: unknown): NeedsMode | null =>
   readOrNull((value) => field(value, 'mode', literal<NeedsMode>('off', 'count')), raw);
+
+/** Whether a `sleep` answer says that the save is asked. */
+export const sleepSavesFromJson = (raw: unknown): boolean | null =>
+  readOrNull((value) => field(value, 'on', boolean), raw);
 
 /** What a `view` answer says of the hit dice of a character, or null when it is not an answer; it holds null when it says none. */
 export const hitDiceFromJson = (raw: unknown): { short: HitDiceView | null } | null =>
