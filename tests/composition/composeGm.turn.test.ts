@@ -132,6 +132,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         return query({ owner_id: USER, profile_id: profileId, active_board_id: BOARD });
       }
       if (table === 'gm_proposals') return query(proposal);
+      if (table === 'campaign_days') return query({ day: 4 });
       if (table === 'game_events') {
         const chain: Record<string, unknown> = {
           select: () => chain,
@@ -590,6 +591,27 @@ describe('the tools of a fight through the composition', () => {
       p_position: 1,
       p_tokens: [{ id: TOKEN, hp_current: 15 }],
     });
+  });
+
+  test('has an approved proposal ask the rest use case, which refuses a rest in a combat', async () => {
+    const world = setup({ inCombat: true, steps: [] });
+    world.proposal.calls = [{ id: 'z1', name: 'rest', args: { kind: 'long', day: 4 } }];
+    const handle = composeGm({ ...world.deps });
+    const response = await handle(
+      new Request('http://gm.local/', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${JWT}` },
+        body: JSON.stringify({
+          action: 'approve_proposal',
+          campaignId: CAMPAIGN,
+          proposalId: PROPOSAL,
+        }),
+      }),
+    );
+    expect(await response.json()).toMatchObject({
+      tools: [{ id: 'z1', name: 'rest', ok: false, code: 'combat_running' }],
+    });
+    expect(world.tables).toContain('combats');
   });
 
   test('has an approved proposal act in the turn of the combat', async () => {

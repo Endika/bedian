@@ -27,6 +27,7 @@ import {
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
+import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
@@ -34,6 +35,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, T1, T2, table } from '../board/boardFixtures';
@@ -101,6 +103,7 @@ function setup(options: Options = {}) {
   const queries: { userId: string | null }[] = [];
   const logs: string[] = [];
   const loads: unknown[] = [];
+  const rested: unknown[] = [];
   const steps = options.steps ?? [];
   const stepAt = (index: number): Step =>
     typeof steps === 'function' ? steps(index) : (steps[index] ?? { narration: say('The end.') });
@@ -188,6 +191,10 @@ function setup(options: Options = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    rest: async (_userId, body) => {
+      rested.push(body);
+      return { ok: true, day: 4 };
+    },
     combat,
     sha256: webCryptoSha256,
     combatTools: GM_COMBAT_TOOLS,
@@ -211,6 +218,7 @@ function setup(options: Options = {}) {
     queries,
     logs,
     loads,
+    rested,
   };
 }
 
@@ -282,6 +290,7 @@ describe('a turn with the scripted game master', () => {
         newId: () => 'e0000000-0000-4000-8000-000000000002',
       }),
       travel: noTravel,
+      rest: noRest,
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
@@ -665,6 +674,7 @@ describe('the spend', () => {
       patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),
       travel: noTravel,
+      rest: noRest,
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
@@ -931,6 +941,22 @@ describe('a table with a copilot', () => {
     expect(proposals.published).toHaveLength(0);
     expect(rolls.rows).toHaveLength(0);
     expect((await boards.load(BOARD))?.tokens.find((token) => token.id === T1)?.x).toBe(1);
+  });
+
+  test('keeps a rest as a proposal and rests nobody until the gm approves it', async () => {
+    const { handler, proposals, rested } = copilot({
+      steps: [
+        {
+          narration: say('Acampan junto al fuego.'),
+          toolCalls: [{ id: 'z1', name: 'rest', arguments: { kind: 'long', day: 3 } }],
+        },
+      ],
+    });
+    proposed(await handler(GM, body()));
+    expect(proposals.kept[0]?.calls).toStrictEqual([
+      { id: 'z1', name: 'rest', args: { kind: 'long', day: 3 } },
+    ]);
+    expect(rested).toStrictEqual([]);
   });
 
   test('a narration alone is a proposal that is done after one step', async () => {
@@ -1275,6 +1301,31 @@ describe('the turns of a combat', () => {
       ['act', 'step-9:1:0'],
       ['act', 'step-9:1:1'],
     ]);
+  });
+
+  test('rest the party under the key of the step out of a combat, and refuse a rest in one', async () => {
+    const rest: RawToolCall = { id: 'z1', name: 'rest', arguments: { kind: 'short', day: 3 } };
+    const outside = setup({ steps: [{ toolCalls: [rest] }, {}] });
+    const reply = await playGmTurn(outside.deps, context({ stepKey: 'step-9' }), scene);
+    expect(reply).toMatchObject({
+      tools: [{ id: 'z1', name: 'rest', ok: true, data: { day: 4 } }],
+    });
+    expect(outside.rested).toStrictEqual([
+      {
+        campaignId: CAMPAIGN,
+        requestKey: await uuidFromKey(webCryptoSha256, 'step-9:1:0', 0),
+        day: 3,
+        kind: 'short',
+      },
+    ]);
+    const inside = setup({ steps: [{ toolCalls: [rest] }, {}] });
+    const refused = await playGmTurn(
+      inside.deps,
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
+      scene,
+    );
+    expect(refused).toMatchObject({ tools: [{ id: 'z1', ok: false, code: 'invalid_call' }] });
+    expect(inside.rested).toStrictEqual([]);
   });
 
   test('give the calls keys of their own when the turn has no key to derive them from', async () => {
