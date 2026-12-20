@@ -7,6 +7,7 @@ export type RestError =
   | 'invalid_target'
   | 'nobody_to_rest'
   | 'someone_is_dying'
+  | 'would_die'
   | 'no_short_rest'
   | 'cannot_spend'
   | 'day_moved'
@@ -53,7 +54,66 @@ export type RestMember = {
   short: ShortMember | null;
 };
 
-export type RestPreview = { day: number; members: readonly RestMember[] };
+/** How much of what it needs a person had of food or of water. */
+export type Share = 'all' | 'half' | 'little' | 'none';
+
+/** Whether the table counts the food and the water of its days. */
+export type NeedsMode = 'off' | 'count';
+
+/** What the game master says of a day: where there is food or water at hand, and what somebody really had, by character. */
+export type DayConditions = {
+  foodHere: boolean;
+  waterNear: boolean;
+  corrections: Readonly<Record<string, { food?: Share; water?: Share }>>;
+};
+
+/** A day with food to buy nowhere and water near, with nothing corrected. */
+export const ORDINARY_DAY: DayConditions = { foodHere: false, waterNear: true, corrections: {} };
+
+/** What the day costs one character: what it eats and drinks, from whose rations, and how it ends for it. */
+export type NeedsDiner = {
+  characterId: string;
+  food: Share;
+  water: Share;
+  /** Whose rations it eats, each with how many; its own first. */
+  rations: readonly { fromId: string; count: number }[];
+  /** The full waterskins it empties. */
+  waterskins: number;
+  /** The save it has to make, with its difficulty, or null when it makes none. */
+  save: { abilityId: string; dc: number } | null;
+  fate: 'survives' | 'dies' | 'diesIfSaveFails';
+  /** The exhaustion it wakes up with if it passes its save (or has none) and if it fails. */
+  exhaustion: { passed: number; failed: number };
+};
+
+/** What the day costs the group when the table counts food and water; `off` when it does not. */
+export type NeedsPreview =
+  | { mode: 'off' }
+  | {
+      mode: 'count';
+      foodHere: boolean;
+      waterNear: boolean;
+      /** What nobody has to give: rations and waterskins that the group lacks. */
+      missing: { rations: number; waterskins: number };
+      diners: readonly NeedsDiner[];
+    };
+
+/** What a person is told of what their character carries of food and water. */
+export type NeedsView = {
+  rations: number;
+  waterskins: { full: number; total: number };
+  daysWithoutFood: number;
+  /** How many levels of its exhaustion hunger holds until a day is eaten in full. */
+  hungerLevels: number;
+  thirstLevels: number;
+};
+
+export type RestPreview = {
+  day: number;
+  members: readonly RestMember[];
+  /** Null when the server does not count food and water. */
+  needs: NeedsPreview | null;
+};
 
 export type RestRequest = {
   campaignId: string;
@@ -67,6 +127,10 @@ export type RestRequest = {
   kind: RestMode;
   /** Whether something stopped the rest: a short one then gives nothing and a long one counts as short. */
   interrupted: boolean;
+  /** What the game master says of the day, for a table that counts food and water. */
+  conditions: DayConditions;
+  /** Whether the game master accepts that somebody dies of hunger or thirst. */
+  confirmDeaths: boolean;
 };
 
 /** The hit dice of a character, for who plays it or runs the table: what spending one rolls, if it can be spent now. */
@@ -76,6 +140,8 @@ export type HitDiceView = {
   dice: readonly (HitDiceSize & { roll: string | null })[];
   /** Whether the character is in the short rest that is open, and so may spend them. */
   open: boolean;
+  /** Null when the table does not count food and water. */
+  needs: NeedsView | null;
 };
 
 export type SpendRequest = {
@@ -96,7 +162,10 @@ export type RestGateway = {
   preview(
     campaignId: string,
     characterIds: readonly string[] | null,
+    conditions: DayConditions,
   ): Promise<RestResult<RestPreview>>;
+  /** Makes the table count food and water, or stop counting them. */
+  setNeeds(campaignId: string, mode: NeedsMode): Promise<RestResult<NeedsMode>>;
   /** Makes the rest for the game master; answers the day that begins, or the one that stays for a short rest. */
   apply(request: RestRequest): Promise<RestResult<number>>;
   /** The hit dice of a character, or null when the person may not see them or the server has none to show. */

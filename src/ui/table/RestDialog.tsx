@@ -1,11 +1,34 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { RestMember, RestMode, RestPreview } from '../../application/rest/RestGateway';
 import {
+  type DayConditions,
+  type NeedsDiner,
+  ORDINARY_DAY,
+  type RestMember,
+  type RestMode,
+  type RestPreview,
+  type Share,
+} from '../../application/rest/RestGateway';
+import {
+  anyDeath,
   blockedText,
+  DEATH_CONFIRM,
   dayLabel,
+  dinerText,
+  FOOD_HERE_LABEL,
+  failNote,
+  fateText,
   finishLabel,
+  foodLabel,
   INTERRUPTED_LABEL,
   KIND_LABELS,
+  missingText,
+  NEEDS_CHANGE,
+  NEEDS_OFF_TEXT,
+  NEEDS_ON_NOTE,
+  NEEDS_RESET,
+  NEEDS_TITLE,
+  NEEDS_TURN_OFF,
+  NEEDS_TURN_ON,
   REST_BUSY,
   REST_CANCEL,
   REST_LOADING,
@@ -13,7 +36,10 @@ import {
   restErrorMessage,
   restIntro,
   restMemberText,
+  SHARE_LABELS,
   SPELLS_NOTE,
+  WATER_NEAR_LABEL,
+  waterLabel,
 } from '../../application/rest/restTexts';
 import { useModal } from '../layout/useModal';
 import { useServices } from '../services/ServicesProvider';
@@ -27,6 +53,8 @@ type Props = {
 
 type Loaded = { preview: RestPreview } | { error: string } | null;
 
+type Corrections = DayConditions['corrections'];
+
 /** Whether a member can be part of the rest: a long one that nothing interrupts is for all but the dead and the unreadable. */
 const takesPart = ({ kind, short }: RestMember, full: boolean): boolean =>
   full ? kind === 'rests' || kind === 'wakes' : short?.starts === true;
@@ -38,30 +66,60 @@ const selectable = ({ kind }: RestMember): boolean => kind !== 'out' && kind !==
 const knowsShort = ({ members }: RestPreview): boolean =>
   members.every(({ short }) => short !== null);
 
+const SHARES = Object.keys(SHARE_LABELS) as Share[];
+
+/** What the game master may say somebody really ate or drank, for each of them. */
+function Corrector({
+  diner,
+  name,
+  onChange,
+}: {
+  diner: NeedsDiner;
+  name: string;
+  onChange: (change: { food?: Share; water?: Share }) => void;
+}) {
+  return (
+    <div class="rest-correct">
+      {(['food', 'water'] as const).map((what) => (
+        <label key={what}>
+          {what === 'food' ? foodLabel(name) : waterLabel(name)}
+          <select
+            value={diner[what]}
+            onChange={(event) => onChange({ [what]: event.currentTarget.value as Share })}
+          >
+            {SHARES.map((share) => (
+              <option key={share} value={share}>
+                {SHARE_LABELS[share]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** What the rest does for whom, with the way to leave someone out, the kind of rest, and the button that makes it. */
 export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const { rest } = useServices();
   const [loaded, setLoaded] = useState<Loaded>(null);
+  const [needs, setNeeds] = useState<RestPreview['needs']>(null);
   const [kind, setKind] = useState<RestMode>('long');
   const [interrupted, setInterrupted] = useState(false);
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  const [foodHere, setFoodHere] = useState(ORDINARY_DAY.foodHere);
+  const [waterNear, setWaterNear] = useState(ORDINARY_DAY.waterNear);
+  const [corrections, setCorrections] = useState<Corrections>(ORDINARY_DAY.corrections);
+  const [changing, setChanging] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [reads, setReads] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key for what the person asks while the dialog is open: asking again after a failure that left it unknown is the same rest.
   const key = useRef(crypto.randomUUID());
+  const based = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const { box, onKeyDown } = useModal(cancel, onCancel);
-
-  useEffect(() => {
-    let current = true;
-    rest.preview(campaignId, null).then((read) => {
-      if (!current) return;
-      setLoaded(read.ok ? { preview: read.value } : { error: restErrorMessage(read.error) });
-    });
-    return () => {
-      current = false;
-    };
-  }, [rest, campaignId]);
 
   const preview = loaded !== null && 'preview' in loaded ? loaded.preview : null;
   const full = kind === 'long' && !interrupted;
@@ -72,6 +130,37 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   );
   const blocked = full ? blockedText(chosen) : null;
   const rested = chosen.filter((member) => takesPart(member, full));
+  const counting = needs?.mode === 'count';
+  // Who the day of food and water is worked out for: everyone, or those that are not left out.
+  const askedFor =
+    counting && left.size > 0
+      ? chosen
+          .filter((member) => takesPart(member, true))
+          .map(({ characterId }) => characterId)
+          .join(',')
+      : '';
+  const conditions = useMemo<DayConditions>(
+    () => ({ foodHere, waterNear, corrections }),
+    [foodHere, waterNear, corrections],
+  );
+
+  useEffect(() => {
+    let current = true;
+    rest
+      .preview(campaignId, askedFor === '' ? null : askedFor.split(','), conditions)
+      .then((read) => {
+        if (!current) return;
+        if (read.ok) {
+          setNeeds(read.value.needs);
+          based.current = true;
+          setLoaded((now) => (now !== null && 'preview' in now ? now : { preview: read.value }));
+        } else if (based.current) setError(restErrorMessage(read.error));
+        else setLoaded({ error: restErrorMessage(read.error) });
+      });
+    return () => {
+      current = false;
+    };
+  }, [rest, campaignId, askedFor, conditions, reads]);
 
   const toggle = (id: string) =>
     setLeft((now) => {
@@ -79,6 +168,35 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       if (!next.delete(id)) next.add(id);
       return next;
     });
+
+  const correct = (id: string, change: { food?: Share; water?: Share }) =>
+    setCorrections((now) => ({ ...now, [id]: { ...now[id], ...change } }));
+
+  const nameOf = (id: string) => preview?.members.find((m) => m.characterId === id)?.name ?? '';
+  const dinerOf = (id: string) =>
+    needs?.mode === 'count'
+      ? needs.diners.find(({ characterId }) => characterId === id)
+      : undefined;
+  const deadly = full && anyDeath(needs);
+
+  const count = async (mode: 'off' | 'count') => {
+    setBusy(true);
+    setError(null);
+    const done = await rest.setNeeds(campaignId, mode);
+    setBusy(false);
+    if (!done.ok) {
+      setError(restErrorMessage(done.error));
+      return;
+    }
+    based.current = false;
+    setLoaded(null);
+    setNeeds(null);
+    setFoodHere(ORDINARY_DAY.foodHere);
+    setWaterNear(ORDINARY_DAY.waterNear);
+    setCorrections(ORDINARY_DAY.corrections);
+    setConfirmed(false);
+    setReads((now) => now + 1);
+  };
 
   const confirm = async () => {
     if (preview === null || busy) return;
@@ -91,6 +209,8 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       characterIds: left.size === 0 ? null : rested.map(({ characterId }) => characterId),
       kind,
       interrupted,
+      conditions: counting ? conditions : ORDINARY_DAY,
+      confirmDeaths: deadly && confirmed,
     });
     setBusy(false);
     if (done.ok) {
@@ -103,6 +223,8 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       key.current = crypto.randomUUID();
     }
   };
+
+  const missing = needs?.mode === 'count' ? missingText(needs.missing) : null;
 
   return (
     <div class="dialog-backdrop">
@@ -147,6 +269,10 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
             {preview.members.map((member) => {
               const id = `rest-${member.characterId}`;
               const can = full ? selectable(member) : takesPart(member, false);
+              const diner =
+                full && !left.has(member.characterId) ? dinerOf(member.characterId) : undefined;
+              const fate = diner === undefined ? null : fateText(diner.fate);
+              const note = diner === undefined ? null : failNote(diner.exhaustion);
               return (
                 <li key={member.characterId} class={`rest-member rest-${member.kind}`}>
                   <input
@@ -158,12 +284,101 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
                   />
                   <label for={id}>
                     <strong>{member.name}</strong> {restMemberText(member, kind, interrupted)}
+                    {diner === undefined ? null : (
+                      <span class="rest-need">
+                        {dinerText(diner, nameOf)}
+                        {note === null ? '' : ` (${note})`}
+                      </span>
+                    )}
+                    {fate === null ? null : (
+                      <span class="rest-fate">{`${member.name} ${fate}.`}</span>
+                    )}
                   </label>
                 </li>
               );
             })}
           </ul>
         )}
+        {preview !== null && full && needs !== null ? (
+          <section class="rest-needs" aria-labelledby="rest-needs-title">
+            <h3 id="rest-needs-title">{NEEDS_TITLE}</h3>
+            {needs.mode === 'off' ? (
+              <>
+                <p>{NEEDS_OFF_TEXT}</p>
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  disabled={busy}
+                  onClick={() => count('count')}
+                >
+                  {NEEDS_TURN_ON}
+                </button>
+              </>
+            ) : (
+              <>
+                <p>{NEEDS_ON_NOTE}</p>
+                <label class="rest-kind">
+                  <input
+                    type="checkbox"
+                    checked={foodHere}
+                    onChange={() => setFoodHere((now) => !now)}
+                  />
+                  {FOOD_HERE_LABEL}
+                </label>
+                <label class="rest-kind">
+                  <input
+                    type="checkbox"
+                    checked={waterNear}
+                    onChange={() => setWaterNear((now) => !now)}
+                  />
+                  {WATER_NEAR_LABEL}
+                </label>
+                {missing === null ? null : <p class="rest-missing">{missing}</p>}
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  aria-expanded={changing}
+                  onClick={() => setChanging((now) => !now)}
+                >
+                  {NEEDS_CHANGE}
+                </button>
+                {changing
+                  ? needs.diners.map((diner) => (
+                      <div key={diner.characterId} class="rest-corrector">
+                        <Corrector
+                          diner={diner}
+                          name={nameOf(diner.characterId)}
+                          onChange={(change) => correct(diner.characterId, change)}
+                        />
+                        {corrections[diner.characterId] === undefined ? null : (
+                          <button
+                            type="button"
+                            class="button button-quiet"
+                            onClick={() =>
+                              setCorrections((now) => {
+                                const { [diner.characterId]: _gone, ...others } = now;
+                                return others;
+                              })
+                            }
+                          >
+                            {NEEDS_RESET}
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  : null}
+                <button
+                  type="button"
+                  class="button button-quiet"
+                  disabled={busy}
+                  onClick={() => count('off')}
+                >
+                  {NEEDS_TURN_OFF}
+                </button>
+              </>
+            )}
+          </section>
+        ) : null}
         {preview !== null && knowsShort(preview) ? (
           <label class="rest-interrupted">
             <input
@@ -172,6 +387,16 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
               onChange={() => setInterrupted((now) => !now)}
             />
             {INTERRUPTED_LABEL}
+          </label>
+        ) : null}
+        {deadly ? (
+          <label class="rest-kind rest-confirm-death">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={() => setConfirmed((now) => !now)}
+            />
+            {DEATH_CONFIRM}
           </label>
         ) : null}
         {preview !== null && full && rested.length > 0 && blocked === null ? (
@@ -194,7 +419,13 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
           <button
             type="button"
             class="button"
-            disabled={busy || preview === null || blocked !== null || rested.length === 0}
+            disabled={
+              busy ||
+              preview === null ||
+              blocked !== null ||
+              rested.length === 0 ||
+              (deadly && !confirmed)
+            }
             onClick={confirm}
           >
             {busy
