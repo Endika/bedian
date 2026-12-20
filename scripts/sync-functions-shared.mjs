@@ -77,6 +77,8 @@ export const SHARED_SOURCES = [
   'src/application/gamelog/combatLabels.ts',
   'src/application/gamelog/combatLines.ts',
   'src/application/gamelog/readers.ts',
+  'src/application/rest/RestGateway.ts',
+  'src/application/rest/restTexts.ts',
   'src/composition',
   'src/content/ambient',
   'src/content/srd-5.2/index.ts',
