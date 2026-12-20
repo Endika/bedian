@@ -42,4 +42,6 @@ export type GameLogGateway = {
   exportMine(): Promise<GameLogResult<readonly object[]>>;
   /** The sessions of the tables the person runs, with both summaries, as stored, for the export of their data. */
   exportSessions(): Promise<GameLogResult<readonly object[]>>;
+  /** What the person's characters have spent of hit dice, as stored, for the export of their data. */
+  exportWear(): Promise<GameLogResult<readonly object[]>>;
 };
