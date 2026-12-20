@@ -24,7 +24,7 @@ import {
   wentToMapFromJson,
 } from '../../application/board/boardAnswers';
 import type { MoveReason } from '../../domain/board/MoveError';
-import { attempt, failure, mapNetworkError } from './errors';
+import { attempt, failure, mapBoardDeleteError, mapNetworkError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -60,6 +60,7 @@ export type SupabaseBoardApi = {
   functions: {
     invoke(name: BoardFunction, options: { body: object }): Reply<unknown>;
   };
+  rpc(fn: 'board_delete', args: { p_board_id: string }): Reply<unknown>;
   /** Row level security shows the boards of the campaigns the person belongs to. */
   from(table: 'boards'): {
     select(columns: typeof LIST_COLUMNS): {
@@ -244,6 +245,11 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         placeManyAnswerFromJson,
       ),
     activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
+    deleteBoard: (boardId) =>
+      attempt(async () => {
+        const { error } = await api.rpc('board_delete', { p_board_id: boardId });
+        return error ? failure(error, mapBoardDeleteError) : { ok: true as const, value: null };
+      }, mapBoardDeleteError),
     goToMap: (campaignId, mapId) =>
       call('board/go-to-map', { campaignId, mapId }, wentToMapFromJson),
     transfer: (boardId, version, fromBoardId) =>
