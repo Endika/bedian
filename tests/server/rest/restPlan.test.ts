@@ -450,14 +450,17 @@ describe('what a day of food and water writes', () => {
   });
 
   test('says in the line what each ate and drank, and the save and the death', () => {
-    const lines = restedLines([
-      { member: aldara, after: aldara.sleeper, day: day() },
-      {
-        member: bruno,
-        after: bruno.sleeper,
-        day: day({ save: { total: 8, dc: 10 }, dies: true }),
-      },
-    ]);
+    const lines = restedLines(
+      [
+        { member: aldara, after: aldara.sleeper, day: day() },
+        {
+          member: bruno,
+          after: bruno.sleeper,
+          day: day({ save: { total: 8, dc: 10 }, dies: true }),
+        },
+      ],
+      false,
+    );
     expect(lines).toStrictEqual([
       { name: 'Aldara', food: 'all', water: 'half' },
       { name: 'Bruno', food: 'all', water: 'half', save: { total: 8, dc: 10 }, dies: true },
@@ -489,6 +492,7 @@ describe('what the group is told of a rest', () => {
     ) as Readable[];
     return restedLines(
       members.map((member) => ({ member, after: srdRest.afterLongRest(member.sleeper, null) })),
+      false,
     );
   };
 
@@ -497,6 +501,44 @@ describe('what the group is told of a rest', () => {
       { name: 'Aldara', hp: 15, exhaustion: { from: 2, to: 1 } },
       { name: 'Bruno' },
       { name: 'Clara', hp: 1, wakes: true },
+    ]);
+  });
+
+  test('says only the death of a journey, and not that somebody was got up, once they rest again', () => {
+    const [aldara, , clara] = membersOf(
+      srdRest,
+      table(),
+      sheets([
+        [ALDARA, sheet()],
+        [BRUNO, sheet({ hitPoints: 20, temporaryHitPoints: 0 })],
+        [CLARA, sheet({ hitPoints: 0 })],
+      ]),
+      new Map(),
+    ) as Readable[];
+    const rested = [
+      { member: aldara as Readable, after: { ...(aldara as Readable).sleeper, hitPoints: 20 } },
+      { member: clara as Readable, after: { ...(clara as Readable).sleeper, hitPoints: 20 } },
+    ];
+    expect(restedLines(rested, true)).toStrictEqual([
+      { name: 'Aldara', hp: 15 },
+      { name: 'Clara', hp: 20 },
+    ]);
+    expect(restedLines(rested, false)[1]).toStrictEqual({ name: 'Clara', hp: 20, wakes: true });
+  });
+
+  test('says nobody was got up by a night without sleep', () => {
+    const [clara] = membersOf(
+      srdRest,
+      table(),
+      sheets([
+        [ALDARA, sheet()],
+        [BRUNO, sheet({ hitPoints: 20, temporaryHitPoints: 0 })],
+        [CLARA, sheet({ hitPoints: 0 })],
+      ]),
+      new Map(),
+    ).slice(2) as [Readable];
+    expect(restedLines([{ member: clara, after: clara.sleeper }], false)).toStrictEqual([
+      { name: 'Clara' },
     ]);
   });
 
@@ -525,7 +567,7 @@ describe('what the group is told of a rest', () => {
       Readable,
     ];
     expect(
-      restedLines([{ member, after: srdRest.afterLongRest(member.sleeper, null) }])[0]?.name,
+      restedLines([{ member, after: srdRest.afterLongRest(member.sleeper, null) }], false)[0]?.name,
     ).toBe('Aldara');
   });
 });

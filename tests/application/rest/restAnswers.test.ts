@@ -55,13 +55,19 @@ describe('the preview', () => {
         { ...bare, short: null },
       ],
       needs: null,
+      journey: null,
     });
   });
 
   test('reads what a short rest is for each member, when the server says it', () => {
     expect(
       previewFromJson({ day: 2, members: [{ ...member, short: shortMember, extra: 1 }] }),
-    ).toStrictEqual({ day: 2, members: [{ ...member, short: shortMember }], needs: null });
+    ).toStrictEqual({
+      day: 2,
+      members: [{ ...member, short: shortMember }],
+      needs: null,
+      journey: null,
+    });
   });
 
   test.each(['rests', 'wakes', 'refused', 'out', 'unreadable'])(
@@ -196,6 +202,53 @@ describe('food and water in the preview', () => {
     ['waterskins that are not whole', { ...counting, diners: [{ ...diner, waterskins: 1.5 }] }],
   ])('is nothing with %s', (_, needs) => {
     expect(read(needs)).toBeNull();
+  });
+});
+
+describe('the journey of the preview', () => {
+  const journey = {
+    asked: 5,
+    days: 3,
+    stop: { day: 4, characterIds: ['c2'] },
+    rations: [{ fromId: 'c1', count: 3 }],
+    missing: { rations: 1, waterskins: 2, from: 5 },
+    tired: [{ characterId: 'c2', exhaustion: 2 }],
+  };
+  const read = (value: unknown) => previewFromJson({ day: 2, members: [], journey: value });
+
+  test('is read, with what the server may say more of left out', () => {
+    expect(read({ ...journey, more: 1 })?.journey).toStrictEqual(journey);
+    expect(
+      read({ ...journey, stop: null, missing: { ...journey.missing, from: null } })?.journey,
+    ).toMatchObject({ stop: null, missing: { from: null } });
+  });
+
+  test('is none for a server that does not say it', () => {
+    expect(previewFromJson({ day: 2, members: [] })?.journey).toBeNull();
+  });
+
+  test.each([
+    ['no days asked', { ...journey, asked: 'x' }],
+    ['no days closed', { ...journey, days: undefined }],
+    ['a stop with no day', { ...journey, stop: { characterIds: [] } }],
+    ['a stop with no people', { ...journey, stop: { day: 4 } }],
+    ['rations that are not a list', { ...journey, rations: 3 }],
+    ['a ration with no giver', { ...journey, rations: [{ count: 1 }] }],
+    ['a ration with no count', { ...journey, rations: [{ fromId: 'c1' }] }],
+    ['no lack', { ...journey, missing: { rations: 1, waterskins: 2 } }],
+    [
+      'a lack of rations that is not whole',
+      { ...journey, missing: { ...journey.missing, rations: 'x' } },
+    ],
+    [
+      'a lack of waterskins that is not whole',
+      { ...journey, missing: { ...journey.missing, waterskins: 'x' } },
+    ],
+    ['tired that are not a list', { ...journey, tired: 3 }],
+    ['a tired with no person', { ...journey, tired: [{ exhaustion: 1 }] }],
+    ['a tired with no level', { ...journey, tired: [{ characterId: 'c2' }] }],
+  ])('is nothing with %s', (_, bad) => {
+    expect(read(bad)).toBeNull();
   });
 });
 

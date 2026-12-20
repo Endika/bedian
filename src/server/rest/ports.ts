@@ -66,10 +66,13 @@ export type RestedLine = {
   dies?: true;
 };
 
-/** What the record says of a rest: the kind of rest, that it was interrupted, or the die one person spent. */
+/** What the record says of a rest: the kind of rest, the days it closed, that it was interrupted, or the die one person spent. */
 export type RestEventBody = {
-  what: 'long' | 'short' | 'spent';
+  what: 'long' | 'short' | 'sleepless' | 'spent';
+  /** The day it was made on; the first of the days a journey closes. */
   day: number;
+  /** The days a journey closed in a row, when it was more than one: the database moves the day by them. */
+  days?: number;
   who: readonly RestedLine[];
   interrupted?: true;
   /** The rations the group ate, and whether it had food or water at hand, when the table counts them. */

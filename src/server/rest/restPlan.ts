@@ -34,6 +34,10 @@ export type Unreadable = Seen & { sheet: null; sleeper: null; kind: 'unreadable'
 
 export type Member = Readable | Unreadable;
 
+/** Whether the rest got the member up from the ground, which a night without sleep does not. */
+const gotUp = ({ member, after }: Pick<Rested, 'member' | 'after'>): boolean =>
+  member.kind === 'wakes' && after.hitPoints > member.sleeper.hitPoints;
+
 /** A member that rests, how it ends the rest, and how its day of food and water ended when the table counts it. */
 export type Rested = { member: Readable; after: Sleeper; day?: Settled };
 
@@ -147,12 +151,13 @@ export function writesOf(
 } {
   const tokens = new Map<string, TokenChange[]>(boards.map(({ id }) => [id, []]));
   for (const { member, after, day } of rested) {
+    const woke = gotUp({ member, after });
     for (const { boardId, token } of member.placed) {
       const change: TokenChange = {
         id: token.id,
         ...(token.exhaustion === after.exhaustion ? {} : { exhaustion: after.exhaustion }),
         ...(day?.dies ? { deathSuccesses: 0, deathFailures: DEATH_SAVE_LIMIT, stable: false } : {}),
-        ...(member.kind === 'wakes'
+        ...(woke
           ? {
               deathSuccesses: 0,
               deathFailures: 0,
@@ -256,8 +261,8 @@ export function dieToSpend(policy: RestPolicy, sleeper: Sleeper): number | null 
 export const spentCount = ({ spentHitDice }: Sleeper): number =>
   Object.values(spentHitDice).reduce((total, spent) => total + spent, 0);
 
-/** What the group is told of who rested: only those it is shown, by the name it knows them by. */
-export function restedLines(rested: readonly Rested[]): RestedLine[] {
+/** What the group is told of who rested: only those it is shown, by the name it knows them by; `journey` for more than one night. */
+export function restedLines(rested: readonly Rested[], journey: boolean): RestedLine[] {
   return rested.flatMap(({ member, after, day }): RestedLine[] => {
     const shown = shownOf(member);
     if (!shown) return [];
@@ -269,8 +274,8 @@ export function restedLines(rested: readonly Rested[]): RestedLine[] {
         ...(after.exhaustion === member.sleeper.exhaustion
           ? {}
           : { exhaustion: { from: member.sleeper.exhaustion, to: after.exhaustion } }),
-        ...(member.kind === 'wakes' ? { wakes: true as const } : {}),
-        ...(day === undefined ? {} : needsLine(day)),
+        ...(!journey && gotUp({ member, after }) ? { wakes: true as const } : {}),
+        ...(day === undefined ? {} : needsLine(day, journey)),
       },
     ];
   });

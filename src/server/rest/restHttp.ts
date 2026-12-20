@@ -1,12 +1,8 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
-import type {
-  ApplyReply,
-  NeedsReply,
-  PreviewReply,
-  RestError,
-  SpendReply,
-  ViewReply,
-} from './restHandler';
+import type { ApplyReply } from './restApply';
+import type { NeedsReply, SpendReply, ViewReply } from './restHandler';
+import type { PreviewReply } from './restPreview';
+import type { RestError } from './restTable';
 
 export type RestHttpDeps = {
   /** The id of the person a JWT belongs to, or null if it is not a valid session. */

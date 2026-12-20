@@ -159,7 +159,7 @@ import { createRollHandler } from '../server/dice/rollHandler';
 import type { EventActor } from '../server/gamelog/ports';
 import { createRollEvents } from '../server/gamelog/rollEvents';
 import { isRecord } from '../server/record';
-import { createApplyHandler } from '../server/rest/restHandler';
+import { createApplyHandler } from '../server/rest/restApply';
 import { createSummaryHandler } from '../server/session/summaryHandler';
 import { createAdvanceHandler } from '../server/turn/advanceHandler';
 
