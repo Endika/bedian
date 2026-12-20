@@ -1,0 +1,41 @@
+import { uuidFromKey } from '../combat/uuidFromKey';
+import { createSpendHandler } from './restHandler';
+import { dieToSpend, spentCount } from './restPlan';
+import { type ApplyDeps, knownOf, readTable } from './restTable';
+
+/**
+ * The characters that an AI plays spend their hit dice by rule in the short rest that is open, through the same use
+ * case as a person, which refuses whoever the window does not name. They spend while they miss at least the average of
+ * a die. Each die is spent under a key made of the key of the rest, the character and the dice it has spent so far, so
+ * doing it all again meets the dice already spent and goes on with the next.
+ */
+export function createCompanionSpender(deps: ApplyDeps) {
+  const { store, sha256 } = deps;
+  const spend = createSpendHandler(deps);
+  return async (campaignId: string, userId: string, lineKey: string): Promise<void> => {
+    const players = await store.companions(campaignId);
+    const known = players.length === 0 ? null : await knownOf(deps, campaignId);
+    if (!known) return;
+    const { members } = await readTable(store, campaignId, known);
+    for (const characterId of players) {
+      let sleeper = members.find((member) => member.characterId === characterId)?.sleeper ?? null;
+      while (sleeper !== null) {
+        const sides = dieToSpend(known.policy, sleeper);
+        if (sides === null) break;
+        const reply = await spend(userId, {
+          campaignId,
+          characterId,
+          sides,
+          requestKey: await uuidFromKey(
+            sha256,
+            `${lineKey}:${characterId}:${spentCount(sleeper)}`,
+            0,
+          ),
+        });
+        const healed = reply.ok ? reply.healed : undefined;
+        if (healed === undefined) break;
+        sleeper = known.policy.afterHitDie(sleeper, sides, healed);
+      }
+    }
+  };
+}

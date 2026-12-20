@@ -28,8 +28,14 @@ export type RestKind = 'rests' | 'wakes' | 'refused' | 'out' | 'unreadable';
 
 export type Change = { from: number; to: number };
 
-/** A rest is long, which ends the day, or short, which does not. */
-export type RestMode = 'long' | 'short';
+/** A rest is long, which ends the day, or short, which does not; a night without sleep ends the day with no rest. */
+export type RestMode = 'long' | 'short' | 'sleepless';
+
+/** What the game master asks to close: a kind of rest, for as many days in a row as a journey lasts. */
+export type Trip = { kind: RestMode; days: number };
+
+/** One night of long rest. */
+export const ONE_NIGHT: Trip = { kind: 'long', days: 1 };
 
 /** How many hit dice of one size a character has, and how many it can still spend. */
 export type HitDiceSize = { sides: number; total: number; left: number };
@@ -108,11 +114,29 @@ export type NeedsView = {
   thirstLevels: number;
 };
 
+/** What a journey of several days comes to for the group, told before it is made. */
+export type JourneyPreview = {
+  /** The days it was asked to close. */
+  asked: number;
+  /** The days it closes, which are fewer than asked when it stops before a night in which somebody could die. */
+  days: number;
+  /** The day the group stops on and who could die in the night it does not close; null when it does not stop. */
+  stop: { day: number; characterIds: readonly string[] } | null;
+  /** The rations that go over the days, by whose they are. */
+  rations: readonly { fromId: string; count: number }[];
+  /** What the group lacks over the days, and the first day it does; `from` is null when it never does. */
+  missing: { rations: number; waterskins: number; from: number | null };
+  /** Who arrives with exhaustion, and how much. */
+  tired: readonly { characterId: string; exhaustion: number }[];
+};
+
 export type RestPreview = {
   day: number;
   members: readonly RestMember[];
   /** Null when the server does not count food and water. */
   needs: NeedsPreview | null;
+  /** Null for a single night, and for a server that does not know journeys. */
+  journey: JourneyPreview | null;
 };
 
 export type RestRequest = {
@@ -125,6 +149,8 @@ export type RestRequest = {
   characterIds: readonly string[] | null;
   /** A long rest ends the day; a short one keeps it and lets those who rest spend hit dice. */
   kind: RestMode;
+  /** The days a long rest or a night without sleep is made for in a row: more than one is a journey. */
+  days: number;
   /** Whether something stopped the rest: a short one then gives nothing and a long one counts as short. */
   interrupted: boolean;
   /** What the game master says of the day, for a table that counts food and water. */
@@ -163,10 +189,11 @@ export type RestGateway = {
     campaignId: string,
     characterIds: readonly string[] | null,
     conditions: DayConditions,
+    trip: Trip,
   ): Promise<RestResult<RestPreview>>;
   /** Makes the table count food and water, or stop counting them. */
   setNeeds(campaignId: string, mode: NeedsMode): Promise<RestResult<NeedsMode>>;
-  /** Makes the rest for the game master; answers the day that begins, or the one that stays for a short rest. */
+  /** Makes the rest for the game master; answers the day that begins, or the one that stays for a short rest. A journey is all or nothing. */
   apply(request: RestRequest): Promise<RestResult<number>>;
   /** The hit dice of a character, or null when the person may not see them or the server has none to show. */
   hitDice(campaignId: string, characterId: string): Promise<RestResult<HitDiceView | null>>;

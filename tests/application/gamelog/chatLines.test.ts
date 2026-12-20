@@ -331,9 +331,23 @@ describe('the line of a long rest', () => {
       by: { actor: ana },
       kind: 'rest',
       day: 3,
+      days: 1,
       endsDay: true,
       text: 'Descanso largo del día 3. Ana recupera 12 PG, cansancio 2 → 1. Bruno se despierta con 1 PG.',
     });
+  });
+
+  test('says the days a journey closed, and that a night without sleep ends the day too', () => {
+    const [journey] = toChatLines(
+      [event(2, { kind: 'rest', what: 'long', day: 3, days: 4, interrupted: false, who: [] })],
+      who,
+    );
+    expect(journey).toMatchObject({ kind: 'rest', day: 3, days: 4, endsDay: true });
+    const [night] = toChatLines(
+      [event(2, { kind: 'rest', what: 'sleepless', day: 3, interrupted: false, who: [] })],
+      who,
+    );
+    expect(night).toMatchObject({ day: 3, days: 1, endsDay: true });
   });
 
   test.each([
