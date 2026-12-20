@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.223.0](https://github.com/Endika/bedian/compare/v0.222.0...v0.223.0) (2026-12-20)
+
+
+### Features
+
+* **table:** search on purpose ([e3b6660](https://github.com/Endika/bedian/commit/e3b666098a224015ec407ff40d821e693b72b25c))
+
 ## [0.222.0](https://github.com/Endika/bedian/compare/v0.221.0...v0.222.0) (2026-12-20)
 
 
