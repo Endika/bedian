@@ -133,7 +133,12 @@ export function SheetView({
   reload,
   reloaded,
   mode = 'page',
-}: Opened & { readonly mode?: SheetMode }) {
+  onDirty,
+}: Opened & {
+  readonly mode?: SheetMode;
+  /** Told whenever the sheet gains or loses changes that are not saved. */
+  readonly onDirty?: (dirty: boolean) => void;
+}) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
   const [character, setCharacter] = useState(stored.character);
@@ -144,6 +149,9 @@ export function SheetView({
   const model = useMemo(() => buildSheet(character, profile), [character, profile]);
   const issues = useMemo(() => editIssues(character), [character]);
   const dirty = !sameJson(character, saved.character);
+  useEffect(() => {
+    onDirty?.(dirty);
+  }, [dirty]);
   useEffect(() => {
     if (reloaded) {
       (heading.current as HTMLHeadingElement).focus();

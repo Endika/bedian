@@ -25,6 +25,7 @@ import type { DiceGateway } from './dice/DiceGateway';
 import type { EffectSettingsStore } from './effects/effectSettings';
 import type { SoundPlayer } from './effects/SoundPlayer';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
+import type { RestGateway } from './rest/RestGateway';
 import type { SessionGateway } from './table/SessionGateway';
 import type { TableEvents } from './table/TableEvents';
 import type { TurnGateway } from './table/TurnGateway';
@@ -55,6 +56,8 @@ export type Services = {
   combat: CombatGateway;
   /** The sessions of a table: when the game master opens and closes them. */
   sessions: SessionGateway;
+  /** The day of the game and its long rests. */
+  rest: RestGateway;
   /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */
