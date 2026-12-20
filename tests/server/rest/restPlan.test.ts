@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Sleeper } from '../../../src/domain/mechanics/RestPolicy';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
+import type { Settled } from '../../../src/server/rest/needsPlan';
 import type { RestSheet } from '../../../src/server/rest/ports';
 import {
   blockers,
@@ -29,6 +30,12 @@ import {
 } from './restFixtures';
 
 const sheets = (entries: [string, RestSheet][]) => new Map(entries);
+
+const writes = (
+  boards: Parameters<typeof writesOf>[0],
+  rested: Parameters<typeof writesOf>[1],
+  takes: Parameters<typeof writesOf>[2] = new Map(),
+) => writesOf(boards, rested, takes);
 
 describe('who is at the table', () => {
   const boards = [
@@ -280,7 +287,7 @@ describe('what a rest writes', () => {
   }));
 
   test('puts the exhaustion of every token of the character and nothing on those that change nothing', () => {
-    const { boards } = writesOf(table, rested);
+    const { boards } = writes(table, rested);
     expect(boards).toStrictEqual([
       {
         id: BOARD_A,
@@ -305,14 +312,14 @@ describe('what a rest writes', () => {
   });
 
   test('says every board it was made from, even one where nothing changes', () => {
-    expect(writesOf(table, []).boards).toStrictEqual([
+    expect(writes(table, []).boards).toStrictEqual([
       { id: BOARD_A, version: 9, tokens: [] },
       { id: BOARD_B, version: 3, tokens: [] },
     ]);
   });
 
   test('gives the numbers of a sheet only when they change, with the stamp it was read at', () => {
-    expect(writesOf(table, rested).sheets).toStrictEqual([
+    expect(writes(table, rested).sheets).toStrictEqual([
       { characterId: ALDARA, updatedAt: 'a', current: 20, temporary: 0 },
       { characterId: BRUNO, updatedAt: 'b' },
       { characterId: CLARA, updatedAt: 'c', current: 1 },
@@ -320,33 +327,139 @@ describe('what a rest writes', () => {
     const onlyTemporary = members[0] as Readable;
     const full = { ...onlyTemporary, sleeper: { ...onlyTemporary.sleeper, hitPoints: 20 } };
     expect(
-      writesOf(table, [{ member: full, after: srdRest.afterLongRest(full.sleeper, null) }]).sheets,
+      writes(table, [{ member: full, after: srdRest.afterLongRest(full.sleeper, null) }]).sheets,
     ).toStrictEqual([{ characterId: ALDARA, updatedAt: 'a', temporary: 0 }]);
   });
 
   test('says what is spent only for who had spent something', () => {
-    expect(writesOf(table, rested).wear).toStrictEqual([{ characterId: ALDARA, spentHitDice: {} }]);
+    expect(writes(table, rested).wear).toStrictEqual([{ characterId: ALDARA, spentHitDice: {} }]);
   });
 
   test('does not touch what has the same dice spent', () => {
     const [aldara] = members as [Readable];
     expect(
-      writesOf(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '10': 1 } } }])
+      writes(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '10': 1 } } }])
         .wear,
     ).toStrictEqual([]);
     expect(
-      writesOf(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '10': 0 } } }])
+      writes(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '10': 0 } } }])
         .wear,
     ).toHaveLength(1);
     expect(
-      writesOf(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '8': 1 } } }])
+      writes(table, [{ member: aldara, after: { ...aldara.sleeper, spentHitDice: { '8': 1 } } }])
         .wear,
     ).toHaveLength(1);
     expect(
-      writesOf(table, [
+      writes(table, [
         { member: aldara, after: { ...aldara.sleeper, spentHitDice: { '10': 1, '8': 0 } } },
       ]).wear,
     ).toHaveLength(1);
+  });
+});
+
+describe('what a day of food and water writes', () => {
+  const table = [
+    board(
+      BOARD_A,
+      [
+        characterToken(1, ALDARA, { label: 'Aldara', exhaustion: 2 }),
+        characterToken(2, BRUNO, { label: 'Bruno' }),
+      ],
+      9,
+    ),
+  ];
+  const [aldara, bruno] = membersOf(
+    srdRest,
+    table,
+    sheets([
+      [ALDARA, sheet({ updatedAt: 'a' })],
+      [BRUNO, sheet({ updatedAt: 'b', hitPoints: 20, temporaryHitPoints: 0 })],
+    ]),
+    new Map(),
+  ) as [Readable, Readable];
+  const day = (overrides: Partial<Settled> = {}): Settled => ({
+    cost: {
+      id: ALDARA,
+      intake: { food: 'all', water: 'half' },
+      taken: [],
+      waterskins: 1,
+      save: null,
+      ifPassed: { exhaustion: 2, daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1 },
+      ifFailed: { exhaustion: 2, daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1 },
+      fate: 'survives',
+    },
+    save: null,
+    state: { exhaustion: 2, daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1 },
+    wear: { daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1, emptyWaterskins: 1 },
+    dies: false,
+    ...overrides,
+  });
+
+  test('takes from the equipment of the sheet what the day took and says it with the stamp', () => {
+    const takes = new Map([[ALDARA, { rations: 2 }]]);
+    expect(
+      writes(
+        table,
+        [
+          { member: aldara, after: aldara.sleeper },
+          { member: bruno, after: bruno.sleeper },
+        ],
+        takes,
+      ).sheets,
+    ).toStrictEqual([
+      { characterId: ALDARA, updatedAt: 'a', take: { rations: 2 } },
+      { characterId: BRUNO, updatedAt: 'b' },
+    ]);
+  });
+
+  test('writes what a character counts of hunger and thirst once the day is over, with the dice if they changed', () => {
+    const rested = [
+      { member: aldara, after: aldara.sleeper, day: day() },
+      { member: bruno, after: { ...bruno.sleeper, spentHitDice: { '8': 1 } }, day: day() },
+    ];
+    expect(writes(table, rested).wear).toStrictEqual([
+      {
+        characterId: ALDARA,
+        needs: { daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1, emptyWaterskins: 1 },
+      },
+      {
+        characterId: BRUNO,
+        spentHitDice: { '8': 1 },
+        needs: { daysWithoutFood: 0, hungerLevels: 0, thirstLevels: 1, emptyWaterskins: 1 },
+      },
+    ]);
+  });
+
+  test('leaves the token of whoever died on the ground, without the death saves it might have had', () => {
+    const dead = {
+      member: aldara,
+      after: { ...aldara.sleeper, exhaustion: 6 },
+      day: day({ dies: true }),
+    };
+    expect(writes(table, [dead]).boards[0]?.tokens).toStrictEqual([
+      {
+        id: 'a0000000-0000-4000-8000-000000000001',
+        exhaustion: 6,
+        deathSuccesses: 0,
+        deathFailures: 3,
+        stable: false,
+      },
+    ]);
+  });
+
+  test('says in the line what each ate and drank, and the save and the death', () => {
+    const lines = restedLines([
+      { member: aldara, after: aldara.sleeper, day: day() },
+      {
+        member: bruno,
+        after: bruno.sleeper,
+        day: day({ save: { total: 8, dc: 10 }, dies: true }),
+      },
+    ]);
+    expect(lines).toStrictEqual([
+      { name: 'Aldara', food: 'all', water: 'half' },
+      { name: 'Bruno', food: 'all', water: 'half', save: { total: 8, dc: 10 }, dies: true },
+    ]);
   });
 });
 

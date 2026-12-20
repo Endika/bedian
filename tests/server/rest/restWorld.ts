@@ -1,9 +1,13 @@
 import { expect } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { NeedsPolicy } from '../../../src/domain/mechanics/NeedsPolicy';
 import type { RestPolicy } from '../../../src/domain/mechanics/RestPolicy';
+import { srdNeeds } from '../../../src/domain/mechanics/srd/srdNeeds';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
 import type { CombatRollRequest } from '../../../src/server/combat/combatRoller';
 import type {
+  NeedsMode,
+  NeedsWear,
   RestApplyResult,
   RestBoard,
   RestCampaign,
@@ -18,6 +22,7 @@ import type {
 } from '../../../src/server/rest/ports';
 import {
   createApplyHandler,
+  createNeedsHandler,
   createPreviewHandler,
   createSpendHandler,
   createViewHandler,
@@ -29,6 +34,7 @@ export const OWNER = 'owner-1';
 export function world(
   options: {
     policy?: RestPolicy | null;
+    needs?: NeedsPolicy | null;
     roll?: (request: CombatRollRequest) => number | 'fail';
   } = {},
 ) {
@@ -52,6 +58,10 @@ export function world(
       [BRUNO, sheet({ updatedAt: 'stamp-b', hitPoints: 20, temporaryHitPoints: 0 })],
     ]),
     spent: new Map<string, SpentHitDice>([[ALDARA, { '10': 1 }]]),
+    needsMode: 'off' as NeedsMode,
+    wear: new Map<string, NeedsWear>(),
+    /** The modes the game master asked the table to count by, in order. */
+    modes: [] as NeedsMode[],
     done: new Set<string>(),
     /** Who may spend hit dice, as the short rest that is open says. */
     window: [] as string[],
@@ -90,6 +100,15 @@ export function world(
     async spent(ids) {
       return new Map([...state.spent].filter(([id]) => ids.includes(id)));
     },
+    async needsMode() {
+      return state.needsMode;
+    },
+    async wear(ids) {
+      return new Map([...state.wear].filter(([id]) => ids.includes(id)));
+    },
+    async setNeeds(_, mode) {
+      state.modes.push(mode);
+    },
     async window() {
       return state.window;
     },
@@ -113,6 +132,8 @@ export function world(
 
   const policy = options.policy === undefined ? srdRest : options.policy;
   const restFor = (profileId: string) => (profileId === 'srd-5.2' ? policy : null);
+  const needs = options.needs === undefined ? srdNeeds : options.needs;
+  const needsFor = (profileId: string) => (profileId === 'srd-5.2' ? needs : null);
   const roles = {
     async roleOf(_: string, userId: string) {
       return userId === GM ? ('gm' as const) : userId === ANA ? ('player' as const) : null;
@@ -130,9 +151,10 @@ export function world(
   };
   return {
     state,
-    view: createViewHandler({ roles, store, restFor }),
-    preview: createPreviewHandler({ roles, store, restFor }),
-    apply: createApplyHandler({ roles, store, restFor, roller, sha256: webCryptoSha256 }),
-    spend: createSpendHandler({ roles, store, restFor, roller, sha256: webCryptoSha256 }),
+    view: createViewHandler({ roles, store, restFor, needsFor }),
+    preview: createPreviewHandler({ roles, store, restFor, needsFor }),
+    apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256: webCryptoSha256 }),
+    spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256: webCryptoSha256 }),
+    needs: createNeedsHandler({ roles, store, restFor, needsFor }),
   };
 }

@@ -10,7 +10,8 @@ import type {
 } from '../CombatPolicy.ts';
 
 const EXHAUSTION_SPEED_FEET = 5;
-const EXHAUSTION_ROLL_PENALTY = 2;
+/** SRD 5.2.1 "Exhaustion": every d20 roll is reduced by 2 for each level. */
+export const EXHAUSTION_ROLL_PENALTY = 2;
 const MELEE_FEET = 5;
 const DEATH_SAVE_DC = 10;
 const DEATH_SAVE_LIMIT = 3;
