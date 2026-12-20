@@ -4,6 +4,7 @@ import {
   type AttackScene,
   type Scene,
   scenesOf,
+  struckIn,
 } from '../../../src/application/effects/scenes';
 import type { Signature } from '../../../src/application/gamelog/combatEvents';
 import {
@@ -731,5 +732,34 @@ describe('an area with its cells', () => {
   test('is nothing to the group when the line is for the master alone, with no twin', () => {
     const alone = { ...cast(1), visibility: 'gm' as const };
     expect(scenesOf([alone, burn(goblin, 2)], false)).toEqual([]);
+  });
+});
+
+describe('who a scene takes hit points from', () => {
+  test('is the target of an attack that hit, or crit, and nobody when it missed, or there is no target or no verdict', () => {
+    const scene = (over: Partial<AttackScene>) => ({
+      ...only(scenesOf([attack()], false)),
+      ...over,
+    });
+    expect(struckIn(scene({ verdict: 'hit' }))).toEqual(['goblin']);
+    expect(struckIn(scene({ verdict: 'crit' }))).toEqual(['goblin']);
+    expect(struckIn(scene({ verdict: 'miss' }))).toEqual([]);
+    expect(struckIn(scene({ verdict: null }))).toEqual([]);
+    expect(struckIn(scene({ target: null }))).toEqual([]);
+  });
+
+  test('is each creature of an area that is told, and nobody for a heal, a shield or a fall', () => {
+    const scenes = scenesOf([areaLine({}, { seq: 1 }), burn(goblin, 2), burn(orc, 3)], false);
+    expect(struckIn(area(scenes))).toEqual(['goblin', 'orc']);
+    const others = scenesOf(
+      [
+        effect({ what: 'heal' }, { seq: 1 }),
+        save({}, { seq: 2 }),
+        effect({ what: 'down' }, { seq: 3 }),
+      ],
+      false,
+    );
+    expect(others.map(({ kind }) => kind)).toEqual(['heal', 'shield', 'fall']);
+    expect(others.flatMap(struckIn)).toEqual([]);
   });
 });
