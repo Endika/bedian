@@ -72,7 +72,9 @@ export function membersOf(
       maxHitPoints: sheet.maxHitPoints,
       temporaryHitPoints: sheet.temporaryHitPoints,
       exhaustion: Math.max(...placed.map(({ token }) => token.exhaustion)),
+      hitDice: policy.hitDicePool(sheet.classDice),
       spentHitDice: spent.get(characterId) ?? {},
+      constitutionModifier: sheet.constitutionModifier,
     };
     return { characterId, name, placed, sheet, sleeper, kind: policy.longRestKind(status) };
   });
@@ -100,17 +102,24 @@ export const charactersOn = (boards: readonly RestBoard[]): string[] => [
 export const takesPart = (member: Member): member is Readable =>
   member.kind !== 'out' && member.kind !== 'unreadable';
 
+/** Whether a member can start a short rest, which is what lets it spend hit dice. */
+export const startsShort =
+  (policy: RestPolicy) =>
+  (member: Member): member is Readable =>
+    member.sleeper !== null && policy.shortRestStarts(member.sleeper.status);
+
 /**
- * Who rests: the members asked for, or all of those that can when none are. Null when somebody asked for is not at
- * the table, is dead or cannot be read.
+ * Who rests: the members asked for, or all of those that can when none are. Null when somebody asked for cannot,
+ * which is not being at the table, being dead or unreadable and, for a short rest, being down.
  */
 export function restersOf(
   members: readonly Member[],
   ids: readonly string[] | null,
+  takes: (member: Member) => member is Readable,
 ): Readable[] | null {
-  if (ids === null) return members.filter(takesPart);
+  if (ids === null) return members.filter(takes);
   const asked = ids.map((id) => members.find((member) => member.characterId === id));
-  return asked.every((member) => member !== undefined && takesPart(member))
+  return asked.every((member) => member !== undefined && takes(member))
     ? (asked as Readable[])
     : null;
 }
@@ -174,10 +183,52 @@ export function writesOf(
   };
 }
 
+/** The token of a member that the players are shown, which is the one the group knows it by. */
+const shownOf = ({ placed }: Member): Placed | undefined =>
+  placed.find(({ token }) => isShownToPlayers(token));
+
+/** What the group is told of who is at a short rest: only those it is shown, by the name it knows them by. */
+export const namedLines = (members: readonly Member[]): RestedLine[] =>
+  members.flatMap((member): RestedLine[] => {
+    const shown = shownOf(member);
+    return shown ? [{ name: clip(shownFace(shown.token).label) }] : [];
+  });
+
+/**
+ * The line of the record for a die a member spent. It names the member as the group knows it, and is the game
+ * master's alone when the group is shown none of its tokens.
+ */
+export function spentLine(
+  member: Member,
+  sides: number,
+): { visibility: 'all' | 'gm'; who: RestedLine[] } {
+  const shown = shownOf(member);
+  return {
+    visibility: shown ? 'all' : 'gm',
+    who: [{ name: clip(shown ? shownFace(shown.token).label : member.name), die: sides }],
+  };
+}
+
+/** Whether a person plays a character: one of the tokens of it that the players are shown is theirs. */
+export const playedBy = (member: Member, userId: string): boolean =>
+  member.placed.some(({ token }) => token.ownerId === userId && isShownToPlayers(token));
+
+/** The hit dice of a creature of one size: how many it has and how many it can still spend. */
+export type DiceCount = { sides: number; total: number; left: number };
+
+export const diceOf = (policy: RestPolicy, sleeper: Sleeper): DiceCount[] => {
+  const left = policy.hitDiceLeft(sleeper);
+  return Object.entries(sleeper.hitDice).map(([sides, total]) => ({
+    sides: Number(sides),
+    total,
+    left: left[sides] ?? 0,
+  }));
+};
+
 /** What the group is told of who rested: only those it is shown, by the name it knows them by. */
 export function restedLines(rested: readonly Rested[]): RestedLine[] {
   return rested.flatMap(({ member, after }): RestedLine[] => {
-    const shown = member.placed.find(({ token }) => isShownToPlayers(token));
+    const shown = shownOf(member);
     if (!shown) return [];
     const gained = after.hitPoints - member.sleeper.hitPoints;
     return [

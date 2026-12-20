@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { ClassHitDie } from '../../domain/mechanics/RestPolicy';
 import type { TokenChange } from '../combat/ports';
 import type { EventActor } from '../gamelog/ports';
 
@@ -23,6 +24,10 @@ export type RestSheet = {
   hitPoints: number;
   maxHitPoints: number;
   temporaryHitPoints: number;
+  /** What a hit die adds to its roll. */
+  constitutionModifier: number;
+  /** The die and the levels of each of its classes. */
+  classDice: readonly ClassHitDie[];
 };
 
 /** What a character has spent, by the number of sides of the die. */
@@ -34,11 +39,23 @@ export type RestedLine = {
   hp?: number;
   exhaustion?: { from: number; to: number };
   wakes?: true;
+  /** The sides of the hit die it spent. */
+  die?: number;
+};
+
+/** What the record says of a rest: the kind of rest, that it was interrupted, or the die one person spent. */
+export type RestEventBody = {
+  what: 'long' | 'short' | 'spent';
+  day: number;
+  who: readonly RestedLine[];
+  interrupted?: true;
 };
 
 export type RestEvent = {
   actor: EventActor;
-  body: { what: 'long'; day: number; who: readonly RestedLine[] };
+  /** Everyone reads a line, unless it names someone the players are not shown. */
+  visibility: 'all' | 'gm';
+  body: RestEventBody;
 };
 
 /** One board as the write sees it: the version it was read at and the tokens that change. */
@@ -68,6 +85,38 @@ export type RestApplyResult =
   | { applied: true; day: number }
   | { applied: false; reason: 'replayed' | 'combat_running' | 'day_moved' | 'stale' };
 
+/** A short rest: it moves no day, and opens the window of those who may spend hit dice. */
+export type ShortRestWrite = {
+  campaignId: string;
+  requestKey: string;
+  day: number;
+  /** The characters that may spend hit dice: none when the rest was interrupted. */
+  window: readonly string[];
+  event: RestEvent;
+};
+
+export type ShortRestResult =
+  | { applied: true }
+  | { applied: false; reason: 'replayed' | 'combat_running' | 'day_moved' };
+
+/** One hit die spent by one character. */
+export type SpendWrite = {
+  campaignId: string;
+  requestKey: string;
+  characterId: string;
+  sides: number;
+  /** The most dice of that size the character has. */
+  limit: number;
+  /** What the roll heals, before the maximum. */
+  heal: number;
+  maxHitPoints: number;
+  event: RestEvent;
+};
+
+export type SpendResult =
+  | { spent: true; healed: number }
+  | { spent: false; reason: 'replayed' | 'closed' | 'unfit' };
+
 export type RestStore = {
   campaignOf(campaignId: string): Promise<RestCampaign | null>;
   /** The day of the campaign: the first until a rest moves it. */
@@ -82,8 +131,14 @@ export type RestStore = {
   ): Promise<ReadonlyMap<string, RestSheet>>;
   /** What the characters have spent; one that has spent nothing is left out. */
   spent(characterIds: readonly string[]): Promise<ReadonlyMap<string, SpentHitDice>>;
+  /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
+  window(campaignId: string): Promise<readonly string[]>;
   /** Whether a line with this key is in the record already, which is whether the rest was done. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
   /** Writes a rest all or nothing; see `rest_apply`. */
   apply(write: RestWrite): Promise<RestApplyResult>;
+  /** Opens or closes the window of a short rest; see `rest_short`. */
+  openShort(write: ShortRestWrite): Promise<ShortRestResult>;
+  /** Spends one hit die all or nothing; see `rest_spend`. */
+  spend(write: SpendWrite): Promise<SpendResult>;
 };
