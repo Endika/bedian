@@ -15,21 +15,58 @@ const timed = (timing: Timing) => ({
   '--read': `${timing.readMs}ms`,
 });
 
-/** The type of damage of an area in words, under its edge, for whoever does not tell colours. */
-function TypeName({ name }: { name: string | null }) {
-  return name === null ? null : (
-    <span class="fx-label">
-      <b class="fx-type">{name}</b>
+/** The type of damage of an area in words, clear of the numbers of the creatures hit, for whoever does not tell colours. */
+function TypeName({ plan }: { plan: AreaPlan }) {
+  const { typeName, tag } = plan;
+  return typeName === null ? null : (
+    <span
+      class="fx-tag"
+      data-above={tag.above ? '' : undefined}
+      style={{
+        ...at(tag.at),
+        ...timed(plan),
+        '--w': tag.within,
+        '--n': typeName.length,
+      }}
+    >
+      <span class="fx-label">
+        <b class="fx-type">{typeName}</b>
+      </span>
     </span>
   );
 }
 
+/** The ground the area covers: its cells, as one shape, or a disc when only the creatures are known. */
 function Blast({ plan }: { plan: AreaPlan }) {
+  const { blast } = plan;
+  if (blast.kind === 'disc') {
+    return (
+      <span
+        class="fx-blast"
+        style={{ ...at(blast.centre), ...timed(plan), '--r': num(blast.radius) }}
+      >
+        <i class="fx-disc" />
+      </span>
+    );
+  }
+  const left = Math.min(...blast.cells.map(({ x }) => x));
+  const top = Math.min(...blast.cells.map(({ y }) => y));
+  const width = Math.max(...blast.cells.map(({ x }) => x)) + 1 - left;
+  const height = Math.max(...blast.cells.map(({ y }) => y)) + 1 - top;
   return (
-    <span class="fx-blast" style={{ ...at(plan.centre), ...timed(plan), '--r': num(plan.radius) }}>
-      <i class="fx-disc" />
-      <TypeName name={plan.typeName} />
-    </span>
+    <svg
+      aria-hidden="true"
+      class="fx-ground"
+      viewBox={`${left} ${top} ${width} ${height}`}
+      style={{
+        ...at({ x: left, y: top }),
+        ...timed(plan),
+        '--cols': width,
+        '--rows': height,
+      }}
+    >
+      <path d={blast.cells.map(({ x, y }) => `M${x} ${y}h1v1h-1z`).join('')} />
+    </svg>
   );
 }
 
@@ -43,6 +80,7 @@ export function AreaFull({ plan }: { plan: AreaPlan }) {
         <span class="fx-gesture" style={{ ...at(plan.origin), '--ms': `${plan.impactMs}ms` }} />
       ) : null}
       <Blast plan={plan} />
+      <TypeName plan={plan} />
       {plan.landings.map((landing) => (
         <Impact
           key={`${landing.at.x},${landing.at.y}`}
@@ -68,6 +106,7 @@ export function AreaCalm({ plan }: { plan: AreaPlan }) {
     >
       <CalmWay flight={plan.flight} origin={plan.origin} />
       <Blast plan={plan} />
+      <TypeName plan={plan} />
       {plan.landings.map((landing) => (
         <CalmResult
           key={`${landing.at.x},${landing.at.y}`}

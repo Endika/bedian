@@ -1,4 +1,5 @@
 // Generated from src/application/gamelog/combatEvents.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { AREA_SHAPES, type AreaShape } from '../../domain/board/areaCells.ts';
 import {
   boolean,
   integer,
@@ -74,8 +75,6 @@ export type CombatEffect = {
   conditionId?: string;
   actionId?: CombatActionId;
 } & Twinned;
-
-export type AreaShape = 'sphere' | 'cone' | 'line' | 'cube';
 
 /** The cells that an area covers, as the person who reads the line may tell them. */
 export type CombatArea = {
@@ -189,7 +188,7 @@ const effect = record(
 const area = record(
   {
     who,
-    shape: literal<AreaShape>('sphere', 'cone', 'line', 'cube'),
+    shape: literal<AreaShape>(...AREA_SHAPES),
     cells: list(integer),
   },
   { damageTypeId: string, ...twin },

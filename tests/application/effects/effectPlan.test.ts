@@ -15,6 +15,7 @@ import type {
   ShieldScene,
 } from '../../../src/application/effects/scenes';
 import type { Signature } from '../../../src/application/gamelog/combatEvents';
+import { cellCode } from '../../../src/domain/board/areaCells';
 import { aria, goblin, ogre, orc } from './lines';
 
 const scene = (over: Partial<AttackScene> = {}): AttackScene => ({
@@ -40,6 +41,7 @@ const frame = (over: Partial<Frame> = {}): Frame => ({
   tokens: [ARIA, GOBLIN],
   fog: null,
   whole: false,
+  bounds: { width: 12, height: 8 },
   ...over,
 });
 
@@ -560,10 +562,12 @@ describe('an area', () => {
     truth: false,
     by: aria,
     damageTypeId: 'fire',
+    cells: null,
     hits: [hit(goblin), hit(orc, 4)],
     seqs: [1, 2],
     ...over,
   });
+  const disc = ({ blast }: AreaPlan) => blast as Extract<AreaPlan['blast'], { kind: 'disc' }>;
   const drawn = (s: AreaScene, f: Frame = frame({ tokens: [ARIA, GOBLIN, ORC] }), o = full) =>
     planScene(s, f, o) as AreaPlan;
 
@@ -571,7 +575,7 @@ describe('an area', () => {
     const plan = drawn(area());
     expect(plan.kind).toBe('area');
     expect(plan.origin).toEqual({ x: 1.5, y: 1.5 });
-    expect(plan.centre).toEqual({ x: 6.5, y: 3 });
+    expect(disc(plan).centre).toEqual({ x: 6.5, y: 3 });
     expect(plan.flight).toMatchObject({
       from: { x: 1.5, y: 1.5 },
       to: { x: 6.5, y: 3 },
@@ -589,12 +593,12 @@ describe('an area', () => {
 
   test('has the middle of those in view only: one that is not leaves it where it is', () => {
     const three = area({ hits: [hit(goblin), hit(orc), hit(ogre)] });
-    expect(drawn(three, frame({ tokens: [ARIA, GOBLIN, ORC, OGRE] })).centre).toEqual({
+    expect(disc(drawn(three, frame({ tokens: [ARIA, GOBLIN, ORC, OGRE] }))).centre).toEqual({
       x: (6.5 + 6.5 + 9.5) / 3,
       y: (1.5 + 4.5 + 1.5) / 3,
     });
     const without = drawn(three, frame({ tokens: [ARIA, GOBLIN, ORC] }));
-    expect(without.centre).toEqual({ x: 6.5, y: 3 });
+    expect(disc(without).centre).toEqual({ x: 6.5, y: 3 });
     expect(without.landings.map(({ at }) => at)).toEqual([
       { x: 6.5, y: 1.5 },
       { x: 6.5, y: 4.5 },
@@ -603,7 +607,7 @@ describe('an area', () => {
 
   test('is told of the one that is in view when only one is', () => {
     const plan = drawn(area(), frame({ tokens: [ARIA, GOBLIN] }));
-    expect(plan.centre).toEqual({ x: 6.5, y: 1.5 });
+    expect(disc(plan).centre).toEqual({ x: 6.5, y: 1.5 });
     expect(plan.landings).toHaveLength(1);
   });
 
@@ -680,21 +684,21 @@ describe('an area', () => {
     );
     expect(plan.flight).toBeNull();
     expect(plan.origin).toEqual({ x: 6.5, y: 3.5 });
-    expect(plan.centre).toEqual({ x: 6.5, y: 3.5 });
+    expect(disc(plan).centre).toEqual({ x: 6.5, y: 3.5 });
   });
 
   test('reaches 3/4 of a cell past the creature that is farthest from the middle, and at least a cell and a half', () => {
-    expect(drawn(area()).radius).toBe(1.5 + 0.75);
+    expect(disc(drawn(area())).radius).toBe(1.5 + 0.75);
     const near = drawn(
       area(),
       frame({ tokens: [ARIA, token('goblin', 6, 1), token('orc', 6, 2)] }),
     );
-    expect(near.radius).toBe(1.5);
+    expect(disc(near).radius).toBe(1.5);
     const far = drawn(
       area({ hits: [hit(goblin), hit(orc), hit(ogre)] }),
       frame({ tokens: [ARIA, token('goblin', 4, 1), token('orc', 4, 2), token('ogre', 12, 1)] }),
     );
-    expect(far.radius).toBeCloseTo(Math.hypot(16 / 3, 1 / 3) + 0.75, 9);
+    expect(disc(far).radius).toBeCloseTo(Math.hypot(16 / 3, 1 / 3) + 0.75, 9);
   });
 
   test('tells what a creature lost, or says it was hit when it does not say', () => {
@@ -715,7 +719,7 @@ describe('an area', () => {
     expect(plan.impactAt).toBe(0);
     expect(plan.impactMs).toBe(900);
     expect(plan.gap).toBe(600);
-    expect(plan.centre).toEqual({ x: 6.5, y: 3 });
+    expect(disc(plan).centre).toEqual({ x: 6.5, y: 3 });
   });
 
   test('is a type with no colour when it is a weapon or has none', () => {
@@ -800,5 +804,142 @@ describe('a heal, a saving throw that is passed and a fall', () => {
 
   test('a heal that does not say how much has no number', () => {
     expect(planScene({ ...heal, amount: null }, view, full)).toMatchObject({ amount: null });
+  });
+});
+
+describe('an area with its cells', () => {
+  const codes = (...cells: [number, number][]) => cells.map(([x, y]) => cellCode({ x, y }));
+  const hit = (who: Signature, amount: number | null = 6) => ({ who, amount });
+  const covering = (cells: readonly number[], over: Partial<AreaScene> = {}): AreaScene => ({
+    kind: 'area',
+    id: 'area:1',
+    truth: false,
+    by: aria,
+    damageTypeId: 'fire',
+    cells,
+    hits: [hit(goblin)],
+    seqs: [1, 2],
+    ...over,
+  });
+  const GROUND = codes([6, 1], [6, 2], [7, 1], [7, 2]);
+  const drawn = (scene: AreaScene, over: Partial<Frame> = {}, options = full) =>
+    planScene(scene, frame(over), options) as AreaPlan;
+
+  test('is drawn on those cells, whoever is in view, with a blow on each creature that is', () => {
+    const plan = drawn(covering(GROUND));
+    expect(plan.blast).toEqual({
+      kind: 'cells',
+      cells: [
+        { x: 6, y: 1 },
+        { x: 6, y: 2 },
+        { x: 7, y: 1 },
+        { x: 7, y: 2 },
+      ],
+    });
+    expect(plan.landings).toEqual([
+      { at: { x: 6.5, y: 1.5 }, verdict: 'hit', amount: 6, words: null },
+    ]);
+    const empty = drawn(covering(GROUND), { tokens: [ARIA] });
+    expect(empty.landings).toEqual([]);
+    expect(empty.blast.kind).toBe('cells');
+    expect(drawn(covering(GROUND, { hits: [] }), { tokens: [ARIA] })).not.toBeNull();
+  });
+
+  test('is shot at the middle of its cells, which no creature moves', () => {
+    const plan = drawn(covering(GROUND), { tokens: [ARIA, GOBLIN, token('orc', 6, 4)] });
+    expect(plan.flight).toMatchObject({
+      from: { x: 1.5, y: 1.5 },
+      to: { x: 7, y: 2 },
+      exits: false,
+    });
+    const alone = drawn(covering(GROUND), { tokens: [ARIA] });
+    expect(alone.flight?.to).toEqual({ x: 7, y: 2 });
+    expect(alone.impactAt).toBe(Math.round(180 + 25 * Math.hypot(5.5, 0.5)));
+  });
+
+  test('has no way when the shooter is not in view, and still has its ground', () => {
+    const plan = drawn(covering(GROUND), { tokens: [GOBLIN] });
+    expect(plan.origin).toBeNull();
+    expect(plan.flight).toBeNull();
+    expect(plan.blast.kind).toBe('cells');
+  });
+
+  test('is stopped by fog on the way to the middle of its cells', () => {
+    expect(drawn(covering(GROUND), { fog: fogOf({ '3,1': 255 }) }).flight).toBeNull();
+    expect(drawn(covering(GROUND), { fog: fogOf({ '7,2': 255 }) }).flight).toBeNull();
+  });
+
+  test('is the disc round the creatures when no cells are told', () => {
+    const plan = drawn(covering(GROUND, { cells: null, hits: [hit(goblin), hit(orc)] }), {
+      tokens: [ARIA, GOBLIN, token('orc', 6, 4)],
+    });
+    expect(plan.blast).toMatchObject({ kind: 'disc', centre: { x: 6.5, y: 3 } });
+  });
+
+  test('has nothing to draw when it is told from the other place', () => {
+    expect(planScene(covering(GROUND, { truth: true }), frame(), full)).toBeNull();
+  });
+
+  describe('writes its type of damage', () => {
+    const tagged = (cells: number[], over: Partial<Frame> = {}, hits = [hit(goblin)]) =>
+      drawn(covering(cells, { hits }), over).tag;
+
+    test('under the lowest of its cells, in the middle of them, when the map has room beneath', () => {
+      expect(tagged(GROUND)).toEqual({ at: { x: 7, y: 3 }, above: false, within: 12 });
+    });
+
+    test('under the lowest creature when it stands lower than the cells', () => {
+      const lower = token('goblin', 6, 5);
+      expect(tagged(GROUND, { tokens: [ARIA, lower], bounds: { width: 12, height: 20 } })).toEqual({
+        at: { x: 7, y: 5.5 + 0.75 },
+        above: false,
+        within: 12,
+      });
+    });
+
+    test('under the area when it ends two cells before the edge of the map, and above it when it ends closer', () => {
+      const edge = codes([6, 5], [6, 6]);
+      expect(tagged(edge, { bounds: { width: 12, height: 9 } }).above).toBe(false);
+      expect(tagged(edge, { bounds: { width: 12, height: 8 } }).above).toBe(true);
+    });
+
+    test('above the highest of its cells, or of its creatures when one stands higher', () => {
+      const bottom = codes([6, 5], [6, 6]);
+      const tall = { tokens: [ARIA, token('goblin', 6, 5)], bounds: { width: 12, height: 8 } };
+      expect(tagged(bottom, tall)).toEqual({ at: { x: 6.5, y: 5 }, above: true, within: 12 });
+      const high = { tokens: [ARIA, token('goblin', 6, 2)], bounds: { width: 12, height: 8 } };
+      expect(tagged(bottom, high).at).toEqual({ x: 6.5, y: 2.5 });
+    });
+
+    test('goes where there is more room when there is little on both sides', () => {
+      const top = codes([6, 0], [6, 1], [6, 2], [6, 3], [6, 4]);
+      const tight = (cells: number[], height: number) =>
+        tagged(cells, { tokens: [ARIA, token('goblin', 6, 2)], bounds: { width: 12, height } })
+          .above;
+      expect(tight(top, 6)).toBe(false);
+      expect(tight(codes([6, 4], [6, 5], [6, 6], [6, 7]), 10)).toBe(false);
+      expect(tight(codes([6, 4], [6, 5], [6, 6], [6, 7]), 9)).toBe(true);
+      expect(tight(codes([6, 1], [6, 2], [6, 3], [6, 4], [6, 5]), 6)).toBe(true);
+      expect(tight(codes([6, 0], [6, 1], [6, 2], [6, 3], [6, 4], [6, 5]), 6)).toBe(false);
+    });
+
+    test('keeps the width of the map, for the word to be kept within it', () => {
+      expect(tagged(GROUND, { bounds: { width: 30, height: 20 } }).within).toBe(30);
+    });
+
+    test('of a disc is under its edge, or above the highest creature when the map ends too soon', () => {
+      const orc = token('orc', 6, 4);
+      const hits = [hit(goblin), hit({ tokenId: 'orc', name: 'Orco' })];
+      const disc = (over: Partial<Frame>) =>
+        drawn(covering([], { cells: null, hits }), { tokens: [ARIA, GOBLIN, orc], ...over }).tag;
+      expect(disc({})).toEqual({ at: { x: 6.5, y: 3 + 2.25 }, above: false, within: 12 });
+      const low = [token('aria', 1, 1), token('goblin', 6, 5), token('orc', 6, 6)];
+      expect(disc({ tokens: low, bounds: { width: 12, height: 9 } })).toEqual({
+        at: { x: 6.5, y: 4.5 },
+        above: true,
+        within: 12,
+      });
+      expect(disc({ tokens: low, bounds: { width: 12, height: 10 } }).above).toBe(false);
+    });
   });
 });

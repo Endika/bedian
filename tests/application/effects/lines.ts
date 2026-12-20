@@ -1,4 +1,5 @@
 import type {
+  CombatArea,
   CombatEffect,
   CombatRoll,
   Signature,
@@ -92,6 +93,21 @@ export const save = (over: Over<Omit<CombatRoll, 'kind'>> = {}, options: Options
           against: 13,
           outcome: 'success',
         },
+        over,
+      ),
+    },
+    options,
+  );
+
+type AreaOver = Over<Omit<CombatArea, 'kind'>>;
+
+/** The cells that Aria's fire covers: a column of two cells, (6, 1) and (6, 2). */
+export const areaLine = (over: AreaOver = {}, options: Options = {}): GameEvent =>
+  event(
+    {
+      kind: 'combat_area',
+      ...made<Omit<CombatArea, 'kind'>>(
+        { who: aria, damageTypeId: 'fire', shape: 'sphere', cells: [66, 126] },
         over,
       ),
     },
