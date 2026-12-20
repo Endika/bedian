@@ -28,6 +28,9 @@ const resources = {
   attacksLeft: 2,
 };
 
+/** What the client holds of the resources above: a server that does not tell whether the reaction is kept says it is not. */
+const told = { ...resources, holdReaction: false, threats: [] };
+
 const answer = (entries: unknown[]) => ({ combat: { id: 'c1', version: 3, round: 2, entries } });
 
 describe('the view of a combat', () => {
@@ -47,7 +50,7 @@ describe('the view of a combat', () => {
       version: 3,
       round: 2,
       entries: [
-        { ...slot, resources, creatures: null },
+        { ...slot, resources: told, creatures: null },
         { ...slot, position: 2, resources: null, creatures: null },
       ],
     });
@@ -82,8 +85,8 @@ describe('the view of a combat', () => {
       ]),
     );
     expect(read?.combat?.entries[0]?.creatures).toStrictEqual([
-      { tokenId: 't1', resources: spent },
-      { tokenId: 't2', resources },
+      { tokenId: 't1', resources: { ...spent, holdReaction: false, threats: [] } },
+      { tokenId: 't2', resources: told },
     ]);
   });
 
@@ -94,7 +97,43 @@ describe('the view of a combat', () => {
     ['with a creature that is not one', [{ tokenId: 't1' }]],
   ])('reads creatures that are %s as not told, and keeps the slot', (_name, creatures) => {
     const read = viewFromJson(answer([{ ...slot, resources, creatures }]));
-    expect(read?.combat?.entries[0]).toMatchObject({ resources, creatures: null });
+    expect(read?.combat?.entries[0]).toMatchObject({ resources: told, creatures: null });
+  });
+
+  test.each([
+    [true, true],
+    [false, false],
+    [undefined, false],
+  ])('reads a reaction kept as %s as %s', (kept, expected) => {
+    const read = viewFromJson(
+      answer([{ ...slot, resources: { ...resources, holdReaction: kept } }]),
+    );
+    expect(read?.combat?.entries[0]?.resources?.holdReaction).toBe(expected);
+  });
+
+  test('reads who would attack a creature that walked away, and none when it is not said', () => {
+    const threats = [{ tokenId: 'g', reachFeet: 5 }];
+    const read = viewFromJson(
+      answer([
+        {
+          ...slot,
+          resources: { ...resources, threats: [...threats, { tokenId: 'o', reachFeet: 10, x: 1 }] },
+        },
+      ]),
+    );
+    expect(read?.combat?.entries[0]?.resources?.threats).toStrictEqual([
+      ...threats,
+      { tokenId: 'o', reachFeet: 10 },
+    ]);
+    expect(
+      viewFromJson(answer([{ ...slot, resources: { ...resources, threats: [{ tokenId: 'g' }] } }])),
+    ).toBeNull();
+  });
+
+  test('refuses a reaction kept that is not a boolean', () => {
+    expect(
+      viewFromJson(answer([{ ...slot, resources: { ...resources, holdReaction: 1 } }])),
+    ).toBeNull();
   });
 
   test('tolerates what the server says in a later version', () => {
@@ -102,7 +141,7 @@ describe('the view of a combat', () => {
       ...answer([{ ...slot, flavour: 'new', resources: { ...resources, extra: 1 } }]),
       more: true,
     });
-    expect(read?.combat?.entries[0]?.resources).toStrictEqual(resources);
+    expect(read?.combat?.entries[0]?.resources).toStrictEqual(told);
   });
 
   test.each([

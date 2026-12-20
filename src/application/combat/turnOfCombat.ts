@@ -11,5 +11,5 @@ export const inTurnIds = (combat: CombatView | null): readonly string[] =>
 export function turnMovement(combat: CombatView | null, tokenId: string): TurnMovement | null {
   const entry = combat && currentEntry(combat);
   const left = entry?.tokenIds.includes(tokenId) ? resourcesOf(entry, tokenId) : null;
-  return left && { leftFeet: left.movementLeftFeet };
+  return left && { leftFeet: left.movementLeftFeet, threats: left.threats };
 }

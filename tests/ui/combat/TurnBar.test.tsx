@@ -18,6 +18,8 @@ const resources: Resources = {
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
 };
 
@@ -29,6 +31,7 @@ const combat = (): CombatState => ({
   busy: false,
   endTurn: async () => {},
   act: async () => null,
+  holdReaction: async () => {},
   start: async () => null,
   end: async () => null,
 });
