@@ -489,6 +489,32 @@
   display: none;
 }
 
+/* A bar of steps and the words of the status, one over the other, so that however long the words are they never cover the buttons. */
+.table-board-foot {
+  position: absolute;
+  inset: auto var(--float-gap) var(--float-gap);
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+
+.table-board-stage .table-board-foot > * {
+  position: static;
+  max-width: 100%;
+  transform: none;
+}
+
+.table-board-stage .table-board-foot > .table-board-status {
+  max-width: min(20rem, 100%);
+}
+
+.table-board-foot > .table-route-bar {
+  pointer-events: auto;
+}
+
 .table-board-free {
   position: absolute;
   bottom: calc(var(--float-gap) + 3.5rem);
@@ -646,6 +672,18 @@
   stroke: var(--color-gold);
 }
 
+.piece-area-cell {
+  fill: color-mix(in srgb, var(--color-gold) 38%, transparent);
+  stroke: var(--color-gold);
+  stroke-width: 1.5;
+}
+
+.piece-area-origin {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 3;
+}
+
 .piece-route-line {
   fill: none;
   stroke: var(--color-gold);
@@ -683,10 +721,6 @@
   gap: var(--space-1);
   width: max-content;
   max-width: calc(100% - 2 * var(--float-gap));
-}
-
-.table-route-bar {
-  bottom: calc(var(--float-gap) + 8rem);
 }
 
 .table-route-bar .button {

@@ -42,6 +42,8 @@ type Props = {
   };
   /** The route being marked for a patrol: its points in order, the cell of the keyboard cursor and the size of the patrol. */
   route: RouteMarks | null;
+  /** The area being placed for a saving throw: the cells it would cover, the cell of the cursor and the one it starts on. */
+  area: AreaMarks | null;
   /** The hit points to show, as far as the person may read them. */
   hp: readonly HpMark[];
   bars: readonly BarMark[];
@@ -53,6 +55,9 @@ type Mark = { x: number; y: number; size: number };
 
 /** The route being marked for a patrol. */
 export type RouteMarks = { points: readonly Cell[]; at: Cell; size: number };
+
+/** The area being placed for a saving throw. */
+export type AreaMarks = { cells: readonly Cell[]; at: Cell; origin: Cell | null };
 
 const LABEL_HEIGHT = 24;
 const LABEL_PADDING = 8;
@@ -207,6 +212,21 @@ function RouteDrawing({ view, route }: { view: View; route: RouteMarks }) {
           <text y={radius * 0.1}>{index + 1}</text>
         </g>
       ))}
+    </g>
+  );
+}
+
+/** The cells that an area would cover, the one it starts on when it has an aim, and the cell the cursor is on. */
+function AreaDrawing({ view, area }: { view: View; area: AreaMarks }) {
+  return (
+    <g class="piece-area">
+      {area.cells.map((cell) => (
+        <rect key={`${cell.x},${cell.y}`} class="piece-area-cell" {...footprint(view, cell, 1)} />
+      ))}
+      {area.origin === null ? null : (
+        <rect class="piece-area-origin" {...footprint(view, area.origin, 1)} />
+      )}
+      <rect class="piece-route-cursor" {...footprint(view, area.at, 1)} />
     </g>
   );
 }
@@ -387,6 +407,7 @@ export function PieceOverlay({
   landing,
   fog,
   route,
+  area,
   hp,
   bars,
   conditions,
@@ -470,6 +491,7 @@ export function PieceOverlay({
         />
       ))}
       {route ? <RouteDrawing view={view} route={route} /> : null}
+      {area ? <AreaDrawing view={view} area={area} /> : null}
       {marquee ? <rect class="piece-marquee" {...marquee} /> : null}
       {placing ? (
         <rect
