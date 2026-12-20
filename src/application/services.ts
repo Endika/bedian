@@ -22,6 +22,8 @@ import type { RandomSource } from './character/wizard/RandomSource';
 import type { CombatGateway } from './combat/CombatGateway';
 import type { CompendiumRepository } from './compendium/CompendiumRepository';
 import type { DiceGateway } from './dice/DiceGateway';
+import type { EffectSettingsStore } from './effects/effectSettings';
+import type { SoundPlayer } from './effects/SoundPlayer';
 import type { GameLogGateway } from './gamelog/GameLogGateway';
 import type { SessionGateway } from './table/SessionGateway';
 import type { TableEvents } from './table/TableEvents';
@@ -68,5 +70,9 @@ export type Services = {
   compendium: CompendiumRepository;
   profiles: ProfileSource;
   random: RandomSource;
+  /** The sounds of the table, which the browser plays only after a gesture of the person. */
+  sound: SoundPlayer;
+  /** What the person chose for the effects and sounds of a fight, on this device. */
+  effectSettings: EffectSettingsStore;
   features: Features;
 };

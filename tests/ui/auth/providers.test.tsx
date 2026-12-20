@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
+import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { Services } from '../../../src/application/services';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
@@ -28,6 +29,7 @@ import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom } from '../../fakes/fakeProfiles';
 import { createFakeSessions } from '../../fakes/fakeSessions';
+import { createFakeSound, noStorage } from '../../fakes/fakeSound';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { createFakeTurn } from '../../fakes/fakeTurn';
 import { createFakeUploads } from '../../fakes/fakeUploads';
@@ -107,6 +109,8 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
+    sound: createFakeSound(),
+    effectSettings: createEffectSettings(noStorage),
     features: { accounts: true, googleSignIn: false },
   };
   const view = render(
@@ -155,6 +159,8 @@ test('the profile is cleared when the session ends', async () => {
     compendium: createFakeCompendium(),
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
+    sound: createFakeSound(),
+    effectSettings: createEffectSettings(noStorage),
     features: { accounts: true, googleSignIn: false },
   };
   render(
