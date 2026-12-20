@@ -317,7 +317,11 @@ const secretZone = withOptional(
     cells: list(integer),
     marks: list(shape({ tokenId: string, score: integer, dc: integer, found: boolean })),
   }),
-  { clue: shape({ text: string, sense: clueSense, feet: integer }) },
+  {
+    clue: shape({ text: string, sense: clueSense, feet: integer }),
+    trap: shape({ armed: boolean, timesSprung: integer, pending: boolean }),
+    stepped: list(string),
+  },
 );
 
 const secretsAnswer = tagged<SecretsAnswer>('view', {
@@ -334,6 +338,10 @@ const secretsAnswer = tagged<SecretsAnswer>('view', {
     zones: list(foundZone),
   }),
 });
+
+/** The answer of an action on a zone: nothing but that it was done. */
+export const secretActAnswerFromJson = (raw: unknown): Record<string, never> | null =>
+  isObject(raw) ? {} : null;
 
 /** The answer of a secrets request as the function sends it, or null if it is not exactly one of its two views. */
 export const secretsAnswerFromJson = (raw: unknown): SecretsAnswer | null =>
