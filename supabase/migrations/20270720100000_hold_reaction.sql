@@ -8,6 +8,10 @@
 -- exist: `board_apply_move` for the walk and its feet, and `combat_apply` for the damage, the reaction spent and the
 -- lines. It takes the locks in their order (the record and the turn of the campaign, the combat, the board) by taking
 -- the combat first, as both of them do.
+--
+-- What the walk noticed travels with it (F5): `p_marks` are kept by `board_keep_marks` and, with `p_snapshot`, `p_secret`
+-- and `p_schema_version` (all three or none), the map that holds the doors it found is written by `board_apply_door`,
+-- both after the move and the attacks and in the same transaction. A caller that sends none of them writes as before.
 
 alter table public.combatants
   add column hold_reaction boolean not null default false,
@@ -58,7 +62,11 @@ create function public.board_move_attacked(
   p_sheets jsonb,
   p_spent jsonb,
   p_events jsonb,
-  p_fell boolean
+  p_fell boolean,
+  p_marks jsonb default '[]',
+  p_snapshot jsonb default null,
+  p_secret jsonb default null,
+  p_schema_version int default null
 )
 returns int
 language plpgsql
@@ -72,6 +80,9 @@ declare
 begin
   if c.id is null then
     raise exception 'the turn has moved' using errcode = '55000';
+  end if;
+  if (p_snapshot is null) <> (p_secret is null) or (p_snapshot is null) <> (p_schema_version is null) then
+    raise exception 'a map to write needs its snapshot, its secret and its schema version' using errcode = '22023';
   end if;
   if exists (
     select 1 from public.game_events g where g.campaign_id = c.campaign_id and g.request_key = p_request_key
@@ -90,15 +101,22 @@ begin
   if p_fell then
     update public.combatants set fell_round = c.round where combat_id = c.id and token_id = p_token_id;
   end if;
+  perform public.board_keep_marks(p_board_id, p_token_id, p_marks);
+  if p_snapshot is not null then
+    perform public.board_apply_door(
+      p_board_id, (select b.version from public.boards b where b.id = p_board_id), p_schema_version,
+      p_snapshot, p_secret, p_explored, p_seen
+    );
+  end if;
   return (select b.version from public.boards b where b.id = p_board_id);
 end;
 $$;
 
 revoke execute on function
   public.combat_hold_reaction(uuid, uuid, boolean),
-  public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean)
+  public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)
   from public, anon, authenticated;
 grant execute on function
   public.combat_hold_reaction(uuid, uuid, boolean),
-  public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean)
+  public.board_move_attacked(uuid, uuid, int, int, int, text, uuid[], uuid, int, int, int, uuid, jsonb, jsonb, jsonb, jsonb, boolean, jsonb, jsonb, jsonb, int)
   to service_role;
