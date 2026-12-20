@@ -182,6 +182,7 @@ async function travel(existing: string | null, placeId = PLACE) {
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
+    ambientScripts: [],
     modelConfigured: true,
   });
   const response = await handle(

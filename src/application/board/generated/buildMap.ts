@@ -10,9 +10,10 @@ import {
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap';
-import { furnishRooms, seedOf } from '../../../domain/board/plan/furnishRooms';
+import { furnishRooms } from '../../../domain/board/plan/furnishRooms';
 import type { PlanLight, PlanRoom, RoomPlan } from '../../../domain/board/plan/RoomPlan';
 import { sharedWall } from '../../../domain/board/plan/sharedWall';
+import { seedOf } from '../../../domain/shared/seedOf';
 import { blankMap } from '../editor/blankMap';
 import { LIGHT_PRESETS } from '../editor/entities';
 

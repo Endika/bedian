@@ -42,6 +42,8 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   boards: BoardStore;
   /** What the game master does to a combat: it passes the turns that the AI has played. */
   combat: AiCombat;
+  /** Walks the townsfolk of a board for the answer the step gives; it throws when it cannot. */
+  walkAmbient(boardId: string): Promise<void>;
   /** The deps of a turn whose rolls are written as the actor. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;
   companion(actor: StepActor): CompanionTurnPlayDeps<Tool>;
@@ -114,6 +116,19 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     return { ok: true, events: eventsOf(reply.blocks, actor, names), proposalId: null };
   };
 
+  /**
+   * The townsfolk walk before the game master reads the scene, so that what it narrates is where they stand. The
+   * database walks them once for each answer, however many times the step is tried. A table can do without it, so
+   * a failure is logged and the step goes on.
+   */
+  async function walkTownsfolk(boardId: string): Promise<void> {
+    try {
+      await deps.walkAmbient(boardId);
+    } catch {
+      deps.log('advance_walk_threw');
+    }
+  }
+
   async function playStep(campaignId: string, claim: TurnClaim): Promise<Outcome> {
     const boardId = await deps.turns.activeBoard(campaignId);
     if (boardId === null) return { ok: false, error: 'no_board' };
@@ -125,6 +140,10 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     const base = { userId: claim.ownerId, campaignId, boardId };
     const earlier = turns.map(({ text }) => text);
     const stepKey = stepKeyOf(campaignId, claim);
+
+    if (claim.step === 'gm' && claim.gmMode === 'ia' && claim.combat === undefined) {
+      await walkTownsfolk(boardId);
+    }
 
     if (claim.step === 'companion') {
       const companionId = await deps.turns.companionOf(claim.seatId);
