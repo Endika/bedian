@@ -1,5 +1,18 @@
 /** The sounds of a fight: each is told apart from the others by how it starts, how it moves and how it ends. */
-export const CUES = ['bow', 'whistle', 'magic', 'blade', 'blow', 'miss', 'crit', 'fumble'] as const;
+export const CUES = [
+  'bow',
+  'whistle',
+  'magic',
+  'blade',
+  'blow',
+  'miss',
+  'crit',
+  'fumble',
+  'fire',
+  'shield',
+  'heal',
+  'fall',
+] as const;
 
 export type CueId = (typeof CUES)[number];
 
