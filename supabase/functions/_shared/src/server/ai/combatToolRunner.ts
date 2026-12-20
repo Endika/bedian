@@ -41,6 +41,23 @@ export const REPLAYED_NOTE =
 
 const SAVE_EXTRAS = ['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'];
 
+const AREA_ARGS = ['areaShape', 'areaX', 'areaY', 'areaFeet', 'aimX', 'aimY'];
+
+/** The area the arguments describe, left for the act to check; none when they do not mention one. */
+function areaOf(args: Args): { area: unknown } | Record<string, never> {
+  if (!AREA_ARGS.some((name) => name in args)) return {};
+  const aimed = 'aimX' in args || 'aimY' in args;
+  return {
+    area: {
+      shape: args.areaShape,
+      x: args.areaX,
+      y: args.areaY,
+      feet: args.areaFeet,
+      ...(aimed ? { aim: { x: args.aimX, y: args.aimY } } : {}),
+    },
+  };
+}
+
 function saveAct(args: Args): unknown {
   const source =
     args.entry !== undefined
@@ -53,7 +70,13 @@ function saveAct(args: Args): unknown {
             ...(args.damageType === undefined ? {} : { damageTypeId: args.damageType }),
           },
         };
-  return { kind: 'save', targetIds: args.targetIds, source, ...given(args, 'economy') };
+  return {
+    kind: 'save',
+    targetIds: args.targetIds,
+    source,
+    ...areaOf(args),
+    ...given(args, 'economy'),
+  };
 }
 
 const actionAct = (args: Args): unknown => ({
