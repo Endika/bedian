@@ -1,5 +1,6 @@
 import { called, combatSpeech } from '../gamelog/combatLines';
 import type { GameEvent } from '../gamelog/GameEvent';
+import { restSummary } from '../rest/restTexts';
 
 /** A line of the record of a session as the model reads it: the event, and who said it as the name of a character. */
 export type SessionLine = {
@@ -100,6 +101,8 @@ function sentence(
     case 'gm_mode':
     case 'combat_area':
       return null;
+    case 'rest':
+      return restSummary(content.day, content.who);
     default: {
       const { subject, text } = combatSpeech(content);
       return subject === undefined ? text : `${called(subject)} ${text}`;

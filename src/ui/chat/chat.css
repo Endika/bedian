@@ -236,3 +236,10 @@
 .chat-combat-marker {
   border-left-color: var(--color-text-muted);
 }
+
+.chat-rest {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
