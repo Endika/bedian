@@ -1,7 +1,9 @@
 // Generated from src/server/combat/effectPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
-import { statusOf } from '../../domain/board/vitalStatus.ts';
+import { canFight, statusOf } from '../../domain/board/vitalStatus.ts';
+import { isPlainDamage } from '../../domain/dice/plainDamage.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
 import type { LoadedBoard } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { isSlug } from './actBody.ts';
@@ -10,6 +12,7 @@ import { checkLines, effectLines, groupSees } from './combatLog.ts';
 import type { CombatRoll, CombatRollFailure } from './combatRoller.ts';
 import { hurt } from './damage.ts';
 import type { Fighters, TokenChange } from './ports.ts';
+import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isDying, vitalOf } from './standing.ts';
 
 /** What the game master does to a creature, in a combat or out of one. */
@@ -18,7 +21,20 @@ export type EffectRequest =
   | { kind: 'heal'; tokenId: string; amount: number }
   | { kind: 'condition'; tokenId: string; conditionId: string; on: boolean }
   | { kind: 'stabilize'; tokenId: string }
-  | { kind: 'check'; tokenId: string; dice: string; reason: string; secret: boolean };
+  | { kind: 'check'; tokenId: string; dice: string; reason: string; secret: boolean }
+  | ({ kind: 'save'; tokenId: string } & SaveEffect);
+
+/** A saving throw that nobody causes: what it is called, what it asks for, and what a failure does. */
+export type SaveEffect = {
+  label: string;
+  abilityId: AbilityId;
+  dc: number;
+  /** The notation of the damage a failure does, or null when it does none. */
+  damage: string | null;
+  damageTypeId: string | null;
+  halfOnSuccess: boolean;
+  conditionId: string | null;
+};
 
 export type EffectError =
   | 'token_not_found'
@@ -31,6 +47,7 @@ export type EffectError =
   | 'not_dying'
   | 'invalid_damage_type'
   | 'dice_too_long'
+  | 'invalid_save'
   | CombatRollFailure;
 
 export type EffectResult = Readonly<Record<string, string | number | boolean | null>>;
@@ -206,6 +223,50 @@ async function check(
   });
 }
 
+async function save(
+  ctx: EffectContext,
+  token: BoardToken,
+  request: SaveEffect,
+): Promise<EffectPlanReply> {
+  const { label, abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId } = request;
+  if (token.copyOf !== null || !canFight(token)) return refuse('invalid_target');
+  if (damage !== null && (!isPlainDamage(damage) || !isSlug(damageTypeId))) {
+    return refuse('invalid_save');
+  }
+  if (conditionId !== null && !ctx.conditions?.includes(conditionId)) {
+    return refuse('unknown_condition');
+  }
+  const fighters = await ctx.fighters.of(ctx.board.profileId, [token]);
+  const resolved = await resolveSaves(ctx, fighters, {
+    save: {
+      name: label,
+      abilityId,
+      dc,
+      damage: damage === null ? [] : [{ dice: damage, damageTypeId: damageTypeId as string }],
+      halfOnSuccess,
+      conditionId,
+    },
+    source: null,
+    targets: [token],
+    dodging: () => false,
+  });
+  if (!resolved.ok) return refuse(resolved.error);
+  if (resolved.events.length === 0) return refuse('no_change');
+  const saved = resolved.saves[0] as SaveResult;
+  return done({
+    tokens: resolved.tokens,
+    sheets: resolved.sheets,
+    events: resolved.events,
+    result: {
+      outcome: saved.outcome,
+      total: saved.total,
+      natural: saved.natural,
+      ...(saved.damage === undefined ? {} : { damage: saved.damage }),
+      ...(saved.fell ? { fell: saved.fell } : {}),
+    },
+  });
+}
+
 /**
  * What the game master does to a creature, worked out and ready to be written once; nothing is written here. Damage
  * and healing are the amounts the game master gives, already counted (defences are not applied again), and follow the
@@ -233,5 +294,7 @@ export async function planEffect(
       return stabilize(ctx, token);
     case 'check':
       return check(ctx, token, request);
+    case 'save':
+      return save(ctx, token, request);
   }
 }
