@@ -437,6 +437,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/combat/reach.ts',
       'src/server/combat/reactors.ts',
       'src/server/combat/savePlan.ts',
+      'src/server/combat/saveResolution.ts',
       'src/server/combat/sceneReader.ts',
       'src/server/combat/standing.ts',
       'src/server/combat/startHandler.ts',

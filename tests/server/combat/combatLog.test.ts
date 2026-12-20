@@ -133,6 +133,19 @@ describe('saveLines', () => {
   });
 });
 
+describe('saveLines for a saver that the group does not see', () => {
+  const facts = { roll, label: 'Aliento', dc: 14, outcome: 'failure' } as const;
+
+  test('are told to the group when it sees the source, and to the game master alone when it sees nobody', async () => {
+    const told = await saveLines(ACTOR, facts, unseen(), seen(), nextId);
+    expect(told.map(({ visibility }) => visibility)).toContain('all');
+    const untold = await saveLines(ACTOR, facts, unseen(), unseen({ id: 't-other' }), nextId);
+    expect(untold.map(({ visibility }) => visibility)).toStrictEqual(['gm']);
+    const trap = await saveLines(ACTOR, facts, unseen(), null, nextId);
+    expect(trap.map(({ visibility }) => visibility)).toStrictEqual(['gm']);
+  });
+});
+
 describe('checkLines', () => {
   const facts = { roll, label: 'Sigilo', secret: false };
 
