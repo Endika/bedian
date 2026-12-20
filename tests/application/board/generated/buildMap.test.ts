@@ -1,17 +1,19 @@
 import { describe, expect, test } from 'vitest';
 import { LIGHT_PRESETS } from '../../../../src/application/board/editor/entities';
+import { unfindableDoors } from '../../../../src/application/board/editor/secretDoors';
 import { buildMapFromPlan } from '../../../../src/application/board/generated/buildMap';
 import { mapFromJson, mapToJson } from '../../../../src/application/board/generated/mapJson';
 import { MAP_NAME_MAX_LENGTH } from '../../../../src/application/board/MapRepository';
 import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import { type Cell, edgeBetween } from '../../../../src/domain/board/edges';
-import type { Edge, GridMap } from '../../../../src/domain/board/GridMap';
+import type { Edge, GridMap, Zone } from '../../../../src/domain/board/GridMap';
 import {
   LIGHT_KINDS,
   PLAN_LIMITS,
   type RoomPlan,
 } from '../../../../src/domain/board/plan/RoomPlan';
 import { propCells } from '../../../../src/domain/board/props';
+import { SRD_TRAPS } from '../../../../src/domain/board/secrets/srdTraps';
 import { PLAN } from '../../../domain/board/plan/planFixtures';
 
 const counter = () => {
@@ -339,5 +341,177 @@ describe('the furnishing of a plan', () => {
     );
     expect(covered.has('6,2')).toBe(false);
     expect(covered.has('7,2')).toBe(false);
+  });
+});
+
+describe('the secret doors of a plan', () => {
+  const hidden = (doors: RoomPlan['doors']): RoomPlan => ({ ...PLAN, doors });
+  const secretly = hidden([
+    { from: 'r1', to: 'r2', state: 'open' },
+    { from: 'r2', to: 'r3', state: 'locked', secret: true },
+  ]);
+
+  test('are secret doors in the state of the plan, and the doors beside them stay plain', () => {
+    const map = buildMapFromPlan(secretly, counter());
+    expect(edgeOf(map, { x: 11, y: 2 }, { x: 12, y: 2 })).toStrictEqual({
+      kind: 'secretDoor',
+      state: 'locked',
+    });
+    expect(edgeOf(map, { x: 6, y: 2 }, { x: 7, y: 2 })).toStrictEqual({
+      kind: 'door',
+      state: 'open',
+    });
+    expect(() => assertGridMap(map)).not.toThrow();
+  });
+
+  test('have a secret zone on the two cells beside them, so that whoever finds it opens the door', () => {
+    const map = buildMapFromPlan(secretly, counter());
+    const found = map.zones.filter((zone) => zone.kind === 'secret');
+    expect(found).toStrictEqual([
+      {
+        id: 'id-4',
+        kind: 'secret',
+        name: 'Puerta secreta 1',
+        dc: 15,
+        skillId: null,
+        cells: [cell(map, 11, 2), cell(map, 12, 2)],
+      },
+    ]);
+    expect(unfindableDoors(map)).toBe(0);
+  });
+
+  test('have their cells in order whichever room the door is written from, across or along', () => {
+    for (const [from, to] of [
+      ['r2', 'r3'],
+      ['r3', 'r2'],
+    ] as const) {
+      const map = buildMapFromPlan(
+        hidden([
+          { from: 'r1', to: 'r2', state: 'open' },
+          { from, to, state: 'closed', secret: true },
+        ]),
+        counter(),
+      );
+      expect(map.zones.at(-1)?.cells).toStrictEqual([cell(map, 11, 2), cell(map, 12, 2)]);
+    }
+    const stacked: RoomPlan = {
+      ...single(),
+      rooms: [
+        { id: 'a', name: 'A', x: 0, y: 0, width: 2, height: 2, material: null },
+        { id: 'b', name: 'B', x: 0, y: 2, width: 2, height: 2, material: null },
+      ],
+      doors: [{ from: 'b', to: 'a', state: 'closed', secret: true }],
+    };
+    const map = buildMapFromPlan(stacked, counter());
+    const [first, second] = (map.zones.at(-1) as Zone).cells;
+    expect(first).toBeLessThan(second as number);
+    expect(edgeOf(map, { x: 1, y: 2 }, { x: 1, y: 3 })).toStrictEqual({
+      kind: 'secretDoor',
+      state: 'closed',
+    });
+  });
+
+  test('are numbered in the order of the plan', () => {
+    const plan: RoomPlan = {
+      ...secretly,
+      doors: [
+        { from: 'r1', to: 'r2', state: 'open', secret: true },
+        { from: 'r2', to: 'r3', state: 'locked', secret: true },
+      ],
+    };
+    const names = buildMapFromPlan(plan, counter())
+      .zones.filter((zone) => zone.kind === 'secret')
+      .map((zone) => zone.name);
+    expect(names).toStrictEqual(['Puerta secreta 1', 'Puerta secreta 2']);
+  });
+
+  test('are not there in a plan with none: the map has the zones of its rooms and nothing else', () => {
+    expect(buildMapFromPlan(PLAN, counter()).zones.map((zone) => zone.kind)).toStrictEqual([
+      'area',
+      'area',
+      'area',
+    ]);
+  });
+});
+
+describe('the traps and the secrets of a plan', () => {
+  const trap = { room: 'r3', kind: 'trap', trap: 'falling-net', text: 'Un hilo', dc: 12 } as const;
+  const lever = { room: 'r1', kind: 'secret', text: 'Una palanca', dc: 15 } as const;
+  const plan: RoomPlan = { ...PLAN, secrets: [trap, lever] };
+
+  test('are zones after those of the rooms, in the room the plan says, with what the catalogue knows of them', () => {
+    const map = buildMapFromPlan(plan, counter());
+    expect(() => assertGridMap(map)).not.toThrow();
+    expect(map.zones.map((zone) => zone.kind)).toStrictEqual([
+      'area',
+      'area',
+      'area',
+      'trap',
+      'secret',
+    ]);
+    const [net, found] = map.zones.slice(3);
+    const inRoom = (name: string, cells: readonly number[]) =>
+      cells.every((one) => map.zones.find((zone) => zone.name === name)?.cells.includes(one));
+    expect(inRoom('Sala del altar', net?.cells ?? [])).toBe(true);
+    expect(inRoom('Entrada', found?.cells ?? [])).toBe(true);
+    expect(net).toMatchObject({
+      id: 'id-4',
+      name: SRD_TRAPS.find(({ id }) => id === 'falling-net')?.name,
+      dc: 12,
+      trap: SRD_TRAPS.find(({ id }) => id === 'falling-net')?.trap,
+      clue: { text: 'Un hilo', sense: 'sight', feet: 10 },
+    });
+    expect(found).toMatchObject({ id: 'id-5', name: 'Secreto 1', dc: 15 });
+  });
+
+  test('come after the zones of the secret doors', () => {
+    const map = buildMapFromPlan(
+      {
+        ...plan,
+        doors: [PLAN.doors[0], { ...(PLAN.doors[1] as object), secret: true }],
+      } as RoomPlan,
+      counter(),
+    );
+    expect(map.zones.map((zone) => zone.name).slice(3, 5)).toStrictEqual([
+      'Puerta secreta 1',
+      SRD_TRAPS.find(({ id }) => id === 'falling-net')?.name,
+    ]);
+  });
+
+  test('give the same map for the same plan, and are not on a door or a prop', () => {
+    expect(buildMapFromPlan(plan, counter())).toStrictEqual(buildMapFromPlan(plan, counter()));
+    const furnished: RoomPlan = {
+      ...plan,
+      props: [{ room: 'r3', prop: 'column', count: 4, place: 'corner' }],
+    };
+    const map = buildMapFromPlan(furnished, counter());
+    const covered = new Set(
+      (map.props ?? []).flatMap((prop) => propCells(prop).map(({ x, y }) => y * map.width + x)),
+    );
+    const doorways = [cell(map, 6, 2), cell(map, 7, 2), cell(map, 11, 2), cell(map, 12, 2)];
+    for (const zone of map.zones.slice(3)) {
+      expect(covered.has(zone.cells[0] as number)).toBe(false);
+      expect(doorways).not.toContain(zone.cells[0]);
+    }
+  });
+
+  test('are placed where the name of the plan says: another name, another cell for some name', () => {
+    const cellsOf = (name: string) =>
+      buildMapFromPlan({ ...plan, name }, counter())
+        .zones.slice(3)
+        .map((zone) => zone.cells[0]);
+    const all = new Set(Array.from({ length: 20 }, (_, n) => String(cellsOf(`Cripta ${n}`))));
+    expect(all.size).toBeGreaterThan(1);
+  });
+
+  test('are none in a plan with an empty list, or without the key', () => {
+    expect(buildMapFromPlan({ ...PLAN, secrets: [lever] }, counter()).zones).toHaveLength(4);
+    expect(buildMapFromPlan({ ...PLAN, secrets: [] }, counter()).zones).toHaveLength(3);
+    expect(buildMapFromPlan(PLAN, counter()).zones).toHaveLength(3);
+  });
+
+  test('survive the trip through the stored form', () => {
+    const map = buildMapFromPlan(plan, counter());
+    expect(mapFromJson(mapToJson({ name: 'Cripta', map }))?.map.zones).toStrictEqual(map.zones);
   });
 });

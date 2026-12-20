@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
 import { mapErrorMessage } from '../../../application/board/messages';
 import type { GeneratedMap } from '../../../application/campaign/dossier/CampaignWriter';
+import { hiddenMessage } from '../../../application/campaign/dossier/hiddenMessage';
 import { libraryFullMessage, type Shelf } from '../../../application/campaign/dossier/placeMap';
 import {
   cancelledButKeptMessage,
@@ -14,10 +15,18 @@ import { useServices } from '../../services/ServicesProvider';
 export const CANCELLED_MESSAGE =
   'Has cancelado la espera. La IA puede seguir trabajando en el servidor, y su respuesta se descarta.';
 
-export type MapNotice = { kind: 'failed' | 'cancelled'; text: string };
+/** Why the screen has something to say about a map: it failed, the wait was cancelled, or it is drawn and this is what it hides. */
+export type MapNotice = { kind: 'failed' | 'cancelled' | 'hidden'; text: string };
 
 /** A map the AI drew that the library has not kept yet. */
-type Unsaved = { placeId: string; placeName: string; id: string; generated: GeneratedMap };
+type Unsaved = {
+  placeId: string;
+  placeName: string;
+  id: string;
+  generated: GeneratedMap;
+  /** The map was asked to have traps and secrets, so the screen says how many it has. */
+  secrets: boolean;
+};
 
 type Handlers = {
   /** The map is in the library: it belongs to `placeId`. */
@@ -35,7 +44,10 @@ type Handlers = {
 export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onStray }: Handlers) {
   const { writer, maps } = useServices();
   const run = useMemo(
-    () => createWriterRun((request: string) => writer.draftMap({ campaignId, request })),
+    () =>
+      createWriterRun((input: { request: string; secrets: boolean }) =>
+        writer.draftMap({ campaignId, ...input }),
+      ),
     [writer, campaignId],
   );
   const [working, setWorking] = useState<string | null>(null);
@@ -95,6 +107,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     };
     if (end(mine, null)) {
       onMade(pending.placeId, saved);
+      if (pending.secrets) setNotice({ kind: 'hidden', text: hiddenMessage(map) });
       return;
     }
     if (current.current === null) {
@@ -119,7 +132,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     /** Whether a map was drawn that the library has not kept. */
     unsaved: unsaved !== null,
     say: (text: string) => setNotice({ kind: 'failed', text }),
-    async ask(placeId: string, request: string, placeName: string) {
+    async ask(placeId: string, request: string, placeName: string, secrets = false) {
       if (current.current !== null || unsaved !== null) return;
       const mine = begin(placeId);
       await guarded(mine, async () => {
@@ -129,7 +142,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
           end(mine, full);
           return;
         }
-        const outcome = await run.start(request);
+        const outcome = await run.start({ request, secrets });
         if (outcome === null || outcome.kind === 'ignored') return;
         if (outcome.kind === 'failed') {
           end(mine, mapWriterErrorMessage(outcome.failure));
@@ -140,6 +153,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
           placeName,
           id: crypto.randomUUID(),
           generated: outcome.value,
+          secrets,
         });
       });
     },

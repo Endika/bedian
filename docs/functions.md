@@ -679,6 +679,15 @@ the columns of a stored map without its background, and nothing is saved.
   result, so the map is one the editor opens. There are no tokens.
 - A plan that fails is asked for **once** more with the problems and the previous answer; the second
   failure is `502 invalid_draft`. The errors are those of the dossier.
+- `secrets: true` in the body (off when it is left out) asks for traps and secrets. Without it the prompt is
+  the one of every map and whatever the model writes of them is ignored. With it the plan may also have
+  `secrets`, up to 6 `{ room, kind, trap?, text, dc }`: `kind` is `trap` (with the id of a trap of the SRD
+  catalogue, `srdTraps.ts`; an unknown one drops the entry with a warning) or `secret`, `text` is what whoever
+  finds it is told (up to 160 characters) and `dc` goes from 1 to 30. The program chooses the cell (never a door,
+  a prop or another secret, seeded by the name of the plan) and a trap gets its saving throw and damage from the
+  catalogue. Doors may carry `secret: true`: they become `secretDoor` edges with a `secret` zone of DC 15 on
+  their two cells, and never count for «every room is reachable». Nothing of this reaches players: zones and
+  secret doors are cut by `projectMapForPlayers`.
 
 The web app reads it with `CampaignWriter.draftMap`, as it reads the dossier. On the dossier screen each
 place has a «Generar mapa» button: while the AI works the screen says so, and when the map arrives it is
