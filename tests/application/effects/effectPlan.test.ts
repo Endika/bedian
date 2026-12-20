@@ -18,6 +18,7 @@ const scene = (over: Partial<Scene> = {}): Scene => ({
   damageTypeId: undefined,
   verdict: 'hit',
   amount: 7,
+  seqs: [1, 2],
   ...over,
 });
 
