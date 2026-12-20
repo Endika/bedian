@@ -116,7 +116,10 @@ export type ServerRestApi = {
         column: 'campaign_seats.campaign_id',
         value: string,
       ): {
-        eq(column: 'campaign_seats.controller', value: 'ai'): Reply<{ character_id: string }[]>;
+        eq(
+          column: 'campaign_seats.controller',
+          value: 'ai',
+        ): Reply<{ seat_id: string; character_id: string }[]>;
       };
     };
   };
@@ -399,7 +402,7 @@ export function createServerRestStore(
         .eq('campaign_seats.campaign_id', campaignId)
         .eq('campaign_seats.controller', 'ai');
       if (error || data === null) throw new Error('companions lookup failed');
-      return data.map((row) => row.character_id);
+      return data.map((row) => ({ characterId: row.character_id, seatId: row.seat_id }));
     },
 
     async done(campaignId, requestKey) {

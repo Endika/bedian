@@ -79,6 +79,7 @@ export function world(
     reads: 0,
     rolls: [] as CombatRollRequest[],
     daysAsked: [] as string[],
+    /** The characters that an AI plays; the seat of each is named after it. */
     companions: [] as string[],
     /** What another call does to the table while this one is writing. */
     meanwhile: null as (() => void) | null,
@@ -89,7 +90,10 @@ export function world(
       return state.campaign;
     },
     async companions() {
-      return state.companions;
+      return state.companions.map((characterId) => ({
+        characterId,
+        seatId: `seat-${characterId}`,
+      }));
     },
     async day(campaignId) {
       state.daysAsked.push(campaignId);
