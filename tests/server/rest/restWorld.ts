@@ -74,6 +74,7 @@ export function world(
     reads: 0,
     rolls: [] as CombatRollRequest[],
     daysAsked: [] as string[],
+    companions: [] as string[],
     /** What another call does to the table while this one is writing. */
     meanwhile: null as (() => void) | null,
   };
@@ -81,6 +82,9 @@ export function world(
   const store: RestStore = {
     async campaignOf() {
       return state.campaign;
+    },
+    async companions() {
+      return state.companions;
     },
     async day(campaignId) {
       state.daysAsked.push(campaignId);
