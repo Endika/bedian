@@ -15,6 +15,7 @@ import {
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
+  routeAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
@@ -47,7 +48,8 @@ type BoardFunction =
   | 'board/reveal'
   | 'board/bars'
   | 'board/border'
-  | 'board/ambient';
+  | 'board/ambient'
+  | 'board/route';
 
 const LIST_COLUMNS =
   'id, name, version, created_at, source_map_id, background_asset_id, campaigns!boards_campaign_id_fkey(active_board_id)';
@@ -92,6 +94,7 @@ const CODES = [
   'must_stand',
   'out_of_bounds',
   'cell_occupied',
+  'cell_blocked',
   'too_far_from_door',
   'not_a_door',
   'door_locked',
@@ -209,6 +212,13 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     ambient: ({ boardId, version }) =>
       call('board/ambient', { boardId, version }, fogAnswerFromJson),
+    route: ({ boardId, tokenId }) => call('board/route', { boardId, tokenId }, routeAnswerFromJson),
+    setRoute: ({ boardId, tokenId, route }) =>
+      call(
+        'board/route',
+        { boardId, tokenId, route: route === null ? null : route.map(({ x, y }) => ({ x, y })) },
+        routeAnswerFromJson,
+      ),
     viewAs: ({ boardId, viewer }) =>
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
     secrets: ({ boardId, viewer }) =>

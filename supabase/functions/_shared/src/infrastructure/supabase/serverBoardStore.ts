@@ -6,8 +6,16 @@ import {
   packMap,
   schemaVersionOf,
 } from '../../application/board/mapCodec.ts';
-import { integer, readOrNull, shape, string } from '../../application/character/schema.ts';
+import {
+  integer,
+  list,
+  nullable,
+  readOrNull,
+  shape,
+  string,
+} from '../../application/character/schema.ts';
 import { shownFace } from '../../domain/board/BoardToken.ts';
+import type { Cell } from '../../domain/board/edges.ts';
 import { emptyFog, type FogMemory } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { TokenBars } from '../../domain/board/tokenBars.ts';
@@ -234,11 +242,16 @@ export type ServerBoardApi = {
         home_y: number;
         last_x: number;
         last_y: number;
+        leg: number;
       }[];
       p_explored: string;
       p_seen: readonly string[];
     },
   ): Reply<number>;
+  rpc(
+    fn: 'board_set_route',
+    args: { p_board_id: string; p_token_id: string; p_route: readonly Cell[] | null },
+  ): Reply<unknown>;
   rpc(
     fn: 'board_apply_fog',
     args: { p_board_id: string; p_version: number; p_explored: string },
@@ -366,7 +379,7 @@ const MARK_COLUMNS = 'zone_id, token_id, score, dc, found';
 
 type MarkRow = { zone_id: string; token_id: string; score: number; dc: number; found: boolean };
 
-const WALK_COLUMNS = 'token_id, home_x, home_y, last_x, last_y';
+const WALK_COLUMNS = 'token_id, home_x, home_y, last_x, last_y, route, leg';
 
 type WalkRow = {
   token_id: string;
@@ -374,7 +387,13 @@ type WalkRow = {
   home_y: number;
   last_x: number;
   last_y: number;
+  route: unknown;
+  leg: number;
 };
+
+/** The route a patrol follows as the database keeps it, or null for none, or for what is not a route. */
+const readRoute = (raw: unknown): Cell[] | null =>
+  readOrNull(nullable(list(shape({ x: integer, y: integer }))), raw);
 
 const PARTY_COLUMNS = 'id, tokens!inner(id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
@@ -778,6 +797,8 @@ export function createServerWalkStore(api: ServerBoardApi): WalkStore {
         tokenId: row.token_id,
         home: { x: row.home_x, y: row.home_y },
         last: { x: row.last_x, y: row.last_y },
+        route: readRoute(row.route),
+        leg: row.leg,
       }));
     },
 
@@ -787,17 +808,28 @@ export function createServerWalkStore(api: ServerBoardApi): WalkStore {
           p_board_id: boardId,
           p_version: version,
           p_moves: walk.moves.map(({ tokenId, to }) => ({ id: tokenId, x: to.x, y: to.y })),
-          p_places: walk.places.map(({ tokenId, home, last }) => ({
+          p_places: walk.places.map(({ tokenId, home, last, leg }) => ({
             id: tokenId,
             home_x: home.x,
             home_y: home.y,
             last_x: last.x,
             last_y: last.y,
+            leg,
           })),
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
         }),
       );
+    },
+
+    async setRoute(boardId, tokenId, route) {
+      const { error } = await api.rpc('board_set_route', {
+        p_board_id: boardId,
+        p_token_id: tokenId,
+        p_route: route === null ? null : route.map(({ x, y }) => ({ x, y })),
+      });
+      if (!error) return { ok: true };
+      return { ok: false, error: error.code === 'P0002' ? 'not_found' : 'unavailable' };
     },
   };
 }
