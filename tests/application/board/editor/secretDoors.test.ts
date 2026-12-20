@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import {
   makeDoorsFindable,
-  SECRET_DOOR_DC,
   unfindableDoors,
 } from '../../../../src/application/board/editor/secretDoors';
 import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
-import type { GridMap, Zone } from '../../../../src/domain/board/GridMap';
+import { type GridMap, SECRET_DOOR_DC, type Zone } from '../../../../src/domain/board/GridMap';
 import { drawMap } from '../../../domain/board/visibility/visibilityFixtures';
 
 const zone = (overrides: Partial<Zone>): Zone => ({
