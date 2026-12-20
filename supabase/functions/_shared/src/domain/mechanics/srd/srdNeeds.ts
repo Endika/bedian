@@ -12,6 +12,10 @@ const STARVING_DAY = 5;
 /** SRD 5.2.1 "Malnutrition": «must succeed on a DC 10 Constitution saving throw». */
 const MALNUTRITION_SAVE: NeedSave = { abilityId: 'con', dc: 10 };
 
+/** The difficulty of the save of the first night in a row without a long rest, and what each further night adds. */
+const SLEEPLESS_DC = 10;
+const SLEEPLESS_DC_STEP = 5;
+
 /** The levels a day of hunger and thirst adds, and whether the days without food are one more. */
 function levelsOf(
   state: NeedState,
@@ -62,6 +66,14 @@ const rules: NeedsRules = {
     Math.max(restedExhaustion, Math.min(state.exhaustion, state.hungerLevels + state.thirstLevels)),
 
   isFatal: (state) => state.exhaustion >= FATAL_EXHAUSTION,
+
+  sleeplessSave: (nightsBefore) => ({
+    abilityId: 'con',
+    dc: SLEEPLESS_DC + SLEEPLESS_DC_STEP * nightsBefore,
+  }),
+
+  afterSleepless: (exhaustion, savePassed) =>
+    savePassed ? exhaustion : Math.min(FATAL_EXHAUSTION, exhaustion + 1),
 };
 
 export const srdNeeds: NeedsPolicy = {
