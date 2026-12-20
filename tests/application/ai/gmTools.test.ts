@@ -142,7 +142,7 @@ describe('the catalogue of a companion', () => {
     ]);
   });
 
-  test('a rest is a kind, the day it is seen on and whether it was interrupted, and no other number', () => {
+  test('a rest is a kind, the day it is seen on, the days it lasts and whether it was interrupted, and no other number', () => {
     expect(args('rest', { kind: 'short', day: 4 })).toStrictEqual({ kind: 'short', day: 4 });
     expect(args('rest', { kind: 'long', day: 4, interrupted: true })).toStrictEqual({
       kind: 'long',
@@ -151,8 +151,8 @@ describe('the catalogue of a companion', () => {
     });
     expect(error('rest', {})).toBe('rest: missing argument "kind"');
     expect(error('rest', { kind: 'long' })).toBe('rest: missing argument "day"');
-    expect(error('rest', { kind: 'sleepless', day: 4 })).toBe(
-      'rest: "kind" must be one of short, long',
+    expect(error('rest', { kind: 'restless', day: 4 })).toBe(
+      'rest: "kind" must be one of short, long, sleepless',
     );
     expect(error('rest', { kind: 'long', day: 4, interrupted: 'yes' })).toBe(
       'rest: "interrupted" must be true or false',
@@ -160,9 +160,13 @@ describe('the catalogue of a companion', () => {
     expect(error('rest', { kind: 'long', day: 4, hitPoints: 10 })).toBe(
       'rest: unexpected argument "hitPoints"',
     );
-    expect(error('rest', { kind: 'long', day: 4, days: 3 })).toBe(
-      'rest: unexpected argument "days"',
-    );
+    expect(args('rest', { kind: 'sleepless', day: 4, days: 30 })).toStrictEqual({
+      kind: 'sleepless',
+      day: 4,
+      days: 30,
+    });
+    expect(error('rest', { kind: 'long', day: 4, days: 31 })).toContain('"days"');
+    expect(error('rest', { kind: 'long', day: 4, days: 0 })).toContain('"days"');
   });
 
   test('offers in a combat the same and what only a combat is for, and may begin one or add to it', () => {
@@ -303,7 +307,7 @@ describe('the catalogue', () => {
       start_combat: ['tokenIds:ids', 'surprised?:ids'],
       end_combat: [],
       go_to_place: ['placeId:id'],
-      rest: ['kind:enum', 'day:integer', 'interrupted?:boolean'],
+      rest: ['kind:enum', 'day:integer', 'days?:integer', 'interrupted?:boolean'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
       give_item: ['characterId:id', 'itemId:id', 'quantity?:integer'],
     });

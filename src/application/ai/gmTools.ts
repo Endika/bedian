@@ -3,7 +3,7 @@ import { isCleanText } from '../../domain/board/cleanText';
 import { MAX_ID_LENGTH, MAX_LABEL_LENGTH, MAX_SIDE, TOKEN_SIDES } from '../../domain/board/GridMap';
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
-import { MAX_DAY } from '../../domain/mechanics/RestPolicy';
+import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
 
 export const MAX_TEXT_LENGTH = 200;
 export const MAX_LIST_ITEMS = 30;
@@ -359,15 +359,21 @@ export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'rest',
     description:
-      'Let the party rest, only when the players ask for it or agree to it and the place is safe. "long" is a night of sleep: it ends the day of the game, and everyone who rests recovers all their hit points and hit dice and loses a level of exhaustion. "short" is about an hour: it does not change the day, and then each character may spend hit dice, one at a time, which the server rolls. Send "interrupted": true when something stops the rest before it is over: a short rest then gives nothing and a long one only counts as a short one. The server decides who can rest and rolls every die: the day is the only number you send. It is refused while a combat runs, while somebody is dying, when the day you send is over, and when somebody could die of hunger or thirst, which only the person who runs the table may decide.',
+      'Let the party rest, only when the players ask for it or agree to it and the place is safe. "long" is a night of sleep: it ends the day of the game, and everyone who rests recovers all their hit points and hit dice and loses a level of exhaustion. "short" is about an hour: it does not change the day, and then each character may spend hit dice, one at a time, which the server rolls. "sleepless" is a night with no sleep: it ends the day and gives nothing. For a journey of several days send "days" with "long" or "sleepless": the days go by one after another in one call, each with its night, and the journey stops before a night in which somebody could die of hunger or thirst, so read in the result the day it reached. Send "interrupted": true when something stops the rest before it is over: a short rest then gives nothing and a long one only counts as a short one. The server decides who can rest and rolls every die: the day and the days of a journey are the only numbers you send. It is refused while a combat runs, while somebody is dying, when the day you send is over, and when somebody could die of hunger or thirst in the first night, which only the person who runs the table may decide.',
     args: {
       kind: {
         type: 'enum',
-        values: ['short', 'long'],
+        values: ['short', 'long', 'sleepless'],
         description: 'The kind of rest',
         required: true,
       },
       day: integer('The day of the game, as the scene shows it', 1, MAX_DAY),
+      days: integer(
+        'For a journey, how many days go by; one when omitted. Not for a short or interrupted rest',
+        1,
+        MAX_JOURNEY_DAYS,
+        false,
+      ),
       interrupted: {
         type: 'boolean',
         description: 'True if something stops the rest before it is over; false when omitted',
