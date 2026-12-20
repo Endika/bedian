@@ -435,6 +435,68 @@ describe('whether a table counts food and water', () => {
   });
 });
 
+describe('whether a table asks a save for its nights without sleep', () => {
+  test('is what its row says, or no', async () => {
+    const found = setup({ campaign_days: ok({ sleep_saves: true }) });
+    expect(await found.store.sleepSaves(CAMPAIGN)).toBe(true);
+    expect(found.calls).toStrictEqual([
+      ['select', 'campaign_days', 'sleep_saves'],
+      ['eq', 'campaign_days', 'campaign_id', CAMPAIGN],
+    ]);
+    expect(
+      await setup({ campaign_days: ok({ sleep_saves: false }) }).store.sleepSaves(CAMPAIGN),
+    ).toBe(false);
+    expect(await setup({ campaign_days: ok(null) }).store.sleepSaves(CAMPAIGN)).toBe(false);
+    await expect(setup({ campaign_days: failing }).store.sleepSaves(CAMPAIGN)).rejects.toThrow(
+      'sleep lookup failed',
+    );
+  });
+
+  test.each([true, false])('is changed by one call, which says what it did: %s', async (on) => {
+    const { store, calls } = setup({ rest_sleep: ok({ on }) });
+    await store.setSleepSaves(CAMPAIGN, on);
+    expect(calls).toStrictEqual([['rpc', 'rest_sleep', { p_campaign: CAMPAIGN, p_on: on }]]);
+  });
+
+  test.each([
+    ['fails', failing],
+    ['says nothing', ok(null)],
+    ['says the other', ok({ on: false })],
+  ])('is not changed when the database %s', async (_, answer) => {
+    await expect(setup({ rest_sleep: answer }).store.setSleepSaves(CAMPAIGN, true)).rejects.toThrow(
+      'sleep change failed',
+    );
+  });
+});
+
+describe('the nights without a long rest of the characters', () => {
+  test('are what they count, for those that have a row', async () => {
+    const { store, calls } = setup({
+      character_wear: ok([{ character_id: ALDARA, sleepless_nights: 3 }]),
+    });
+    expect(await store.sleepless([ALDARA, MULA])).toStrictEqual(new Map([[ALDARA, 3]]));
+    expect(calls).toStrictEqual([
+      ['select', 'character_wear', 'character_id, sleepless_nights'],
+      ['in', 'character_wear', 'character_id', [ALDARA, MULA]],
+    ]);
+  });
+
+  test('are nothing, and nothing is asked for, with nobody', async () => {
+    const { store, calls } = setup();
+    expect((await store.sleepless([])).size).toBe(0);
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('fail when the read does', async () => {
+    await expect(setup({ character_wear: failing }).store.sleepless([ALDARA])).rejects.toThrow(
+      'wear lookup failed',
+    );
+    await expect(setup({ character_wear: ok(null) }).store.sleepless([ALDARA])).rejects.toThrow(
+      'wear lookup failed',
+    );
+  });
+});
+
 describe('what hunger and thirst have done to the characters', () => {
   test('is what they count, for those that have something', async () => {
     const { store, calls } = setup({
@@ -563,6 +625,22 @@ describe('writing a rest', () => {
     const wear = (rpcArgs(calls) as { p_wear: object[] }).p_wear;
     expect(wear[0]).not.toHaveProperty('spent_hit_dice');
     expect(wear[1]).not.toHaveProperty('days_without_food');
+  });
+
+  test('carries the nights without a long rest, as the database reads them', async () => {
+    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    await store.apply({
+      ...WRITE,
+      wear: [
+        { characterId: ALDARA, sleeplessNights: 0 },
+        { characterId: MULA, spentHitDice: { '8': 1 } },
+      ],
+    });
+    const wear = (rpcArgs(calls) as { p_wear: object[] }).p_wear;
+    expect(wear).toStrictEqual([
+      { character_id: ALDARA, sleepless_nights: 0 },
+      { character_id: MULA, spent_hit_dice: { '8': 1 } },
+    ]);
   });
 
   test('names a seat as the actor when a companion asks', async () => {

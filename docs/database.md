@@ -320,6 +320,19 @@ the next short rest (which sets it again, or to nothing when it was interrupted)
 - `export_character_wear()` gives a person what their characters have spent, `[{character_id, spent_hit_dice}]`, for the export
   of their data; the account export calls it through `GameLogGateway.exportWear` and puts the answer in `characterWear` (no file is downloaded if it fails). Deleting a character or an account takes `character_wear` with it.
 
+### Nights without sleep
+
+A table may ask a Constitution save for each night closed without a long rest (`campaign_days.sleep_saves`, off by default and independent
+from `campaign_days.needs`). `character_wear.sleepless_nights` counts the nights in a row each character has gone without a long
+rest; a long rest sets it back to 0. The server rolls the save and writes the count with the rest.
+
+- `rest_sleep(campaign, on)` (`service_role` alone) turns the saves on, which starts every count of the characters at the table at 0, or off,
+  which clears them; asking for what it is changes nothing. It answers `{on}`.
+- `rest_apply` keeps its signature. The wear may also say `sleepless_nights`; one that does, for a table that does not ask the save, was read
+  before the game master turned it off, and is `stale`.
+- The line of a rest may say `sleep_save: {total, dc}` of each person. `game_event_rested_ok` is the version of `20270804000000` with it.
+- `export_character_wear()` also gives `sleepless_nights`.
+
 ## The turn of the table
 
 Outside combat a round goes: the players say what they do, the game master answers, each AI

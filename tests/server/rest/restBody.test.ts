@@ -5,6 +5,7 @@ import {
   parseApplyBody,
   parseNeedsBody,
   parsePreviewBody,
+  parseSleepBody,
   parseSpendBody,
   parseViewBody,
 } from '../../../src/server/rest/restBody';
@@ -332,5 +333,26 @@ describe('the body of a request to count food and water', () => {
     { campaignId: CAMPAIGN, mode: true },
   ])('refuses %j', (body) => {
     expect(parseNeedsBody(body)).toBeNull();
+  });
+});
+
+describe('the body of a request to ask a save for the nights without sleep', () => {
+  test.each([true, false])('is the campaign, in lower case, and %s', (on) => {
+    expect(parseSleepBody({ campaignId: CAMPAIGN, on })).toStrictEqual({
+      campaignId: CAMPAIGN.toLowerCase(),
+      on,
+    });
+  });
+
+  test.each([
+    null,
+    'x',
+    {},
+    { campaignId: 'nope', on: true },
+    { campaignId: CAMPAIGN },
+    { campaignId: CAMPAIGN, on: 'true' },
+    { campaignId: CAMPAIGN, on: 1 },
+  ])('refuses %j', (body) => {
+    expect(parseSleepBody(body)).toBeNull();
   });
 });

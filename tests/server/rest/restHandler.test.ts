@@ -110,6 +110,7 @@ describe('the preview of a rest', () => {
         },
       ],
       needs: { mode: 'off' },
+      sleep: { on: false },
     });
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toStrictEqual([]);
