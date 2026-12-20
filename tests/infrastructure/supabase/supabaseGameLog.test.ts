@@ -237,6 +237,7 @@ describe('newer', () => {
 describe.each([
   ['exportMine', 'export_game_events'],
   ['exportSessions', 'export_game_sessions'],
+  ['exportWear', 'export_character_wear'],
 ] as const)('%s', (method, fn) => {
   test('returns the rows as stored', async () => {
     const { api, calls } = fakeApi({ rpc: { data: [{ seq: 1 }] } });

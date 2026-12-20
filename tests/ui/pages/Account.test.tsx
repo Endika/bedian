@@ -233,6 +233,7 @@ describe('download my data', () => {
       copilot: { proposals: [], narrations: [] },
       gameEvents: [],
       gameSessions: [],
+      characterWear: [],
     });
     expect(revoked).toStrictEqual(['blob:fake']);
   });
@@ -445,6 +446,33 @@ describe('download my data', () => {
       { campaign_id: 'k1', number: 2, summary: 'a', summary_gm: 'b' },
     ]);
   });
+
+  test('includes what the characters have spent of hit dice', async () => {
+    const fake = createFakeGameLog();
+    fake.wear.push({ character_id: 'p1', spent_hit_dice: { '8': 2 } });
+    renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog: fake.as('ana') });
+    fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+    await waitFor(() => expect(downloads.length).toBe(1));
+    const file = JSON.parse((await created[0]?.text()) ?? '');
+    expect(file.characterWear).toStrictEqual([{ character_id: 'p1', spent_hit_dice: { '8': 2 } }]);
+  });
+
+  test.each([
+    ['network', /cuervos mensajeros/],
+    ['unknown', /algo ha fallado/],
+  ] as const)(
+    'does not download a partial file when what was spent cannot be read (%s)',
+    async (error, message) => {
+      const gameLog = {
+        ...createFakeGameLog().as('ana'),
+        exportWear: async () => ({ ok: false, error }) as const,
+      };
+      renderApp('/bedian/cuenta', { ...(await seatsWorld()).props, gameLog });
+      fireEvent.click(await screen.findByRole('button', { name: 'Descargar mis datos' }));
+      expect(await screen.findByText(message)).toBeTruthy();
+      expect(downloads).toStrictEqual([]);
+    },
+  );
 
   test.each([
     ['network', /cuervos mensajeros/],
