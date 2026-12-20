@@ -77,10 +77,14 @@ describe('what a line says', () => {
       kind: 'rest' as const,
       what: 'long' as const,
       day: 2,
-      who: [{ name: 'Ana', hp: 12, exhaustion: null, wakes: false }],
+      interrupted: false,
+      who: [{ name: 'Ana', hp: 12, exhaustion: null, wakes: false, die: null }],
     };
     expect(transcriptOf('group', [line(1, rest)])).toStrictEqual([
       'Descanso largo del día 2. Ana recupera 12 PG.',
+    ]);
+    expect(transcriptOf('group', [line(1, { ...rest, what: 'short', who: [] })])).toStrictEqual([
+      'Descanso corto del día 2.',
     ]);
   });
 
