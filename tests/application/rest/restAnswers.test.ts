@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   dayFromJson,
   hitDiceFromJson,
+  needsModeFromJson,
   previewFromJson,
   spentFromJson,
 } from '../../../src/application/rest/restAnswers';
@@ -53,13 +54,14 @@ describe('the preview', () => {
         { ...member, short: null },
         { ...bare, short: null },
       ],
+      needs: null,
     });
   });
 
   test('reads what a short rest is for each member, when the server says it', () => {
     expect(
       previewFromJson({ day: 2, members: [{ ...member, short: shortMember, extra: 1 }] }),
-    ).toStrictEqual({ day: 2, members: [{ ...member, short: shortMember }] });
+    ).toStrictEqual({ day: 2, members: [{ ...member, short: shortMember }], needs: null });
   });
 
   test.each(['rests', 'wakes', 'refused', 'out', 'unreadable'])(
@@ -100,7 +102,9 @@ describe('the hit dice of a character', () => {
   };
 
   test('are read, and what the answer says besides is ignored', () => {
-    expect(hitDiceFromJson({ day: 4, short: { ...view, more: 1 } })).toStrictEqual({ short: view });
+    expect(hitDiceFromJson({ day: 4, short: { ...view, more: 1 } })).toStrictEqual({
+      short: { ...view, needs: null },
+    });
   });
 
   test('are none when the answer says none, whether it leaves them out or not', () => {
@@ -132,4 +136,105 @@ describe('a die that was spent', () => {
       expect(spentFromJson(raw)).toBeNull();
     },
   );
+});
+
+describe('food and water in the preview', () => {
+  const diner = {
+    characterId: 'c1',
+    food: 'little',
+    water: 'all',
+    rations: [{ fromId: 'c2', count: 1 }],
+    waterskins: 2,
+    save: { abilityId: 'con', dc: 10 },
+    fate: 'diesIfSaveFails',
+    exhaustion: { passed: 1, failed: 2 },
+  };
+  const counting = {
+    mode: 'count',
+    foodHere: false,
+    waterNear: true,
+    missing: { rations: 1, waterskins: 0 },
+    diners: [diner],
+  };
+  const read = (needs: unknown) => previewFromJson({ day: 2, members: [], needs });
+
+  test('says the table does not count them', () => {
+    expect(read({ mode: 'off', more: 1 })?.needs).toStrictEqual({ mode: 'off' });
+  });
+
+  test('says what the day costs each one', () => {
+    expect(read({ ...counting, more: 1 })?.needs).toStrictEqual(counting);
+    expect(
+      read({ ...counting, diners: [{ ...diner, save: null, fate: 'dies' }] })?.needs,
+    ).toMatchObject({
+      diners: [{ save: null, fate: 'dies' }],
+    });
+  });
+
+  test.each([
+    ['a mode it does not know', { mode: 'some' }],
+    ['no foodHere', { ...counting, foodHere: undefined }],
+    ['no waterNear', { ...counting, waterNear: 'yes' }],
+    ['no missing', { ...counting, missing: { rations: 1 } }],
+    ['no diners', { ...counting, diners: 3 }],
+    ['a share it does not know', { ...counting, diners: [{ ...diner, food: 'lots' }] }],
+    ['water it does not know', { ...counting, diners: [{ ...diner, water: 'lots' }] }],
+    ['a fate it does not know', { ...counting, diners: [{ ...diner, fate: 'lives' }] }],
+    ['rations that are not a list', { ...counting, diners: [{ ...diner, rations: 1 }] }],
+    [
+      'a ration with no count',
+      { ...counting, diners: [{ ...diner, rations: [{ fromId: 'c2' }] }] },
+    ],
+    [
+      'a save with no difficulty',
+      { ...counting, diners: [{ ...diner, save: { abilityId: 'con' } }] },
+    ],
+    ['no exhaustion', { ...counting, diners: [{ ...diner, exhaustion: { passed: 1 } }] }],
+    ['waterskins that are not whole', { ...counting, diners: [{ ...diner, waterskins: 1.5 }] }],
+  ])('is nothing with %s', (_, needs) => {
+    expect(read(needs)).toBeNull();
+  });
+});
+
+describe('food and water in the view of a character', () => {
+  const view = {
+    characterId: 'c1',
+    hitPoints: { current: 5, max: 12 },
+    dice: [],
+    open: false,
+  };
+  const needs = {
+    rations: 3,
+    waterskins: { full: 1, total: 2 },
+    daysWithoutFood: 2,
+    hungerLevels: 1,
+    thirstLevels: 0,
+  };
+
+  test('are read when the server says them', () => {
+    expect(hitDiceFromJson({ day: 1, short: { ...view, needs } })).toStrictEqual({
+      short: { ...view, needs },
+    });
+  });
+
+  test.each([
+    ['rations that are not whole', { ...needs, rations: 'x' }],
+    ['no waterskins', { ...needs, waterskins: { full: 1 } }],
+    ['no days', { ...needs, daysWithoutFood: undefined }],
+    ['no hunger', { ...needs, hungerLevels: undefined }],
+    ['no thirst', { ...needs, thirstLevels: undefined }],
+  ])('are nothing with %s', (_, bad) => {
+    expect(hitDiceFromJson({ day: 1, short: { ...view, needs: bad } })).toBeNull();
+  });
+});
+
+describe('the mode of food and water', () => {
+  test('is read', () => {
+    expect(needsModeFromJson({ mode: 'count' })).toBe('count');
+    expect(needsModeFromJson({ mode: 'off' })).toBe('off');
+  });
+
+  test.each([[{ mode: 'on' }], [{}], [null]])('is nothing in %j', (raw) => {
+    expect(needsModeFromJson(raw)).toBeNull();
+  });
 });

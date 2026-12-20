@@ -230,6 +230,7 @@ export function createUnconfiguredRest(): RestGateway {
   return {
     day: async () => UNAVAILABLE,
     preview: async () => UNAVAILABLE,
+    setNeeds: async () => UNAVAILABLE,
     apply: async () => UNAVAILABLE,
     hitDice: async () => UNAVAILABLE,
     spend: async () => UNAVAILABLE,
