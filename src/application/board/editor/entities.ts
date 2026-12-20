@@ -175,11 +175,15 @@ export const LIGHT_PRESETS: readonly LightPreset[] = [
   },
 ];
 
-/** «Trampa 2»: the label of the kind with the next number free among the zones of that kind. */
-export function nextZoneName(map: GridMap, kind: ZoneKind): string {
+/** «Trampa 2»: the label of the kind, or `label` instead, with the next number free among the zones. */
+export function nextZoneName(
+  map: GridMap,
+  kind: ZoneKind,
+  label: string = ZONE_KIND_LABELS[kind],
+): string {
   const taken = new Set(map.zones.map((zone) => zone.name));
   for (let n = 1; ; n++) {
-    const name = `${ZONE_KIND_LABELS[kind]} ${n}`;
+    const name = `${label} ${n}`;
     if (!taken.has(name)) return name;
   }
 }
