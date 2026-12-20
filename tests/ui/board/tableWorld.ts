@@ -281,6 +281,7 @@ export async function tableWorld(
         waiting.push({ request, settle: resolve });
       });
     },
+    search: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).search(request),
     secretAct: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).secretAct(request),
     move: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).move(request),
     fog: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).fog(request),
