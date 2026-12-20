@@ -81,6 +81,28 @@ export const shape =
     ) as { [K in keyof S]: ReturnType<S[K]> };
   };
 
+/**
+ * `base` with fields that may be absent: the ones that are not there are left out of what it reads, and the ones that
+ * are there must read. What it reads is the base shape of what is sent without them, so a reader that expects
+ * them keeps reading what a writer that does not know them sends.
+ */
+export const withOptional =
+  <B extends object, O extends Record<string, Parser<unknown>>>(
+    base: Parser<B>,
+    optional: O,
+  ): Parser<B & { [K in keyof O]?: ReturnType<O[K]> }> =>
+  (value) => {
+    if (!isObject(value)) return base(value) as never;
+    const own = Object.keys(optional).filter((key) => Object.hasOwn(value, key));
+    const rest = Object.fromEntries(Object.entries(value).filter(([key]) => !own.includes(key)));
+    return {
+      ...base(rest),
+      ...Object.fromEntries(
+        own.map((key) => [key, (optional[key] as Parser<unknown>)(value[key])]),
+      ),
+    } as never;
+  };
+
 /** One of several shapes, told apart by the string in the field `tag`. */
 export const tagged =
   <T>(tag: string, cases: Readonly<Record<string, Parser<T>>>): Parser<T> =>

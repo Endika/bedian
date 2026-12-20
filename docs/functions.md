@@ -319,8 +319,10 @@ Today every player is shown the same tokens, so the view of a player differs fro
 `secrets { boardId, viewer: 'party' | 'gm' | <member id> }`: what the map hides to a viewer, asked with the rights of
 `view-as` (a player only as `'party'` and of the active board). The answer is `{ version, viewer, view, zones }` and `view`
 says which it is, whoever `viewer` is: `'gm'` (only for the `gm` asking as `'gm'`) lists every zone that is not an `area`
-with `{ id, kind, name, dc, skillId, cells, marks: [{ tokenId, score, dc, found }] }`; `'found'` lists only the zones that
-a token of the viewer found, as `{ id, kind, cells }`, with no name, difficulty, score or count of what is missing. The table
+with `{ id, kind, name, dc, skillId, cells, marks: [{ tokenId, score, dc, found }] }` and its `clue: { text, sense, feet }` when it has
+one; `'found'` lists only the zones that a token of the viewer found, as `{ id, kind, cells }` and `clue: { text, sense }` when
+the zone has one (never `feet`), with no name, difficulty, score or count of what is missing. A reader must take a zone without
+`clue`, which is every zone of a map that has none. The table
 asks for it when it opens a board, when the viewer changes and when the version of the board changes, never in the five second
 refresh, and a request that fails changes nothing on screen. It writes nothing.
 

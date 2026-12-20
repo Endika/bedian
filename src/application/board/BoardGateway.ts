@@ -4,6 +4,7 @@ import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type {
+  Clue,
   DoorState,
   GridMap,
   SizeCategory,
@@ -201,8 +202,19 @@ export type ViewAnswer = {
 /** What the table asks of what the map hides: as `viewAs` is asked, with the same `viewer`. */
 export type SecretsRequest = ViewRequest;
 
-/** A zone that the tokens of the viewer found: where it is (cell indices `y * width + x`) and what it is, and nothing else. */
-export type FoundZone = { id: string; kind: ZoneKind; cells: readonly number[] };
+/** What a clue tells the one who finds it: the words and the sense that caught them, never how far it reaches. */
+export type FoundClue = Pick<Clue, 'text' | 'sense'>;
+
+/**
+ * A zone that the tokens of the viewer found: where it is (cell indices `y * width + x`), what it is and the words of
+ * its clue if it has one, and nothing else.
+ */
+export type FoundZone = {
+  id: string;
+  kind: ZoneKind;
+  cells: readonly number[];
+  clue?: FoundClue;
+};
 
 /** What one token made of a zone: its score, the difficulty it faced, and whether it found it. */
 export type ZoneMark = { tokenId: string; score: number; dc: number; found: boolean };
@@ -216,6 +228,8 @@ export type SecretZone = {
   skillId: string | null;
   cells: readonly number[];
   marks: readonly ZoneMark[];
+  /** The whole of the clue, as the map has it. */
+  clue?: Clue;
 };
 
 /**
