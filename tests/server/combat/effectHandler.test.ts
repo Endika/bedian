@@ -337,6 +337,178 @@ describe('a roll of a creature', () => {
   });
 });
 
+describe('a saving throw nobody causes', () => {
+  const save = (tokenId: string, extra: Partial<Extract<EffectRequest, { kind: 'save' }>> = {}) =>
+    ({
+      kind: 'save',
+      tokenId,
+      label: 'Losa suelta',
+      abilityId: 'dex',
+      dc: 12,
+      damage: '5',
+      damageTypeId: 'piercing',
+      halfOnSuccess: true,
+      conditionId: null,
+      ...extra,
+    }) satisfies EffectRequest;
+
+  test('takes all the damage on a failure, outside a combat, and tells the group who saved and against what', async () => {
+    const w = world({ naturals: [3] });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1))).toStrictEqual({
+      ok: true,
+      result: { outcome: 'failure', total: 3, natural: 3, damage: 5 },
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(2);
+    expect(w.dice.requests.map(({ purpose, visibility }) => [purpose, visibility])).toStrictEqual([
+      ['Salvación', 'public'],
+    ]);
+    expect(w.combats.events.map(({ kind, visibility }) => [kind, visibility])).toStrictEqual([
+      ['combat_roll', 'all'],
+      ['combat_effect', 'all'],
+    ]);
+    expect(bodies(w.combats.events)[0]).toMatchObject({
+      what: 'save',
+      who: { token_id: GOB1 },
+      against: 12,
+      outcome: 'failure',
+      label: 'Losa suelta',
+    });
+    expect(bodies(w.combats.events)[1]).toMatchObject({
+      what: 'damage',
+      amount: 5,
+      damage_type_id: 'piercing',
+    });
+    expect(bodies(w.combats.events)[1]).not.toHaveProperty('by');
+  });
+
+  test('takes half on a success when it says so, and none when it does not', async () => {
+    const half = world({ naturals: [18] });
+    expect(await half.ai.effect(CAMPAIGN, EFFECT, save(GOB1))).toStrictEqual({
+      ok: true,
+      result: { outcome: 'success', total: 18, natural: 18, damage: 2 },
+    });
+    expect(half.token(GOB1).hpCurrent).toBe(5);
+    const none = world({ naturals: [18] });
+    const reply = await none.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { halfOnSuccess: false }));
+    expect(reply).toMatchObject({ result: { outcome: 'success', damage: 0 } });
+    expect(none.token(GOB1).hpCurrent).toBe(7);
+    expect(whats(none.combats.events)).toStrictEqual(['save']);
+  });
+
+  test('rolls the damage dice once, before the save, and in the open when the group sees the creature', async () => {
+    const w = world({ naturals: [4, 3] });
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { damage: '1d6' }));
+    expect(reply).toMatchObject({ result: { outcome: 'failure', damage: 4 } });
+    expect(
+      w.dice.requests.map(({ spec, purpose, visibility }) => [spec, purpose, visibility]),
+    ).toStrictEqual([
+      ['1d6', 'Daño', 'public'],
+      ['1d20+0', 'Salvación', 'public'],
+    ]);
+  });
+
+  test('keeps the rolls and the lines for the game master when the group does not see the creature', async () => {
+    const w = world({ naturals: [3] });
+    await w.ai.effect(CAMPAIGN, EFFECT, save(SHADE));
+    expect(w.dice.requests[0]?.visibility).toBe('gm');
+    expect(w.combats.events.every(({ visibility }) => visibility === 'gm')).toBe(true);
+  });
+
+  test('gives a condition on a failure and not on a success', async () => {
+    const failed = world({ naturals: [3] });
+    await failed.ai.effect(
+      CAMPAIGN,
+      EFFECT,
+      save(GOB1, { damage: null, damageTypeId: null, conditionId: 'restrained' }),
+    );
+    expect(failed.token(GOB1).conditions).toStrictEqual(['restrained']);
+    expect(whats(failed.combats.events)).toStrictEqual(['save', 'condition_on']);
+    const passed = world({ naturals: [18] });
+    const reply = await passed.ai.effect(
+      CAMPAIGN,
+      EFFECT,
+      save(GOB1, { damage: null, damageTypeId: null, conditionId: 'restrained' }),
+    );
+    expect(reply).toStrictEqual({
+      ok: true,
+      result: { outcome: 'success', total: 18, natural: 18 },
+    });
+    expect(passed.token(GOB1).conditions).toStrictEqual([]);
+  });
+
+  test('says a creature that falls has fallen', async () => {
+    const w = world({ naturals: [3] });
+    const reply = await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { damage: '9' }));
+    expect(reply).toMatchObject({ result: { outcome: 'failure', damage: 9, fell: 'down' } });
+  });
+
+  test('fails by itself, with no roll, a creature that cannot save', async () => {
+    const w = world();
+    w.token(GOB1).conditions = ['unconscious'];
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { abilityId: 'dex' }))).toMatchObject({
+      result: { outcome: 'failure', total: null, natural: null, damage: 5 },
+    });
+    expect(w.dice.requests).toStrictEqual([]);
+  });
+
+  test('refuses what has nothing to say, a creature that is down, and a request that is not well made', async () => {
+    const w = world();
+    w.token(GOB1).conditions = ['unconscious'];
+    expect(
+      await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { damage: null, damageTypeId: null })),
+    ).toStrictEqual({ ok: false, error: 'no_change' });
+    w.token(GOB2).hpCurrent = 0;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB2))).toStrictEqual({
+      ok: false,
+      error: 'invalid_target',
+    });
+    w.token(ORC).copyOf = GOB1;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(ORC))).toStrictEqual({
+      ok: false,
+      error: 'invalid_target',
+    });
+    w.token(ORC).copyOf = null;
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(ORC, { damageTypeId: 'Fire!' }))).toStrictEqual(
+      {
+        ok: false,
+        error: 'invalid_save',
+      },
+    );
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(ORC, { damageTypeId: null }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_save',
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(ORC, { damage: '1d6+x' }))).toStrictEqual({
+      ok: false,
+      error: 'invalid_save',
+    });
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(ORC, { conditionId: 'wet' }))).toStrictEqual({
+      ok: false,
+      error: 'unknown_condition',
+    });
+    expect(w.combats.events).toStrictEqual([]);
+  });
+
+  test('says why a roll failed, and writes nothing', async () => {
+    const w = world({ naturals: [3] });
+    w.dice.failNext('rate_limited');
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1))).toStrictEqual({
+      ok: false,
+      error: 'rate_limited',
+    });
+    expect(w.combats.events).toStrictEqual([]);
+  });
+
+  test('is written once, as part of the turn, when a combat is on', async () => {
+    const w = world({ naturals: [3] });
+    const written = spy(w);
+    await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1));
+    expect(written).toHaveLength(1);
+    expect(await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1))).toMatchObject({ replayed: true });
+    expect(w.token(GOB1).hpCurrent).toBe(2);
+  });
+});
+
 describe('asking twice, and the board moving', () => {
   test('writes once and says the second time that it was done', async () => {
     const w = world();
