@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.238.0](https://github.com/Endika/bedian/compare/v0.237.0...v0.238.0) (2026-12-20)
+
+
+### Features
+
+* **gm:** the game master opens the story ([660bfac](https://github.com/Endika/bedian/commit/660bfac0b0d4c707eda5556c4fe86ff7031793f3))
+
+
+### Bug Fixes
+
+* **gm:** give the function client the story log's table ([bbea2ff](https://github.com/Endika/bedian/commit/bbea2ff61ecf6ba89644b41a77698c82ce490c27))
+
 ## [0.237.0](https://github.com/Endika/bedian/compare/v0.236.2...v0.237.0) (2026-12-20)
 
 
