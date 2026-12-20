@@ -70,6 +70,7 @@ import { SpeechBubbles } from './SpeechBubbles';
 import { TokenMenu } from './TokenMenu';
 import { useBoardView } from './useBoardView';
 import { useGmTools } from './useGmTools';
+import { type Blows, useHeldHitPoints } from './useHeldHitPoints';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 import { useSeats } from './useSeats';
@@ -129,6 +130,8 @@ type Props = {
   barColors: BarColors;
   /** Drawn over the map and its pieces, without taking clicks. */
   overlay?: BoardOverlay | undefined;
+  /** The blows of the fight, when the board draws them: a bar then drops with its blow. */
+  blows?: Blows | undefined;
   /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
   onShown?: ((shown: boolean) => void) | undefined;
   /** The seats of the table, which give each speaker its colour. */
@@ -162,6 +165,7 @@ export function BoardStage({
   unit,
   barColors,
   overlay,
+  blows,
   onShown,
   tableSeats,
   onTokens,
@@ -207,6 +211,7 @@ export function BoardStage({
       unit={unit}
       barColors={barColors}
       overlay={overlay}
+      blows={blows}
       onShown={onShown}
       tableSeats={tableSeats}
       onTokens={onTokens}
@@ -246,6 +251,7 @@ function LoadedStage({
   unit,
   barColors,
   overlay,
+  blows,
   onShown,
   tableSeats = NO_SEATS,
   onTokens,
@@ -324,6 +330,7 @@ function LoadedStage({
       ? leaveNotice(gm.menu.open.token)
       : null;
   const marks = useMemo(() => hpMarks(view.tokens, whole), [view.tokens, whole]);
+  const drawnMarks = useHeldHitPoints(marks, blows);
   const bars = useMemo(
     () => barMarks(view.tokens, barColors, new Set(marks.map(({ id }) => id))),
     [view.tokens, barColors, marks],
@@ -441,7 +448,7 @@ function LoadedStage({
                 }
               : null
           }
-          hp={marks}
+          hp={drawnMarks}
           bars={bars}
           conditions={conditions}
         />

@@ -279,3 +279,17 @@ export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly
     ];
   });
 }
+
+/** The creatures a scene takes hit points from, as the person who looks is told of them. */
+export function struckIn(scene: Scene): readonly string[] {
+  switch (scene.kind) {
+    case 'attack':
+      return scene.target !== null && (scene.verdict === 'hit' || scene.verdict === 'crit')
+        ? [scene.target.tokenId]
+        : [];
+    case 'area':
+      return scene.hits.map(({ who }) => who.tokenId);
+    default:
+      return [];
+  }
+}
