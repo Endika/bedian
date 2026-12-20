@@ -61,8 +61,11 @@ type Props = {
   settings: ToolSettings;
   /** The name of the zone the zone tool is painting on, if any. */
   activeZone: string | null;
+  /** How many secret doors no find could reveal: no secret zone reaches them. */
+  unfindable: number;
   onChange(settings: ToolSettings): void;
   onNewZone(): void;
+  onFindable(): void;
 };
 
 const DOOR_STATES = Object.keys(DOOR_STATE_LABELS) as DoorState[];
@@ -83,7 +86,14 @@ function Choice({ label, pressed, onPick }: { label: string; pressed: boolean; o
  * The tools as a rail of icons down the side of the plan, each with its name, key and what it does in a
  * tooltip, and, for the tools that have options, a flyout beside the button in hand.
  */
-export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props) {
+export function ToolPalette({
+  settings,
+  activeZone,
+  unfindable,
+  onChange,
+  onNewZone,
+  onFindable,
+}: Props) {
   const { tool } = settings;
   const isDoor = tool === 'door' || tool === 'secretDoor';
   return (
@@ -132,6 +142,24 @@ export function ToolPalette({ settings, activeZone, onChange, onNewZone }: Props
                 />
               ))}
             </fieldset>
+          ) : null}
+          {tool === 'secretDoor' ? (
+            <div class="secret-door-find">
+              <button
+                type="button"
+                class="tool"
+                disabled={unfindable === 0}
+                aria-describedby="secret-door-find-hint"
+                onClick={onFindable}
+              >
+                Que se pueda encontrar
+              </button>
+              <p class="tool-hint" id="secret-door-find-hint">
+                {unfindable === 0
+                  ? 'Cada puerta secreta tiene ya una zona que la deja encontrar.'
+                  : `${unfindable} ${unfindable === 1 ? 'puerta secreta aún no se puede' : 'puertas secretas aún no se pueden'} encontrar. Se crea una zona de secreto con CD 15 a cada lado de la puerta; la CD y la pista se cambian después.`}
+              </p>
+            </div>
           ) : null}
           {tool === 'terrain' ? (
             <>

@@ -11,6 +11,7 @@ import {
   isNewZone,
   LIGHT_PRESETS,
   lightPresetText,
+  nextNumberedZoneName,
   nextZoneName,
   PLACEABLE_SIDES,
   pickAt,
@@ -210,6 +211,14 @@ describe('nextZoneName', () => {
     expect(nextZoneName(one, 'secret')).toBe('Secreto 1');
     const gap = createZone(one, { id: 'b', kind: 'trap', name: 'Trampa 3', cells: [1] });
     expect(nextZoneName(gap, 'trap')).toBe('Trampa 2');
+  });
+
+  test('numbers any label the same way', () => {
+    const map = blankMap(5, 5);
+    expect(nextNumberedZoneName(map, 'Puerta secreta')).toBe('Puerta secreta 1');
+    const one = createZone(map, { id: 'a', kind: 'secret', name: 'Puerta secreta 1', cells: [0] });
+    expect(nextNumberedZoneName(one, 'Puerta secreta')).toBe('Puerta secreta 2');
+    expect(nextZoneName(one, 'secret')).toBe('Secreto 1');
   });
 });
 

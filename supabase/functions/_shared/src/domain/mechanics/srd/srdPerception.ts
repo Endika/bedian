@@ -6,8 +6,10 @@ const PASSIVE_SHIFT = 5;
 const EXHAUSTION_PENALTY = 2;
 const INERT = ['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'];
 
-const blocked = (conditions: readonly string[], own: readonly string[]): boolean =>
-  [...INERT, ...own].some((id) => conditions.includes(id));
+const hasAny = (conditions: readonly string[], ids: readonly string[]): boolean =>
+  ids.some((id) => conditions.includes(id));
+
+const inert = (conditions: readonly string[]): boolean => hasAny(conditions, INERT);
 
 const notice = (hindered: boolean, conditions: readonly string[], exhaustion: number): Notice => ({
   advantage: false,
@@ -31,17 +33,17 @@ export const srdPerception: PerceptionPolicy = {
 
   sight({ light, clearLine, conditions, exhaustion }) {
     if (!clearLine || light === 'dark') return null;
-    if (blocked(conditions, ['blinded'])) return null;
+    if (inert(conditions) || hasAny(conditions, ['blinded'])) return null;
     return notice(light === 'dim', conditions, exhaustion);
   },
 
   hearing({ clearLine, conditions, exhaustion }) {
-    if (blocked(conditions, ['deafened'])) return null;
+    if (inert(conditions) || hasAny(conditions, ['deafened'])) return null;
     return notice(!clearLine, conditions, exhaustion);
   },
 
   smell({ clearLine, conditions, exhaustion }) {
-    if (blocked(conditions, [])) return null;
+    if (inert(conditions)) return null;
     return notice(!clearLine, conditions, exhaustion);
   },
 
