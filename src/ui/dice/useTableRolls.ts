@@ -110,7 +110,13 @@ export function useTableRolls({
     const open = throws.filter((one): one is { roll: OpenRoll; die?: DieClaim } =>
       isOpen(one.roll),
     );
-    enqueue(open.map(({ roll, die }) => ({ shown: shownAs(roll, die), logged: roll })));
+    enqueue(
+      open.map(({ roll, die }) => ({
+        shown: shownAs(roll, die),
+        logged: roll,
+        ...(die ? { attack: true as const } : {}),
+      })),
+    );
     for (const { roll } of open) delivering.current.delete(roll.id);
     for (const { roll, die } of throws.filter((one) => !isOpen(one.roll))) {
       const secret = await dice.readSecret(roll.id);
@@ -121,7 +127,7 @@ export function useTableRolls({
         land({ logged: roll, secret: read });
       } else {
         const shown = shownAs({ ...roll, result: read.result }, die);
-        enqueue([{ shown, logged: roll, secret: read }]);
+        enqueue([{ shown, logged: roll, secret: read, ...(die ? { attack: true as const } : {}) }]);
       }
       delivering.current.delete(roll.id);
     }
