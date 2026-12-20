@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.213.0](https://github.com/Endika/bedian/compare/v0.212.0...v0.213.0) (2026-12-20)
+
+
+### Features
+
+* **table:** the game master sets the townsfolk walking ([f97e4ed](https://github.com/Endika/bedian/commit/f97e4edc643a4c297f1baad97ab4334bc312039a))
+
 ## [0.212.0](https://github.com/Endika/bedian/compare/v0.211.0...v0.212.0) (2026-12-20)
 
 
