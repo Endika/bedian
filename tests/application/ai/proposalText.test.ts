@@ -146,8 +146,24 @@ describe('speakerOf', () => {
 });
 
 describe('describeCall of a rest', () => {
-  const rest = (args: Record<string, string | boolean>) =>
+  const rest = (args: Record<string, string | boolean | number>) =>
     describeCall({ id: 'c', name: 'rest', args }, names);
+
+  test('says in words how many days a journey takes and how its nights go', () => {
+    expect(rest({ kind: 'long', days: 3 })).toBe(
+      'Dejar que pasen 3 días con un descanso largo cada noche. Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.',
+    );
+    expect(rest({ kind: 'sleepless', days: 2 })).toBe(
+      'Dejar que pasen 2 días sin dormir. Pasan varios días seguidos sin dormir: nadie recupera nada. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.',
+    );
+    expect(rest({ kind: 'sleepless' })).toBe(
+      'Dejar que pase un día sin dormir. Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta. Con un combate en marcha no se puede.',
+    );
+  });
+
+  test('reads a journey of one day as a night', () => {
+    expect(rest({ kind: 'long', days: 1 })).toBe(rest({ kind: 'long' }));
+  });
 
   test('says in words what each kind of rest does', () => {
     expect(rest({ kind: 'long' })).toBe(
@@ -169,7 +185,7 @@ describe('describeCall of a rest', () => {
   });
 
   test('reads a kind it does not know as the long one, which asks the most of the game master', () => {
-    expect(rest({ kind: 'sleepless' })).toContain('descanso largo');
+    expect(rest({ kind: 'restless' })).toContain('descanso largo');
   });
 
   test('says how a rest came out', () => {
