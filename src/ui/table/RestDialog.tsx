@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { RestMember, RestPreview } from '../../application/rest/RestGateway';
+import type { RestMember, RestMode, RestPreview } from '../../application/rest/RestGateway';
 import {
   blockedText,
   dayLabel,
-  endDayLabel,
-  memberText,
+  finishLabel,
+  INTERRUPTED_LABEL,
+  KIND_LABELS,
   REST_BUSY,
   REST_CANCEL,
-  REST_INTRO,
   REST_LOADING,
   REST_TITLE,
   restErrorMessage,
+  restIntro,
+  restMemberText,
   SPELLS_NOTE,
 } from '../../application/rest/restTexts';
 import { useModal } from '../layout/useModal';
@@ -23,14 +25,25 @@ type Props = {
   onCancel: () => void;
 };
 
-const takesPart = ({ kind }: RestMember): boolean => kind === 'rests' || kind === 'wakes';
-
 type Loaded = { preview: RestPreview } | { error: string } | null;
 
-/** Who recovers what if the day ends now, with the way to leave someone out, and the button that ends it. */
+/** Whether a member can be part of the rest: a long one that nothing interrupts is for all but the dead and the unreadable. */
+const takesPart = ({ kind, short }: RestMember, full: boolean): boolean =>
+  full ? kind === 'rests' || kind === 'wakes' : short?.starts === true;
+
+/** Whether a member is one the person may choose at all, in any rest. */
+const selectable = ({ kind }: RestMember): boolean => kind !== 'out' && kind !== 'unreadable';
+
+/** Whether the server knows short rests: it says what each member would do in one. */
+const knowsShort = ({ members }: RestPreview): boolean =>
+  members.every(({ short }) => short !== null);
+
+/** What the rest does for whom, with the way to leave someone out, the kind of rest, and the button that makes it. */
 export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const { rest } = useServices();
   const [loaded, setLoaded] = useState<Loaded>(null);
+  const [kind, setKind] = useState<RestMode>('long');
+  const [interrupted, setInterrupted] = useState(false);
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,13 +64,14 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   }, [rest, campaignId]);
 
   const preview = loaded !== null && 'preview' in loaded ? loaded.preview : null;
+  const full = kind === 'long' && !interrupted;
   const chosen = useMemo(
     () =>
       (preview?.members ?? []).filter((member) => member.chosen && !left.has(member.characterId)),
     [preview, left],
   );
-  const blocked = blockedText(chosen);
-  const rested = chosen.filter(takesPart);
+  const blocked = full ? blockedText(chosen) : null;
+  const rested = chosen.filter((member) => takesPart(member, full));
 
   const toggle = (id: string) =>
     setLeft((now) => {
@@ -75,6 +89,8 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       requestKey: key.current,
       day: preview.day,
       characterIds: left.size === 0 ? null : rested.map(({ characterId }) => characterId),
+      kind,
+      interrupted,
     });
     setBusy(false);
     if (done.ok) {
@@ -103,7 +119,23 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
           {REST_TITLE}
           {preview === null ? '' : `: ${dayLabel(preview.day)}`}
         </h2>
-        <p id="rest-body">{REST_INTRO}</p>
+        {preview !== null && knowsShort(preview) ? (
+          <fieldset class="rest-kinds">
+            <legend class="visually-hidden">Tipo de descanso</legend>
+            {(['long', 'short'] as const).map((option) => (
+              <label key={option} class="rest-kind">
+                <input
+                  type="radio"
+                  name="rest-kind"
+                  checked={kind === option}
+                  onChange={() => setKind(option)}
+                />
+                {KIND_LABELS[option]}
+              </label>
+            ))}
+          </fieldset>
+        ) : null}
+        <p id="rest-body">{restIntro(kind, interrupted)}</p>
         {loaded === null ? <p role="status">{REST_LOADING}</p> : null}
         {loaded !== null && 'error' in loaded ? (
           <p class="form-error" role="alert">
@@ -114,7 +146,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
           <ul class="rest-members">
             {preview.members.map((member) => {
               const id = `rest-${member.characterId}`;
-              const can = member.kind !== 'out' && member.kind !== 'unreadable';
+              const can = full ? selectable(member) : takesPart(member, false);
               return (
                 <li key={member.characterId} class={`rest-member rest-${member.kind}`}>
                   <input
@@ -125,14 +157,24 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
                     onChange={() => toggle(member.characterId)}
                   />
                   <label for={id}>
-                    <strong>{member.name}</strong> {memberText(member)}
+                    <strong>{member.name}</strong> {restMemberText(member, kind, interrupted)}
                   </label>
                 </li>
               );
             })}
           </ul>
         )}
-        {preview !== null && rested.length > 0 && blocked === null ? (
+        {preview !== null && knowsShort(preview) ? (
+          <label class="rest-interrupted">
+            <input
+              type="checkbox"
+              checked={interrupted}
+              onChange={() => setInterrupted((now) => !now)}
+            />
+            {INTERRUPTED_LABEL}
+          </label>
+        ) : null}
+        {preview !== null && full && rested.length > 0 && blocked === null ? (
           <p class="rest-note">{SPELLS_NOTE}</p>
         ) : null}
         {blocked === null ? null : (
@@ -155,7 +197,11 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
             disabled={busy || preview === null || blocked !== null || rested.length === 0}
             onClick={confirm}
           >
-            {busy ? REST_BUSY : preview === null ? REST_TITLE : endDayLabel(preview.day)}
+            {busy
+              ? REST_BUSY
+              : preview === null
+                ? REST_TITLE
+                : finishLabel(kind, interrupted, preview.day)}
           </button>
         </div>
       </div>
