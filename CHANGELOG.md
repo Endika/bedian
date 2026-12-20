@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.217.0](https://github.com/Endika/bedian/compare/v0.216.0...v0.217.0) (2026-12-20)
+
+
+### Features
+
+* **db:** let an attack tell its damage type and an area its cells ([cb3a4a1](https://github.com/Endika/bedian/commit/cb3a4a104dd237d6bd84aa2cdd27610a740a5f72))
+
 ## [0.216.0](https://github.com/Endika/bedian/compare/v0.215.0...v0.216.0) (2026-12-20)
 
 
