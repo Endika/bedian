@@ -1,4 +1,4 @@
-import type { CombatEffect, CombatRoll, Signature, Who } from '../gamelog/combatEvents';
+import type { CombatArea, CombatEffect, CombatRoll, Signature, Who } from '../gamelog/combatEvents';
 import type { GameEvent } from '../gamelog/GameEvent';
 
 export type Verdict = 'hit' | 'crit' | 'miss';
@@ -29,11 +29,16 @@ export type AttackScene = Told & {
 /** What one creature that is seen lost to an area, or null when the line does not say. */
 export type Hit = { who: Signature; amount: number | null };
 
-/** Damage of one type by one creature to two creatures or more that are seen: one blow that reaches them all. */
+/**
+ * One blow that reaches several creatures: the lines of an area, or damage of one type by one creature to two creatures
+ * or more that are seen.
+ */
 export type AreaScene = Told & {
   kind: 'area';
   by: Who;
   damageTypeId: string | undefined;
+  /** The cells the viewer is told the area covers, by number, or null when no line says: then it is inferred from the damage. */
+  cells: readonly number[] | null;
   /** Only the creatures the viewer is told of: a creature that is not seen is not here, nor is it counted. */
   hits: readonly Hit[];
 };
@@ -97,7 +102,13 @@ function damageOf(followers: readonly GameEvent[]): number | null {
   return amounts.length === 0 ? null : amounts.reduce((sum, amount) => sum + amount, 0);
 }
 
-type Run = { end: number; by: Who; damageTypeId: string | undefined; hits: readonly Hit[] };
+type Run = {
+  end: number;
+  by: Who;
+  damageTypeId: string | undefined;
+  cells: readonly number[] | null;
+  hits: Hit[];
+};
 
 const isSave = (content: GameEvent['content']): content is CombatRoll =>
   (content as Partial<CombatRoll>).what === 'save';
@@ -138,8 +149,57 @@ function runFrom(lines: readonly GameEvent[], start: number): Run | null {
     end: Math.max(...damaged),
     by: by ?? null,
     damageTypeId,
+    cells: null,
     hits,
   };
+}
+
+const isArea = (content: GameEvent['content']): content is CombatArea =>
+  content.kind === 'combat_area';
+
+/**
+ * What names a line of the blow of an area, so that the same thing told twice is told of another blow: a saving throw
+ * by who rolls it and a damage by who takes it and of what type. Null for a line that is not of the blow, which is
+ * one that is not a saving throw or something that the creature of the area did.
+ */
+function markOf(content: GameEvent['content'], by: Who, at: number): string | null {
+  if (isSave(content)) return content.who === null ? `line:${at}` : `save:${content.who.tokenId}`;
+  if (content.kind !== 'combat_effect' || !sameWho(content.by ?? null, by)) return null;
+  return content.what === 'damage' && content.who !== null
+    ? `${content.who.tokenId}:${content.damageTypeId}`
+    : `line:${at}`;
+}
+
+/** The creature in the hits with what it lost added to what it had lost, which is not known if either is not. */
+function addHit(hits: Hit[], who: Signature, amount: number | undefined): void {
+  const hit = hits.find((one) => one.who.tokenId === who.tokenId);
+  if (hit === undefined) hits.push({ who, amount: amount ?? null });
+  else hit.amount = hit.amount === null || amount === undefined ? null : hit.amount + amount;
+}
+
+/**
+ * The blow of the area that a line of its cells starts, with the lines that follow from the same creature: saving
+ * throws and what each creature came to. Damage of several types to a creature is one hit; another saving throw of
+ * the same creature, or the same type of damage to it, belongs to another blow.
+ */
+function runOfArea(lines: readonly GameEvent[], start: number): Run {
+  const { who: by, damageTypeId, cells } = (lines[start] as GameEvent).content as CombatArea;
+  const hits: Hit[] = [];
+  const counted = new Set<string>();
+  let type = damageTypeId;
+  let end = start;
+  for (let at = start + 1; at < lines.length; at += 1) {
+    const { content } = lines[at] as GameEvent;
+    const mark = markOf(content, by, at);
+    if (mark === null || counted.has(mark)) break;
+    counted.add(mark);
+    end = at;
+    if (content.kind === 'combat_effect' && content.what === 'damage') {
+      type ??= content.damageTypeId;
+      if (content.who !== null) addHit(hits, content.who, content.amount);
+    }
+  }
+  return { end, by, damageTypeId: type, cells: cells.length > 0 ? cells : null, hits };
 }
 
 const seqsOf = (lines: readonly GameEvent[]): number[] => lines.map(({ seq }) => seq);
@@ -199,7 +259,8 @@ export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly
       free = index + attack.seqs.length;
       return [attack];
     }
-    const run = index < free ? null : runFrom(lines, index);
+    const run =
+      index < free ? null : isArea(line.content) ? runOfArea(lines, index) : runFrom(lines, index);
     if (run === null) return singleAt(line, truth);
     free = run.end + 1;
     const { end, ...area } = run;
