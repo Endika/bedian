@@ -32,6 +32,7 @@ import {
   setGrid,
   setGridShown,
   setWallsShown,
+  setZoneClue,
   type TokenDraft,
   toggleFog,
   updateLight,
@@ -821,6 +822,50 @@ describe('zones', () => {
     const two = createZone(withZone(), { id: 'z2', kind: 'area', name: 'Sala', cells: [20] });
     expect(updateZone(two, 'z2', { kind: 'trap' }).zones[1]?.kind).toBe('trap');
     expect(updateZone(two, 'z2', { kind: 'trap' }).zones[0]).toBe(two.zones[0]);
+  });
+
+  describe('the clue of a zone', () => {
+    const clue = { text: 'Un siseo', sense: 'sound', feet: 15 } as const;
+    const clued = () => setZoneClue(withZone(), 'z1', clue);
+
+    test('setZoneClue gives it, changes it and takes it away, and the zone has no key without one', () => {
+      const one = withZone();
+      expect(one.zones[0]).not.toHaveProperty('clue');
+      const given = setZoneClue(one, 'z1', clue);
+      expect(given.zones[0]?.clue).toStrictEqual(clue);
+      const louder = setZoneClue(given, 'z1', { ...clue, feet: 30 });
+      expect(louder.zones[0]?.clue?.feet).toBe(30);
+      const gone = setZoneClue(louder, 'z1', null);
+      expect(gone.zones[0]).toStrictEqual(one.zones[0]);
+      expect(gone.zones[0]).not.toHaveProperty('clue');
+    });
+
+    test('setZoneClue does nothing for what is already so, an unknown zone or a clue the map would not take', () => {
+      const given = clued();
+      expect(setZoneClue(given, 'z1', { ...clue })).toBe(given);
+      expect(setZoneClue(given, 'z1', { ...clue, text: 'Otro' })).not.toBe(given);
+      expect(setZoneClue(given, 'z1', { ...clue, sense: 'smell' })).not.toBe(given);
+      expect(setZoneClue(given, 'z1', { ...clue, feet: 20 })).not.toBe(given);
+      const one = withZone();
+      expect(setZoneClue(one, 'z1', null)).toBe(one);
+      expect(setZoneClue(one, 'nope', clue)).toBe(one);
+      expect(setZoneClue(one, 'z1', { ...clue, text: '' })).toBe(one);
+      expect(setZoneClue(one, 'z1', { ...clue, feet: 4 })).toBe(one);
+      expect(
+        setZoneClue(updateZone(one, 'z1', { kind: 'area' }), 'z1', clue).zones[0],
+      ).not.toHaveProperty('clue');
+    });
+
+    test('updateZone keeps the clue while the zone hides something and drops it when it does not', () => {
+      const given = clued();
+      expect(updateZone(given, 'z1', { name: 'Pozo' }).zones[0]?.clue).toStrictEqual(clue);
+      expect(updateZone(given, 'z1', { kind: 'secret' }).zones[0]?.clue).toStrictEqual(clue);
+      for (const kind of ['trigger', 'area'] as const) {
+        const changed = updateZone(given, 'z1', { kind }).zones[0];
+        expect(changed?.kind).toBe(kind);
+        expect(changed).not.toHaveProperty('clue');
+      }
+    });
   });
 
   test('deleteZone removes it, or does nothing for an unknown id', () => {
