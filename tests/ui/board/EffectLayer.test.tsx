@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FogShade } from '../../../src/application/board/table/fogShade';
 import type { Placed } from '../../../src/application/effects/effectPlan';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
+import type { Signature } from '../../../src/application/gamelog/combatEvents';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
 import type { Services } from '../../../src/application/services';
 import type { BoardFrame } from '../../../src/ui/board/BoardStage';
 import { EffectLayer } from '../../../src/ui/board/EffectLayer';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
-import { attack, effect, orc } from '../../application/effects/lines';
+import { attack, effect, goblin, orc, save } from '../../application/effects/lines';
 import { createFakeSound, noStorage } from '../../fakes/fakeSound';
 
 const token = (id: string, x: number, y: number, size = 1): Placed => ({ id, x, y, size });
@@ -582,5 +583,317 @@ describe('the calm version', () => {
     expect(count(view.container, '.fx-scene')).toBe(1);
     advance(1);
     expect(count(view.container, '.fx-scene')).toBe(0);
+  });
+});
+
+const ORC = token('orc', 6, 4);
+const burn = (who: Signature | null, seq: number, amount = 6): GameEvent =>
+  effect({ who, damageTypeId: 'fire', amount }, { seq });
+const area = (): GameEvent[] => [burn(goblin, 10), burn(orc, 11, 4)];
+const heard = () => sound.played.map(({ cue, gain, delayMs }) => [cue, gain, delayMs]);
+
+describe('the type of damage on the board', () => {
+  const fire = (seq: number, range: 'melee' | 'ranged' = 'ranged'): GameEvent[] => [
+    attack(
+      {
+        rollId: `f${seq}`,
+        range,
+        outcome: 'hit',
+        damage: { rollId: 'd', spec: '1d6', total: 6, damageTypeId: 'fire' },
+      },
+      { seq },
+    ),
+    effect({ amount: 6 }, { seq: seq + 1 }),
+  ];
+
+  test('tints the shot and the impact, and says the type in words', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: fire(10) }));
+    const { container } = view;
+    expect(container.querySelector('.fx-scene')?.getAttribute('data-type')).toBe('fire');
+    expect(container.querySelector('.fx-shot')?.getAttribute('data-type')).toBe('fire');
+    expect(container.querySelector('.fx-impact')?.getAttribute('data-type')).toBe('fire');
+    expect(container.querySelector('.fx-type')?.textContent).toBe('fuego');
+    expect((container.querySelector('.fx-shot') as HTMLElement).dataset.weapon).toBe('bolt');
+  });
+
+  test('tints a blow of the calm version in the same way', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const view = render(layer());
+    view.rerender(layer({ fresh: fire(10, 'melee') }));
+    expect(view.container.querySelector('.fx-result')?.getAttribute('data-type')).toBe('fire');
+    expect(view.container.querySelector('.fx-type')?.textContent).toBe('fuego');
+  });
+
+  test('leaves a weapon as it was, with no colour and no word', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: hit(10) }));
+    expect(count(view.container, '[data-type], .fx-type')).toBe(0);
+  });
+});
+
+describe('an area on the board', () => {
+  const crowd = frameOf({ tokens: [ARIA, GOBLIN, ORC] });
+
+  test('is a shot to the middle of the creatures, a blast there and a blow on each at once', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: area() }));
+    const { container } = view;
+    const shot = container.querySelector('.fx-shot') as HTMLElement;
+    expect(shot.dataset.weapon).toBe('bolt');
+    expect(shot.style.getPropertyValue('--x1')).toBe('6.50');
+    expect(shot.style.getPropertyValue('--y1')).toBe('3.00');
+    const blast = container.querySelector('.fx-blast') as HTMLElement;
+    expect(blast.style.getPropertyValue('--x')).toBe('6.50');
+    expect(blast.style.getPropertyValue('--y')).toBe('3.00');
+    expect(blast.style.getPropertyValue('--r')).toBe('2.25');
+    expect(blast.style.getPropertyValue('--delay')).toBe('311ms');
+    expect(blast.querySelector('.fx-type')?.textContent).toBe('fuego');
+    const impacts = [...container.querySelectorAll<HTMLElement>('.fx-impact')];
+    expect(impacts.map((one) => one.style.getPropertyValue('--delay'))).toEqual(['311ms', '311ms']);
+    expect(impacts.map((one) => one.querySelector('.fx-number')?.textContent)).toEqual([
+      '−6',
+      '−4',
+    ]);
+    expect(count(container, '.fx-impact .fx-type')).toBe(0);
+    expect(count(container, '.fx-spark')).toBe(0);
+    expect(container.querySelector('.fx-scene')?.getAttribute('data-type')).toBe('fire');
+  });
+
+  test('tells the chat when it lands, once for all of it', () => {
+    const told = vi.fn();
+    const view = render(layer({ frame: crowd, told }));
+    view.rerender(layer({ frame: crowd, fresh: area(), told }));
+    advance(310);
+    expect(told).not.toHaveBeenCalled();
+    advance(1);
+    expect(told).toHaveBeenCalledOnce();
+    expect(told).toHaveBeenCalledWith(['area:10']);
+  });
+
+  test('sounds as it leaves and as it burns', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: area() }));
+    expect(heard()).toStrictEqual([
+      ['fire', 0.6, 311],
+      ['magic', 0.6, 0],
+    ]);
+  });
+
+  test('says nothing of a creature that is not in view: not where it stands, nor that it was there', () => {
+    const three = [burn(goblin, 10), burn(orc, 11), burn({ tokenId: 'ogre', name: 'Ogro' }, 12)];
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: three }));
+    const { container } = view;
+    expect(count(container, '.fx-impact')).toBe(2);
+    expect(container.querySelector('.fx-blast')?.getAttribute('style')).toContain('--y: 3.00');
+    expect(container.innerHTML).not.toContain('Ogro');
+  });
+
+  test('is not drawn for one creature that is seen and others that are not told', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: [burn(goblin, 10), burn(null, 11)] }));
+    expect(count(view.container, '.fx-scene')).toBe(0);
+  });
+
+  test('from a creature that is not in view has no shot and no gesture', () => {
+    const away = frameOf({ tokens: [GOBLIN, ORC] });
+    const view = render(layer({ frame: away }));
+    view.rerender(layer({ frame: away, fresh: area() }));
+    expect(count(view.container, '.fx-shot, .fx-gesture')).toBe(0);
+    expect(count(view.container, '.fx-impact')).toBe(2);
+    expect(heard()).toStrictEqual([['fire', 0.3, 0]]);
+  });
+
+  test('behind fog is a gesture of the caster, and the blow', () => {
+    const fog: FogShade = {
+      width: 12,
+      height: 8,
+      alpha: Uint8ClampedArray.from({ length: 96 }, (_, index) => (index === 12 * 2 + 3 ? 255 : 0)),
+      memory: new Uint8Array(96),
+    };
+    const hidden = frameOf({ tokens: [ARIA, GOBLIN, ORC], fog });
+    const view = render(layer({ frame: hidden }));
+    view.rerender(layer({ frame: hidden, fresh: area() }));
+    expect(count(view.container, '.fx-shot')).toBe(0);
+    expect(count(view.container, '.fx-gesture')).toBe(1);
+    expect(count(view.container, '.fx-impact')).toBe(2);
+  });
+
+  test('in the calm version is the way, a tint that does not grow, and a mark on each', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const view = render(layer({ frame: crowd }));
+    view.rerender(layer({ frame: crowd, fresh: area() }));
+    const { container } = view;
+    expect(count(container, '.fx-calm')).toBe(1);
+    expect(count(container, '.fx-line, .fx-origin, .fx-blast')).toBe(3);
+    expect(count(container, '.fx-result')).toBe(2);
+    expect(count(container, '.fx-shot, .fx-impact')).toBe(0);
+    expect(container.querySelector('.fx-calm')?.getAttribute('data-type')).toBe('fire');
+    expect(container.querySelector('.fx-blast .fx-type')?.textContent).toBe('fuego');
+    expect(
+      [...container.querySelectorAll('.fx-result .fx-number')].map((one) => one.textContent),
+    ).toEqual(['−6', '−4']);
+  });
+
+  test('of a type that has no colour has no word under it', () => {
+    const view = render(layer({ frame: crowd }));
+    view.rerender(
+      layer({
+        frame: crowd,
+        fresh: [
+          effect({ who: goblin, damageTypeId: 'slashing', amount: 3 }, { seq: 10 }),
+          effect({ who: orc, damageTypeId: 'slashing', amount: 3 }, { seq: 11 }),
+        ],
+      }),
+    );
+    expect(count(view.container, '.fx-blast')).toBe(1);
+    expect(count(view.container, '.fx-type, [data-type]')).toBe(0);
+  });
+});
+
+describe('an area of a weapon in the calm version', () => {
+  test('has no colour and no word either', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const crowd = frameOf({ tokens: [ARIA, GOBLIN, ORC] });
+    const view = render(layer({ frame: crowd }));
+    view.rerender(
+      layer({
+        frame: crowd,
+        fresh: [
+          effect({ who: goblin, damageTypeId: 'slashing', amount: 3 }, { seq: 10 }),
+          effect({ who: orc, damageTypeId: 'slashing', amount: 3 }, { seq: 11 }),
+        ],
+      }),
+    );
+    expect(count(view.container, '.fx-calm .fx-blast')).toBe(1);
+    expect(count(view.container, '.fx-type, [data-type]')).toBe(0);
+  });
+});
+
+describe('a heal, a shield and a fall on the board', () => {
+  const heal = (seq = 10, amount?: number): GameEvent =>
+    effect({ what: 'heal', who: goblin, amount, by: undefined }, { seq });
+  const fall = (seq = 10): GameEvent => effect({ what: 'down', by: undefined }, { seq });
+  const shield = (seq = 10): GameEvent => save({}, { seq });
+
+  test('a heal lifts crosses from the creature with what it gained', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: [heal(10, 5)] }));
+    const { container } = view;
+    const mend = container.querySelector('.fx-mend') as HTMLElement;
+    expect(mend.style.getPropertyValue('--x')).toBe('6.50');
+    expect(mend.style.getPropertyValue('--y')).toBe('1.50');
+    expect(count(container, '.fx-plus')).toBe(5);
+    expect(container.querySelector('.fx-number')?.textContent).toBe('+5');
+    expect(heard()).toStrictEqual([['heal', 0.6, 0]]);
+  });
+
+  test('a heal that does not say how much has no number', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: [heal()] }));
+    expect(count(view.container, '.fx-mend, .fx-plus')).toBe(6);
+    expect(count(view.container, '.fx-number')).toBe(0);
+  });
+
+  test('a saving throw that is passed raises a shield with the word', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: [shield()] }));
+    expect(count(view.container, '.fx-guard .fx-shield')).toBe(1);
+    expect(view.container.querySelector('.fx-words')?.textContent).toBe('Supera');
+    expect(heard()).toStrictEqual([['shield', 0.6, 0]]);
+  });
+
+  test('a fall darkens the creature, by the size it has, and closes a ring on it', () => {
+    const big = frameOf({ tokens: [ARIA, token('goblin', 6, 1, 2)] });
+    const view = render(layer({ frame: big }));
+    view.rerender(layer({ frame: big, fresh: [fall()] }));
+    const place = view.container.querySelector('.fx-fall') as HTMLElement;
+    expect(place.style.getPropertyValue('--size')).toBe('2');
+    expect(place.style.getPropertyValue('--x')).toBe('7.00');
+    expect(count(view.container, '.fx-dark, .fx-closing')).toBe(2);
+    expect(heard()).toStrictEqual([['fall', 0.6, 0]]);
+  });
+
+  test.each([
+    ['a heal', heal(10, 5), '.fx-plus', 1],
+    ['a shield', shield(), '.fx-shield', 1],
+    ['a fall', fall(), '.fx-dark, .fx-closing', 2],
+  ])('%s in the calm version keeps its shape, still, for 900 ms', (_, line, selector, shapes) => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    const view = render(layer());
+    view.rerender(layer({ fresh: [line] }));
+    expect(count(view.container, '.fx-calm')).toBe(1);
+    expect(count(view.container, selector)).toBe(shapes);
+    expect(
+      (view.container.querySelector('.fx-calm') as HTMLElement).style.getPropertyValue('--ms'),
+    ).toBe('900ms');
+  });
+
+  test.each([
+    ['a heal', heal(10, 5)],
+    ['a shield', shield()],
+    ['a fall', fall()],
+  ])('%s tells the chat as it starts, and is gone when it is over', (_, line) => {
+    const told = vi.fn();
+    const view = render(layer({ told }));
+    view.rerender(layer({ fresh: [line], told }));
+    advance(1);
+    expect(told).toHaveBeenCalledOnce();
+    advance(800 + 148);
+    expect(count(view.container, '.fx-scene')).toBe(1);
+    advance(1);
+    expect(count(view.container, '.fx-scene')).toBe(0);
+  });
+
+  test('of a creature that is not in view draws nothing and tells the chat at once', () => {
+    const told = vi.fn();
+    const away = frameOf({ tokens: [ARIA] });
+    const view = render(layer({ frame: away, told }));
+    view.rerender(layer({ frame: away, fresh: [heal(10, 5)], told }));
+    expect(count(view.container, '.fx-scene')).toBe(0);
+    expect(told).toHaveBeenCalledWith(['heal:10']);
+    expect(sound.played).toStrictEqual([]);
+  });
+
+  test('the fall of an attack follows its blow, 250 ms after the impact, which is not hurried for it', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: [...hit(10), effect({ what: 'down' }, { seq: 12 })] }));
+    expect(count(view.container, '.fx-shot')).toBe(1);
+    expect(
+      (view.container.querySelector('.fx-shot') as HTMLElement).style.getPropertyValue('--ms'),
+    ).toBe('305ms');
+    advance(554);
+    expect(count(view.container, '.fx-fall')).toBe(0);
+    advance(1);
+    expect(count(view.container, '.fx-fall')).toBe(1);
+  });
+
+  test('scenes that come together start no closer than 340 ms, so they never flash more than three times a second', () => {
+    const view = render(layer());
+    view.rerender(layer({ fresh: [heal(10, 5), fall(11), shield(12)] }));
+    const drawn = () =>
+      ['.fx-mend', '.fx-fall', '.fx-guard'].map((one) => count(view.container, one));
+    expect(drawn()).toEqual([1, 0, 0]);
+    advance(339);
+    expect(drawn()).toEqual([1, 0, 0]);
+    advance(1);
+    expect(drawn()).toEqual([1, 1, 0]);
+    advance(339);
+    expect(drawn()).toEqual([0, 1, 0]);
+    advance(1);
+    expect(drawn()).toEqual([0, 1, 1]);
   });
 });

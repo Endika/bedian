@@ -1,8 +1,14 @@
 import { describe, expect, test } from 'vitest';
-import { type Scene, scenesOf } from '../../../src/application/effects/scenes';
-import { aria, attack, effect, goblin, marker, orc, other, said } from './lines';
+import {
+  type AreaScene,
+  type AttackScene,
+  type Scene,
+  scenesOf,
+} from '../../../src/application/effects/scenes';
+import type { Signature } from '../../../src/application/gamelog/combatEvents';
+import { aria, attack, effect, goblin, marker, ogre, orc, other, said, save } from './lines';
 
-const only = (scenes: readonly Scene[]): Scene => scenes[0] as Scene;
+const only = (scenes: readonly Scene[]): AttackScene => scenes[0] as AttackScene;
 
 describe('what a scene tells of an attack', () => {
   test('names who strikes whom, with what range, and how it went', () => {
@@ -19,6 +25,7 @@ describe('what a scene tells of an attack', () => {
     );
     expect(scenes).toEqual([
       {
+        kind: 'attack',
         id: 'abc',
         truth: false,
         by: aria,
@@ -212,7 +219,7 @@ describe('what a blow took off', () => {
       ],
       false,
     );
-    expect(scenes.map(({ amount }) => amount)).toEqual([2, 6]);
+    expect(scenes.map((one) => (one as AttackScene).amount)).toEqual([2, 6]);
   });
 });
 
@@ -222,7 +229,7 @@ describe('the lines a scene tells', () => {
       said({ seq: 1 }),
       attack({ rollId: 'one' }, { seq: 2 }),
       effect({ amount: 2 }, { seq: 3 }),
-      effect({ what: 'heal', amount: 1 }, { seq: 4 }),
+      effect({ what: 'stable' }, { seq: 4 }),
       said({ seq: 5 }),
       effect({ amount: 9 }, { seq: 6 }),
       attack({ rollId: 'two' }, { seq: 7 }),
@@ -303,5 +310,212 @@ describe('which lines the viewer may read', () => {
     ];
     expect(scenesOf(lines, true).map(({ id }) => id)).toEqual(['m']);
     expect(scenesOf(lines, false).map(({ id }) => id)).toEqual(['p']);
+  });
+});
+
+describe('a heal', () => {
+  test('is a spark on the creature that is healed, with what it gained', () => {
+    const lines = [effect({ what: 'heal', who: goblin, amount: 5, by: undefined }, { seq: 3 })];
+    expect(scenesOf(lines, false)).toEqual([
+      { kind: 'heal', id: 'heal:3', truth: false, who: goblin, amount: 5, seqs: [3] },
+    ]);
+  });
+
+  test('that does not say how much has no number', () => {
+    const [heal] = scenesOf([effect({ what: 'heal', amount: undefined })], false);
+    expect(heal).toMatchObject({ kind: 'heal', amount: null });
+  });
+
+  test('of a creature that is not seen is nothing', () => {
+    expect(scenesOf([effect({ what: 'heal', who: null })], false)).toEqual([]);
+  });
+});
+
+describe('a fall', () => {
+  test.each(['down', 'dying', 'dead'] as const)('is told of a creature that is %s', (what) => {
+    expect(scenesOf([effect({ what, by: undefined }, { seq: 4 })], false)).toEqual([
+      { kind: 'fall', id: 'fall:4', truth: false, who: goblin, seqs: [4] },
+    ]);
+  });
+
+  test('is not told of a creature that is only stable, or of one that is not seen', () => {
+    expect(scenesOf([effect({ what: 'stable' })], false)).toEqual([]);
+    expect(scenesOf([effect({ what: 'dead', who: null })], false)).toEqual([]);
+  });
+
+  test('that ends an attack is a scene of its own, and the chat holds its line for both', () => {
+    const lines = [
+      attack({}, { seq: 1 }),
+      effect({}, { seq: 2 }),
+      effect({ what: 'down' }, { seq: 3 }),
+    ];
+    expect(scenesOf(lines, false).map(({ id, seqs }) => [id, seqs])).toEqual([
+      ['roll-1', [1, 2, 3]],
+      ['fall:3', [3]],
+    ]);
+  });
+});
+
+describe('a saving throw', () => {
+  test('that is passed is a shield on the creature that rolled it', () => {
+    expect(scenesOf([save({}, { seq: 6 })], false)).toEqual([
+      { kind: 'shield', id: 'shield:6', truth: false, who: goblin, seqs: [6] },
+    ]);
+  });
+
+  test('that fails, or of a creature that is not seen, is nothing', () => {
+    expect(scenesOf([save({ outcome: 'failure' })], false)).toEqual([]);
+    expect(scenesOf([save({ who: null })], false)).toEqual([]);
+  });
+
+  test('is not a shield when it is another kind of roll that is passed', () => {
+    expect(scenesOf([other('check')], false)).toEqual([]);
+    expect(scenesOf([other('death_save')], false)).toEqual([]);
+  });
+});
+
+const burn = (who: Signature | null, seq: number, over: Parameters<typeof effect>[0] = {}) =>
+  effect({ who, damageTypeId: 'fire', amount: 6, ...over }, { seq });
+
+const area = (scenes: readonly Scene[], index = 0): AreaScene => scenes[index] as AreaScene;
+
+describe('an area', () => {
+  test('is damage of one type by one creature on two creatures or more', () => {
+    const scenes = scenesOf([burn(goblin, 5), burn(orc, 6), burn(ogre, 7, { amount: 3 })], false);
+    expect(scenes).toEqual([
+      {
+        kind: 'area',
+        id: 'area:5',
+        truth: false,
+        by: aria,
+        damageTypeId: 'fire',
+        hits: [
+          { who: goblin, amount: 6 },
+          { who: orc, amount: 6 },
+          { who: ogre, amount: 3 },
+        ],
+        seqs: [5, 6, 7],
+      },
+    ]);
+  });
+
+  test('is not one creature, nor one that is hit twice', () => {
+    expect(scenesOf([burn(goblin, 1)], false)).toEqual([]);
+    expect(scenesOf([burn(goblin, 1), burn(goblin, 2)], false)).toEqual([]);
+  });
+
+  test('needs two creatures that are seen: a line that names nobody is not counted, and is held with the rest', () => {
+    expect(scenesOf([burn(goblin, 1), burn(null, 2)], false)).toEqual([]);
+    const scenes = scenesOf([burn(goblin, 1), burn(null, 2), burn(orc, 3)], false);
+    expect(area(scenes).hits).toEqual([
+      { who: goblin, amount: 6 },
+      { who: orc, amount: 6 },
+    ]);
+    expect(area(scenes).seqs).toEqual([1, 2, 3]);
+  });
+
+  test('that does not say what it took has no number', () => {
+    const scenes = scenesOf([burn(goblin, 1, { amount: undefined }), burn(orc, 2)], false);
+    expect(area(scenes).hits[0]).toEqual({ who: goblin, amount: null });
+  });
+
+  test('goes on through the saving throws and the falls of those it reaches', () => {
+    const lines = [
+      save({ who: goblin, outcome: 'failure' }, { seq: 1 }),
+      burn(goblin, 2),
+      effect({ what: 'down', who: goblin }, { seq: 3 }),
+      save({ who: orc, outcome: 'failure' }, { seq: 4 }),
+      burn(orc, 5),
+      save({ who: ogre, outcome: 'failure' }, { seq: 6 }),
+    ];
+    const scenes = scenesOf(lines, false);
+    expect(scenes.map(({ id }) => id)).toEqual(['area:1', 'fall:3']);
+    expect(area(scenes).seqs).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  test('tells a save that is passed apart, after the blow', () => {
+    const lines = [save({ who: goblin }, { seq: 1 }), burn(goblin, 2), burn(orc, 3)];
+    expect(scenesOf(lines, false).map(({ id }) => id)).toEqual(['area:1', 'shield:1']);
+  });
+
+  test('is cut by a creature that is hit again: that starts another blow', () => {
+    const lines = [burn(goblin, 1), burn(orc, 2), burn(goblin, 3), burn(orc, 4)];
+    const scenes = scenesOf(lines, false);
+    expect(scenes.map(({ id, seqs }) => [id, seqs])).toEqual([
+      ['area:1', [1, 2]],
+      ['area:3', [3, 4]],
+    ]);
+  });
+
+  test('is cut by another type of damage, and by another creature that deals it', () => {
+    const types = [
+      burn(goblin, 1),
+      burn(orc, 2),
+      burn(ogre, 3, { damageTypeId: 'cold' }),
+      burn(goblin, 4, { damageTypeId: 'cold' }),
+    ];
+    expect(scenesOf(types, false).map(({ id }) => id)).toEqual(['area:1', 'area:3']);
+    const makers = [
+      burn(goblin, 1),
+      burn(orc, 2),
+      burn(ogre, 3, { by: orc }),
+      burn(goblin, 4, { by: orc }),
+    ];
+    expect(scenesOf(makers, false).map(({ id }) => id)).toEqual(['area:1', 'area:3']);
+  });
+
+  test('is cut by any line that is not of the fight, or by an effect that does not follow damage', () => {
+    const said3 = [burn(goblin, 1), said({ seq: 2 }), burn(orc, 3), burn(ogre, 4)];
+    expect(scenesOf(said3, false).map(({ id }) => id)).toEqual(['area:3']);
+    const heal = [effect({ what: 'heal', who: ogre }, { seq: 1 }), burn(goblin, 2), burn(orc, 3)];
+    expect(scenesOf(heal, false).map(({ id }) => id)).toEqual(['heal:1', 'area:2']);
+    const from = [effect({ what: 'down', who: ogre, by: orc }, { seq: 3 })];
+    expect(scenesOf([burn(goblin, 1), burn(orc, 2), ...from], false).map(({ id }) => id)).toEqual([
+      'area:1',
+      'fall:3',
+    ]);
+  });
+
+  test('is not made of the damage that follows an attack on the same creature, but of what comes after', () => {
+    const lines = [attack({}, { seq: 1 }), burn(goblin, 2), burn(orc, 3), burn(ogre, 4)];
+    const scenes = scenesOf(lines, false);
+    expect(scenes.map(({ id, seqs }) => [id, seqs])).toEqual([
+      ['roll-1', [1, 2]],
+      ['area:3', [3, 4]],
+    ]);
+  });
+
+  test('of a creature that is not told who deals it has nobody for its origin', () => {
+    const lines = [burn(goblin, 1, { by: null }), burn(orc, 2, { by: null })];
+    expect(area(scenesOf(lines, false)).by).toBeNull();
+  });
+
+  test('of nobody is cut by a line that is not of the fight as well', () => {
+    const lines = [burn(goblin, 1, { by: null }), said({ seq: 2 }), burn(orc, 3, { by: null })];
+    expect(scenesOf(lines, false)).toEqual([]);
+  });
+
+  test('takes a line with no creature that deals it for one that is not seen', () => {
+    const lines = [burn(goblin, 1, { by: undefined }), burn(orc, 2, { by: null })];
+    expect(scenesOf(lines, false)).toHaveLength(1);
+    const apart = [burn(goblin, 1, { by: undefined }), burn(orc, 2)];
+    expect(scenesOf(apart, false)).toEqual([]);
+  });
+
+  test('is made of what the viewer reads and of nothing else', () => {
+    const lines = [
+      burn(goblin, 1, { twin: 'a' }),
+      burn(orc, 2, { twin: 'b' }),
+      burn(ogre, 3, { twin: 'c' }),
+    ].map((line, index) => ({ ...line, visibility: 'gm' as const, seq: index + 1 }));
+    const told = [
+      effect({ who: goblin, damageTypeId: 'fire', twin: 'a' }, { seq: 4 }),
+      effect({ who: null, damageTypeId: 'fire', twin: 'b' }, { seq: 5 }),
+      effect({ who: null, damageTypeId: 'fire', twin: 'c' }, { seq: 6 }),
+    ];
+    expect(scenesOf([...lines, ...told], false)).toEqual([]);
+    const truth = scenesOf([...lines, ...told], true);
+    expect(area(truth).hits.map(({ who }) => who)).toEqual([goblin, orc, ogre]);
+    expect(area(truth).truth).toBe(true);
   });
 });
