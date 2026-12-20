@@ -73,29 +73,30 @@ describe('unseenRolls', () => {
   const other = (overrides = {}) =>
     rollMessage({ id: 'x', actorId: 'user-2', createdAt: at(1), ...overrides });
 
-  test('are the rolls of others that were not listed before', () => {
+  test('are the rolls that were not listed before', () => {
     const roll = other();
-    expect(unseenRolls(new Set(), [roll], 'user-1')).toEqual([roll]);
-    expect(unseenRolls(new Set(['x']), [roll], 'user-1')).toEqual([]);
+    expect(unseenRolls(new Set(), [roll])).toEqual([roll]);
+    expect(unseenRolls(new Set(['x']), [roll])).toEqual([]);
   });
 
   test('come oldest first, so they are thrown in the order they were made', () => {
     const older = other({ id: 'a', createdAt: at(1) });
     const newer = other({ id: 'b', createdAt: at(2) });
-    expect(unseenRolls(new Set(), [newer, older], 'user-1').map((roll) => roll.id)).toEqual([
-      'a',
-      'b',
-    ]);
+    expect(unseenRolls(new Set(), [newer, older]).map((roll) => roll.id)).toEqual(['a', 'b']);
   });
 
-  test('leave out the rolls of this person and the ones made with real dice', () => {
-    expect(unseenRolls(new Set(), [other({ actorId: 'user-1' })], 'user-1')).toEqual([]);
-    expect(unseenRolls(new Set(), [other({ source: 'physical' })], 'user-1')).toEqual([]);
-    expect(unseenRolls(new Set(), [other({ source: 'ai' })], 'user-1')).toHaveLength(1);
+  test('leave out the ones made with real dice', () => {
+    expect(unseenRolls(new Set(), [other({ source: 'physical' })])).toEqual([]);
+    expect(unseenRolls(new Set(), [other({ source: 'ai' })])).toHaveLength(1);
+  });
+
+  test('keep the rolls of this person too, since a fight is signed by the one who runs it', () => {
+    const own = other({ actorId: 'user-1' });
+    expect(unseenRolls(new Set(), [own])).toEqual([own]);
   });
 
   test('keep a sealed roll, which the caller may or may not read', () => {
     const sealed = sealedMessage({ actorId: 'user-2' });
-    expect(unseenRolls(new Set(), [sealed], 'user-1')).toEqual([sealed]);
+    expect(unseenRolls(new Set(), [sealed])).toEqual([sealed]);
   });
 });
