@@ -83,6 +83,7 @@ export function createSupabaseApis(
     },
     board: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+      rpc: client.rpc.bind(client) as unknown as SupabaseBoardApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseBoardApi['from'],
     },
     gm: {
