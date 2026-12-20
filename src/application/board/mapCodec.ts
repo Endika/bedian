@@ -22,16 +22,15 @@ import {
   SIZE_CATEGORIES,
   type Terrain,
   TOKEN_SIDES,
+  TRAP_ABILITIES,
   type Zone,
 } from '../../domain/board/GridMap';
 import { GridMapError } from '../../domain/board/GridMapError';
 import {
   boolean,
   integer,
-  isObject,
   list,
   literal,
-  Mismatch,
   nullable,
   type Parser,
   readOrNull,
@@ -199,18 +198,22 @@ const parseZoneBase = shape({
   cells: list(integer),
 });
 
-/** What a zone may carry of a trap, read only as far as to know it is a record: the rules that write it are not here yet. */
-const parseZoneDetail: Parser<Readonly<Record<string, unknown>>> = (value) => {
-  if (!isObject(value)) throw new Mismatch();
-  return value;
-};
-
 const parseClue = shape({ text: string, sense: literal(...CLUE_SENSES), feet: integer });
+
+const parseTrap = shape({
+  abilityId: literal(...TRAP_ABILITIES),
+  dc: integer,
+  damage: nullable(string),
+  damageTypeId: nullable(string),
+  halfOnSuccess: boolean,
+  conditionId: nullable(string),
+  rearms: boolean,
+});
 
 /** A zone with the optional `clue` and `trap`, which a zone without them does not write and an older reader keeps as they are. */
 const parseZone: Parser<Zone> = withOptional(parseZoneBase, {
   clue: parseClue,
-  trap: parseZoneDetail,
+  trap: parseTrap,
 });
 
 const parseZones = list(parseZone);
