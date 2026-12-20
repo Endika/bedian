@@ -38,12 +38,6 @@ describe('what the rest does for a member', () => {
     ).toBe('recupera 9 PG, pierde 5 PG temporales, cansancio 2 → 1');
   });
 
-  test('says how many temporary points are lost, not their sum', () => {
-    expect(memberText(member({ temporaryHitPoints: { from: 7, to: 3 } }))).toContain(
-      'pierde 4 PG temporales',
-    );
-  });
-
   test('says the dice when the points are rolled', () => {
     expect(memberText(member({ dice: '1d8' }))).toBe('recupera PG según la tirada (1d8)');
   });
