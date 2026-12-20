@@ -19,6 +19,7 @@ const frameOf = (tokens: readonly Placed[] = [ARIA, GOBLIN]): BoardFrame => ({
   tokens,
   fog: null,
   whole: false,
+  bounds: { width: 12, height: 8 },
 });
 
 let sound = createFakeSound();
