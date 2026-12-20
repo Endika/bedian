@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { type Scene, scenesOf } from '../../application/effects/scenes';
+import { type Scene, scenesOf, struckIn } from '../../application/effects/scenes';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 
 /** How long the chat waits for the board to tell a fight, at most: a scene that is stuck must not keep the chat quiet. */
 export const HOLD_CAP_MS = 4000;
 
 const NONE: ReadonlySet<string> = new Set();
+
+function landedOn(scenes: readonly Scene[]): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  for (const id of scenes.flatMap(struckIn)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return counts;
+}
 
 type Source = {
   /** The events that arrived while the person was looking. */
@@ -59,6 +65,8 @@ export function useSceneHold({ fresh, asGm, active }: Source) {
       waiting: new Set(
         waiting.filter(({ kind }) => kind === 'attack').map(({ id }) => id),
       ) as ReadonlySet<string>,
+      /** How many blows have landed on each creature: the scenes that were told, from the start of the table. */
+      landed: landedOn(scenes.filter(({ id }) => told.has(id))),
       /** The blow of these scenes has landed, or they will not be played. */
       tell,
     };
