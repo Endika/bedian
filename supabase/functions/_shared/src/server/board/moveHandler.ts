@@ -10,11 +10,8 @@ import type { Cell } from '../../domain/board/edges.ts';
 import { refusalToPlace } from '../../domain/board/footprint.ts';
 import type { MoveReason } from '../../domain/board/MoveError.ts';
 import { openGroundOf } from '../../domain/board/openGround.ts';
-import {
-  hasCheckedZone,
-  noticeAlong,
-  type ZoneNotice,
-} from '../../domain/board/secrets/noticeAlong.ts';
+import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
+import { noticeAlong, type ZoneNotice } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
 import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
@@ -154,6 +151,10 @@ const WRITE_ERRORS = {
  * judged with the door shut, as a wall, so no step of it goes through the door. A find that touches no
  * secret door writes and answers as one that finds nothing; the find of a door is public by design, and
  * the version of the board moves for it.
+ *
+ * A hidden token with a difficulty (`noticeDc`) is noticed as a zone of the map is, and what the token made of it is written as
+ * a mark of the zone that has its id; nothing of it is in the answer to a caller, which holds only the zones of the map, and a
+ * token that is not noticed leaves the move answered, versioned and written as if there were none.
  */
 export function createMoveCore({
   store,
@@ -181,21 +182,24 @@ export function createMoveCore({
     ]).catch(() => null);
     if (read === null) return null;
     const [skillBonuses, stored] = read;
-    const noticed = hasCheckedZone(board.map)
-      ? noticeAlong(
-          { ...board.map, tokens: board.tokens.map(toMapToken) },
-          [{ x: token.x, y: token.y }, ...cells],
-          {
-            size: token.size,
-            senses: { darkvisionFeet: token.darkvisionFeet },
-            conditions: token.conditions,
-            exhaustion: token.exhaustion,
-            skillBonuses,
-          },
-          { vision: visionFor(board.profileId) as VisionPolicy, perception },
-        )
-      : [];
-    return { noticed, marks: betterMarks(noticed, stored, token.id) };
+    const hiders = hidingZones(board.tokens, board.map.width);
+    const noticed = noticeAlong(
+      {
+        ...board.map,
+        tokens: board.tokens.map(toMapToken),
+        zones: [...board.map.zones, ...hiders],
+      },
+      [{ x: token.x, y: token.y }, ...cells],
+      {
+        size: token.size,
+        senses: { darkvisionFeet: token.darkvisionFeet },
+        conditions: token.conditions,
+        exhaustion: token.exhaustion,
+        skillBonuses,
+      },
+      { vision: visionFor(board.profileId) as VisionPolicy, perception },
+    );
+    return { noticed, marks: betterMarks(noticed, stored, token.id, hiders) };
   }
 
   /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
@@ -234,7 +238,8 @@ export function createMoveCore({
       version: saved.version,
       cost,
       tokens: tokensFor(role, tokens, userId),
-      noticed: seen?.noticed ?? [],
+      noticed:
+        seen?.noticed.filter(({ zoneId }) => board.map.zones.some(({ id }) => id === zoneId)) ?? [],
       stopped: null,
     };
   }

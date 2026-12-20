@@ -74,6 +74,7 @@ const TOKEN: TokenRow = {
   hp_max: 30,
   bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
   border_color: '#a1b2c3',
+  notice_dc: 12,
   conditions: ['prone'],
   exhaustion: 2,
   death_successes: 1,
@@ -176,6 +177,7 @@ describe('load', () => {
         hpState: null,
         bars: [{ name: 'Rabia', current: 2, max: 3, extra: 1, shown: false }, null, null],
         borderColor: '#a1b2c3',
+        noticeDc: 12,
         conditions: ['prone'],
         exhaustion: 2,
         deathSaves: { successes: 1, failures: 2, stable: true },
@@ -749,19 +751,19 @@ describe('marksOf', () => {
     const { api, calls } = fakeApi({
       marks: {
         data: [
-          { zone_id: 'losa', token_id: 't1', score: 12, dc: 15, found: false },
-          { zone_id: 'puerta', token_id: 't2', score: 17, dc: 15, found: true },
+          { zone_id: 'losa', token_id: 't1', score: 12, dc: 15, found: false, cells: null },
+          { zone_id: 'lobo', token_id: 't2', score: 17, dc: 15, found: true, cells: [3, 4] },
         ],
         error: null,
       },
     });
     expect(await createServerBoardStore(api).marksOf(BOARD)).toStrictEqual([
       { zoneId: 'losa', tokenId: 't1', score: 12, dc: 15, found: false },
-      { zoneId: 'puerta', tokenId: 't2', score: 17, dc: 15, found: true },
+      { zoneId: 'lobo', tokenId: 't2', score: 17, dc: 15, found: true, cells: [3, 4] },
     ]);
     expect(calls).toStrictEqual([
       ['from', 'board_secret_marks'],
-      ['select', 'zone_id, token_id, score, dc, found'],
+      ['select', 'zone_id, token_id, score, dc, found, cells'],
       ['eq', 'board_id', BOARD],
     ]);
   });
@@ -1341,6 +1343,55 @@ describe('setBorder', () => {
         'rpc',
         'board_apply_border',
         { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_color: null },
+      ],
+    ]);
+  });
+
+  test.each([
+    ['40001', 'stale'],
+    ['P0002', 'not_found'],
+    ['XX000', 'unavailable'],
+  ] as const)('the error %s is %s', async (code, error) => {
+    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  test('an answer that is no version is unavailable', async () => {
+    expect((await set({ data: null, error: null })).result).toStrictEqual({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+});
+
+describe('setNoticeDc', () => {
+  const set = async (rpc: { data: unknown; error: Error }, dc: number | null = 14) => {
+    const { api, calls } = fakeApi({ rpc });
+    const result = await createServerBoardStore(api).setNoticeDc(BOARD, 't1', dc, 4);
+    return { result, calls };
+  };
+
+  test('writes the difficulty through the database function, with the version it was judged against', async () => {
+    const { result, calls } = await set({ data: 5, error: null });
+    expect(result).toStrictEqual({ ok: true, version: 5 });
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_notice_dc',
+        { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_dc: 14 },
+      ],
+    ]);
+  });
+
+  test('takes it away with null', async () => {
+    const { calls } = await set({ data: 5, error: null }, null);
+    expect(calls).toStrictEqual([
+      [
+        'rpc',
+        'board_apply_notice_dc',
+        { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_dc: null },
       ],
     ]);
   });

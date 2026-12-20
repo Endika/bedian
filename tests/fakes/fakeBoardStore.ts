@@ -225,7 +225,7 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
           (other) => other.tokenId === tokenId && other.zoneId === mark.zoneId,
         );
         if (!kept) store.marks.push({ ...mark, tokenId, found: mark.score >= mark.dc });
-        else if (mark.score > kept.score)
+        else if (mark.score > kept.score || String(mark.cells) !== String(kept.cells))
           Object.assign(kept, mark, { found: mark.score >= mark.dc });
       }
       if (spend) store.spends.push(spend);
@@ -365,6 +365,18 @@ export function createFakeBoardStore(initial: LoadedBoard): FakeBoardStore {
       if (boardId !== store.board.id || !current) return { ok: false, error: 'not_found' };
       if (version !== store.board.version) return { ok: false, error: 'stale' };
       current.borderColor = color;
+      store.tokenWrites += 1;
+      store.board.version += 1;
+      return { ok: true, version: store.board.version };
+    },
+    async setNoticeDc(boardId, tokenId, dc, version) {
+      const error = takeFailure();
+      if (error) return { ok: false, error };
+      const current = store.board.tokens.find((candidate) => candidate.id === tokenId);
+      if (boardId !== store.board.id || !current) return { ok: false, error: 'not_found' };
+      if (version !== store.board.version) return { ok: false, error: 'stale' };
+      current.noticeDc = dc;
+      store.marks = store.marks.filter((mark) => mark.zoneId !== tokenId);
       store.tokenWrites += 1;
       store.board.version += 1;
       return { ok: true, version: store.board.version };

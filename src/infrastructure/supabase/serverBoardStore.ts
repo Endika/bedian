@@ -45,6 +45,7 @@ import {
   toSpentChange,
   toTokenChange,
 } from './combatRows';
+import { type MarkJson, toMarkJson } from './markJson';
 import {
   type StoredTokenRow,
   TOKEN_COLUMNS,
@@ -194,7 +195,7 @@ export type ServerBoardApi = {
       p_version: number;
       p_explored: string;
       p_seen: readonly string[];
-      p_marks: readonly { zone_id: string; score: number; dc: number }[];
+      p_marks: readonly MarkJson[];
       p_combat?: string;
       p_round?: number;
       p_position?: number;
@@ -226,7 +227,7 @@ export type ServerBoardApi = {
       p_spent: readonly Json[];
       p_events: readonly EventRow[];
       p_fell: boolean;
-      p_marks?: readonly { zone_id: string; score: number; dc: number }[];
+      p_marks?: readonly MarkJson[];
       p_snapshot?: unknown;
       p_secret?: unknown;
       p_schema_version?: number;
@@ -364,6 +365,10 @@ export type ServerBoardApi = {
     args: { p_board_id: string; p_version: number; p_token_id: string; p_color: string | null },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_notice_dc',
+    args: { p_board_id: string; p_version: number; p_token_id: string; p_dc: number | null },
+  ): Reply<number>;
+  rpc(
     fn: 'board_create',
     args: {
       p_campaign_id: string;
@@ -379,7 +384,7 @@ export type ServerBoardApi = {
   ): Reply<unknown>;
 };
 
-const MARK_COLUMNS = 'zone_id, token_id, score, dc, found';
+const MARK_COLUMNS = 'zone_id, token_id, score, dc, found, cells';
 
 /** A step on a zone that warns has no score and no difficulty: it is a mark, but not of a check. */
 type MarkRow = {
@@ -388,6 +393,7 @@ type MarkRow = {
   score: number | null;
   dc: number | null;
   found: boolean | null;
+  cells: number[] | null;
 };
 
 const WALK_COLUMNS = 'token_id, home_x, home_y, last_x, last_y, route, leg';
@@ -504,8 +510,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
         p_explored: encodeFog(sight.explored),
         p_seen: sight.seen,
       };
-      const noticed =
-        marks?.map(({ zoneId, score, dc }) => ({ zone_id: zoneId, score, dc })) ?? (secrets && []);
+      const noticed = marks?.map(toMarkJson) ?? (secrets && []);
       const walked = secrets && {
         p_steps: secrets.steps,
         ...(secrets.trap && { p_trap: toTrapJson(secrets.trap) }),
@@ -571,6 +576,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
                 score: row.score,
                 dc: row.dc,
                 found: row.found === true,
+                ...(row.cells && { cells: row.cells }),
               },
             ],
       );
@@ -714,6 +720,17 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_token_id: tokenId,
           p_color: color,
+        }),
+      );
+    },
+
+    async setNoticeDc(boardId, tokenId, dc, version) {
+      return written(
+        await api.rpc('board_apply_notice_dc', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_id: tokenId,
+          p_dc: dc,
         }),
       );
     },

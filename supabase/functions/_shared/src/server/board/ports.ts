@@ -57,8 +57,8 @@ export type MoveSpend = {
 /** A move may also meet a combat whose turn has moved since the caller saw it. */
 export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
 
-/** What a token made of a zone as it walked: the best passive score it had there against the difficulty. */
-export type ZoneMark = { zoneId: string; score: number; dc: number };
+/** What a token made of a zone as it walked: the best passive score it had there against the difficulty. `cells` is where a creature that hides stood when the token noticed it. */
+export type ZoneMark = { zoneId: string; score: number; dc: number; cells?: readonly number[] };
 
 /** What became of a trap: nothing for one that never went off, and armed or not, and what its effect is waiting for, for one that did. */
 export type TrapState = {
@@ -283,6 +283,13 @@ export type BoardStore = {
     boardId: string,
     tokenId: string,
     color: string | null,
+    version: number,
+  ): Promise<WriteResult>;
+  /** Sets how hard it is to notice a token that hides, or takes it away with null, and forgets what was noticed of it, in one step, only if the board is still at `version`. */
+  setNoticeDc(
+    boardId: string,
+    tokenId: string,
+    dc: number | null,
     version: number,
   ): Promise<WriteResult>;
 };

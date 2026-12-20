@@ -102,6 +102,7 @@ const tokenShape = shape({
   light: nullable(plainObject),
   visibleToParty: boolean,
   hidden: boolean,
+  noticeDc: nullable(integer),
   hpCurrent: nullable(integer),
   hpMax: nullable(integer),
   hpState: nullable(literal(...HP_STATES)),
@@ -115,7 +116,7 @@ const tokenShape = shape({
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
-/** A function that does not know the creature, the hit points, the bars, the border, the portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */
+/** A function that does not know the creature, the hit points, the bars, the border, how hard it is to notice, the portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
     isObject(value)
@@ -126,6 +127,7 @@ const token: Parser<BoardToken> = (value) =>
           hpState: null,
           bars: NO_BARS,
           borderColor: null,
+          noticeDc: null,
           portraitAssetId: null,
           conditions: NO_CONDITIONS,
           exhaustion: 0,
@@ -317,6 +319,8 @@ const foundZone = withOptional(shape({ id: string, kind: zoneKind, cells: list(i
   clue: shape({ text: string, sense: clueSense }),
 });
 
+const zoneMark = shape({ tokenId: string, score: integer, dc: integer, found: boolean });
+
 const secretZone = withOptional(
   shape({
     id: string,
@@ -325,7 +329,7 @@ const secretZone = withOptional(
     dc: nullable(integer),
     skillId: nullable(string),
     cells: list(integer),
-    marks: list(shape({ tokenId: string, score: integer, dc: integer, found: boolean })),
+    marks: list(zoneMark),
   }),
   {
     clue: shape({ text: string, sense: clueSense, feet: integer }),
@@ -334,19 +338,36 @@ const secretZone = withOptional(
   },
 );
 
+/** The creatures that hide, and what stirs where one does, are not in what a function from before them sends, and then there are none. */
 const secretsAnswer = tagged<SecretsAnswer>('view', {
-  gm: shape({
-    version: integer,
-    viewer: string,
-    view: literal('gm'),
-    zones: list(secretZone),
-  }),
-  found: shape({
-    version: integer,
-    viewer: string,
-    view: literal('found'),
-    zones: list(foundZone),
-  }),
+  gm: withOptional(
+    shape({
+      version: integer,
+      viewer: string,
+      view: literal('gm'),
+      zones: list(secretZone),
+    }),
+    {
+      hiding: list(
+        shape({
+          tokenId: string,
+          name: string,
+          dc: integer,
+          cells: list(integer),
+          marks: list(zoneMark),
+        }),
+      ),
+    },
+  ),
+  found: withOptional(
+    shape({
+      version: integer,
+      viewer: string,
+      view: literal('found'),
+      zones: list(foundZone),
+    }),
+    { stirs: list(shape({ id: string, cells: list(integer) })) },
+  ),
 });
 
 /** The answer of an action on a zone: nothing but that it was done. */

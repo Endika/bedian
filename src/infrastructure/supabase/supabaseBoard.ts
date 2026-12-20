@@ -52,6 +52,7 @@ type BoardFunction =
   | 'board/reveal'
   | 'board/bars'
   | 'board/border'
+  | 'board/notice-dc'
   | 'board/ambient'
   | 'board/route';
 
@@ -291,6 +292,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       call('board/bars', { boardId, tokenId, version, bars }, tokensAnswerFromJson),
     setBorder: ({ boardId, tokenId, version, color }) =>
       call('board/border', { boardId, tokenId, version, color }, tokensAnswerFromJson),
+    setNoticeDc: ({ boardId, tokenId, version, dc }) =>
+      call('board/notice-dc', { boardId, tokenId, version, dc }, tokensAnswerFromJson),
     removeCopies: ({ boardId, version, tokenId }) =>
       call('board/remove-copies', { boardId, version, tokenId }, tokensAnswerFromJson),
     listBoards: (campaignId) =>

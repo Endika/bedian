@@ -697,6 +697,7 @@ function LoadedStage({
             busy={secrets.busy}
             problem={secrets.problem}
             onAct={(row, action) => secrets.act(row.id, action)}
+            onReveal={(row) => gm.show(row.reveal as string)}
             onClose={secrets.togglePanel}
           />
         ) : null}
