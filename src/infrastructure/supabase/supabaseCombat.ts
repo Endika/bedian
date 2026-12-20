@@ -6,6 +6,7 @@ import type {
 import {
   actedFromJson,
   endedFromJson,
+  heldFromJson,
   standingFromJson,
   startedFromJson,
   viewFromJson,
@@ -19,7 +20,8 @@ type CombatFunction =
   | 'combat/start'
   | 'combat/act'
   | 'combat/end-turn'
-  | 'combat/end';
+  | 'combat/end'
+  | 'combat/hold';
 
 export type SupabaseCombatApi = {
   functions: { invoke(name: CombatFunction, options: { body: object }): Reply<unknown> };
@@ -84,5 +86,7 @@ export function createSupabaseCombat(api: SupabaseCombatApi): CombatGateway {
     act: ({ campaignId, requestKey, tokenId, act }) =>
       call('combat/act', { campaignId, requestKey, tokenId, act }, actedFromJson),
     end: (campaignId) => call('combat/end', { campaignId }, endedFromJson),
+    holdReaction: ({ campaignId, tokenId, hold }) =>
+      call('combat/hold', { campaignId, tokenId, hold }, heldFromJson),
   };
 }

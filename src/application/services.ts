@@ -1,3 +1,4 @@
+import type { CombatPolicy } from '../domain/mechanics/CombatPolicy';
 import type { MovementPolicy } from '../domain/mechanics/MovementPolicy';
 import type { AccountGateway } from './account/AccountGateway';
 import type { CopilotGateway } from './ai/CopilotGateway';
@@ -56,6 +57,8 @@ export type Services = {
   ambient: AmbientLibrary;
   /** How the rules of the table price a step, to show a route before the server judges it. */
   movement: MovementPolicy;
+  /** How the rules of the table fight, to warn of the attack a route would provoke before the server works it out. */
+  combatRules: CombatPolicy;
   gm: GmGateway;
   /** The proposals of the AI for a table run by a person, and what the gm publishes from them. */
   copilot: CopilotGateway;

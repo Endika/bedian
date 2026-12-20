@@ -32,6 +32,9 @@ export type CombatError =
 
 export type CombatResult<T> = { ok: true; value: T } | { ok: false; error: CombatError };
 
+/** A creature the viewer sees that would attack the one it is told of if it walked out of its reach. */
+export type Threat = { tokenId: string; reachFeet: number };
+
 /** What a creature has left of its turn; only the game master and whoever plays it are told. */
 export type Resources = {
   movementFeet: number;
@@ -39,6 +42,10 @@ export type Resources = {
   action: boolean;
   bonus: boolean;
   reaction: boolean;
+  /** Whether the person keeps the reaction for something else, so that the creature makes no opportunity attack. */
+  holdReaction: boolean;
+  /** Who would attack it if it walked out of their reach, among the creatures the viewer sees. */
+  threats: readonly Threat[];
   attacksLeft: number;
 };
 
@@ -85,6 +92,8 @@ export type EndTurnRequest = {
   round: number;
   position: number;
 };
+
+export type HoldRequest = { campaignId: string; tokenId: string; hold: boolean };
 
 /** What a creature does in its turn that is not an attack. */
 export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand';
@@ -170,4 +179,6 @@ export type CombatGateway = {
   act(request: ActRequest): Promise<CombatResult<Acted>>;
   /** Whether there was a combat to end. */
   end(campaignId: string): Promise<CombatResult<boolean>>;
+  /** Keeps the reaction of a creature of the order for something else (or stops), whenever, in its turn or out of it. */
+  holdReaction(request: HoldRequest): Promise<CombatResult<true>>;
 };

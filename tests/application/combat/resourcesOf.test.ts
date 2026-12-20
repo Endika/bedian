@@ -9,6 +9,8 @@ const fresh: Resources = {
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
 };
 const spent: Resources = { ...fresh, movementLeftFeet: 0, action: false, attacksLeft: 0 };
