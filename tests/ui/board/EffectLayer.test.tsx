@@ -2,10 +2,14 @@ import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FogShade } from '../../../src/application/board/table/fogShade';
 import type { Placed } from '../../../src/application/effects/effectPlan';
+import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
+import type { Services } from '../../../src/application/services';
 import type { BoardFrame } from '../../../src/ui/board/BoardStage';
 import { EffectLayer } from '../../../src/ui/board/EffectLayer';
+import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { attack, effect, orc } from '../../application/effects/lines';
+import { createFakeSound, noStorage } from '../../fakes/fakeSound';
 
 const token = (id: string, x: number, y: number, size = 1): Placed => ({ id, x, y, size });
 
@@ -28,13 +32,20 @@ type Props = {
   told?: (ids: readonly string[]) => void;
 };
 
+let sound = createFakeSound();
+let settings = createEffectSettings(noStorage);
+
 const layer = ({
   frame = frameOf(),
   fresh = [],
   asGm = false,
   held = false,
   told = () => {},
-}: Props = {}) => <EffectLayer frame={frame} fresh={fresh} asGm={asGm} held={held} told={told} />;
+}: Props = {}) => (
+  <ServicesProvider services={{ sound, effectSettings: settings } as unknown as Services}>
+    <EffectLayer frame={frame} fresh={fresh} asGm={asGm} held={held} told={told} />
+  </ServicesProvider>
+);
 
 const hit = (seq: number, rollId = `r${seq}`, amount = 6): GameEvent[] => [
   attack({ rollId, range: 'ranged', outcome: 'hit' }, { seq }),
@@ -50,6 +61,8 @@ const advance = (ms: number) => {
 };
 
 beforeEach(() => {
+  sound = createFakeSound();
+  settings = createEffectSettings(noStorage);
   vi.useFakeTimers();
   vi.stubGlobal('matchMedia', undefined);
 });
