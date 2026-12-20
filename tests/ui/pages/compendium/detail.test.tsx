@@ -339,12 +339,21 @@ test('gear and poison', async () => {
   await h(1, 'Flechas');
   expect(row('Categorías').textContent).toBe('Categorías: Munición');
   expect(row('Se vende en lotes de').textContent).toBe('Se vende en lotes de: 20');
+  expect(screen.queryByRole('heading', { name: 'Contenido' })).toBeNull();
   cleanup();
   await open('equipo/rope');
   await h(1, 'Cuerda');
   expect(screen.queryByText('Coste')).toBeNull();
   expect(screen.queryByText('Peso')).toBeNull();
   expect(screen.queryByText('Se vende en lotes de')).toBeNull();
+  const contents = within(screen.getByRole('region', { name: 'Contenido' }));
+  expect(contents.getAllByRole('listitem').map((li) => li.textContent)).toStrictEqual([
+    '20 × Flechas',
+    '1 × lost',
+  ]);
+  expect(contents.getByRole('link', { name: 'Flechas' }).getAttribute('href')).toContain(
+    'equipo/arrows',
+  );
   cleanup();
   await open('equipo/basic-poison');
   await h(1, 'Veneno básico');

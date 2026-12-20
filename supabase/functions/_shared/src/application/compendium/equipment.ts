@@ -63,3 +63,18 @@ export function weaponTerms(weapon: Weapon, book: EquipmentBook): WeaponTerm[] {
 export function equipmentName(book: EquipmentBook, id: string): string {
   return findEquipment(book, id)?.item.name ?? id;
 }
+
+export interface PackLine {
+  readonly id: string;
+  readonly name: string;
+  readonly quantity: number;
+}
+
+/** What a pack holds, with the names the compendium gives. */
+export function packLines(book: EquipmentBook, item: Item): PackLine[] {
+  return (item.contents ?? []).map(({ itemId, quantity }) => ({
+    id: itemId,
+    name: equipmentName(book, itemId),
+    quantity,
+  }));
+}

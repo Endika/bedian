@@ -827,6 +827,11 @@ describe('resolveProfile', () => {
   });
 
   describe('references', () => {
+    it('accepts a pack that holds items the profile has', () => {
+      const pack = { ...rope, id: 'pack', contents: [{ itemId: 'rope', quantity: 2 }] };
+      expect(() => resolveProfile([baseLayer, { items: [pack] }])).not.toThrow();
+    });
+
     const currency = { currencyId: 'sp', amount: 1 };
     it.each<[string, ProfileLayer, string]>([
       [
@@ -838,6 +843,11 @@ describe('resolveProfile', () => {
         'item cost',
         { items: [{ ...rope, cost: currency }] },
         'item "rope" references unknown currency "sp"',
+      ],
+      [
+        'item contents',
+        { items: [{ ...rope, contents: [{ itemId: 'x', quantity: 1 }] }] },
+        'item "rope" references unknown item "x"',
       ],
       [
         'weapon cost',
