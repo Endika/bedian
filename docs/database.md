@@ -585,7 +585,8 @@ server's: the database keeps the order and counts what is spent.
   since (noticing it again elsewhere moves the mark), and the game master reveals it from the panel of secrets. Players hold no grant on the
   column, and the `board` function tells them `null`. `board_apply_notice_dc(p_board_id, p_version, p_token_id, p_dc)`
   (service role only) sets it, or takes it away with null, and forgets what was noticed of the token; the `board/notice-dc`
-  function checks first that the caller is the game master.
+  function checks first that the caller is the game master. A token that is
+  pasted keeps it: `board_apply_place_many` takes it from the tokens it is given.
 - `tokens.conditions` (`text[]`), `exhaustion` (0 to 6), `death_successes` and `death_failures` (0 to 3) and `stable`
   are what a token carries in a fight, apart from its hit points: ids of the rule profile's conditions (the server
   checks them against the profile; the database checks only that each is a slug of at most 40 characters and that

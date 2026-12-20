@@ -13,6 +13,8 @@ export type FormationToken = {
   monsterId: string | null;
   speedFeet: number;
   hidden: boolean;
+  /** How hard it is to notice while it hides, or null for one that nobody notices. */
+  noticeDc: number | null;
   ownerId: string | null;
   /** The character the token was made from: it is made from it again, and the sheet gives it its size, speed and senses. */
   characterId: string | null;
@@ -24,8 +26,8 @@ export type FormationToken = {
 export type Formation = readonly FormationToken[];
 
 /**
- * The formation of some tokens: the name, the side, the size, the ambient script, the creature, the speed, whether they are hidden, who
- * moves each and the character each was made from, and the cells between them, counted from the left of the leftmost and the top of the topmost.
+ * The formation of some tokens: the name, the side, the size, the ambient script, the creature, the speed, whether they are hidden and how hard
+ * they are to notice, who moves each and the character each was made from, and the cells between them, counted from the left of the leftmost and the top of the topmost.
  * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
  */
 export function formationOf(tokens: readonly BoardToken[]): Formation {
@@ -39,6 +41,7 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
     monsterId: token.monsterId,
     speedFeet: token.speedFeet,
     hidden: token.hidden,
+    noticeDc: token.noticeDc,
     ownerId: token.ownerId,
     characterId: token.characterId,
     dx: token.x - left,

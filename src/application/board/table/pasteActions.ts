@@ -74,6 +74,7 @@ export async function sendPaste(
             y: at.y,
             speedFeet: token.speedFeet,
             hidden: token.hidden,
+            noticeDc: token.noticeDc,
             ownerId: token.ownerId,
           }
         : { characterId: token.characterId, x: at.x, y: at.y },

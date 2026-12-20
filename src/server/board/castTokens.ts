@@ -29,6 +29,7 @@ const fromCharacter = (
   y,
   speedFeet: traits.speedFeet,
   hidden: false,
+  noticeDc: null,
   ownerId,
   hpCurrent: null,
   hpMax: null,

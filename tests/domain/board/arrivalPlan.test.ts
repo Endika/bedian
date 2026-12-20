@@ -13,6 +13,7 @@ const member = (label: string, dx: number, dy: number, category: SizeCategory = 
   monsterId: null,
   speedFeet: 30,
   hidden: false,
+  noticeDc: null,
   ownerId: 'u1',
   characterId: null,
   dx,
