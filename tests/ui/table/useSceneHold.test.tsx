@@ -113,3 +113,19 @@ describe('the lines the chat waits for', () => {
     expect([...latest.waiting]).toEqual(['a']);
   });
 });
+
+describe('the blows that have landed', () => {
+  test('are counted for each creature once the scenes that hit it are told', () => {
+    const lines = [
+      ...fight('a', 1),
+      ...fight('b', 3),
+      attack({ rollId: 'c', outcome: 'miss', target: orc }, { seq: 5 }),
+    ];
+    render(<Probe fresh={lines} />);
+    expect([...latest.landed]).toEqual([]);
+    act(() => latest.tell(['a', 'c']));
+    expect([...latest.landed]).toEqual([['goblin', 1]]);
+    act(() => latest.tell(['b']));
+    expect([...latest.landed]).toEqual([['goblin', 2]]);
+  });
+});
