@@ -37,7 +37,7 @@ export function provokedBy(
   cellFeet: number,
   rules: CombatPolicy,
 ): string[] {
-  const stops: Cell[] = [{ x: walker.x, y: walker.y }, ...path];
+  const stops: Cell[] = [walker, ...path];
   const names: string[] = [];
   for (let step = 0; step < path.length; step += 1) {
     const before = { ...walker, ...(stops[step] as Cell) };

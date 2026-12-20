@@ -46,6 +46,7 @@ describe('the creatures a walk would provoke', () => {
   test('are none for a walk that stays inside the reach, or that never was inside it', () => {
     expect(run([[2, 2]])).toStrictEqual([]);
     expect(run([[1, 0]])).toStrictEqual([]);
+    expect(run([[3, 1]])).toStrictEqual([]);
     expect(
       run([
         [0, 1],

@@ -375,6 +375,6 @@ export type WalkReactions = {
     board: LoadedBoard;
     token: BoardToken;
     cells: readonly Cell[];
-    key?: string;
+    key?: string | undefined;
   }): Promise<WalkReply>;
 };
