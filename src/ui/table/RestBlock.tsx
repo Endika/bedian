@@ -10,11 +10,14 @@ import {
   windowText,
 } from '../../application/rest/restTexts';
 import { useServices } from '../services/ServicesProvider';
+import { AskForRest } from './AskForRest';
 import { useHitDice } from './useHitDice';
 
 type Props = {
   campaignId: string;
   characterId: string;
+  /** Whether the table is run by an AI, which the people at it may ask for a rest in the chat. */
+  asks?: boolean;
   /** Called when a die was spent, so the sheet that shows the hit points is read again. */
   onSpent: () => void;
 };
@@ -27,7 +30,7 @@ type Attempt = { key: string; sides: number };
  * it has left and, while a short rest is open for it, a button to spend each one, which shows the roll that heals.
  * It shows nothing to anyone else.
  */
-export function RestBlock({ campaignId, characterId, onSpent }: Props) {
+export function RestBlock({ campaignId, characterId, onSpent, asks = false }: Props) {
   const { rest } = useServices();
   const { view, look } = useHitDice(campaignId, characterId);
   const [busy, setBusy] = useState(false);
@@ -90,6 +93,7 @@ export function RestBlock({ campaignId, characterId, onSpent }: Props) {
         </div>
       ) : null}
       <p role="status">{note}</p>
+      {asks ? <AskForRest campaignId={campaignId} /> : null}
       {error === null ? null : (
         <p class="form-error" role="alert">
           {error}
