@@ -272,19 +272,62 @@ describe('a journey that stops before somebody could die', () => {
     expect(await screen.findByText('El viaje se para el día 4: Bruno podría morir.')).toBeTruthy();
   });
 
-  test('does not ask to confirm when the journey stops short of it, and does when the game master goes on', async () => {
+  test('goes as far as it is safe without anybody accepting a death', async () => {
     const rest = stopping();
     mount(rest);
     await open();
     journeyPlan();
     await screen.findByText(/El viaje se para/);
-    const box = screen.getByRole('checkbox', { name: confirm }) as HTMLInputElement;
-    expect(finish('Pasar 3 días').disabled).toBe(true);
+    const button = finish('Pasar 2 días');
+    expect(button.disabled).toBe(false);
+    expect((screen.getByRole('checkbox', { name: confirm }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    fireEvent.click(button);
+    await waitFor(() => expect(rest.applied).toHaveLength(1));
+    expect(rest.applied[0]).toMatchObject({ days: 2, confirmDeaths: false });
+  });
+
+  test('says the day that goes by in the singular when it stops after one', async () => {
+    const rest = stopping();
+    rest.journey = journey({ asked: 5, days: 1, stop: { day: 3, characterIds: ['c2'] } });
+    mount(rest);
+    await open();
+    journeyPlan();
+    await screen.findByText(/El viaje se para/);
+    expect(screen.queryByText(/1 días/)).toBeNull();
+    fireEvent.click(finish('Pasar 1 día'));
+    await waitFor(() => expect(rest.applied).toHaveLength(1));
+    expect(rest.applied[0]).toMatchObject({ days: 1, confirmDeaths: false });
+  });
+
+  test('goes on for the days asked when the game master accepts the death', async () => {
+    const rest = stopping();
+    mount(rest);
+    await open();
+    journeyPlan();
+    await screen.findByText(/El viaje se para/);
+    const box = screen.getByRole('checkbox', { name: confirm });
     fireEvent.click(box);
     expect(finish('Pasar 3 días').disabled).toBe(false);
+    fireEvent.click(box);
+    expect(finish('Pasar 2 días').disabled).toBe(false);
+    fireEvent.click(box);
     fireEvent.click(finish('Pasar 3 días'));
     await waitFor(() => expect(rest.applied).toHaveLength(1));
     expect(rest.applied[0]).toMatchObject({ days: 3, confirmDeaths: true });
+  });
+
+  test('cannot be made until the death is accepted when the very first night is the risk', async () => {
+    const rest = stopping();
+    rest.journey = journey({ asked: 5, days: 0, stop: { day: 3, characterIds: ['c2'] } });
+    mount(rest);
+    await open();
+    journeyPlan();
+    await screen.findByText(/El viaje se para/);
+    expect(finish('Pasar 3 días').disabled).toBe(true);
+    fireEvent.click(screen.getByRole('checkbox', { name: confirm }));
+    expect(finish('Pasar 3 días').disabled).toBe(false);
   });
 
   test('asks again when the journey changes where it stops', async () => {
