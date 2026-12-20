@@ -10,7 +10,7 @@ import { OWNER, world } from './restWorld';
 const asked = { campaignId: CAMPAIGN };
 const apply = (extra: object = {}) => ({ campaignId: CAMPAIGN, requestKey: KEY, day: 4, ...extra });
 const needKey = (characterId: string) =>
-  idsFromKey(webCryptoSha256, `${KEY}:${characterId}:need`)();
+  idsFromKey(webCryptoSha256, `${KEY}:${characterId}:0:need`)();
 
 /** A house that rolls as many sides as levels of exhaustion it has plus five, heals what it rolls and recovers no exhaustion. */
 const house: RestPolicy = {

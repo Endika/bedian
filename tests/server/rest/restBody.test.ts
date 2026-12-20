@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { MAX_JOURNEY_DAYS } from '../../../src/domain/mechanics/RestPolicy';
 import {
   MAX_RESTERS,
   parseApplyBody,
@@ -46,6 +47,8 @@ describe('the body of a preview request', () => {
       campaignId: CAMPAIGN.toLowerCase(),
       characterIds: null,
       surroundings: { foodHere: false, waterNear: true, corrections: {} },
+      kind: 'long',
+      days: 1,
     });
   });
 
@@ -112,6 +115,21 @@ describe('the body of a preview request', () => {
     expect(parsePreviewBody({ campaignId: CAMPAIGN, characterIds: many(1) })).not.toBeNull();
   });
 
+  test('is a night of long rest unless it says otherwise, and says the days of a journey', () => {
+    expect(parsePreviewBody({ campaignId: CAMPAIGN })).toMatchObject({ kind: 'long', days: 1 });
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, kind: 'sleepless', days: 3 })).toMatchObject({
+      kind: 'sleepless',
+      days: 3,
+    });
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, kind: 'short' })).toMatchObject({
+      kind: 'short',
+      days: 1,
+    });
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, kind: 'short', days: 2 })).toBeNull();
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, kind: 'nap' })).toBeNull();
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, kind: null })).toBeNull();
+  });
+
   test.each([
     null,
     {},
@@ -152,6 +170,7 @@ describe('the body of an apply request', () => {
       requestKey: KEY.toLowerCase(),
       day: 4,
       kind: 'long',
+      days: 1,
       interrupted: false,
       confirmDeaths: false,
       surroundings: { foodHere: false, waterNear: true, corrections: {} },
@@ -171,6 +190,38 @@ describe('the body of an apply request', () => {
     });
   });
 
+  test('is a journey of the days it says, from one to the most there are', () => {
+    expect(parseApplyBody(body)?.days).toBe(1);
+    expect(parseApplyBody({ ...body, days: 1 })?.days).toBe(1);
+    expect(parseApplyBody({ ...body, days: MAX_JOURNEY_DAYS })?.days).toBe(30);
+    expect(parseApplyBody({ ...body, days: 2, kind: 'long' })).toMatchObject({
+      days: 2,
+      kind: 'long',
+    });
+    expect(parseApplyBody({ ...body, days: 2, kind: 'sleepless' })).toMatchObject({
+      days: 2,
+      kind: 'sleepless',
+    });
+  });
+
+  test('is a night without sleep when it says so, which nothing interrupts', () => {
+    expect(parseApplyBody({ ...body, kind: 'sleepless' })).toMatchObject({
+      kind: 'sleepless',
+      interrupted: false,
+    });
+    expect(parseApplyBody({ ...body, kind: 'sleepless', interrupted: true })).toBeNull();
+  });
+
+  test('is not interrupted when it is a journey, but a single night may be', () => {
+    expect(parseApplyBody({ ...body, days: 2, interrupted: true })).toBeNull();
+    expect(parseApplyBody({ ...body, days: 1, interrupted: true })?.interrupted).toBe(true);
+  });
+
+  test.each([0, -1, 31, 1.5, '2', null, Number.NaN])('refuses %j days', (days) => {
+    expect(parseApplyBody({ ...body, days })).toBeNull();
+    expect(parsePreviewBody({ campaignId: CAMPAIGN, days })).toBeNull();
+  });
+
   test('says whether the game master accepts that somebody dies', () => {
     expect(parseApplyBody({ ...body, confirmDeaths: true })?.confirmDeaths).toBe(true);
     expect(parseApplyBody({ ...body, confirmDeaths: false })?.confirmDeaths).toBe(false);
@@ -188,6 +239,7 @@ describe('the body of an apply request', () => {
       'characterIds',
       'confirmDeaths',
       'day',
+      'days',
       'interrupted',
       'kind',
       'requestKey',

@@ -1,6 +1,7 @@
 import type {
   DayConditions,
   HitDiceView,
+  JourneyPreview,
   NeedsMode,
   NeedsPreview,
   RestError,
@@ -9,6 +10,7 @@ import type {
   RestRequest,
   SpendRequest,
   Spent,
+  Trip,
 } from '../../src/application/rest/RestGateway';
 
 export type FakeRest = RestGateway & {
@@ -32,6 +34,10 @@ export type FakeRest = RestGateway & {
   modes: NeedsMode[];
   /** The failure only `setNeeds` answers with. */
   needsFailure: RestError | null;
+  /** What a journey comes to for the group, for a table whose server knows them. */
+  journey: JourneyPreview | null;
+  /** What the game master asked to close each time `preview` was asked, in order. */
+  previewTrips: Trip[];
   /** What each character may see of its hit dice; the others see nothing. */
   hitDiceOf: Record<string, HitDiceView>;
   /** The characters `hitDice` was asked about, in order. */
@@ -53,6 +59,8 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
     applyFailure: null,
     applied: [],
     needs: null,
+    journey: null,
+    previewTrips: [],
     previews: [],
     previewConditions: [],
     modes: [],
@@ -66,11 +74,20 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.failure === null
         ? { ok: true, value: fake.current }
         : { ok: false, error: fake.failure },
-    preview: async (_campaignId, characterIds, conditions) => {
+    preview: async (_campaignId, characterIds, conditions, trip) => {
       fake.previews.push(characterIds);
       fake.previewConditions.push(conditions);
+      fake.previewTrips.push(trip);
       return fake.failure === null
-        ? { ok: true, value: { day: fake.current, members: fake.members, needs: fake.needs } }
+        ? {
+            ok: true,
+            value: {
+              day: fake.current,
+              members: fake.members,
+              needs: fake.needs,
+              journey: fake.journey,
+            },
+          }
         : { ok: false, error: fake.failure };
     },
     setNeeds: async (_campaignId, mode) => {
@@ -82,7 +99,7 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.applied.push(request);
       const failure = fake.failure ?? fake.applyFailure;
       if (failure !== null) return { ok: false, error: failure };
-      if (request.kind === 'long' && !request.interrupted) fake.current += 1;
+      if (request.kind !== 'short' && !request.interrupted) fake.current += request.days;
       return { ok: true, value: fake.current };
     },
     hitDice: async (_campaignId, characterId) => {
