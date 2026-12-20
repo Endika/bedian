@@ -20,6 +20,7 @@ import { createOllamaTextModel } from '../../infrastructure/ai/ollamaTextModel';
 import { createSrdTableProfileSource } from '../../infrastructure/character/srdProfileSource';
 import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
 import { createSrdCreatureSource } from '../../infrastructure/compendium/srdCreatureSource';
+import { composeRestStore } from '../../infrastructure/supabase/restSetup';
 import {
   createServerCompanionSceneSource,
   createServerSceneSource,
@@ -123,6 +124,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
   const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
   const combatReader = composeCombatReader(admin, profiles);
   const foundReader = composeFoundReader(admin);
+  const rests = composeRestStore(admin, profiles);
   const ambientScripts = await loadAmbientScripts();
   const handle = composeGm({
     admin,
@@ -142,12 +144,14 @@ export async function startBridge(deps: BridgeDeps): Promise<{
       ambientScripts,
       combatReader,
       foundReader,
+      rests,
     ),
     companionScenes: createServerCompanionSceneSource(
       admin as unknown as ServerSceneApi,
       profiles,
       combatReader,
       foundReader,
+      rests,
     ),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),

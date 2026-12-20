@@ -1,4 +1,7 @@
 // Generated from src/domain/mechanics/RestPolicy.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+/** The most days a campaign counts, as the database allows. */
+export const MAX_DAY = 100_000;
+
 import type { VitalStatus } from './CombatPolicy.ts';
 
 /** What the rules look at of a creature that goes through a long rest. */

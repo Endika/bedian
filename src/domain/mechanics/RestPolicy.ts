@@ -1,3 +1,6 @@
+/** The most days a campaign counts, as the database allows. */
+export const MAX_DAY = 100_000;
+
 import type { VitalStatus } from './CombatPolicy';
 
 /** What the rules look at of a creature that goes through a long rest. */

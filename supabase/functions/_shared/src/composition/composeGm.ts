@@ -6,6 +6,7 @@ import {
   COMPANION_COMBAT_TOOLS,
   COMPANION_TOOLS,
   GM_COMBAT_TOOLS,
+  GM_PROPOSABLE_TOOLS,
   GM_TOOLS_IN_PLAY,
   validateToolCall,
 } from '../application/ai/gmTools.ts';
@@ -30,6 +31,7 @@ import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdPerception } from '../domain/mechanics/srd/srdPerception.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
+import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup.ts';
 import {
   createServerBoardActivator,
   createServerBoardCreator,
@@ -76,6 +78,7 @@ import {
   createServerProposalStore,
   type ServerProposalApi,
 } from '../infrastructure/supabase/serverProposalStore.ts';
+import type { ServerRestApi } from '../infrastructure/supabase/serverRestStore.ts';
 import {
   createServerMembership,
   createServerRollSecrets,
@@ -157,6 +160,7 @@ import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
 import { isRecord } from '../server/record.ts';
+import { createApplyHandler } from '../server/rest/restHandler.ts';
 import { createSummaryHandler } from '../server/session/summaryHandler.ts';
 import { createAdvanceHandler } from '../server/turn/advanceHandler.ts';
 
@@ -176,7 +180,8 @@ export type GmCompositionDeps = {
     ServerVitalsApi &
     ServerSessionApi &
     ServerTrapApi &
-    ServerSearchApi;
+    ServerSearchApi &
+    ServerRestApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -403,6 +408,16 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     traps,
   });
   const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
+  const restStore = composeRestStore(admin, deps.profiles);
+  // The game master rests the party through the use case of its own button, so every rule of it holds for the model too.
+  const rest = createApplyHandler({
+    roles,
+    store: restStore,
+    restFor,
+    needsFor,
+    roller: combatRoller,
+    sha256,
+  });
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
     boards,
@@ -418,7 +433,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     fighting: createInCombat(combats),
     log: deps.log,
     combat: combatAs(GM_SEAT),
-    tools: GM_COMBAT_TOOLS,
+    tools: GM_PROPOSABLE_TOOLS,
     validateNarration,
     validateToolCall,
     run: createToolRunner({
@@ -428,6 +443,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       patch: turnPatch,
       roll: rollAs(),
       travel,
+      rest,
       combat: combatAs(GM_SEAT),
       movementFor,
       newId,
@@ -456,6 +472,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    rest,
     combat: combatAs(GM_SEAT),
     movementFor,
     newId,
@@ -483,6 +500,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    rest,
     combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,
