@@ -16,6 +16,7 @@ import {
   sendMove,
   sendPlace,
   sendReveal,
+  sendRoute,
   sendUndo,
 } from '../../../../src/application/board/table/tableActions';
 import { REVEAL_UNSUPPORTED_MESSAGE } from '../../../../src/application/board/table/tableMessages';
@@ -162,6 +163,45 @@ describe('setting the townsfolk walking', () => {
   ] as const)('a refusal %s says why, and loads the board again: %s', async (error, reload) => {
     const failure: BoardFailure = { ok: false, error };
     const outcome = await sendAmbient(gateway({ ambient: async () => failure }), 'b1', 8);
+    expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload });
+  });
+});
+
+describe('sending the route of a patrol', () => {
+  const route = [
+    { x: 1, y: 2 },
+    { x: 3, y: 2 },
+  ];
+
+  test('sets the route, says so, and has nothing to load again', async () => {
+    const setRoute = vi.fn(async () => ({ ok: true as const, value: { route } }));
+    const outcome = await sendRoute(gateway({ setRoute }), 'b1', 't1', route);
+    expect(setRoute).toHaveBeenCalledWith({ boardId: 'b1', tokenId: 't1', route });
+    expect(outcome).toStrictEqual({
+      message: 'Ruta guardada: la patrulla la seguirá al ritmo de la mesa.',
+      reload: false,
+      done: true,
+    });
+  });
+
+  test('an empty route takes it away, and says so', async () => {
+    const setRoute = vi.fn(async () => ({ ok: true as const, value: { route: [] } }));
+    const outcome = await sendRoute(gateway({ setRoute }), 'b1', 't1', []);
+    expect(setRoute).toHaveBeenCalledWith({ boardId: 'b1', tokenId: 't1', route: null });
+    expect(outcome).toStrictEqual({
+      message: 'Ruta borrada: la patrulla se queda donde está.',
+      reload: false,
+      done: true,
+    });
+  });
+
+  test.each([
+    ['token_not_found', true],
+    ['cell_blocked', false],
+    ['out_of_bounds', false],
+  ] as const)('a refusal %s says why, and loads the board again: %s', async (error, reload) => {
+    const failure: BoardFailure = { ok: false, error };
+    const outcome = await sendRoute(gateway({ setRoute: async () => failure }), 'b1', 't1', route);
     expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload });
   });
 });

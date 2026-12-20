@@ -261,6 +261,8 @@ export async function tableWorld(
     reveal: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).reveal(request),
     setBars: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).setBars(request),
     ambient: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).ambient(request),
+    route: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).route(request),
+    setRoute: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).setRoute(request),
     setBorder: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).setBorder(request),
     removeCopies: (request) =>
       (fakes.get(request.boardId) as FakeBoard).as(USER).removeCopies(request),
