@@ -283,18 +283,18 @@ export type SaveFacts = {
   outcome: 'success' | 'failure';
 };
 
-/** A saving throw of `saver` against an effect of `source`: told to the group as far as it sees them. */
+/** A saving throw of `saver` against an effect of `source`, or of nobody for a trap: told to the group as far as it sees them. */
 export function saveLines(
   actor: EventActor,
   facts: SaveFacts,
   saver: BoardToken,
-  source: BoardToken,
+  source: BoardToken | null,
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
   return lines(
     actor,
     'combat_roll',
-    [saver, source],
+    source === null ? [saver] : [saver, source],
     (view) => ({
       roll_id: facts.roll.id,
       what: 'save',
@@ -302,7 +302,9 @@ export function saveLines(
       spec: facts.roll.spec,
       total: facts.roll.total,
       natural: facts.roll.natural,
-      ...(view.truth || (view.sees(source) && source.cover === null) ? { label: facts.label } : {}),
+      ...(view.truth || source === null || (view.sees(source) && source.cover === null)
+        ? { label: facts.label }
+        : {}),
       against: facts.dc,
       outcome: facts.outcome,
     }),
