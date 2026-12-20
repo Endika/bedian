@@ -8,6 +8,7 @@ import type { EventVisibility, GameEvent } from '../../../src/application/gamelo
 export const aria: Signature = { tokenId: 'aria', name: 'Aria' };
 export const goblin: Signature = { tokenId: 'goblin', name: 'Goblin' };
 export const orc: Signature = { tokenId: 'orc', name: 'Orco' };
+export const ogre: Signature = { tokenId: 'ogre', name: 'Ogro' };
 
 type Options = { seq?: number; visibility?: EventVisibility };
 
@@ -75,3 +76,24 @@ export const said = (options: Options = {}): GameEvent =>
 
 export const marker = (options: Options = {}): GameEvent =>
   event({ kind: 'combat', combatId: 'c', step: 'round', round: 2 }, options);
+
+/** A saving throw of the goblin that it passed. */
+export const save = (over: Over<Omit<CombatRoll, 'kind'>> = {}, options: Options = {}): GameEvent =>
+  event(
+    {
+      kind: 'combat_roll',
+      ...made<Omit<CombatRoll, 'kind'>>(
+        {
+          rollId: 'save-1',
+          what: 'save',
+          who: goblin,
+          spec: '1d20+1',
+          total: 15,
+          against: 13,
+          outcome: 'success',
+        },
+        over,
+      ),
+    },
+    options,
+  );

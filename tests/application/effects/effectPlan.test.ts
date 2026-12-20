@@ -1,15 +1,24 @@
 import { describe, expect, test } from 'vitest';
 import type { FogShade } from '../../../src/application/board/table/fogShade';
 import {
+  type AreaPlan,
+  type AttackPlan,
   type Frame,
   type Placed,
-  type Plan,
   planScene,
 } from '../../../src/application/effects/effectPlan';
-import type { Scene } from '../../../src/application/effects/scenes';
-import { aria, goblin, orc } from './lines';
+import type {
+  AreaScene,
+  AttackScene,
+  FallScene,
+  HealScene,
+  ShieldScene,
+} from '../../../src/application/effects/scenes';
+import type { Signature } from '../../../src/application/gamelog/combatEvents';
+import { aria, goblin, ogre, orc } from './lines';
 
-const scene = (over: Partial<Scene> = {}): Scene => ({
+const scene = (over: Partial<AttackScene> = {}): AttackScene => ({
+  kind: 'attack',
   id: 'roll-0',
   truth: false,
   by: aria,
@@ -46,8 +55,8 @@ const fogOf = (alphas: Record<string, number>, width = 12, height = 8): FogShade
 });
 
 const full = { calm: false, short: false };
-const plan = (s: Scene, f: Frame = frame(), options = full): Plan =>
-  planScene(s, f, options) as Plan;
+const plan = (s: AttackScene, f: Frame = frame(), options = full): AttackPlan =>
+  planScene(s, f, options) as AttackPlan;
 
 describe('who is in view', () => {
   test('with both in view, the shot goes from the one to the other', () => {
@@ -192,7 +201,7 @@ describe('the fog between the two', () => {
 });
 
 describe('a miss', () => {
-  const miss = (id: string, over: Partial<Scene> = {}) =>
+  const miss = (id: string, over: Partial<AttackScene> = {}) =>
     scene({ id, verdict: 'miss', amount: null, ...over });
 
   test('goes by its target, to one side or the other, and on past it', () => {
@@ -336,6 +345,12 @@ describe('the result', () => {
     expect(drawn.words).toBeNull();
     expect(drawn.flight).not.toBeNull();
     expect(drawn.target).not.toBeNull();
+  });
+});
+
+describe('what is planned', () => {
+  test('is an attack for the scene of one', () => {
+    expect(plan(scene()).kind).toBe('attack');
   });
 });
 
@@ -497,5 +512,293 @@ describe('the angle', () => {
       frame({ tokens: [token('aria', 1, 1), token('orc', x, y)] }),
     );
     expect(drawn.flight?.angle).toBeCloseTo(degrees, 6);
+  });
+});
+
+describe('the type of damage', () => {
+  test.each([
+    ['acid', 'ácido'],
+    ['cold', 'frío'],
+    ['fire', 'fuego'],
+    ['force', 'fuerza'],
+    ['lightning', 'relámpago'],
+    ['necrotic', 'necrótico'],
+    ['poison', 'veneno'],
+    ['psychic', 'psíquico'],
+    ['radiant', 'radiante'],
+    ['thunder', 'trueno'],
+  ])('%s has a colour of its own and is told in words as %s', (damageTypeId, name) => {
+    const drawn = plan(scene({ damageTypeId }));
+    expect(drawn.tint).toBe(damageTypeId);
+    expect(drawn.typeName).toBe(name);
+  });
+
+  test.each(['piercing', 'slashing', 'bludgeoning', 'mystery', undefined])(
+    '%s is told by the weapon alone',
+    (damageTypeId) => {
+      const drawn = plan(scene({ damageTypeId }));
+      expect(drawn.tint).toBeNull();
+      expect(drawn.typeName).toBeNull();
+    },
+  );
+
+  test('is told for a hit, a crit and a miss alike, beside what is written of it', () => {
+    const miss = plan(scene({ damageTypeId: 'fire', verdict: 'miss', amount: null }));
+    expect(miss.typeName).toBe('fuego');
+    expect(miss.words).toBe('Falla');
+    expect(plan(scene({ damageTypeId: 'fire', verdict: 'crit' })).words).toBe('¡Crítico!');
+  });
+});
+
+describe('an area', () => {
+  const ORC = token('orc', 6, 4);
+  const OGRE = token('ogre', 9, 1);
+  const hit = (who: Signature, amount: number | null = 6) => ({ who, amount });
+  const area = (over: Partial<AreaScene> = {}): AreaScene => ({
+    kind: 'area',
+    id: 'area:1',
+    truth: false,
+    by: aria,
+    damageTypeId: 'fire',
+    hits: [hit(goblin), hit(orc, 4)],
+    seqs: [1, 2],
+    ...over,
+  });
+  const drawn = (s: AreaScene, f: Frame = frame({ tokens: [ARIA, GOBLIN, ORC] }), o = full) =>
+    planScene(s, f, o) as AreaPlan;
+
+  test('is a shot to the middle of the creatures in view, and a blow on each', () => {
+    const plan = drawn(area());
+    expect(plan.kind).toBe('area');
+    expect(plan.origin).toEqual({ x: 1.5, y: 1.5 });
+    expect(plan.centre).toEqual({ x: 6.5, y: 3 });
+    expect(plan.flight).toMatchObject({
+      from: { x: 1.5, y: 1.5 },
+      to: { x: 6.5, y: 3 },
+      exits: false,
+      length: Math.hypot(5, 1.5),
+    });
+    expect(plan.flight?.angle).toBeCloseTo((Math.atan2(1.5, 5) * 180) / Math.PI, 6);
+    expect(plan.landings).toEqual([
+      { at: { x: 6.5, y: 1.5 }, verdict: 'hit', amount: 6, words: null },
+      { at: { x: 6.5, y: 4.5 }, verdict: 'hit', amount: 4, words: null },
+    ]);
+    expect(plan.tint).toBe('fire');
+    expect(plan.typeName).toBe('fuego');
+  });
+
+  test('has the middle of those in view only: one that is not leaves it where it is', () => {
+    const three = area({ hits: [hit(goblin), hit(orc), hit(ogre)] });
+    expect(drawn(three, frame({ tokens: [ARIA, GOBLIN, ORC, OGRE] })).centre).toEqual({
+      x: (6.5 + 6.5 + 9.5) / 3,
+      y: (1.5 + 4.5 + 1.5) / 3,
+    });
+    const without = drawn(three, frame({ tokens: [ARIA, GOBLIN, ORC] }));
+    expect(without.centre).toEqual({ x: 6.5, y: 3 });
+    expect(without.landings.map(({ at }) => at)).toEqual([
+      { x: 6.5, y: 1.5 },
+      { x: 6.5, y: 4.5 },
+    ]);
+  });
+
+  test('is told of the one that is in view when only one is', () => {
+    const plan = drawn(area(), frame({ tokens: [ARIA, GOBLIN] }));
+    expect(plan.centre).toEqual({ x: 6.5, y: 1.5 });
+    expect(plan.landings).toHaveLength(1);
+  });
+
+  test('has nothing to draw when none of its creatures is in view, or told from the other place', () => {
+    expect(planScene(area(), frame({ tokens: [ARIA] }), full)).toBeNull();
+    expect(
+      planScene(area({ truth: true }), frame({ tokens: [ARIA, GOBLIN, ORC] }), full),
+    ).toBeNull();
+    expect(
+      planScene(area({ truth: true }), frame({ tokens: [ARIA, GOBLIN, ORC], whole: true }), full),
+    ).not.toBeNull();
+  });
+
+  test('from a creature that is not in view or not told is only the blow, with no way and no origin', () => {
+    for (const plan of [
+      drawn(area(), frame({ tokens: [GOBLIN, ORC] })),
+      drawn(area({ by: null })),
+    ]) {
+      expect(plan.origin).toBeNull();
+      expect(plan.flight).toBeNull();
+      expect(plan.impactAt).toBe(0);
+      expect(plan.landings).toHaveLength(2);
+    }
+  });
+
+  test('takes as long as a shot to its middle: 180 ms and 25 for each cell, no more than 450', () => {
+    expect(drawn(area()).impactAt).toBe(Math.round(180 + 25 * Math.hypot(5, 1.5)));
+    const far = drawn(
+      area(),
+      frame({ tokens: [token('aria', 1, 1), token('goblin', 30, 1), token('orc', 30, 3)] }),
+    );
+    expect(far.impactAt).toBe(450);
+    expect(far.flight?.ms).toBe(450);
+  });
+
+  test('is told by its shot when it is short, and its burst is brief', () => {
+    const plan = drawn(area(), frame({ tokens: [ARIA, GOBLIN, ORC] }), {
+      calm: false,
+      short: true,
+    });
+    expect(plan.impactAt).toBe(140);
+    expect(plan.flight?.ms).toBe(140);
+    expect(plan.impactMs).toBe(220);
+    expect(plan.gap).toBe(340);
+  });
+
+  test('is stopped by fog on the way, and by fog on the middle, but keeps the blow and its time', () => {
+    const along = drawn(area(), frame({ tokens: [ARIA, GOBLIN, ORC], fog: fogOf({ '3,2': 255 }) }));
+    expect(along.flight).toBeNull();
+    expect(along.origin).toEqual({ x: 1.5, y: 1.5 });
+    expect(along.impactAt).toBe(Math.round(180 + 25 * Math.hypot(5, 1.5)));
+    expect(along.landings).toHaveLength(2);
+    const middle = drawn(
+      area(),
+      frame({ tokens: [ARIA, GOBLIN, ORC], fog: fogOf({ '6,3': 255 }) }),
+    );
+    expect(middle.flight).toBeNull();
+  });
+
+  test('is not stopped by the cell where the shooter stands', () => {
+    const covered = frame({ tokens: [ARIA, GOBLIN, ORC], fog: fogOf({ '1,1': 255 }) });
+    expect(drawn(area(), covered).flight).not.toBeNull();
+  });
+
+  test('is only a veil to the game master', () => {
+    const whole = frame({ tokens: [ARIA, GOBLIN, ORC], fog: fogOf({ '3,2': 255 }), whole: true });
+    expect(drawn(area({ truth: true }), whole).flight).not.toBeNull();
+  });
+
+  test('from the very middle makes no shot', () => {
+    const plan = drawn(
+      area(),
+      frame({ tokens: [token('aria', 6, 3), token('goblin', 6, 2), ORC] }),
+    );
+    expect(plan.flight).toBeNull();
+    expect(plan.origin).toEqual({ x: 6.5, y: 3.5 });
+    expect(plan.centre).toEqual({ x: 6.5, y: 3.5 });
+  });
+
+  test('reaches 3/4 of a cell past the creature that is farthest from the middle, and at least a cell and a half', () => {
+    expect(drawn(area()).radius).toBe(1.5 + 0.75);
+    const near = drawn(
+      area(),
+      frame({ tokens: [ARIA, token('goblin', 6, 1), token('orc', 6, 2)] }),
+    );
+    expect(near.radius).toBe(1.5);
+    const far = drawn(
+      area({ hits: [hit(goblin), hit(orc), hit(ogre)] }),
+      frame({ tokens: [ARIA, token('goblin', 4, 1), token('orc', 4, 2), token('ogre', 12, 1)] }),
+    );
+    expect(far.radius).toBeCloseTo(Math.hypot(16 / 3, 1 / 3) + 0.75, 9);
+  });
+
+  test('tells what a creature lost, or says it was hit when it does not say', () => {
+    const plan = drawn(area({ hits: [hit(goblin, null), hit(orc, 4)] }));
+    expect(plan.landings.map(({ words, amount }) => [words, amount])).toEqual([
+      ['Impacta', null],
+      [null, 4],
+    ]);
+  });
+
+  test('is still in the calm version: the shot is a way with no time, the blow is at once', () => {
+    const plan = drawn(area(), frame({ tokens: [ARIA, GOBLIN, ORC] }), {
+      calm: true,
+      short: false,
+    });
+    expect(plan.calm).toBe(true);
+    expect(plan.flight?.ms).toBe(0);
+    expect(plan.impactAt).toBe(0);
+    expect(plan.impactMs).toBe(900);
+    expect(plan.gap).toBe(600);
+    expect(plan.centre).toEqual({ x: 6.5, y: 3 });
+  });
+
+  test('is a type with no colour when it is a weapon or has none', () => {
+    expect(drawn(area({ damageTypeId: 'slashing' })).tint).toBeNull();
+    expect(drawn(area({ damageTypeId: undefined })).typeName).toBeNull();
+  });
+});
+
+describe('a heal, a saving throw that is passed and a fall', () => {
+  const heal: HealScene = {
+    kind: 'heal',
+    id: 'heal:1',
+    truth: false,
+    who: goblin,
+    amount: 5,
+    seqs: [1],
+  };
+  const shield: ShieldScene = {
+    kind: 'shield',
+    id: 'shield:1',
+    truth: false,
+    who: goblin,
+    seqs: [1],
+  };
+  const fall: FallScene = { kind: 'fall', id: 'fall:1', truth: false, who: orc, seqs: [1] };
+  const ORC = token('orc', 4, 3, 2);
+  const view = frame({ tokens: [ARIA, GOBLIN, ORC] });
+
+  test('are drawn on the creature, by its middle', () => {
+    expect(planScene(heal, view, full)).toMatchObject({
+      kind: 'heal',
+      at: { x: 6.5, y: 1.5 },
+      amount: 5,
+    });
+    expect(planScene(shield, view, full)).toMatchObject({
+      kind: 'shield',
+      at: { x: 6.5, y: 1.5 },
+      words: 'Supera',
+    });
+    expect(planScene(fall, view, full)).toMatchObject({
+      kind: 'fall',
+      at: { x: 5, y: 4 },
+      size: 2,
+    });
+  });
+
+  test.each([heal, shield, fall])(
+    'of a creature that is not in view, or told from the other place, is nothing ($kind)',
+    (scene) => {
+      expect(planScene(scene, frame({ tokens: [ARIA] }), full)).toBeNull();
+      expect(planScene({ ...scene, truth: true }, view, full)).toBeNull();
+    },
+  );
+
+  test.each([heal, shield, fall])(
+    'start at once and last as long as a result is read ($kind)',
+    (scene) => {
+      expect(planScene(scene, view, full)).toMatchObject({
+        impactAt: 0,
+        impactMs: 300,
+        readMs: 800,
+        length: 800,
+        gap: 340,
+        calm: false,
+      });
+      expect(planScene(scene, view, { calm: false, short: true })).toMatchObject({
+        impactAt: 0,
+        impactMs: 220,
+        readMs: 500,
+        length: 500,
+        gap: 340,
+      });
+      expect(planScene(scene, view, { calm: true, short: false })).toMatchObject({
+        calm: true,
+        impactMs: 900,
+        readMs: 900,
+        length: 900,
+        gap: 600,
+      });
+    },
+  );
+
+  test('a heal that does not say how much has no number', () => {
+    expect(planScene({ ...heal, amount: null }, view, full)).toMatchObject({ amount: null });
   });
 });
