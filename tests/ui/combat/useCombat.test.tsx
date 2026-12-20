@@ -372,6 +372,25 @@ describe('keeping a reaction', () => {
     await act(async () => seen.state?.holdReaction('t1', false));
     expect(seen.state?.error).toBe('Solo quien lleva el máster puede hacerlo.');
   });
+
+  test('does not ask again if the table was left while it was on its way', async () => {
+    const combat = createFakeCombat(mine);
+    const { seen, view } = mount(combat);
+    await waitFor(() => expect(seen.state?.view).not.toBeNull());
+    let release = () => {};
+    combat.holdReaction = () =>
+      new Promise((resolve) => {
+        release = () => resolve({ ok: true, value: true });
+      });
+    let pending: Promise<void> | undefined;
+    act(() => {
+      pending = seen.state?.holdReaction('t1', true);
+    });
+    await act(async () => view.unmount());
+    release();
+    await act(async () => pending);
+    expect(asked(combat)).toHaveLength(1);
+  });
 });
 
 describe('acting in the turn', () => {
