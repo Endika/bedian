@@ -11,9 +11,10 @@ import {
   type Terrain,
   type Zone,
 } from '../../../domain/board/GridMap.ts';
-import { furnishRooms, seedOf } from '../../../domain/board/plan/furnishRooms.ts';
+import { furnishRooms } from '../../../domain/board/plan/furnishRooms.ts';
 import type { PlanLight, PlanRoom, RoomPlan } from '../../../domain/board/plan/RoomPlan.ts';
 import { sharedWall } from '../../../domain/board/plan/sharedWall.ts';
+import { seedOf } from '../../../domain/shared/seedOf.ts';
 import { blankMap } from '../editor/blankMap.ts';
 import { LIGHT_PRESETS } from '../editor/entities.ts';
 
