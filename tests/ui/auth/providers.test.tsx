@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
+import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createContentAmbientLibrary } from '../../../src/infrastructure/ambient/contentAmbientLibrary';
 import {
@@ -96,6 +97,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     sessions: createFakeSessions(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
+    combatRules: srdCombat,
     gm: createFakeGm(),
     copilot: createFakeCopilot(),
     writer: createUnconfiguredWriter(),
@@ -143,6 +145,7 @@ test('the profile is cleared when the session ends', async () => {
     sessions: createFakeSessions(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
+    combatRules: srdCombat,
     gm: createFakeGm(),
     copilot: createFakeCopilot(),
     writer: createUnconfiguredWriter(),
