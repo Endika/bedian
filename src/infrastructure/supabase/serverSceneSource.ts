@@ -2,6 +2,7 @@ import { buildContext, type ContextBudget } from '../../application/ai/buildCont
 import { buildCompanionContext } from '../../application/ai/companionInstructions';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient';
 import {
+  type FoundView,
   type PartyMember,
   type SceneView,
   speaksOf,
@@ -16,7 +17,9 @@ import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import {
   type BoardToken,
   isShownToPlayers,
+  looksForParty,
   mayBeVoiced,
+  shownFace,
   shownToPlayers,
 } from '../../domain/board/BoardToken';
 import { isExplored } from '../../domain/board/fog/FogMemory';
@@ -29,6 +32,7 @@ import type { Character } from '../../domain/character/Character';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CompanionSceneSource } from '../../server/ai/companionPorts';
 import type { SceneSource } from '../../server/ai/gmPorts';
+import type { FoundReader } from '../../server/board/aiFound';
 import type { CombatReader } from '../../server/combat/sceneReader';
 import { createSessionMemory, type SessionMemoryApi } from './serverSessionMemory';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow';
@@ -369,6 +373,23 @@ async function readScene(
   };
 }
 
+/** What `looking` found of what the map hides, as the characters that found it are called at the table. */
+async function foundBy(
+  found: FoundReader,
+  boardId: string,
+  looking: readonly BoardToken[],
+): Promise<FoundView[]> {
+  const names = new Map(looking.map((token) => [token.id, shownFace(token).label]));
+  const read = await found(boardId, [...names.keys()]);
+  return (read ?? []).map(({ zoneId, kind, cells, clue, by }) => ({
+    id: zoneId,
+    kind,
+    cells,
+    ...(clue && { clue }),
+    by: by.map((tokenId) => names.get(tokenId) as string),
+  }));
+}
+
 /** What the ground is told around: the party and the creatures the party sees, never one that is hidden. */
 const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
   tokens.filter(isShownToPlayers);
@@ -401,6 +422,7 @@ export function createServerSceneSource(
   profiles: RuleProfiles,
   ambientScripts: readonly AmbientScript[],
   combat: CombatReader,
+  found: FoundReader,
 ): SceneSource {
   const memory = createSessionMemory(api);
   return {
@@ -417,7 +439,11 @@ export function createServerSceneSource(
             dossier,
             party: partyOf(seated),
             summaries: data.hasSessions ? await memory.gm(campaignId) : [],
-            scene: { ...scene, ground: describeGround(map, shownAnchors(tokens), () => true) },
+            scene: {
+              ...scene,
+              found: await foundBy(found, boardId, tokens.filter(looksForParty)),
+              ground: describeGround(map, shownAnchors(tokens), () => true),
+            },
             ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
             combat: await combat.read(campaignId, 'gm'),
             turns,
@@ -443,6 +469,7 @@ export function createServerCompanionSceneSource(
   api: ServerSceneApi,
   profiles: RuleProfiles,
   combat: CombatReader,
+  found: FoundReader,
 ): CompanionSceneSource {
   const memory = createSessionMemory(api);
   return {
@@ -458,6 +485,7 @@ export function createServerCompanionSceneSource(
       const knows = await data.known();
       const scene = {
         ...data.scene,
+        found: await foundBy(found, boardId, [self.token]),
         ground: describeGround(data.map, shownAnchors(data.tokens), (x, y) =>
           knows(y * data.map.width + x),
         ),

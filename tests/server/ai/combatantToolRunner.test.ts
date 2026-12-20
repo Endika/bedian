@@ -28,7 +28,7 @@ function setup(
   return { combat, ran, run: restrictToCombatant(inner, combat, PLAYED) };
 }
 
-describe.each(['move_token', 'attack', 'force_save', 'take_action', 'creature_roll'])(
+describe.each(['move_token', 'search', 'attack', 'force_save', 'take_action', 'creature_roll'])(
   '%s',
   (name) => {
     test('goes through with a creature of the slot in turn', async () => {

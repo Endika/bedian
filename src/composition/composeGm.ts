@@ -87,6 +87,10 @@ import {
   type ServerRoundApi,
 } from '../infrastructure/supabase/serverRoundLog';
 import {
+  createServerSearchStore,
+  type ServerSearchApi,
+} from '../infrastructure/supabase/serverSearchStore';
+import {
   createServerSessionLines,
   createServerSessionSummaries,
   type ServerSessionApi,
@@ -117,11 +121,19 @@ import { createPlaceTravel } from '../server/ai/placeTravel';
 import type { SpendReserver } from '../server/ai/ports';
 import { createProposalHandler } from '../server/ai/proposalHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
+import { createFoundReader, type FoundReader } from '../server/board/aiFound';
 import { createAmbientWalk } from '../server/board/ambientWalk';
 import { createBoardMaker } from '../server/board/createHandler';
 import { createGoToMapHandler } from '../server/board/goToMapHandler';
-import { createMoveHandler } from '../server/board/moveHandler';
+import { createMoveCore, type NoticeDeps } from '../server/board/moveHandler';
 import { createPatchHandler } from '../server/board/patchHandler';
+import type { LoadedBoard } from '../server/board/ports';
+import {
+  AI_GM_SEARCH,
+  companionSearch,
+  createSearchCore,
+  type SearchSeat,
+} from '../server/board/searchHandler';
 import { withSheetHitPoints } from '../server/board/sheetHitPoints';
 import { createTransferHandler } from '../server/board/transferHandler';
 import type { TrapDeps } from '../server/board/trapFinish';
@@ -162,7 +174,8 @@ export type GmCompositionDeps = {
     ServerFightersApi &
     ServerVitalsApi &
     ServerSessionApi &
-    ServerTrapApi;
+    ServerTrapApi &
+    ServerSearchApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -270,6 +283,14 @@ export function composeCombatReader(
   });
 }
 
+/** What an AI is told of what the party found on a board, wired the same way wherever the scenes are read. */
+export function composeFoundReader(admin: ServerBoardApi & ServerTrapApi): FoundReader {
+  return createFoundReader({
+    store: createServerBoardStore(admin),
+    traps: createServerTrapStates(admin),
+  });
+}
+
 /**
  * The game master's turn, wired the same way wherever it is served: the `gm` function and the local
  * bridge differ only in the model, the reserver and who holds the clients.
@@ -342,13 +363,30 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     combatFor,
     sha256,
   });
-  const turnMove = createMoveHandler({
+  const notice: NoticeDeps = {
+    perceptionFor,
+    skills: createServerSkillBonuses(admin, deps.profiles),
+  };
+  const searchCore = createSearchCore({
+    store: combatBoards,
+    searches: createServerSearchStore(admin),
+    combats,
+    roller: combatRoller,
+    notice,
+    visionFor,
+    combatFor,
+    sha256,
+  });
+  const searchAs =
+    (seat: SearchSeat) => (board: LoadedBoard, tokenId: string, requestKey: string) =>
+      searchCore(seat, board, { tokenId, requestKey });
+  const turnMove = createMoveCore({
     store: combatBoards,
     roles,
     movementFor,
     visionFor,
     turns: createCombatTurns({ combats, combatFor }),
-    notice: { perceptionFor, skills: createServerSkillBonuses(admin, deps.profiles) },
+    notice,
     reactions: createWalkReactions({
       combats,
       fighters,
@@ -393,6 +431,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     run: createToolRunner({
       boards,
       move: turnMove,
+      search: searchAs(AI_GM_SEARCH),
       patch: turnPatch,
       roll: rollAs(),
       travel,
@@ -420,6 +459,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
+    search: searchAs(AI_GM_SEARCH),
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
@@ -446,6 +486,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
     move: turnMove,
+    search: searchAs(companionSearch(actor.seatId)),
     patch: turnPatch,
     roll: rollAs(actor),
     travel,

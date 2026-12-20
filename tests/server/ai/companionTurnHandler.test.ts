@@ -31,6 +31,7 @@ import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
 import { noRollEvents } from '../../fakes/rollEvents';
@@ -150,6 +151,7 @@ function setup(options: Options = {}) {
     },
     limits: { ...DEFAULT_COMPANION_LIMITS, estimateMicrousd: 100, ...options.limits },
     log: (code) => logs.push(code),
+    search: createFakeSearch(),
     move: createMoveHandler({
       store: boards,
       roles: boards,
