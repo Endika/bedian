@@ -149,6 +149,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/assertGridMap.ts',
       'src/domain/board/boardName.ts',
       'src/domain/board/cleanText.ts',
+      'src/domain/board/clues.ts',
       'src/domain/board/copyCells.ts',
       'src/domain/board/doors.ts',
       'src/domain/board/edgeChanges.ts',

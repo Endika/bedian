@@ -1,4 +1,5 @@
 import { assertGridMap } from '../../../domain/board/assertGridMap';
+import { sameClue } from '../../../domain/board/clues';
 import type { DiagonalCell } from '../../../domain/board/edgeShapes';
 import {
   type EdgeAddress,
@@ -11,6 +12,8 @@ import {
 import { fitsAt } from '../../../domain/board/footprint';
 import {
   type AmbientLight,
+  CLUE_ZONE_KINDS,
+  type Clue,
   type Diagonal,
   type Edge,
   type FlickerKind,
@@ -320,11 +323,25 @@ export type ZonePatch = Partial<Pick<Zone, 'kind' | 'name' | 'dc' | 'skillId'>>;
 const unchanged = <T extends object>(current: T, patch: Partial<T>): boolean =>
   (Object.keys(patch) as (keyof T)[]).every((key) => patch[key] === current[key]);
 
-/** Changes the type, name, check or skill of a zone; the same map when nothing differs or the result would not be valid. */
+/** Changes the type, name, check or skill of a zone; the same map when nothing differs or the result would not be valid. A zone that stops hiding something loses its clue, which would be told of nothing. */
 export function updateZone(map: GridMap, id: string, patch: ZonePatch): GridMap {
   const current = map.zones.find((zone) => zone.id === id);
   if (!current || unchanged(current, patch)) return map;
-  return withZone(map, id, (zone) => ({ ...zone, ...patch }));
+  return withZone(map, id, (zone) => {
+    const { clue, ...rest } = { ...zone, ...patch };
+    return clue && CLUE_ZONE_KINDS.includes(rest.kind) ? { ...rest, clue } : rest;
+  });
+}
+
+/** Gives the zone its clue, or takes it away with `null`; the same map when nothing differs, the zone hides nothing or the clue would not be valid. */
+export function setZoneClue(map: GridMap, id: string, clue: Clue | null): GridMap {
+  return withZone(map, id, (zone) => {
+    if (clue === null) {
+      const { clue: _taken, ...rest } = zone;
+      return zone.clue === undefined ? zone : rest;
+    }
+    return sameClue(zone.clue, clue) ? zone : { ...zone, clue };
+  });
 }
 
 export function deleteZone(map: GridMap, id: string): GridMap {
