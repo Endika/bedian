@@ -11,6 +11,7 @@ const piece = (dx: number, dy: number) => ({
   monsterId: null,
   speedFeet: 30,
   hidden: false,
+  noticeDc: null,
   ownerId: null,
   characterId: null,
   dx,

@@ -488,7 +488,13 @@ describe('place', () => {
         name: 'board/place',
         body: {
           ...placeRequest(),
-          token: { ...placeRequest().token, ownerId: null, ambientScript: null, monsterId: null },
+          token: {
+            ...placeRequest().token,
+            ownerId: null,
+            ambientScript: null,
+            monsterId: null,
+            noticeDc: null,
+          },
         },
       },
     ]);
@@ -586,7 +592,13 @@ describe('placeMany', () => {
     version: 5,
     tokens: [
       placeRequest().token,
-      { ...placeRequest().token, side: 'party' as const, hidden: false, ownerId: 'u2' },
+      {
+        ...placeRequest().token,
+        side: 'party' as const,
+        hidden: false,
+        noticeDc: 12,
+        ownerId: 'u2',
+      },
     ],
   });
   const answer = { version: 6, tokenIds: ['t8', 't9'], tokens: [] };
@@ -605,7 +617,13 @@ describe('placeMany', () => {
           boardId: 'b',
           version: 5,
           tokens: [
-            { ...placeRequest().token, ownerId: null, ambientScript: null, monsterId: null },
+            {
+              ...placeRequest().token,
+              ownerId: null,
+              ambientScript: null,
+              monsterId: null,
+              noticeDc: null,
+            },
             {
               ...placeRequest().token,
               side: 'party',
@@ -613,6 +631,7 @@ describe('placeMany', () => {
               ownerId: 'u2',
               ambientScript: null,
               monsterId: null,
+              noticeDc: 12,
             },
           ],
           ignoring: [],

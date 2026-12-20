@@ -93,6 +93,12 @@ describe('placing several tokens', () => {
     ]);
   });
 
+  test('one that hides is as hard to notice as it was asked, and the others are not noticed at all', async () => {
+    const { store, place } = setup();
+    await place('gm', [foe({ noticeDc: 14 }), foe({ x: 5 })]);
+    expect(store.board.tokens.slice(-2).map(({ noticeDc }) => noticeDc)).toStrictEqual([14, null]);
+  });
+
   test('the answer holds every token of the board, the new ones last', async () => {
     const { place } = setup();
     const reply = await place('gm', [foe(), foe({ x: 5, label: 'Troll' })]);

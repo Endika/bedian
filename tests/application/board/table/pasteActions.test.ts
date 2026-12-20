@@ -19,6 +19,7 @@ const spot = (
     monsterId,
     speedFeet: 25,
     hidden: false,
+    noticeDc: null,
     ownerId: 'u1',
     characterId: null,
     dx: 0,
@@ -27,7 +28,8 @@ const spot = (
   at: { x, y },
   moved,
 });
-const spots = [spot('Aldara', 1, 2), spot('Bran', 3, 2, true, 'wolf')];
+const wolf = spot('Bran', 3, 2, true, 'wolf');
+const spots = [spot('Aldara', 1, 2), { ...wolf, token: { ...wolf.token, noticeDc: 14 } }];
 const ok = <T>(value: T) => ({ ok: true as const, value });
 const placed = (version: number) => ok({ version, tokenIds: ['n1', 'n2'], tokens: [] });
 const removed = (version: number) => ok({ version, tokens: [] });
@@ -78,6 +80,7 @@ describe('pasting a copy', () => {
           y: 2,
           speedFeet: 25,
           hidden: false,
+          noticeDc: null,
           ownerId: 'u1',
         },
         {
@@ -90,6 +93,7 @@ describe('pasting a copy', () => {
           y: 2,
           speedFeet: 25,
           hidden: false,
+          noticeDc: 14,
           ownerId: 'u1',
         },
       ],
