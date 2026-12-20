@@ -1,10 +1,15 @@
 import type { RestError, RestGateway, RestResult } from '../../application/rest/RestGateway';
-import { dayFromJson, previewFromJson } from '../../application/rest/restAnswers';
+import {
+  dayFromJson,
+  hitDiceFromJson,
+  previewFromJson,
+  spentFromJson,
+} from '../../application/rest/restAnswers';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type RestFunction = 'rest/view' | 'rest/preview' | 'rest/apply';
+type RestFunction = 'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend';
 
 export type SupabaseRestApi = {
   functions: { invoke(name: RestFunction, options: { body: object }): Reply<unknown> };
@@ -18,6 +23,8 @@ const CODES = [
   'invalid_target',
   'nobody_to_rest',
   'someone_is_dying',
+  'no_short_rest',
+  'cannot_spend',
   'day_moved',
   'conflict',
   'rate_limited',
@@ -26,7 +33,7 @@ const CODES = [
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
-/** The days and the long rests of a table over the `rest` function. */
+/** The days, the rests and the hit dice of a table over the `rest` function. */
 export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
   async function call<T>(
     name: RestFunction,
@@ -47,7 +54,17 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
     day: (campaignId) => call('rest/view', { campaignId }, dayFromJson),
     preview: (campaignId, characterIds) =>
       call('rest/preview', { campaignId, characterIds }, previewFromJson),
-    apply: ({ campaignId, requestKey, day, characterIds }) =>
-      call('rest/apply', { campaignId, requestKey, day, characterIds }, dayFromJson),
+    apply: ({ campaignId, requestKey, day, characterIds, kind, interrupted }) =>
+      call(
+        'rest/apply',
+        { campaignId, requestKey, day, characterIds, kind, interrupted },
+        dayFromJson,
+      ),
+    hitDice: async (campaignId, characterId) => {
+      const read = await call('rest/view', { campaignId, characterId }, hitDiceFromJson);
+      return read.ok ? { ok: true, value: read.value.short } : read;
+    },
+    spend: ({ campaignId, characterId, requestKey, sides }) =>
+      call('rest/spend', { campaignId, characterId, requestKey, sides }, spentFromJson),
   };
 }

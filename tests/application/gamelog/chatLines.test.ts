@@ -315,9 +315,10 @@ describe('the line of a long rest', () => {
           kind: 'rest',
           what: 'long',
           day: 3,
+          interrupted: false,
           who: [
-            { name: 'Ana', hp: 12, exhaustion: { from: 2, to: 1 }, wakes: false },
-            { name: 'Bruno', hp: null, exhaustion: null, wakes: true },
+            { name: 'Ana', hp: 12, exhaustion: { from: 2, to: 1 }, wakes: false, die: null },
+            { name: 'Bruno', hp: null, exhaustion: null, wakes: true, die: null },
           ],
         }),
       ],
@@ -330,8 +331,18 @@ describe('the line of a long rest', () => {
       by: { actor: ana },
       kind: 'rest',
       day: 3,
+      endsDay: true,
       text: 'Descanso largo del día 3. Ana recupera 12 PG, cansancio 2 → 1. Bruno se despierta con 1 PG.',
     });
+  });
+
+  test.each([
+    ['a short rest', { what: 'short', interrupted: false }],
+    ['a long rest that was interrupted', { what: 'long', interrupted: true }],
+    ['a die that was spent', { what: 'spent', interrupted: false }],
+  ] as const)('does not end the day in %s', (_, over) => {
+    const [line] = toChatLines([event(2, { kind: 'rest', day: 3, who: [], ...over })], who);
+    expect(line).toMatchObject({ kind: 'rest', day: 3, endsDay: false });
   });
 });
 

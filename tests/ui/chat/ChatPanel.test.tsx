@@ -1126,6 +1126,29 @@ describe('the rest in the chat', () => {
     expect(await screen.findByRole('separator', { name: 'Día 3' })).toBeTruthy();
     expect(screen.getByText('Descanso largo del día 2. Ana recupera 12 PG.')).toBeTruthy();
   });
+
+  test('is no separator when the day stays: a short rest and a die that was spent', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const line = (body: object) =>
+      ({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'eva' },
+        kind: 'rest',
+        body,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      }) as never;
+    await fake.store.append(line({ what: 'short', day: 2, who: [{ name: 'Ana' }] }));
+    await fake.store.append(line({ what: 'spent', day: 2, who: [{ name: 'Ana', hp: 6, die: 8 }] }));
+    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
+    expect(
+      await screen.findByText('Descanso corto del día 2. Pueden gastar dados de golpe: Ana.'),
+    ).toBeTruthy();
+    expect(screen.getByText('Ana gasta un dado de golpe (d8) y recupera 6 PG.')).toBeTruthy();
+    expect(screen.queryByRole('separator', { name: /Día/ })).toBeNull();
+  });
 });
 
 describe('the sessions in the chat', () => {

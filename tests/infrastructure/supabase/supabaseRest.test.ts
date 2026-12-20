@@ -4,6 +4,15 @@ import { createSupabaseRest } from '../../../src/infrastructure/supabase/supabas
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const KEY = 'a0000000-0000-4000-8000-000000000002';
 
+const REQUEST = {
+  campaignId: CAMPAIGN,
+  requestKey: KEY,
+  day: 2,
+  characterIds: null,
+  kind: 'long',
+  interrupted: false,
+} as const;
+
 const httpError = (code: string) => ({
   name: 'FunctionsHttpError',
   context: { json: async () => ({ error: code }) },
@@ -75,15 +84,26 @@ describe('preview', () => {
 describe('apply', () => {
   test('sends the day that was seen under its key and answers the day that begins', async () => {
     const { gateway, calls } = fakeApi({ data: { day: 3, replayed: true } });
-    expect(
-      await gateway.apply({ campaignId: CAMPAIGN, requestKey: KEY, day: 2, characterIds: null }),
-    ).toStrictEqual({ ok: true, value: 3 });
+    expect(await gateway.apply(REQUEST)).toStrictEqual({ ok: true, value: 3 });
     expect(calls).toStrictEqual([
       {
         name: 'rest/apply',
-        body: { campaignId: CAMPAIGN, requestKey: KEY, day: 2, characterIds: null },
+        body: {
+          campaignId: CAMPAIGN,
+          requestKey: KEY,
+          day: 2,
+          characterIds: null,
+          kind: 'long',
+          interrupted: false,
+        },
       },
     ]);
+  });
+
+  test('says the kind of rest and whether it was interrupted', async () => {
+    const { gateway, calls } = fakeApi({ data: { day: 2 } });
+    await gateway.apply({ ...REQUEST, kind: 'short', interrupted: true });
+    expect(calls[0]?.body).toMatchObject({ kind: 'short', interrupted: true });
   });
 
   test.each([
@@ -93,21 +113,82 @@ describe('apply', () => {
     'invalid_target',
     'nobody_to_rest',
     'someone_is_dying',
+    'no_short_rest',
+    'cannot_spend',
     'day_moved',
     'conflict',
     'rate_limited',
     'unavailable',
   ])('knows the code %s', async (code) => {
     const { gateway } = fakeApi({ error: httpError(code) });
-    expect(
-      await gateway.apply({ campaignId: CAMPAIGN, requestKey: KEY, day: 2, characterIds: null }),
-    ).toStrictEqual({ ok: false, error: code });
+    expect(await gateway.apply(REQUEST)).toStrictEqual({ ok: false, error: code });
   });
 
   test('does not know a code it was not given', async () => {
     const { gateway } = fakeApi({ error: httpError('strange') });
+    expect(await gateway.apply(REQUEST)).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+});
+
+describe('hit dice', () => {
+  const short = {
+    characterId: 'c1',
+    hitPoints: { current: 5, max: 12 },
+    dice: [{ sides: 8, total: 3, left: 2, roll: '1d8+2' }],
+    open: false,
+  };
+
+  test('asks the view about the character and reads what it may see', async () => {
+    const { gateway, calls } = fakeApi({ data: { day: 3, short } });
+    expect(await gateway.hitDice(CAMPAIGN, 'c1')).toStrictEqual({ ok: true, value: short });
+    expect(calls).toStrictEqual([
+      { name: 'rest/view', body: { campaignId: CAMPAIGN, characterId: 'c1' } },
+    ]);
+  });
+
+  test('are none for who may not see them', async () => {
+    expect(await fakeApi({ data: { day: 3 } }).gateway.hitDice(CAMPAIGN, 'c1')).toStrictEqual({
+      ok: true,
+      value: null,
+    });
+  });
+
+  test('fail with the code of the function, or when the answer is not one', async () => {
     expect(
-      await gateway.apply({ campaignId: CAMPAIGN, requestKey: KEY, day: 2, characterIds: null }),
-    ).toStrictEqual({ ok: false, error: 'unknown' });
+      await fakeApi({ error: httpError('campaign_not_found') }).gateway.hitDice(CAMPAIGN, 'c1'),
+    ).toStrictEqual({ ok: false, error: 'campaign_not_found' });
+    expect(
+      await fakeApi({ data: { day: 3, short: 2 } }).gateway.hitDice(CAMPAIGN, 'c1'),
+    ).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('spend', () => {
+  const request = { campaignId: CAMPAIGN, characterId: 'c1', requestKey: KEY, sides: 8 };
+
+  test('sends the die under its key and says what it healed', async () => {
+    const { gateway, calls } = fakeApi({ data: { healed: 6 } });
+    expect(await gateway.spend(request)).toStrictEqual({ ok: true, value: { healed: 6 } });
+    expect(calls).toStrictEqual([{ name: 'rest/spend', body: request }]);
+  });
+
+  test.each(['no_short_rest', 'cannot_spend', 'forbidden', 'invalid_target'])(
+    'knows the code %s',
+    async (code) => {
+      expect(await fakeApi({ error: httpError(code) }).gateway.spend(request)).toStrictEqual({
+        ok: false,
+        error: code,
+      });
+    },
+  );
+
+  test('is unknown when the answer is not one', async () => {
+    expect(await fakeApi({ data: { healed: 'a lot' } }).gateway.spend(request)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
   });
 });

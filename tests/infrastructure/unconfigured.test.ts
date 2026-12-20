@@ -263,7 +263,18 @@ test('the rest adapter answers network to everything', async () => {
   expect(await rest.day('c')).toStrictEqual(network);
   expect(await rest.preview('c', null)).toStrictEqual(network);
   expect(
-    await rest.apply({ campaignId: 'c', requestKey: 'k', day: 1, characterIds: null }),
+    await rest.apply({
+      campaignId: 'c',
+      requestKey: 'k',
+      day: 1,
+      characterIds: null,
+      kind: 'long',
+      interrupted: false,
+    }),
+  ).toStrictEqual(network);
+  expect(await rest.hitDice('c', 'p')).toStrictEqual(network);
+  expect(
+    await rest.spend({ campaignId: 'c', characterId: 'p', requestKey: 'k', sides: 8 }),
   ).toStrictEqual(network);
 });
 
