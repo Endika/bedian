@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ORDINARY_DAY } from '../../../src/application/rest/RestGateway';
 import { createSupabaseRest } from '../../../src/infrastructure/supabase/supabaseRest';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -11,6 +12,8 @@ const REQUEST = {
   characterIds: null,
   kind: 'long',
   interrupted: false,
+  conditions: ORDINARY_DAY,
+  confirmDeaths: false,
 } as const;
 
 const httpError = (code: string) => ({
@@ -71,13 +74,49 @@ describe('day', () => {
 describe('preview', () => {
   test('names who it asks about and reads the members', async () => {
     const { gateway, calls } = fakeApi({ data: { day: 2, members: [] } });
-    expect(await gateway.preview(CAMPAIGN, ['c1'])).toStrictEqual({
+    expect(await gateway.preview(CAMPAIGN, ['c1'], ORDINARY_DAY)).toStrictEqual({
       ok: true,
-      value: { day: 2, members: [] },
+      value: { day: 2, members: [], needs: null },
     });
     expect(calls).toStrictEqual([
-      { name: 'rest/preview', body: { campaignId: CAMPAIGN, characterIds: ['c1'] } },
+      {
+        name: 'rest/preview',
+        body: { campaignId: CAMPAIGN, characterIds: ['c1'], ...ORDINARY_DAY },
+      },
     ]);
+  });
+
+  test('says what the game master said of the day', async () => {
+    const { gateway, calls } = fakeApi({ data: { day: 2, members: [] } });
+    const conditions = {
+      foodHere: true,
+      waterNear: false,
+      corrections: { c1: { food: 'half' } },
+    } as const;
+    await gateway.preview(CAMPAIGN, null, conditions);
+    expect(calls[0]?.body).toStrictEqual({
+      campaignId: CAMPAIGN,
+      characterIds: null,
+      ...conditions,
+    });
+  });
+});
+
+describe('counting food and water', () => {
+  test('asks for the mode and answers the one that was set', async () => {
+    const { gateway, calls } = fakeApi({ data: { mode: 'count' } });
+    expect(await gateway.setNeeds(CAMPAIGN, 'count')).toStrictEqual({ ok: true, value: 'count' });
+    expect(calls).toStrictEqual([
+      { name: 'rest/needs', body: { campaignId: CAMPAIGN, mode: 'count' } },
+    ]);
+  });
+
+  test('fails with the code the server gives', async () => {
+    const { gateway } = fakeApi({ error: httpError('forbidden') });
+    expect(await gateway.setNeeds(CAMPAIGN, 'off')).toStrictEqual({
+      ok: false,
+      error: 'forbidden',
+    });
   });
 });
 
@@ -95,9 +134,22 @@ describe('apply', () => {
           characterIds: null,
           kind: 'long',
           interrupted: false,
+          confirmDeaths: false,
+          ...ORDINARY_DAY,
         },
       },
     ]);
+  });
+
+  test('says what the game master said of the day, and whether deaths are accepted', async () => {
+    const { gateway, calls } = fakeApi({ data: { day: 2 } });
+    const conditions = {
+      foodHere: true,
+      waterNear: false,
+      corrections: { c1: { water: 'none' } },
+    } as const;
+    await gateway.apply({ ...REQUEST, conditions, confirmDeaths: true });
+    expect(calls[0]?.body).toMatchObject({ ...conditions, confirmDeaths: true });
   });
 
   test('says the kind of rest and whether it was interrupted', async () => {
@@ -113,6 +165,7 @@ describe('apply', () => {
     'invalid_target',
     'nobody_to_rest',
     'someone_is_dying',
+    'would_die',
     'no_short_rest',
     'cannot_spend',
     'day_moved',
@@ -140,7 +193,10 @@ describe('hit dice', () => {
 
   test('asks the view about the character and reads what it may see', async () => {
     const { gateway, calls } = fakeApi({ data: { day: 3, short } });
-    expect(await gateway.hitDice(CAMPAIGN, 'c1')).toStrictEqual({ ok: true, value: short });
+    expect(await gateway.hitDice(CAMPAIGN, 'c1')).toStrictEqual({
+      ok: true,
+      value: { ...short, needs: null },
+    });
     expect(calls).toStrictEqual([
       { name: 'rest/view', body: { campaignId: CAMPAIGN, characterId: 'c1' } },
     ]);

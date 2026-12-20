@@ -2,6 +2,7 @@ import type { RestError, RestGateway, RestResult } from '../../application/rest/
 import {
   dayFromJson,
   hitDiceFromJson,
+  needsModeFromJson,
   previewFromJson,
   spentFromJson,
 } from '../../application/rest/restAnswers';
@@ -9,7 +10,7 @@ import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type RestFunction = 'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend';
+type RestFunction = 'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend' | 'rest/needs';
 
 export type SupabaseRestApi = {
   functions: { invoke(name: RestFunction, options: { body: object }): Reply<unknown> };
@@ -23,6 +24,7 @@ const CODES = [
   'invalid_target',
   'nobody_to_rest',
   'someone_is_dying',
+  'would_die',
   'no_short_rest',
   'cannot_spend',
   'day_moved',
@@ -52,12 +54,31 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
 
   return {
     day: (campaignId) => call('rest/view', { campaignId }, dayFromJson),
-    preview: (campaignId, characterIds) =>
-      call('rest/preview', { campaignId, characterIds }, previewFromJson),
-    apply: ({ campaignId, requestKey, day, characterIds, kind, interrupted }) =>
+    preview: (campaignId, characterIds, conditions) =>
+      call('rest/preview', { campaignId, characterIds, ...conditions }, previewFromJson),
+    setNeeds: (campaignId, mode) => call('rest/needs', { campaignId, mode }, needsModeFromJson),
+    apply: ({
+      campaignId,
+      requestKey,
+      day,
+      characterIds,
+      kind,
+      interrupted,
+      conditions,
+      confirmDeaths,
+    }) =>
       call(
         'rest/apply',
-        { campaignId, requestKey, day, characterIds, kind, interrupted },
+        {
+          campaignId,
+          requestKey,
+          day,
+          characterIds,
+          kind,
+          interrupted,
+          confirmDeaths,
+          ...conditions,
+        },
         dayFromJson,
       ),
     hitDice: async (campaignId, characterId) => {
