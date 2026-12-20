@@ -16,6 +16,7 @@ import { MAX_FOG_CELLS } from '../../domain/board/fog/brush.ts';
 import {
   type DoorState,
   type Edge,
+  MAX_ID_LENGTH,
   SIZE_CATEGORIES,
   type SizeCategory,
   TOKEN_SIDES,
@@ -127,6 +128,24 @@ export type SecretsBody = ViewBody;
 /** Reads the body of a secrets request, or returns null. An id comes back lowercase. */
 export function parseSecretsBody(body: unknown): SecretsBody | null {
   return isRecord(body) ? parseViewBody({ boardId: body.boardId, as: body.viewer }) : null;
+}
+
+export const SECRET_ACTIONS = ['rearm', 'disarm', 'found', 'finish'] as const;
+export type SecretActBody = {
+  boardId: string;
+  zoneId: string;
+  action: (typeof SECRET_ACTIONS)[number];
+};
+
+/** Reads the body of a request to act on a zone that hides something, or returns null. The id of the board comes back lowercase. */
+export function parseSecretActBody(body: unknown): SecretActBody | null {
+  if (!isRecord(body)) return null;
+  const { boardId, zoneId, action } = body;
+  const chosen = SECRET_ACTIONS.find((one) => one === action);
+  if (!isUuid(boardId) || !chosen || typeof zoneId !== 'string') return null;
+  return zoneId.length >= 1 && zoneId.length <= MAX_ID_LENGTH
+    ? { boardId: boardId.toLowerCase(), zoneId, action: chosen }
+    : null;
 }
 
 export type CreateBody = { campaignId: string; mapId: string; name: string };

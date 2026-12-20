@@ -149,6 +149,7 @@ export function createUnconfiguredBoard(): BoardGateway {
     fog: async () => UNAVAILABLE,
     viewAs: async () => UNAVAILABLE,
     secrets: async () => UNAVAILABLE,
+    secretAct: async () => UNAVAILABLE,
     create: async () => UNAVAILABLE,
     place: async () => UNAVAILABLE,
     placeMany: async () => UNAVAILABLE,

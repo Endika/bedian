@@ -8,6 +8,7 @@ import type { HitPoints } from '../../domain/board/hitPoints.ts';
 import type { TokenTraits } from '../../domain/board/TokenTraits.ts';
 import type { TokenBars } from '../../domain/board/tokenBars.ts';
 import type { CombatEvent, SheetChange, SpentChange, TokenChange } from '../combat/ports.ts';
+import type { EventActor } from '../gamelog/ports.ts';
 import type { BoardRole } from './playerView.ts';
 
 /**
@@ -58,6 +59,46 @@ export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
 
 /** What a token made of a zone as it walked: the best passive score it had there against the difficulty. */
 export type ZoneMark = { zoneId: string; score: number; dc: number };
+
+/** What became of a trap: nothing for one that never went off, and armed or not, and what its effect is waiting for, for one that did. */
+export type TrapState = {
+  zoneId: string;
+  armed: boolean;
+  timesSprung: number;
+  /** The token whose saving throw is still to be rolled, and the key its lines are written under; both or none. */
+  pendingTokenId: string | null;
+  pendingKey: string | null;
+};
+
+/** A zone of the kind `trigger` that a token has stepped on. */
+export type SteppedZone = { zoneId: string; tokenId: string };
+
+/** What the walk of a token meets of the zones that act when somebody goes into them: the traps' state and the triggers that were stepped on. */
+export type TrapRead = { states: TrapState[]; stepped: SteppedZone[] };
+
+/** A line of the record that a trap writes for everybody, and who signs it. */
+export type TrapLine = { actor: EventActor; text: string };
+
+/**
+ * A trap that goes off with a move: `count` is the times its zone has gone off, this one included, `rearms` whether it is
+ * armed again at once, `effectKey` the key under which its effect is written (null for a trap with no effect to work
+ * out) and `lineKey` the one of its first line. It is written only if the trap is armed, has gone off `count - 1` times
+ * and has no effect left to finish; otherwise the move is `stale`.
+ */
+export type SpringTrap = {
+  zoneId: string;
+  count: number;
+  rearms: boolean;
+  effectKey: string | null;
+  lineKey: string;
+  lines: readonly TrapLine[];
+};
+
+/** What a move writes of the zones that act when somebody goes into them, together with the move. */
+export type WalkSecrets = { steps: readonly string[]; trap: SpringTrap | null };
+
+/** What the game master does to a zone that hides something. */
+export type ZoneAct = 'rearm' | 'disarm' | 'found';
 
 /** The map a move writes when its token found secret doors: the whole one, and what players are shown of it. */
 export type RevealedMap = { whole: GridMap; shown: GridMap };
@@ -127,6 +168,7 @@ export type BoardStore = {
     spend?: MoveSpend,
     marks?: readonly ZoneMark[],
     doors?: RevealedMap,
+    secrets?: WalkSecrets,
   ): Promise<MoveWriteResult>;
   /** What the tokens of a board have noticed of what the map hides, found or not. */
   marksOf(boardId: string): Promise<StoredMark[]>;
@@ -391,6 +433,20 @@ export type WalkReaction = {
   /** The tokens of the board after the attacks, the walker where it stood. */
   tokens: BoardToken[];
   attack: MoveAttack;
+};
+
+/** The state of the zones that act when somebody goes into them, and what the game master does to them. */
+export type TrapStates = {
+  read(boardId: string): Promise<TrapRead>;
+  /** The effect of the trap `key` is done: nothing is left to finish. */
+  settle(boardId: string, zoneId: string, key: string): Promise<void>;
+  /** Rearms or disarms a trap, or marks a zone as found by `tokenIds` with difficulty `dc`. Says whether the board is there. */
+  act(
+    boardId: string,
+    zoneId: string,
+    what: ZoneAct,
+    marking: { dc: number; tokenIds: readonly string[] },
+  ): Promise<boolean>;
 };
 
 export type WalkReply = { ok: true; walk: WalkReaction | null } | { ok: false };

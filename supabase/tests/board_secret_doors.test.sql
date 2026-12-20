@@ -41,9 +41,9 @@ $$;
 
 -- Who may call what: only the server moves a token and marks what it noticed, and the helper is nobody's.
 select ok(
-  has_function_privilege('service_role', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute')
-    and not has_function_privilege('authenticated', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute')
-    and not has_function_privilege('anon', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int)', 'execute'),
+  has_function_privilege('service_role', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute')
+    and not has_function_privilege('authenticated', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute')
+    and not has_function_privilege('anon', 'public.board_move_noticing(uuid, uuid, int, int, int, text, uuid[], jsonb, uuid, int, int, int, jsonb, jsonb, int, text[], jsonb)', 'execute'),
   'only the server moves, marks and reveals'
 );
 select is(
