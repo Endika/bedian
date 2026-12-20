@@ -24,6 +24,7 @@ export type BoardError =
   | 'map_too_crowded'
   | 'board_full'
   | 'no_party'
+  | 'nobody_to_gather'
   | 'no_room'
   | 'token_not_found'
   | 'not_your_token'
@@ -344,6 +345,9 @@ export type TransferredGroup = {
   version: number;
 };
 
+/** The characters of the table that were on no board are on this one now: how many, and the new version of the board. */
+export type GatheredParty = { placed: number; version: number };
+
 /** The board the table is on now, and whether the trip made it from the map (false when it was already there). */
 export type WentToMap = { boardId: string; created: boolean };
 
@@ -382,6 +386,8 @@ export type BoardGateway = {
     version: number,
     fromBoardId?: string,
   ): Promise<BoardResult<TransferredGroup>>;
+  /** Only for the game master. Puts on this board, around its centre and all or none, the characters cast at the table that have no token on any board of the campaign. */
+  gather(boardId: string, version: number): Promise<BoardResult<GatheredParty>>;
   /** Only for the game master. The token must lie on the map and on no other token; the party sees at once what it sees from there. */
   place(request: PlaceTokenRequest): Promise<BoardResult<PlaceTokenAnswer>>;
   /** Only for the game master. As `place` for several tokens, all or none, with the party's sight worked out once with every one there. */

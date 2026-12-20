@@ -104,6 +104,7 @@ describe('move', () => {
     'map_too_crowded',
     'board_full',
     'no_party',
+    'nobody_to_gather',
     'no_room',
     'token_not_found',
     'not_your_token',
@@ -815,6 +816,33 @@ describe('transfer', () => {
 
   test('is a network error when there is no connection', async () => {
     expect(await fakeApi({ throws: new TypeError('x') }).gateway.transfer('b', 7)).toStrictEqual({
+      ok: false,
+      error: 'network',
+    });
+  });
+});
+
+describe('gather', () => {
+  test('calls board/gather with the board and the version, and reads how many were placed', async () => {
+    const { gateway, calls } = fakeApi({ data: { placed: 4, version: 8 } });
+    expect(await gateway.gather('b', 7)).toStrictEqual({
+      ok: true,
+      value: { placed: 4, version: 8 },
+    });
+    expect(calls).toStrictEqual([{ name: 'board/gather', body: { boardId: 'b', version: 7 } }]);
+  });
+
+  test('does not trust an answer that is not exactly that', async () => {
+    for (const data of [null, {}, { placed: '4', version: 8 }, { placed: 4, version: 8, x: 1 }]) {
+      expect(await fakeApi({ data }).gateway.gather('b', 7)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    }
+  });
+
+  test('is a network error when there is no connection', async () => {
+    expect(await fakeApi({ throws: new TypeError('x') }).gateway.gather('b', 7)).toStrictEqual({
       ok: false,
       error: 'network',
     });

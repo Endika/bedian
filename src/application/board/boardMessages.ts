@@ -19,6 +19,8 @@ const MESSAGES: Record<BoardError, string> = {
     'El tablero está abarrotado y no caben más fichas: retira alguna antes de colocar otra.',
   no_party:
     'No hay fichas del grupo en ningún tablero de la mesa: coloca a los personajes antes de llevarlos.',
+  nobody_to_gather:
+    'Todo el grupo ya tiene ficha en algún tablero de la mesa: no queda nadie a quien traer.',
   no_room: 'No hay sitio en el mapa para todo el grupo: haz sitio o elige un mapa más grande.',
   token_not_found: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
   not_your_token: 'Esa ficha no es tuya: cada cual mueve la suya.',

@@ -15,6 +15,7 @@ import {
   parseDoorBody,
   parseEdgesBody,
   parseFogBody,
+  parseGatherBody,
   parseGoToMapBody,
   parseMoveBody,
   parseNoticeDcBody,
@@ -1329,6 +1330,26 @@ describe('parseTransferBody', () => {
     ['a board the group is on that is no uuid', { boardId: BOARD, version: 3, fromBoardId: 'x' }],
   ])('refuses %s', (_name, body) => {
     expect(parseTransferBody(body)).toBeNull();
+  });
+});
+
+describe('parseGatherBody', () => {
+  test('reads the board in lower case and the version, and nothing else', () => {
+    expect(parseGatherBody({ boardId: BOARD, version: 3, fromBoardId: TOKEN })).toStrictEqual({
+      boardId: BOARD.toLowerCase(),
+      version: 3,
+    });
+  });
+
+  test.each([
+    ['null', null],
+    ['a list', []],
+    ['no board', { version: 3 }],
+    ['a board that is no uuid', { boardId: 'b1', version: 3 }],
+    ['no version', { boardId: BOARD }],
+    ['a version of zero', { boardId: BOARD, version: 0 }],
+  ])('refuses %s', (_name, body) => {
+    expect(parseGatherBody(body)).toBeNull();
   });
 });
 

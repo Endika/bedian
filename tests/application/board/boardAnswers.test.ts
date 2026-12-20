@@ -7,6 +7,7 @@ import {
   doorAnswerFromJson,
   edgesAnswerFromJson,
   fogAnswerFromJson,
+  gatheredPartyFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
   placeManyAnswerFromJson,
@@ -485,6 +486,24 @@ describe('activatedBoardFromJson', () => {
 
   test.each([null, {}, { boardId: 3 }])('refuses %j', (raw) => {
     expect(activatedBoardFromJson(raw)).toBeNull();
+  });
+});
+
+describe('gatheredPartyFromJson', () => {
+  test('reads how many were placed and the new version', () => {
+    expect(gatheredPartyFromJson({ placed: 3, version: 9 })).toStrictEqual({
+      placed: 3,
+      version: 9,
+    });
+  });
+
+  test.each([
+    ['nothing', null],
+    ['no count', { version: 9 }],
+    ['a count that is no number', { placed: 'x', version: 9 }],
+    ['more than it says', { placed: 3, version: 9, extra: 1 }],
+  ])('refuses %s', (_name, raw) => {
+    expect(gatheredPartyFromJson(raw)).toBeNull();
   });
 });
 

@@ -26,6 +26,7 @@ import type {
   BoardStore,
   CampaignProfiles,
   CampaignRoles,
+  CastPlacement,
   CreateResult,
   LoadedBoard,
   MoveWriteResult,
@@ -76,6 +77,12 @@ const BOARD_COLUMNS =
  */
 export type ServerBoardApi = {
   from(table: 'boards'): {
+    select(columns: typeof PLACED_COLUMNS): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): Reply<{ tokens: { character_id: string | null }[] }[]>;
+    };
     select(columns: typeof PARTY_COLUMNS): {
       eq(
         column: 'campaign_id',
@@ -116,6 +123,19 @@ export type ServerBoardApi = {
             options: { ascending: false },
           ): { limit(count: 1): Reply<{ id: string }[]> };
         };
+      };
+    };
+  };
+  from(table: 'seat_characters'): {
+    select(columns: typeof CAST_COLUMNS): {
+      eq(
+        column: 'campaign_seats.campaign_id',
+        value: string,
+      ): {
+        order(
+          column: 'created_at',
+          options: { ascending: true },
+        ): Reply<{ character_id: string }[]>;
       };
     };
   };
@@ -414,6 +434,8 @@ const readRoute = (raw: unknown): Cell[] | null =>
 
 // The key is named because the marks of what was noticed relate boards and tokens too.
 const PARTY_COLUMNS = 'id, tokens!tokens_board_id_fkey!inner(id)';
+const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id)';
+const PLACED_COLUMNS = 'tokens!tokens_board_id_fkey(character_id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
 
 const FAILURES = new Map<string | undefined, WriteFailure>([
@@ -777,6 +799,27 @@ export function createServerPartyLocator(api: ServerBoardApi): PartyLocator {
         .order('updated_at', { ascending: false });
       if (error || !data) throw new Error('party lookup failed');
       return data.map(({ id }) => id);
+    },
+  };
+}
+
+export function createServerCastPlacement(api: ServerBoardApi): CastPlacement {
+  return {
+    async unplacedIn(campaignId) {
+      const { data: cast, error: castError } = await api
+        .from('seat_characters')
+        .select(CAST_COLUMNS)
+        .eq('campaign_seats.campaign_id', campaignId)
+        .order('created_at', { ascending: true });
+      const { data: boards, error: boardsError } = await api
+        .from('boards')
+        .select(PLACED_COLUMNS)
+        .eq('campaign_id', campaignId);
+      if (castError || cast === null || boardsError || boards === null) {
+        throw new Error('cast placement lookup failed');
+      }
+      const placed = new Set(boards.flatMap(({ tokens }) => tokens.map((t) => t.character_id)));
+      return cast.map(({ character_id }) => character_id).filter((id) => !placed.has(id));
     },
   };
 }

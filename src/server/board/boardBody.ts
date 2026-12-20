@@ -200,6 +200,14 @@ export function parseTransferBody(body: unknown): TransferBody | null {
   };
 }
 
+export type GatherBody = { boardId: string; version: number };
+
+/** Reads the body of a gather, which names the board the party is brought to and the version the caller saw of it, or returns null. */
+export function parseGatherBody(body: unknown): GatherBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  return { boardId: body.boardId.toLowerCase(), version: body.version };
+}
+
 export type NewToken = {
   label: string;
   side: TokenSide;

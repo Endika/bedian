@@ -1,9 +1,9 @@
-import { planArrival } from '../../domain/board/arrivalPlan';
 import { type BoardToken, looksForParty, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken';
-import { clampCorner, extentOf, formationOf } from '../../domain/board/formation';
+import { formationOf } from '../../domain/board/formation';
 import type { Light } from '../../domain/board/GridMap';
 import type { PasteSpot } from '../../domain/board/pastePlan';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { planArrivalAtCentre } from './arrivalAtCentre';
 import { parseTransferBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
 import type { BoardStore, CampaignRoles, PartyLocator, WriteFailure } from './ports';
@@ -100,16 +100,7 @@ export function createTransferHandler({
     }
 
     const formation = formationOf(going);
-    const { width, height } = extentOf(formation);
-    const corner = clampCorner(
-      {
-        x: Math.floor((to.map.width - width) / 2),
-        y: Math.floor((to.map.height - height) / 2),
-      },
-      formation,
-      to.map,
-    );
-    const plan = planArrival(formation, corner, to.map, remaining);
+    const plan = planArrivalAtCentre(formation, to.map, remaining);
     if (!plan.ok) return { ok: false, error: 'no_room' };
 
     const goingIds = new Set<string | null>(going.map(({ id }) => id));

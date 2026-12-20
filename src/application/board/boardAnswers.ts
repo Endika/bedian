@@ -35,6 +35,7 @@ import type {
   DoorAnswer,
   EdgesAnswer,
   FogAnswer,
+  GatheredParty,
   MoveAnswer,
   PlaceManyAnswer,
   PlaceTokenAnswer,
@@ -281,6 +282,12 @@ const transferredGroup: Parser<TransferredGroup> = (value) => {
 /** The answer of a transfer as the function sends it, or null if it is not that. */
 export const transferredGroupFromJson = (raw: unknown): TransferredGroup | null =>
   readOrNull(transferredGroup, raw);
+
+const gatheredParty: Parser<GatheredParty> = shape({ placed: integer, version: integer });
+
+/** The answer of a gather as the function sends it, or null if it is not that. */
+export const gatheredPartyFromJson = (raw: unknown): GatheredParty | null =>
+  readOrNull(gatheredParty, raw);
 
 const boardRow = shape({
   id: string,

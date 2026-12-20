@@ -160,6 +160,7 @@ export function createUnconfiguredBoard(): BoardGateway {
     deleteBoard: async () => UNAVAILABLE,
     goToMap: async () => UNAVAILABLE,
     transfer: async () => UNAVAILABLE,
+    gather: async () => UNAVAILABLE,
     remove: async () => UNAVAILABLE,
     patch: async () => UNAVAILABLE,
     copy: async () => UNAVAILABLE,
