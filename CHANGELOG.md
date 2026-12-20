@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.236.2](https://github.com/Endika/bedian/compare/v0.236.1...v0.236.2) (2026-12-20)
+
+
+### Bug Fixes
+
+* **catalog:** link each scene and encounter to its place ([e5ac556](https://github.com/Endika/bedian/commit/e5ac55621fd4a9ffcd542d0131b2767bf70b3408))
+
 ## [0.236.1](https://github.com/Endika/bedian/compare/v0.236.0...v0.236.1) (2026-12-20)
 
 
