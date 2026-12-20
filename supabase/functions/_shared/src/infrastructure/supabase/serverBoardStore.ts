@@ -210,6 +210,10 @@ export type ServerBoardApi = {
       p_spent: readonly Json[];
       p_events: readonly EventRow[];
       p_fell: boolean;
+      p_marks?: readonly { zone_id: string; score: number; dc: number }[];
+      p_snapshot?: unknown;
+      p_secret?: unknown;
+      p_schema_version?: number;
     },
   ): Reply<number>;
   rpc(
@@ -458,6 +462,8 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
             p_spent: attack.spent.map(toSpentChange),
             p_events: attack.events.map(toEventRow),
             p_fell: attack.fell,
+            ...(noticed && { p_marks: noticed }),
+            ...door,
           }),
         );
       }

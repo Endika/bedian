@@ -525,6 +525,38 @@ describe('moveToken', () => {
     ).toStrictEqual({ ok: false, error: 'stale' });
   });
 
+  test('sends the marks and the doors the walk found to the function of the attacks too, and nothing of them when there are none', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 8, error: null } });
+    const attack = { requestKey: 'k1', tokens: [], sheets: [], spent: [], events: [], fell: false };
+    const spend = { combatId: 'c1', round: 2, position: 3, feet: 5, attack };
+    const shown = openMap(6, 5);
+    const store = createServerBoardStore(api);
+    await store.moveToken(
+      BOARD,
+      't1',
+      { x: 3, y: 4 },
+      4,
+      SIGHT,
+      spend,
+      [{ zoneId: 'losa', score: 12, dc: 10 }],
+      { whole: secretMap, shown },
+    );
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend, []);
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend);
+    expect(calls[0]?.[1]).toBe('board_move_attacked');
+    expect(calls[0]?.[2]).toMatchObject({
+      p_marks: [{ zone_id: 'losa', score: 12, dc: 10 }],
+      p_snapshot: packMap(shown),
+      p_secret: packMap(secretMap),
+      p_schema_version: 3,
+    });
+    expect(calls[1]?.[2]).toMatchObject({ p_marks: [] });
+    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot');
+    expect(calls[2]?.[2]).not.toHaveProperty('p_marks');
+    expect(calls[2]?.[2]).not.toHaveProperty('p_secret');
+    expect(calls[2]?.[2]).not.toHaveProperty('p_schema_version');
+  });
+
   test('writes the attacks it provoked with the move, by their own database function, when it is given them', async () => {
     const { api, calls } = fakeApi({ rpc: { data: 7, error: null } });
     const attack = {
