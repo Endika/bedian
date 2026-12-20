@@ -1,12 +1,22 @@
 import { describe, expect, test } from 'vitest';
-import type { Plan, Weapon } from '../../../src/application/effects/effectPlan';
+import type {
+  AreaPlan,
+  AttackPlan,
+  FallPlan,
+  HealPlan,
+  ShieldPlan,
+  Weapon,
+} from '../../../src/application/effects/effectPlan';
 import type { EffectSettings } from '../../../src/application/effects/effectSettings';
 import { dieSound, playAll, soundOf } from '../../../src/application/effects/soundCues';
 import { createFakeSound } from '../../fakes/fakeSound';
 
 const ON: EffectSettings = { volume: 0.8, muted: false, calm: false };
 
-const plan = (over: Partial<Plan> = {}): Plan => ({
+const plan = (over: Partial<AttackPlan> = {}): AttackPlan => ({
+  kind: 'attack',
+  tint: null,
+  typeName: null,
   calm: false,
   weapon: 'arrow',
   origin: { x: 1, y: 1 },
@@ -183,6 +193,84 @@ describe('the settings of the person', () => {
 
   test('the calm choice is not the business of the sound: only the plan says it', () => {
     expect(cues(soundOf(plan(), false, { ...ON, calm: true }))).toStrictEqual(['bow', 'blow']);
+  });
+});
+
+const timing = {
+  calm: false,
+  impactAt: 0,
+  impactMs: 300,
+  readMs: 800,
+  length: 800,
+  gap: 340,
+};
+
+const area = (over: Partial<AreaPlan> = {}): AreaPlan => ({
+  ...timing,
+  kind: 'area',
+  tint: 'fire',
+  typeName: 'fuego',
+  origin: { x: 1, y: 1 },
+  flight: null,
+  centre: { x: 6, y: 3 },
+  radius: 2,
+  landings: [],
+  impactAt: 305,
+  ...over,
+});
+
+describe('the sounds of an area', () => {
+  test('a shot of fire is a launch and a fire where it lands', () => {
+    expect(soundOf(area(), false, ON)).toStrictEqual([
+      { cue: 'fire', gain: 0.8, at: 305 },
+      { cue: 'magic', gain: 0.8, at: 0 },
+    ]);
+  });
+
+  test('another type lands as a blow', () => {
+    expect(cues(soundOf(area({ tint: 'cold' }), false, ON))).toStrictEqual(['blow', 'magic']);
+    expect(cues(soundOf(area({ tint: null }), false, ON))).toStrictEqual(['blow', 'magic']);
+  });
+
+  test('from a creature that is not in view is only the landing, at half the volume', () => {
+    expect(soundOf(area({ origin: null, impactAt: 0 }), false, ON)).toStrictEqual([
+      { cue: 'fire', gain: 0.4, at: 0 },
+    ]);
+  });
+
+  test('in short, or calm, has no launch: the drawing has none', () => {
+    expect(soundOf(area(), true, ON).map(({ cue, gain }) => [cue, gain.toFixed(2)])).toStrictEqual([
+      ['fire', '0.48'],
+    ]);
+    expect(cues(soundOf(area({ calm: true, impactAt: 0 }), false, ON))).toStrictEqual(['fire']);
+  });
+
+  test('is silent when muted or at volume zero', () => {
+    expect(soundOf(area(), false, { ...ON, muted: true })).toStrictEqual([]);
+    expect(soundOf(area(), false, { ...ON, volume: 0 })).toStrictEqual([]);
+  });
+});
+
+describe('the sounds of a heal, a saving throw that is passed and a fall', () => {
+  const heal: HealPlan = { ...timing, kind: 'heal', at: { x: 1, y: 1 }, amount: 5 };
+  const shield: ShieldPlan = { ...timing, kind: 'shield', at: { x: 1, y: 1 }, words: 'Supera' };
+  const fall: FallPlan = { ...timing, kind: 'fall', at: { x: 1, y: 1 }, size: 1 };
+
+  test.each([
+    [heal, 'heal'],
+    [shield, 'shield'],
+    [fall, 'fall'],
+  ] as const)('%#: one sound, when the drawing starts, at the whole volume', (plan, cue) => {
+    expect(soundOf(plan, false, ON)).toStrictEqual([{ cue, gain: 0.8, at: 0 }]);
+    expect(soundOf({ ...plan, impactAt: 90 }, false, ON)).toStrictEqual([
+      { cue, gain: 0.8, at: 90 },
+    ]);
+  });
+
+  test.each([heal, shield, fall])('%#: lower in short, and none when muted', (plan) => {
+    expect(soundOf(plan, true, ON)[0]?.gain).toBeCloseTo(0.48);
+    expect(soundOf(plan, false, { ...ON, muted: true })).toStrictEqual([]);
+    expect(soundOf(plan, false, { ...ON, volume: 0 })).toStrictEqual([]);
   });
 });
 

@@ -7,10 +7,16 @@ import {
   MAX_WAITING,
   waitFor,
 } from '../../../src/application/effects/sceneQueue';
-import type { Scene } from '../../../src/application/effects/scenes';
+import type {
+  AreaScene,
+  AttackScene,
+  FallScene,
+  Scene,
+} from '../../../src/application/effects/scenes';
 import { aria, goblin } from './lines';
 
-const scene = (id: string): Scene => ({
+const scene = (id: string): AttackScene => ({
+  kind: 'attack',
   id,
   truth: false,
   by: aria,
@@ -108,5 +114,47 @@ describe('the time to wait', () => {
 
   test('is nothing to wait for a scene that has no gap before it', () => {
     expect(waitFor(enqueue(EMPTY_QUEUE, many(1)), 700)).toBe(0);
+  });
+});
+
+describe('the fall that ends a blow', () => {
+  const fall = (id: string, tokenId: string): FallScene => ({
+    kind: 'fall',
+    id,
+    truth: false,
+    who: { tokenId, name: 'X' },
+    seqs: [1],
+  });
+  const strike = (target: string | null): Scene => ({
+    ...scene('hit'),
+    target: target === null ? null : { tokenId: target, name: 'X' },
+  });
+  const burst = (...hit: string[]): AreaScene => ({
+    kind: 'area',
+    id: 'area',
+    truth: false,
+    by: null,
+    damageTypeId: 'fire',
+    hits: hit.map((tokenId) => ({ who: { tokenId, name: 'X' }, amount: 1 })),
+    seqs: [1],
+  });
+  const shortOf = (first: Scene, ...after: Scene[]) =>
+    admit(enqueue(EMPTY_QUEUE, [first, ...after]), 0, false)?.short;
+
+  test('does not make the blow short when it is the fall of the creature it strikes', () => {
+    expect(shortOf(strike('orc'), fall('f', 'orc'))).toBe(false);
+    expect(shortOf(burst('orc', 'goblin'), fall('f', 'goblin'))).toBe(false);
+  });
+
+  test('does when it is the fall of another creature, or comes after something else', () => {
+    expect(shortOf(strike('orc'), fall('f', 'goblin'))).toBe(true);
+    expect(shortOf(strike(null), fall('f', 'goblin'))).toBe(true);
+    expect(shortOf(burst('orc', 'ogre'), fall('f', 'goblin'))).toBe(true);
+    expect(shortOf(strike('orc'), fall('f', 'orc'), scene('next'))).toBe(true);
+    expect(shortOf(strike('orc'), scene('next'))).toBe(true);
+  });
+
+  test('does not spare what is not a blow: a fall that waits behind a fall makes it short', () => {
+    expect(shortOf(fall('a', 'orc'), fall('b', 'orc'))).toBe(true);
   });
 });
