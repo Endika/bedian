@@ -209,6 +209,12 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       : undefined;
   const risk = full ? riskOf(needs, journey) : '';
   const deadly = risk !== '';
+  // A journey that stops before the risk can go as far as that without anybody accepting a death.
+  const safeDays =
+    journey !== null && journey.stop !== null && journey.days > 0 ? journey.days : null;
+  const accepting = deadly && confirmed;
+  const stopped = !accepting && safeDays !== null;
+  const going = stopped ? safeDays : nights;
   // A confirmation is for the people who were at risk when it was given.
   if (seenRisk !== risk) {
     setSeenRisk(risk);
@@ -244,10 +250,10 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
       day: preview.day,
       characterIds: left.size === 0 ? null : rested.map(({ characterId }) => characterId),
       kind,
-      days: nights,
+      days: going,
       interrupted,
       conditions: counting ? conditions : ORDINARY_DAY,
-      confirmDeaths: deadly && confirmed,
+      confirmDeaths: accepting,
     });
     setBusy(false);
     if (done.ok) {
@@ -495,7 +501,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
               blocked !== null ||
               rested.length === 0 ||
               (journeying && typedDays === null) ||
-              (deadly && !confirmed)
+              (deadly && safeDays === null && !confirmed)
             }
             onClick={confirm}
           >
@@ -503,7 +509,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
               ? REST_BUSY
               : preview === null
                 ? REST_TITLE
-                : finishLabel(kind, interrupted, preview.day, nights)}
+                : finishLabel(kind, interrupted, preview.day, going, stopped)}
           </button>
         </div>
       </div>
