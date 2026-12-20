@@ -4,16 +4,22 @@ import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
-import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
+import {
+  createToolRunner,
+  type ToolContext,
+  type Walked,
+} from '../../../src/server/ai/gmToolRunner';
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
-import { createMoveHandler, type MoveReply } from '../../../src/server/board/moveHandler';
+import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
+import type { SearchReply } from '../../../src/server/board/searchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
@@ -63,7 +69,14 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     newId: () => ROLL_ID,
   });
   const keys: (string | undefined)[] = [];
-  const stub: { move?: MoveReply; roll?: RollReply; patch?: PatchReply; travel?: TravelReply } = {};
+  const stub: {
+    move?: Walked;
+    roll?: RollReply;
+    patch?: PatchReply;
+    travel?: TravelReply;
+    search?: SearchReply;
+  } = {};
+  const searching = createFakeSearch();
   const combat = createFakeAiCombat();
   const run = createToolRunner({
     boards,
@@ -79,6 +92,10 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       bodies.travel.push(asked);
       return stub.travel ?? { ok: false, error: 'place_not_found' };
     },
+    search: async (...asked) => {
+      const reply = await searching(...asked);
+      return stub.search ?? reply;
+    },
     move: async (userId, body, key) => {
       bodies.move.push(body);
       keys.push(key);
@@ -89,8 +106,55 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, stub, run, rng, combat, keys };
+  return { boards, rolls, bodies, stub, run, rng, combat, keys, searching };
 }
+
+describe('move_token that ends short', () => {
+  const walked = (stopped: Stopped | null): Walked => ({
+    ok: true,
+    version: 9,
+    cost: 5,
+    stopped,
+  });
+
+  test('says where the token stopped and, when it was seen at the table, why', async () => {
+    const { run, stub } = setup();
+    stub.move = walked({ x: 3, y: 1, why: 'trap' });
+    expect(await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }))).toStrictEqual({
+      id: 'call-1',
+      name: 'move_token',
+      ok: true,
+      data: {
+        version: 9,
+        cost: 5,
+        stopped: true,
+        stoppedAtX: 3,
+        stoppedAtY: 1,
+        stoppedBecause: 'trap',
+      },
+    });
+  });
+
+  test('says no reason when there was none to see', async () => {
+    const { run, stub } = setup();
+    stub.move = walked({ x: 2, y: 1, why: null });
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
+    expect(result.ok && result.data).toStrictEqual({
+      version: 9,
+      cost: 5,
+      stopped: true,
+      stoppedAtX: 2,
+      stoppedAtY: 1,
+    });
+  });
+
+  test('says nothing of it when the walk got to its end', async () => {
+    const { run, stub } = setup();
+    stub.move = walked(null);
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
+    expect(result.ok && result.data).toStrictEqual({ version: 9, cost: 5 });
+  });
+});
 
 describe('move_token', () => {
   test('hands the key of its call to the move, so that what the walk provokes hangs from it', async () => {
@@ -612,5 +676,73 @@ describe('the tools without a use case yet', () => {
     expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
     expect(boards.moves).toStrictEqual([]);
     expect(rolls.rows).toStrictEqual([]);
+  });
+});
+
+describe('search', () => {
+  test('looks with the token, under the key of the call, and tells the total and whether it found something', async () => {
+    const { run, searching, stub } = setup();
+    stub.search = { ok: true, version: 9, total: 17, natural: 15, found: true };
+    const result = await run(
+      { ...context(), callKey: 'step:1:0' },
+      call('search', { tokenId: T1 }),
+    );
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name: 'search',
+      ok: true,
+      data: { total: 17, found: true },
+    });
+    expect(searching.calls).toStrictEqual([
+      {
+        boardId: board().id,
+        tokenId: T1,
+        requestKey: await uuidFromKey(webCryptoSha256, 'step:1:0', 0),
+      },
+    ]);
+  });
+
+  test('makes a key of its own when the call has none', async () => {
+    const { run, searching } = setup();
+    await run(context(), call('search', { tokenId: T1 }));
+    expect(searching.calls[0]?.requestKey).toBe(KEY);
+  });
+
+  test('answers a search that failed as one with nothing to find, the total and no more', async () => {
+    const { run } = setup();
+    const result = await run(context(), call('search', { tokenId: T1 }));
+    expect(result.ok && result.data).toStrictEqual({ total: 12, found: false });
+  });
+
+  test('is refused with the reason the search gave', async () => {
+    const { run, stub } = setup();
+    stub.search = { ok: false, error: 'nothing_left' };
+    expect(await run(context(), call('search', { tokenId: T1 }))).toStrictEqual({
+      id: 'call-1',
+      name: 'search',
+      ok: false,
+      code: 'nothing_left',
+      data: {},
+    });
+  });
+
+  test('is refused for a board that is not of the campaign, and looks at nothing', async () => {
+    const { run, searching } = setup();
+    const result = await run(
+      context({ campaignId: 'c0000000-0000-4000-8000-0000000000ff' }),
+      call('search', { tokenId: T1 }),
+    );
+    expect(result).toMatchObject({ ok: false, code: 'board_not_found' });
+    expect(searching.calls).toStrictEqual([]);
+  });
+
+  test('is refused for a board that is not there', async () => {
+    const { run } = setup();
+    expect(
+      await run(
+        context({ boardId: 'b0000000-0000-4000-8000-0000000000ff' }),
+        call('search', { tokenId: T1 }),
+      ),
+    ).toMatchObject({ ok: false, code: 'board_not_found' });
   });
 });

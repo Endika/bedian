@@ -386,6 +386,7 @@ describe('the committed copies of the shared code', () => {
       'src/server/auth.ts',
       'src/server/aws/sigv4.ts',
       'src/server/board/activateHandler.ts',
+      'src/server/board/aiFound.ts',
       'src/server/board/ambientHandler.ts',
       'src/server/board/ambientWalk.ts',
       'src/server/board/barsHandler.ts',
