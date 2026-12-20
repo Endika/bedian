@@ -5,6 +5,7 @@ import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { MoveAttack, WalkReactions, WalkReply } from '../board/ports.ts';
 import type { ActContext } from './actContext.ts';
+import { GM_SEAT } from './aiCombat.ts';
 import { planAttack } from './attackPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type {
@@ -159,7 +160,7 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
 
           const ids = idsFromKey(sha256, `${base}:${course.events.length}`);
           const context: ActContext = {
-            role: 'gm',
+            role: GM_SEAT.role,
             actor: { kind: 'person', userId: campaign.ownerId },
             state: {
               combat: {
@@ -178,13 +179,12 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
             fighters: {
               of: async (profileId, tokens) => {
                 const found = await fighters.of(profileId, tokens);
-                const mine = found.get(token.id);
-                return course.temporary === undefined || !mine
-                  ? found
-                  : new Map([
-                      ...found,
-                      [token.id, { ...mine, temporaryHitPoints: course.temporary }],
-                    ]);
+                if (course.temporary === undefined) return found;
+                const mine = found.get(token.id) as Fighter;
+                return new Map([
+                  ...found,
+                  [token.id, { ...mine, temporaryHitPoints: course.temporary }],
+                ]);
               },
             },
             nextId: ids,
@@ -199,7 +199,6 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
               }),
           };
           const planned = await planAttack(context, {
-            kind: 'attack',
             targetId: token.id,
             source:
               reactor.attack.source === 'entry'
