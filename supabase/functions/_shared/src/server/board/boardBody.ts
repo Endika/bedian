@@ -315,6 +315,14 @@ export function parsePlaceManyBody(
     : null;
 }
 
+export type AmbientBody = { boardId: string; version: number };
+
+/** Reads the body of a request to set the townsfolk walking, or returns null. The id comes back lowercase. */
+export function parseAmbientBody(body: unknown): AmbientBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
+  return { boardId: body.boardId.toLowerCase(), version: body.version };
+}
+
 export type CopyBody = { boardId: string; tokenId: string; version: number; count: number };
 
 /** Reads the body of a copy request, or returns null: from one copy up to `MAX_COPIES`. The ids come back lowercase. */

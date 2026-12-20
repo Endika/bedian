@@ -6,7 +6,7 @@ import type { BoardStore, CampaignRoles, LoadedBoard } from './ports.ts';
  * still at `version`. Anyone else is told the board is not there, so a player learns nothing from the answer.
  */
 export async function loadBoardForGm(
-  store: BoardStore,
+  store: Pick<BoardStore, 'load'>,
   roles: CampaignRoles,
   userId: string,
   boardId: string,
