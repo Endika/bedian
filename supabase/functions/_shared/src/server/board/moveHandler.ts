@@ -291,6 +291,15 @@ export function createMoveCore({
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
+    /** Where a walker stops after `steps` cells: the last of them it may stand on (it may have crossed a friend), else where it was. */
+    const stoppedAt = (steps: number) => {
+      for (let cells = steps; cells > 0; cells -= 1) {
+        const prefix = check(board.tokens, request.path.slice(0, cells));
+        if (prefix.ok) return prefix;
+      }
+      return { cost: 0, end: { x: token.x, y: token.y } };
+    };
+
     const along =
       turn && reactions
         ? await reactions.along({
@@ -302,9 +311,7 @@ export function createMoveCore({
         : ({ ok: true, walk: null } as const);
     if (!along.ok) return { ok: false, error: 'unavailable' };
     const { walk } = along;
-    const reached = walk
-      ? (check(board.tokens, request.path.slice(0, walk.steps)) as typeof checked)
-      : checked;
+    const reached = walk ? stoppedAt(walk.steps) : checked;
     const spend = turn
       ? {
           combatId: turn.combatId,
