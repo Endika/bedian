@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.214.0](https://github.com/Endika/bedian/compare/v0.213.0...v0.214.0) (2026-12-20)
+
+
+### Features
+
+* **ambient:** mark where a guard patrols ([38bec37](https://github.com/Endika/bedian/commit/38bec37ffbc9c21b75e80afe46c5f48e2989f4ca))
+
 ## [0.213.0](https://github.com/Endika/bedian/compare/v0.212.0...v0.213.0) (2026-12-20)
 
 
