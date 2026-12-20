@@ -645,6 +645,105 @@ describe('moveToken', () => {
   });
 });
 
+describe('moveToken with what a walk does to the zones it goes into', () => {
+  const args = {
+    p_board_id: BOARD,
+    p_token_id: 't1',
+    p_x: 3,
+    p_y: 4,
+    p_version: 4,
+    p_explored: 'BQ==',
+    p_seen: ['f1', 'f2'],
+  };
+  const trap = {
+    zoneId: 'losa',
+    count: 1,
+    rearms: false,
+    effectKey: 'e',
+    lineKey: 'l',
+    lines: [{ actor: { kind: 'ai_gm' as const }, text: 'Aldara activa una trampa: Losa.' }],
+  };
+
+  test('writes the zones stepped on with no mark, and the trap that went off, through the noticing function', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 6, error: null } });
+    const store = createServerBoardStore(api);
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, undefined, undefined, {
+      steps: ['aviso'],
+      trap,
+    });
+    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, undefined, undefined, {
+      steps: [],
+      trap: null,
+    });
+    expect(calls[0]).toStrictEqual([
+      'rpc',
+      'board_move_noticing',
+      {
+        ...args,
+        p_marks: [],
+        p_steps: ['aviso'],
+        p_trap: {
+          zone_id: 'losa',
+          count: 1,
+          rearms: false,
+          effect_key: 'e',
+          line_key: 'l',
+          events: [
+            {
+              actor_kind: 'ai_gm',
+              actor_user_id: null,
+              actor_seat_id: null,
+              kind: 'narration',
+              visibility: 'all',
+              body: { text: 'Aldara activa una trampa: Losa.' },
+            },
+          ],
+        },
+      },
+    ]);
+    expect(calls[1]?.[2]).toStrictEqual({ ...args, p_marks: [], p_steps: [] });
+  });
+
+  test('keeps the marks it is given beside the steps', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 6, error: null } });
+    await createServerBoardStore(api).moveToken(
+      BOARD,
+      't1',
+      { x: 3, y: 4 },
+      4,
+      SIGHT,
+      undefined,
+      [{ zoneId: 'losa', score: 12, dc: 15 }],
+      undefined,
+      { steps: [], trap: null },
+    );
+    expect(calls[0]?.[2]).toMatchObject({
+      p_marks: [{ zone_id: 'losa', score: 12, dc: 15 }],
+      p_steps: [],
+    });
+  });
+
+  test('goes through the attacked function when the walk was attacked, with the trap in the same write', async () => {
+    const { api, calls } = fakeApi({ rpc: { data: 7, error: null } });
+    const attack = { requestKey: 'k1', tokens: [], sheets: [], spent: [], events: [], fell: false };
+    const spend = { combatId: 'c1', round: 2, position: 3, feet: 5, attack };
+    await createServerBoardStore(api).moveToken(
+      BOARD,
+      't1',
+      { x: 3, y: 4 },
+      4,
+      SIGHT,
+      spend,
+      undefined,
+      undefined,
+      { steps: ['aviso'], trap },
+    );
+    expect(calls[0]?.[1]).toBe('board_move_attacked');
+    expect(calls[0]?.[2]).toMatchObject({ p_steps: ['aviso'], p_trap: { zone_id: 'losa' } });
+    expect(calls[0]?.[2]).toMatchObject({ p_marks: [] });
+  });
+});
+
 describe('marksOf', () => {
   test('reads what the tokens of the board noticed, as the board names it', async () => {
     const { api, calls } = fakeApi({
@@ -664,6 +763,23 @@ describe('marksOf', () => {
       ['from', 'board_secret_marks'],
       ['select', 'zone_id, token_id, score, dc, found'],
       ['eq', 'board_id', BOARD],
+    ]);
+  });
+
+  test('leaves out the zones somebody stepped on, which have no score', async () => {
+    const { api } = fakeApi({
+      marks: {
+        data: [
+          { zone_id: 'aviso', token_id: 't1', score: null, dc: null, found: false },
+          { zone_id: 'sin-nota', token_id: 't1', score: null, dc: 15, found: false },
+          { zone_id: 'sin-dificultad', token_id: 't1', score: 12, dc: null, found: false },
+          { zone_id: 'losa', token_id: 't1', score: 12, dc: 15, found: null },
+        ],
+        error: null,
+      },
+    });
+    expect(await createServerBoardStore(api).marksOf(BOARD)).toStrictEqual([
+      { zoneId: 'losa', tokenId: 't1', score: 12, dc: 15, found: false },
     ]);
   });
 

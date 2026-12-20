@@ -11,6 +11,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   routeAnswerFromJson,
+  secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
@@ -730,6 +731,27 @@ describe('secretsAnswerFromJson', () => {
     expect(secretsAnswerFromJson(wholeWithClue)).toStrictEqual(wholeWithClue);
   });
 
+  test('reads the state of a trap and who stepped on a zone, for the master only', () => {
+    const trap = { armed: false, timesSprung: 2, pending: true };
+    const withTrap = {
+      ...whole,
+      zones: [{ ...whole.zones[0], trap, stepped: ['t1', 't2'] }, whole.zones[1]],
+    };
+    expect(secretsAnswerFromJson(withTrap)).toStrictEqual(withTrap);
+    const zone = found.zones[0];
+    const whole0 = whole.zones[0];
+    for (const raw of [
+      { ...found, zones: [{ ...zone, trap }] },
+      { ...found, zones: [{ ...zone, stepped: [] }] },
+      { ...whole, zones: [{ ...whole0, trap: { armed: true, timesSprung: 1 } }] },
+      { ...whole, zones: [{ ...whole0, trap: { ...trap, timesSprung: 1.5 } }] },
+      { ...whole, zones: [{ ...whole0, trap: null }] },
+      { ...whole, zones: [{ ...whole0, stepped: [1] }] },
+    ]) {
+      expect(secretsAnswerFromJson(raw)).toBeNull();
+    }
+  });
+
   test('refuses a clue that is not what its view tells', () => {
     const zone = found.zones[0];
     const whole0 = whole.zones[0];
@@ -804,5 +826,13 @@ describe('routeAnswerFromJson', () => {
     ['a cell with more than a cell has', { route: [{ x: 1, y: 2, z: 3 }] }],
   ])('refuses %s', (_, raw) => {
     expect(routeAnswerFromJson(raw)).toBeNull();
+  });
+});
+
+describe('secretActAnswerFromJson', () => {
+  test('reads any object as done, and nothing else', () => {
+    expect(secretActAnswerFromJson({})).toStrictEqual({});
+    expect(secretActAnswerFromJson({ extra: 1 })).toStrictEqual({});
+    for (const raw of [null, 'ok', 3, undefined]) expect(secretActAnswerFromJson(raw)).toBeNull();
   });
 });

@@ -1174,6 +1174,31 @@ describe('listBoards', () => {
   });
 });
 
+describe('secretAct', () => {
+  const ASK = { boardId: 'b', zoneId: 'losa', action: 'rearm' } as const;
+
+  test('calls board/secret-act with the board, the zone and the action, and nothing else', async () => {
+    const { gateway, calls } = fakeApi({ data: {} });
+    expect(await gateway.secretAct({ ...ASK, extra: 1 } as never)).toStrictEqual({
+      ok: true,
+      value: {},
+    });
+    expect(calls).toStrictEqual([
+      { name: 'board/secret-act', body: { boardId: 'b', zoneId: 'losa', action: 'rearm' } },
+    ]);
+  });
+
+  test('does not trust an answer that is not an object, and reads the code of a refusal', async () => {
+    expect(await fakeApi({ data: null }).gateway.secretAct(ASK)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+    expect(
+      await fakeApi({ error: httpError({ error: 'zone_not_found' }) }).gateway.secretAct(ASK),
+    ).toStrictEqual({ ok: false, error: 'zone_not_found' });
+  });
+});
+
 describe('secrets', () => {
   const ASK = { boardId: 'b', viewer: 'party' };
   const found = {
