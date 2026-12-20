@@ -13,6 +13,7 @@ import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
+import { srdNeeds } from '../../../src/domain/mechanics/srd/srdNeeds';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
 import { srdSheetLayout } from '../../../src/domain/mechanics/srd/srdSheetLayout';
@@ -32,6 +33,7 @@ describe('MechanicsRegistry', () => {
       combat: srdCombat,
       perception: srdPerception,
       rest: srdRest,
+      needs: srdNeeds,
     };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
@@ -56,6 +58,7 @@ describe('MechanicsRegistry', () => {
     expect(srdMechanics.combat).toBe(srdCombat);
     expect(srdMechanics.perception).toBe(srdPerception);
     expect(srdMechanics.rest).toBe(srdRest);
+    expect(srdMechanics.needs).toBe(srdNeeds);
   });
 });
 
