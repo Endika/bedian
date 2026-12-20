@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ActivateReply } from '../../../src/server/board/activateHandler';
+import type { AmbientReply } from '../../../src/server/board/ambientHandler';
 import type { BarsReply } from '../../../src/server/board/barsHandler';
 import { createBoardHttpHandler, MAX_BODY_BYTES } from '../../../src/server/board/boardHttp';
 import type { BorderReply } from '../../../src/server/board/borderHandler';
@@ -43,6 +44,7 @@ type Options = {
   reveal?: RevealReply | Error;
   bars?: BarsReply | Error;
   border?: BorderReply | Error;
+  ambient?: AmbientReply | Error;
   fog?: FogReply | Error;
   edges?: EdgesReply | Error;
   removeCopies?: RemoveCopiesReply | Error;
@@ -75,6 +77,7 @@ function setup({
   reveal = { ok: true, version: 16, tokens: [] },
   bars = { ok: true, version: 19, tokens: [] },
   border = { ok: true, version: 20, tokens: [] },
+  ambient = { ok: true, version: 21 },
   fog = { ok: true, version: 17 },
   edges = { ok: true, version: 18, changed: 3 },
   copy = { ok: true, version: 13, tokenIds: ['c1'], tokens: [] },
@@ -168,6 +171,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'border' });
       if (border instanceof Error) throw border;
       return border;
+    },
+    async ambient(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'ambient' });
+      if (ambient instanceof Error) throw ambient;
+      return ambient;
     },
     async reveal(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'reveal' });
@@ -481,6 +489,26 @@ describe('a move or door request', () => {
     }
   });
 
+  test('an ambient walk is answered with its version, and nothing else of the reply', async () => {
+    const { call, seen } = setup();
+    const response = await call('ambient');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ version: 21 });
+    expect(seen.route).toBe('ambient');
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['stale_version', 409],
+    ['in_combat', 409],
+    ['unavailable', 500],
+  ] as const)('a refused ambient walk %s is a %i with only its code', async (error, status) => {
+    const response = await setup({ ambient: { ok: false, error } }).call('ambient');
+    expect(response.status).toBe(status);
+    expect(await response.json()).toStrictEqual({ error });
+  });
+
   test.each([
     ['invalid_request', 400],
     ['board_not_found', 404],
@@ -563,6 +591,7 @@ describe('a move or door request', () => {
     ['reveal', 'reveal'],
     ['bars', 'bars'],
     ['border', 'border'],
+    ['ambient', 'ambient'],
     ['fog', 'fog'],
     ['edges', 'edges'],
   ])('a %s that makes its handler fail answers a generic error', async (option, route) => {
@@ -781,6 +810,7 @@ describe('a move or door request', () => {
       reveal: async () => ({ ok: false, error: 'unavailable' }),
       bars: async () => ({ ok: false, error: 'unavailable' }),
       border: async () => ({ ok: false, error: 'unavailable' }),
+      ambient: async () => ({ ok: false, error: 'unavailable' }),
       fog: async () => ({ ok: false, error: 'unavailable' }),
       edges: async () => ({ ok: false, error: 'unavailable' }),
       removeCopies: async () => ({ ok: false, error: 'unavailable' }),

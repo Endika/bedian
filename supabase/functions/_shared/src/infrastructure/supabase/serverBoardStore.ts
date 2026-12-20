@@ -223,7 +223,7 @@ export type ServerBoardApi = {
     },
   ): Reply<number>;
   rpc(
-    fn: 'board_apply_walks',
+    fn: 'board_apply_walks' | 'board_apply_walks_again',
     args: {
       p_board_id: string;
       p_version: number;
@@ -781,9 +781,9 @@ export function createServerWalkStore(api: ServerBoardApi): WalkStore {
       }));
     },
 
-    async apply(boardId, version, walk, sight) {
+    async apply(boardId, version, walk, sight, again) {
       return written(
-        await api.rpc('board_apply_walks', {
+        await api.rpc(again ? 'board_apply_walks_again' : 'board_apply_walks', {
           p_board_id: boardId,
           p_version: version,
           p_moves: walk.moves.map(({ tokenId, to }) => ({ id: tokenId, x: to.x, y: to.y })),

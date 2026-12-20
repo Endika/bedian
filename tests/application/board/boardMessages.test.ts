@@ -31,6 +31,7 @@ const ERRORS: BoardError[] = [
   'door_locked',
   'forbidden',
   'not_a_secret_door',
+  'in_combat',
   'network',
   'unknown',
 ];

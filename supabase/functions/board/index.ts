@@ -23,6 +23,7 @@ import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
+  createServerWalkStore,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
 import {
@@ -56,6 +57,8 @@ import {
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
+import { createAmbientHandler } from '../_shared/src/server/board/ambientHandler.ts';
+import { createBoardWalker } from '../_shared/src/server/board/ambientWalk.ts';
 import { createBarsHandler } from '../_shared/src/server/board/barsHandler.ts';
 import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createBorderHandler } from '../_shared/src/server/board/borderHandler.ts';
@@ -82,6 +85,7 @@ import { createTransferHandler } from '../_shared/src/server/board/transferHandl
 import { createViewHandler } from '../_shared/src/server/board/viewHandler.ts';
 import { createCombatTurns } from '../_shared/src/server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
+import { createInCombat } from '../_shared/src/server/combat/inCombat.ts';
 import { createWalkReactions } from '../_shared/src/server/combat/opportunity.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -104,7 +108,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerFightersApi &
   ServerRollsApi;
 const library = createServerMapLibrary(admin);
-const ambientScripts = new Set((await loadAmbientScripts()).map(({ id }) => id));
+const scripts = await loadAmbientScripts();
+const ambientScripts = new Set(scripts.map(({ id }) => id));
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdMaxHitPoints : null,
@@ -225,6 +230,17 @@ Deno.serve(
     reveal: createRevealHandler({ store, roles, visionFor }),
     bars: createBarsHandler({ store, roles }),
     border: createBorderHandler({ store, roles }),
+    ambient: createAmbientHandler({
+      store,
+      roles,
+      walk: createBoardWalker({
+        walks: createServerWalkStore(admin),
+        scripts,
+        movementFor,
+        visionFor,
+      }),
+      fighting: createInCombat(combats),
+    }),
     secrets: createSecretsHandler({ store, roles, seats: seatHolders }),
     view: createViewHandler({
       store,
