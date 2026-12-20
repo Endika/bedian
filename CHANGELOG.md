@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.216.0](https://github.com/Endika/bedian/compare/v0.215.0...v0.216.0) (2026-12-20)
+
+
+### Features
+
+* **table:** fire, healing and falls on the board ([2a2271d](https://github.com/Endika/bedian/commit/2a2271d601f8bc00a61d95da7c982cbfd94f124c))
+
 ## [0.215.0](https://github.com/Endika/bedian/compare/v0.214.0...v0.215.0) (2026-12-20)
 
 
