@@ -20,6 +20,22 @@ describe('srdNeeds: what a day needs', () => {
     expect(srdNeeds.portionsPerDay).toBe(1);
     expect(srdNeeds.waterskinsPerDay).toBe(2);
   });
+
+  it('is kept in the rations and the waterskin of the equipment', () => {
+    expect(srdNeeds.rationItemId).toBe('rations');
+    expect(srdNeeds.waterskinItemId).toBe('waterskin');
+  });
+});
+
+describe('srdNeeds: the save the end of the day asks for', () => {
+  it.each([
+    [0, 3, 3],
+    [1, 3, 1],
+    [3, 0, -6],
+    [6, -1, -13],
+  ])('adds %i levels of exhaustion to a bonus of %i as %i', (exhaustion, bonus, modifier) => {
+    expect(srdNeeds.saveModifier(state({ exhaustion }), bonus)).toBe(modifier);
+  });
 });
 
 describe('srdNeeds: how much of it was had', () => {

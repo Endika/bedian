@@ -109,6 +109,7 @@ describe('the preview of a rest', () => {
           short: { starts: true, dice: [{ sides: 10, total: 3, left: 3 }] },
         },
       ],
+      needs: { mode: 'off' },
     });
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toStrictEqual([]);
