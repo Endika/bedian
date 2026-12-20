@@ -635,3 +635,215 @@ describe('the furnishing of the rooms', () => {
     expect(plan(61).ok).toBe(false);
   });
 });
+
+describe('the secret doors', () => {
+  const rooms = [room('a', 0, 0), room('b', 2, 0), room('c', 4, 0)];
+  const asked = { secrets: true };
+  const read = (doors: unknown[], options: { secrets?: boolean } = asked) => {
+    const result = parseRoomPlan(rawWith({ rooms, doors, lights: [] }), options);
+    if (!result.ok) throw new Error('the plan was refused');
+    return result.plan.doors;
+  };
+
+  test('are written with `secret` only when the plan was asked for secrets and the door says so', () => {
+    const loop = [room('a', 0, 0), room('b', 2, 0), room('c', 0, 2, 4, 2)];
+    const doors = [
+      { from: 'a', to: 'b', state: 'locked', secret: true },
+      { from: 'a', to: 'c', secret: false },
+      { from: 'b', to: 'c' },
+    ];
+    const result = parseRoomPlan(rawWith({ rooms: loop, doors, lights: [] }), asked);
+    expect(result.ok && result.plan.doors).toStrictEqual([
+      { from: 'a', to: 'b', state: 'locked', secret: true },
+      { from: 'a', to: 'c', state: 'closed' },
+      { from: 'b', to: 'c', state: 'closed' },
+    ]);
+  });
+
+  test('count as a plain door when anything but true is written', () => {
+    for (const secret of ['true', 1, null, {}]) {
+      expect(
+        read([
+          { from: 'a', to: 'b' },
+          { from: 'b', to: 'c', secret },
+        ])[1],
+      ).toStrictEqual({
+        from: 'b',
+        to: 'c',
+        state: 'closed',
+      });
+    }
+  });
+
+  test('are plain doors when the plan was not asked for secrets, whatever the model wrote', () => {
+    const doors = [
+      { from: 'a', to: 'b', secret: true },
+      { from: 'b', to: 'c', secret: true },
+    ];
+    const plain = [
+      { from: 'a', to: 'b', state: 'closed' },
+      { from: 'b', to: 'c', state: 'closed' },
+    ];
+    expect(read(doors, {})).toStrictEqual(plain);
+    expect(read(doors, { secrets: false })).toStrictEqual(plain);
+    const result = parseRoomPlan(rawWith({ rooms, doors, lights: [] }));
+    expect(result.ok && result.plan.doors).toStrictEqual(plain);
+  });
+
+  test('never count as a way in: every room must be reachable without them', () => {
+    const doors = [
+      { from: 'a', to: 'b' },
+      { from: 'b', to: 'c', secret: true },
+    ];
+    const result = parseRoomPlan(rawWith({ rooms, doors, lights: [] }), asked);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.issues).toStrictEqual([
+      { path: 'rooms[2]', reason: 'not_reachable_through_doors', detail: 'c' },
+    ]);
+  });
+
+  test('may be where a second way already leads, whichever the order', () => {
+    const loop = [room('a', 0, 0), room('b', 2, 0), room('c', 0, 2, 4, 2)];
+    for (const doors of [
+      [
+        { from: 'a', to: 'b', secret: true },
+        { from: 'a', to: 'c' },
+        { from: 'b', to: 'c' },
+      ],
+      [
+        { from: 'b', to: 'c' },
+        { from: 'a', to: 'c' },
+        { from: 'a', to: 'b', secret: true },
+      ],
+    ]) {
+      expect(parseRoomPlan(rawWith({ rooms: loop, doors, lights: [] }), asked).ok).toBe(true);
+    }
+  });
+});
+
+describe('the traps and the secrets', () => {
+  const entry = { room: 'r3', kind: 'trap', trap: 'falling-net', text: 'Un hilo tenso', dc: 12 };
+  const asked = { secrets: true };
+  const parsed = (secrets: unknown, options: { secrets?: boolean } = asked) =>
+    parseRoomPlan(rawWith({ secrets }), options);
+  const read = (secrets: unknown) => {
+    const result = parsed(secrets);
+    if (!result.ok) throw new Error('the plan was refused');
+    return result;
+  };
+  const refused = (secrets: unknown) => {
+    const result = parsed(secrets);
+    if (result.ok) throw new Error('the plan was accepted');
+    return result.issues;
+  };
+
+  test('are read as written, without the key when the plan has none', () => {
+    expect(read([entry]).plan.secrets).toStrictEqual([entry]);
+    expect(read([entry]).warnings).toStrictEqual([]);
+    expect('secrets' in read([]).plan).toBe(false);
+    expect('secrets' in read(undefined).plan).toBe(false);
+  });
+
+  test('are left out, with no word about them, when the plan was not asked for them', () => {
+    const raw = rawWith({ secrets: [entry, { room: 'zz' }, 7] });
+    for (const result of [
+      parseRoomPlan(raw),
+      parseRoomPlan(raw, {}),
+      parseRoomPlan(raw, { secrets: false }),
+    ]) {
+      if (!result.ok) throw new Error('the plan was refused');
+      expect('secrets' in result.plan).toBe(false);
+      expect(result.warnings).toStrictEqual([]);
+    }
+  });
+
+  test('a secret that is not a trap has no trap, even if the model wrote one', () => {
+    const secret = { room: 'r1', kind: 'secret', text: 'Una palanca', dc: 15 };
+    expect(read([secret]).plan.secrets).toStrictEqual([secret]);
+    expect(read([{ ...secret, trap: 'falling-net' }]).plan.secrets).toStrictEqual([secret]);
+  });
+
+  test.each(['collapsing-roof', 'falling-net', 'fire-casting-statue'])(
+    'accepts the trap %s of the catalogue',
+    (trap) => {
+      expect(read([{ ...entry, trap }]).plan.secrets?.[0]?.trap).toBe(trap);
+    },
+  );
+
+  test('drops a trap that is not in the catalogue, or none at all, with a warning and keeps the plan', () => {
+    const { trap, ...bare } = entry;
+    const result = read([{ ...entry, trap: 'pit-of-doom' }, entry, bare, { ...entry, trap: 7 }]);
+    expect(result.plan.secrets).toStrictEqual([entry]);
+    expect(result.warnings).toStrictEqual([
+      { path: 'secrets[0].trap', reason: 'unknown_trap', detail: 'pit-of-doom' },
+      { path: 'secrets[2].trap', reason: 'unknown_trap', detail: 'undefined' },
+      { path: 'secrets[3].trap', reason: 'unknown_trap', detail: '7' },
+    ]);
+  });
+
+  test('has nothing left when every entry was dropped, and so no key', () => {
+    expect('secrets' in read([{ ...entry, trap: 'pit-of-doom' }]).plan).toBe(false);
+  });
+
+  test('refuses a room that does not exist', () => {
+    expect(refused([{ ...entry, room: 'zz' }])).toStrictEqual([
+      { path: 'secrets[0]', reason: 'unknown_room', detail: 'zz' },
+    ]);
+  });
+
+  test.each(['hidden', 7, null, undefined, 'Trap'])('refuses the kind %s', (kind) => {
+    expect(refused([{ ...entry, kind }])).toStrictEqual([
+      { path: 'secrets[0].kind', reason: 'invalid_kind' },
+    ]);
+  });
+
+  test.each([0, 31, 1.5, '12', null, undefined, Number.NaN])('refuses the dc %s', (dc) => {
+    expect(refused([{ ...entry, dc }])).toStrictEqual([
+      { path: 'secrets[0].dc', reason: 'out_of_range', detail: '1 to 30' },
+    ]);
+  });
+
+  test('accepts the lowest and the highest dc', () => {
+    expect(read([{ ...entry, dc: 1 }]).plan.secrets?.[0]?.dc).toBe(1);
+    expect(read([{ ...entry, dc: 30 }]).plan.secrets?.[0]?.dc).toBe(30);
+  });
+
+  test.each(['', '   ', 7, null, undefined, 'a\nb', 'x'.repeat(161)])(
+    'refuses the text %j',
+    (text) => {
+      expect(refused([{ ...entry, text }])).toStrictEqual([
+        { path: 'secrets[0].text', reason: 'invalid_text' },
+      ]);
+    },
+  );
+
+  test('accepts a text of 160 characters and trims the spaces around it', () => {
+    expect(read([{ ...entry, text: 'x'.repeat(160) }]).plan.secrets?.[0]?.text).toHaveLength(160);
+    expect(read([{ ...entry, text: '  Un hilo  ' }]).plan.secrets?.[0]?.text).toBe('Un hilo');
+  });
+
+  test('refuses a list that is not a list, too long, or has things that are not objects', () => {
+    expect(refused('a trap')).toStrictEqual([
+      { path: 'secrets', reason: 'expected_a_list', detail: '0 to 6 items' },
+    ]);
+    expect(refused(Array(7).fill(entry))[0]).toMatchObject({ reason: 'expected_a_list' });
+    expect(refused([3])).toStrictEqual([{ path: 'secrets[0]', reason: 'expected_an_object' }]);
+  });
+
+  test('allows six and refuses the seventh', () => {
+    expect(read(Array(6).fill(entry)).plan.secrets).toHaveLength(6);
+  });
+
+  test('reports every problem of an entry and of the rest of the plan', () => {
+    const issues = refused([{ room: 'zz', kind: 'x', dc: 0, text: '' }]);
+    expect(issues.map((issue) => issue.path)).toStrictEqual(['secrets[0]']);
+    const both = parseRoomPlan(
+      rawWith({ lights: [{ room: 'z', kind: 'torch' }], secrets: [{ ...entry, dc: 0 }] }),
+      asked,
+    );
+    expect(!both.ok && both.issues.map((issue) => issue.path)).toStrictEqual([
+      'lights[0]',
+      'secrets[0].dc',
+    ]);
+  });
+});

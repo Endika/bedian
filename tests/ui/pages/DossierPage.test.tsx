@@ -1345,7 +1345,7 @@ describe('drawing the map of a place', () => {
     fireEvent.click(draw());
     await waitFor(() => expect(pending).toHaveLength(1));
     expect(pending.map((call) => call.request)).toStrictEqual([
-      { campaignId: expect.any(String), request: 'El pozo: Hondo y frío.' },
+      { campaignId: expect.any(String), request: 'El pozo: Hondo y frío.', secrets: false },
     ]);
     expect(JSON.stringify(pending)).not.toContain('Hay un pasaje');
   });

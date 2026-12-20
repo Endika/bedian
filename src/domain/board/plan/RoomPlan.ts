@@ -14,6 +14,8 @@ export const PLAN_LIMITS = {
   /** The entries of furnishing of one room, and of the whole plan. */
   propsPerRoom: 8,
   props: 60,
+  /** The hidden things of a plan: traps and secrets, in all. */
+  secrets: 6,
   /** How many of one kind of prop an entry may ask for. */
   propCount: 8,
   /** The side of a room, in cells. */
@@ -37,8 +39,8 @@ export type PlanRoom = {
   material: PlanMaterial | null;
 };
 
-/** A door in the wall that two rooms share. */
-export type PlanDoor = { from: string; to: string; state: DoorState };
+/** A door in the wall that two rooms share; `secret` is written only when it is one: it hides until it is found and is no way in. */
+export type PlanDoor = { from: string; to: string; state: DoorState; secret?: true };
 
 /** A light in a room; `at` is a cell inside it, or null for its middle. */
 export type PlanLight = { room: string; kind: LightKind; at: { x: number; y: number } | null };
@@ -49,6 +51,22 @@ export type PropPlace = (typeof PROP_PLACES)[number];
 
 /** Furnishing of a room: `count` props of the catalogue id `prop`, laid out as `place` says. */
 export type PlanProp = { room: string; prop: string; count: number; place: PropPlace };
+
+/** What a hidden thing of a room may be: a trap that goes off when someone steps on it, or something hidden without more. */
+export const SECRET_KINDS = ['trap', 'secret'] as const;
+export type SecretKind = (typeof SECRET_KINDS)[number];
+
+/**
+ * A hidden thing in a room, as the model means it: `trap` is the id of a trap of the SRD catalogue, only for a trap, `text` is
+ * what whoever finds it is told, and `dc` how hard it is to notice. The cell and the damage are the program's.
+ */
+export type PlanSecret = {
+  room: string;
+  kind: SecretKind;
+  trap?: string;
+  text: string;
+  dc: number;
+};
 
 /**
  * A place described as rooms, doors and lights, which is all a model is asked for: the walls, the
@@ -62,6 +80,8 @@ export type RoomPlan = {
   lights: readonly PlanLight[];
   /** What furnishes the rooms; a plan may leave it out. */
   props?: readonly PlanProp[];
+  /** The traps and secrets, only in a plan that was asked for them. */
+  secrets?: readonly PlanSecret[];
 };
 
 /** A thing wrong with a plan, said so that the model can fix it. */

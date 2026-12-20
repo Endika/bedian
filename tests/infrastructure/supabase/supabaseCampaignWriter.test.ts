@@ -136,6 +136,16 @@ describe('draftMap', () => {
     ]);
   });
 
+  test('says so when the map may have traps and secrets, and says nothing when it may not', async () => {
+    const { writer, calls } = fakeApi({ data: { map: sent() } });
+    await writer.draftMap({ ...MAP_REQUEST, secrets: true });
+    await writer.draftMap({ ...MAP_REQUEST, secrets: false });
+    expect(calls.map((call) => call.body)).toStrictEqual([
+      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.', secrets: true },
+      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.' },
+    ]);
+  });
+
   test('gives the map the function answered, read again with the rules of every map', async () => {
     const { writer } = fakeApi({ data: { map: sent() } });
     expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({ ok: true, value: mapOf() });

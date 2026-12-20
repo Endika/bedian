@@ -15,9 +15,13 @@ const sequence = () => {
 };
 const expected = () => ({ name: PLAN.name, map: buildMapFromPlan(PLAN, sequence()) });
 
-function setup(script: readonly TextStep[]) {
+function setup(script: readonly TextStep[], secrets?: boolean) {
   const model = createScriptedTextModel(script);
-  return { model, run: () => draftMap({ model, newId: sequence() }, INPUT) };
+  return {
+    model,
+    run: () =>
+      draftMap({ model, newId: sequence() }, secrets === undefined ? INPUT : { ...INPUT, secrets }),
+  };
 }
 
 const OVERLAPPING = rawWith({
@@ -123,6 +127,76 @@ describe('a plan with props', () => {
     ]);
     expect((await run()).ok).toBe(true);
     expect(model.requests).toHaveLength(2);
+  });
+});
+
+describe('a plan with traps and secrets', () => {
+  const raw = () =>
+    rawWith({
+      rooms: [
+        { id: 'r1', name: 'Entrada', x: 0, y: 0, width: 4, height: 3 },
+        { id: 'r2', name: 'Sala', x: 4, y: 0, width: 4, height: 3 },
+        { id: 'r3', name: 'Cripta', x: 0, y: 3, width: 8, height: 3 },
+      ],
+      doors: [
+        { from: 'r1', to: 'r2' },
+        { from: 'r1', to: 'r3' },
+        { from: 'r2', to: 'r3', secret: true },
+      ],
+      lights: [],
+      secrets: [{ room: 'r2', kind: 'trap', trap: 'falling-net', text: 'Un hilo', dc: 12 }],
+    });
+  const kinds = (result: Awaited<ReturnType<ReturnType<typeof setup>['run']>>) =>
+    result.ok ? result.map.map.zones.map((zone) => zone.kind).sort() : null;
+
+  test('is drawn with them, after one call with the prompt that asks for them', async () => {
+    const { model, run } = setup([text(raw())], true);
+    expect(kinds(await run())).toStrictEqual(['area', 'area', 'area', 'secret', 'trap']);
+    expect(model.requests).toStrictEqual([buildMapPrompt({ ...INPUT, secrets: true })]);
+  });
+
+  test.each([undefined, false])(
+    'is drawn without any when they were not asked for (%s)',
+    async (asked) => {
+      const { model, run } = setup([text(raw())], asked);
+      const result = await run();
+      expect(kinds(result)).toStrictEqual(['area', 'area', 'area']);
+      expect(
+        result.ok && result.map.map.edges.horizontal.some((edge) => edge.kind === 'secretDoor'),
+      ).toBe(false);
+      expect(model.requests).toStrictEqual([buildMapPrompt(INPUT)]);
+    },
+  );
+
+  test('is asked for again, as any plan, when a secret names a room that is not there', async () => {
+    const wrong = { ...raw(), secrets: [{ room: 'zz', kind: 'secret', text: 'x', dc: 10 }] };
+    const { model, run } = setup([text(wrong), text(raw())], true);
+    expect(kinds(await run())).toContain('trap');
+    expect(model.requests).toHaveLength(2);
+    expect(model.requests[1]?.system).toBe(buildMapPrompt({ ...INPUT, secrets: true }).system);
+  });
+
+  test('is asked for again when a room can only be reached through a secret door', async () => {
+    const only = {
+      ...raw(),
+      doors: [
+        { from: 'r1', to: 'r2' },
+        { from: 'r2', to: 'r3', secret: true },
+      ],
+    };
+    const { model, run } = setup([text(only), text(raw())], true);
+    expect((await run()).ok).toBe(true);
+    expect(model.requests).toHaveLength(2);
+  });
+
+  test('is not refused, nor asked again, because of a trap that is not in the catalogue', async () => {
+    const odd = {
+      ...raw(),
+      secrets: [{ room: 'r2', kind: 'trap', trap: 'pit', text: 'x', dc: 10 }],
+    };
+    const { model, run } = setup([text(odd)], true);
+    expect(kinds(await run())).toStrictEqual(['area', 'area', 'area', 'secret']);
+    expect(model.requests).toHaveLength(1);
   });
 });
 
