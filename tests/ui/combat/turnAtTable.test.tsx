@@ -54,6 +54,8 @@ const resources = (changes: Partial<Resources> = {}): Resources => ({
   action: true,
   bonus: true,
   reaction: true,
+  holdReaction: false,
+  threats: [],
   attacksLeft: 1,
   ...changes,
 });

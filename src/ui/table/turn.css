@@ -32,6 +32,12 @@
   gap: var(--space-1);
 }
 
+.turn-bar-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .turn-bar-movement {
   margin: 0;
   font-weight: 600;

@@ -6,6 +6,7 @@ import type {
   CombatGateway,
   CombatResult,
   CombatView,
+  HoldRequest,
 } from '../../src/application/combat/CombatGateway';
 
 const COMBAT_ID = 'f0000000-0000-4000-8000-000000000001';
@@ -43,6 +44,7 @@ export type FakeCombat = CombatGateway & {
   held: (() => void)[];
   started: Parameters<CombatGateway['start']>[0][];
   acts: ActRequest[];
+  holds: HoldRequest[];
   /** What an act answers with, while there is no failure. */
   acted: Acted;
 };
@@ -59,6 +61,7 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
     held: [],
     started: [],
     acts: [],
+    holds: [],
     acted: { round: 2, position: 1, attack: null, saves: [] },
     async view(_campaignId, viewer) {
       fake.calls.push(`view:${viewer}`);
@@ -79,6 +82,11 @@ export function createFakeCombat(initial: CombatView | null = null): FakeCombat 
       fake.calls.push(`act:${request.requestKey}`);
       fake.acts.push(request);
       return answer(fake.acted);
+    },
+    async holdReaction(request) {
+      fake.calls.push(`hold:${request.tokenId}:${request.hold}`);
+      fake.holds.push(request);
+      return answer(true as const);
     },
     async end() {
       fake.calls.push('end');

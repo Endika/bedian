@@ -76,6 +76,12 @@ export const SIDE_WORDS = { party: 'Grupo', foe: 'Enemigo', neutral: 'Neutral' }
 
 export const TURN_BAR_LABEL = 'Tu turno';
 export const ACTING_WITH = 'Actúa con';
+/** What the label of a route says when walking it would provoke an attack of opportunity: in words, not in colour alone. */
+export const provokeText = (names: readonly string[]): string =>
+  `provoca un ataque de oportunidad de ${names.join(', ')}`;
+
+export const HOLD_REACTION = 'Reservar reacción';
+export const holdReactionNote = 'No atacará a quien se aleje de su alcance.';
 
 export const ACTION_LABELS = {
   dash: 'Esprintar',

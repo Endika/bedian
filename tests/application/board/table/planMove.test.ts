@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ViewAnswer } from '../../../../src/application/board/BoardGateway';
 import { planFreeMove, planMove, planStep } from '../../../../src/application/board/table/planMove';
+import { srdCombat } from '../../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../../src/domain/mechanics/srd/srdMovement';
 import { openMap, withWall } from '../../../domain/board/moveFixtures';
 import { boardToken } from '../../../server/board/boardFixtures';
@@ -158,8 +159,62 @@ describe('planning a free move', () => {
   });
 });
 
+describe('planning a move that would provoke an attack', () => {
+  const goblin = boardToken({ id: 'g', label: 'Goblin', x: 2, y: 2, side: 'foe' });
+  const near = [{ tokenId: 'g', reachFeet: 5 }];
+  const tokens = [me, goblin];
+  const plan = (goal: { x: number; y: number }, threats = near, rules = srdCombat) =>
+    planMove(view({ tokens }), me, goal, srdMovement, { leftFeet: 30, threats }, rules);
+
+  test('names the creature whose reach it leaves, and costs the same', () => {
+    expect(plan({ x: 1, y: 4 })).toMatchObject({ kind: 'go', cost: 15, provokes: ['Goblin'] });
+  });
+
+  test('says nothing of a walk that stays in reach, or that is not provoked by the creature', () => {
+    expect(plan({ x: 3, y: 1 })).not.toHaveProperty('provokes');
+    expect(plan({ x: 1, y: 4 }, [])).not.toHaveProperty('provokes');
+  });
+
+  test('says nothing of a creature the board does not show, and nothing without the rules or out of a turn', () => {
+    expect(plan({ x: 1, y: 4 }, [{ tokenId: 'unseen', reachFeet: 5 }])).not.toHaveProperty(
+      'provokes',
+    );
+    expect(
+      planMove(view({ tokens }), me, { x: 1, y: 4 }, srdMovement, { leftFeet: 30, threats: near }),
+    ).not.toHaveProperty('provokes');
+    expect(planMove(view({ tokens }), me, { x: 1, y: 4 }, srdMovement)).not.toHaveProperty(
+      'provokes',
+    );
+  });
+
+  test('a step asks it as a walk does', () => {
+    const step = planStep(
+      view({ tokens }),
+      me,
+      { dx: 0, dy: 1 },
+      srdMovement,
+      { leftFeet: 30, threats: near },
+      srdCombat,
+    );
+    expect(step).not.toHaveProperty('provokes');
+    const tall = [boardToken({ ...me, y: 2, x: 1 }), boardToken({ ...goblin, x: 2, y: 3 })];
+    const away = planStep(
+      view({ tokens: tall }),
+      tall[0] as never,
+      { dx: 0, dy: -1 },
+      srdMovement,
+      { leftFeet: 30, threats: near },
+      srdCombat,
+    );
+    expect(away).toMatchObject({ kind: 'go', provokes: ['Goblin'] });
+  });
+});
+
 describe('planning a move in the turn of a combat', () => {
-  const turn = (leftFeet: number) => ({ leftFeet });
+  const turn = (leftFeet: number, threats: { tokenId: string; reachFeet: number }[] = []) => ({
+    leftFeet,
+    threats,
+  });
 
   test('the budget is what is left of the turn, not the speed', () => {
     const plan = planMove(view(), me, { x: 3, y: 1 }, srdMovement, turn(10));
