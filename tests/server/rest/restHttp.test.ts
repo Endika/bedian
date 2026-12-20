@@ -25,6 +25,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
     view: answer('view'),
     preview: answer('preview'),
     apply: answer('apply'),
+    spend: answer('spend'),
   });
   const call = (route = 'apply', init: RequestInit = {}) =>
     handle(
@@ -39,7 +40,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
 }
 
 describe('a rest request', () => {
-  test.each(['view', 'preview', 'apply'])(
+  test.each(['view', 'preview', 'apply', 'spend'])(
     'to %s goes to its handler with the person and the body as sent',
     async (route) => {
       const { call, seen } = setup();
@@ -73,6 +74,8 @@ describe('a rest request', () => {
     ['day_moved', 409],
     ['conflict', 409],
     ['someone_is_dying', 409],
+    ['no_short_rest', 409],
+    ['cannot_spend', 409],
     ['invalid_target', 422],
     ['nobody_to_rest', 422],
     ['rate_limited', 429],
@@ -114,6 +117,8 @@ describe('a rest request', () => {
       campaignId: 'c0000000-0000-4000-8000-000000000001',
       requestKey: 'e0000000-0000-4000-8000-000000000001',
       day: 100000,
+      kind: 'short',
+      interrupted: false,
       characterIds: Array.from(
         { length: MAX_RESTERS },
         () => 'ca000000-0000-4000-8000-000000000001',
