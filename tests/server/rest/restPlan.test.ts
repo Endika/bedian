@@ -7,12 +7,14 @@ import {
   blockers,
   charactersOn,
   diceOf,
+  dieToSpend,
   membersOf,
   namedLines,
   playedBy,
   type Readable,
   restedLines,
   restersOf,
+  spentCount,
   spentLine,
   startsShort,
   takesPart,
@@ -639,5 +641,70 @@ describe('who is at a short rest, who spends and what the group is told', () => 
       new Map(),
     )[0] as Readable;
     expect(spentLine(long, 6).who[0]?.name).toBe('ñ'.repeat(80));
+  });
+});
+
+describe('the hit die a character that nobody plays spends', () => {
+  const sleeper = (overrides: Partial<Sleeper> = {}): Sleeper => ({
+    status: 'up',
+    hitPoints: 10,
+    maxHitPoints: 20,
+    temporaryHitPoints: 0,
+    exhaustion: 0,
+    hitDice: { '8': 2 },
+    spentHitDice: {},
+    constitutionModifier: 1,
+    ...overrides,
+  });
+
+  test('is one while it misses at least the average of the die, and not before', () => {
+    expect(dieToSpend(srdRest, sleeper({ hitDice: { '7': 1 }, hitPoints: 16 }))).toBe(7);
+    expect(dieToSpend(srdRest, sleeper({ hitDice: { '7': 1 }, hitPoints: 17 }))).toBeNull();
+    expect(dieToSpend(srdRest, sleeper({ hitDice: { '8': 1 }, hitPoints: 15 }))).toBe(8);
+    expect(dieToSpend(srdRest, sleeper({ hitDice: { '8': 1 }, hitPoints: 16 }))).toBeNull();
+  });
+
+  test('is the biggest that it misses enough for, of the sizes that it has', () => {
+    const dice = { hitDice: { '6': 1, '12': 1, '8': 1 } };
+    expect(dieToSpend(srdRest, sleeper({ ...dice, hitPoints: 13 }))).toBe(12);
+    expect(dieToSpend(srdRest, sleeper({ ...dice, hitPoints: 14 }))).toBe(8);
+    expect(dieToSpend(srdRest, sleeper({ ...dice, hitPoints: 16 }))).toBe(6);
+    expect(dieToSpend(srdRest, sleeper({ ...dice, hitPoints: 17 }))).toBeNull();
+  });
+
+  test('is none of a size that is all spent, which the biggest may be', () => {
+    const spent = sleeper({
+      hitDice: { '6': 1, '12': 1 },
+      spentHitDice: { '12': 1 },
+      hitPoints: 1,
+    });
+    expect(dieToSpend(srdRest, spent)).toBe(6);
+    expect(dieToSpend(srdRest, { ...spent, spentHitDice: { '12': 1, '6': 1 } })).toBeNull();
+  });
+
+  test('is none for a character that has no dice, or has them all but cannot spend them', () => {
+    expect(dieToSpend(srdRest, sleeper({ hitDice: {}, hitPoints: 1 }))).toBeNull();
+    expect(dieToSpend(srdRest, sleeper({ status: 'stable', hitPoints: 0 }))).toBeNull();
+  });
+
+  test('is left to the policy to say whether a die can be spent', () => {
+    const never = { ...srdRest, hitDieRoll: () => null };
+    expect(dieToSpend(never, sleeper({ hitPoints: 1 }))).toBeNull();
+  });
+});
+
+describe('how many hit dice a character has spent', () => {
+  test('is the sum of every size, and none when it has spent nothing', () => {
+    const base = {
+      status: 'up',
+      hitPoints: 1,
+      maxHitPoints: 2,
+      temporaryHitPoints: 0,
+      exhaustion: 0,
+      hitDice: {},
+      constitutionModifier: 0,
+    } as const;
+    expect(spentCount({ ...base, spentHitDice: { '6': 2, '8': 3 } })).toBe(5);
+    expect(spentCount({ ...base, spentHitDice: {} })).toBe(0);
   });
 });
