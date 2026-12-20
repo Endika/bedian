@@ -63,7 +63,6 @@ export async function makeNewTokens(
       hpState: null,
       bars: NO_BARS,
       borderColor: null,
-      noticeDc: null,
       portraitAssetId: null,
       conditions: NO_CONDITIONS,
       exhaustion: 0,
