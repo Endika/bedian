@@ -1,10 +1,7 @@
 import type { EdgeAddress } from '../../../domain/board/edges';
-import type { GridMap } from '../../../domain/board/GridMap';
+import { type GridMap, SECRET_DOOR_DC } from '../../../domain/board/GridMap';
 import { createZone, updateZone } from './EditorCommand';
 import { nextNumberedZoneName } from './entities';
-
-/** The difficulty of a secret zone that a secret door gets, the one a table starts from. */
-export const SECRET_DOOR_DC = 15;
 
 const DOOR_ZONE_LABEL = 'Puerta secreta';
 

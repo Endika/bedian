@@ -34,7 +34,7 @@ import {
 import type { BoardToken } from '../../../../src/domain/board/BoardToken';
 import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../../src/domain/campaign/tableSettings';
-import { mapOf } from '../../../application/board/generated/generatedMapFixtures';
+import { mapOf, RAW_SECRET_PLAN } from '../../../application/board/generated/generatedMapFixtures';
 import { makeDossier as fixture, id } from '../../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../../fakes/fakeCampaigns';
@@ -771,6 +771,63 @@ describe('giving a scene a map', () => {
         within(card('La cripta')).getByRole('button', { name: /^Llevar al grupo aquí/ }),
       ),
     );
+  });
+
+  describe('with traps and secrets', () => {
+    const open_ = async () => {
+      const seated = await seat();
+      const { writer, pending } = mapWriter();
+      await open(seated, { writer });
+      await cards();
+      fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+      return { pending };
+    };
+    const secretsBox = () => screen.getByRole('checkbox', { name: 'Con trampas y secretos' });
+    const draw = () => fireEvent.click(screen.getByRole('button', { name: 'Dibujar mapa' }));
+
+    test('the box is off, and the map is asked for without them', async () => {
+      const { pending } = await open_();
+      expect((secretsBox() as HTMLInputElement).checked).toBe(false);
+      draw();
+      await waitFor(() => expect(pending).toHaveLength(1));
+      expect(pending[0]?.request.secrets).toBe(false);
+      await answer(pending[0] as Pending, { ok: true, value: mapOf() });
+      await within(card('La cripta')).findByRole('button', { name: /^Llevar al grupo aquí/ });
+      expect(screen.queryByText(/trampa/)).toBeNull();
+    });
+
+    test('the box on asks for them, and the screen says how many there are when it ends', async () => {
+      const { pending } = await open_();
+      fireEvent.click(secretsBox());
+      draw();
+      await waitFor(() => expect(pending).toHaveLength(1));
+      expect(pending[0]?.request.secrets).toBe(true);
+      await answer(pending[0] as Pending, { ok: true, value: mapOf(RAW_SECRET_PLAN, true) });
+      const note = await screen.findByText('El mapa tiene 3 trampas y secretos escondidos.');
+      expect(note.getAttribute('role')).toBe('status');
+      expect(document.body.textContent).not.toContain('Un hilo');
+      expect(document.body.textContent).not.toContain('Puerta secreta');
+    });
+
+    test('says that there are none when it was asked for them and the AI hid nothing', async () => {
+      const { pending } = await open_();
+      fireEvent.click(secretsBox());
+      draw();
+      await waitFor(() => expect(pending).toHaveLength(1));
+      await answer(pending[0] as Pending, { ok: true, value: mapOf() });
+      expect(
+        await screen.findByText('La IA no ha escondido trampas ni secretos en este mapa.'),
+      ).toBeTruthy();
+    });
+
+    test('the box starts off again every time the form opens', async () => {
+      await open_();
+      fireEvent.click(secretsBox());
+      expect((secretsBox() as HTMLInputElement).checked).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(within(card('La cripta')).getByRole('button', { name: /^Generar mapa/ }));
+      expect((secretsBox() as HTMLInputElement).checked).toBe(false);
+    });
   });
 
   test('a place with a description starts the prompt with it', async () => {
