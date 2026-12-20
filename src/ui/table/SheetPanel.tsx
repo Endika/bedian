@@ -13,8 +13,8 @@ type Props = {
   target: SheetTarget;
   /** What the person can go back to: their own sheet, or nothing but closing this one. */
   back: { label: string; run(): void } | null;
-  /** The table whose days end with a rest that changes the sheets, or null where there are none. */
-  campaignId?: string | null;
+  /** The table whose days end with a rest that changes the sheets. */
+  campaignId: string;
 };
 
 const RESTED_NOTE =
@@ -26,7 +26,7 @@ function RestedSheet({
   campaignId,
   target,
 }: {
-  campaignId: string | null;
+  campaignId: string;
   target: Extract<SheetTarget, { kind: 'character' }>;
 }) {
   const [revision, setRevision] = useState(0);
@@ -36,9 +36,9 @@ function RestedSheet({
     if (dirty.current) setBehind(true);
     else setRevision((count) => count + 1);
   };
+  useLiveRefresh(campaignId, isNoticeOf('days'), rested);
   return (
     <>
-      <Watcher campaignId={campaignId} onRest={rested} />
       {behind ? (
         <div class="compendium-notice" role="status">
           <p>{RESTED_NOTE}</p>
@@ -76,15 +76,6 @@ function RestedSheet({
   );
 }
 
-function Watcher({ campaignId, onRest }: { campaignId: string | null; onRest: () => void }) {
-  return campaignId === null ? null : <Listening campaignId={campaignId} onRest={onRest} />;
-}
-
-function Listening({ campaignId, onRest }: { campaignId: string; onRest: () => void }) {
-  useLiveRefresh(campaignId, isNoticeOf('days'), onRest);
-  return null;
-}
-
 function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }) {
   const { compendium } = useServices();
   return (
@@ -109,7 +100,7 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
 }
 
 /** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
-export function SheetPanel({ target, back, campaignId = null }: Props) {
+export function SheetPanel({ target, back, campaignId }: Props) {
   return (
     <div class="table-sheet-body">
       {back ? (
