@@ -430,7 +430,7 @@ describe('the traps and the zones that warn', () => {
     }
     const never = { states: [{ ...states('losa')[0], timesSprung: 0 }], stepped: [] } as never;
     expect(
-      projectSecrets({ zones: trapped() }, [], { tokenIds: new Set() }, never).zones,
+      projectSecrets({ zones: trapped() }, [], { tokenIds: new Set<string>() }, never).zones,
     ).toStrictEqual([]);
   });
 

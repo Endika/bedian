@@ -489,3 +489,44 @@ describe('what a trap left to finish', () => {
     expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, version: 8 });
   });
 });
+
+describe('where a walk ends', () => {
+  const ally = (x: number) => boardToken({ id: T2, ownerId: 'u2', x, y: 1, label: 'Bran' });
+
+  test('is told, with the trap that went off as the reason, when the walk is cut by it', async () => {
+    const { core, body } = setup();
+    expect(await core('u1', body(T1, EAST))).toMatchObject({
+      ok: true,
+      stopped: { x: 3, y: 1, why: 'trap' },
+    });
+  });
+
+  test('is told after the effect of an earlier trap was finished too', async () => {
+    const { core, body } = setup({
+      zones: [zone('losa', [at(3, 1)])],
+      read: { states: [state('otra', { pendingTokenId: T2, pendingKey: 'k-1' })], stepped: [] },
+    });
+    expect(await core('u1', body(T1, EAST))).toMatchObject({
+      stopped: { x: 3, y: 1, why: 'trap' },
+    });
+  });
+
+  test('is told with no reason when the cell of the trap is held: nobody can say there was a trap', async () => {
+    const { core, body } = setup({
+      tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }), ally(3)],
+    });
+    expect(await core('u1', body(T1, EAST))).toStrictEqual(
+      expect.objectContaining({ stopped: { x: 2, y: 1, why: null } }),
+    );
+  });
+
+  test('is not told when the walk gets to its end', async () => {
+    const { core, body } = setup({ zones: [] });
+    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, stopped: null });
+  });
+
+  test('is not told when there is nothing to meet traps with', async () => {
+    const { core, body } = setup({ withTraps: false });
+    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, stopped: null });
+  });
+});

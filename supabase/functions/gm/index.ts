@@ -1,5 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
-import { composeCombatReader, composeGm } from '../_shared/src/composition/composeGm.ts';
+import {
+  composeCombatReader,
+  composeFoundReader,
+  composeGm,
+} from '../_shared/src/composition/composeGm.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { PRICES } from '../_shared/src/domain/ai/CostLedger.ts';
 import { createBedrockGameMaster } from '../_shared/src/infrastructure/ai/bedrockGameMaster.ts';
@@ -29,6 +33,7 @@ import {
   createServerSceneSource,
   type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
+import type { ServerSearchApi } from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
 import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/serverSessionSummaries.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerTurnApi } from '../_shared/src/infrastructure/supabase/serverTurnStore.ts';
@@ -72,7 +77,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerFightersApi &
   ServerVitalsApi &
   ServerSessionApi &
-  ServerTrapApi;
+  ServerTrapApi &
+  ServerSearchApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 
@@ -154,6 +160,7 @@ const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const ambientScripts = await loadAmbientScripts();
 
 const combatReader = composeCombatReader(admin, profiles);
+const foundReader = composeFoundReader(admin);
 const gameMaster = bedrockGameMaster();
 
 Deno.serve(
@@ -165,8 +172,8 @@ Deno.serve(
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource(admin, profiles, ambientScripts, combatReader),
-    companionScenes: createServerCompanionSceneSource(admin, profiles, combatReader),
+    scenes: createServerSceneSource(admin, profiles, ambientScripts, combatReader, foundReader),
+    companionScenes: createServerCompanionSceneSource(admin, profiles, combatReader, foundReader),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,
