@@ -12,6 +12,7 @@ import {
   shape,
   string,
   tagged,
+  withOptional,
 } from '../../../src/application/character/schema';
 
 const rejects = (parse: (value: unknown) => unknown, ...values: unknown[]) => {
@@ -145,6 +146,34 @@ describe('tagged', () => {
 
   test('rejects an unknown, missing or inherited tag, a bad body and non-objects', () => {
     rejects(parse, { kind: 'c' }, {}, { kind: 1 }, { kind: 'toString' }, { kind: 'a' }, null, []);
+  });
+});
+
+describe('withOptional', () => {
+  const parse = withOptional(shape({ id: string }), { note: string, count: integer });
+
+  test('reads what has none of the optional fields as the base reads it', () => {
+    expect(parse({ id: 'a' })).toStrictEqual({ id: 'a' });
+    expect(Object.keys(parse({ id: 'a' }))).toStrictEqual(['id']);
+  });
+
+  test('reads the optional fields that are there, each by its own parser', () => {
+    expect(parse({ id: 'a', note: 'x' })).toStrictEqual({ id: 'a', note: 'x' });
+    expect(parse({ id: 'a', note: 'x', count: 2 })).toStrictEqual({ id: 'a', note: 'x', count: 2 });
+  });
+
+  test('refuses an optional field that does not read, even null, and any other key', () => {
+    expect(() => parse({ id: 'a', note: 3 })).toThrow(Mismatch);
+    expect(() => parse({ id: 'a', note: null })).toThrow(Mismatch);
+    expect(() => parse({ id: 'a', note: undefined })).toThrow(Mismatch);
+    expect(() => parse({ id: 'a', count: 1.5 })).toThrow(Mismatch);
+    expect(() => parse({ id: 'a', other: 1 })).toThrow(Mismatch);
+  });
+
+  test('refuses what is no record, and what the base refuses', () => {
+    expect(() => parse(null)).toThrow(Mismatch);
+    expect(() => parse([])).toThrow(Mismatch);
+    expect(() => parse({ note: 'x' })).toThrow(Mismatch);
   });
 });
 

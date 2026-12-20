@@ -300,7 +300,7 @@ describe('a record written before tokens had a side and lights an id', () => {
 
 describe('a zone with a clue or a trap', () => {
   const map = simpleMap();
-  const clue = { text: 'Un arañazo', sense: 'sight', feet: 10 };
+  const clue = { text: 'Un arañazo', sense: 'sound', feet: 10 } as const;
   const trap = { abilityId: 'dex', dc: 13 };
 
   test('is read with them as they are, which an older reader does not write but keeps', () => {
@@ -313,6 +313,32 @@ describe('a zone with a clue or a trap', () => {
     const read = fromRecord(withData(map, { zones }))?.map;
     expect(read?.zones).toStrictEqual(zones);
     expect(Object.keys(read?.zones[3] as Zone)).toEqual(Object.keys(map.zones[0] as Zone));
+  });
+
+  test('writes the clue of a zone and nothing for a zone without one, as every map before it was written', () => {
+    const plain = packMap(map).zones;
+    expect(plain.every((zone) => !('clue' in zone))).toBe(true);
+    expect(JSON.stringify(packMap(map))).not.toContain('clue');
+    const zones = [{ ...(map.zones[0] as Zone), clue }];
+    const packed = packMap({ ...map, zones });
+    expect(JSON.stringify(packed.zones)).toBe(JSON.stringify(zones));
+    expect(
+      fromRecord(withData(map, { zones: JSON.parse(JSON.stringify(zones)) }))?.map.zones,
+    ).toStrictEqual(zones);
+  });
+
+  test('is refused when the clue is not exactly words, a sense and feet', () => {
+    const bad = [
+      { text: 'x', sense: 'touch', feet: 10 },
+      { text: 'x', sense: 'sound' },
+      { text: 'x', sense: 'sound', feet: 1.5 },
+      { text: 'x', sense: 'sound', feet: '10' },
+      { text: 3, sense: 'sound', feet: 10 },
+      { ...clue, extra: 1 },
+    ];
+    for (const wrong of bad) {
+      expect(fromRecord(withData(map, { zones: [{ ...map.zones[0], clue: wrong }] }))).toBeNull();
+    }
   });
 
   test('is written back as it was read', () => {

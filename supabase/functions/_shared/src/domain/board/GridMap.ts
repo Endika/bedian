@@ -9,6 +9,9 @@ export const MAX_LIGHT_FEET = 1000;
 export const MAX_ID_LENGTH = 64;
 export const MAX_LABEL_LENGTH = 40;
 export const MAX_ZONE_NAME_LENGTH = 80;
+export const MAX_CLUE_LENGTH = 160;
+export const MIN_CLUE_FEET = 5;
+export const MAX_CLUE_FEET = 300;
 export const MIN_DC = 1;
 export const MAX_DC = 30;
 export const MIN_INTENSITY = 1;
@@ -94,6 +97,16 @@ export const RULE_OF_MATERIAL: Readonly<Record<Material, Terrain>> = {
 
 export type ZoneKind = 'trap' | 'secret' | 'trigger' | 'area';
 
+/** What a clue is made out by: what it takes to notice it is each sense's own, see `PerceptionPolicy`. */
+export const CLUE_SENSES = ['sight', 'sound', 'smell'] as const;
+export type ClueSense = (typeof CLUE_SENSES)[number];
+
+/** The kinds of zone that hide something, so the only ones that may carry a clue. */
+export const CLUE_ZONE_KINDS: readonly ZoneKind[] = ['trap', 'secret'];
+
+/** What the characters that find the zone are told, and how: the words, the sense that catches them and how far from the zone it reaches, in feet. */
+export type Clue = { text: string; sense: ClueSense; feet: number };
+
 /** A set of cells, as indices `y * width + x` without repeats, with what the game needs when someone crosses it. */
 export type Zone = {
   id: string;
@@ -104,8 +117,8 @@ export type Zone = {
   /** The skill of the passive check the zone asks for, if any. */
   skillId: string | null;
   cells: readonly number[];
-  /** What a later version writes of a zone that is a clue: kept as it was read, written only by the rules that know it. */
-  clue?: Readonly<Record<string, unknown>>;
+  /** Written only when the zone has one, as `gridShown` is: a map that uses none is exactly what an older client reads. */
+  clue?: Clue;
   /** What a later version writes of a zone that is a trap, as `clue`. */
   trap?: Readonly<Record<string, unknown>>;
 };

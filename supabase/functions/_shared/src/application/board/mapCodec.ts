@@ -7,6 +7,7 @@ import {
   AMBIENT_LIGHTS,
   type AmbienceLayer,
   type AmbientLight,
+  CLUE_SENSES,
   DIAGONALS,
   type Diagonal,
   type DoorState,
@@ -37,6 +38,7 @@ import {
   readOrNull,
   shape,
   string,
+  withOptional,
 } from '../character/schema.ts';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository.ts';
 
@@ -198,22 +200,19 @@ const parseZoneBase = shape({
   cells: list(integer),
 });
 
-/** What a zone may carry of a clue or a trap, read only as far as to know it is a record: the rules that write it are not here yet. */
+/** What a zone may carry of a trap, read only as far as to know it is a record: the rules that write it are not here yet. */
 const parseZoneDetail: Parser<Readonly<Record<string, unknown>>> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return value;
 };
 
-/** A zone with the optional `clue` and `trap` that a later version writes: an older reader keeps them as they are. */
-const parseZone: Parser<Zone> = (value) => {
-  if (!isObject(value)) return parseZoneBase(value);
-  const { clue, trap, ...base } = value;
-  return {
-    ...parseZoneBase(base),
-    ...(clue !== undefined && { clue: parseZoneDetail(clue) }),
-    ...(trap !== undefined && { trap: parseZoneDetail(trap) }),
-  };
-};
+const parseClue = shape({ text: string, sense: literal(...CLUE_SENSES), feet: integer });
+
+/** A zone with the optional `clue` and `trap`, which a zone without them does not write and an older reader keeps as they are. */
+const parseZone: Parser<Zone> = withOptional(parseZoneBase, {
+  clue: parseClue,
+  trap: parseZoneDetail,
+});
 
 const parseZones = list(parseZone);
 
