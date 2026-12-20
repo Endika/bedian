@@ -66,6 +66,18 @@ describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier'
     for (const secret of dossier.secrets) expect(secret.revealWhen).not.toBe('');
   });
 
+  test('links every scene and encounter to a place of the same dossier', () => {
+    const placeIds = new Set(dossier.places.map((place) => place.id));
+    for (const scene of dossier.scenes) {
+      expect(scene.placeIds.length, scene.title).toBeGreaterThan(0);
+      for (const id of scene.placeIds) expect(placeIds.has(id), scene.title).toBe(true);
+    }
+    for (const encounter of dossier.encounters) {
+      expect(encounter.placeId, encounter.title).not.toBeNull();
+      expect(placeIds.has(encounter.placeId ?? ''), encounter.title).toBe(true);
+    }
+  });
+
   test('names every foe as "N × Name" with a Spanish SRD monster', async () => {
     const names = await monsterNames();
     for (const encounter of dossier.encounters) {

@@ -269,12 +269,12 @@ describe('the rest of the dossier', () => {
 });
 
 describe('the example adventures', () => {
-  test('are linked as far as their texts name a place and a creature of the SRD', async () => {
+  test('ship linked to their places and creatures, so there is nothing left to link', async () => {
     const index = await loadMonsterIndex();
     const report = catalog.map((entry) => {
       const { dossier, linked, skipped } = linkLegacyDossier(entry.dossier, index);
       expect(skipped).toBeNull();
-      expect(parseDossier(dossier).ok).toBe(true);
+      expect(dossier).toBe(entry.dossier);
       return {
         slug: entry.slug,
         places: dossier.encounters.filter((item) => item.placeId !== null).length,
@@ -284,9 +284,9 @@ describe('the example adventures', () => {
       };
     });
     expect(report).toEqual([
-      { slug: 'la-cripta-de-arnel', encounters: 4, places: 3, foes: 4, linked: 7 },
-      { slug: 'el-pantano-de-las-luces', encounters: 4, places: 0, foes: 4, linked: 4 },
-      { slug: 'la-torre-del-relojero', encounters: 4, places: 2, foes: 4, linked: 6 },
+      { slug: 'la-cripta-de-arnel', encounters: 4, places: 4, foes: 4, linked: 0 },
+      { slug: 'el-pantano-de-las-luces', encounters: 4, places: 4, foes: 4, linked: 0 },
+      { slug: 'la-torre-del-relojero', encounters: 4, places: 4, foes: 4, linked: 0 },
     ]);
   });
 });

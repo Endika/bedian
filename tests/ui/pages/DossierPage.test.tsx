@@ -286,7 +286,11 @@ describe('no dossier yet', () => {
     const [first] = catalog as [CatalogEntry, CatalogEntry, CatalogEntry];
     fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
     fireEvent.click(screen.getByRole('button', { name: `Cargar el dosier de ${first.title}` }));
-    expect(await screen.findByText(/^Hemos enlazado \d+ encuentros? /)).toBeTruthy();
+    expect(
+      await screen.findByText(
+        `Se ha cargado el dosier de ${first.title}: revísalo y guarda cuando quieras.`,
+      ),
+    ).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Aún no hay dosier' })).toBeNull();
     expect(field('Título').value).toBe(first.dossier.title);
     await waitFor(() => expect(document.activeElement).toBe(field('Título')));
