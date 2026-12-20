@@ -79,7 +79,7 @@ export interface DayCost {
   readonly missing: { readonly rations: number; readonly waterskins: number };
 }
 
-/** The rules of hunger and thirst for one creature. They must be pure and deterministic: whoever calls rolls the dice. */
+/** The rules of hunger, thirst and sleep for one creature. They must be pure and deterministic: whoever calls rolls the dice. */
 export interface NeedsRules {
   /** The rations a creature eats in a day. */
   readonly portionsPerDay: number;
@@ -101,6 +101,10 @@ export interface NeedsRules {
   exhaustionAfterRest(state: NeedState, restedExhaustion: number): number;
   /** Whether the creature dies of the state it is in. */
   isFatal(state: NeedState): boolean;
+  /** The save a night closed without a long rest asks of a creature that went through `nightsBefore` of them in a row. */
+  sleeplessSave(nightsBefore: number): NeedSave;
+  /** The exhaustion of a creature after such a night, given the one it had and whether it passed the save. */
+  afterSleepless(exhaustion: number, savePassed: boolean): number;
 }
 
 /** How a profile makes hunger and thirst tell: its rules for one creature and what they come to for a group. */

@@ -189,3 +189,26 @@ describe('srdNeeds: when it kills', () => {
     expect(srdNeeds.isFatal(state({ exhaustion: 6 }))).toBe(true);
   });
 });
+
+describe('srdNeeds: the save of a night without a long rest', () => {
+  it.each([
+    [0, 10],
+    [1, 15],
+    [2, 20],
+    [5, 35],
+  ])('asks a Constitution save after %i nights in a row of DC %i', (before, dc) => {
+    expect(srdNeeds.sleeplessSave(before)).toStrictEqual({ abilityId: 'con', dc });
+  });
+
+  it('adds a level of exhaustion when the save fails and nothing when it passes', () => {
+    expect(srdNeeds.afterSleepless(2, true)).toBe(2);
+    expect(srdNeeds.afterSleepless(2, false)).toBe(3);
+    expect(srdNeeds.afterSleepless(0, false)).toBe(1);
+  });
+
+  it('never takes exhaustion over level 6', () => {
+    expect(srdNeeds.afterSleepless(5, false)).toBe(6);
+    expect(srdNeeds.afterSleepless(6, false)).toBe(6);
+    expect(srdNeeds.afterSleepless(6, true)).toBe(6);
+  });
+});
