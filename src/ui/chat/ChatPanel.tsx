@@ -101,6 +101,13 @@ function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now
       );
     }
     case 'rest': {
+      if (!line.endsDay) {
+        return (
+          <li role="none" class="chat-day-item">
+            <p class="chat-rest">{line.text}</p>
+          </li>
+        );
+      }
       const label = restSeparator(line.day);
       return (
         <li role="none" class="chat-day-item">

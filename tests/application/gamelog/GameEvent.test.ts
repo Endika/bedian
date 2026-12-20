@@ -52,16 +52,37 @@ describe('a rest line', () => {
       kind: 'rest',
       what: 'long',
       day: 2,
+      interrupted: false,
       who: [
-        { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 }, wakes: false },
-        { name: 'Bruno', hp: null, exhaustion: null, wakes: true },
-        { name: 'Ana', hp: null, exhaustion: null, wakes: false },
+        { name: 'Ana', hp: 4, exhaustion: { from: 2, to: 1 }, wakes: false, die: null },
+        { name: 'Bruno', hp: null, exhaustion: null, wakes: true, die: null },
+        { name: 'Ana', hp: null, exhaustion: null, wakes: false, die: null },
       ],
     });
   });
 
+  test('reads a short rest, an interrupted one and a die that was spent', () => {
+    expect(rest({ what: 'short', day: 2, who: [bare], interrupted: true })).toMatchObject({
+      what: 'short',
+      interrupted: true,
+    });
+    expect(rest({ what: 'long', day: 2, who: [], interrupted: true })).toMatchObject({
+      what: 'long',
+      interrupted: true,
+    });
+    expect(rest({ what: 'short', day: 2, who: [] })).toMatchObject({ interrupted: false });
+    expect(rest({ what: 'spent', day: 2, who: [{ name: 'Ana', hp: 6, die: 8 }] })).toStrictEqual({
+      kind: 'rest',
+      what: 'spent',
+      day: 2,
+      interrupted: false,
+      who: [{ name: 'Ana', hp: 6, exhaustion: null, wakes: false, die: 8 }],
+    });
+  });
+
   test.each([
-    ['a kind of rest it does not know', { what: 'short', day: 1, who: [] }],
+    ['a kind of rest it does not know', { what: 'nap', day: 1, who: [] }],
+    ['a die that is not whole', { what: 'spent', day: 1, who: [{ name: 'A', die: 'x' }] }],
     ['a day that is not whole', { what: 'long', day: 1.5, who: [] }],
     ['no list', { what: 'long', day: 1 }],
     ['someone with no name', { what: 'long', day: 1, who: [{ name: '' }] }],
