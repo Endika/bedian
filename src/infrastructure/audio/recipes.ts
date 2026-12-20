@@ -126,6 +126,70 @@ export const RECIPES: Record<CueId, readonly Layer[]> = {
     { wave: 'triangle', at: 0, length: 0.5, attack: 0.02, peak: 0.31, from: 330, to: 196 },
     { wave: 'sine', at: 0.05, length: 0.45, attack: 0.02, peak: 0.18, from: 247, to: 147 },
   ],
+  // A gust that swells and dies down, with a low push under it and a crackle on top.
+  fire: [
+    {
+      wave: 'noise',
+      filter: 'bandpass',
+      q: 0.6,
+      at: 0,
+      length: 0.6,
+      attack: 0.05,
+      peak: 0.6,
+      from: 300,
+      to: 1100,
+    },
+    { wave: 'sine', at: 0, length: 0.45, attack: 0.02, peak: 0.34, from: 110, to: 50 },
+    {
+      wave: 'noise',
+      filter: 'bandpass',
+      q: 2,
+      at: 0.1,
+      length: 0.4,
+      attack: 0.03,
+      peak: 0.14,
+      from: 3200,
+      to: 1600,
+    },
+  ],
+  // A bright tap and a ring that stays: two high notes at once, higher than any other sound.
+  shield: [
+    {
+      wave: 'noise',
+      filter: 'bandpass',
+      q: 2,
+      at: 0,
+      length: 0.05,
+      attack: 0.005,
+      peak: 0.3,
+      from: 5200,
+      to: 4800,
+    },
+    { wave: 'sine', at: 0.01, length: 0.45, attack: 0.006, peak: 0.24, from: 1397, to: 1397 },
+    { wave: 'sine', at: 0.01, length: 0.35, attack: 0.006, peak: 0.14, from: 2093, to: 2093 },
+  ],
+  // Three soft notes that climb, gently: the opposite of a blow.
+  heal: [
+    { wave: 'sine', at: 0, length: 0.3, attack: 0.03, peak: 0.2, from: 523, to: 523 },
+    { wave: 'sine', at: 0.1, length: 0.3, attack: 0.03, peak: 0.2, from: 659, to: 659 },
+    { wave: 'triangle', at: 0.2, length: 0.5, attack: 0.04, peak: 0.16, from: 784, to: 800 },
+  ],
+  // A body that sags: a low note that goes down and keeps going, and a soft thud at the end of it.
+  fall: [
+    { wave: 'sine', at: 0, length: 0.6, attack: 0.02, peak: 0.36, from: 200, to: 45 },
+    { wave: 'triangle', at: 0.05, length: 0.4, attack: 0.02, peak: 0.16, from: 130, to: 60 },
+    {
+      wave: 'noise',
+      filter: 'lowpass',
+      q: 0.7,
+      at: 0.28,
+      length: 0.1,
+      attack: 0.008,
+      peak: 0.2,
+      from: 500,
+      to: 200,
+    },
+  ],
 };
 
 /** How long each layer takes to go quiet after its length; it ends at exactly zero. */

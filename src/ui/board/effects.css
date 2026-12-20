@@ -19,6 +19,59 @@
   --fx: var(--color-text);
 }
 
+/* The colour of each type of damage: bright on the dark theme and deep on the light one, so each reads on both. */
+[data-type='acid'] {
+  --fx-type: light-dark(#4a7400, #b6e04a);
+}
+
+[data-type='cold'] {
+  --fx-type: light-dark(#17689e, #8fd3ff);
+}
+
+[data-type='fire'] {
+  --fx-type: light-dark(#b23a05, #ff9a52);
+}
+
+[data-type='force'] {
+  --fx-type: light-dark(#a3197a, #f592d4);
+}
+
+[data-type='lightning'] {
+  --fx-type: light-dark(#4a43c9, #b4b0ff);
+}
+
+[data-type='necrotic'] {
+  --fx-type: light-dark(#6b3a8a, #c88ae6);
+}
+
+[data-type='poison'] {
+  --fx-type: light-dark(#2a7a3a, #6fdc8a);
+}
+
+[data-type='psychic'] {
+  --fx-type: light-dark(#0c6e82, #5cc7de);
+}
+
+[data-type='radiant'] {
+  --fx-type: light-dark(#8a6400, #ffe680);
+}
+
+[data-type='thunder'] {
+  --fx-type: light-dark(#4d5f80, #b6c2dc);
+}
+
+.fx-shot[data-type] .fx-ink {
+  stroke: var(--fx-type);
+}
+
+.fx-shot[data-type] .fx-ink.fx-solid {
+  fill: var(--fx-type);
+}
+
+.fx-shot[data-type] .fx-glow {
+  fill: var(--fx-type);
+}
+
 .fx-impact,
 .fx-result {
   --fx: var(--color-text);
@@ -26,7 +79,7 @@
 
 .fx-impact[data-verdict='hit'],
 .fx-result[data-verdict='hit'] {
-  --fx: var(--color-danger-text);
+  --fx: var(--fx-type, var(--color-danger-text));
 }
 
 .fx-impact[data-verdict='crit'],
@@ -44,7 +97,11 @@
 .fx-impact,
 .fx-origin,
 .fx-result,
-.fx-line {
+.fx-line,
+.fx-blast,
+.fx-mend,
+.fx-guard,
+.fx-fall {
   position: absolute;
   top: 0;
   left: 0;
@@ -53,7 +110,11 @@
 .fx-impact,
 .fx-result,
 .fx-gesture,
-.fx-origin {
+.fx-origin,
+.fx-blast,
+.fx-mend,
+.fx-guard,
+.fx-fall {
   top: calc(var(--y) * 1em);
   left: calc(var(--x) * 1em);
 }
@@ -226,6 +287,12 @@
   letter-spacing: 0.02em;
 }
 
+.fx-type {
+  font-size: 0.7em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .fx-impact[data-verdict='crit'] .fx-number {
   font-size: 1.25em;
 }
@@ -278,6 +345,30 @@
 
   .fx-label {
     animation: fx-label var(--read) var(--delay) ease-out forwards;
+  }
+
+  .fx-disc {
+    animation: fx-blast var(--ms) var(--delay) ease-out forwards;
+  }
+
+  .fx-plus {
+    animation: fx-rise var(--read) var(--delay) ease-out forwards;
+  }
+
+  .fx-plus:nth-child(2n) {
+    animation-delay: calc(var(--delay) + 90ms);
+  }
+
+  .fx-shield {
+    animation: fx-guard var(--read) var(--delay) ease-out forwards;
+  }
+
+  .fx-dark {
+    animation: fx-dark var(--read) var(--delay) ease-out forwards;
+  }
+
+  .fx-closing {
+    animation: fx-closing var(--read) var(--delay) ease-in forwards;
   }
 }
 
@@ -418,6 +509,182 @@
   }
 }
 
+@keyframes fx-blast {
+  from {
+    opacity: 0.9;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1em), 0.2em);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1em), -1.1em);
+  }
+}
+
+@keyframes fx-guard {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  35% {
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fx-dark {
+  from {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  35% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes fx-closing {
+  from {
+    opacity: 1;
+    transform: scale(1.6);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* The area: a tinted disc around the middle of the creatures, and its type in words under it. */
+.fx-blast {
+  --fx: var(--fx-type, var(--color-danger-text));
+}
+
+.fx-disc {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(var(--r) * 2em);
+  height: calc(var(--r) * 2em);
+  margin: calc(var(--r) * -1em) 0 0 calc(var(--r) * -1em);
+  border: max(0.06em, 2px) solid var(--fx);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--fx) 55%, transparent), color-mix(in srgb, var(--fx) 20%, transparent) 70%, transparent);
+  opacity: 0;
+}
+
+.fx-blast .fx-label {
+  top: calc(var(--r) * 1em);
+  bottom: auto;
+}
+
+.fx-mend {
+  --fx: light-dark(#1f7a3a, #7bdc96);
+}
+
+.fx-plus {
+  position: absolute;
+  top: -0.2em;
+  left: -0.15em;
+  width: 0.3em;
+  height: 0.3em;
+  min-width: 11px;
+  min-height: 11px;
+  opacity: 0;
+  filter: drop-shadow(0 0 1.5px var(--color-panel)) drop-shadow(0 0 1.5px var(--color-panel));
+}
+
+.fx-plus::before,
+.fx-plus::after {
+  position: absolute;
+  content: '';
+  background: var(--fx);
+}
+
+.fx-plus::before {
+  top: 38%;
+  left: 0;
+  width: 100%;
+  height: 24%;
+}
+
+.fx-plus::after {
+  top: 0;
+  left: 38%;
+  width: 24%;
+  height: 100%;
+}
+
+.fx-guard {
+  --fx: var(--color-text);
+}
+
+.fx-shield {
+  position: absolute;
+  top: 0;
+  left: 0;
+  translate: -50% -50%;
+  width: 0.8em;
+  min-width: 22px;
+  height: auto;
+  overflow: visible;
+  opacity: 0;
+}
+
+.fx-fall {
+  --fx: var(--color-text);
+}
+
+.fx-dark,
+.fx-closing {
+  position: absolute;
+  box-sizing: border-box;
+  width: calc(var(--size) * 1em);
+  height: calc(var(--size) * 1em);
+  margin: calc(var(--size) * -0.5em) 0 0 calc(var(--size) * -0.5em);
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.fx-dark {
+  background: color-mix(in srgb, #000 70%, transparent);
+}
+
+.fx-closing {
+  border: max(0.07em, 3px) solid var(--fx);
+  box-shadow: 0 0 0 2px var(--color-panel), inset 0 0 0 2px var(--color-panel);
+}
+
 /* The calm version: nothing travels. Marks of two shapes and a dashed way between them, which appear and go. */
 .fx-calm {
   animation: fx-calm var(--ms) ease both;
@@ -471,12 +738,41 @@
 
 .fx-calm .fx-label,
 .fx-calm .fx-spark,
-.fx-calm .fx-cross {
+.fx-calm .fx-cross,
+.fx-calm .fx-plus,
+.fx-calm .fx-shield,
+.fx-calm .fx-dark,
+.fx-calm .fx-closing {
   opacity: 1;
+}
+
+.fx-calm .fx-disc {
+  opacity: 0.45;
+}
+
+.fx-calm .fx-plus {
+  top: -0.3em;
+  width: 0.4em;
+  height: 0.4em;
+  min-width: 16px;
+  min-height: 16px;
+}
+
+.fx-calm .fx-dark {
+  opacity: 0.6;
+}
+
+.fx-calm .fx-closing {
+  border-style: dashed;
 }
 
 .fx-calm .fx-label {
   bottom: 0.7em;
+}
+
+.fx-calm .fx-blast .fx-label {
+  top: calc(var(--r) * 1em);
+  bottom: auto;
 }
 
 .fx-calm .fx-spark {

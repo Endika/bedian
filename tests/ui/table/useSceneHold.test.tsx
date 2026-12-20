@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
 import { HOLD_CAP_MS, useSceneHold } from '../../../src/ui/table/useSceneHold';
-import { attack, effect } from '../../application/effects/lines';
+import { attack, effect, goblin, orc } from '../../application/effects/lines';
 
 type Props = { fresh: readonly GameEvent[]; asGm?: boolean; active?: boolean };
 type Held = ReturnType<typeof useSceneHold>;
@@ -38,6 +38,19 @@ describe('the lines the chat waits for', () => {
     act(() => latest.tell(['a']));
     expect([...latest.withheld]).toEqual([3, 4]);
     expect([...latest.waiting]).toEqual(['b']);
+  });
+
+  test('are also those of the heals, the falls and the areas, which no die has to wait for', () => {
+    const lines = [
+      effect({ what: 'heal', who: goblin }, { seq: 1 }),
+      effect({ what: 'down', who: orc }, { seq: 2 }),
+      effect({ who: goblin, damageTypeId: 'fire' }, { seq: 3 }),
+      effect({ who: orc, damageTypeId: 'fire' }, { seq: 4 }),
+      ...fight('a', 5),
+    ];
+    render(<Probe fresh={lines} />);
+    expect([...latest.withheld]).toEqual([1, 2, 3, 4, 5, 6]);
+    expect([...latest.waiting]).toEqual(['a']);
   });
 
   test('wait no longer than the cap, each from its own arrival', () => {
