@@ -35,6 +35,7 @@ import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossi
 import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLog';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
+import { createSupabaseRest } from '../infrastructure/supabase/supabaseRest';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
 import { createSupabaseSessions } from '../infrastructure/supabase/supabaseSessions';
 import { createSupabaseTableEvents } from '../infrastructure/supabase/supabaseTableEvents';
@@ -54,6 +55,7 @@ import {
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredMaps,
+  createUnconfiguredRest,
   createUnconfiguredSeats,
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
@@ -104,6 +106,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       turn: createUnconfiguredTurn(),
       combat: createUnconfiguredCombat(),
       sessions: createUnconfiguredSessions(),
+      rest: createUnconfiguredRest(),
       ambient,
       movement,
       combatRules,
@@ -150,6 +153,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       ...apis.sessions,
       functions: local?.functions ?? apis.sessions.functions,
     }),
+    rest: createSupabaseRest(apis.rest),
     ambient,
     movement,
     combatRules,

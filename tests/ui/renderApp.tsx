@@ -24,6 +24,7 @@ import { createFakeGameLog } from '../fakes/fakeGameLog';
 import { createFakeGm } from '../fakes/fakeGm';
 import { createFakeMapStore } from '../fakes/fakeMaps';
 import { createFakeProfiles, createFakeRandom, type FakeProfiles } from '../fakes/fakeProfiles';
+import { createFakeRest } from '../fakes/fakeRest';
 import { createFakeSeatStore } from '../fakes/fakeSeats';
 import { createFakeSessions } from '../fakes/fakeSessions';
 import { createFakeSound } from '../fakes/fakeSound';
@@ -56,6 +57,7 @@ type Setup = {
   turn?: Services['turn'];
   combat?: Services['combat'];
   sessions?: Services['sessions'];
+  rest?: Services['rest'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
   combatRules?: Services['combatRules'];
@@ -106,6 +108,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     turn: setup.turn ?? createFakeTurn(),
     combat: setup.combat ?? createFakeCombat(),
     sessions: setup.sessions ?? createFakeSessions(),
+    rest: setup.rest ?? createFakeRest({ failure: 'unavailable' }),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,
     combatRules: setup.combatRules ?? srdCombat,
