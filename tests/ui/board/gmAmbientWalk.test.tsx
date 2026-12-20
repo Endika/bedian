@@ -70,6 +70,16 @@ describe('setting the townsfolk walking from the table', () => {
     await waitFor(() => expect(fake(world).ambient.walked).toBe(2));
   });
 
+  test('a second press while the first is on its way walks nobody again', async () => {
+    const world = await table('gm');
+    const before = fake(world).store.board.version;
+    fireEvent.click(button() as HTMLElement);
+    fireEvent.click(button() as HTMLElement);
+    await waitFor(() => expect(status()).toContain('se ha puesto en marcha'));
+    expect(fake(world).ambient.walked).toBe(1);
+    expect(fake(world).store.board.version).toBe(before + 1);
+  });
+
   test('in a combat the button says why nobody walks, and sends nothing', async () => {
     const view = combatView([entry({ position: 1, label: 'Orco', side: 'foe', current: true })], {
       round: 2,
