@@ -42,6 +42,20 @@ export type MoveBody = {
   /** The game master puts the token on the last cell of the path, whatever lies between. */
   free: boolean;
 };
+export type SearchBody = { boardId: string; tokenId: string; requestKey: string };
+
+/** Reads the body of a search: the token that looks and the key of the attempt, which asking again with repeats. */
+export function parseSearchBody(body: unknown): SearchBody | null {
+  if (!isRecord(body)) return null;
+  const { boardId, tokenId, requestKey } = body;
+  if (!isUuid(boardId) || !isUuid(tokenId) || !isUuid(requestKey)) return null;
+  return {
+    boardId: boardId.toLowerCase(),
+    tokenId: tokenId.toLowerCase(),
+    requestKey: requestKey.toLowerCase(),
+  };
+}
+
 const DOOR_ACTIONS: readonly unknown[] = ['open', 'close', 'reveal', 'reveal_open'];
 const isDoorAction = (value: unknown): value is DoorAction => DOOR_ACTIONS.includes(value);
 
