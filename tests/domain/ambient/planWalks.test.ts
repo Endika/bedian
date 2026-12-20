@@ -462,6 +462,16 @@ describe('what the walk may not do', () => {
     }
   });
 
+  test('walks through another of the townsfolk that stands in its way', () => {
+    const scared = script({ behaviour: { kind: 'idle' }, reaction: 'flee' });
+    const result = plan([person('a', 6, 0), person('b', 8, 0), party(4, 0)], {
+      scripts: [scared],
+      map: openMap(20, 1),
+      version: 2,
+    });
+    expect(result.moves[0]).toStrictEqual({ tokenId: 'a', to: { x: 12, y: 0 } });
+  });
+
   test('walks through a hostile creature only when the rules allow it', () => {
     const version = walking('a');
     const scripts = [script({ behaviour: { kind: 'wander', radius: 3 } })];
@@ -485,6 +495,13 @@ describe('two that want the same cell', () => {
     expect(first.moves[0]).toStrictEqual({ tokenId: 'a', to: { x: 16, y: 4 } });
     expect(first.moves[1]).toStrictEqual({ tokenId: 'b', to: { x: 16, y: 5 } });
     expect(first.moves).toHaveLength(2);
+  });
+
+  test('they are planned by id, whatever the order the board lists them in', () => {
+    const listed = [party(8, 10), tokens[1] as BoardToken, tokens[0] as BoardToken];
+    expect(plan(listed, { scripts: [scared], version: 2 })).toStrictEqual(
+      plan(tokens, { scripts: [scared], version: 2 }),
+    );
   });
 
   test('the version decides which is planned first', () => {
