@@ -1,0 +1,367 @@
+import { describe, expect, test } from 'vitest';
+import { toColumns } from '../../../src/application/character/characterDto';
+import {
+  createServerRestStore,
+  type ServerRestApi,
+} from '../../../src/infrastructure/supabase/serverRestStore';
+import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import type { RestWrite } from '../../../src/server/rest/ports';
+import { full } from '../../application/ai/contextFixtures';
+import { makeCharacter } from '../../domain/character/characterFixtures';
+
+const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
+const BOARD_A = 'b0000000-0000-4000-8000-00000000000a';
+const BOARD_B = 'b0000000-0000-4000-8000-00000000000b';
+const ALDARA = 'a1000000-0000-4000-8000-000000000001';
+const MULA = 'a1000000-0000-4000-8000-000000000002';
+const KEY = 'e0000000-0000-4000-8000-000000000001';
+
+type Reply = { data: unknown; error: { code?: string } | null };
+const ok = (data: unknown): Reply => ({ data, error: null });
+const failing: Reply = { data: null, error: { code: 'x' } };
+
+const sheetRow = (
+  id: string,
+  current: number,
+  temporary = 0,
+  stamp = '2026-12-19T20:00:00.123456+00:00',
+) => {
+  const { schemaVersion, data } = toColumns(
+    makeCharacter({ id, hitPoints: { current, temporary } }),
+  );
+  return { id, profile_id: 'srd-5.2', schema_version: schemaVersion, data, updated_at: stamp };
+};
+
+const tokenRow = (
+  id: string,
+  boardId: string,
+  characterId: string | null,
+): StoredTokenRow & { board_id: string } => ({
+  id,
+  board_id: boardId,
+  side: 'party',
+  owner_id: null,
+  character_id: characterId,
+  x: 1,
+  y: 1,
+  size: 1,
+  category: 'medium',
+  label: 'Aldara',
+  ambient_script: null,
+  speed_feet: 30,
+  darkvision_feet: 0,
+  light: null,
+  visible_to_party: true,
+  hidden: false,
+  exhaustion: 2,
+});
+
+function setup(
+  answers: Record<string, Reply> = {},
+  { loads = true, knowsMax = true }: { loads?: boolean; knowsMax?: boolean } = {},
+) {
+  const calls: unknown[][] = [];
+  const answerOf = (key: string): Reply => answers[key] ?? ok(null);
+  const record = (table: string) => {
+    const query: Record<string, unknown> = {
+      select: (...args: unknown[]) => {
+        calls.push(['select', table, ...args]);
+        return query;
+      },
+      eq: (...args: unknown[]) => {
+        calls.push(['eq', table, ...args]);
+        return query;
+      },
+      in: (...args: unknown[]) => {
+        calls.push(['in', table, ...args]);
+        return query;
+      },
+      limit: (...args: unknown[]) => {
+        calls.push(['limit', table, ...args]);
+        return query;
+      },
+      maybeSingle: async () => answerOf(table),
+      // biome-ignore lint/suspicious/noThenProperty: the fake stands for an awaitable query builder.
+      then: (resolve: (reply: Reply) => unknown) => resolve(answerOf(table)),
+    };
+    return query;
+  };
+  const api = {
+    from: (table: string) => record(table),
+    rpc: async (fn: string, args: unknown) => {
+      calls.push(['rpc', fn, args]);
+      return answerOf(fn);
+    },
+  } as unknown as ServerRestApi;
+  const store = createServerRestStore(
+    api,
+    { load: async () => (loads ? full : null) },
+    (profileId) => (knowsMax && profileId === 'srd-5.2' ? () => 30 : null),
+  );
+  return { store, calls };
+}
+
+const WRITE: RestWrite = {
+  campaignId: CAMPAIGN,
+  requestKey: KEY,
+  day: 4,
+  boards: [
+    { id: BOARD_A, version: 7, tokens: [{ id: 't1', exhaustion: 1 }, { id: 't2' }] },
+    { id: BOARD_B, version: 3, tokens: [] },
+  ],
+  sheets: [
+    { characterId: ALDARA, updatedAt: 'stamp', current: 30, temporary: 0 },
+    { characterId: MULA, updatedAt: 'stamp-2' },
+    { characterId: 'only-current', updatedAt: 's', current: 4 },
+    { characterId: 'only-temporary', updatedAt: 's', temporary: 0 },
+  ],
+  wear: [{ characterId: ALDARA, spentHitDice: {} }],
+  event: {
+    actor: { kind: 'person', userId: 'u1' },
+    body: { what: 'long', day: 4, who: [{ name: 'Aldara', hp: 25 }] },
+  },
+};
+
+const rpcArgs = (calls: unknown[][]) => calls.find(([kind]) => kind === 'rpc')?.[2];
+
+describe('the campaign of a rest', () => {
+  test('is its owner and its profile, or none', async () => {
+    const found = setup({ campaigns: ok({ owner_id: 'u0', profile_id: 'srd-5.2' }) });
+    expect(await found.store.campaignOf(CAMPAIGN)).toStrictEqual({
+      ownerId: 'u0',
+      profileId: 'srd-5.2',
+    });
+    expect(found.calls).toStrictEqual([
+      ['select', 'campaigns', 'owner_id, profile_id'],
+      ['eq', 'campaigns', 'id', CAMPAIGN],
+    ]);
+    expect(await setup({ campaigns: ok(null) }).store.campaignOf(CAMPAIGN)).toBeNull();
+    await expect(setup({ campaigns: failing }).store.campaignOf(CAMPAIGN)).rejects.toThrow();
+  });
+});
+
+describe('the day of a table', () => {
+  test('is the one its row says, or the first', async () => {
+    const found = setup({ campaign_days: ok({ day: 9 }) });
+    expect(await found.store.day(CAMPAIGN)).toBe(9);
+    expect(found.calls).toStrictEqual([
+      ['select', 'campaign_days', 'day'],
+      ['eq', 'campaign_days', 'campaign_id', CAMPAIGN],
+    ]);
+    expect(await setup({ campaign_days: ok(null) }).store.day(CAMPAIGN)).toBe(1);
+    await expect(setup({ campaign_days: failing }).store.day(CAMPAIGN)).rejects.toThrow();
+  });
+});
+
+describe('a combat on the table', () => {
+  test('is known by its row', async () => {
+    expect(await setup({ combats: ok({ id: 'x' }) }).store.combatRunning(CAMPAIGN)).toBe(true);
+    expect(await setup({ combats: ok(null) }).store.combatRunning(CAMPAIGN)).toBe(false);
+    await expect(setup({ combats: failing }).store.combatRunning(CAMPAIGN)).rejects.toThrow();
+  });
+});
+
+describe('the boards of a table', () => {
+  test('are their versions and their tokens, each on its board', async () => {
+    const { store, calls } = setup({
+      boards: ok([
+        { id: BOARD_A, version: 7 },
+        { id: BOARD_B, version: 3 },
+      ]),
+      tokens: ok([
+        tokenRow('t1', BOARD_A, ALDARA),
+        tokenRow('t2', BOARD_B, MULA),
+        tokenRow('t3', BOARD_A, null),
+      ]),
+    });
+    const boards = await store.boards(CAMPAIGN);
+    expect(
+      boards.map(({ id, version, tokens }) => [id, version, tokens.map(({ id: t }) => t)]),
+    ).toStrictEqual([
+      [BOARD_A, 7, ['t1', 't3']],
+      [BOARD_B, 3, ['t2']],
+    ]);
+    expect(boards[0]?.tokens[0]?.exhaustion).toBe(2);
+    expect(calls.filter(([kind]) => kind === 'in')).toStrictEqual([
+      ['in', 'tokens', 'board_id', [BOARD_A, BOARD_B]],
+    ]);
+    expect(calls[1]).toStrictEqual(['eq', 'boards', 'campaign_id', CAMPAIGN]);
+  });
+
+  test('are none, and no tokens are asked for, when it has none', async () => {
+    const { store, calls } = setup({ boards: ok([]) });
+    expect(await store.boards(CAMPAIGN)).toStrictEqual([]);
+    expect(calls.some(([, table]) => table === 'tokens')).toBe(false);
+  });
+
+  test('fail when a read does', async () => {
+    await expect(setup({ boards: failing }).store.boards(CAMPAIGN)).rejects.toThrow();
+    await expect(
+      setup({ boards: ok([{ id: BOARD_A, version: 1 }]), tokens: failing }).store.boards(CAMPAIGN),
+    ).rejects.toThrow();
+    await expect(setup({ boards: ok(null) }).store.boards(CAMPAIGN)).rejects.toThrow();
+    await expect(
+      setup({ boards: ok([{ id: BOARD_A, version: 1 }]), tokens: ok(null) }).store.boards(CAMPAIGN),
+    ).rejects.toThrow();
+  });
+});
+
+describe('the sheets of a table', () => {
+  test('are the hit points they hold, the most the rules give and the stamp they were read at', async () => {
+    const { store, calls } = setup({
+      characters: ok([sheetRow(ALDARA, 12, 3), sheetRow(MULA, 0, 0, 'other')]),
+    });
+    expect(await store.sheets('srd-5.2', [ALDARA, MULA])).toStrictEqual(
+      new Map([
+        [
+          ALDARA,
+          {
+            updatedAt: '2026-12-19T20:00:00.123456+00:00',
+            hitPoints: 12,
+            maxHitPoints: 30,
+            temporaryHitPoints: 3,
+          },
+        ],
+        [MULA, { updatedAt: 'other', hitPoints: 0, maxHitPoints: 30, temporaryHitPoints: 0 }],
+      ]),
+    );
+    expect(calls).toStrictEqual([
+      ['select', 'characters', 'id, profile_id, schema_version, data, updated_at'],
+      ['in', 'characters', 'id', [ALDARA, MULA]],
+      ['eq', 'characters', 'profile_id', 'srd-5.2'],
+    ]);
+  });
+
+  test('leave out a sheet that cannot be read', async () => {
+    const broken = { ...sheetRow(MULA, 0), data: { nope: true } };
+    const { store } = setup({ characters: ok([sheetRow(ALDARA, 1), broken]) });
+    expect([...(await store.sheets('srd-5.2', [ALDARA, MULA])).keys()]).toStrictEqual([ALDARA]);
+  });
+
+  test.each([
+    ['for a profile it cannot load', { loads: false }, [ALDARA]],
+    ['for a profile whose hit points it cannot work out', { knowsMax: false }, [ALDARA]],
+    ['for nobody', {}, []],
+  ])('are none %s, and nothing is asked for', async (_, options, ids) => {
+    const { store, calls } = setup({ characters: ok([sheetRow(ALDARA, 1)]) }, options);
+    expect((await store.sheets('srd-5.2', ids)).size).toBe(0);
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('fail when a read does', async () => {
+    await expect(
+      setup({ characters: failing }).store.sheets('srd-5.2', [ALDARA]),
+    ).rejects.toThrow();
+    await expect(
+      setup({ characters: ok(null) }).store.sheets('srd-5.2', [ALDARA]),
+    ).rejects.toThrow();
+  });
+});
+
+describe('what the characters have spent', () => {
+  test('is the dice of those that have spent some', async () => {
+    const { store, calls } = setup({
+      character_wear: ok([{ character_id: ALDARA, spent_hit_dice: { '8': 2 } }]),
+    });
+    expect(await store.spent([ALDARA, MULA])).toStrictEqual(new Map([[ALDARA, { '8': 2 }]]));
+    expect(calls).toStrictEqual([
+      ['select', 'character_wear', 'character_id, spent_hit_dice'],
+      ['in', 'character_wear', 'character_id', [ALDARA, MULA]],
+    ]);
+  });
+
+  test('is nothing, and nothing is asked for, with nobody', async () => {
+    const { store, calls } = setup();
+    expect((await store.spent([])).size).toBe(0);
+    expect(calls).toStrictEqual([]);
+  });
+
+  test('fails when the read does', async () => {
+    await expect(setup({ character_wear: failing }).store.spent([ALDARA])).rejects.toThrow();
+    await expect(setup({ character_wear: ok(null) }).store.spent([ALDARA])).rejects.toThrow();
+  });
+});
+
+describe('the record of a table', () => {
+  test('says whether a line with the key is there', async () => {
+    const found = setup({ game_events: ok([{ seq: 4 }]) });
+    expect(await found.store.done(CAMPAIGN, KEY)).toBe(true);
+    expect(found.calls).toStrictEqual([
+      ['select', 'game_events', 'seq'],
+      ['eq', 'game_events', 'campaign_id', CAMPAIGN],
+      ['eq', 'game_events', 'request_key', KEY],
+      ['limit', 'game_events', 1],
+    ]);
+    expect(await setup({ game_events: ok([]) }).store.done(CAMPAIGN, KEY)).toBe(false);
+    await expect(setup({ game_events: failing }).store.done(CAMPAIGN, KEY)).rejects.toThrow();
+    await expect(setup({ game_events: ok(null) }).store.done(CAMPAIGN, KEY)).rejects.toThrow();
+  });
+});
+
+describe('writing a rest', () => {
+  test('is one call with the boards, the sheets, what is spent and the line, in the shape the database reads', async () => {
+    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    expect(await store.apply(WRITE)).toStrictEqual({ applied: true, day: 5 });
+    expect(calls).toHaveLength(1);
+    expect(rpcArgs(calls)).toStrictEqual({
+      p_campaign: CAMPAIGN,
+      p_request_key: KEY,
+      p_day: 4,
+      p_boards: [
+        { id: BOARD_A, version: 7, tokens: [{ id: 't1', exhaustion: 1 }, { id: 't2' }] },
+        { id: BOARD_B, version: 3, tokens: [] },
+      ],
+      p_sheets: [
+        { character_id: ALDARA, updated_at: 'stamp', current: 30, temporary: 0 },
+        { character_id: MULA, updated_at: 'stamp-2' },
+        { character_id: 'only-current', updated_at: 's', current: 4 },
+        { character_id: 'only-temporary', updated_at: 's', temporary: 0 },
+      ],
+      p_wear: [{ character_id: ALDARA, spent_hit_dice: {} }],
+      p_event: {
+        actor_kind: 'person',
+        actor_user_id: 'u1',
+        actor_seat_id: null,
+        kind: 'rest',
+        visibility: 'all',
+        body: { what: 'long', day: 4, who: [{ name: 'Aldara', hp: 25 }] },
+      },
+    });
+  });
+
+  test('names a seat as the actor when a companion asks', async () => {
+    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    await store.apply({
+      ...WRITE,
+      event: { ...WRITE.event, actor: { kind: 'companion', seatId: 's1' } },
+    });
+    expect(rpcArgs(calls)).toMatchObject({
+      p_event: { actor_kind: 'companion', actor_user_id: null, actor_seat_id: 's1' },
+    });
+    const ai = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    await ai.store.apply({ ...WRITE, event: { ...WRITE.event, actor: { kind: 'ai_gm' } } });
+    expect(rpcArgs(ai.calls)).toMatchObject({
+      p_event: { actor_kind: 'ai_gm', actor_user_id: null, actor_seat_id: null },
+    });
+  });
+
+  test.each(['replayed', 'combat_running', 'day_moved', 'stale'] as const)(
+    'says %s',
+    async (reason) => {
+      const { store } = setup({ rest_apply: ok({ applied: false, reason }) });
+      expect(await store.apply(WRITE)).toStrictEqual({ applied: false, reason });
+    },
+  );
+
+  test.each([
+    ['fails', failing],
+    ['says nothing', ok(null)],
+    ['says an answer it does not know', ok({ applied: false, reason: 'because' })],
+    ['says it applied without a day', ok({ applied: true })],
+    ['says it did not without a reason', ok({ applied: false })],
+  ])('throws when the database %s', async (_, reply) => {
+    await expect(setup({ rest_apply: reply }).store.apply(WRITE)).rejects.toThrow(
+      'rest apply failed',
+    );
+  });
+});
