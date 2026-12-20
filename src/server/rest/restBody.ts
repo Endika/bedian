@@ -1,13 +1,11 @@
 import type { Intake, Share, Surroundings } from '../../domain/mechanics/NeedsPolicy';
+import { MAX_DAY } from '../../domain/mechanics/RestPolicy';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
 import type { NeedsMode } from './ports';
 
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;
-
-/** The most days a campaign counts, as the database allows. */
-const MAX_DAY = 100_000;
 
 /** The most sides a die of the rules has, as the database allows. */
 const MAX_SIDES = 100;

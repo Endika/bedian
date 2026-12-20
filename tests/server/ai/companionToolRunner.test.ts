@@ -146,6 +146,25 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([]);
   });
 
+  test('a rest is not for a companion and is not run, in a combat or out of one', async () => {
+    const rest: ToolCall = { id: 'z', name: 'rest', args: { kind: 'long', day: 4 } };
+    const { run, ran } = setup();
+    expect(await run(context, rest)).toMatchObject({ ok: false, code: 'not_a_companion_tool' });
+    const fighting = restrictToCompanion(
+      async (_context, call): Promise<ToolResult> => {
+        ran.push(call);
+        return { id: call.id, name: call.name, ok: true, data: {} };
+      },
+      SELF,
+      true,
+    );
+    expect(await fighting(context, rest)).toMatchObject({
+      ok: false,
+      code: 'not_a_companion_tool',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
   test('any other tool is refused and not run, even if the turn was given a wider catalogue', async () => {
     const { run, ran } = setup();
     const heal: ToolCall = { id: 'h', name: 'heal', args: { tokenId: 'token-own' } };

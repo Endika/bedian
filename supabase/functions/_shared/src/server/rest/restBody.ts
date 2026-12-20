@@ -1,14 +1,12 @@
 // Generated from src/server/rest/restBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Intake, Share, Surroundings } from '../../domain/mechanics/NeedsPolicy.ts';
+import { MAX_DAY } from '../../domain/mechanics/RestPolicy.ts';
 import { isUuid } from '../ids.ts';
 import { isRecord } from '../record.ts';
 import type { NeedsMode } from './ports.ts';
 
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;
-
-/** The most days a campaign counts, as the database allows. */
-const MAX_DAY = 100_000;
 
 /** The most sides a die of the rules has, as the database allows. */
 const MAX_SIDES = 100;
