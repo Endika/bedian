@@ -151,6 +151,7 @@ export function world(
   };
   return {
     state,
+    store,
     view: createViewHandler({ roles, store, restFor, needsFor }),
     preview: createPreviewHandler({ roles, store, restFor, needsFor }),
     apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256: webCryptoSha256 }),

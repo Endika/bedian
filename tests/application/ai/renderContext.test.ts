@@ -911,6 +911,69 @@ describe('the objects of the scene', () => {
   });
 });
 
+describe('the days and the rests of the scene', () => {
+  const render = (extra: object = {}) =>
+    renderScene({ ...baseInput().scene, ...extra }, full.monsters, 'm').split('\n');
+
+  test('tells the day of the game, right after the location', () => {
+    const lines = render({ day: 4 });
+    expect(lines.slice(0, 3)).toStrictEqual([
+      '# Current scene, as the party sees it',
+      `Location: ${baseInput().scene.location}`,
+      'Day of the game: 4',
+    ]);
+  });
+
+  test('says nothing of the day when it is not read', () => {
+    expect(render().join('\n')).not.toContain('Day of the game');
+  });
+
+  test('tells who may spend hit dice while a short rest is open, by their quoted names', () => {
+    const lines = render({ day: 2, shortRest: ['Aldara', 'Bruno "el Rojo"'] });
+    expect(lines[3]).toBe(
+      'A short rest is open: "Aldara", "Bruno \\"el Rojo\\"" may spend hit dice, one at a time.',
+    );
+  });
+
+  test('says nothing of a short rest when none is open', () => {
+    expect(render({ day: 2, shortRest: [] }).join('\n')).not.toContain('short rest');
+    expect(render({ day: 2 }).join('\n')).not.toContain('short rest');
+  });
+
+  test('tells of an open short rest even when the day is not read', () => {
+    expect(render({ shortRest: ['Aldara'] })[2]).toBe(
+      'A short rest is open: "Aldara" may spend hit dice, one at a time.',
+    );
+  });
+});
+
+describe('the exhaustion of the party', () => {
+  const hitLine = (exhaustion?: number) =>
+    renderParty(
+      [
+        {
+          character: makeCharacter(),
+          tokenId: 't-1',
+          ...(exhaustion === undefined ? {} : { exhaustion }),
+        },
+      ],
+      full,
+      'm',
+    ).split('\n')[2];
+
+  test('is written at the end of the line of the hit points, from the first level', () => {
+    expect(hitLine(1)).toBe(
+      'HP 1/10, AC 10, speed 9 m, initiative +0, proficiency +2, passive Perception 10, exhaustion 1',
+    );
+    expect(hitLine(6)).toMatch(/, exhaustion 6$/);
+  });
+
+  test('is left out when there is none or it is not known', () => {
+    expect(hitLine(0)).not.toContain('exhaustion');
+    expect(hitLine()).not.toContain('exhaustion');
+  });
+});
+
 describe('the ground of the scene', () => {
   const render = (ground?: string) =>
     renderScene(

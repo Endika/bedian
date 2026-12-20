@@ -1,19 +1,18 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
-import { srdRestFacts } from '../_shared/src/domain/mechanics/srd/restFacts.ts';
-import { srdNeeds } from '../_shared/src/domain/mechanics/srd/srdNeeds.ts';
-import { srdRest } from '../_shared/src/domain/mechanics/srd/srdRest.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import {
+  composeRestStore,
+  needsFor,
+  restFor,
+} from '../_shared/src/infrastructure/supabase/restSetup.ts';
+import {
   createServerRoles,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
-import {
-  createServerRestStore,
-  type ServerRestApi,
-} from '../_shared/src/infrastructure/supabase/serverRestStore.ts';
+import type { ServerRestApi } from '../_shared/src/infrastructure/supabase/serverRestStore.ts';
 import {
   createServerMembership,
   createServerRollSecrets,
@@ -49,15 +48,9 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerRollsApi;
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
-const store = createServerRestStore(admin, profiles, (profileId) =>
-  profileId === 'srd-5.2' ? srdRestFacts : null,
-);
+const store = composeRestStore(admin, profiles);
 const roles = createServerRoles(admin);
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-
-// The only rule profile there is plays by the SRD; a profile with house rules adds its case here.
-const restFor = (profileId: string) => (profileId === 'srd-5.2' ? srdRest : null);
-const needsFor = (profileId: string) => (profileId === 'srd-5.2' ? srdNeeds : null);
 
 const roller = createCombatRoller({
   roll: createRollHandler({
