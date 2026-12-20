@@ -172,7 +172,7 @@ The web app talks to it only through the ports in `src/application` (`AuthGatewa
   read that column. A reveal has no key; one `roll_revealed` per roll is kept by a unique index.
 - The kinds today are `message` (`{style: action|speech|ooc, text, token_id?}`; the optional `token_id` names the token that speaks, and `append_game_event` accepts it only for a `party` token of the campaign's boards that the person owns, or any party token for the gm: otherwise `42501`), `narration`, `roll`,
   `roll_revealed` and `speech` (`{token_id, name 1..80, text 1..400}`, the block of speech of the AI
-  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") `session` (`{step: start|end, number}`, see "The sessions of a campaign") `gm_mode` (`{mode: ia|copiloto|humano}`, see "Who runs the table") and `rest` (`{what: long, day, who: [{name, hp?, exhaustion?: {from, to}, wakes?: true}]}`, see "The day of the game").
+  game master, of a companion or of an approved proposal), the three of a combat (see "The combat of a table") `session` (`{step: start|end, number}`, see "The sessions of a campaign") `gm_mode` (`{mode: ia|copiloto|humano}`, see "Who runs the table") and `rest` (`{what: long|short|spent, day, who: [{name, hp?, exhaustion?: {from, to}, wakes?: true, die?}], interrupted?: true}`, see "The day of the game").
   `public.game_event_body_ok` checks the body of each kind in a table constraint; a new
   kind comes with its own migration.
 - Nobody writes from the browser: `authenticated` has `select` on the columns but `request_key`. The Edge Function calls
@@ -282,7 +282,7 @@ do not read it.
 `public.campaign_days (campaign_id, day)` is the clock of a table: one number, from 1, with no hours, that the game master moves by
 ending the day with a long rest. A campaign with no row is at day 1. `public.character_wear (character_id, spent_hit_dice)` holds what a
 character has spent that its sheet does not (the reader of the sheet rejects keys it does not know, and its owner may write
-`data`): for now the hit dice, by the number of sides of the die, which nothing spends yet and a long rest gives back. Neither table has
+`data`): for now the hit dice, by the number of sides of the die, which a short rest lets a character spend and a long rest gives back. Neither table has
 a grant or a policy for the browser: the function `rest` reads them for each person (see there). Both go with their campaign or character.
 
 - `rest_apply(campaign, request_key, day, boards, sheets, wear, event)` is for `service_role` alone and does a long rest all or
@@ -297,8 +297,28 @@ a grant or a policy for the browser: the function `rest` reads them for each per
 - The line `rest` is for everyone and says only what the group is shown: the name it knows each character by, the hit points
   gained, the exhaustion before and after, and who woke from being stable. It is a new kind: the reader of the web skips the kinds it
   does not know. `game_event_body_ok` is the version of `20270703000000` with the new case (`game_event_rested_ok` checks each person).
-- The notice `days` (trigger on `campaign_days`) says only that the day changed; whoever hears it asks `rest/view` and reads again
-  the sheet it has open.
+- The notice `days` (trigger on `campaign_days`) says only that the day changed or that a short rest opened, closed or
+  spent a die; whoever hears it asks `rest/view` and reads again the sheet it has open.
+
+### Short rests and hit dice
+
+A short rest does not move the day. `campaign_days.short_rest` (`uuid[]`, empty when closed) is the window: the characters that may
+spend hit dice. It is closed by whatever ends the rest: a trigger when the day changes, a trigger when a combat is inserted, and
+the next short rest (which sets it again, or to nothing when it was interrupted).
+
+- `rest_short(campaign, request_key, day, window, event)` (`service_role` alone) opens the window with the characters in `window`
+  (a JSON list of ids, each with a token on a board of the campaign) and writes the line, kind `rest`, whose key is the key of
+  the rest. It answers `{applied, reason?}` and writes nothing for `replayed`, `combat_running` or `day_moved`.
+- `rest_spend(campaign, request_key, character, sides, limit, heal, max, event)` (`service_role` alone) spends one hit die of
+  `sides` sides for a character in the window, under the lock of the turn, so that two people spending at once both count: the
+  hit points go up by `heal` without passing `max` (they are added to what the sheet holds when the lock is taken), the die is
+  counted in `character_wear` and never past `limit`, and the line (kind `rest`, what `spent`) is written with the hit points that
+  were really gained. It answers `{spent, healed?, reason?}`: `replayed` (the key is in the record), `closed` (the character is not
+  in the window) or `unfit` (no die of that size left, or no hit points); it writes nothing then.
+- The line `rest` is `long`, `short` or `spent` (one person, with the `die` it spent); `interrupted` marks a rest that was stopped.
+  `game_event_body_ok` is the version of `20270801000000` with those changes.
+- `export_character_wear()` gives a person what their characters have spent, `[{character_id, spent_hit_dice}]`, for the export
+  of their data. Deleting a character or an account takes `character_wear` with it.
 
 ## The turn of the table
 

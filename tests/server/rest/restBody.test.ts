@@ -3,6 +3,7 @@ import {
   MAX_RESTERS,
   parseApplyBody,
   parsePreviewBody,
+  parseSpendBody,
   parseViewBody,
 } from '../../../src/server/rest/restBody';
 
@@ -14,15 +15,28 @@ describe('the body of a view request', () => {
   test('is the campaign, in lower case', () => {
     expect(parseViewBody({ campaignId: CAMPAIGN })).toStrictEqual({
       campaignId: CAMPAIGN.toLowerCase(),
+      characterId: null,
     });
   });
 
-  test.each([null, 'x', [], {}, { campaignId: 'nope' }, { campaignId: 7 }])(
-    'refuses %j',
-    (body) => {
-      expect(parseViewBody(body)).toBeNull();
-    },
-  );
+  test('may ask about a character, in lower case', () => {
+    expect(parseViewBody({ campaignId: CAMPAIGN, characterId: id(1).toUpperCase() })).toStrictEqual(
+      { campaignId: CAMPAIGN.toLowerCase(), characterId: id(1) },
+    );
+  });
+
+  test.each([
+    null,
+    'x',
+    [],
+    {},
+    { campaignId: 'nope' },
+    { campaignId: 7 },
+    { campaignId: CAMPAIGN, characterId: 'nope' },
+    { campaignId: CAMPAIGN, characterId: null },
+  ])('refuses %j', (body) => {
+    expect(parseViewBody(body)).toBeNull();
+  });
 });
 
 describe('the body of a preview request', () => {
@@ -76,14 +90,28 @@ describe('the body of an apply request', () => {
       characterIds: [id(1)],
       requestKey: KEY.toLowerCase(),
       day: 4,
+      kind: 'long',
+      interrupted: false,
     });
     expect(parseApplyBody(body)?.characterIds).toBeNull();
+  });
+
+  test('is a long rest that nothing interrupts unless it says otherwise', () => {
+    expect(parseApplyBody(body)).toMatchObject({ kind: 'long', interrupted: false });
+    expect(parseApplyBody({ ...body, kind: 'short', interrupted: true })).toMatchObject({
+      kind: 'short',
+      interrupted: true,
+    });
+    expect(parseApplyBody({ ...body, kind: 'long', interrupted: false })).toMatchObject({
+      kind: 'long',
+      interrupted: false,
+    });
   });
 
   test('reads nothing else', () => {
     expect(
       Object.keys(parseApplyBody({ ...body, hitPoints: 99, dice: '9d9' }) ?? {}).sort(),
-    ).toStrictEqual(['campaignId', 'characterIds', 'day', 'requestKey']);
+    ).toStrictEqual(['campaignId', 'characterIds', 'day', 'interrupted', 'kind', 'requestKey']);
   });
 
   test.each([1, 100000])('takes day %i', (day) => {
@@ -101,7 +129,51 @@ describe('the body of an apply request', () => {
     { ...body, requestKey: undefined },
     { ...body, characterIds: [] },
     { ...body, campaignId: 'nope' },
+    { ...body, kind: 'nap' },
+    { ...body, kind: null },
+    { ...body, interrupted: 'yes' },
+    { ...body, interrupted: null },
+    { ...body, interrupted: 1 },
   ])('refuses %j', (bad) => {
     expect(parseApplyBody(bad)).toBeNull();
+  });
+});
+
+describe('the body of a spend request', () => {
+  const body = { campaignId: CAMPAIGN, characterId: id(1), requestKey: KEY, sides: 8 };
+
+  test('is the character, the die and the key, in lower case', () => {
+    expect(parseSpendBody({ ...body, characterId: id(1).toUpperCase() })).toStrictEqual({
+      campaignId: CAMPAIGN.toLowerCase(),
+      characterId: id(1),
+      requestKey: KEY.toLowerCase(),
+      sides: 8,
+    });
+  });
+
+  test('reads nothing else', () => {
+    expect(
+      Object.keys(parseSpendBody({ ...body, hitPoints: 99, dice: '9d9' }) ?? {}).sort(),
+    ).toStrictEqual(['campaignId', 'characterId', 'requestKey', 'sides']);
+  });
+
+  test.each([2, 100])('takes a die of %i sides', (sides) => {
+    expect(parseSpendBody({ ...body, sides })?.sides).toBe(sides);
+  });
+
+  test.each([1, 0, -8, 101, 8.5, '8', null, undefined, Number.NaN])('refuses %j sides', (sides) => {
+    expect(parseSpendBody({ ...body, sides })).toBeNull();
+  });
+
+  test.each([
+    null,
+    'x',
+    { ...body, campaignId: 'nope' },
+    { ...body, characterId: 'nope' },
+    { ...body, characterId: undefined },
+    { ...body, requestKey: 'nope' },
+    { ...body, requestKey: undefined },
+  ])('refuses %j', (bad) => {
+    expect(parseSpendBody(bad)).toBeNull();
   });
 });
