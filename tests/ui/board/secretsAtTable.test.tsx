@@ -332,7 +332,7 @@ describe('the clue of what a player’s tokens found', () => {
       cleanup();
     }
     expect(pages[1]).toBe(pages[0]);
-    for (const leak of ['siseo', 'humo', 'sound', 'smell']) expect(pages[1]).not.toContain(leak);
+    for (const leak of ['siseo', 'humo', 'found-sense']) expect(pages[1]).not.toContain(leak);
   });
 
   test('is read by the master in the panel, with the sense, the words and how far it reaches', async () => {
