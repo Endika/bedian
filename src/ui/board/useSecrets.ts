@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { SecretsAnswer } from '../../application/board/BoardGateway';
+import type { SecretAction, SecretsAnswer } from '../../application/board/BoardGateway';
+import { boardFailureMessage } from '../../application/board/boardMessages';
 import { type FoundMark, foundMarks } from '../../application/board/secrets/foundMarks';
 import { foundNotice, foundSummary } from '../../application/board/secrets/foundNotice';
 import { type SecretRow, secretRows } from '../../application/board/secrets/secretRows';
@@ -13,13 +14,13 @@ import { useTransient } from './useTransient';
 /** How long the notice of a find stays on screen; the screen reader has it already by then. */
 const NOTICE_MS = 5000;
 
-type Ask = { boardId: string; viewer: string; version: number };
+type Ask = { boardId: string; viewer: string; version: number; tick: number };
 type Known = { boardId: string; viewer: string; answer: SecretsAnswer };
 
 const NO_CELLS: readonly number[] = [];
 
 const sameAsk = (a: Ask, b: Ask): boolean =>
-  a.boardId === b.boardId && a.viewer === b.viewer && a.version === b.version;
+  a.boardId === b.boardId && a.viewer === b.viewer && a.version === b.version && a.tick === b.tick;
 
 export type Secrets = {
   /** What the tokens of the viewer just found, for a short while; empty when nothing is new. */
@@ -35,8 +36,14 @@ export type Secrets = {
   panelOpen: boolean;
   /** The zone chosen in the panel. */
   chosenId: string | null;
+  /** What went wrong with the last thing asked of a zone; empty when nothing did. */
+  problem: string;
+  /** Whether something asked of a zone is on its way. */
+  busy: boolean;
   togglePanel(): void;
   choose(id: string | null): void;
+  /** Asks the server to do something to a zone, and reads what the map hides again. */
+  act(zoneId: string, action: SecretAction): void;
 };
 
 /**
@@ -58,8 +65,11 @@ export function useSecrets(
   const [said, setSaid] = useState({ text: '', seq: 0 });
   const [panelOpen, setPanelOpen] = useState(false);
   const [chosen, setChosen] = useState<string | null>(null);
-  const wanted = useRef<Ask>({ boardId, viewer, version });
-  wanted.current = { boardId, viewer, version };
+  const [asked, setAsked] = useState(0);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const wanted = useRef<Ask>({ boardId, viewer, version, tick: asked });
+  wanted.current = { boardId, viewer, version, tick: asked };
   const last = useRef<Known | null>(null);
   const running = useRef(false);
 
@@ -84,7 +94,7 @@ export function useSecrets(
       } while (!sameAsk(ask, wanted.current));
       running.current = false;
     })();
-  }, [board, boardId, viewer, version]);
+  }, [board, boardId, viewer, version, asked]);
 
   const answer =
     known !== null && known.boardId === boardId && known.viewer === viewer ? known.answer : null;
@@ -105,7 +115,18 @@ export function useSecrets(
     numbers: answer?.view === 'gm',
     panelOpen,
     chosenId: chosen,
+    problem,
+    busy,
     togglePanel: () => setPanelOpen((open) => !open),
     choose: setChosen,
+    act(zoneId, action) {
+      setBusy(true);
+      setProblem('');
+      board.secretAct({ boardId, zoneId, action }).then((reply) => {
+        setBusy(false);
+        if (reply.ok) setAsked((count) => count + 1);
+        else setProblem(boardFailureMessage(reply));
+      });
+    },
   };
 }

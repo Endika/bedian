@@ -670,6 +670,9 @@ function LoadedStage({
               secrets.choose(secrets.chosenId === row.id ? null : row.id);
               zoomTo(centerOn(seen, { ...anchorOf(row.cells, map.width), size: 1 }, screen));
             }}
+            busy={secrets.busy}
+            problem={secrets.problem}
+            onAct={(row, action) => secrets.act(row.id, action)}
             onClose={secrets.togglePanel}
           />
         ) : null}

@@ -47,6 +47,7 @@ export type BoardError =
   | 'forbidden'
   | 'not_a_secret_door'
   | 'in_combat'
+  | 'zone_not_found'
   | 'not_found'
   | 'network'
   | 'unknown';
@@ -247,7 +248,18 @@ export type SecretZone = {
   marks: readonly ZoneMark[];
   /** The whole of the clue, as the map has it. */
   clue?: Clue;
+  /** What became of a trap: whether it is armed, how often it went off, and whether its effect is still to be written. */
+  trap?: TrapStatus;
+  /** For a zone that warns: the tokens that stepped on it. */
+  stepped?: readonly string[];
 };
+
+export type TrapStatus = { armed: boolean; timesSprung: number; pending: boolean };
+
+/** What the game master does to a zone: arm a trap again, put it out of use, mark it as found by the party, or finish an effect left to write. */
+export type SecretAction = 'rearm' | 'disarm' | 'found' | 'finish';
+
+export type SecretActRequest = { boardId: string; zoneId: string; action: SecretAction };
 
 /**
  * What the map hides to a viewer. `view` says which of the two it is, and it is what to go by: `'gm'` is the
@@ -311,6 +323,8 @@ export type BoardGateway = {
   viewAs(request: ViewRequest): Promise<BoardResult<ViewAnswer>>;
   /** What the map hides to a viewer, asked as `viewAs` is. Changes nothing. */
   secrets(request: SecretsRequest): Promise<BoardResult<SecretsAnswer>>;
+  /** Only for the game master. Acts on a zone that hides something; changes nothing a player reads until it is found. */
+  secretAct(request: SecretActRequest): Promise<BoardResult<Record<string, never>>>;
   /** Only for the game master of the campaign, from a map of their own. The new board has the tokens of the map, none of them owned by anyone, with what the party sees from them. */
   create(request: CreateBoardRequest): Promise<BoardResult<CreatedBoard>>;
   /** Only for the game master of the campaign, from a map of their own library: the table goes to the board of the campaign made from that map, which is made first if there is none, and the group is shown it from the next time the table asks. */

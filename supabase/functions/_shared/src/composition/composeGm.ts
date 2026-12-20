@@ -94,6 +94,11 @@ import {
 } from '../infrastructure/supabase/serverSessionSummaries.ts';
 import { createServerSkillBonuses } from '../infrastructure/supabase/serverSkillBonuses.ts';
 import {
+  createServerTrapAuthors,
+  createServerTrapStates,
+  type ServerTrapApi,
+} from '../infrastructure/supabase/serverTrapStates.ts';
+import {
   createServerTurnStore,
   type ServerTurnApi,
 } from '../infrastructure/supabase/serverTurnStore.ts';
@@ -120,6 +125,7 @@ import { createMoveHandler } from '../server/board/moveHandler.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
 import { withSheetHitPoints } from '../server/board/sheetHitPoints.ts';
 import { createTransferHandler } from '../server/board/transferHandler.ts';
+import type { TrapDeps } from '../server/board/trapFinish.ts';
 import type { ActSeat } from '../server/combat/actHandler.ts';
 import {
   type AiCombatDeps,
@@ -129,6 +135,7 @@ import {
 } from '../server/combat/aiCombat.ts';
 import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
+import { createEffectCore, type EffectDeps } from '../server/combat/effectHandler.ts';
 import { createInCombat } from '../server/combat/inCombat.ts';
 import { createWalkReactions } from '../server/combat/opportunity.ts';
 import { type CombatReader, createCombatReader } from '../server/combat/sceneReader.ts';
@@ -155,7 +162,8 @@ export type GmCompositionDeps = {
     ServerCombatApi &
     ServerFightersApi &
     ServerVitalsApi &
-    ServerSessionApi;
+    ServerSessionApi &
+    ServerTrapApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -325,7 +333,20 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     }),
     secrets: createServerRollSecrets(admin),
   });
-  // The creatures that a walk provokes are worked out against the hit points of the sheets, as the combat reads them.
+  const combatDeps: AiCombatDeps = {
+    store: combatBoards,
+    combats,
+    fighters,
+    seats: createServerCastSeats(admin),
+    conditions: createServerConditions(deps.profiles),
+    roller: combatRoller,
+    flow: createTurnFlow({ store: combatBoards, combats, roller: combatRoller, sha256 }),
+    combatFor,
+    rng,
+    sha256,
+  };
+  // The creatures that a walk provokes, and the trap that it goes off in, are worked out against the hit points of the sheets, as the combat reads them.
+  const traps = composeTraps(admin, combatDeps);
   const turnMove = createMoveHandler({
     store: combatBoards,
     roles,
@@ -340,19 +361,8 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       combatFor,
       sha256,
     }),
+    traps,
   });
-  const combatDeps: AiCombatDeps = {
-    store: combatBoards,
-    combats,
-    fighters,
-    seats: createServerCastSeats(admin),
-    conditions: createServerConditions(deps.profiles),
-    roller: combatRoller,
-    flow: createTurnFlow({ store: combatBoards, combats, roller: combatRoller, sha256 }),
-    combatFor,
-    rng,
-    sha256,
-  };
   const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
@@ -521,4 +531,24 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       return turn(userId, body);
     },
   });
+}
+
+/**
+ * What a walk meets of the traps of a board, wired the same way wherever a token walks: the state of the traps in the
+ * service-role client, who signs their lines, and the effect that goes off with them, written as a combat writes
+ * whatever happens to a creature.
+ */
+export function composeTraps(api: ServerTrapApi, effects: EffectDeps): TrapDeps {
+  const effect = createEffectCore(effects);
+  return {
+    states: createServerTrapStates(api),
+    authorOf: createServerTrapAuthors(api),
+    effect: async (campaignId, actor, key, request) => {
+      const campaign = await effects.combats.campaignOf(campaignId);
+      return campaign
+        ? effect(actor, campaign, campaignId, key, request)
+        : { ok: false, error: 'unavailable' };
+    },
+    sha256: effects.sha256,
+  };
 }

@@ -44,6 +44,7 @@ const MESSAGES: Record<BoardError, string> = {
   forbidden: 'Eso solo puede hacerlo quien dirige la partida.',
   not_a_secret_door: 'Esa puerta ya no es secreta: la mesa ha cambiado.',
   in_combat: 'En un combate nadie se pasea: el ambiente se queda quieto hasta que acabe.',
+  zone_not_found: 'Esa zona ya no está en el mapa: la mesa ha cambiado.',
   not_found: 'La mesa no conoce esa orden todavía: recarga la página dentro de unos minutos.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,

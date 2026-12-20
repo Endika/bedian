@@ -132,6 +132,7 @@ test('the board adapter answers network to everything', async () => {
   expect(await board.fog({} as never)).toStrictEqual(network);
   expect(await board.viewAs({} as never)).toStrictEqual(network);
   expect(await board.secrets({} as never)).toStrictEqual(network);
+  expect(await board.secretAct({} as never)).toStrictEqual(network);
   expect(await board.create({} as never)).toStrictEqual(network);
   expect(await board.place({} as never)).toStrictEqual(network);
   expect(await board.placeMany({} as never)).toStrictEqual(network);
