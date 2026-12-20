@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.232.0](https://github.com/Endika/bedian/compare/v0.231.0...v0.232.0) (2026-12-20)
+
+
+### Features
+
+* **table:** journeys of several days ([8549edf](https://github.com/Endika/bedian/commit/8549edfde2188fa913890d480b65cfcd7edcf5cd))
+
+
+### Bug Fixes
+
+* **table:** ask again to confirm a death when who is at risk changes ([64d581c](https://github.com/Endika/bedian/commit/64d581ca898658a1c08d172275b946d75c9a8455))
+* **table:** travel as far as it is safe without accepting a death ([4dc505b](https://github.com/Endika/bedian/commit/4dc505b0c42d96006bb5182f6cfc0cc298c3a350))
+
 ## [0.231.0](https://github.com/Endika/bedian/compare/v0.230.0...v0.231.0) (2026-12-20)
 
 
