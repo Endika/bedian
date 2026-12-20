@@ -1,3 +1,5 @@
+import { AREA_SHAPES, type AreaTemplate, MAX_AREA_FEET } from '../../domain/board/areaCells';
+import { MAX_SIDE } from '../../domain/board/GridMap';
 import { isPlainDamage } from '../../domain/dice/plainDamage';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 import { isUuid } from '../ids';
@@ -34,11 +36,12 @@ export type CustomSave = {
 
 export type SaveSource = { entry: string } | { custom: CustomSave };
 
-/** The game master asks several creatures for a saving throw against one effect. */
+/** The game master asks several creatures for a saving throw against one effect. `area` is where the effect reaches, which only draws it: the targets are still named. */
 export type SaveAct = {
   kind: 'save';
   targetIds: string[];
   source: SaveSource;
+  area?: AreaTemplate;
   economy: 'action' | 'bonus' | 'reaction';
 };
 
@@ -143,13 +146,36 @@ function parseSaveSource(value: unknown): SaveSource | null {
   return null;
 }
 
+const isCell = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 0 && (value as number) < MAX_SIDE;
+
+const isFeet = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_AREA_FEET;
+
+/** An area of a shape, on a cell, of a reach: a cone and a line also say which other cell they run towards, a sphere and a cube do not. */
+function parseArea(value: unknown): AreaTemplate | null {
+  if (!isRecord(value)) return null;
+  const { shape, x, y, feet, aim } = value;
+  const shaped = AREA_SHAPES.find((one) => one === shape);
+  if (!shaped || !isCell(x) || !isCell(y) || !isFeet(feet)) return null;
+  if (shaped === 'sphere' || shaped === 'cube') {
+    return aim === undefined ? { shape: shaped, x, y, feet } : null;
+  }
+  if (!isRecord(aim) || !isCell(aim.x) || !isCell(aim.y) || (aim.x === x && aim.y === y)) {
+    return null;
+  }
+  return { shape: shaped, x, y, feet, aim: { x: aim.x, y: aim.y } };
+}
+
 function parseSave(act: Record<string, unknown>): SaveAct | null {
-  const { targetIds, source, economy } = act;
+  const { targetIds, source, economy, area } = act;
   const read = parseSaveSource(source);
+  const placed = area === undefined ? undefined : parseArea(area);
   const chosen = economy === undefined ? 'action' : ECONOMIES.find((one) => one === economy);
   if (
     !read ||
     !chosen ||
+    placed === null ||
     !Array.isArray(targetIds) ||
     targetIds.length < 1 ||
     targetIds.length > MAX_TARGETS ||
@@ -159,7 +185,13 @@ function parseSave(act: Record<string, unknown>): SaveAct | null {
   }
   const unique = [...new Set((targetIds as string[]).map((id) => id.toLowerCase()))];
   return unique.length === targetIds.length
-    ? { kind: 'save', targetIds: unique, source: read, economy: chosen }
+    ? {
+        kind: 'save',
+        targetIds: unique,
+        source: read,
+        economy: chosen,
+        ...(placed && { area: placed }),
+      }
     : null;
 }
 
