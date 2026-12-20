@@ -1,11 +1,20 @@
+import { type AreaShape, type AreaTemplate, areaCells } from '../../domain/board/areaCells';
+import type { GridMap } from '../../domain/board/GridMap';
 import { canFight } from '../../domain/board/vitalStatus';
 import type { SaveAct } from './actBody';
 import type { ActContext, PlanReply } from './actContext';
+import { areaLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
 import type { Fighter } from './ports';
 import { resolveSaves, type Save, type SaveResult } from './saveResolution';
 
 export type { SaveResult } from './saveResolution';
+
+/** What a saving throw is worked out with: the act's context, and what the party sees of the map as the area of the effect is told. */
+export type SaveContext = ActContext & {
+  /** The numbers of the cells of the map that the party makes out now. */
+  seenNow(): ReadonlySet<number>;
+};
 
 function chosenSave(source: SaveAct['source'], fighter: Fighter): Save | null {
   if ('custom' in source) {
@@ -22,13 +31,22 @@ function chosenSave(source: SaveAct['source'], fighter: Fighter): Save | null {
   return fighter.saves?.find(({ id }) => id === source.entry) ?? null;
 }
 
+const isOn = ({ width, height }: GridMap, x: number, y: number): boolean => x < width && y < height;
+
+/** The shape of an area and the cells it covers on the map, or null when it starts or aims outside it. */
+function areaOn(map: GridMap, area: AreaTemplate): { shape: AreaShape; cells: number[] } | null {
+  const { x, y, aim } = area;
+  if (!isOn(map, x, y) || (aim !== undefined && !isOn(map, aim.x, aim.y))) return null;
+  return { shape: area.shape, cells: areaCells(area, map) };
+}
+
 /**
  * The saving throw of several creatures against one effect of the creature of the turn, for the game master: the
  * damage is rolled once and each target rolls its own save; a failure takes all of it, a success half or nothing.
  * A creature that fails without a roll (paralysed, say) takes the failure as it is. Nothing is written here.
  */
 export async function planSave(
-  ctx: ActContext,
+  ctx: SaveContext,
   act: SaveAct,
 ): Promise<PlanReply<{ saves: SaveResult[] }>> {
   const { state, member, policy, role } = ctx;
@@ -43,6 +61,9 @@ export async function planSave(
     return { ok: false, error: 'invalid_target' };
   }
 
+  const area = act.area ? areaOn(board.map, act.area) : undefined;
+  if (area === null) return { ok: false, error: 'invalid_request' };
+
   const fighters = await ctx.fighters.of(board.profileId, [caster, ...found]);
   const save = chosenSave(act.source, fighters.get(caster.id) as Fighter);
   if (!save) return { ok: false, error: 'unknown_attack' };
@@ -53,6 +74,21 @@ export async function planSave(
   const economy = leftOf(act.economy, row, allowance);
   if (economy !== 'ok') return { ok: false, error: economy };
 
+  // Written before the saves: its ids must not tell how many targets there are, some of which the group does not see.
+  const drawn =
+    area === undefined
+      ? []
+      : await areaLines(
+          ctx.actor,
+          {
+            shape: area.shape,
+            damageTypeId: save.damage[0]?.damageTypeId ?? null,
+            cells: area.cells,
+            seen: ctx.seenNow(),
+          },
+          caster,
+          ctx.nextId,
+        );
   const resolved = await resolveSaves(ctx, fighters, {
     save,
     source: caster,
@@ -69,7 +105,7 @@ export async function planSave(
       tokens,
       sheets,
       spent: [spentWhole(act.economy, caster.id)],
-      events,
+      events: [...drawn, ...events],
       result: { saves },
     },
   };
