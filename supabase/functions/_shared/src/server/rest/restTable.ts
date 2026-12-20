@@ -1,6 +1,6 @@
 // Generated from src/server/rest/restTable.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Sha256 } from '../../domain/dice/commitment.ts';
-import type { NeedsPolicy } from '../../domain/mechanics/NeedsPolicy.ts';
+import type { NeedsPolicy, NeedsRules } from '../../domain/mechanics/NeedsPolicy.ts';
 import type { RestPolicy } from '../../domain/mechanics/RestPolicy.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
@@ -46,12 +46,21 @@ export type TableNeeds = {
   wear: ReadonlyMap<string, NeedsWear>;
 };
 
+/** Whether the table asks a save for each night without a long rest, and how many such nights each character has gone through in a row. */
+export type TableSleep = {
+  rules: NeedsRules;
+  on: boolean;
+  nights: ReadonlyMap<string, number>;
+};
+
 export type Table = Known & {
   day: number;
   boards: readonly RestBoard[];
   members: Member[];
   /** Null for a profile that has no rules for them. */
   needs: TableNeeds | null;
+  /** Null for a profile that has no rules for them. */
+  sleep: TableSleep | null;
 };
 
 /** Why the person may not run the table, or null when they do: a person who is not at it does not know it is there. */
@@ -86,6 +95,17 @@ async function needsOf(
   return { rules, mode, wear: mode === 'count' ? await store.wear(characterIds) : new Map() };
 }
 
+/** Whether the table asks a save for its nights without a long rest and, when it does, how many each character has gone through. */
+async function sleepOf(
+  store: RestStore,
+  campaignId: string,
+  rules: NeedsRules,
+  characterIds: readonly string[],
+): Promise<TableSleep> {
+  const on = await store.sleepSaves(campaignId);
+  return { rules, on, nights: on ? await store.sleepless(characterIds) : new Map() };
+}
+
 /** The table as it is now: the day, the boards and who is at it. */
 export async function readTable(
   store: RestStore,
@@ -104,12 +124,16 @@ export async function readTable(
     boards,
     members: membersOf(policy, boards, sheets, spent),
     needs: rules === null ? null : await needsOf(store, campaignId, rules, characterIds),
+    sleep: rules === null ? null : await sleepOf(store, campaignId, rules, characterIds),
   };
 }
 
 /** The table's rules of food and water when it counts them, or null. */
 export const counting = ({ needs }: Table): TableNeeds | null =>
   needs?.mode === 'count' ? needs : null;
+
+/** The table's rules of sleep when it asks a save for its nights without a long rest, or null. */
+export const sleeping = ({ sleep }: Table): TableSleep | null => (sleep?.on ? sleep : null);
 
 /** The table as it is now when it is at rest. A combat on says so before anything else. */
 export async function readIdleTable(

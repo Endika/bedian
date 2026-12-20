@@ -23,6 +23,7 @@ import type {
 import { createApplyHandler } from '../../../src/server/rest/restApply';
 import {
   createNeedsHandler,
+  createSleepHandler,
   createSpendHandler,
   createViewHandler,
 } from '../../../src/server/rest/restHandler';
@@ -62,6 +63,10 @@ export function world(
     wear: new Map<string, NeedsWear>(),
     /** The modes the game master asked the table to count by, in order. */
     modes: [] as NeedsMode[],
+    sleepSaves: false,
+    sleepless: new Map<string, number>(),
+    /** What the game master asked of the save of the nights without sleep, in order. */
+    sleeps: [] as boolean[],
     done: new Set<string>(),
     /** Who may spend hit dice, as the short rest that is open says. */
     window: [] as string[],
@@ -113,6 +118,15 @@ export function world(
     async setNeeds(_, mode) {
       state.modes.push(mode);
     },
+    async sleepSaves() {
+      return state.sleepSaves;
+    },
+    async sleepless(ids) {
+      return new Map([...state.sleepless].filter(([id]) => ids.includes(id)));
+    },
+    async setSleepSaves(_, on) {
+      state.sleeps.push(on);
+    },
     async window() {
       return state.window;
     },
@@ -163,5 +177,6 @@ export function world(
     apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256: webCryptoSha256 }),
     spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256: webCryptoSha256 }),
     needs: createNeedsHandler({ roles, store, restFor, needsFor }),
+    sleep: createSleepHandler({ roles, store, restFor, needsFor }),
   };
 }

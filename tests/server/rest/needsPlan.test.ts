@@ -5,16 +5,19 @@ import { srdNeeds } from '../../../src/domain/mechanics/srd/srdNeeds';
 import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
 import {
   dayEnded,
-  deadly,
   died,
   dinersOf,
   type Eater,
+  fateOfNight,
   NO_WEAR,
   needsBody,
   needsLine,
   needsViewOf,
   rationsEaten,
   settle,
+  sleeplessEnd,
+  sleeplessLine,
+  sleeplessModifier,
   slept,
   takesOf,
   wakesWith,
@@ -207,12 +210,6 @@ describe('what a day costs the group', () => {
     expect(rationsEaten({ ...day, diners: [] })).toBe(0);
   });
 
-  test('is deadly when anybody could die, or will', () => {
-    expect(deadly(day)).toBe(true);
-    expect(deadly({ ...day, diners: [cost({ fate: 'dies' })] })).toBe(true);
-    expect(deadly({ ...day, diners: [cost()] })).toBe(false);
-  });
-
   test('says what the record says of the group', () => {
     expect(needsBody([day], { foodHere: false, waterNear: false })).toStrictEqual({ rations: 4 });
     expect(needsBody([day], { foodHere: true, waterNear: true })).toStrictEqual({
@@ -305,5 +302,82 @@ describe('what the line of the record says of a creature', () => {
       dies: true,
     });
     expect(needsLine(settle(srdNeeds, asked, NO_WEAR, true, 12), true)).toStrictEqual({});
+  });
+});
+
+describe('what a night could do to somebody', () => {
+  const hunger = (overrides: Partial<DinerCost> = {}) =>
+    cost({ ifFailed: state({ exhaustion: 4 }), ...overrides });
+
+  test('is what its day of food and water could do when it is bad', () => {
+    expect(fateOfNight(srdNeeds, hunger({ fate: 'dies' }), 2)).toBe('dies');
+    expect(fateOfNight(null, hunger({ fate: 'diesIfSaveFails' }), 2)).toBe('diesIfSaveFails');
+  });
+
+  test('is that it survives when nothing asks a save for the lack of sleep', () => {
+    expect(fateOfNight(null, null, 6)).toBe('survives');
+    expect(fateOfNight(null, hunger({ ifFailed: state({ exhaustion: 5 }) }), 0)).toBe('survives');
+  });
+
+  test('is that the save may kill when it could fail at level 5, and not at level 4', () => {
+    expect(fateOfNight(srdNeeds, null, 5)).toBe('diesIfSaveFails');
+    expect(fateOfNight(srdNeeds, null, 4)).toBe('survives');
+  });
+
+  test('looks at the worst that hunger and thirst could leave, not at what they leave if the save passes', () => {
+    const asked = hunger({
+      ifPassed: state({ exhaustion: 3 }),
+      ifFailed: state({ exhaustion: 5 }),
+    });
+    expect(fateOfNight(srdNeeds, asked, 0)).toBe('diesIfSaveFails');
+    expect(
+      fateOfNight(
+        srdNeeds,
+        hunger({ ifPassed: state({ exhaustion: 5 }), ifFailed: state({ exhaustion: 4 }) }),
+        5,
+      ),
+    ).toBe('survives');
+  });
+});
+
+describe('how a night without sleep ends for one creature', () => {
+  const save = { abilityId: 'con' as const, dc: 15 };
+
+  test('adds the exhaustion to what its sheet adds to the roll', () => {
+    expect(sleeplessModifier(srdNeeds, 0, 3)).toBe(3);
+    expect(sleeplessModifier(srdNeeds, 2, 3)).toBe(-1);
+  });
+
+  test('passes the save when the total is the difficulty, and keeps its exhaustion', () => {
+    expect(sleeplessEnd(srdNeeds, 2, save, 15)).toStrictEqual({
+      save: { total: 15, dc: 15 },
+      exhaustion: 2,
+      dies: false,
+    });
+  });
+
+  test('fails the save below the difficulty, and gets a level of exhaustion', () => {
+    expect(sleeplessEnd(srdNeeds, 2, save, 14)).toStrictEqual({
+      save: { total: 14, dc: 15 },
+      exhaustion: 3,
+      dies: false,
+    });
+  });
+
+  test('dies of the level 6 it fails into, and not of level 5', () => {
+    expect(sleeplessEnd(srdNeeds, 5, save, 1)).toMatchObject({ exhaustion: 6, dies: true });
+    expect(sleeplessEnd(srdNeeds, 4, save, 1)).toMatchObject({ exhaustion: 5, dies: false });
+  });
+
+  test('says its roll and its death in the line of the record, and only its death for a journey', () => {
+    const failed = sleeplessEnd(srdNeeds, 5, save, 1);
+    expect(sleeplessLine(failed, false)).toStrictEqual({
+      sleep_save: { total: 1, dc: 15 },
+      dies: true,
+    });
+    expect(sleeplessLine(failed, true)).toStrictEqual({ dies: true });
+    const passed = sleeplessEnd(srdNeeds, 5, save, 20);
+    expect(sleeplessLine(passed, false)).toStrictEqual({ sleep_save: { total: 20, dc: 15 } });
+    expect(sleeplessLine(passed, true)).toStrictEqual({});
   });
 });

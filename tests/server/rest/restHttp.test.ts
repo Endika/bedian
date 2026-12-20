@@ -27,6 +27,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
     apply: answer('apply'),
     spend: answer('spend'),
     needs: answer('needs'),
+    sleep: answer('sleep'),
   });
   const call = (route = 'apply', init: RequestInit = {}) =>
     handle(
@@ -41,7 +42,7 @@ function setup(reply: Reply | Error = { ok: true, day: 5 }, user: string | null 
 }
 
 describe('a rest request', () => {
-  test.each(['view', 'preview', 'apply', 'spend', 'needs'])(
+  test.each(['view', 'preview', 'apply', 'spend', 'needs', 'sleep'])(
     'to %s goes to its handler with the person and the body as sent',
     async (route) => {
       const { call, seen } = setup();

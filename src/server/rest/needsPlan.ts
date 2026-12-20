@@ -141,8 +141,61 @@ export const rationsEaten = (day: DayCost): number =>
     0,
   );
 
-/** Whether somebody would die of the day, or might if they fail their save. */
-export const deadly = (day: DayCost): boolean => day.diners.some(({ fate }) => fate !== 'survives');
+/** A creature with the exhaustion it has and no hunger or thirst held of it. */
+const justTired = (exhaustion: number): NeedState => ({
+  exhaustion,
+  daysWithoutFood: 0,
+  hungerLevels: 0,
+  thirstLevels: 0,
+});
+
+/**
+ * What a night does to somebody before anything is rolled: what its day of food and water does and, when the night
+ * asks a save for going without a long rest (`sleepRules` is the rules then, or null), that the save may be the one
+ * that kills, if hunger and thirst left it as tired as they could. `exhaustion` is the one it has when its day of
+ * food is not counted.
+ */
+export function fateOfNight(
+  sleepRules: NeedsRules | null,
+  hunger: DinerCost | null,
+  exhaustion: number,
+): Fate {
+  if (hunger !== null && hunger.fate !== 'survives') return hunger.fate;
+  if (sleepRules === null) return 'survives';
+  const worst = hunger === null ? exhaustion : hunger.ifFailed.exhaustion;
+  return sleepRules.isFatal(justTired(sleepRules.afterSleepless(worst, false)))
+    ? 'diesIfSaveFails'
+    : 'survives';
+}
+
+/** How a creature's save after a night without sleep ended. */
+export type Sleepless = {
+  /** The roll of the save and what it had to reach. */
+  save: { total: number; dc: number };
+  /** The exhaustion it has after the night. */
+  exhaustion: number;
+  /** Whether that kills it. */
+  dies: boolean;
+};
+
+/** What the modifier of the save after a night without sleep is for a creature with that exhaustion, given its bonus. */
+export const sleeplessModifier = (rules: NeedsRules, exhaustion: number, bonus: number): number =>
+  rules.saveModifier(justTired(exhaustion), bonus);
+
+/** The end of a night without sleep for one creature, given what it rolled for the save the night asked it. */
+export function sleeplessEnd(
+  rules: NeedsRules,
+  exhaustion: number,
+  save: NeedSave,
+  total: number,
+): Sleepless {
+  const after = rules.afterSleepless(exhaustion, total >= save.dc);
+  return {
+    save: { total, dc: save.dc },
+    exhaustion: after,
+    dies: rules.isFatal(justTired(after)),
+  };
+}
 
 /** The creature as it goes to sleep: with the exhaustion that hunger and thirst left it. */
 export const dayEnded = (sleeper: Sleeper, state: NeedState): Sleeper => ({
@@ -157,7 +210,7 @@ export const slept = (rules: NeedsRules, state: NeedState, rested: Sleeper): Sle
 });
 
 /** The creature that did not live to rest. */
-export const died = (sleeper: Sleeper, state: NeedState): Sleeper => ({
+export const died = (sleeper: Sleeper, state: Pick<NeedState, 'exhaustion'>): Sleeper => ({
   ...sleeper,
   hitPoints: 0,
   temporaryHitPoints: 0,
@@ -174,6 +227,15 @@ export const needsLine = (
 ): Pick<RestedLine, 'food' | 'water' | 'save' | 'dies'> => ({
   ...(journey ? {} : { food: cost.intake.food, water: cost.intake.water }),
   ...(save === null || journey ? {} : { save }),
+  ...(dies ? { dies: true as const } : {}),
+});
+
+/** What a creature says of its save after a night without sleep and of its death, in the line of the record; a journey says only its death. */
+export const sleeplessLine = (
+  { save, dies }: Sleepless,
+  journey: boolean,
+): Pick<RestedLine, 'sleep_save' | 'dies'> => ({
+  ...(journey ? {} : { sleep_save: save }),
   ...(dies ? { dies: true as const } : {}),
 });
 
@@ -201,6 +263,18 @@ export type NeedsDiner = {
   /** The exhaustion it ends up with after the night: if it passes its save (or has none) and if it fails. */
   exhaustion: { passed: number; failed: number };
 };
+
+/** What a night costs one creature at a table that asks a save for the nights without a long rest. */
+export type SleepDiner = {
+  characterId: string;
+  /** The save the night asks of it, or null when the night is a long rest. */
+  save: NeedSave | null;
+  /** What the night could do to it, whatever the cause. */
+  fate: Fate;
+};
+
+/** What the nights without a long rest ask of the group: `on` is whether the table asks a save for them. */
+export type SleepPreview = { on: false } | { on: true; diners: readonly SleepDiner[] };
 
 /** What the day costs the group, told before anything is done. */
 export type NeedsPreview =

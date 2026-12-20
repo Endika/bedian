@@ -27,6 +27,7 @@ import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import { createApplyHandler } from '../_shared/src/server/rest/restApply.ts';
 import {
   createNeedsHandler,
+  createSleepHandler,
   createSpendHandler,
   createViewHandler,
 } from '../_shared/src/server/rest/restHandler.ts';
@@ -80,5 +81,6 @@ Deno.serve(
     apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256 }),
     spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256 }),
     needs: createNeedsHandler({ roles, store, restFor, needsFor }),
+    sleep: createSleepHandler({ roles, store, restFor, needsFor }),
   }),
 );
