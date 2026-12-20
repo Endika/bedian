@@ -185,8 +185,8 @@ export type RestStore = {
   setSleepSaves(campaignId: string, on: boolean): Promise<void>;
   /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
   window(campaignId: string): Promise<readonly string[]>;
-  /** The characters that an AI plays: the seats of the campaign it controls are cast with them. */
-  companions(campaignId: string): Promise<readonly string[]>;
+  /** The characters that an AI plays, each with the seat of the campaign it controls that is cast with it. */
+  companions(campaignId: string): Promise<readonly { characterId: string; seatId: string }[]>;
   /** Whether a line with this key is in the record already, which is whether the rest was done. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
   /** Writes a rest all or nothing; see `rest_apply`. */

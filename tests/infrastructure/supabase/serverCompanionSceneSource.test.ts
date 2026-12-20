@@ -192,7 +192,7 @@ describe('the scene of a companion', () => {
     expect(queries).toContainEqual({
       table: 'seat_characters',
       steps: [
-        ['select', 'character_id, campaign_seats!inner(campaign_id, controller)'],
+        ['select', 'seat_id, character_id, campaign_seats!inner(campaign_id, controller)'],
         ['eq', 'campaign_seats.campaign_id', CAMPAIGN],
         ['eq', 'campaign_seats.controller', 'ai'],
       ],

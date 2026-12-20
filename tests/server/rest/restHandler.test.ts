@@ -844,7 +844,7 @@ describe('the companions in a short rest', () => {
       await uuidFromKey(webCryptoSha256, `${await lineKey()}:${characterId}:${spentSoFar}`, 0),
     )();
 
-  test('spend their dice while they miss the average of one, through the use case of the game master', async () => {
+  test('spend their dice while they miss the average of one, in their own name', async () => {
     const w = open([ALDARA]);
     expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
     expect(heals(w)).toStrictEqual([
@@ -857,7 +857,7 @@ describe('the companions in a short rest', () => {
       limit: 3,
       maxHitPoints: 20,
       event: {
-        actor: { kind: 'person', userId: GM },
+        actor: { kind: 'companion', seatId: `seat-${ALDARA}` },
         body: { what: 'spent', day: 4, who: [{ name: 'Aldara', die: 10 }] },
       },
     });
