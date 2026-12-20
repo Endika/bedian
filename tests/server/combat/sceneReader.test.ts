@@ -138,6 +138,7 @@ describe('the combat as the game master reads it', () => {
         action: true,
         bonus: true,
         reaction: true,
+        holdReaction: false,
         attacksLeft: 2,
       },
       attacks: [claws],

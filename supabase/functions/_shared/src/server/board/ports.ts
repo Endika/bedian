@@ -6,6 +6,7 @@ import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { HitPoints } from '../../domain/board/hitPoints.ts';
 import type { TokenTraits } from '../../domain/board/TokenTraits.ts';
 import type { TokenBars } from '../../domain/board/tokenBars.ts';
+import type { CombatEvent, SheetChange, SpentChange, TokenChange } from '../combat/ports.ts';
 import type { BoardRole } from './playerView.ts';
 
 /**
@@ -29,8 +30,27 @@ export type WriteFailure = 'stale' | 'not_found' | 'unavailable';
 
 export type WriteResult = { ok: true; version: number } | { ok: false; error: WriteFailure };
 
-/** What a move of a token that is in a combat spends of its turn, written with the move. */
-export type MoveSpend = { combatId: string; round: number; position: number; feet: number };
+/**
+ * What a walk provokes, worked out and written with the move: the changes of the creatures that were hurt, what the
+ * reactions spent and the lines of the attacks, under the key of the first line, and whether the walker fell on the way.
+ */
+export type MoveAttack = {
+  requestKey: string;
+  tokens: TokenChange[];
+  sheets: SheetChange[];
+  spent: SpentChange[];
+  events: CombatEvent[];
+  fell: boolean;
+};
+
+/** What a move of a token that is in a combat spends of its turn, written with the move, and the attacks it provoked. */
+export type MoveSpend = {
+  combatId: string;
+  round: number;
+  position: number;
+  feet: number;
+  attack?: MoveAttack;
+};
 
 /** A move may also meet a combat whose turn has moved since the caller saw it. */
 export type MoveWriteResult = WriteResult | { ok: false; error: 'turn_moved' };
@@ -334,4 +354,28 @@ export type TurnStanding =
 
 export type CombatTurns = {
   standing(board: LoadedBoard, token: BoardToken): Promise<TurnStanding>;
+};
+
+/** What walking the cells of a path provokes: the cells it walks before it falls, and the board as the attacks leave it. */
+export type WalkReaction = {
+  /** How many of the cells it walks: all of them, or those before the one it falls on. */
+  steps: number;
+  /** The tokens of the board after the attacks, the walker where it stood. */
+  tokens: BoardToken[];
+  attack: MoveAttack;
+};
+
+export type WalkReply = { ok: true; walk: WalkReaction | null } | { ok: false };
+
+export type WalkReactions = {
+  /**
+   * The attacks that the creatures of the combat make on `token` as it walks `cells` in its own turn, worked out and
+   * not written; `key` is the one of the step that asks for the walk, if it is one. Nothing when none is made.
+   */
+  along(input: {
+    board: LoadedBoard;
+    token: BoardToken;
+    cells: readonly Cell[];
+    key?: string;
+  }): Promise<WalkReply>;
 };

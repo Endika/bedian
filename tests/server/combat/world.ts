@@ -161,6 +161,10 @@ export function world(
   boards.setRole(ANA, 'player');
   boards.setRole(BEN, 'player');
   const combats = createFakeCombats(boards);
+  boards.attackSink = {
+    used: (key) => combats.keys.includes(key),
+    write: combats.writeMoveAttack,
+  };
   const fighters = createFakeFighters();
   const seats = createFakeCastSeats();
   const dice = scriptedRoller(options.naturals ?? []);

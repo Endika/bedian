@@ -29,6 +29,7 @@ import type {
   MoveSpend,
   MoveWriteResult,
   SkillBonusSource,
+  WalkReactions,
   ZoneMark,
 } from './ports';
 import { observe } from './sight';
@@ -75,6 +76,8 @@ export type MoveHandlerDeps = {
   turns?: CombatTurns;
   /** Without it a move notices nothing. */
   notice?: NoticeDeps;
+  /** What a walk in the turn of a combat provokes in the creatures that see it; without it a walk provokes nothing. */
+  reactions?: WalkReactions;
 };
 
 const FREE_REFUSALS = {
@@ -112,6 +115,12 @@ const WRITE_ERRORS = {
  * turn it is. The game master moves any token out of its turn at the cost of nothing, within its speed: a forced
  * move. If the turn moves between the look and the write, nothing is written (`turn_moved`).
  *
+ * A token that walks in its own turn out of the reach of a hostile creature that can react provokes an attack of it,
+ * and the attacks are worked out before the write (`reactions`) and written with the move, all or nothing. A token
+ * that falls stays on the cell where it was hit, and only the feet it walked until there are taken from the turn. `key`
+ * is the one of the step of the AI that asks for the move: the dice of the attacks hang from it, so that a step that is
+ * tried again meets the same ones. The answer says nothing of the attacks: the record does, as it does of any.
+ *
  * After the move the party's sight is worked out again and saved with it, and the answer holds
  * the tokens the person is shown after it.
  *
@@ -135,6 +144,7 @@ export function createMoveCore({
   visionFor,
   turns,
   notice,
+  reactions,
 }: MoveHandlerDeps) {
   /** What `token` notices as it walks `cells` from where it stands, or null when it does not look for the board's party or its reads fail. */
   async function noticing(
@@ -216,7 +226,7 @@ export function createMoveCore({
     };
   }
 
-  return async (userId: string, body: unknown): Promise<MoveOutcome> => {
+  return async (userId: string, body: unknown, key?: string): Promise<MoveOutcome> => {
     const request = parseMoveBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const board = await store.load(request.boardId);
@@ -259,11 +269,11 @@ export function createMoveCore({
     const turn = standing.kind === 'turn' ? standing : null;
     if (turn?.prone) return { ok: false, error: 'must_stand' };
 
-    const check = (tokens: readonly BoardToken[]) =>
+    const check = (tokens: readonly BoardToken[], path: readonly Cell[] = request.path) =>
       validateMove(
         { ...board.map, tokens: tokens.map(toMapToken) },
         toMapToken(token),
-        request.path,
+        path,
         policy,
         {
           remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
@@ -280,23 +290,48 @@ export function createMoveCore({
     }
     if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
 
+    const along =
+      turn && reactions
+        ? await reactions.along({
+            board,
+            token,
+            cells: request.path,
+            ...(key === undefined ? {} : { key }),
+          })
+        : ({ ok: true, walk: null } as const);
+    if (!along.ok) return { ok: false, error: 'unavailable' };
+    const { walk } = along;
+    const reached = walk
+      ? (check(board.tokens, request.path.slice(0, walk.steps)) as typeof checked)
+      : checked;
     const spend = turn
       ? {
           combatId: turn.combatId,
           round: turn.round,
           position: turn.position,
-          feet: checked.cost,
+          feet: reached.cost,
+          ...(walk ? { attack: walk.attack } : {}),
         }
       : undefined;
-    return save(board, token, checked.end, request.path, checked.cost, role, userId, spend);
+    const afterAttacks = walk ? { ...board, tokens: walk.tokens } : board;
+    return save(
+      afterAttacks,
+      token,
+      reached.end,
+      request.path.slice(0, walk ? walk.steps : request.path.length),
+      reached.cost,
+      role,
+      userId,
+      spend,
+    );
   };
 }
 
 /** The core of a move as the browser and the tools read it: without what the token noticed, with exactly the keys it always had. */
 export function createMoveHandler(deps: MoveHandlerDeps) {
   const core = createMoveCore(deps);
-  return async (userId: string, body: unknown): Promise<MoveReply> => {
-    const outcome = await core(userId, body);
+  return async (userId: string, body: unknown, key?: string): Promise<MoveReply> => {
+    const outcome = await core(userId, body, key);
     if (!outcome.ok) return outcome;
     const { version, cost, tokens } = outcome;
     return { ok: true, version, cost, tokens };
