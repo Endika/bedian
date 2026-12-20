@@ -14,6 +14,7 @@ import { type NearDoor, toggleAction } from './nearDoors';
 import { type NewPiece, placeRequest } from './pieces';
 import type { MovePlan } from './planMove';
 import {
+  AMBIENT_DONE_MESSAGE,
   doorMessage,
   EDGES_NOTHING_MESSAGE,
   EDGES_OFF_MAP_MESSAGE,
@@ -76,6 +77,18 @@ export async function sendMove(
         reload: true,
         version: reply.value.version,
       }
+    : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
+}
+
+/** Sets the townsfolk walking, judged against `version`, and says how it went. */
+export async function sendAmbient(
+  gateway: BoardGateway,
+  boardId: string,
+  version: number,
+): Promise<Outcome> {
+  const reply = await gateway.ambient({ boardId, version });
+  return reply.ok
+    ? { message: AMBIENT_DONE_MESSAGE, reload: true, version: reply.value.version }
     : { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 

@@ -162,6 +162,7 @@ export function createUnconfiguredBoard(): BoardGateway {
     reveal: async () => UNAVAILABLE,
     setBars: async () => UNAVAILABLE,
     setBorder: async () => UNAVAILABLE,
+    ambient: async () => UNAVAILABLE,
     removeCopies: async () => UNAVAILABLE,
     listBoards: async () => UNAVAILABLE,
   };
