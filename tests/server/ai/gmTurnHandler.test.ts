@@ -31,6 +31,7 @@ import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
 import { noRollEvents } from '../../fakes/rollEvents';
@@ -169,6 +170,7 @@ function setup(options: Options = {}) {
     },
     limits: { ...DEFAULT_TURN_LIMITS, estimateMicrousd: 100, ...options.limits },
     log: (code) => logs.push(code),
+    search: createFakeSearch(),
     move: createMoveHandler({
       store: boards,
       roles: boards,
@@ -262,6 +264,7 @@ describe('a turn with the scripted game master', () => {
       log: () => {
         throw new Error('nothing should be logged');
       },
+      search: createFakeSearch(),
       move: createMoveHandler({
         store: boards,
         roles: boards,
@@ -657,6 +660,7 @@ describe('the spend', () => {
       budget: { dailyPerPersonMicrousd: 1, monthlyTotalMicrousd: 1 },
       limits: DEFAULT_TURN_LIMITS,
       log: () => {},
+      search: createFakeSearch(),
       move: async () => ({ ok: false, error: 'unavailable' }),
       patch: async () => ({ ok: false, error: 'unavailable' }),
       roll: async () => ({ ok: false, error: 'unavailable' }),

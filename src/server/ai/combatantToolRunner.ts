@@ -3,7 +3,14 @@ import type { ToolCall } from './gmPorts';
 import type { ToolResult, ToolRunner } from './gmToolRunner';
 
 /** The tools that act with a creature, named in `tokenId`: what is played in a turn is the turn of one slot. */
-const ACTS_WITH_A_CREATURE = ['move_token', 'attack', 'force_save', 'take_action', 'creature_roll'];
+const ACTS_WITH_A_CREATURE = [
+  'move_token',
+  'search',
+  'attack',
+  'force_save',
+  'take_action',
+  'creature_roll',
+];
 
 /** Which turn of the combat a step plays. */
 export type PlayedTurn = { combatId: string; round: number; position: number };

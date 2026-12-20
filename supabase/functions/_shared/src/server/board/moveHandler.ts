@@ -62,9 +62,16 @@ export type MoveReply =
   | { ok: false; error: Exclude<MoveError, 'move_refused'> }
   | { ok: false; error: 'move_refused'; reason: MoveReason; step: number };
 
-/** What the core of a move adds to the answer: what the token noticed on the way, found or not. Never sent to a browser. */
+/**
+ * Where a walk ended short of the cell it was asked to reach, and why when everybody at the table saw why: a trap that went
+ * off, or the attack of a creature that dropped the walker. A walk that ends short for any other reason has no `why`, so a trap
+ * nobody has found is not told by the walk that went around it.
+ */
+export type Stopped = { x: number; y: number; why: 'trap' | 'attack' | null };
+
+/** What the core of a move adds to the answer: what the token noticed on the way, found or not, and where it stopped. Never sent to a browser. */
 export type MoveOutcome =
-  | (Extract<MoveReply, { ok: true }> & { noticed: ZoneNotice[] })
+  | (Extract<MoveReply, { ok: true }> & { noticed: ZoneNotice[]; stopped: Stopped | null })
   | Extract<MoveReply, { ok: false }>;
 
 /** What a token of the party notices as it walks, and where its skills come from. */
@@ -228,6 +235,7 @@ export function createMoveCore({
       cost,
       tokens: tokensFor(role, tokens, userId),
       noticed: seen?.noticed ?? [],
+      stopped: null,
     };
   }
 
@@ -394,19 +402,34 @@ export function createMoveCore({
       spend,
       steps.length > 0 || sprung ? { steps, trap: sprung } : undefined,
     );
-    if (!outcome.ok || !walking) return outcome;
+    if (!outcome.ok) return outcome;
+    const walked = {
+      ...outcome,
+      stopped:
+        cells.length < request.path.length
+          ? {
+              ...reached.end,
+              why: sprung
+                ? ('trap' as const)
+                : walk && walk.steps < path.length
+                  ? ('attack' as const)
+                  : null,
+            }
+          : null,
+    };
+    if (!walking) return walked;
     const pending = [
       ...walking.states.flatMap(pendingOf),
       ...(sprung?.effectKey
         ? [{ zoneId: sprung.zoneId, tokenId: token.id, key: sprung.effectKey }]
         : []),
     ];
-    if (pending.length === 0) return outcome;
+    if (pending.length === 0) return walked;
     await (finishing as TrapFinisher)(board, pending);
     const fresh = await store.load(board.id).catch(() => null);
     return fresh
-      ? { ...outcome, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }
-      : outcome;
+      ? { ...walked, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }
+      : walked;
   };
 }
 

@@ -70,6 +70,24 @@ const hides = ({ kind }: Zone): boolean => kind !== 'area';
 export function projectSecrets(
   map: Pick<GridMap, 'zones'>,
   marks: readonly StoredMark[],
+  scope: 'gm',
+  traps?: TrapRead,
+): { view: 'gm'; zones: SecretZone[] };
+export function projectSecrets(
+  map: Pick<GridMap, 'zones'>,
+  marks: readonly StoredMark[],
+  scope: { tokenIds: ReadonlySet<string> },
+  traps?: TrapRead,
+): { view: 'found'; zones: FoundZone[] };
+export function projectSecrets(
+  map: Pick<GridMap, 'zones'>,
+  marks: readonly StoredMark[],
+  scope: SecretsScope,
+  traps?: TrapRead,
+): { view: 'gm'; zones: SecretZone[] } | { view: 'found'; zones: FoundZone[] };
+export function projectSecrets(
+  map: Pick<GridMap, 'zones'>,
+  marks: readonly StoredMark[],
   scope: SecretsScope,
   traps: TrapRead = { states: [], stepped: [] },
 ): { view: 'gm'; zones: SecretZone[] } | { view: 'found'; zones: FoundZone[] } {

@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
-import type { PlacedProp } from '../../domain/board/GridMap';
+import type { ClueSense, PlacedProp, ZoneKind } from '../../domain/board/GridMap';
 import type { Cover, PropDefinition } from '../../domain/board/propCatalog';
 import { propById } from '../../domain/board/propCatalog';
 import { propBox } from '../../domain/board/props';
@@ -22,6 +22,16 @@ export type SessionSummary = { session: number; text: string };
 
 export type Turn = { author: string; text: string };
 
+/** A zone that the party found, as the context tells it: where, what, the words of its clue and the characters that found it. */
+export type FoundView = {
+  id: string;
+  kind: ZoneKind;
+  cells: readonly number[];
+  clue?: { text: string; sense: ClueSense };
+  /** The names of the characters that met its difficulty; none for a trap that went off in front of everybody. */
+  by: readonly string[];
+};
+
 /** The map as far as the context needs it. It carries no GridMap, so no secret of the map can reach the model. */
 export type SceneView = {
   location: string;
@@ -34,6 +44,8 @@ export type SceneView = {
   tokens: readonly BoardToken[];
   /** The props of the map the party has seen or remembers, with nothing else of the map; none when the scene has none. */
   props?: readonly PlacedProp[];
+  /** What the characters found of the secrets and traps of the map, and nothing of what they did not find; none when the reader may not be told. */
+  found?: readonly FoundView[];
   /** The ground around the party and the creatures in sight, already written; empty when there is none to tell of. */
   ground?: string;
   /** Recent rolls; only the public ones that are open are written. */
@@ -155,6 +167,9 @@ const section = (heading: string, lines: readonly string[]): string[] =>
 /** The most objects the scene lists: the nearest to the party, so a big map keeps the scene short. */
 export const MAX_SCENE_PROPS = 30;
 
+/** The most that the scene tells of what the party found: the heading says when others are left out. */
+export const MAX_SCENE_FOUND = 20;
+
 const COVER_TEXT: Readonly<Record<Cover, string>> = {
   none: 'no cover',
   half: 'half cover (+2)',
@@ -203,6 +218,29 @@ function renderObjects(scene: SceneView): string[] {
         definition.blocksSight ? 'sight' : null,
       ].filter((what) => what !== null);
       return `- ${prop.id} ${quote(definition.name)} at ${prop.x},${prop.y}, ${box.width}x${box.height}, ${COVER_TEXT[definition.cover]}${blocks.length > 0 ? `, blocks ${blocks.join(' and ')}` : ''}`;
+    }),
+  ];
+}
+
+/**
+ * What the characters found of what the map hides: each zone with its id, what it is, where it begins and how many cells it
+ * covers, who found it and the words of its clue. The words are quoted, as they were written by a person.
+ */
+function renderFound(scene: SceneView): string[] {
+  const found = scene.found ?? [];
+  if (found.length === 0) return [];
+  const shown = found.slice(0, MAX_SCENE_FOUND);
+  const left = found.length > shown.length ? `, the first ${shown.length} of ${found.length}` : '';
+  return [
+    `Found by the party (zone id, what it is, its first cell and how many it covers, who found it, the words of its clue${left}):`,
+    ...shown.map(({ id, kind, cells, clue, by }) => {
+      const first = cells[0] as number;
+      const finders =
+        by.length > 0
+          ? `, found by ${by.map(quote).join(', ')}`
+          : ', went off in front of everybody';
+      const words = clue ? `: ${quote(clue.text)} (${clue.sense})` : '';
+      return `- ${id} ${kind} at ${first % scene.mapWidth},${Math.floor(first / scene.mapWidth)}, ${cells.length} ${cells.length === 1 ? 'cell' : 'cells'}${finders}${words}`;
     }),
   ];
 }
@@ -484,6 +522,7 @@ export function renderScene(
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...renderObjects(scene),
+    ...renderFound(scene),
     ...(scene.ground ? [scene.ground] : []),
     ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
     ...renderSecrets(scene.tokens, monsters),

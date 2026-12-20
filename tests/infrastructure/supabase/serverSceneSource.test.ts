@@ -5,10 +5,13 @@ import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
+import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { SUMMARY_MAX_LENGTH } from '../../../src/application/table/sessions';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
-import type { PlacedProp } from '../../../src/domain/board/GridMap';
+import type { GridMap, PlacedProp, Zone } from '../../../src/domain/board/GridMap';
+import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
 import {
   createServerSceneSource,
   RECENT_ROLLS,
@@ -19,6 +22,9 @@ import {
   UNNAMED_AUTHOR,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
+import { createFoundReader, type FoundReader } from '../../../src/server/board/aiFound';
+import { AI_GM_SEARCH, createSearchCore } from '../../../src/server/board/searchHandler';
+import type { CombatRoller } from '../../../src/server/combat/combatRoller';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import {
@@ -28,8 +34,13 @@ import {
   makeLinkedDossier,
 } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
+import { createFakeCombats } from '../../fakes/fakeCombats';
+import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
+import { createFakeSearchStore } from '../../fakes/fakeSearchStore';
 import { projectColumns } from '../../fakes/projectColumns';
+import { board, boardToken, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -195,6 +206,7 @@ function setup(
   world: World = worldWith(),
   profile: 'srd' | 'none' = 'srd',
   combat = createFakeCombatReader(),
+  found: FoundReader = createFakeFoundReader(),
 ) {
   const { api, queries } = fakeClient(world);
   const loaded: string[] = [];
@@ -204,7 +216,7 @@ function setup(
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource(api, profiles, ambientScripts, combat);
+  const source = createServerSceneSource(api, profiles, ambientScripts, combat, found);
   const load = (
     input: string | null = null,
     userId = USER,
@@ -217,7 +229,7 @@ function setup(
       input,
       ...(turns ? { turns } : {}),
     });
-  return { load, queries, loaded, combat };
+  return { load, queries, loaded, combat, found };
 }
 
 const sceneOf = (scene: Awaited<ReturnType<ReturnType<typeof setup>['load']>>) =>
@@ -395,6 +407,46 @@ describe('the scene of a board', () => {
     );
     expect(allText(scene)).toContain(`## "Aldara" (id ${ALDARA}, token t-aldara): `);
     expect(scene?.speakerIds).toStrictEqual([]);
+  });
+
+  describe('what the party found', () => {
+    const door = {
+      zoneId: 'puerta',
+      kind: 'secret' as const,
+      cells: [10],
+      clue: { text: 'Un rastro de polvo', sense: 'sight' as const },
+      by: [] as string[],
+    };
+
+    test('is asked for the tokens that look for the party, and told with the names they have at the table', async () => {
+      const found = createFakeFoundReader([{ ...door, by: ['t-aldara'] }]);
+      const world = worldWith({
+        tokens: ok([
+          tokenRow({}),
+          tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran' }),
+          tokenRow({
+            id: 't-orco',
+            side: 'foe',
+            owner_id: null,
+            character_id: null,
+            label: 'Orco',
+          }),
+        ]),
+      });
+      const { load } = setup(world, 'srd', createFakeCombatReader(), found);
+      const scene = sceneOf(await load());
+      expect(found.asked).toStrictEqual([{ boardId: BOARD, tokenIds: ['t-aldara', 't-bran'] }]);
+      expect(scene).toContain(
+        '- puerta secret at 2,1, 1 cell, found by "Aldara": "Un rastro de polvo" (sight)',
+      );
+    });
+
+    test('is left out when nothing was found, or the board is not there to ask', async () => {
+      expect(sceneOf(await setup().load())).not.toContain('Found by the party');
+      const missing = createFakeFoundReader(null);
+      const { load } = setup(worldWith(), 'srd', createFakeCombatReader(), missing);
+      expect(sceneOf(await load())).not.toContain('Found by the party');
+    });
   });
 
   test('has no turn when the person said nothing', async () => {
@@ -1221,5 +1273,82 @@ describe('the sessions before', () => {
     await expect(setup({ ...world, game_sessions: ok(null) }).load()).rejects.toThrow(
       'session memory lookup failed',
     );
+  });
+});
+
+describe('what the game master is told after the party looked', () => {
+  const REQUEST = 'e0000000-0000-4000-8000-000000000001';
+  const DEEP = 'La losa que cede';
+
+  const secret = (cells: number[]): Zone => ({
+    id: 'losa-secreta',
+    kind: 'secret',
+    name: DEEP,
+    dc: 18,
+    skillId: null,
+    cells,
+    clue: { text: 'Un rastro de polvo en la piedra', sense: 'sight', feet: 10 },
+  });
+
+  /** The AI that plays the game master has Aldara search with the roll `natural`; the scene it reads next is what comes out. */
+  async function afterSearch(zones: Zone[], natural: number) {
+    const map: GridMap = { ...openMap(8, 8), fog: false, ambientLight: 'bright', zones };
+    const boards = createFakeBoardStore(
+      board({ tokens: [boardToken({ id: 't-aldara', ownerId: USER, x: 1, y: 2 })] }, map),
+    );
+    const combats = createFakeCombats(boards);
+    const roller: CombatRoller = async (request) => ({
+      ok: true,
+      roll: { id: `roll-${request.requestKey}`, spec: request.spec, total: natural + 2, natural },
+    });
+    const core = createSearchCore({
+      store: boards,
+      searches: createFakeSearchStore(boards, combats),
+      combats,
+      roller,
+      notice: {
+        perceptionFor: () => srdPerception,
+        skills: { of: async () => new Map([['perception', 2]]) },
+      },
+      visionFor,
+      combatFor: () => srdCombat,
+      sha256: webCryptoSha256,
+    });
+    const answer = await core(AI_GM_SEARCH, boards.board, {
+      tokenId: 't-aldara',
+      requestKey: REQUEST,
+    });
+    const { load } = setup(
+      worldWith(),
+      'srd',
+      createFakeCombatReader(),
+      createFoundReader({ store: boards }),
+    );
+    return { answer, text: allText(await load('¿Qué encuentra?')) as string };
+  }
+
+  test('is the same after a search that failed as after one with nothing to find, word for word', async () => {
+    const nothing = await afterSearch([], 5);
+    const missed = await afterSearch([secret([2 + 2 * 8])], 5);
+    expect(missed.answer).toStrictEqual(nothing.answer);
+    expect(missed.text).toBe(nothing.text);
+  });
+
+  test('has nothing of what is there and was not found: not the zone, its name, its words nor its difficulty', async () => {
+    const { text } = await afterSearch([secret([2 + 2 * 8])], 5);
+    expect(text).not.toContain('Found by the party');
+    for (const leak of [DEEP, 'losa-secreta', 'rastro']) {
+      expect(text).not.toContain(leak);
+    }
+  });
+
+  test('tells what was found, where and by whom, with its words, and never the difficulty', async () => {
+    const { answer, text } = await afterSearch([secret([2 + 2 * 8])], 17);
+    expect(answer).toMatchObject({ ok: true, found: true });
+    expect(text).toContain(
+      '- losa-secreta secret at 2,2, 1 cell, found by "Aldara": "Un rastro de polvo en la piedra" (sight)',
+    );
+    expect(text).not.toContain(DEEP);
+    expect(text).not.toMatch(/\b(18|19)\b|score|"dc"|difficulty/i);
   });
 });
