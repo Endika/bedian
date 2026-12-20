@@ -26,6 +26,8 @@ export type SceneSource = {
   asGm: boolean;
   /** Whether something holds the next scene back, such as a die in the air. */
   held: boolean;
+  /** The blow of these scenes has landed, or they will not be played: the chat may tell them. */
+  told(ids: readonly string[]): void;
 };
 
 /**
@@ -33,7 +35,7 @@ export type SceneSource = {
  * the lines that arrive from now on, never of those that came before. A scene is planned when it
  * starts, from the tokens in view at that moment; it never holds back a button, a turn or the chat.
  */
-export function useCombatScenes({ fresh, asGm, held }: SceneSource, frame: BoardFrame) {
+export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame: BoardFrame) {
   const calm = usePrefersReducedMotion();
   const [plays, setPlays] = useState<readonly Play[]>([]);
   const queue = useRef<SceneQueue>(EMPTY_QUEUE);
@@ -43,8 +45,8 @@ export function useCombatScenes({ fresh, asGm, held }: SceneSource, frame: Board
   const keys = useRef(0);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const next = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef({ calm, held });
-  latest.current = { calm, held };
+  const latest = useRef({ calm, held, told });
+  latest.current = { calm, held, told };
 
   const later = (run: () => void, ms: number) => {
     const timer = setTimeout(() => {
@@ -68,11 +70,16 @@ export function useCombatScenes({ fresh, asGm, held }: SceneSource, frame: Board
         calm: latest.current.calm,
         short: turn.short,
       });
-      if (plan === null) continue;
+      if (plan === null) {
+        latest.current.told([turn.scene.id]);
+        continue;
+      }
       queue.current = holdFor(queue.current, now, plan.gap);
       keys.current += 1;
       const key = keys.current;
       setPlays((live) => [...live, { key, plan }]);
+      const { id } = turn.scene;
+      later(() => latest.current.told([id]), plan.impactAt);
       later(
         () => setPlays((live) => live.filter((play) => play.key !== key)),
         plan.length + LINGER_MS,
@@ -87,7 +94,12 @@ export function useCombatScenes({ fresh, asGm, held }: SceneSource, frame: Board
     const last = news.at(-1);
     if (last === undefined) return;
     taken.current = last.seq;
-    queue.current = enqueue(queue.current, scenesOf(news, asGm));
+    const waiting = queue.current.waiting;
+    const scenes = scenesOf(news, asGm);
+    queue.current = enqueue(queue.current, scenes);
+    const kept = new Set(queue.current.waiting);
+    const dropped = [...waiting, ...scenes].filter((scene) => !kept.has(scene));
+    if (dropped.length > 0) latest.current.told(dropped.map(({ id }) => id));
     pump();
   }, [fresh]);
 
