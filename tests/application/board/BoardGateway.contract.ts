@@ -304,6 +304,39 @@ export function describeBoardGateway(name: string, make: BoardFactory): void {
       });
     });
 
+    test('the game master acts on a zone that hides something, and nobody else does', async () => {
+      const zone = {
+        id: 'z1',
+        kind: 'trap',
+        name: 'Losa',
+        dc: 15,
+        skillId: null,
+        cells: [10],
+      } as const;
+      const table = start(make, { ...openMap(8, 8), zones: [zone] });
+      const ask = (zoneId: string, action: 'found' | 'rearm') => ({
+        boardId: BOARD,
+        zoneId,
+        action,
+      });
+      expect(await table.as('gm').secretAct(ask('z1', 'found'))).toStrictEqual({
+        ok: true,
+        value: {},
+      });
+      expect(await table.as('gm').secretAct(ask('z9', 'found'))).toStrictEqual({
+        ok: false,
+        error: 'zone_not_found',
+      });
+      expect(await table.as('u1').secretAct(ask('z1', 'found'))).toStrictEqual({
+        ok: false,
+        error: 'forbidden',
+      });
+      expect(await table.as('stranger').secretAct(ask('z1', 'found'))).toStrictEqual({
+        ok: false,
+        error: 'board_not_found',
+      });
+    });
+
     test('what the map hides is not told to a player who asks as the master or as another, nor to an outsider', async () => {
       const table = start(make);
       const notThere = { ok: false, error: 'board_not_found' };
