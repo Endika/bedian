@@ -7,6 +7,7 @@
     "board": { "verify_jwt": true },
     "assets": { "verify_jwt": true },
     "table": { "verify_jwt": true },
-    "combat": { "verify_jwt": true }
+    "combat": { "verify_jwt": true },
+    "rest": { "verify_jwt": true }
   }
 }
