@@ -127,8 +127,9 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
   search: (
     <>
-      <circle cx="10.5" cy="10.5" r="6" />
-      <path d="m15 15 5.5 5.5M7.8 9.4a3 3 0 0 1 2.4-2" />
+      <path d="M2.5 14.5S6 9 12 9s9.5 5.5 9.5 5.5S18 20 12 20s-9.5-5.5-9.5-5.5Z" />
+      <circle cx="12" cy="14.5" r="2.5" />
+      <path d="M12 3v2.5M5.2 5.2l1.5 2.2M18.8 5.2l-1.5 2.2" />
     </>
   ),
   fog: (
