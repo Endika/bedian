@@ -26,7 +26,15 @@ describe('a body that is valid', () => {
         action: DRAFT_MAP_ACTION,
         tableSettings: { lines: [] },
       }),
-    ).toStrictEqual({ campaignId: CAMPAIGN, request: 'Una cripta húmeda.' });
+    ).toStrictEqual({ campaignId: CAMPAIGN, request: 'Una cripta húmeda.', secrets: false });
+  });
+
+  test('asks for traps and secrets only when it says true, and anything else is no', () => {
+    expect(parseMapDraftBody(body({ secrets: true }))?.secrets).toBe(true);
+    expect(parseMapDraftBody(body({ secrets: false }))?.secrets).toBe(false);
+    for (const secrets of ['true', 1, null, {}, [true], undefined]) {
+      expect(parseMapDraftBody(body({ secrets }))?.secrets).toBe(false);
+    }
   });
 
   test('has the request without the spaces around it', () => {

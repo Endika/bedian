@@ -20,7 +20,7 @@ type Props = {
   onDiscard(): void;
 };
 
-/** What the screen shows besides its status line while the AI draws a map: the wait, and why it stopped if it failed. */
+/** What the screen shows besides its status line while the AI draws a map: the wait, why it stopped if it failed, and how many traps and secrets a finished map hides. */
 export function MapGenerationNotice({
   working,
   seconds,
@@ -50,6 +50,11 @@ export function MapGenerationNotice({
       ) : null}
       {notice?.kind === 'failed' ? (
         <p class="form-error" role="alert">
+          {notice.text}
+        </p>
+      ) : null}
+      {notice?.kind === 'hidden' ? (
+        <p class="form-note" role="status">
           {notice.text}
         </p>
       ) : null}
