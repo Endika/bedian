@@ -1,3 +1,4 @@
+import type { AreaTemplate } from '../../domain/board/areaCells';
 import { isPlainDamage } from '../../domain/dice/plainDamage';
 import type { AbilityId, Monster, MonsterDamage } from '../../domain/rules/RuleProfile';
 import { formatSigned } from '../compendium/format';
@@ -166,12 +167,13 @@ export const attackAct = (
   economy: Economy,
 ): Act => ({ kind: 'attack', targetId, source, economy });
 
-/** The saving throw of `source` asked of `targetIds`. */
+/** The saving throw of `source` asked of `targetIds`, with the area it reaches when it has one. */
 export const saveAct = (
   targetIds: readonly string[],
   source: Extract<Act, { kind: 'save' }>['source'],
   economy: Economy,
-): Act => ({ kind: 'save', targetIds, source, economy });
+  area: AreaTemplate | null = null,
+): Act => ({ kind: 'save', targetIds, source, economy, ...(area && { area }) });
 
 /** What the game master is told at once of a saving throw, for the live region: each creature, how it went and what became of it. */
 export function saveResultText(
