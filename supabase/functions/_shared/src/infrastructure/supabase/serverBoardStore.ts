@@ -365,6 +365,10 @@ export type ServerBoardApi = {
     args: { p_board_id: string; p_version: number; p_token_id: string; p_color: string | null },
   ): Reply<number>;
   rpc(
+    fn: 'board_apply_notice_dc',
+    args: { p_board_id: string; p_version: number; p_token_id: string; p_dc: number | null },
+  ): Reply<number>;
+  rpc(
     fn: 'board_create',
     args: {
       p_campaign_id: string;
@@ -715,6 +719,17 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_version: version,
           p_token_id: tokenId,
           p_color: color,
+        }),
+      );
+    },
+
+    async setNoticeDc(boardId, tokenId, dc, version) {
+      return written(
+        await api.rpc('board_apply_notice_dc', {
+          p_board_id: boardId,
+          p_version: version,
+          p_token_id: tokenId,
+          p_dc: dc,
         }),
       );
     },

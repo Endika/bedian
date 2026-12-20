@@ -12,6 +12,7 @@ import type { EdgesReply } from '../../../src/server/board/edgesHandler';
 import type { FogReply } from '../../../src/server/board/fogHandler';
 import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { MoveReply } from '../../../src/server/board/moveHandler';
+import type { NoticeDcReply } from '../../../src/server/board/noticeDcHandler';
 import type { PatchReply } from '../../../src/server/board/patchHandler';
 import type { PlaceReply } from '../../../src/server/board/placeHandler';
 import type { PlaceManyReply } from '../../../src/server/board/placeManyHandler';
@@ -49,6 +50,7 @@ type Options = {
   reveal?: RevealReply | Error;
   bars?: BarsReply | Error;
   border?: BorderReply | Error;
+  noticeDc?: NoticeDcReply | Error;
   ambient?: AmbientReply | Error;
   route?: RouteReply | Error;
   fog?: FogReply | Error;
@@ -85,6 +87,7 @@ function setup({
   reveal = { ok: true, version: 16, tokens: [] },
   bars = { ok: true, version: 19, tokens: [] },
   border = { ok: true, version: 20, tokens: [] },
+  noticeDc = { ok: true, version: 22, tokens: [] },
   ambient = { ok: true, version: 21 },
   route = { ok: true, route: [{ x: 1, y: 2 }] },
   fog = { ok: true, version: 17 },
@@ -190,6 +193,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'border' });
       if (border instanceof Error) throw border;
       return border;
+    },
+    async noticeDc(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'notice-dc' });
+      if (noticeDc instanceof Error) throw noticeDc;
+      return noticeDc;
     },
     async ambient(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'ambient' });
@@ -534,6 +542,7 @@ describe('a move or door request', () => {
     ['reveal', { version: 16, tokens: [] }],
     ['bars', { version: 19, tokens: [] }],
     ['border', { version: 20, tokens: [] }],
+    ['notice-dc', { version: 22, tokens: [] }],
     ['fog', { version: 17 }],
     ['edges', { version: 18, changed: 3 }],
   ] as const)(
@@ -690,6 +699,7 @@ describe('a move or door request', () => {
     ['reveal', 'reveal'],
     ['bars', 'bars'],
     ['border', 'border'],
+    ['noticeDc', 'notice-dc'],
     ['ambient', 'ambient'],
     ['route', 'route'],
     ['fog', 'fog'],
@@ -787,6 +797,21 @@ describe('a move or door request', () => {
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
+
+  test.each([
+    ['invalid_request', 400],
+    ['board_not_found', 404],
+    ['token_not_found', 404],
+    ['stale_version', 409],
+    ['unavailable', 500],
+  ] as const)(
+    'a refused change of the difficulty to notice %s is a %i with only its code',
+    async (error, status) => {
+      const response = await setup({ noticeDc: { ok: false, error } }).call('notice-dc');
+      expect(response.status).toBe(status);
+      expect(await response.json()).toStrictEqual({ error });
+    },
+  );
 
   test.each([
     ['invalid_request', 400],
@@ -912,6 +937,7 @@ describe('a move or door request', () => {
       reveal: async () => ({ ok: false, error: 'unavailable' }),
       bars: async () => ({ ok: false, error: 'unavailable' }),
       border: async () => ({ ok: false, error: 'unavailable' }),
+      noticeDc: async () => ({ ok: false, error: 'unavailable' }),
       ambient: async () => ({ ok: false, error: 'unavailable' }),
       route: async () => ({ ok: false, error: 'unavailable' }),
       fog: async () => ({ ok: false, error: 'unavailable' }),
