@@ -452,6 +452,7 @@ function LoadedStage({
           tokens: map.tokens,
           fog: scene.fog,
           whole: view.viewer === GM_VIEWER,
+          bounds: { width: map.width, height: map.height },
         })}
         <div class="table-board-bar">
           {gm.isGm ? (

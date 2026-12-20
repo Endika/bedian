@@ -99,6 +99,7 @@
 .fx-result,
 .fx-line,
 .fx-blast,
+.fx-ground,
 .fx-mend,
 .fx-guard,
 .fx-fall {
@@ -112,6 +113,7 @@
 .fx-gesture,
 .fx-origin,
 .fx-blast,
+.fx-ground,
 .fx-mend,
 .fx-guard,
 .fx-fall {
@@ -351,6 +353,10 @@
     animation: fx-blast var(--ms) var(--delay) ease-out forwards;
   }
 
+  .fx-ground {
+    animation: fx-ground var(--read) var(--delay) ease-out both;
+  }
+
   .fx-plus {
     animation: fx-rise var(--read) var(--delay) ease-out forwards;
   }
@@ -520,6 +526,24 @@
   }
 }
 
+@keyframes fx-ground {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  60% {
+    opacity: 0.75;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
 @keyframes fx-rise {
   from {
     opacity: 0;
@@ -586,7 +610,7 @@
   }
 }
 
-/* The area: a tinted disc around the middle of the creatures, and its type in words under it. */
+/* The area, when only its creatures are known: a tinted disc around their middle. */
 .fx-blast {
   --fx: var(--fx-type, var(--color-danger-text));
 }
@@ -603,9 +627,45 @@
   opacity: 0;
 }
 
-.fx-blast .fx-label {
-  top: calc(var(--r) * 1em);
+/* The cells an area covers, drawn as one shape: the cells of a view are as big as the plane's em. */
+.fx-ground {
+  --fx: var(--fx-type, var(--color-danger-text));
+  width: calc(var(--cols) * 1em);
+  height: calc(var(--rows) * 1em);
+  overflow: visible;
+  fill: color-mix(in srgb, var(--fx) 38%, transparent);
+  stroke: var(--fx);
+  stroke-width: 0.04px;
+  opacity: 0;
+}
+
+/*
+ * The type of damage, written beyond the numbers of the creatures hit: they stand above each creature, so under the
+ * lowest one nothing is covered, and above the highest one it takes a number and a little more. It stays within the map.
+ */
+.fx-tag {
+  --fx: var(--fx-type, var(--color-danger-text));
+  --number: clamp(1.4rem, 0.75em, 2.2rem);
+  --half: calc(var(--n) * 0.42 * 0.7 * var(--number));
+  position: absolute;
+  top: calc(var(--y) * 1em);
+  left: clamp(var(--half), calc(var(--x) * 1em), calc(var(--w) * 1em - var(--half)));
+}
+
+.fx-tag[data-above] {
+  transform: translateY(calc(-1.9 * var(--number) - 0.2rem));
+}
+
+.fx-tag .fx-label,
+.fx-calm .fx-tag .fx-label {
+  top: 0.15rem;
   bottom: auto;
+}
+
+.fx-tag[data-above] .fx-label,
+.fx-calm .fx-tag[data-above] .fx-label {
+  top: auto;
+  bottom: 0;
 }
 
 .fx-mend {
@@ -746,7 +806,8 @@
   opacity: 1;
 }
 
-.fx-calm .fx-disc {
+.fx-calm .fx-disc,
+.fx-calm .fx-ground {
   opacity: 0.45;
 }
 
@@ -768,11 +829,6 @@
 
 .fx-calm .fx-label {
   bottom: 0.7em;
-}
-
-.fx-calm .fx-blast .fx-label {
-  top: calc(var(--r) * 1em);
-  bottom: auto;
 }
 
 .fx-calm .fx-spark {
