@@ -16,6 +16,7 @@ import {
   placeAnswerFromJson,
   placeManyAnswerFromJson,
   routeAnswerFromJson,
+  secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
   transferredGroupFromJson,
@@ -34,6 +35,7 @@ type BoardFunction =
   | 'board/fog'
   | 'board/view-as'
   | 'board/secrets'
+  | 'board/secret-act'
   | 'board/create'
   | 'board/place'
   | 'board/place-many'
@@ -101,6 +103,7 @@ const CODES = [
   'forbidden',
   'not_a_secret_door',
   'in_combat',
+  'zone_not_found',
   'not_found',
 ] as const;
 
@@ -223,6 +226,8 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       call('board/view-as', { boardId, as: viewer }, viewAnswerFromJson),
     secrets: ({ boardId, viewer }) =>
       call('board/secrets', { boardId, viewer }, secretsAnswerFromJson),
+    secretAct: ({ boardId, zoneId, action }) =>
+      call('board/secret-act', { boardId, zoneId, action }, secretActAnswerFromJson),
     create: ({ campaignId, mapId, name }) =>
       call('board/create', { campaignId, mapId, name }, createdBoardFromJson),
     place: ({ boardId, version, token }) =>

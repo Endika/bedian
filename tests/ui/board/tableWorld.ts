@@ -119,6 +119,7 @@ export async function tableWorld(
   specs: TableBoardSpec[],
   /** The character the person's own token stands for, when it is one. */
   mineCharacterId: string | null = null,
+  options: { readTraps?: boolean } = {},
 ): Promise<TableWorld> {
   const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
   await auth.signIn('ana@example.com', 'secret123');
@@ -164,7 +165,10 @@ export async function tableWorld(
   const firstActive = specs.find((spec) => spec.active) ?? specs[0];
   let activeId = firstActive?.id ?? null;
   for (const spec of specs) {
-    const fake = createFakeBoard(loaded(spec, campaignId, spec.id === activeId, mineCharacterId));
+    const fake = createFakeBoard(
+      loaded(spec, campaignId, spec.id === activeId, mineCharacterId),
+      options,
+    );
     fake.store.setRole(USER, role);
     fakes.set(spec.id, fake);
   }
@@ -248,6 +252,7 @@ export async function tableWorld(
         waiting.push({ request, settle: resolve });
       });
     },
+    secretAct: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).secretAct(request),
     move: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).move(request),
     fog: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).fog(request),
     door: (request) => (fakes.get(request.boardId) as FakeBoard).as(USER).door(request),

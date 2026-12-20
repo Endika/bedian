@@ -19,6 +19,7 @@ import type { RemoveCopiesReply } from '../../../src/server/board/removeCopiesHa
 import type { RemoveReply } from '../../../src/server/board/removeHandler';
 import type { RevealReply } from '../../../src/server/board/revealHandler';
 import type { RouteReply } from '../../../src/server/board/routeHandler';
+import type { SecretActReply } from '../../../src/server/board/secretActHandler';
 import type { SecretsReply } from '../../../src/server/board/secretsHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
 import type { ViewReply } from '../../../src/server/board/viewHandler';
@@ -32,6 +33,7 @@ type Options = {
   door?: DoorReply | Error;
   view?: ViewReply | Error;
   secrets?: SecretsReply | Error;
+  secretAct?: SecretActReply | Error;
   create?: CreateReply | Error;
   place?: PlaceReply | Error;
   placeMany?: PlaceManyReply | Error;
@@ -67,6 +69,7 @@ function setup({
     viewers: [],
   },
   secrets = { ok: true, version: 4, viewer: 'party', view: 'found', zones: [] },
+  secretAct = { ok: true },
   create = { ok: true, boardId: 'b1', version: 1 },
   place = { ok: true, version: 9, tokenId: 't9', tokens: [] },
   placeMany = { ok: true, version: 12, tokenIds: ['t1', 't2'], tokens: [] },
@@ -119,6 +122,11 @@ function setup({
       Object.assign(seen, { user: userId, body, route: 'secrets' });
       if (secrets instanceof Error) throw secrets;
       return secrets;
+    },
+    async secretAct(userId, body) {
+      Object.assign(seen, { user: userId, body, route: 'secret-act' });
+      if (secretAct instanceof Error) throw secretAct;
+      return secretAct;
     },
     async create(userId, body) {
       Object.assign(seen, { user: userId, body, route: 'create' });
@@ -429,6 +437,29 @@ describe('a move or door request', () => {
     expect(response.status).toBe(status);
     expect(await response.json()).toStrictEqual({ error });
   });
+
+  test('to the secret-act route goes to its handler and answers it without its ok flag', async () => {
+    const { call, seen } = setup();
+    const response = await call('secret-act');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({});
+    expect(seen).toStrictEqual({ jwt: JWT, user: 'ana', body: { hello: 1 }, route: 'secret-act' });
+  });
+
+  test.each([
+    ['invalid_request', 400],
+    ['forbidden', 403],
+    ['board_not_found', 404],
+    ['zone_not_found', 404],
+    ['unavailable', 500],
+  ] as const)(
+    'a refused secret-act request %s is a %i with only its code',
+    async (error, status) => {
+      const response = await setup({ secretAct: { ok: false, error } }).call('secret-act');
+      expect(response.status).toBe(status);
+      expect(await response.json()).toStrictEqual({ error });
+    },
+  );
 
   test('to the create route goes to the create handler and answers the board without its ok flag', async () => {
     const { call, seen } = setup({ create: { ok: true, boardId: 'b9', version: 1 } });
@@ -827,6 +858,7 @@ describe('a move or door request', () => {
       door: async () => ({ ok: false, error: 'unavailable' }),
       view: async () => ({ ok: false, error: 'unavailable' }),
       secrets: async () => ({ ok: false, error: 'board_not_found' }),
+      secretAct: async () => ({ ok: false, error: 'unavailable' }),
       create: async () => ({ ok: false, error: 'unavailable' }),
       place: async () => ({ ok: false, error: 'unavailable' }),
       placeMany: async () => ({ ok: false, error: 'unavailable' }),
