@@ -36,6 +36,7 @@ describe('the catalogue of a companion in a combat', () => {
   test('is its own and adds an attack with a weapon and the plain actions', () => {
     expect(COMPANION_COMBAT_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
+      'search',
       'request_roll',
       'take_action',
       'attack',
@@ -66,9 +67,14 @@ describe('the catalogue of a companion in a combat', () => {
 });
 
 describe('the catalogue of a companion', () => {
-  test('is the game master’s own move_token and request_roll, and nothing else', () => {
-    expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual(['move_token', 'request_roll']);
+  test('is the game master’s own move_token, search and request_roll, and nothing else', () => {
+    expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual([
+      'move_token',
+      'search',
+      'request_roll',
+    ]);
     expect(COMPANION_TOOLS[1]).toBe(GM_TOOLS[1]);
+    expect(COMPANION_TOOLS[2]).toBe(GM_TOOLS[2]);
   });
 
   test('walks only: its move_token has no free placement, which the game master’s has for repositioning', () => {
@@ -105,6 +111,7 @@ describe('the catalogue of a companion', () => {
   test('offers the game master only the tools the server can carry out yet, when there is no combat', () => {
     expect(GM_TOOLS_IN_PLAY.map((tool) => tool.name)).toStrictEqual([
       'move_token',
+      'search',
       'request_roll',
       'apply_damage',
       'heal',
@@ -116,12 +123,13 @@ describe('the catalogue of a companion', () => {
       'go_to_place',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
-    expect(GM_TOOLS_IN_PLAY[9]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
+    expect(GM_TOOLS_IN_PLAY[10]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
   });
 
   test('offers in a combat the same and what only a combat is for, and may begin one or add to it', () => {
     expect(GM_COMBAT_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
+      'search',
       'request_roll',
       'apply_damage',
       'heal',
@@ -161,6 +169,7 @@ describe('the catalogue', () => {
   test('has the tools of the spec, in order', () => {
     expect(GM_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
+      'search',
       'request_roll',
       'roll_passive',
       'apply_damage',
@@ -202,6 +211,7 @@ describe('the catalogue', () => {
     );
     expect(shape).toStrictEqual({
       move_token: ['tokenId:id', 'x?:integer', 'y?:integer', 'near?:id', 'free?:boolean'],
+      search: ['tokenId:id'],
       request_roll: ['characterId:id', 'dice:dice', 'reason:text', 'visibility?:enum'],
       roll_passive: ['dice:dice', 'reason:text', 'visibility?:enum'],
       apply_damage: ['tokenId:id', 'amount:integer', 'damageType?:text'],
