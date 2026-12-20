@@ -39,6 +39,18 @@ describe('what a scene tells of an attack', () => {
     ]);
   });
 
+  test('a miss tells the type of its damage when the line names it, and a hit tells it either way', () => {
+    expect(
+      only(scenesOf([attack({ outcome: 'miss', damageTypeId: 'fire' })], false)).damageTypeId,
+    ).toBe('fire');
+    expect(only(scenesOf([attack({ outcome: 'miss' })], false)).damageTypeId).toBeUndefined();
+    const damage = { rollId: 'd', spec: '1d6', total: 3, damageTypeId: 'cold' };
+    expect(only(scenesOf([attack({ damage })], false)).damageTypeId).toBe('cold');
+    expect(only(scenesOf([attack({ damage, damageTypeId: 'fire' })], false)).damageTypeId).toBe(
+      'fire',
+    );
+  });
+
   test('an attack that does not say its range is a blow', () => {
     const line = attack();
     Reflect.deleteProperty(line.content, 'range');
