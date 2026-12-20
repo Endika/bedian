@@ -1,4 +1,5 @@
 // Generated from src/server/board/boardBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_ROUTE_POINTS } from '../../domain/ambient/patrolRoute.ts';
 import {
   COVER_SIDES,
   isMonsterId,
@@ -321,6 +322,27 @@ export type AmbientBody = { boardId: string; version: number };
 export function parseAmbientBody(body: unknown): AmbientBody | null {
   if (!isRecord(body) || !isUuid(body.boardId) || !isVersion(body.version)) return null;
   return { boardId: body.boardId.toLowerCase(), version: body.version };
+}
+
+export type RouteBody = {
+  boardId: string;
+  tokenId: string;
+  /** The cells of the route, none (null or an empty list) to take it away, or undefined to read it. */
+  route: Cell[] | null | undefined;
+};
+
+/**
+ * Reads the body of a request about the route of a patrol, or returns null. With no `route` it asks for the
+ * route; with a list of up to `MAX_ROUTE_POINTS` cells, or with `null`, it sets it. The ids come back lowercase.
+ */
+export function parseRouteBody(body: unknown): RouteBody | null {
+  if (!isRecord(body) || !isUuid(body.boardId) || !isUuid(body.tokenId)) return null;
+  const ids = { boardId: body.boardId.toLowerCase(), tokenId: body.tokenId.toLowerCase() };
+  const { route } = body;
+  if (route === undefined || route === null) return { ...ids, route };
+  if (!Array.isArray(route) || route.length > MAX_ROUTE_POINTS) return null;
+  const cells = route.map(readCell);
+  return cells.every((cell): cell is Cell => cell !== null) ? { ...ids, route: cells } : null;
 }
 
 export type CopyBody = { boardId: string; tokenId: string; version: number; count: number };
