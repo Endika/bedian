@@ -3,6 +3,7 @@ import type { Character } from '../../domain/character/Character.ts';
 import type { RestFacts } from '../../domain/mechanics/srd/restFacts.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type {
+  NeedsMode,
   RestApplyResult,
   RestBoard,
   RestEvent,
@@ -61,6 +62,9 @@ export type ServerRestApi = {
     select(columns: 'short_rest'): {
       eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ short_rest: string[] }> };
     };
+    select(columns: 'needs'): {
+      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ needs: NeedsMode }> };
+    };
   };
   from(table: 'combats'): {
     select(columns: 'id'): {
@@ -92,6 +96,9 @@ export type ServerRestApi = {
         values: readonly string[],
       ): Reply<{ character_id: string; spent_hit_dice: SpentHitDice }[]>;
     };
+    select(columns: typeof WEAR_COLUMNS): {
+      in(column: 'character_id', values: readonly string[]): Reply<WearRow[]>;
+    };
   };
   from(table: 'game_events'): {
     select(columns: 'seq'): {
@@ -115,6 +122,10 @@ export type ServerRestApi = {
       p_event: EventRow;
     },
   ): Reply<{ applied: boolean; day?: number; reason?: string }>;
+  rpc(
+    fn: 'rest_needs',
+    args: { p_campaign: string; p_mode: NeedsMode },
+  ): Reply<{ mode: NeedsMode }>;
   rpc(
     fn: 'rest_short',
     args: {
@@ -140,6 +151,18 @@ export type ServerRestApi = {
   ): Reply<{ spent: boolean; healed?: number; reason?: string }>;
 };
 
+/** What a service-role read of what hunger and thirst have done to characters asks for. */
+const WEAR_COLUMNS =
+  'character_id, days_without_food, hunger_levels, thirst_levels, empty_waterskins' as const;
+
+type WearRow = {
+  character_id: string;
+  days_without_food: number;
+  hunger_levels: number;
+  thirst_levels: number;
+  empty_waterskins: number;
+};
+
 const REASONS = ['replayed', 'combat_running', 'day_moved', 'stale'] as const;
 
 const SHORT_REASONS = ['replayed', 'combat_running', 'day_moved'] as const;
@@ -154,6 +177,13 @@ const toEventRow = ({ actor, visibility, body }: RestEvent): EventRow => ({
   visibility,
   body,
 });
+
+/** How many of each item a character carries, however many stacks it is in. */
+const carriedItems = ({ equipment }: Character): Record<string, number> => {
+  const items: Record<string, number> = {};
+  for (const { itemId, quantity } of equipment) items[itemId] = (items[itemId] ?? 0) + quantity;
+  return items;
+};
 
 /** How a rule profile derives what a rest looks at of a sheet, or null for a profile this server does not know. */
 export type RestFactsOf = (
@@ -235,7 +265,10 @@ export function createServerRestStore(
         rows.flatMap((row): [string, RestSheet][] => {
           const character = sheetCharacter(row);
           if (!character) return [];
-          const { maxHitPoints, constitutionModifier, classDice } = factsFor(character, profile);
+          const { maxHitPoints, constitutionModifier, classDice, saveBonuses } = factsFor(
+            character,
+            profile,
+          );
           return [
             [
               row.id,
@@ -246,6 +279,8 @@ export function createServerRestStore(
                 temporaryHitPoints: character.hitPoints.temporary,
                 constitutionModifier,
                 classDice,
+                saveBonuses,
+                items: carriedItems(character),
               },
             ],
           ];
@@ -263,6 +298,40 @@ export function createServerRestStore(
         'wear',
       );
       return new Map(rows.map((row) => [row.character_id, row.spent_hit_dice]));
+    },
+
+    async needsMode(campaignId) {
+      const { data, error } = await api
+        .from('campaign_days')
+        .select('needs')
+        .eq('campaign_id', campaignId)
+        .maybeSingle();
+      if (error) throw new Error('needs lookup failed');
+      return data?.needs ?? 'off';
+    },
+
+    async wear(characterIds) {
+      if (characterIds.length === 0) return new Map();
+      const rows = rowsOf(
+        await api.from('character_wear').select(WEAR_COLUMNS).in('character_id', characterIds),
+        'wear',
+      );
+      return new Map(
+        rows.map((row) => [
+          row.character_id,
+          {
+            daysWithoutFood: row.days_without_food,
+            hungerLevels: row.hunger_levels,
+            thirstLevels: row.thirst_levels,
+            emptyWaterskins: row.empty_waterskins,
+          },
+        ]),
+      );
+    },
+
+    async setNeeds(campaignId, mode) {
+      const { data, error } = await api.rpc('rest_needs', { p_campaign: campaignId, p_mode: mode });
+      if (error || data?.mode !== mode) throw new Error('needs change failed');
     },
 
     async window(campaignId) {
@@ -298,15 +367,24 @@ export function createServerRestStore(
           version,
           tokens: tokens.map(toTokenChange),
         })),
-        p_sheets: write.sheets.map(({ characterId, updatedAt, current, temporary }) => ({
+        p_sheets: write.sheets.map(({ characterId, updatedAt, current, temporary, take }) => ({
           character_id: characterId,
           updated_at: updatedAt,
           ...(current === undefined ? {} : { current }),
           ...(temporary === undefined ? {} : { temporary }),
+          ...(take === undefined ? {} : { take }),
         })),
-        p_wear: write.wear.map(({ characterId, spentHitDice }) => ({
+        p_wear: write.wear.map(({ characterId, spentHitDice, needs }) => ({
           character_id: characterId,
-          spent_hit_dice: spentHitDice,
+          ...(spentHitDice === undefined ? {} : { spent_hit_dice: spentHitDice }),
+          ...(needs === undefined
+            ? {}
+            : {
+                days_without_food: needs.daysWithoutFood,
+                hunger_levels: needs.hungerLevels,
+                thirst_levels: needs.thirstLevels,
+                empty_waterskins: needs.emptyWaterskins,
+              }),
         })),
         p_event: toEventRow(write.event),
       });
