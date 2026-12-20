@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import type { RollMessage, RollVisibility } from '../../../src/application/dice/RollMessage';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
+import { createFakeSound } from '../../fakes/fakeSound';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { renderApp } from '../renderApp';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
@@ -26,12 +27,13 @@ export type AttackLine = {
 };
 
 /** A table of a fight: who runs it signs the rolls, as the server does, and the lines come as the group or the master reads them. */
-export async function fightWorld(role: 'gm' | 'player') {
+export async function fightWorld(role: 'gm' | 'player', face?: number) {
   const world: TableWorld = await tableWorld(role, [{ id: A, name: 'La cripta' }]);
   const gameLog = createFakeGameLog();
   gameLog.seat(world.campaignId, USER, role);
   const tableEvents = createFakeTableEvents();
-  const diceStore = createFakeDiceStore();
+  const diceStore = createFakeDiceStore(face === undefined ? {} : { rng: { nextInt: () => face } });
+  const sound = createFakeSound();
   const owner = role === 'gm' ? USER : OWNER;
   diceStore.rolls.addMember(world.campaignId, owner, 'gm');
   if (role === 'player') diceStore.rolls.addMember(world.campaignId, USER, 'player');
@@ -118,6 +120,7 @@ export async function fightWorld(role: 'gm' | 'player') {
       seats: world.seats,
       gameLog: gameLog.as(USER),
       dice: diceStore.as(USER),
+      sound,
       tableEvents,
     });
   const tell = (kind: 'rolls' | 'events', ms = 200) =>
@@ -142,6 +145,7 @@ export async function fightWorld(role: 'gm' | 'player') {
     });
   };
   return {
+    sound,
     world,
     gameLog,
     diceStore,
