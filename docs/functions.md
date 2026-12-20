@@ -1071,7 +1071,7 @@ moving twice) 409, `token_down`, `no_foes`, `too_many_groups`, `unknown_attack`,
 
 ## The `rest` function
 
-`POST /functions/v1/rest/view`, `rest/preview`, `rest/apply` and `rest/spend`, with the person's JWT: the day of a table, its long and short rests and the hit dice.
+`POST /functions/v1/rest/view`, `rest/preview`, `rest/apply`, `rest/spend` and `rest/sleep`, with the person's JWT: the day of a table, its long and short rests and the hit dice.
 The rules are `RestPolicy` (`srdRest` for `srd-5.2`); a campaign of a profile the function has no policy for answers
 `unavailable`. What it reads and writes is `public.campaign_days` and `public.character_wear`, which the browser cannot
 touch (see "The day of the game" in `database.md`), and everything is written by `rest_apply`, `rest_short` and `rest_spend`.
@@ -1108,6 +1108,15 @@ written on every token of the character. Everything goes through `rest_apply` in
 sheets as they were read; if one moved meanwhile (`stale`) the rest is worked out again once from the start with the same
 keys, so the same dice, and a second `stale` is `conflict`. The key of the line is the first id derived from `requestKey`:
 asking again with it answers `{ day, replayed: true }` and writes nothing. It answers `{ day }`, the day that begins.
+
+**`sleep`**: `{ campaignId, on }`, for the gm only. Makes the table ask a Constitution save for each night closed without a long rest, or stop
+asking it (`rest_sleep`; turning it on starts every count at 0). It is independent from counting food and water. `unavailable` for a
+campaign whose profile has no rules for it. With it on, `preview` says `sleep: { on: false } | { on: true, diners: [{ characterId, save, fate }] }`
+(`save` is what the first night would ask, `null` for a long rest; `fate` says whether the night could kill, of hunger, thirst or the save), and a
+night without a long rest, alone or in a journey, asks each person who takes part for the save, rolled as the owner of the campaign under the key of the
+person, the night and `sleep`: DC 10 for the first night in a row and 5 more for each further one, with the exhaustion taken off the roll. Failing
+adds a level of exhaustion; level 6 kills. After the day of food and water, when the table counts it. A night that could kill is refused
+(`would_die`) and a journey stops before it unless `confirmDeaths` is true. Interrupted long rests and short rests neither count nor reset.
 
 **`spend`**: `{ campaignId, characterId, requestKey, sides }`, for the person who plays the character (`forbidden` for another
 player) and the gm. It spends one hit die in the short rest that is open: `no_short_rest` when none is, `invalid_target` for a

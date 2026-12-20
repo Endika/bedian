@@ -4,7 +4,7 @@ import { statusOf } from '../../domain/board/vitalStatus';
 import type { VitalStatus } from '../../domain/mechanics/CombatPolicy';
 import type { LongRestKind, RestPolicy, Sleeper } from '../../domain/mechanics/RestPolicy';
 import type { TokenChange } from '../combat/ports';
-import { needsLine, type Settled } from './needsPlan';
+import { needsLine, type Settled, type Sleepless, sleeplessLine } from './needsPlan';
 import type {
   BoardWrite,
   RestBoard,
@@ -38,8 +38,17 @@ export type Member = Readable | Unreadable;
 const gotUp = ({ member, after }: Pick<Rested, 'member' | 'after'>): boolean =>
   member.kind === 'wakes' && after.hitPoints > member.sleeper.hitPoints;
 
-/** A member that rests, how it ends the rest, and how its day of food and water ended when the table counts it. */
-export type Rested = { member: Readable; after: Sleeper; day?: Settled };
+/**
+ * A member that rests, how it ends the rest, how its day of food and water ended when the table counts it, how its
+ * save after a night without sleep did when the table asks it, and the nights in a row it has gone without a long rest.
+ */
+export type Rested = {
+  member: Readable;
+  after: Sleeper;
+  day?: Settled;
+  sleepless?: Sleepless;
+  sleeplessNights?: number;
+};
 
 /**
  * How a character stands when its tokens disagree about it, as each keeps its own death saves: by the most
@@ -150,13 +159,15 @@ export function writesOf(
   wear: RestWrite['wear'][number][];
 } {
   const tokens = new Map<string, TokenChange[]>(boards.map(({ id }) => [id, []]));
-  for (const { member, after, day } of rested) {
+  for (const { member, after, day, sleepless } of rested) {
     const woke = gotUp({ member, after });
     for (const { boardId, token } of member.placed) {
       const change: TokenChange = {
         id: token.id,
         ...(token.exhaustion === after.exhaustion ? {} : { exhaustion: after.exhaustion }),
-        ...(day?.dies ? { deathSuccesses: 0, deathFailures: DEATH_SAVE_LIMIT, stable: false } : {}),
+        ...(day?.dies || sleepless?.dies
+          ? { deathSuccesses: 0, deathFailures: DEATH_SAVE_LIMIT, stable: false }
+          : {}),
         ...(woke
           ? {
               deathSuccesses: 0,
@@ -187,14 +198,15 @@ export function writesOf(
           : { temporary: after.temporaryHitPoints }),
       };
     }),
-    wear: rested.flatMap(({ member, after, day }) => {
+    wear: rested.flatMap(({ member, after, day, sleeplessNights }) => {
       const dice = sameDice(member.sleeper.spentHitDice, after.spentHitDice)
         ? {}
         : { spentHitDice: after.spentHitDice };
       const needs = day === undefined ? {} : { needs: day.wear };
-      return Object.keys({ ...dice, ...needs }).length === 0
+      const sleepless = sleeplessNights === undefined ? {} : { sleeplessNights };
+      return Object.keys({ ...dice, ...needs, ...sleepless }).length === 0
         ? []
-        : [{ characterId: member.characterId, ...dice, ...needs }];
+        : [{ characterId: member.characterId, ...dice, ...needs, ...sleepless }];
     }),
   };
 }
@@ -263,7 +275,7 @@ export const spentCount = ({ spentHitDice }: Sleeper): number =>
 
 /** What the group is told of who rested: only those it is shown, by the name it knows them by; `journey` for more than one night. */
 export function restedLines(rested: readonly Rested[], journey: boolean): RestedLine[] {
-  return rested.flatMap(({ member, after, day }): RestedLine[] => {
+  return rested.flatMap(({ member, after, day, sleepless }): RestedLine[] => {
     const shown = shownOf(member);
     if (!shown) return [];
     const gained = after.hitPoints - member.sleeper.hitPoints;
@@ -276,6 +288,7 @@ export function restedLines(rested: readonly Rested[], journey: boolean): Rested
           : { exhaustion: { from: member.sleeper.exhaustion, to: after.exhaustion } }),
         ...(!journey && gotUp({ member, after }) ? { wakes: true as const } : {}),
         ...(day === undefined ? {} : needsLine(day, journey)),
+        ...(sleepless === undefined ? {} : sleeplessLine(sleepless, journey)),
       },
     ];
   });

@@ -21,6 +21,7 @@ import {
   type RestError,
   readIdleTable,
   refusalOf,
+  sleeping,
   type Table,
 } from './restTable';
 
@@ -86,6 +87,13 @@ export function createApplyHandler(deps: ApplyDeps) {
           attackSpec('normal', modifier),
           'Salvación contra el hambre',
         ),
+      sleepless: (member, modifier, night) =>
+        rolled(
+          member,
+          `${night}:sleep`,
+          attackSpec('normal', modifier),
+          'Salvación contra el cansancio de una noche sin dormir',
+        ),
       rest: (member, spec, night) => rolled(member, `${night}`, spec, 'Descanso largo'),
     };
   };
@@ -104,6 +112,7 @@ export function createApplyHandler(deps: ApplyDeps) {
     const nights = await travelOf({
       policy: table.policy,
       needs,
+      sleep: sleeping(table),
       members: chosen,
       surroundings: request.surroundings,
       trip,

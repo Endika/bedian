@@ -1,6 +1,6 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
 import type { ApplyReply } from './restApply';
-import type { NeedsReply, SpendReply, ViewReply } from './restHandler';
+import type { NeedsReply, SleepReply, SpendReply, ViewReply } from './restHandler';
 import type { PreviewReply } from './restPreview';
 import type { RestError } from './restTable';
 
@@ -12,6 +12,7 @@ export type RestHttpDeps = {
   apply(userId: string, body: unknown): Promise<ApplyReply>;
   spend(userId: string, body: unknown): Promise<SpendReply>;
   needs(userId: string, body: unknown): Promise<NeedsReply>;
+  sleep(userId: string, body: unknown): Promise<SleepReply>;
   /** The one web origin allowed to call the function from a browser. */
   allowedOrigin: string;
 };
@@ -43,7 +44,7 @@ const STATUS: Record<
   unavailable: 500,
 };
 
-const ROUTES = ['view', 'preview', 'apply', 'spend', 'needs'] as const;
+const ROUTES = ['view', 'preview', 'apply', 'spend', 'needs', 'sleep'] as const;
 type Route = (typeof ROUTES)[number];
 
 const routeOf = (request: Request): Route | null => {
@@ -52,7 +53,7 @@ const routeOf = (request: Request): Route | null => {
 };
 
 /**
- * Turns a request to `rest/view`, `rest/preview`, `rest/apply`, `rest/spend` or `rest/needs` into a response. An error carries a short code,
+ * Turns a request to `rest/view`, `rest/preview`, `rest/apply`, `rest/spend`, `rest/needs` or `rest/sleep` into a response. An error carries a short code,
  * never a message, a table or a provider.
  */
 export function createRestHttpHandler(deps: RestHttpDeps) {
