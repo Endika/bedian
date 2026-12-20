@@ -314,6 +314,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             userId={userId}
             unit={distanceUnit}
             barColors={barColors}
+            blows={animates && fightOn(record.events) ? { landed: hold.landed } : undefined}
             overlay={
               boardVisible
                 ? withEffects(die, {
