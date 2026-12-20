@@ -10,6 +10,7 @@ const MOMENT: Record<Exclude<GmError, AvailabilityError>, string> = {
     'Solo el máster de la mesa puede dar la palabra al narrador, y esta mesa no la reconoce.',
   human_gm:
     'El narrador se queda en la barra: esta mesa la dirige una persona y la IA no interviene.',
+  already_begun: 'La historia ya ha empezado: el narrador no tiene que abrirla de nuevo.',
   invalid_reply: 'El narrador ha farfullado algo que no tiene sentido: pídele que lo repita.',
   timeout: 'El narrador se ha quedado pensando demasiado rato: inténtalo de nuevo.',
   unknown: UNKNOWN_MESSAGE,

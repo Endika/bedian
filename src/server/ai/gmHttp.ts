@@ -1,6 +1,7 @@
 import { bearerJwt, createResponder, parseJson, readLimited } from '../http';
 import type { SummaryHandlerError, SummaryReply } from '../session/summaryHandler';
 import type { AdvanceError, AdvanceReply } from '../turn/advanceHandler';
+import type { OpenStoryError, OpenStoryReply } from '../turn/openStoryHandler';
 import type { CompanionDraftError, CompanionDraftReply } from './companionDraftHandler';
 import type { DossierError, DossierReply } from './dossierHandler';
 import type { GmTurnError, GmTurnReply } from './gmTurnHandler';
@@ -20,6 +21,7 @@ export type GmHttpDeps = {
     | ProposalReply
     | MapDraftReply
     | AdvanceReply
+    | OpenStoryReply
     | SummaryReply
   >;
   /** The one web origin allowed to call the function from a browser. */
@@ -36,6 +38,7 @@ const STATUS: Record<
   | ProposalError
   | MapDraftError
   | AdvanceError
+  | OpenStoryError
   | SummaryHandlerError
   | 'unauthorized'
   | 'method_not_allowed'
@@ -46,6 +49,7 @@ const STATUS: Record<
   unauthorized: 401,
   not_found: 404,
   human_gm: 409,
+  already_begun: 409,
   method_not_allowed: 405,
   payload_too_large: 413,
   out_of_budget: 429,

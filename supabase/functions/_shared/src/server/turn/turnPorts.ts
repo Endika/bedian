@@ -96,3 +96,8 @@ export type RoundLog = {
   /** The last lines of the table, oldest first, as the model reads them. */
   recent(query: RoundLogQuery): Promise<TurnLine[]>;
 };
+
+export type StoryLog = {
+  /** Whether the story has begun: the game master told something, or a person acted or spoke in character. */
+  begun(campaignId: string): Promise<boolean>;
+};

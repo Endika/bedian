@@ -6,6 +6,7 @@ const ERRORS: GmError[] = [
   'invalid_request',
   'not_found',
   'human_gm',
+  'already_begun',
   'out_of_budget',
   'unavailable',
   'invalid_reply',
@@ -48,5 +49,11 @@ test('not being the game master is told as such', () => {
 test('a table run by a person says the AI game master steps aside', () => {
   expect(gmErrorMessage('human_gm')).toBe(
     'El narrador se queda en la barra: esta mesa la dirige una persona y la IA no interviene.',
+  );
+});
+
+test('a story that has begun is told so, in its own words', () => {
+  expect(gmErrorMessage('already_begun')).toBe(
+    'La historia ya ha empezado: el narrador no tiene que abrirla de nuevo.',
   );
 });

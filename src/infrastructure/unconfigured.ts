@@ -178,7 +178,7 @@ export function createUnconfiguredBoard(): BoardGateway {
 }
 
 export function createUnconfiguredGm(): GmGateway {
-  return { takeTurn: async () => NO_AI };
+  return { takeTurn: async () => NO_AI, openStory: async () => NO_AI };
 }
 
 export function createUnconfiguredCopilot(): CopilotGateway {

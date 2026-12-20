@@ -3,11 +3,14 @@ import type {
   GmResult,
   GmTurnAnswer,
   GmTurnRequest,
+  StoryOpened,
 } from '../../src/application/ai/GmGateway';
 
 export type FakeGm = GmGateway & {
   /** Every request received, in order. */
   readonly requests: readonly GmTurnRequest[];
+  /** The campaigns whose story was asked to open, in order. */
+  readonly opened: readonly string[];
 };
 
 const QUIET: GmTurnAnswer = {
@@ -23,10 +26,19 @@ const QUIET: GmTurnAnswer = {
 /**
  * A gateway that answers each turn with the next of `answers`, and the quiet closing turn after them.
  */
-export function createFakeGm(answers: readonly GmResult<GmTurnAnswer>[] = []): FakeGm {
+export function createFakeGm(
+  answers: readonly GmResult<GmTurnAnswer>[] = [],
+  opening: GmResult<StoryOpened> = { ok: true, value: { narrated: 1 } },
+): FakeGm {
   const requests: GmTurnRequest[] = [];
+  const opened: string[] = [];
   return {
     requests,
+    opened,
+    async openStory(campaignId) {
+      opened.push(campaignId);
+      return opening;
+    },
     async takeTurn(request) {
       const answer = answers[requests.length] ?? { ok: true, value: QUIET };
       requests.push(request);
