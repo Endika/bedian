@@ -43,7 +43,9 @@ export type RestedPerson = {
   water?: Share;
   /** The saving throw that hunger asked of it: what it rolled and what it had to reach. */
   save?: { total: number; dc: number };
-  /** That it died of hunger or thirst. */
+  /** The saving throw that a night without sleep asked of it: what it rolled and what it had to reach. */
+  sleepSave?: { total: number; dc: number };
+  /** That it died of hunger, thirst or lack of sleep. */
   dies?: true;
 };
 
@@ -180,6 +182,7 @@ const restedPerson: Parser<RestedPerson> = (value) => {
     ...presentOf(person, 'food', share),
     ...presentOf(person, 'water', share),
     ...presentOf(person, 'save', saveRoll),
+    ...(person.sleep_save === undefined ? {} : { sleepSave: saveRoll(person.sleep_save) }),
     ...(person.dies === true ? { dies: true as const } : {}),
   };
 };

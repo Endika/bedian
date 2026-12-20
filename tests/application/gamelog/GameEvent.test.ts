@@ -100,11 +100,29 @@ describe('a rest line', () => {
     });
   });
 
+  test('reads the save of a night without sleep, and a death it caused', () => {
+    expect(
+      rest({
+        what: 'sleepless',
+        day: 2,
+        who: [{ name: 'Ana', sleep_save: { total: 7, dc: 15 }, dies: true }],
+      }),
+    ).toMatchObject({
+      who: [{ name: 'Ana', sleepSave: { total: 7, dc: 15 }, dies: true }],
+    });
+    const plain = rest({ what: 'sleepless', day: 2, who: [{ name: 'Ana' }] });
+    expect(plain).toMatchObject({ who: [{ name: 'Ana' }] });
+    expect(plain).not.toMatchObject({ who: [{ sleepSave: expect.anything() }] });
+  });
+
   test('is left out with food it does not know, a save that is not one, or rations that are not whole', () => {
     expect(rest({ what: 'long', day: 1, who: [{ name: 'A', food: 'lots' }] })).toBeUndefined();
     expect(rest({ what: 'long', day: 1, who: [{ name: 'A', water: 'lots' }] })).toBeUndefined();
     expect(
       rest({ what: 'long', day: 1, who: [{ name: 'A', save: { total: 1 } }] }),
+    ).toBeUndefined();
+    expect(
+      rest({ what: 'sleepless', day: 1, who: [{ name: 'A', sleep_save: { total: 1 } }] }),
     ).toBeUndefined();
     expect(rest({ what: 'long', day: 1, who: [], needs: { rations: 'x' } })).toBeUndefined();
     expect(rest({ what: 'long', day: 1, who: [], needs: 3 })).toBeUndefined();

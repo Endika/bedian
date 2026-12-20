@@ -10,6 +10,7 @@ import type {
   RestMember,
   RestMode,
   Share,
+  SleepPreview,
   Spent,
 } from './RestGateway';
 
@@ -38,13 +39,13 @@ const INTERRUPTED_LONG_INTRO =
 const INTERRUPTED_SHORT_INTRO = 'Un descanso corto interrumpido no da nada.';
 
 const SLEEPLESS_INTRO =
-  'Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta. Con un combate en marcha no se puede.';
+  'Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta, y quien participa tira una salvación de Constitución contra el cansancio si la mesa la pide. Con un combate en marcha no se puede.';
 
 const JOURNEY_INTRO =
-  'Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.';
+  'Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de agotamiento.';
 
 const SLEEPLESS_JOURNEY_INTRO =
-  'Pasan varios días seguidos sin dormir: nadie recupera nada. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.';
+  'Pasan varios días seguidos sin dormir: nadie recupera nada, y quien participa tira cada noche una salvación de Constitución contra el cansancio si la mesa la pide. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de agotamiento.';
 
 /** What the dialog says of the rest it is about to make. */
 export function restIntro(kind: RestMode, interrupted: boolean, days: number): string {
@@ -112,7 +113,7 @@ const ERRORS: Readonly<Record<RestError, string>> = {
   day_moved:
     'El día ya ha cambiado: no se ha hecho nada. Mira cómo ha quedado y vuelve a intentarlo.',
   would_die:
-    'Con este día alguien podría morir de hambre o de sed. Confírmalo en el diálogo si quieres que ocurra.',
+    'Con este día alguien podría morir de agotamiento. Confírmalo en el diálogo si quieres que ocurra.',
   conflict: 'La mesa ha cambiado mientras tanto. Inténtalo otra vez.',
   rate_limited: 'Demasiadas peticiones seguidas. Espera un momento.',
   unavailable: 'El descanso no está disponible ahora mismo.',
@@ -253,6 +254,7 @@ export function restedText({
   food,
   water,
   save,
+  sleepSave,
   dies,
 }: RestedPerson): string {
   const parts: string[] = [];
@@ -263,6 +265,11 @@ export function restedText({
   if (save !== undefined) {
     parts.push(
       `salvación de Constitución: ${save.total} contra CD ${save.dc}, ${save.total >= save.dc ? 'la supera' : 'la falla'}`,
+    );
+  }
+  if (sleepSave !== undefined) {
+    parts.push(
+      `salvación de Constitución por no dormir: ${sleepSave.total} contra CD ${sleepSave.dc}, ${sleepSave.total >= sleepSave.dc ? 'la supera' : 'la falla'}`,
     );
   }
   if (dies) parts.push('muere de agotamiento');
@@ -367,8 +374,23 @@ export const NEEDS_CHANGE = 'Cambiar lo que ha comido o bebido cada quien';
 
 export const NEEDS_RESET = 'Dejar como estaba';
 
-export const DEATH_CONFIRM =
-  'Entiendo que alguien puede morir de hambre o de sed, y quiero seguir.';
+export const DEATH_CONFIRM = 'Entiendo que alguien puede morir de agotamiento, y quiero seguir.';
+
+export const SLEEP_TITLE = 'Noches sin dormir';
+
+export const SLEEP_OFF_TEXT =
+  'Noches sin dormir: sin salvación. Una noche sin descanso largo no cansa a nadie.';
+
+export const SLEEP_TURN_ON = 'Pedir salvación por no dormir';
+
+export const SLEEP_TURN_OFF = 'Dejar de pedirla';
+
+export const SLEEP_ON_NOTE =
+  'Cada noche que se cierra sin descanso largo, quien participa tira una salvación de Constitución contra el cansancio: CD 10 la primera noche seguida y 5 más por cada noche que sigue. Quien la falla gana un nivel de cansancio. Un descanso largo empieza la cuenta de nuevo.';
+
+/** The save that a night without sleep asks of one character, as it is said before it is rolled. */
+export const sleepDinerText = (save: { abilityId: string; dc: number }): string =>
+  `tira la ${saveAskedText(save)}; si la falla, gana un nivel de cansancio`;
 
 export const SHARE_LABELS: Readonly<Record<Share, string>> = {
   all: 'Todo lo que necesita',
@@ -494,18 +516,22 @@ export function fateText(fate: NeedsDiner['fate']): string | null {
 export const failNote = ({ passed, failed }: NeedsDiner['exhaustion']): string | null =>
   passed === failed ? null : `cansancio ${failed} si falla la salvación`;
 
-/** Who the day would kill, or may kill. */
-export const atRisk = (needs: NeedsPreview | null): string[] =>
-  needs?.mode === 'count'
-    ? needs.diners.filter(({ fate }) => fate !== 'survives').map(({ characterId }) => characterId)
-    : [];
+/** Who the day would kill, or may kill: what the save of the night says when it is asked, which counts hunger and thirst too. */
+export function atRisk(needs: NeedsPreview | null, sleep: SleepPreview | null): string[] {
+  const diners = sleep?.on ? sleep.diners : needs?.mode === 'count' ? needs.diners : [];
+  return diners.filter(({ fate }) => fate !== 'survives').map(({ characterId }) => characterId);
+}
 
 /**
  * What a confirmation that somebody may die is for: who, and for a journey the day it stops on. It is the same
  * text while it is the same risk, and empty when there is none.
  */
-export function riskOf(needs: NeedsPreview | null, journey: JourneyPreview | null): string {
-  if (journey === null) return atRisk(needs).join(',');
+export function riskOf(
+  needs: NeedsPreview | null,
+  sleep: SleepPreview | null,
+  journey: JourneyPreview | null,
+): string {
+  if (journey === null) return atRisk(needs, sleep).join(',');
   return journey.stop === null ? '' : `${journey.stop.day}:${journey.stop.characterIds.join(',')}`;
 }
 
