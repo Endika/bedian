@@ -4,6 +4,7 @@ import type { HitDiceView } from '../../../src/application/rest/RestGateway';
 import type { Services } from '../../../src/application/services';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { RestBlock } from '../../../src/ui/table/RestBlock';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeRest, type FakeRest } from '../../fakes/fakeRest';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
@@ -26,17 +27,38 @@ const view = (over: Partial<HitDiceView> = {}): HitDiceView => ({
   ...over,
 });
 
-function mount(rest: FakeRest, onSpent = vi.fn()) {
+function mount(rest: FakeRest, onSpent = vi.fn(), asks = false) {
   const tableEvents = createFakeTableEvents();
   render(
-    <ServicesProvider services={{ rest, tableEvents } as unknown as Services}>
-      <RestBlock campaignId={CAMPAIGN} characterId="c1" onSpent={onSpent} />
+    <ServicesProvider
+      services={
+        { rest, tableEvents, gameLog: createFakeGameLog().as('ana') } as unknown as Services
+      }
+    >
+      <RestBlock campaignId={CAMPAIGN} characterId="c1" onSpent={onSpent} asks={asks} />
     </ServicesProvider>,
   );
   return { tableEvents, onSpent };
 }
 
 const settle = () => act(async () => {});
+
+describe('asking for a rest from the block', () => {
+  test('is offered in a table that an AI runs, beside the hit dice', async () => {
+    mount(createFakeRest({ hitDiceOf: { c1: view() } }), vi.fn(), true);
+    expect(await screen.findByRole('button', { name: 'Pedir un descanso' })).toBeTruthy();
+  });
+
+  test('is not offered by default, nor to whoever may not see the block', async () => {
+    mount(createFakeRest({ hitDiceOf: { c1: view() } }));
+    await screen.findByRole('heading', { name: 'Descanso' });
+    expect(screen.queryByRole('button', { name: 'Pedir un descanso' })).toBeNull();
+    cleanup();
+    mount(createFakeRest(), vi.fn(), true);
+    await settle();
+    expect(screen.queryByRole('button', { name: 'Pedir un descanso' })).toBeNull();
+  });
+});
 
 describe('the block of hit dice of a sheet', () => {
   test('shows nothing to whoever may not see the dice', async () => {

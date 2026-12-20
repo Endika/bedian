@@ -1,8 +1,10 @@
 import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import type { GmMode } from '../../../src/domain/campaign/tableSettings';
 import { openMap } from '../../domain/board/moveFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
+import { createFakeRest } from '../../fakes/fakeRest';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
@@ -186,6 +188,49 @@ describe('the sheet at a table run by the game master', () => {
     expect(screen.queryByRole('button', { name: 'Guardar cambios' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Borrar el personaje' })).toBeNull();
     expect(document.querySelector('fieldset.sheet-grid')?.hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('asking for a rest from the sheet at the table', () => {
+  async function sheetRunBy(gmMode: GmMode) {
+    const rest = createFakeRest({
+      hitDiceOf: {
+        [CHARACTER]: {
+          characterId: CHARACTER,
+          hitPoints: { current: 5, max: 9 },
+          dice: [],
+          open: false,
+          needs: null,
+        },
+      },
+    });
+    await table(
+      'player',
+      true,
+      async (world) => {
+        const gm = world.campaignStore.as('owner');
+        const settings = await gm.getSettings(world.campaignId);
+        if (!settings.ok) throw new Error(settings.error);
+        const set = await gm.setTableSettings(world.campaignId, {
+          ...settings.value,
+          gmMode,
+        });
+        if (!set.ok) throw new Error(set.error);
+      },
+      { rest },
+    );
+    fireEvent.click(await screen.findByRole('tab', { name: 'Ficha' }));
+    await screen.findByRole('heading', { name: 'Descanso' });
+  }
+
+  test.each(['ia', 'copiloto'] as const)('is offered when the table is run as %s', async (mode) => {
+    await sheetRunBy(mode);
+    expect(await screen.findByRole('button', { name: 'Pedir un descanso' })).toBeTruthy();
+  });
+
+  test('is not offered at a table that a person runs alone', async () => {
+    await sheetRunBy('humano');
+    expect(screen.queryByRole('button', { name: 'Pedir un descanso' })).toBeNull();
   });
 });
 
