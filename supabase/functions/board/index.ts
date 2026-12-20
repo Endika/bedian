@@ -79,6 +79,7 @@ import { createEdgesHandler } from '../_shared/src/server/board/edgesHandler.ts'
 import { createFogHandler } from '../_shared/src/server/board/fogHandler.ts';
 import { createGoToMapHandler } from '../_shared/src/server/board/goToMapHandler.ts';
 import { createMoveHandler } from '../_shared/src/server/board/moveHandler.ts';
+import { createNoticeDcHandler } from '../_shared/src/server/board/noticeDcHandler.ts';
 import { createPatchHandler } from '../_shared/src/server/board/patchHandler.ts';
 import { createPlaceHandler } from '../_shared/src/server/board/placeHandler.ts';
 import { createPlaceManyHandler } from '../_shared/src/server/board/placeManyHandler.ts';
@@ -271,6 +272,12 @@ Deno.serve(
     reveal: createRevealHandler({ store, roles, visionFor }),
     bars: createBarsHandler({ store, roles }),
     border: createBorderHandler({ store, roles }),
+    noticeDc: createNoticeDcHandler({
+      store,
+      roles,
+      perceptionFor,
+      skills: createServerSkillBonuses(admin, profiles),
+    }),
     ambient: createAmbientHandler({
       store,
       roles,

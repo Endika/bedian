@@ -10,7 +10,7 @@ import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombats } from '../../fakes/fakeCombats';
 import { createFakeSearchStore } from '../../fakes/fakeSearchStore';
-import { BOARD, board, T1, T2, visionFor } from './boardFixtures';
+import { BOARD, board, boardToken, T1, T2, visionFor } from './boardFixtures';
 
 const KEY = 'e0000000-0000-4000-8000-000000000001';
 const at = (x: number, y: number) => y * 8 + x;
@@ -185,5 +185,49 @@ describe('a search that finds', () => {
     expect(hit.lines).toHaveLength(miss.lines.length);
     expect(hit.lines[0]?.body).toMatchObject({ what: 'check', label: 'Buscar' });
     expect(T2).toBeDefined();
+  });
+});
+
+describe('a creature that hides near the one who looks', () => {
+  const HIDER = 'a0000000-0000-4000-8000-0000000000f1';
+  const FOE = 'a0000000-0000-4000-8000-0000000000f2';
+
+  async function look(userId: string, tokenId: string, natural: number) {
+    const { boards, search, secrets } = table([], natural);
+    boards.board.tokens.push(
+      boardToken({
+        id: HIDER,
+        side: 'foe',
+        ownerId: null,
+        label: 'Lobo',
+        x: 2,
+        y: 1,
+        hidden: true,
+        noticeDc: 18,
+      }),
+      boardToken({ id: FOE, side: 'foe', ownerId: null, label: 'Orco', x: 2, y: 2 }),
+    );
+    return {
+      answer: await search(userId, { boardId: BOARD, tokenId, requestKey: KEY }),
+      ana: await secrets('u1', { boardId: BOARD, viewer: 'party' }),
+    };
+  }
+
+  test('is found by whoever meets its difficulty, who is told a place and nothing of what it is', async () => {
+    const { answer, ana } = await look('u1', T1, 16);
+    expect(answer).toMatchObject({ ok: true, found: true });
+    expect(ana).toMatchObject({ zones: [], stirs: [{ id: 'stir-0', cells: [at(2, 1)] }] });
+    expect(JSON.stringify({ answer, ana })).not.toMatch(/Lobo|0000000000f1|"dc"|"score"/);
+  });
+
+  test('answers as if it were not there to whoever does not', async () => {
+    const missed = await look('u1', T1, 15);
+    expect(missed.answer).toMatchObject({ ok: true, found: false });
+    expect(missed.ana).not.toHaveProperty('stirs');
+  });
+
+  test('is no news to another of its side', async () => {
+    const { answer } = await look('gm', FOE, 20);
+    expect(answer).toMatchObject({ ok: true, found: false });
   });
 });
