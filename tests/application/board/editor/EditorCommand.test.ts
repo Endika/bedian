@@ -840,6 +840,14 @@ describe('zones', () => {
       expect(gone.zones[0]).not.toHaveProperty('clue');
     });
 
+    test('updateZone keeps the clue with the rest of a zone that goes on hiding something', () => {
+      const given = clued();
+      expect(updateZone(given, 'z1', { name: 'Pozo' }).zones[0]).toStrictEqual({
+        ...given.zones[0],
+        name: 'Pozo',
+      });
+    });
+
     test('setZoneClue does nothing for what is already so, an unknown zone or a clue the map would not take', () => {
       const given = clued();
       expect(setZoneClue(given, 'z1', { ...clue })).toBe(given);
