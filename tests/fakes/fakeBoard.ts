@@ -27,6 +27,7 @@ import type { LoadedBoard } from '../../src/server/board/ports';
 import { createRemoveCopiesHandler } from '../../src/server/board/removeCopiesHandler';
 import { createRemoveHandler } from '../../src/server/board/removeHandler';
 import { createRevealHandler } from '../../src/server/board/revealHandler';
+import { createRouteHandler } from '../../src/server/board/routeHandler';
 import { createSecretsHandler } from '../../src/server/board/secretsHandler';
 import { createTransferHandler } from '../../src/server/board/transferHandler';
 import { createViewHandler } from '../../src/server/board/viewHandler';
@@ -40,6 +41,7 @@ import {
   type FakeMapLibrary,
 } from './fakeBoardCreator';
 import { conditionIds, createFakeBoardStore, type FakeBoardStore } from './fakeBoardStore';
+import { createFakeWalkStore } from './fakeWalkStore';
 
 export type FakeBoard = {
   /** The gateway as one person sees it: the same handlers the function runs, over an in-memory board. */
@@ -53,6 +55,8 @@ export type FakeBoard = {
   goneTo: FakeActivator;
   /** How many times the townsfolk were walked, and whether the table is in a combat, where they stand still. */
   ambient: { walked: number; fighting: boolean };
+  /** The routes the fake server keeps, by token. */
+  routes: Map<string, { x: number; y: number }[]>;
 };
 
 /** What the function would answer, as the gateway reads it: a failure of the server is just unknown. */
@@ -154,6 +158,13 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     },
     fighting: async () => ambient.fighting,
   });
+  const walks = createFakeWalkStore();
+  const route = createRouteHandler({
+    store,
+    roles: store,
+    walks,
+    patrolling: new Set(['guardia-de-ronda']),
+  });
   const create = createCreateHandler(making);
   const goneTo = createFakeActivator();
   const goToMap = createGoToMapHandler({
@@ -166,6 +177,7 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
     store,
     goneTo,
     ambient,
+    routes: walks.routes,
     library,
     creator,
     as: (userId) => ({
@@ -215,6 +227,14 @@ export function createFakeBoard(initial: LoadedBoard): FakeBoard {
       async ambient({ boardId, version }) {
         const reply = await walkAmbient(userId, { boardId, version });
         return reply.ok ? { ok: true, value: { version: reply.version } } : failure(reply);
+      },
+      async route({ boardId, tokenId }) {
+        const reply = await route(userId, { boardId, tokenId });
+        return reply.ok ? { ok: true, value: { route: reply.route } } : failure(reply);
+      },
+      async setRoute({ boardId, tokenId, route: cells }) {
+        const reply = await route(userId, { boardId, tokenId, route: cells });
+        return reply.ok ? { ok: true, value: { route: reply.route } } : failure(reply);
       },
       async viewAs({ boardId, viewer }) {
         const reply = await view(userId, { boardId, as: viewer });

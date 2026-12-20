@@ -646,6 +646,60 @@
   stroke: var(--color-gold);
 }
 
+.piece-route-line {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+  stroke-linejoin: round;
+}
+
+.piece-route-cursor {
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.piece-route-point circle {
+  fill: var(--color-table);
+  stroke: var(--color-gold);
+  stroke-width: 2;
+}
+
+.piece-route-point text {
+  fill: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.table-route-bar {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--float-gap));
+}
+
+.table-route-bar {
+  bottom: calc(var(--float-gap) + 8rem);
+}
+
+.table-route-bar .button {
+  flex: 1 1 auto;
+  padding-inline: 0.75rem;
+}
+
+.table-route-count {
+  flex: 1 0 100%;
+  text-align: center;
+  font-weight: 700;
+}
+
 .table-fog-bar {
   position: absolute;
   top: calc(var(--float-gap) + 3.5rem);

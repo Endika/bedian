@@ -46,7 +46,7 @@ import type { Frame } from '../../application/effects/effectPlan';
 import { askEvery, movesBoard } from '../../application/table/noticeRules';
 import { createSpeakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
-import type { EdgeAddress } from '../../domain/board/edges';
+import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { BarColors } from '../../domain/campaign/barColors';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { TurnActs } from '../combat/useCombat';
@@ -62,6 +62,7 @@ import { FogPanel } from './FogPanel';
 import { isNarrow, opensWide } from './opensWide';
 import { PieceOverlay } from './PieceOverlay';
 import { PiecesPanel } from './PiecesPanel';
+import { RouteBar } from './RouteBar';
 import { SecretDoorMenu } from './SecretDoorMenu';
 import { SecretOverlay } from './SecretOverlay';
 import { SecretsPanel } from './SecretsPanel';
@@ -409,7 +410,8 @@ function LoadedStage({
             gm.placing !== null ||
             gm.group.pasting !== null ||
             gm.fog.on ||
-            gm.edges.on
+            gm.edges.on ||
+            gm.route.on
           }
           onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
         />
@@ -430,6 +432,11 @@ function LoadedStage({
           marquee={gm.group.marquee}
           landing={gm.group.landing}
           fog={gm.fog}
+          route={
+            gm.route.token
+              ? { points: gm.route.route, at: gm.route.at as Cell, size: gm.route.token.size }
+              : null
+          }
           hp={marks}
           bars={bars}
           conditions={conditions}
@@ -748,6 +755,16 @@ function LoadedStage({
             onUndo={gm.edges.undo}
             onSaveOriginal={gm.edges.saveOriginal}
             onClose={gm.edges.toggle}
+          />
+        ) : null}
+        {gm.route.token ? (
+          <RouteBar
+            label={gm.route.token.label}
+            count={gm.route.route.length}
+            onDone={gm.route.save}
+            onUndo={gm.route.removeLast}
+            onClear={gm.route.clear}
+            onCancel={gm.route.cancel}
           />
         ) : null}
         {gm.group.pasting ? (
