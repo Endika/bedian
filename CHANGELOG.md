@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.237.0](https://github.com/Endika/bedian/compare/v0.236.2...v0.237.0) (2026-12-20)
+
+
+### Features
+
+* **board:** gather the party that is on no board ([6a96117](https://github.com/Endika/bedian/commit/6a96117e15f58b52faaf8823e53bb48b97acb88d))
+* **play:** bring a new party onto the first map ([f987150](https://github.com/Endika/bedian/commit/f987150cc991077452589ffb73f06460cbf8537e))
+
 ## [0.236.2](https://github.com/Endika/bedian/compare/v0.236.1...v0.236.2) (2026-12-20)
 
 
