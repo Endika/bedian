@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.235.0](https://github.com/Endika/bedian/compare/v0.234.0...v0.235.0) (2026-12-20)
+
+
+### Features
+
+* **board:** a pasted token keeps how hard it is to notice ([e3d8c9e](https://github.com/Endika/bedian/commit/e3d8c9e4df017f3de19ec6769635da9d63d72dbb))
+
 ## [0.234.0](https://github.com/Endika/bedian/compare/v0.233.0...v0.234.0) (2026-12-20)
 
 
