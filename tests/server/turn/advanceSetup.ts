@@ -25,6 +25,7 @@ import type { StepActor, TurnClaim, TurnPosition } from '../../../src/server/tur
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
+import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
 import { createFakeRoundLog, createFakeTurnStore } from '../../fakes/fakeTurnStore';
@@ -186,6 +187,7 @@ export function setup(options: Options = {}) {
     clock: { now: () => new Date(NOW) },
     budget: { dailyPerPersonMicrousd: 1_000_000, monthlyTotalMicrousd: 5_000_000 },
     log: (code: string) => logs.push(code),
+    search: createFakeSearch(),
     move: createMoveHandler({
       store: boards,
       roles: boards,

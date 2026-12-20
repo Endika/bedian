@@ -108,6 +108,12 @@ export const GM_TOOLS: readonly GmTool[] = [
     exactlyOne: [['x', 'y'], ['near']],
   },
   {
+    name: 'search',
+    description:
+      'A token looks around on purpose: the server rolls a Perception check, d20 plus the bonus of the character, and answers the total and whether it found something. In a combat it spends the action of the turn. Finding nothing is no proof that there is nothing: when the answer says nothing was found, narrate only that the character finds nothing. What is found is listed in the scene from the next turn on; never invent it.',
+    args: { tokenId: id('The token that looks') },
+  },
+  {
     name: 'request_roll',
     description:
       'Ask a character to roll dice, for example a check or a saving throw, and wait for the result.',
@@ -375,6 +381,7 @@ export const GM_TOOLS: readonly GmTool[] = [
 
 const IN_PLAY = new Set([
   'move_token',
+  'search',
   'request_roll',
   'reveal',
   'start_combat',
@@ -399,9 +406,9 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => IN_PLAY.has(tool.name) || COMBAT_ONLY.has(tool.name),
 );
 
-/** What a companion of the party may do: move itself and roll for itself, nothing of the game master's. */
+/** What a companion of the party may do: move itself, look around and roll for itself, nothing of the game master's. */
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
-  (tool) => tool.name === 'move_token' || tool.name === 'request_roll',
+  (tool) => tool.name === 'move_token' || tool.name === 'search' || tool.name === 'request_roll',
 ).map((tool) => {
   const { free: _repositioning, ...args } = tool.args;
   return tool.name === 'move_token' ? { ...tool, description: WALKING, args } : tool;

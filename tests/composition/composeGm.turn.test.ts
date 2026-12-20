@@ -28,6 +28,7 @@ import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { DEFAULT_TURN_LIMITS } from '../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../src/server/ai/ports';
+import { full } from '../application/ai/contextFixtures';
 import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { noCreatures, noText } from '../server/ai/noDossier';
@@ -73,6 +74,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const events: Record<string, unknown>[] = [];
   const effects: Record<string, unknown>[] = [];
   const applied: Record<string, unknown>[] = [];
+  const searches: Record<string, unknown>[] = [];
   const proposal = {
     id: PROPOSAL,
     campaign_id: CAMPAIGN,
@@ -140,6 +142,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
       }
       if (table === 'tokens') return query(null, () => done([token]));
       if (table === 'fog') return query(null);
+      if (table === 'board_secret_marks') return query(null, () => done([]));
       if (table === 'combats') {
         return query(
           inCombat
@@ -213,6 +216,10 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         applied.push(args);
         return done({ applied: true });
       }
+      if (fn === 'board_search') {
+        searches.push(args);
+        return done({ applied: true, board_version: 5 });
+      }
       if (fn === 'approve_gm_proposal') return done(true);
       if (fn === 'append_game_event') {
         events.push(args);
@@ -232,6 +239,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     events,
     effects,
     applied,
+    searches,
     proposal,
   };
 }
@@ -242,6 +250,7 @@ function setup(options: {
   steps: GameMasterResult[];
   ledgerFails?: boolean;
   hiddenFoe?: boolean;
+  withRules?: boolean;
 }) {
   const world = fakeAdmin(options.profile ?? 'srd-5.2', options.hiddenFoe, options.inCombat);
   const requests: GameMasterRequest[] = [];
@@ -271,7 +280,7 @@ function setup(options: {
     gm,
     text: noText,
     creatures: noCreatures,
-    profiles: { load: async () => null },
+    profiles: { load: async () => (options.withRules ? full : null) },
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
     companionScenes: { load: async () => COMPANION_SCENE },
     reserver,
@@ -355,6 +364,32 @@ describe('a whole turn through the composition', () => {
       p_version: 4,
     });
     expect(tables.filter((table) => table === 'boards')).toHaveLength(3);
+  });
+
+  test('has a token look on purpose through the search of the table, as the game master', async () => {
+    const { play, searches, rolls } = setup({
+      withRules: true,
+      steps: [
+        answer({ toolCalls: [{ id: 's', name: 'search', arguments: { tokenId: TOKEN } }] }),
+        answer({}),
+      ],
+    });
+    const { response } = await play();
+    const [search] = (await response.json()).tools;
+    expect(search).toMatchObject({ id: 's', name: 'search', ok: true });
+    expect(Object.keys(search.data).sort()).toStrictEqual(['found', 'total']);
+    expect(search.data.found).toBe(false);
+    expect(searches).toHaveLength(1);
+    expect(searches[0]).toMatchObject({
+      p_board: BOARD,
+      p_token_id: TOKEN,
+      p_board_version: 4,
+      p_bump: false,
+    });
+    expect(searches[0]?.p_events).toMatchObject([
+      { actor_kind: 'ai_gm', kind: 'combat_roll', body: { what: 'check', label: 'Buscar' } },
+    ]);
+    expect(rolls).toHaveLength(1);
   });
 
   test('spends the feet of the turn when the token it moves is in a combat', async () => {
