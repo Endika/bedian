@@ -151,13 +151,13 @@ describe('describeCall of a rest', () => {
 
   test('says in words how many days a journey takes and how its nights go', () => {
     expect(rest({ kind: 'long', days: 3 })).toBe(
-      'Dejar que pasen 3 días con un descanso largo cada noche. Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.',
+      'Dejar que pasen 3 días con un descanso largo cada noche. Pasan varios días seguidos, cada uno con su noche de descanso largo. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de agotamiento.',
     );
     expect(rest({ kind: 'sleepless', days: 2 })).toBe(
-      'Dejar que pasen 2 días sin dormir. Pasan varios días seguidos sin dormir: nadie recupera nada. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de hambre o de sed.',
+      'Dejar que pasen 2 días sin dormir. Pasan varios días seguidos sin dormir: nadie recupera nada, y quien participa tira cada noche una salvación de Constitución contra el cansancio si la mesa la pide. Se hace todo de una vez o no se hace nada, y el viaje se para el día antes de que alguien pudiera morir de agotamiento.',
     );
     expect(rest({ kind: 'sleepless' })).toBe(
-      'Dejar que pase un día sin dormir. Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta. Con un combate en marcha no se puede.',
+      'Dejar que pase un día sin dormir. Una noche sin dormir cierra el día sin descanso: nadie recupera nada. La comida y el agua del día se cuentan si la mesa las cuenta, y quien participa tira una salvación de Constitución contra el cansancio si la mesa la pide. Con un combate en marcha no se puede.',
     );
   });
 
@@ -203,7 +203,7 @@ describe('describeCall of a rest', () => {
     );
     expect(refused('day_moved')).toBe('No se pudo descansar: el día ha cambiado mientras tanto.');
     expect(refused('would_die')).toBe(
-      'No se pudo descansar: alguien podría morir de hambre o de sed, y eso solo se decide desde «Descansar».',
+      'No se pudo descansar: alguien podría morir de agotamiento, y eso solo se decide desde «Descansar».',
     );
   });
 });
