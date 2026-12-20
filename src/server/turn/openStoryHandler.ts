@@ -92,7 +92,6 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
         boardId,
         input: null,
         limits: gmDeps.limits,
-        earlier: [],
         stepKey: `open:${campaignId}`,
       },
       scene,
