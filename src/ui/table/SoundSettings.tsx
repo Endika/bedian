@@ -16,6 +16,10 @@ const CUE_LABELS: Record<CueId, string> = {
   miss: 'Fallo',
   crit: 'Crítico',
   fumble: 'Pifia',
+  fire: 'Fuego',
+  shield: 'Escudo',
+  heal: 'Curación',
+  fall: 'Caída',
 };
 
 const percent = (volume: number): number => Math.round(volume * 100);

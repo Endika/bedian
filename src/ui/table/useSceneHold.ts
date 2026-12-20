@@ -55,8 +55,10 @@ export function useSceneHold({ fresh, asGm, active }: Source) {
     return {
       /** The numbers of the lines that wait. */
       withheld: new Set(waiting.flatMap(({ seqs }) => seqs)) as ReadonlySet<number>,
-      /** The scenes that wait, by the roll of their attack. */
-      waiting: new Set(waiting.map(({ id }) => id)) as ReadonlySet<string>,
+      /** The attacks that wait, by their roll: they are what a die has to wait for or step aside for. */
+      waiting: new Set(
+        waiting.filter(({ kind }) => kind === 'attack').map(({ id }) => id),
+      ) as ReadonlySet<string>,
       /** The blow of these scenes has landed, or they will not be played. */
       tell,
     };
