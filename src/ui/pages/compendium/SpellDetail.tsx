@@ -9,7 +9,7 @@ import {
 } from '../../../application/compendium/format';
 import { useServices } from '../../services/ServicesProvider';
 import { LoadedItem, Sheet } from './Detail';
-import { Facts } from './parts';
+import { Facts, SpellImage } from './parts';
 import { RichText } from './RichText';
 
 export function SpellDetail({ id }: { id: string }) {
@@ -26,6 +26,7 @@ export function SpellDetail({ id }: { id: string }) {
           subtitle={spellSubtitle(spell, nameOf(book.schools, spell.school))}
           trail={[categoryCrumb('spells')]}
         >
+          <SpellImage spellId={spell.id} large />
           <Facts
             facts={[
               ['Tiempo de lanzamiento', spellCastingTime(spell)],

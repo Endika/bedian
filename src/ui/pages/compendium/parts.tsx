@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { equipmentImageUrl } from '../../../application/assets/equipmentImage';
+import { spellImageUrl } from '../../../application/assets/spellImage';
 import { compendiumPath } from '../../../application/compendium/categories';
 import { withBase } from '../../../application/navigation/paths';
 import '../../catalog/catalog.css';
@@ -58,9 +59,7 @@ export function Facts({
   );
 }
 
-/** The illustration of a piece of equipment, nothing at all when it has none. The name is always next to it, so it says nothing of its own. */
-export function EquipmentImage({ itemId, large }: { itemId: string; large?: boolean }) {
-  const url = equipmentImageUrl(itemId);
+function Illustration({ url, large }: { url: string | null; large?: boolean | undefined }) {
   return url === null ? null : (
     <img
       class={large ? 'item-image item-image-large' : 'item-image'}
@@ -73,6 +72,16 @@ export function EquipmentImage({ itemId, large }: { itemId: string; large?: bool
       height={large ? 192 : 40}
     />
   );
+}
+
+/** The illustration of a piece of equipment, nothing at all when it has none. The name is always next to it, so it says nothing of its own. */
+export function EquipmentImage({ itemId, large }: { itemId: string; large?: boolean }) {
+  return <Illustration url={equipmentImageUrl(itemId)} large={large} />;
+}
+
+/** The illustration of a spell, nothing at all when it has none. */
+export function SpellImage({ spellId, large }: { spellId: string; large?: boolean }) {
+  return <Illustration url={spellImageUrl(spellId)} large={large} />;
 }
 
 export function EntryLink({ path, children }: { path: string; children: ComponentChildren }) {
