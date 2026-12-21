@@ -1678,6 +1678,20 @@ describe('the links', () => {
     );
   });
 
+  test('a place whose name is cleared is offered by its position', async () => {
+    await openWith(withPlaces());
+    await ready();
+    showSection('Lugares');
+    typeIn('Lugar 2: La sala', 'Nombre', '');
+    showSection('Encuentros');
+    const select = within(encounter()).getByLabelText('Lugar') as HTMLSelectElement;
+    expect([...select.options].map((option) => option.textContent)).toEqual([
+      'Sin lugar',
+      'El pozo',
+      'Lugar 2',
+    ]);
+  });
+
   test('the old texts stay, with their new names', async () => {
     await openWith(makeDossier());
     await ready();
