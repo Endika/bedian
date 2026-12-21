@@ -1,4 +1,5 @@
 import { creatureIconId } from '../../application/assets/creatureIcon';
+import { creatureImageUrl } from '../../application/assets/creatureImage';
 import { type MonsterEntry, monsterListing } from '../../application/compendium/listings';
 import { LOAD_ERROR } from '../../application/compendium/messages';
 import { icons } from '../../content/icons';
@@ -41,7 +42,7 @@ export function MonsterSearch({ selectedId, onPick }: Props) {
       keyOf={(monster) => monster.id}
       textOf={(monster) => monster.name}
       describe={(monster) => ({
-        icon: icons[creatureIconId(monster.type)].src,
+        icon: creatureImageUrl(monster.id) ?? icons[creatureIconId(monster.type)].src,
         detail: monster.summary,
       })}
       selectedKey={selectedId}

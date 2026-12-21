@@ -210,3 +210,22 @@ describe('the stock portrait of a token', () => {
     expect(toToken(row()).defaultPortrait).toBeNull();
   });
 });
+
+describe('the portrait of a token made from a monster', () => {
+  test('is the illustration of the monster when it has one', () => {
+    expect(toToken(row({ monster_id: 'owlbear' })).defaultPortrait).toBe('creature:owlbear');
+  });
+
+  test('is none for a monster without illustration, and a character keeps its own stock portrait', () => {
+    expect(toToken(row({ monster_id: 'aboleth' })).defaultPortrait).toBeNull();
+    const character = {
+      portrait_asset_id: null,
+      species_id: 'elf',
+      gender: 'feminine',
+      class_id: 'wizard',
+    };
+    expect(toToken(row({ monster_id: 'owlbear', characters: character })).defaultPortrait).toBe(
+      'elfo-f-magico',
+    );
+  });
+});

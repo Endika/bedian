@@ -113,6 +113,7 @@ describe('the committed copies of the shared code', () => {
       'src/composition/composeGm.ts',
       'src/content/ambient/index.ts',
       'src/content/ambient/scripts.es.json',
+      'src/content/creatures/images.ts',
       'src/content/srd-5.2/abilities.json',
       'src/content/srd-5.2/backgrounds.json',
       'src/content/srd-5.2/classes.json',
@@ -155,6 +156,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/cleanText.ts',
       'src/domain/board/clues.ts',
       'src/domain/board/copyCells.ts',
+      'src/domain/board/creaturePortrait.ts',
       'src/domain/board/doors.ts',
       'src/domain/board/edgeChanges.ts',
       'src/domain/board/edgeShapes.ts',
@@ -618,6 +620,7 @@ describe('syncShared', () => {
     write('src/application/ai/renderAmbient.ts', 'export const r = 1;\n');
     write('src/content/ambient/index.ts', 'export const a = 1;\n');
     write('src/content/ambient/scripts.es.json', '[]\n');
+    write('src/content/creatures/images.ts', 'export const i = 1;\n');
     write('src/domain/ambient/x.ts', 'export const x = 1;\n');
     write('src/application/ai/GmGateway.ts', 'export const client = 1;\n');
     write('src/application/board/MapRepository.ts', 'export const r = 1;\n');
@@ -682,7 +685,7 @@ describe('syncShared', () => {
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(155);
+    expect(changed).toHaveLength(156);
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -712,7 +715,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(155);
+    expect(outOfDate(root)).toHaveLength(156);
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -724,7 +727,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(155);
-    expect(syncShared(root)).toHaveLength(155);
+    expect(outOfDate(root)).toHaveLength(156);
+    expect(syncShared(root)).toHaveLength(156);
   });
 });

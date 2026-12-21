@@ -32,6 +32,7 @@ import {
   LABEL_FONT,
   labelSpots,
   type PortraitOf,
+  portraitsFrom,
   TOKEN_FONT,
   withAlpha,
 } from '../../../src/ui/maps/drawEntities';
@@ -888,6 +889,32 @@ describe('tokens', () => {
       args: [image, 47.5, 47.5, 25, 25],
     });
     expect(calls[clip + 2]?.name).toBe('restore');
+  });
+
+  test('wear the illustration of their monster, unless they have a portrait of their own', () => {
+    const illustrated = { portrait: 'creature' } as unknown as CanvasImageSource;
+    const own = { portrait: 'own' } as unknown as CanvasImageSource;
+    const loaded = new Map([
+      ['stock:creature:owlbear', illustrated],
+      ['asset-1', own],
+    ]);
+    const owlbear: MapToken = {
+      id: 'o',
+      x: 0,
+      y: 0,
+      size: 2,
+      category: 'large',
+      label: 'Búho',
+      kind: 'monster',
+      side: 'foe',
+      hidden: false,
+      monsterId: 'owlbear',
+      ownerId: null,
+      defaultPortrait: 'creature:owlbear',
+    };
+    expect(portraitsFrom(loaded)(owlbear)).toBe(illustrated);
+    expect(portraitsFrom(loaded)({ ...owlbear, portraitAssetId: 'asset-1' })).toBe(own);
+    expect(portraitsFrom(loaded)({ ...owlbear, defaultPortrait: null })).toBeNull();
   });
 
   test('tell their side apart by shape on a badge at the top right of the ring', () => {

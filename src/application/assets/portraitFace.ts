@@ -1,4 +1,6 @@
+import { CREATURE_STOCK } from '../../domain/board/creaturePortrait';
 import { withBase } from '../navigation/paths';
+import { creatureImageUrl } from './creatureImage';
 
 const STOCK = 'stock:';
 
@@ -16,5 +18,10 @@ export const faceKey = ({ portraitAssetId, defaultPortrait }: PortraitFace): str
 export const stockUrl = (name: string): string => withBase(`/portraits/${name}.webp`);
 
 /** The address of the stock portrait a key stands for, or null when the key is of an own portrait. */
-export const stockAddress = (key: string): string | null =>
-  key.startsWith(STOCK) ? stockUrl(key.slice(STOCK.length)) : null;
+export const stockAddress = (key: string): string | null => {
+  if (!key.startsWith(STOCK)) return null;
+  const name = key.slice(STOCK.length);
+  return name.startsWith(CREATURE_STOCK)
+    ? creatureImageUrl(name.slice(CREATURE_STOCK.length))
+    : stockUrl(name);
+};

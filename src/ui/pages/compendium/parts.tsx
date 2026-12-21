@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { creatureImageUrl } from '../../../application/assets/creatureImage';
 import { equipmentImageUrl } from '../../../application/assets/equipmentImage';
 import { spellImageUrl } from '../../../application/assets/spellImage';
 import { compendiumPath } from '../../../application/compendium/categories';
@@ -82,6 +83,11 @@ export function EquipmentImage({ itemId, large }: { itemId: string; large?: bool
 /** The illustration of a spell, nothing at all when it has none. */
 export function SpellImage({ spellId, large }: { spellId: string; large?: boolean }) {
   return <Illustration url={spellImageUrl(spellId)} large={large} />;
+}
+
+/** The illustration of a monster, nothing at all when it has none. */
+export function CreatureImage({ monsterId, large }: { monsterId: string; large?: boolean }) {
+  return <Illustration url={creatureImageUrl(monsterId)} large={large} />;
 }
 
 export function EntryLink({ path, children }: { path: string; children: ComponentChildren }) {

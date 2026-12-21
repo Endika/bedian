@@ -1,5 +1,6 @@
 // Generated from src/infrastructure/supabase/tokenRow.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
+import { creatureStockName } from '../../domain/board/creaturePortrait.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
 import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars.ts';
 import { NO_CONDITIONS } from '../../domain/board/tokenConditions.ts';
@@ -118,7 +119,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
-    defaultPortrait: stockPortraitOf(row.characters),
+    defaultPortrait: stockPortraitOf(row.characters) ?? creatureStockName(row.monster_id),
     conditions: row.conditions ?? NO_CONDITIONS,
     exhaustion: row.exhaustion ?? 0,
     deathSaves: {
