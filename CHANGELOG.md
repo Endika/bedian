@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.250.0](https://github.com/Endika/bedian/compare/v0.249.0...v0.250.0) (2026-12-21)
+
+
+### Features
+
+* **dossier:** add a state index and one-line summaries per section ([f1b7fd2](https://github.com/Endika/bedian/commit/f1b7fd2d02f575de4d9b1f9f15a532b499d2c190))
+
 ## [0.249.0](https://github.com/Endika/bedian/compare/v0.248.0...v0.249.0) (2026-12-21)
 
 
