@@ -50,6 +50,7 @@ import {
   MAX_DOSSIER_BYTES,
 } from '../../../src/domain/campaign/dossier/parseDossier';
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
+import { SECTIONS, sectionId } from '../../../src/ui/campaign/dossier/sections';
 import { CANCELLED_MESSAGE } from '../../../src/ui/campaign/dossier/useMapGeneration';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import {
@@ -130,11 +131,33 @@ const ready = () => screen.findByRole('group', { name: 'Datos generales' });
 const field = (name: string | RegExp) => general().getByLabelText(name) as HTMLInputElement;
 const type = (name: string | RegExp, value: string) =>
   fireEvent.input(field(name), { target: { value } });
+
+const cardSection = (heading: string) => {
+  const noun = heading.split(' ')[0]!.toLowerCase();
+  return SECTIONS.find((spec) => spec.noun.toLowerCase() === noun)!;
+};
+/** The group of an item, opening its card first when it is shut. */
+const card = (name: string | RegExp): HTMLElement => {
+  const found = screen.queryAllByRole('group', { name });
+  if (found.length === 1) return found[0]!;
+  const text = typeof name === 'string' ? name : name.source.replace(/[\\^$]/g, '');
+  const match = /^(\S+) (\d+)/.exec(text)!;
+  const spec = cardSection(match[1]!);
+  const list = document.querySelector(`#${sectionId(spec.key)}`)!.closest('details')!;
+  const heads = list.querySelectorAll<HTMLElement>('.dossier-card-head');
+  const head = heads[Number(match[2]) - 1]!;
+  if (head.getAttribute('aria-expanded') !== 'true') fireEvent.click(head);
+  return screen.getByRole('group', { name });
+};
 const itemField = (group: string, name: string) =>
-  within(screen.getByRole('group', { name: group })).getByLabelText(name) as HTMLInputElement;
+  within(card(group)).getByLabelText(name) as HTMLInputElement;
 const typeIn = (group: string, name: string, value: string) =>
   fireEvent.input(itemField(group, name), { target: { value } });
-const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+const press = (name: string) => {
+  const own = /^(?:Subir|Bajar|Quitar) (.+)/.exec(name);
+  if (own && !screen.queryByRole('button', { name })) card(own[1]!);
+  fireEvent.click(screen.getByRole('button', { name }));
+};
 const section = (name: string) =>
   screen.getByRole('heading', { level: 2, name: new RegExp(`^${name}`) }).closest('details')!;
 const showSection = (name: string) => {
@@ -370,6 +393,7 @@ describe('an existing dossier', () => {
     await openWith(makeDossier());
     await ready();
     showSection('PNJ');
+    card(/^PNJ 1/);
     const label = screen.getByText('Secreto del PNJ').closest('label')!;
     expect(label.textContent).toContain('Solo el máster');
     expect(screen.getByText('Personalidad').closest('label')!.textContent).not.toContain(
@@ -382,7 +406,7 @@ describe('an existing dossier', () => {
     await ready();
     showSection('Escenas');
     typeIn('Escena 1: La entrada', 'Título', 'Otra');
-    expect(screen.getByRole('group', { name: 'Escena 1: Otra' })).toBeTruthy();
+    expect(card('Escena 1: Otra')).toBeTruthy();
     press('Guardar');
     await screen.findByText('Dosier guardado.');
     const stored = await saved(seated);
@@ -395,7 +419,7 @@ describe('an existing dossier', () => {
     await ready();
     showSection('Tesoros');
     typeIn('Tesoro 1: Pico de plata', 'Nombre', '  ');
-    expect(screen.getByRole('group', { name: 'Tesoro 1' })).toBeTruthy();
+    expect(card('Tesoro 1')).toBeTruthy();
   });
 });
 
@@ -405,7 +429,7 @@ describe('items', () => {
     await ready();
     showSection('Encuentros');
     press('Añadir un encuentro');
-    const group = screen.getByRole('group', { name: 'Encuentro 2' });
+    const group = card('Encuentro 2');
     expect(document.activeElement).toBe(within(group).getByLabelText('Título'));
     expect(screen.getByRole('status').textContent).toBe('Se ha añadido el encuentro 2.');
   });
@@ -450,19 +474,19 @@ describe('items', () => {
         })),
       });
     const order = () =>
-      screen
-        .getAllByRole('group', { name: /^Escena/ })
-        .map((group) => group.querySelector('legend')!.textContent);
+      [...section('Escenas').querySelectorAll('.dossier-card-name')].map(
+        (name) => name.textContent,
+      );
 
     test('moves one up and down, keeping focus on the button that moved it', async () => {
       await openWith(three());
       await ready();
       showSection('Escenas');
       press('Subir Escena 2: Dos');
-      expect(order()).toEqual(['Escena 1: Dos', 'Escena 2: Uno', 'Escena 3: Tres']);
+      expect(order()).toEqual(['Dos', 'Uno', 'Tres']);
       expect(screen.getByRole('status').textContent).toBe('Dos pasa al puesto 1 de 3.');
       press('Bajar Escena 1: Dos');
-      expect(order()).toEqual(['Escena 1: Uno', 'Escena 2: Dos', 'Escena 3: Tres']);
+      expect(order()).toEqual(['Uno', 'Dos', 'Tres']);
       expect(document.activeElement).toBe(
         screen.getByRole('button', { name: 'Bajar Escena 2: Dos' }),
       );
@@ -477,7 +501,7 @@ describe('items', () => {
         screen.getByRole('button', { name: 'Bajar Escena 1: Dos' }),
       );
       press('Bajar Escena 2: Uno');
-      expect(order()).toEqual(['Escena 1: Dos', 'Escena 2: Tres', 'Escena 3: Uno']);
+      expect(order()).toEqual(['Dos', 'Tres', 'Uno']);
       expect(document.activeElement).toBe(
         screen.getByRole('button', { name: 'Subir Escena 3: Uno' }),
       );
@@ -487,7 +511,9 @@ describe('items', () => {
       await openWith(three());
       await ready();
       showSection('Escenas');
+      card('Escena 1: Uno');
       const up = screen.getByRole('button', { name: 'Subir Escena 1: Uno' }) as HTMLButtonElement;
+      card('Escena 3: Tres');
       const down = screen.getByRole('button', {
         name: 'Bajar Escena 3: Tres',
       }) as HTMLButtonElement;
@@ -609,10 +635,10 @@ describe('saving', () => {
     press('Bajar Escena 1: Uno');
     press('Añadir una escena');
     expect(
-      screen
-        .getAllByRole('group', { name: /^Escena \d/ })
-        .map((group) => group.textContent?.slice(0, 13)),
-    ).toEqual(['Escena 1: Uno', 'Escena 2: Dos']);
+      [...section('Escenas').querySelectorAll('.dossier-card-name')].map(
+        (name) => name.textContent,
+      ),
+    ).toEqual(['Uno', 'Dos']);
     fireEvent.submit(busy.closest('form')!);
     await act(async () => finish(2));
     expect(await screen.findByText('Dosier guardado.')).toBeTruthy();
@@ -886,7 +912,7 @@ describe('limits in sight', () => {
       'Has llegado al máximo: 30 escenas. Quita alguna para poder añadir otra.',
     );
     fireEvent.click(add);
-    expect(screen.getAllByRole('group', { name: /^Escena \d/ })).toHaveLength(30);
+    expect(section('Escenas').querySelectorAll('.dossier-card-head')).toHaveLength(30);
   });
 
   test('a text too long says the limit in the message', async () => {
@@ -1332,7 +1358,10 @@ describe('drawing the map of a place', () => {
     return { seated, pending };
   }
 
-  const draw = () => screen.getByRole('button', { name: `Generar mapa de ${PLACE}` });
+  const draw = () => {
+    card(PLACE);
+    return screen.getByRole('button', { name: `Generar mapa de ${PLACE}` });
+  };
   const answerFirst = async (pending: PendingMap[], result: WriterResult<GeneratedMap>) => {
     await waitFor(() => expect(pending.length).toBeGreaterThan(0));
     await answerMap(pending[0] as PendingMap, result);
@@ -1345,7 +1374,7 @@ describe('drawing the map of a place', () => {
 
   test('every place has its button in its map box, and no other section has one', async () => {
     await drawing();
-    const group = within(screen.getByRole('group', { name: PLACE }));
+    const group = within(card(PLACE));
     await group.findByRole('button', { name: /^Elegir mapa/ });
     expect(group.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
       'Generar mapa',
@@ -1400,7 +1429,7 @@ describe('drawing the map of a place', () => {
     const { seated, pending } = await drawing(makeDossier(), { maps });
     fireEvent.click(draw());
     await answerFirst(pending, { ok: true, value: mapOf() });
-    const group = screen.getByRole('group', { name: PLACE });
+    const group = card(PLACE);
     expect(await within(group).findByText('Cripta del pantano')).toBeTruthy();
     const listed = await maps.list();
     expect(listed.ok && listed.value.maps.map((map) => map.name)).toStrictEqual([
@@ -1467,6 +1496,7 @@ describe('drawing the map of a place', () => {
     await ready();
     press('Recuperarlos');
     showSection('Lugares');
+    card(PLACE);
     expect(await screen.findByText('Cripta del pantano')).toBeTruthy();
     expect(saveOff()).toBe(false);
   });
@@ -1611,7 +1641,7 @@ describe('the links', () => {
         { id: SALA, name: 'La sala', description: '', secret: '', mapId: null },
       ],
     });
-  const encounter = () => screen.getByRole('group', { name: 'Encuentro 1: Ratas' });
+  const encounter = () => card('Encuentro 1: Ratas');
   const search = () =>
     within(encounter()).getByRole('combobox', {
       name: 'Buscar enemigo del bestiario',
@@ -1763,7 +1793,7 @@ describe('the links', () => {
     const seated = await openWith(withPlaces());
     await ready();
     showSection('Escenas');
-    const scene = screen.getByRole('group', { name: 'Escena 1: La entrada' });
+    const scene = card('Escena 1: La entrada');
     const sala = within(scene).getByRole('checkbox', { name: 'La sala' }) as HTMLInputElement;
     expect(sala.checked).toBe(false);
     fireEvent.click(sala);
@@ -1791,7 +1821,7 @@ describe('the links', () => {
     );
     await ready();
     showSection('Escenas');
-    const scene = screen.getByRole('group', { name: 'Escena 1: La entrada' });
+    const scene = card('Escena 1: La entrada');
     const box = (name: string) => within(scene).getByRole('checkbox', { name }) as HTMLInputElement;
     expect(box('Sala 13').disabled).toBe(true);
     expect(box('Sala 1').disabled).toBe(false);
@@ -1840,7 +1870,7 @@ describe('the links', () => {
     }
     expect(within(row).getByText('2')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
-    const scene = screen.getByRole('group', { name: 'Escena 1: La entrada' });
+    const scene = card('Escena 1: La entrada');
     expect(
       (within(scene).getByRole('checkbox', { name: 'El pozo' }) as HTMLInputElement).disabled,
     ).toBe(true);
@@ -1883,6 +1913,7 @@ describe('the links', () => {
     await openWith(makeDossier({ places: [] }));
     await ready();
     showSection('Escenas');
+    card(/^Escena 1/);
     expect(screen.getByText('Aún no hay lugares: añádelos en la sección Lugares.')).toBeTruthy();
   });
 
@@ -1916,7 +1947,7 @@ describe('the links', () => {
       press('Quitar Lugar 1: El pozo');
       press('Conservarlo');
       expect(screen.queryByRole('alertdialog')).toBeNull();
-      expect(screen.getByRole('group', { name: 'Lugar 1: El pozo' })).toBeTruthy();
+      expect(card('Lugar 1: El pozo')).toBeTruthy();
       await waitFor(() =>
         expect(document.activeElement).toBe(
           screen.getByRole('button', { name: 'Quitar Lugar 1: El pozo' }),
@@ -2151,7 +2182,7 @@ describe('the map of a place', () => {
     return seated;
   }
 
-  const box = () => within(screen.getByRole('group', { name: PLACE }));
+  const box = () => within(card(PLACE));
   const buttons = () =>
     within(box().getByRole('group', { name: 'Mapa' }))
       .getAllByRole('button')
@@ -2639,5 +2670,108 @@ describe('the index', () => {
     type('Premisa', 'Algo pasa.');
     next();
     await waitFor(() => expect(section('Escenas').open).toBe(true));
+  });
+});
+
+describe('item cards', () => {
+  const side = () => within(screen.getByRole('navigation', { name: 'Índice' }));
+  const heads = (name: string) => [
+    ...section(name).querySelectorAll<HTMLElement>('.dossier-card-head'),
+  ];
+  const opened = (name: string) =>
+    heads(name).map((head) => head.getAttribute('aria-expanded') === 'true');
+  const two = () =>
+    makeDossier({
+      scenes: [
+        { id: id(1), title: 'La entrada', summary: 'Un portón.', placeIds: [] },
+        { id: id(7), title: 'Segunda', summary: 'Otra.', placeIds: [] },
+      ],
+    });
+
+  test('every card starts shut, with its name, a line about it and its state', async () => {
+    await openWith(two());
+    await ready();
+    showSection('Escenas');
+    expect(opened('Escenas')).toEqual([false, false]);
+    const [first, second] = heads('Escenas');
+    expect(first!.textContent).toContain('La entrada');
+    expect(first!.textContent).toContain('Lugar: ninguno · Mapa: no · Encuentros: 0');
+    expect(first!.textContent).toContain('▲ 1 aviso');
+    expect(second!.textContent).toContain('Segunda');
+    typeIn('Escena 2: Segunda', 'Título', '');
+    fireEvent.click(second!);
+    expect(second!.textContent).toContain('Escena sin título');
+    expect(second!.textContent).toContain('✕ Falta 1 dato');
+    expect(section('Escenas').querySelector('fieldset')).toBeNull();
+  });
+
+  test('opening one shuts the other, and its own button shuts it', async () => {
+    await openWith(two());
+    await ready();
+    showSection('Escenas');
+    const [first, second] = heads('Escenas');
+    fireEvent.click(first!);
+    expect(opened('Escenas')).toEqual([true, false]);
+    expect(first!.getAttribute('aria-controls')).toBe(
+      section('Escenas').querySelector('fieldset')!.closest('div')!.id,
+    );
+    fireEvent.click(second!);
+    expect(opened('Escenas')).toEqual([false, true]);
+    fireEvent.click(second!);
+    expect(opened('Escenas')).toEqual([false, false]);
+  });
+
+  test('each list keeps its own open card', async () => {
+    await openWith(makeDossier());
+    await ready();
+    showSection('Escenas');
+    showSection('PNJ');
+    fireEvent.click(heads('Escenas')[0]!);
+    fireEvent.click(heads('PNJ')[0]!);
+    expect(opened('Escenas')).toEqual([true]);
+    expect(opened('PNJ')).toEqual([true]);
+  });
+
+  test('a new item opens with the focus on its first field, and the one open before shuts', async () => {
+    await openWith(two());
+    await ready();
+    showSection('Escenas');
+    fireEvent.click(heads('Escenas')[0]!);
+    press('Añadir una escena');
+    expect(opened('Escenas')).toEqual([false, false, true]);
+    expect(document.activeElement).toBe(itemField('Escena 3', 'Título'));
+  });
+
+  test('the shut card of a place says where it is used, and a map of its own', async () => {
+    await openWith(makeLinkedDossier());
+    await ready();
+    showSection('Lugares');
+    expect(heads('Lugares')[0]!.textContent).toContain(
+      'Mapa: sí · Aparece en: Escena 1, Encuentro 1',
+    );
+  });
+
+  test('«next» opens the card of what is pending and puts the focus on the field', async () => {
+    await openWith(two());
+    await ready();
+    const next = () =>
+      fireEvent.click(side().getByRole('button', { name: 'Ir al siguiente pendiente' }));
+    next();
+    await waitFor(() => expect(opened('Escenas')).toEqual([true, false]));
+    expect(document.activeElement).toBe(itemField('Escena 1: La entrada', 'Título'));
+    next();
+    await waitFor(() => expect(opened('Escenas')).toEqual([false, true]));
+    expect(document.activeElement).toBe(itemField('Escena 2: Segunda', 'Título'));
+  });
+
+  test('a save that is refused opens the card of the field to fix', async () => {
+    await openWith(two());
+    await ready();
+    typeIn('Escena 2: Segunda', 'Título', '');
+    fireEvent.click(heads('Escenas')[0]!);
+    expect(opened('Escenas')).toEqual([true, false]);
+    press('Guardar');
+    await waitFor(() => expect(opened('Escenas')).toEqual([false, true]));
+    expect(document.activeElement).toBe(itemField('Escena 2', 'Título'));
   });
 });

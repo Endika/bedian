@@ -26,6 +26,8 @@ export type SectionSpec = {
   title: string;
   /** What one item is called, and the article that goes with it: "la escena". */
   noun: string;
+  /** What an item with no name is called: "Escena sin título". */
+  unnamed: string;
   plural: string;
   article: 'el' | 'la';
   add: string;
@@ -64,7 +66,10 @@ function field<S extends ItemSection>(
   return { name, label, ...extras, max, required };
 }
 
-type SectionText = Pick<SectionSpec, 'title' | 'noun' | 'plural' | 'article' | 'add' | 'none'>;
+type SectionText = Pick<
+  SectionSpec,
+  'title' | 'noun' | 'unnamed' | 'plural' | 'article' | 'add' | 'none'
+>;
 
 const section = (
   key: ItemSection,
@@ -94,6 +99,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'Escenas',
       noun: 'escena',
+      unnamed: 'Escena sin título',
       plural: 'escenas',
       article: 'la',
       add: 'Añadir una escena',
@@ -106,6 +112,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'Lugares',
       noun: 'lugar',
+      unnamed: 'Lugar sin nombre',
       plural: 'lugares',
       article: 'el',
       add: 'Añadir un lugar',
@@ -122,6 +129,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'PNJ',
       noun: 'PNJ',
+      unnamed: 'PNJ sin nombre',
       plural: 'PNJ',
       article: 'el',
       add: 'Añadir un PNJ',
@@ -140,6 +148,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'Encuentros',
       noun: 'encuentro',
+      unnamed: 'Encuentro sin título',
       plural: 'encuentros',
       article: 'el',
       add: 'Añadir un encuentro',
@@ -157,6 +166,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'Tesoros',
       noun: 'tesoro',
+      unnamed: 'Tesoro sin nombre',
       plural: 'tesoros',
       article: 'el',
       add: 'Añadir un tesoro',
@@ -173,6 +183,7 @@ export const SECTIONS: readonly SectionSpec[] = [
     {
       title: 'Secretos',
       noun: 'secreto',
+      unnamed: 'Secreto sin texto',
       plural: 'secretos',
       article: 'el',
       add: 'Añadir un secreto',
@@ -206,12 +217,16 @@ export const itemRef = (spec: SectionSpec, index: number): string =>
 export function locateIssue(
   dossier: Dossier,
   path: string,
-): { section: ItemSection | null; fieldId: string | null } {
+): { section: ItemSection | null; itemId: string | null; fieldId: string | null } {
   const [, head, index, name] = PATH.exec(path) ?? [];
   const found = SECTIONS.find((spec) => spec.key === head)?.key ?? null;
-  if (found === null) return { section: null, fieldId: head ? fieldId(head) : null };
+  if (found === null) return { section: null, itemId: null, fieldId: head ? fieldId(head) : null };
   const item = index === undefined ? undefined : dossier[found][Number(index)];
-  return { section: found, fieldId: item && name ? fieldId(name, item.id) : null };
+  return {
+    section: found,
+    itemId: item?.id ?? null,
+    fieldId: item && name ? fieldId(name, item.id) : null,
+  };
 }
 
 /** The id of the section's own heading, which the index takes the focus to. */
@@ -224,3 +239,8 @@ export function targetFieldId(target: DossierTarget): string {
     target.field ?? SECTIONS.find((spec) => spec.key === target.section)!.fields[0]!.name;
   return fieldId(name, target.itemId!);
 }
+
+/** The id of the card of an item, which the jumps open. */
+export const cardId = (itemId: string): string => `dossier-card-${itemId}`;
+/** The id of the region that an item's card opens. */
+export const cardBodyId = (itemId: string): string => `dossier-card-body-${itemId}`;
