@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.254.0](https://github.com/Endika/bedian/compare/v0.253.0...v0.254.0) (2026-12-21)
+
+
+### Features
+
+* show illustrated portraits on creature tokens and in the bestiary ([a341afd](https://github.com/Endika/bedian/commit/a341afdc73abd63b83d69da1ee8322d216debf29))
+
 ## [0.253.0](https://github.com/Endika/bedian/compare/v0.252.0...v0.253.0) (2026-12-21)
 
 
