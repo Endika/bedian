@@ -13,6 +13,7 @@ import {
 import { withBase } from '../../application/navigation/paths';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
+import { useHumanCheck } from '../auth/HumanCheck';
 import { useSession } from '../auth/SessionProvider';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
@@ -29,6 +30,7 @@ export function SignIn() {
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const humanCheck = useHumanCheck();
   const signingUp = mode === 'signup';
 
   if (session) {
@@ -73,12 +75,13 @@ export function SignIn() {
     setNotice(null);
     try {
       const result = signingUp
-        ? await auth.signUp(email.trim(), password)
-        : await auth.signIn(email.trim(), password);
+        ? await auth.signUp(email.trim(), password, humanCheck.token)
+        : await auth.signIn(email.trim(), password, humanCheck.token);
       if (!result.ok) setFormError(authErrorMessage(result.error));
       else if ('needsConfirmation' in result) setNotice(CONFIRMATION_SENT_MESSAGE);
     } finally {
       setPending(false);
+      humanCheck.reset();
     }
   };
 
@@ -120,9 +123,14 @@ export function SignIn() {
               <a href={withBase('/privacidad')}>política de privacidad</a>.
             </p>
           ) : null}
+          {humanCheck.widget}
           <div role="alert">{formError ? <p class="form-error">{formError}</p> : null}</div>
           <div role="status">{notice ? <p class="form-status">{notice}</p> : null}</div>
-          <button class="button" type="submit" disabled={pending}>
+          <button
+            class="button"
+            type="submit"
+            disabled={pending || (humanCheck.enabled && !humanCheck.token)}
+          >
             {signingUp ? 'Crear cuenta' : 'Entrar'}
           </button>
         </form>

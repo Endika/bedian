@@ -65,7 +65,14 @@ export function Privacy() {
         Google, Google nos facilita tu email y aplica su propia política. Cuando llegue la
         inteligencia artificial, Amazon Bedrock (Unión Europea) procesará el texto de juego; el
         detalle está en «Inteligencia artificial», más abajo. Cloudflare (R2, con jurisdicción de la
-        Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento.
+        Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento. Además,
+        Cloudflare Turnstile comprueba en el registro, el inicio de sesión y la recuperación de
+        contraseña que quien usa la web es una persona; para ello Cloudflare trata datos técnicos de
+        tu navegador, según su{' '}
+        <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer">
+          política de privacidad de Turnstile
+        </a>
+        .
       </p>
 
       <h2>Inteligencia artificial</h2>

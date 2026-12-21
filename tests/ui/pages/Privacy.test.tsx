@@ -41,6 +41,10 @@ test('says what is kept about characters, where, who sees it and how it goes', (
   expect(text).toContain(
     'Cloudflare (R2, con jurisdicción de la Unión Europea) guarda los ficheros que subes y actúa como encargado del tratamiento.',
   );
+  expect(text).toContain('Cloudflare Turnstile comprueba en el registro');
+  expect(
+    screen.getByRole('link', { name: 'política de privacidad de Turnstile' }).getAttribute('href'),
+  ).toBe('https://www.cloudflare.com/turnstile-privacy-policy/');
   expect(text).toContain('Tus ficheros se borran del almacén antes que la cuenta.');
   expect(screen.getByRole('heading', { name: 'Política de privacidad' })).toBeTruthy();
 });

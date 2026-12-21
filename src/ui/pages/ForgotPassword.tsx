@@ -8,6 +8,7 @@ import { validateEmail } from '../../application/auth/validation';
 import { withBase } from '../../application/navigation/paths';
 import { Field } from '../auth/Field';
 import { focusField } from '../auth/focusField';
+import { useHumanCheck } from '../auth/HumanCheck';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 
@@ -18,6 +19,7 @@ export function ForgotPassword() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const humanCheck = useHumanCheck();
 
   if (!features.accounts) {
     return (
@@ -41,8 +43,9 @@ export function ForgotPassword() {
       return;
     }
     setPending(true);
-    const result = await auth.requestPasswordReset(email.trim());
+    const result = await auth.requestPasswordReset(email.trim(), humanCheck.token);
     setPending(false);
+    humanCheck.reset();
     if (result.ok) setNotice(RESET_REQUESTED_MESSAGE);
     else setFormError(authErrorMessage(result.error));
   };
@@ -64,9 +67,14 @@ export function ForgotPassword() {
             error={emailError}
             onInput={setEmail}
           />
+          {humanCheck.widget}
           <div role="alert">{formError ? <p class="form-error">{formError}</p> : null}</div>
           <div role="status">{notice ? <p class="form-status">{notice}</p> : null}</div>
-          <button class="button" type="submit" disabled={pending}>
+          <button
+            class="button"
+            type="submit"
+            disabled={pending || (humanCheck.enabled && !humanCheck.token)}
+          >
             Enviar enlace
           </button>
         </form>
