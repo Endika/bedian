@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { equipmentImageUrl } from '../../../application/assets/equipmentImage';
 import { compendiumPath } from '../../../application/compendium/categories';
 import { withBase } from '../../../application/navigation/paths';
 import '../../catalog/catalog.css';
@@ -54,6 +55,23 @@ export function Facts({
         ),
       )}
     </dl>
+  );
+}
+
+/** The illustration of a piece of equipment, nothing at all when it has none. The name is always next to it, so it says nothing of its own. */
+export function EquipmentImage({ itemId, large }: { itemId: string; large?: boolean }) {
+  const url = equipmentImageUrl(itemId);
+  return url === null ? null : (
+    <img
+      class={large ? 'item-image item-image-large' : 'item-image'}
+      src={url}
+      alt=""
+      aria-hidden="true"
+      loading="lazy"
+      decoding="async"
+      width={large ? 192 : 40}
+      height={large ? 192 : 40}
+    />
   );
 }
 
