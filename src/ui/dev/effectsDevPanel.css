@@ -1,0 +1,49 @@
+.fx-dev-settings {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.fx-dev-hint {
+  color: var(--color-text-muted, inherit);
+  font-size: 0.875rem;
+}
+
+.fx-dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.fx-dev-board {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  background-color: var(--color-panel);
+  background-image:
+    linear-gradient(var(--color-line-faint) 1px, transparent 1px),
+    linear-gradient(90deg, var(--color-line-faint) 1px, transparent 1px);
+  background-size: 56px 56px;
+  border: 1px solid var(--color-line-faint);
+  border-radius: var(--radius);
+}
+
+.fx-dev-token {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+.fx-dev-ally {
+  color: var(--color-text);
+}
+
+.fx-dev-foe {
+  color: var(--color-text-muted, var(--color-text));
+}
