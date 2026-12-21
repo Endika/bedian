@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { GmResult, StoryOpened } from '../../../../src/application/ai/GmGateway';
 import { gmErrorMessage } from '../../../../src/application/ai/gmMessages';
 import type { DossierResult } from '../../../../src/application/campaign/dossier/DossierRepository';
+import { dossierErrorMessage } from '../../../../src/application/campaign/dossier/dossierMessages';
 import type { SceneOutcome } from '../../../../src/application/campaign/play/bringGroup';
 import {
   NO_FIRST_PLACE_MESSAGE,
@@ -154,8 +155,16 @@ describe('starting the adventure', () => {
 
   test('says when the current scene or the dossier cannot be read', async () => {
     const first = setup({ current: { ok: false, error: 'network' } });
-    expect((await startAdventure(first.deps, 'c1', owned)).ok).toBe(false);
+    expect(await startAdventure(first.deps, 'c1', owned)).toStrictEqual({
+      ok: false,
+      message: dossierErrorMessage('network'),
+      boardId: null,
+    });
     const second = setup({ dossier: { ok: false, error: 'forbidden' } });
-    expect((await startAdventure(second.deps, 'c1', owned)).ok).toBe(false);
+    expect(await startAdventure(second.deps, 'c1', owned)).toStrictEqual({
+      ok: false,
+      message: dossierErrorMessage('forbidden'),
+      boardId: null,
+    });
   });
 });
