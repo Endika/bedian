@@ -24,12 +24,17 @@ const bridge =
       }
     : null;
 const bridgeUrl = import.meta.env.VITE_GM_BRIDGE_URL || DEFAULT_BRIDGE_URL;
-const devRoutes = bridge
+const devRoutes = import.meta.env.DEV
   ? [
-      (await import('./ui/dev/aiDevRoute')).aiDevRoute({
-        url: bridgeUrl,
-        fetch: (input, init) => fetch(input, init),
-      }),
+      (await import('./ui/dev/effectsDevRoute')).effectsDevRoute,
+      ...(bridge
+        ? [
+            (await import('./ui/dev/aiDevRoute')).aiDevRoute({
+              url: bridgeUrl,
+              fetch: (input, init) => fetch(input, init),
+            }),
+          ]
+        : []),
     ]
   : [];
 const services = createServices(
