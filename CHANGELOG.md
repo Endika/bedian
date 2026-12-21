@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.244.0](https://github.com/Endika/bedian/compare/v0.243.0...v0.244.0) (2026-12-21)
+
+
+### Features
+
+* **maps:** draw the map props from above in colour, with the rug painted on the floor ([bb916d0](https://github.com/Endika/bedian/commit/bb916d03bff93a15833e9be20cb3f0c881bf466c))
+
 ## [0.243.0](https://github.com/Endika/bedian/compare/v0.242.0...v0.243.0) (2026-12-21)
 
 
