@@ -8,7 +8,7 @@ import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { SoundSettings } from '../table/SoundSettings';
 import { useEffectSettings } from '../table/useEffectSettings';
-import { DEMO_TOKENS, DEMOS, MAP } from './effectDemos';
+import { DEMO_TOKENS, DEMOS, type Demo, MAP } from './effectDemos';
 import './effectsDevPanel.css';
 
 const CELL_PX = 56;
@@ -34,9 +34,7 @@ export function EffectsDevPanel() {
   const seq = useRef(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  const play = (id: string) => {
-    const demo = DEMOS.find((candidate) => candidate.id === id);
-    if (demo === undefined) return;
+  const play = (demo: Demo) => {
     const lines = demo.lines(seq.current + 1);
     seq.current += lines.length;
     setFresh(lines);
@@ -51,8 +49,8 @@ export function EffectsDevPanel() {
   const playAllInOrder = () => {
     stop();
     setRunning(true);
-    DEMOS.forEach(({ id }, index) => {
-      timers.current.push(setTimeout(() => play(id), index * SEQUENCE_GAP_MS));
+    DEMOS.forEach((demo, index) => {
+      timers.current.push(setTimeout(() => play(demo), index * SEQUENCE_GAP_MS));
     });
     timers.current.push(setTimeout(() => setRunning(false), DEMOS.length * SEQUENCE_GAP_MS));
   };
@@ -122,9 +120,14 @@ export function EffectsDevPanel() {
       </p>
       <h2>Efectos</h2>
       <div class="fx-dev-actions">
-        {DEMOS.map(({ id, label }) => (
-          <button key={id} class="button button-quiet" type="button" onClick={() => play(id)}>
-            {label}
+        {DEMOS.map((demo) => (
+          <button
+            key={demo.id}
+            class="button button-quiet"
+            type="button"
+            onClick={() => play(demo)}
+          >
+            {demo.label}
           </button>
         ))}
       </div>
