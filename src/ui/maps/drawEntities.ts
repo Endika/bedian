@@ -1,3 +1,4 @@
+import { faceKey } from '../../application/assets/portraitFace';
 import type { Window } from '../../application/board/editor/viewport';
 import { flicker, STEADY, seedOf } from '../../application/board/flicker';
 import { type Cell, horizontalIndex, verticalIndex } from '../../domain/board/edges';
@@ -735,14 +736,14 @@ export type PortraitOf = (token: MapToken) => CanvasImageSource | null;
 
 const NO_PORTRAITS: PortraitOf = () => null;
 
-/** The portraits that have loaded, by the id of their stored file. */
+/** The portraits that have loaded, by the `faceKey` of the token that wears them. */
 export type Portraits = ReadonlyMap<string, CanvasImageSource>;
 
 /** The portrait each token wears among those that have loaded; a token whose portrait has not loaded shows its initial. */
 export const portraitsFrom =
   (portraits: Portraits): PortraitOf =>
   (token) =>
-    portraits.get(token.portraitAssetId ?? '') ?? null;
+    portraits.get(faceKey(token) ?? '') ?? null;
 
 function drawToken(
   ctx: DrawContext,

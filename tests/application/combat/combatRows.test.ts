@@ -10,6 +10,7 @@ const aria = boardToken({
   hpCurrent: 8,
   hpMax: 20,
   portraitAssetId: 'asset-1',
+  defaultPortrait: 'elfo-f-magico',
   conditions: ['prone'],
   exhaustion: 2,
 });
@@ -38,6 +39,7 @@ describe('the rows of the order', () => {
       name: 'Aria',
       initial: 'A',
       portraitAssetId: 'asset-1',
+      defaultPortrait: 'elfo-f-magico',
       tokenId: 'p1',
       hp: { state: 'bloodied', word: 'Malherido', numbers: '8/20 PG', fill: 0.4 },
       badges: [
@@ -57,6 +59,7 @@ describe('the rows of the order', () => {
       initial: '?',
       tokenId: null,
       portraitAssetId: null,
+      defaultPortrait: null,
       hp: null,
       badges: [],
     });

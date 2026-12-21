@@ -80,6 +80,14 @@ describe('the portraits of a board', () => {
     ]);
   });
 
+  test('of the stock kind are loaded from the files of the app without being signed', async () => {
+    const { assets, asked } = gateway(signing);
+    const { seen } = mount(assets, ['stock:elfo-f-magico', A]);
+    await waitFor(() => expect(seen).toHaveBeenLastCalledWith(['stock:elfo-f-magico', A]));
+    expect(asked).toStrictEqual([[A]]);
+    expect(created.map((image) => image.address)).toContain('/bedian/portraits/elfo-f-magico.webp');
+  });
+
   test('ask for nothing when no token has one', async () => {
     const { assets, asked } = gateway(signing);
     const { seen } = mount(assets, [null, null]);

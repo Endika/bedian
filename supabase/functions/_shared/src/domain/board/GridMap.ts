@@ -228,6 +228,8 @@ export type MapToken = {
   borderColor?: string | null;
   /** The stored file of the portrait it wears in place of its initial. Only a token at a table has one. */
   portraitAssetId?: string | null;
+  /** The file name of the stock portrait it wears when it has none of its own. */
+  defaultPortrait?: string | null;
 };
 
 /** The picture under the grid, by the id of the stored file. */

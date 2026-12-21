@@ -13,6 +13,7 @@ export type CombatRow = {
   /** The letter in place of a portrait: a question mark for a slot the viewer does not see. */
   initial: string;
   portraitAssetId: string | null;
+  defaultPortrait: string | null;
   /** The token of the slot that the viewer's board shows, which tells the rest. */
   tokenId: string | null;
   hp: { state: HpState; word: string; numbers: string | null; fill: number | null } | null;
@@ -40,6 +41,7 @@ export function combatRows(
       name,
       initial: entry.label === null ? '?' : portraitInitial(name),
       portraitAssetId: token?.portraitAssetId ?? null,
+      defaultPortrait: token?.defaultPortrait ?? null,
       tokenId: token?.id ?? null,
       hp: mark
         ? {

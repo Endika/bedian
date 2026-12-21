@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
+import { faceKey } from '../../application/assets/portraitFace';
 import type { CombatView } from '../../application/combat/CombatGateway';
 import { combatRows } from '../../application/combat/combatRows';
 import {
@@ -25,7 +26,7 @@ type Props = {
 /** The order of a combat: the round, who has the turn, and how each creature stands, as far as the person is told. */
 export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
   const rows = combatRows(combat, tokens, whole);
-  const portraits = usePortraits(rows.map((row) => row.portraitAssetId));
+  const portraits = usePortraits(rows.map(faceKey));
   const list = useRef<HTMLOListElement>(null);
   const current = combat.entries.find((entry) => entry.current)?.position;
 
@@ -42,8 +43,9 @@ export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
         {COMBAT_TITLE} <span class="combat-round">{roundText(combat.round)}</span>
       </h2>
       <ol class="combat-order" ref={list}>
-        {rows.map(({ entry, name, initial, portraitAssetId, tokenId, hp, badges }) => {
-          const image = portraitAssetId === null ? undefined : portraits.get(portraitAssetId);
+        {rows.map(({ entry, name, initial, tokenId, hp, badges, ...face }) => {
+          const key = faceKey(face);
+          const image = key === null ? undefined : portraits.get(key);
           const tint = tokenId === null ? 'gm' : speakers.ofToken(tokenId).tint;
           return (
             <li

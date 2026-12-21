@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   assetErrorMessage,
@@ -9,7 +9,9 @@ import { characterErrorMessage } from '../../../../src/application/character/mes
 import {
   PORTRAIT_REMOVED,
   PORTRAIT_SAVED,
+  PortraitSection,
 } from '../../../../src/ui/pages/characters/sheet/PortraitSection';
+import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
 import { createFakeAssetGatewayStore } from '../../../fakes/fakeAssetGateway';
 import { createFakeCharacterStore } from '../../../fakes/fakeCharacters';
 import { createFakeUploads } from '../../../fakes/fakeUploads';
@@ -99,11 +101,29 @@ const pick = (file: File) => fireEvent.change(chooser(), { target: { files: [fil
 const slider = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
 
 describe('the portrait on the sheet', () => {
-  test('offers to put one when the character has none, with the initial in its place', async () => {
+  test('offers to put one when the character has none, with the stock portrait of its kind in its place', async () => {
     await open();
     expect(await screen.findByRole('button', { name: 'Poner un retrato' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Quitar el retrato' })).toBeNull();
+    const face = screen.getByRole('img', { name: /^Retrato de/ }) as HTMLImageElement;
+    expect(face.getAttribute('src')).toBe('/bedian/portraits/humano-f-combatiente.webp');
+  });
+
+  test('shows the initial in its place when its species has no stock portrait', async () => {
+    const repository = createFakeCharacterStore().as(USER);
+    render(
+      <ServicesProvider services={{ assets: createFakeAssetGatewayStore().as('ana') } as never}>
+        <PortraitSection
+          repository={repository}
+          characterId={FIGHTER_ID}
+          name="Aldara"
+          defaultPortrait={null}
+        />
+      </ServicesProvider>,
+    );
+    await screen.findByRole('button', { name: 'Poner un retrato' });
     expect(screen.queryByRole('img', { name: /^Retrato de/ })).toBeNull();
+    expect(screen.getByText('A')).toBeTruthy();
   });
 
   test('does not offer the picker until it knows whether there is a portrait', async () => {
@@ -130,10 +150,11 @@ describe('the portrait on the sheet', () => {
 
   test('shows the picture of the portrait it has, described by the name of the character', async () => {
     await open(true);
-    const face = (await screen.findByRole('img', {
-      name: `Retrato de ${fighter().name}`,
-    })) as HTMLImageElement;
-    expect(face.src).toContain(ASSET);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('img', { name: `Retrato de ${fighter().name}` }) as HTMLImageElement).src,
+      ).toContain(ASSET),
+    );
   });
 
   test('picking a photo opens the editor with a round preview and three sliders in their start position', async () => {
@@ -236,7 +257,9 @@ describe('the portrait on the sheet', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Quitar el retrato' }));
     await screen.findByText(PORTRAIT_REMOVED);
     expect(await repository.portrait(FIGHTER_ID)).toStrictEqual({ ok: true, value: null });
-    expect(screen.queryByRole('img', { name: /^Retrato de/ })).toBeNull();
+    expect(screen.getByRole('img', { name: /^Retrato de/ }).getAttribute('src')).toBe(
+      '/bedian/portraits/humano-f-combatiente.webp',
+    );
     expect(screen.getByRole('button', { name: 'Poner un retrato' })).toBeTruthy();
   });
 

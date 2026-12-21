@@ -43,8 +43,8 @@ describe('the list of characters', () => {
       `/bedian/personajes/${FIGHTER_ID}`,
     );
     expect(rows().map((row) => row.textContent)).toStrictEqual([
-      'MMerelMague · Humane · Erudite · Nivel 1Actualizado el 12 de diciembre de 2026Borrar',
-      'AAldaraGuerrera · Humana · Soldado · Nivel 1Actualizado el 12 de diciembre de 2026Borrar',
+      'MerelMague · Humane · Erudite · Nivel 1Actualizado el 12 de diciembre de 2026Borrar',
+      'AldaraGuerrera · Humana · Soldado · Nivel 1Actualizado el 12 de diciembre de 2026Borrar',
     ]);
     expect(screen.queryByText(LIST_EMPTY)).toBeNull();
   });
@@ -244,7 +244,7 @@ describe('the faces in the list of characters', () => {
       '.roster-face',
     ) as HTMLElement;
 
-  test('a character with a portrait wears it, decorative and lazy, and one without wears its initial', async () => {
+  test('a character with a portrait wears it, decorative and lazy, and one without wears the stock portrait of its kind', async () => {
     const { gateway, requests } = await openWithPortrait(true);
     const signed = await gateway.signUrls([ASSET]);
     const url = signed.ok ? signed.value.urls[ASSET] : undefined;
@@ -255,10 +255,9 @@ describe('the faces in the list of characters', () => {
     expect(image.getAttribute('loading')).toBe('lazy');
     expect(image.getAttribute('width')).toBe('56');
     expect(image.getAttribute('height')).toBe('56');
-    const initial = faceOf('Merel');
-    expect(initial.tagName).toBe('SPAN');
-    expect(initial.textContent).toBe('M');
-    expect(initial.getAttribute('aria-hidden')).toBe('true');
+    const stock = faceOf('Merel');
+    expect(stock.tagName).toBe('IMG');
+    expect(stock.getAttribute('src')).toBe('/bedian/portraits/humano-nb-magico.webp');
     expect(requests).toStrictEqual([[ASSET]]);
   });
 
@@ -277,6 +276,13 @@ describe('the faces in the list of characters', () => {
     expect(faceOf('Aldara').textContent).toBe('A');
   });
 
+  test('a character whose species has no stock portrait wears its initial', async () => {
+    await openAt('/personajes', [fighter(0, { name: 'aldara', speciesId: 'homebrew' })]);
+    await screen.findByRole('link', { name: 'aldara' });
+    expect(faceOf('aldara').tagName).toBe('SPAN');
+    expect(faceOf('aldara').textContent).toBe('A');
+  });
+
   test('asks for no addresses when nobody has a portrait', async () => {
     const files = createFakeAssetGatewayStore();
     const gateway = files.as('ana');
@@ -292,6 +298,8 @@ describe('the faces in the list of characters', () => {
     });
     await screen.findByRole('link', { name: 'aldara' });
     expect(requests).toStrictEqual([]);
-    expect(faceOf('aldara').textContent).toBe('A');
+    expect(faceOf('aldara').getAttribute('src')).toBe(
+      '/bedian/portraits/humano-f-combatiente.webp',
+    );
   });
 });

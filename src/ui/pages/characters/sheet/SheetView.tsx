@@ -24,6 +24,7 @@ import { issueMessage } from '../../../../application/character/wizard/issueMess
 import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/validate';
 import { formatNumber } from '../../../../application/compendium/format';
 import { withBase } from '../../../../application/navigation/paths';
+import { defaultPortraitOf } from '../../../../domain/character/defaultPortrait';
 import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
 import { Field } from '../../../auth/Field';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -202,7 +203,12 @@ export function SheetView({
         <p class="sheet-identity">
           {model.identity.line} · Nivel {model.identity.level}
         </p>
-        <PortraitSection repository={repository} characterId={character.id} name={model.name} />
+        <PortraitSection
+          repository={repository}
+          characterId={character.id}
+          name={model.name}
+          defaultPortrait={defaultPortraitOf(character)}
+        />
         {mode === 'page' ? (
           <details class="sheet-rename no-print">
             <summary>Cambiar el nombre</summary>

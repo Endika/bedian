@@ -10,6 +10,7 @@ import {
   START_CONTROLS,
   ZOOM_STEP,
 } from '../../../../application/assets/portraitEditor';
+import { stockUrl } from '../../../../application/assets/portraitFace';
 import { savePortrait } from '../../../../application/assets/savePortrait';
 import {
   assetUrl,
@@ -25,7 +26,8 @@ const PREVIEW_PX = 160;
 
 export const PORTRAIT_SAVED =
   'Retrato guardado: las fichas de este personaje lo llevarán en la mesa.';
-export const PORTRAIT_REMOVED = 'Retrato quitado: las fichas vuelven a llevar la inicial.';
+export const PORTRAIT_REMOVED =
+  'Retrato quitado: las fichas vuelven a llevar el retrato por defecto.';
 
 type Current =
   | { status: 'loading' }
@@ -39,13 +41,15 @@ type Props = {
   repository: CharacterRepository;
   characterId: string;
   name: string;
+  /** The stock portrait the character wears while it has none of its own. */
+  defaultPortrait: string | null;
 };
 
 /**
  * The portrait of a character, which every token of it wears at the table in place of its initial: pick a
  * photo, choose with three sliders what the round window shows of it, and keep it, change it or take it away.
  */
-export function PortraitSection({ repository, characterId, name }: Props) {
+export function PortraitSection({ repository, characterId, name, defaultPortrait }: Props) {
   const { assets, uploads } = useServices();
   const picker = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
@@ -56,6 +60,7 @@ export function PortraitSection({ repository, characterId, name }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const busy = stage !== null;
+  const stock = defaultPortrait === null ? null : stockUrl(defaultPortrait);
 
   const show = async (assetId: string | null): Promise<Current> => {
     if (assetId === null) return { status: 'none' };
@@ -155,6 +160,8 @@ export function PortraitSection({ repository, characterId, name }: Props) {
       <div class="sheet-portrait-face">
         {current.status === 'ready' ? (
           <img src={current.url} alt={`Retrato de ${name}`} width={96} height={96} />
+        ) : stock ? (
+          <img src={stock} alt={`Retrato de ${name}`} width={96} height={96} />
         ) : (
           <span class="sheet-portrait-none" aria-hidden="true">
             {[...name][0]?.toUpperCase()}

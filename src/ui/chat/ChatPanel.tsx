@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { faceKey, type PortraitFace } from '../../application/assets/portraitFace';
 import { createChatDraftStore } from '../../application/gamelog/chatDraft';
 import {
   type ChatLine,
@@ -28,6 +29,7 @@ import {
   MAX_MESSAGE_LENGTH,
   type MessageStyle,
 } from '../../domain/gamelog/message';
+import { usePortraits } from '../board/usePortraits';
 import { FAILURE_LABEL, SUCCESS_LABEL } from '../dice/verdicts';
 import { Icon } from '../layout/icons';
 import { useServices } from '../services/ServicesProvider';
@@ -48,7 +50,7 @@ type Props = {
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
   /** The tokens of the board on screen: who the viewer may speak as, and what a line said through one is called. */
-  tokens?: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
+  tokens?: readonly (Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'> & PortraitFace)[];
   /** Whether the viewer is the game master, who may speak through any party token. */
   isGm?: boolean;
   /** The token the viewer has selected on the board, which speaks unless another is picked. */
@@ -68,11 +70,19 @@ const currentTime = () => new Date();
 const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
-function Line({ line, speakers, now }: { line: ChatLine; speakers: Speakers; now: () => Date }) {
+type LineProps = {
+  line: ChatLine;
+  speakers: Speakers;
+  now: () => Date;
+  /** The picture of whoever speaks, when the line was said through a token that has one. */
+  face?: HTMLImageElement | undefined;
+};
+
+function Line({ line, speakers, now, face }: LineProps) {
   const look = speakers.ofAuthor(line.by);
   const portrait = (
     <span class="chat-portrait" data-tint={look.tint} aria-hidden="true">
-      {portraitOf(line)}
+      {face ? <img src={face.src} alt="" /> : portraitOf(line)}
     </span>
   );
   const name = (text: string) => (
@@ -265,6 +275,12 @@ export function ChatPanel({
   const tokenId = style === 'ooc' ? null : (choice?.current ?? null);
   const timeline = useMemo(() => toTimeline(lines), [lines]);
   const items = useMemo(() => withDays(timeline, now()), [timeline, now]);
+  const portraits = usePortraits(tokens.map(faceKey));
+  const faceOf = ({ by }: ChatLine): HTMLImageElement | undefined => {
+    const token = tokens.find(({ id }) => id === by.tokenId);
+    const key = token && faceKey(token);
+    return key ? portraits.get(key) : undefined;
+  };
 
   // A hidden roll this reader may read (the gm for the gm's, the roller for their own) is shown open to them.
   useEffect(() => {
@@ -370,7 +386,13 @@ export function ChatPanel({
                 </div>
               </li>
             ) : (
-              <Line key={item.key} line={item.entry.line} speakers={speakers} now={now} />
+              <Line
+                key={item.key}
+                line={item.entry.line}
+                speakers={speakers}
+                now={now}
+                face={faceOf(item.entry.line)}
+              />
             ),
           )}
         </ol>

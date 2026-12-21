@@ -34,6 +34,7 @@ describe('listModel', () => {
           level: 3,
           updated: formatUpdated('2026-12-12T10:00:00.000Z'),
           portraitAssetId: 'asset-a',
+          defaultPortrait: 'humano-f-combatiente',
         },
       ],
       unreadable: [

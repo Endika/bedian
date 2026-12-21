@@ -220,6 +220,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/character/abilityScoreGeneration.ts',
       'src/domain/character/companionPersonality.ts',
       'src/domain/character/creation.ts',
+      'src/domain/character/defaultPortrait.ts',
       'src/domain/character/deriveStats.ts',
       'src/domain/character/levelUp.ts',
       'src/domain/combat/CombatBrief.ts',

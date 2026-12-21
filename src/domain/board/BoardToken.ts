@@ -81,6 +81,11 @@ export type BoardToken = {
    */
   portraitAssetId: string | null;
   /**
+   * The stock portrait of its character, as the name of its file, for a token that has no portrait of its own; null for
+   * a token that is no character or whose species has none. Told like `portraitAssetId`: players read none of a disguised token.
+   */
+  defaultPortrait: string | null;
+  /**
    * The token this one is an illusory copy of. Only the game master and the server know it: players
    * are told `null` of every token (`shownToPlayers`), so a copy reads like the real one.
    */
@@ -125,6 +130,7 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   ...shownHitPoints(token),
   bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
   portraitAssetId: token.cover ? null : token.portraitAssetId,
+  defaultPortrait: token.cover ? null : token.defaultPortrait,
   conditions: token.cover ? NO_CONDITIONS : token.conditions,
   exhaustion: token.cover ? 0 : token.exhaustion,
   deathSaves: shownDeathSaves(token.deathSaves, token.side === 'party'),
@@ -181,4 +187,5 @@ export const toMapToken = (token: BoardToken): MapToken => ({
   ownerId: token.ownerId,
   borderColor: token.borderColor,
   portraitAssetId: token.portraitAssetId,
+  defaultPortrait: token.defaultPortrait,
 });

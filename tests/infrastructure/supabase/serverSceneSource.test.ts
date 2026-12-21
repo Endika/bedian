@@ -304,7 +304,7 @@ describe('the scene of a board', () => {
         steps: [
           [
             'select',
-            '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id)',
+            '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)',
           ],
           ['eq', 'board_id', BOARD],
         ],

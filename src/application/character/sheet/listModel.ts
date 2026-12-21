@@ -1,3 +1,4 @@
+import { defaultPortraitOf } from '../../../domain/character/defaultPortrait';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import type { CharacterListing } from '../CharacterRepository';
 import { identityOf } from './identity';
@@ -9,6 +10,8 @@ export interface ListRow {
   readonly level: number;
   readonly updated: string;
   readonly portraitAssetId: string | null;
+  /** The stock portrait of the character, for when it has none of its own. */
+  readonly defaultPortrait: string | null;
 }
 
 export interface ListModel {
@@ -40,6 +43,7 @@ export function listModel(listing: CharacterListing, profile: RuleProfile): List
         level,
         updated: formatUpdated(summary.updatedAt),
         portraitAssetId: summary.portraitAssetId,
+        defaultPortrait: defaultPortraitOf(summary),
       };
     }),
     unreadable: listing.unreadableIds.map((id, index) => ({

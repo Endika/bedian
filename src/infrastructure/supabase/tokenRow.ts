@@ -2,6 +2,10 @@ import { type BoardToken, shownFace } from '../../domain/board/BoardToken';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
 import { NO_CONDITIONS } from '../../domain/board/tokenConditions';
+import type { GrammaticalGender } from '../../domain/character/Character';
+import { defaultPortraitKey } from '../../domain/character/defaultPortrait';
+
+const GENDERS: readonly GrammaticalGender[] = ['feminine', 'masculine', 'neutral'];
 
 export type TokenRow = {
   id: string;
@@ -47,8 +51,16 @@ export type SecretRow = {
 
 type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
 
-/** What the character of a token keeps that the token wears: its portrait. */
-export type CharacterLook = { portrait_asset_id: string | null };
+/**
+ * What the character of a token keeps that the token wears: its portrait, and the species, gender and first class
+ * that pick its stock portrait, read from the sheet by path so that the sheet itself is not sent.
+ */
+export type CharacterLook = {
+  portrait_asset_id: string | null;
+  species_id?: string | null;
+  gender?: string | null;
+  class_id?: string | null;
+};
 
 /**
  * A row of `public.tokens` read by the server, with the secret that goes with it if there is one and the
@@ -61,10 +73,19 @@ export type StoredTokenRow = TokenRow & {
 
 /** The columns the server reads of a token: the row, its secret, which players never read, and the portrait of its character. */
 export const TOKEN_COLUMNS =
-  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id)';
+  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)';
 
 /** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
+
+const stockPortraitOf = (look: CharacterLook | null | undefined): string | null =>
+  look?.species_id
+    ? defaultPortraitKey({
+        speciesId: look.species_id,
+        gender: GENDERS.find((gender) => gender === look.gender) ?? null,
+        classId: look.class_id ?? null,
+      })
+    : null;
 
 /**
  * The token a row of `public.tokens` and its secret stand for. The row holds what the group is shown:
@@ -96,6 +117,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
+    defaultPortrait: stockPortraitOf(row.characters),
     conditions: row.conditions ?? NO_CONDITIONS,
     exhaustion: row.exhaustion ?? 0,
     deathSaves: {

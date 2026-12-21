@@ -113,11 +113,12 @@ const tokenShape = shape({
   exhaustion,
   deathSaves,
   portraitAssetId: nullable(string),
+  defaultPortrait: nullable(string),
   copyOf: nullable(string),
   cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
 });
 
-/** A function that does not know the creature, the hit points, the bars, the border, how hard it is to notice, the portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */
+/** A function that does not know the creature, the hit points, the bars, the border, how hard it is to notice, the portrait, the stock portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */
 const token: Parser<BoardToken> = (value) =>
   tokenShape(
     isObject(value)
@@ -130,6 +131,7 @@ const token: Parser<BoardToken> = (value) =>
           borderColor: null,
           noticeDc: null,
           portraitAssetId: null,
+          defaultPortrait: null,
           conditions: NO_CONDITIONS,
           exhaustion: 0,
           deathSaves: NO_DEATH_SAVES,
