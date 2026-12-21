@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { faceKey, type PortraitFace, stockAddress } from '../../../application/assets/portraitFace';
 import { signMany } from '../../../application/assets/signMany';
 import { listModel } from '../../../application/character/sheet/listModel';
 import {
@@ -20,6 +21,11 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { RosterFace } from './RosterFace';
 import { SignedIn } from './SignedIn';
 import './sheet/sheet.css';
+
+const faceUrl = (face: PortraitFace, signed: Readonly<Record<string, string>>) => {
+  const key = faceKey(face);
+  return key === null ? undefined : (stockAddress(key) ?? signed[key]);
+};
 
 type Doomed = { readonly id: string; readonly label: string };
 
@@ -112,10 +118,7 @@ function Listing() {
         {model.rows.map((row) => (
           <li key={row.id} class="roster-item">
             <div class="roster-who">
-              <RosterFace
-                name={row.name}
-                url={row.portraitAssetId === null ? undefined : faces[row.portraitAssetId]}
-              />
+              <RosterFace name={row.name} url={faceUrl(row, faces)} />
               <div>
                 <h2>
                   <a href={withBase(`/personajes/${row.id}`)}>{row.name}</a>

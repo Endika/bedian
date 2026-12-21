@@ -188,3 +188,25 @@ describe('the conditions and death saves of a token', () => {
     });
   });
 });
+
+describe('the stock portrait of a token', () => {
+  const look = (species_id: string | null, gender: string | null, class_id: string | null) =>
+    toToken(row({ characters: { portrait_asset_id: null, species_id, gender, class_id } }))
+      .defaultPortrait;
+
+  test('is the one of the species, gender and first class of its character', () => {
+    expect(look('elf', 'feminine', 'wizard')).toBe('elfo-f-magico');
+    expect(look('dwarf', 'masculine', 'cleric')).toBe('enano-m-sagrado');
+  });
+
+  test('reads a gender it does not know as neutral, and a missing class as a fighter', () => {
+    expect(look('orc', 'other', null)).toBe('orco-nb-combatiente');
+  });
+
+  test('is none for a token that is no character, or whose species has none', () => {
+    expect(look('homebrew', 'feminine', 'wizard')).toBeNull();
+    expect(look(null, null, null)).toBeNull();
+    expect(toToken(row({ characters: null })).defaultPortrait).toBeNull();
+    expect(toToken(row()).defaultPortrait).toBeNull();
+  });
+});

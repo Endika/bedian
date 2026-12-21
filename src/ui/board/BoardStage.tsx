@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { faceKey } from '../../application/assets/portraitFace';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
 import {
   fitView,
@@ -283,7 +284,7 @@ function LoadedStage({
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
-  const portraits = usePortraits(view.tokens.map((token) => token.portraitAssetId));
+  const portraits = usePortraits(view.tokens.map(faceKey));
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [freeMove, setFreeMove] = useState(false);

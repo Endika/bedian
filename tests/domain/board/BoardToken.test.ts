@@ -169,6 +169,15 @@ describe('shownToPlayers', () => {
         cover: { label: 'Mercader', side: 'neutral' },
       });
       expect(shownToPlayers(disguised, null).portraitAssetId).toBeNull();
+      expect(
+        shownToPlayers({ ...disguised, defaultPortrait: 'elfo-f-magico' }, null).defaultPortrait,
+      ).toBeNull();
+    });
+
+    test('tells the stock portrait as it is', () => {
+      expect(
+        shownToPlayers(boardToken({ defaultPortrait: 'elfo-f-magico' }), null).defaultPortrait,
+      ).toBe('elfo-f-magico');
     });
 
     test('is none for a token that has none', () => {
@@ -305,6 +314,7 @@ describe('toMapToken', () => {
       ownerId: null,
       borderColor: null,
       portraitAssetId: null,
+      defaultPortrait: null,
     });
   });
 
@@ -312,6 +322,9 @@ describe('toMapToken', () => {
     expect(
       toMapToken(boardToken({ borderColor: '#12ab9f', portraitAssetId: 'asset-1' })),
     ).toMatchObject({ borderColor: '#12ab9f', portraitAssetId: 'asset-1' });
+    expect(toMapToken(boardToken({ defaultPortrait: 'elfo-f-magico' })).defaultPortrait).toBe(
+      'elfo-f-magico',
+    );
   });
 
   test.each([

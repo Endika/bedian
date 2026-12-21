@@ -1215,3 +1215,48 @@ describe('the sessions in the chat', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(1);
   });
 });
+
+describe('the portrait of who speaks', () => {
+  class LoadingImage {
+    onload: (() => void) | null = null;
+    #src = '';
+    get src() {
+      return this.#src;
+    }
+    set src(value: string) {
+      this.#src = value;
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+
+  test('is the stock portrait of the character the line was said through, once it has loaded', async () => {
+    vi.stubGlobal('Image', LoadingImage);
+    try {
+      const T1 = 'c0000000-0000-4000-8000-000000000001';
+      const T2 = 'c0000000-0000-4000-8000-000000000002';
+      const { fake } = setup(undefined, [K1], {}, undefined, {
+        tokens: [
+          {
+            id: T1,
+            ownerId: 'ana',
+            label: 'Mara',
+            side: 'party',
+            defaultPortrait: 'elfo-f-magico',
+          },
+          { id: T2, ownerId: 'ana', label: 'Zeta', side: 'party' },
+        ],
+      });
+      write('Hola');
+      send();
+      await waitFor(() => expect(fake.store.rows).toHaveLength(1));
+      const face = await waitFor(() => {
+        const found = document.querySelector('.chat-portrait img');
+        expect(found).not.toBeNull();
+        return found as HTMLImageElement;
+      });
+      expect(face.getAttribute('src')).toBe('/bedian/portraits/elfo-f-magico.webp');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

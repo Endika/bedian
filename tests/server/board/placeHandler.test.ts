@@ -75,6 +75,7 @@ describe('placing a token', () => {
       exhaustion: 0,
       deathSaves: { successes: 0, failures: 0, stable: false },
       portraitAssetId: null,
+      defaultPortrait: null,
     });
   });
 
@@ -378,6 +379,7 @@ describe('placing a character of the cast', () => {
       exhaustion: 0,
       deathSaves: { successes: 0, failures: 0, stable: false },
       portraitAssetId: null,
+      defaultPortrait: null,
     });
   });
 

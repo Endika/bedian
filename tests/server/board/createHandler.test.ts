@@ -258,6 +258,7 @@ describe('making a board from a map', () => {
         exhaustion: 0,
         deathSaves: { successes: 0, failures: 0, stable: false },
         portraitAssetId: null,
+        defaultPortrait: null,
       },
       {
         id: id(2),
@@ -288,6 +289,7 @@ describe('making a board from a map', () => {
         exhaustion: 0,
         deathSaves: { successes: 0, failures: 0, stable: false },
         portraitAssetId: null,
+        defaultPortrait: null,
       },
     ]);
   });

@@ -48,6 +48,7 @@ export const token = (overrides: Partial<BoardToken>): BoardToken => ({
   exhaustion: 0,
   deathSaves: NO_DEATH_SAVES,
   portraitAssetId: null,
+  defaultPortrait: null,
   copyOf: null,
   cover: null,
   ...overrides,

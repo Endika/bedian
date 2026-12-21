@@ -182,6 +182,7 @@ describe('load', () => {
         exhaustion: 2,
         deathSaves: { successes: 1, failures: 2, stable: true },
         portraitAssetId: 'asset-9',
+        defaultPortrait: null,
         copyOf: null,
         cover: null,
       },
@@ -195,7 +196,7 @@ describe('load', () => {
     expect(calls).toContainEqual(['from', 'tokens']);
     expect(calls).toContainEqual([
       'select',
-      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id)',
+      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)',
     ]);
   });
 

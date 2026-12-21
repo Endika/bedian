@@ -60,6 +60,7 @@ export async function makeNewTokens(
       bars: NO_BARS,
       borderColor: null,
       portraitAssetId: null,
+      defaultPortrait: null,
       conditions: NO_CONDITIONS,
       exhaustion: 0,
       deathSaves: NO_DEATH_SAVES,

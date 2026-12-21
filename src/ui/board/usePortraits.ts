@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { stockAddress } from '../../application/assets/portraitFace';
 import { signMany } from '../../application/assets/signMany';
 import { useServices } from '../services/ServicesProvider';
 
@@ -7,8 +8,9 @@ type Loaded = ReadonlyMap<string, HTMLImageElement>;
 const NONE: Loaded = new Map();
 
 /**
- * The portraits of the tokens of the board as they load: each file is asked for once, and a token whose portrait
- * has not arrived, or cannot be read, shows its initial until it does.
+ * The portraits of the tokens of the board as they load, by their `faceKey`: each file is asked for once, and a token
+ * whose portrait has not arrived, or cannot be read, shows its initial until it does. The stock portraits are
+ * files of the app, so they are not signed.
  */
 export function usePortraits(assetIds: readonly (string | null)[]): Loaded {
   const { assets } = useServices();
@@ -19,13 +21,20 @@ export function usePortraits(assetIds: readonly (string | null)[]): Loaded {
   useEffect(() => {
     const fresh = wanted.filter((id) => !asked.current.has(id));
     for (const id of fresh) asked.current.add(id);
-    if (fresh.length === 0) return;
-    signMany(assets, fresh).then((urls) => {
-      for (const [id, url] of Object.entries(urls)) {
-        const image = new Image();
-        image.onload = () => setLoaded((before) => new Map(before).set(id, image));
-        image.src = url;
-      }
+    const load = (id: string, url: string) => {
+      const image = new Image();
+      image.onload = () => setLoaded((before) => new Map(before).set(id, image));
+      image.src = url;
+    };
+    const stored: string[] = [];
+    for (const id of fresh) {
+      const address = stockAddress(id);
+      if (address === null) stored.push(id);
+      else load(id, address);
+    }
+    if (stored.length === 0) return;
+    signMany(assets, stored).then((urls) => {
+      for (const [id, url] of Object.entries(urls)) load(id, url);
     });
   }, [assets, key]);
   return loaded;
