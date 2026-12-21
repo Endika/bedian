@@ -485,6 +485,8 @@ describe('the scenes and places of the menu', () => {
   test('closes with its button or Escape, and the keyboard goes back to the button of the menu', async () => {
     const list = await openList(await table('gm'));
     const opener = screen.getByRole('button', { name: 'Máster' });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.click(list.getByRole('button', { name: 'Cerrar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
