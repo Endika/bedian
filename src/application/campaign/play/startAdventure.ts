@@ -1,0 +1,66 @@
+import type { GmGateway } from '../../ai/GmGateway';
+import { gmErrorMessage } from '../../ai/gmMessages';
+import type { MapSummary } from '../../board/MapRepository';
+import { GM_THINKING } from '../../table/turnBanner';
+import type { DossierRepository } from '../dossier/DossierRepository';
+import { dossierErrorMessage } from '../dossier/dossierMessages';
+import type { SceneOutcome } from './bringGroup';
+import { type BarPlace, scenePicker } from './sceneBar';
+import type { Trip } from './travel';
+
+export const PREPARING_SCENE_MESSAGE = 'Preparando la escena…';
+export const NO_FIRST_PLACE_MESSAGE =
+  'La aventura aún no tiene un primer lugar con mapa. Dibújalo en «Gestionar la partida» y vuelve.';
+export const TRIP_NOT_NOTED_MESSAGE =
+  'La mesa no ha podido apuntar el comienzo de la aventura. Inténtalo de nuevo.';
+
+export type StartAdventureDeps = {
+  dossiers: Pick<DossierRepository, 'load' | 'currentScene'>;
+  gm: Pick<GmGateway, 'openStory'>;
+  /** Takes the table and the party to the place of the trip, as the AI's table does. */
+  travel(trip: Trip): Promise<SceneOutcome>;
+  /** Told what is being done as each step starts. */
+  progress(message: string): void;
+};
+
+/** `boardId` is the board the table was taken to, null when this call did not take it anywhere. */
+export type StartOutcome =
+  { ok: true; boardId: string | null } | { ok: false; message: string; boardId: string | null };
+
+/**
+ * Starts the adventure of a table the AI runs: the table and the party go to the first place of the first
+ * scene, then the AI tells the opening. A scene already noted as current means the trip is done, so a retry
+ * after a failure of the opening goes straight to it; a story already open counts as done.
+ */
+export async function startAdventure(
+  deps: StartAdventureDeps,
+  campaignId: string,
+  owned: readonly MapSummary[],
+): Promise<StartOutcome> {
+  deps.progress(PREPARING_SCENE_MESSAGE);
+  let boardId: string | null = null;
+  const current = await deps.dossiers.currentScene(campaignId);
+  if (!current.ok) return { ok: false, message: dossierErrorMessage(current.error), boardId };
+  if (current.value === null) {
+    const stored = await deps.dossiers.load(campaignId);
+    if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error), boardId };
+    const scene = stored.value?.dossier
+      ? scenePicker(stored.value.dossier, owned, null)[0]
+      : undefined;
+    const first = scene?.places.find((place): place is BarPlace => place.mapId !== null);
+    if (!scene || !first) return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
+    const trip = await deps.travel({
+      sceneId: scene.id,
+      mapId: first.mapId,
+      placeName: first.name,
+      encounters: first.encounters,
+    });
+    if (!trip.ok) return { ok: false, message: trip.message, boardId };
+    boardId = trip.arrival?.boardId ?? null;
+    if (!trip.noted) return { ok: false, message: TRIP_NOT_NOTED_MESSAGE, boardId };
+  }
+  deps.progress(GM_THINKING);
+  const opened = await deps.gm.openStory(campaignId);
+  if (opened.ok || opened.error === 'already_begun') return { ok: true, boardId };
+  return { ok: false, message: gmErrorMessage(opened.error, opened.scope), boardId };
+}

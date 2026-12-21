@@ -46,6 +46,7 @@ import { useServices } from '../services/ServicesProvider';
 import { QuickStart } from '../table/QuickStart';
 import { SceneBar } from '../table/SceneBar';
 import { SheetPanel } from '../table/SheetPanel';
+import { StartAdventure } from '../table/StartAdventure';
 import { TableHeader } from '../table/TableHeader';
 import { panelId, TableTabs, tabId } from '../table/TableTabs';
 import { TurnBanner } from '../table/TurnBanner';
@@ -265,6 +266,9 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
       {header}
       {isGm && !quick ? (
         <SceneBar campaignId={campaignId} gmMode={gmMode} boards={boards} onArrived={arrive} />
+      ) : null}
+      {isGm && !quick && gmMode === 'ia' ? (
+        <StartAdventure campaignId={campaignId} onArrived={arrive} />
       ) : null}
       {quick && arrival && !hinted ? (
         <p class="panel table-quick-hint" role="status">
