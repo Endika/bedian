@@ -11,6 +11,7 @@ import {
   warningLines,
   warningsKey,
 } from '../../../../src/application/campaign/dossier/dossierSaveCheck';
+import type { DossierPending } from '../../../../src/application/campaign/dossier/dossierStatus';
 import { dossierStatus } from '../../../../src/application/campaign/dossier/dossierStatus';
 import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
 import {
@@ -28,6 +29,13 @@ const scenes = (count: number): Dossier['scenes'] =>
     summary: '',
     placeIds: [],
   }));
+
+describe('touchKey', () => {
+  test('names the item and the field, and is the general data when there is no item', () => {
+    expect(touchKey(null, 'title')).toBe('null|title');
+    expect(touchKey(id(3), 'name')).toBe(`${id(3)}|name`);
+  });
+});
 
 describe('warningLines', () => {
   test('says each warning in plain words, grouped by what is missing', () => {
@@ -59,6 +67,18 @@ describe('warningLines', () => {
     const listed = warningLines(over, pendingOf(over));
     expect(listed.lines).toHaveLength(LISTED_WARNINGS);
     expect(listed.more).toBe('y 3 más');
+  });
+
+  test('leaves out what blocks saving, which is not a warning', () => {
+    const blocked = makeDossier({
+      title: '',
+      npcs: [{ ...makeDossier().npcs[0]!, name: '' }],
+    });
+    const pending = pendingOf(blocked);
+    expect(pending.some((entry) => entry.kind === 'required')).toBe(true);
+    expect(warningLines(blocked, pending)).toEqual(
+      warningLines(makeDossier(), pendingOf(makeDossier())),
+    );
   });
 
   test('has nothing to say of a dossier with nothing pending', () => {
@@ -112,6 +132,18 @@ describe('warningsKey', () => {
     expect(warningsKey(pendingOf({ ...blocked, title: '' }))).toBe('');
   });
 
+  test('joins the keys of the warnings with a semicolon', () => {
+    const pending = pendingOf(makeDossier());
+    const warnings = pending.filter((entry) => entry.kind === 'warning');
+    expect(warnings.length).toBeGreaterThan(1);
+    expect(warningsKey(pending)).toBe(
+      warnings
+        .map((w) => [w.kind, w.reason, w.target.section, w.target.itemId, w.target.field].join('|'))
+        .join(';'),
+    );
+    expect(warningsKey(pending)).toContain(';');
+  });
+
   test('is the same for the same warnings and changes with the set', () => {
     const before = warningsKey(pendingOf(makeDossier()));
     expect(warningsKey(pendingOf(makeDossier({ title: 'Otro título' })))).toBe(before);
@@ -138,6 +170,26 @@ describe('live errors', () => {
     );
     expect(liveFieldError(pending, touched, { itemId: id(3), field: 'name' }, 'npcs[0].name')).toBe(
       NOT_BLANK,
+    );
+  });
+
+  test('a field that has not been in says nothing even when another has', () => {
+    const touched = new Set([touchKey(null, 'premise')]);
+    expect(liveFieldError(pending, touched, { itemId: null, field: 'title' }, 'title')).toBeNull();
+    expect(
+      liveFieldError(pending, touched, { itemId: id(3), field: 'name' }, 'npcs[0].name'),
+    ).toBeNull();
+  });
+
+  test('a warning on the same field is not an error to show', () => {
+    const target = { section: 'npcs', itemId: id(3), field: 'name' } as const;
+    const touched = new Set([touchKey(id(3), 'name')]);
+    const at = { itemId: id(3), field: 'name' };
+    const warning: DossierPending = { kind: 'warning', reason: 'place_unused', target };
+    const required: DossierPending = { kind: 'required', reason: 'too_short', target };
+    expect(liveFieldError([warning], touched, at, 'npcs[0].name')).toBeNull();
+    expect(liveFieldError([warning, required], touched, at, 'npcs[0].name')).toBe(
+      'Este campo no puede quedarse en blanco: escribe algo.',
     );
   });
 
