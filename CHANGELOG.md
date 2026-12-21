@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.253.0](https://github.com/Endika/bedian/compare/v0.252.0...v0.253.0) (2026-12-21)
+
+
+### Features
+
+* **dossier:** show required problems live, count them in the save bar and warn before saving ([ac9b56f](https://github.com/Endika/bedian/commit/ac9b56ffd79d9b29170442687f049e3b0f738950))
+
 ## [0.252.0](https://github.com/Endika/bedian/compare/v0.251.0...v0.252.0) (2026-12-21)
 
 
