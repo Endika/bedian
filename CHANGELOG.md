@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.252.0](https://github.com/Endika/bedian/compare/v0.251.0...v0.252.0) (2026-12-21)
+
+
+### Features
+
+* **dossier:** edit a scene's places and their maps from the scene itself ([7bb0937](https://github.com/Endika/bedian/commit/7bb0937e3f559ca9ae4f18c53a9528ed2414b8ef))
+* **dossier:** show each item as a collapsible card with its state ([b8d0eb9](https://github.com/Endika/bedian/commit/b8d0eb9f422f03aed69b8b5593e1dabc0e570089))
+
+
+### Bug Fixes
+
+* **dossier:** make removing a place from a scene a quiet action at the end of its editor ([95c6565](https://github.com/Endika/bedian/commit/95c6565a73446b0d11cdee618c09880c78e2a5ea))
+* **dossier:** stack the item card header on narrow screens and clamp long names ([a61daed](https://github.com/Endika/bedian/commit/a61daed41c5e07f753acb653816de82ae667b44e))
+
 ## [0.251.0](https://github.com/Endika/bedian/compare/v0.250.0...v0.251.0) (2026-12-21)
 
 
