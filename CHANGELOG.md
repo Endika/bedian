@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.247.0](https://github.com/Endika/bedian/compare/v0.246.0...v0.247.0) (2026-12-21)
+
+
+### Features
+
+* **board:** label the main board buttons, dock the pieces panel and fold the map tools ([efba0d9](https://github.com/Endika/bedian/commit/efba0d903355a0468d602aaab34ef7749a1e70ff))
+
 ## [0.246.0](https://github.com/Endika/bedian/compare/v0.245.0...v0.246.0) (2026-12-21)
 
 
