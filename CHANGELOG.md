@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.242.0](https://github.com/Endika/bedian/compare/v0.241.0...v0.242.0) (2026-12-21)
+
+
+### Features
+
+* **compendium:** illustrate the SRD poisons ([f50944d](https://github.com/Endika/bedian/commit/f50944d6c00c7e433da236db47e500b7f25ae11c))
+
 ## [0.241.0](https://github.com/Endika/bedian/compare/v0.240.0...v0.241.0) (2026-12-21)
 
 
