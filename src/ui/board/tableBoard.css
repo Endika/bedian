@@ -79,13 +79,68 @@
   max-width: 100%;
 }
 
+.table-board-layout {
+  position: relative;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.table-board-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: var(--stage-h);
+  min-width: 0;
+}
+
+/* Beside the map when the board has room for it, as a sheet over the foot of the map when it has not. */
+.table-board-side {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  display: grid;
+  gap: var(--space-2);
+  max-height: 60%;
+  box-sizing: border-box;
+  padding: var(--space-2);
+  overflow: hidden auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-panel);
+  box-shadow: 0 -12px 28px -12px var(--color-shadow);
+}
+
+.table-board-side > * {
+  min-width: 0;
+}
+
+@container (min-width: 40rem) {
+  .table-board-body[data-side='true'] {
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+
+  .table-board-side {
+    position: static;
+    max-height: none;
+    padding: 0;
+    overflow: hidden auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 .table-board-stage {
   --float-gap: var(--space-3);
   --float-surface: var(--color-panel);
   --float-shadow: 0 1px 2px var(--color-shadow), 0 12px 28px -12px var(--color-shadow);
 
   position: relative;
-  height: var(--stage-h);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--color-line);
@@ -114,6 +169,7 @@
 .table-board-start,
 .table-board-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   box-sizing: border-box;
@@ -128,6 +184,7 @@
 
 /* Above the tools when the popover of the companions, which hangs from this group, runs under them. */
 .table-board-start {
+  max-width: 100%;
   z-index: 1;
 }
 
@@ -537,23 +594,16 @@
 }
 
 .table-pieces {
-  position: absolute;
-  top: calc(var(--float-gap) + 3.5rem);
-  bottom: var(--float-gap);
-  left: var(--float-gap);
-  z-index: 3;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-2);
   box-sizing: border-box;
-  width: min(16rem, calc(100% - 2 * var(--float-gap)));
   padding: var(--space-2);
-  overflow: hidden auto;
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: var(--float-surface);
-  box-shadow: var(--float-shadow);
+  background: var(--color-panel);
+  box-shadow: 0 1px 2px var(--color-shadow);
   font-family: var(--font-ui);
 }
 
@@ -1152,10 +1202,6 @@
   bottom: calc(var(--float-gap) + 3.5rem);
 }
 
-.table-pieces + .table-secrets {
-  left: calc(2 * var(--float-gap) + min(16rem, 100% - 2 * var(--float-gap)));
-}
-
 .secret-list,
 .secret-marks {
   display: grid;
@@ -1250,15 +1296,31 @@
   font-weight: 700;
 }
 
-/* The tools wrap into rows on a narrow board, and the panel starts under the last of them. */
-@media (max-width: 40rem) {
-  .table-secrets {
-    top: calc(var(--float-gap) + 8rem);
-  }
+.icon-button.with-text {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  width: auto;
+  padding-inline: var(--space-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-@media (max-width: 30rem) {
-  .table-secrets {
-    top: calc(var(--float-gap) + 12.5rem);
+.table-board-cast {
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .icon-button.with-text {
+    padding-inline: var(--space-1);
+    font-size: 0.8125rem;
+  }
+
+  .table-board-cast {
+    padding-inline: var(--space-2);
+    font-size: 0.875rem;
   }
 }

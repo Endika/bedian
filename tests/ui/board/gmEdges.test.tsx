@@ -8,6 +8,7 @@ import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { openMapTools } from './mapTools';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
@@ -74,6 +75,7 @@ async function table({ role = 'gm', map, sourceMapId, maps }: Options = {}) {
     ...(maps ? { maps } : {}),
   });
   await screen.findByRole('application');
+  openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;
 }

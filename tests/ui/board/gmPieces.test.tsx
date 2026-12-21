@@ -135,10 +135,38 @@ describe('the panel of pieces', () => {
     expect(await within(panel()).findByText(/ya están en el tablero/)).toBeTruthy();
   });
 
-  test('floats in the stage, open on a wide screen', async () => {
+  test('offers to place the cast, with how many are left, and opens the panel from the toolbar', async () => {
+    await table();
+    fireEvent.click(screen.getByRole('button', { name: 'Fichas', expanded: true }));
+    expect(document.querySelector('.table-pieces')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Colocar personajes (1)' }));
+    expect(panel()).toBeTruthy();
+  });
+
+  test('offers no placing of the cast to a player, nor when everyone is on the board', async () => {
+    await table('player');
+    expect(screen.queryByRole('button', { name: /^Colocar personajes/ })).toBeNull();
+    cleanup();
+    await table('gm', false);
+    expect(screen.queryByRole('button', { name: /^Colocar personajes/ })).toBeNull();
+  });
+
+  test('keeps the map tools behind one button, shut until asked', async () => {
+    await table();
+    expect(screen.queryByRole('button', { name: 'Niebla' })).toBeNull();
+    const opener = screen.getByRole('button', { name: 'Herramientas del mapa', expanded: false });
+    fireEvent.click(opener);
+    expect(screen.getByRole('button', { name: 'Niebla' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Secretos' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas del mapa', expanded: true }));
+    expect(screen.queryByRole('button', { name: 'Niebla' })).toBeNull();
+  });
+
+  test('docks beside the stage, open on a wide screen', async () => {
     await table();
     expect(panel().tagName).toBe('ASIDE');
-    expect(stageBox().contains(panel())).toBe(true);
+    expect(stageBox().contains(panel())).toBe(false);
+    expect(panel().closest('.table-board-side')).toBeTruthy();
     expect(
       screen.getByRole('button', { name: 'Fichas', expanded: true }).getAttribute('aria-controls'),
     ).toBe(panel().id);

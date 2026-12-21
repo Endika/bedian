@@ -5,6 +5,7 @@ import { emptyFog, isExplored, paintFogCells } from '../../../src/domain/board/f
 import { openMap } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { openMapTools } from './mapTools';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
@@ -53,6 +54,7 @@ async function table(role: 'gm' | 'player' = 'gm', fog = true) {
     seats: world.seats,
   });
   await screen.findByRole('application');
+  openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;
 }
