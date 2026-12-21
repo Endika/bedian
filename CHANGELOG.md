@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.243.0](https://github.com/Endika/bedian/compare/v0.242.0...v0.243.0) (2026-12-21)
+
+
+### Features
+
+* **auth:** add Cloudflare Turnstile human check to sign-in, sign-up and password reset ([da35730](https://github.com/Endika/bedian/commit/da35730aafe54b930574f910ead197136bc155bf))
+
 ## [0.242.0](https://github.com/Endika/bedian/compare/v0.241.0...v0.242.0) (2026-12-21)
 
 
