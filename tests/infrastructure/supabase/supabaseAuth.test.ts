@@ -63,6 +63,29 @@ describe('signIn', () => {
   });
 });
 
+describe('captcha token', () => {
+  test('is forwarded to sign in, sign up and password reset', async () => {
+    const api = createFakeAuthApi({ signIn: { data: { session } } });
+    const auth = createSupabaseAuth(api, REDIRECT, RECOVERY);
+    await auth.signIn('a', 'b', 'tok');
+    await auth.signUp('a', 'b', 'tok');
+    await auth.requestPasswordReset('a', 'tok');
+    expect(api.calls.map((call) => call.args)).toStrictEqual([
+      { email: 'a', password: 'b', options: { captchaToken: 'tok' } },
+      { email: 'a', password: 'b', options: { emailRedirectTo: REDIRECT, captchaToken: 'tok' } },
+      { email: 'a', options: { redirectTo: RECOVERY, captchaToken: 'tok' } },
+    ]);
+  });
+
+  test('maps a failed check', async () => {
+    const api = createFakeAuthApi({ signIn: { error: { code: 'captcha_failed' } } });
+    expect(await createSupabaseAuth(api, REDIRECT, RECOVERY).signIn('a', 'b', 'x')).toStrictEqual({
+      ok: false,
+      error: 'captcha_failed',
+    });
+  });
+});
+
 describe('signUp', () => {
   test('asks for confirmation when no session comes back, and sends the redirect', async () => {
     const api = createFakeAuthApi();

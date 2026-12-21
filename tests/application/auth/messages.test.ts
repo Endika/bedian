@@ -24,6 +24,9 @@ test('each auth error has its Spanish message', () => {
   expect(authErrorMessage('too_many_requests')).toBe(
     'Los cuervos están agotados: espera un rato antes de pedir otro enlace.',
   );
+  expect(authErrorMessage('captcha_failed')).toBe(
+    'No hemos podido comprobar que eres una persona. Inténtalo de nuevo.',
+  );
   expect(authErrorMessage('same_password')).toBe('Esa ya era tu contraseña: elige una distinta.');
   expect(authErrorMessage('weak_password')).toBe(
     'La cerradura pide una llave más fuerte: esa contraseña es demasiado fácil de adivinar. Elige otra.',

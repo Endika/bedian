@@ -19,11 +19,12 @@ export type SupabaseAuthApi = {
   signInWithPassword(credentials: {
     email: string;
     password: string;
+    options?: { captchaToken: string };
   }): PromiseLike<{ data: { session: AuthSession | null }; error: unknown }>;
   signUp(credentials: {
     email: string;
     password: string;
-    options: { emailRedirectTo: string };
+    options: { emailRedirectTo: string; captchaToken?: string };
   }): PromiseLike<{ data: { session: AuthSession | null }; error: unknown }>;
   signInWithOAuth(credentials: {
     provider: 'google';
@@ -32,7 +33,7 @@ export type SupabaseAuthApi = {
   signOut(): PromiseLike<{ error: unknown }>;
   resetPasswordForEmail(
     email: string,
-    options: { redirectTo: string },
+    options: { redirectTo: string; captchaToken?: string },
   ): PromiseLike<{ error: unknown }>;
   updateUser(attributes: { password: string }): PromiseLike<{ error: unknown }>;
   onAuthStateChange(callback: (event: string, session: AuthSession | null) => void): {
@@ -50,26 +51,32 @@ const attempt = <T extends AuthResult | SignUpResult | ActionResult>(run: () => 
 
 const OK = { ok: true } as const;
 
+const withCaptcha = (captchaToken: string | undefined) => (captchaToken ? { captchaToken } : {});
+
 export function createSupabaseAuth(
   api: SupabaseAuthApi,
   redirectTo: string,
   recoveryRedirectTo: string,
 ): AuthGateway {
   return {
-    signIn: (email, password) =>
+    signIn: (email, password, captchaToken) =>
       attempt(async () => {
-        const { data, error } = await api.signInWithPassword({ email, password });
+        const { data, error } = await api.signInWithPassword({
+          email,
+          password,
+          ...(captchaToken ? { options: { captchaToken } } : {}),
+        });
         if (error) return failure(error);
         if (!data.session) return failure(undefined);
         return { ok: true, session: toSession(data.session.user) };
       }),
 
-    signUp: (email, password) =>
+    signUp: (email, password, captchaToken) =>
       attempt(async () => {
         const { data, error } = await api.signUp({
           email,
           password,
-          options: { emailRedirectTo: redirectTo },
+          options: { emailRedirectTo: redirectTo, ...withCaptcha(captchaToken) },
         });
         if (error && !isExistingAccountError(error)) return failure(error);
         if (!data.session) return { ok: true, needsConfirmation: true };
@@ -85,10 +92,11 @@ export function createSupabaseAuth(
       await api.signOut();
     },
 
-    requestPasswordReset: (email) =>
+    requestPasswordReset: (email, captchaToken) =>
       attempt(async () => {
         const { error } = await api.resetPasswordForEmail(email, {
           redirectTo: recoveryRedirectTo,
+          ...withCaptcha(captchaToken),
         });
         return error ? failure(error) : OK;
       }),
