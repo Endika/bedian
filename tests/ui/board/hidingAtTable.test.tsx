@@ -14,6 +14,7 @@ import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { openMapTools } from './mapTools';
 import type { TableWorld } from './tableWorld';
 import { tableWorld, USER } from './tableWorld';
 
@@ -92,7 +93,11 @@ const nextVersion = (world: TableWorld, events: ReturnType<typeof createFakeTabl
   );
 };
 
-const board = () => screen.findByRole('application');
+const board = async () => {
+  const stage = await screen.findByRole('application');
+  openMapTools();
+  return stage;
+};
 const stirs = () => document.querySelectorAll('.found-zone[data-kind="stir"]');
 const notice = () => document.querySelector('.table-board-found')?.textContent;
 const summary = () => document.querySelector('.visually-hidden[id^="board-summary"]')?.textContent;

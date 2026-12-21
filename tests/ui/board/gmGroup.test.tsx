@@ -6,6 +6,7 @@ import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { openMapTools } from './mapTools';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
@@ -61,6 +62,7 @@ async function table(
     seats: world.seats,
   });
   await screen.findByRole('application');
+  openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;
 }
@@ -326,6 +328,7 @@ describe('copying and cutting', () => {
       seats: world.seats,
     });
     await screen.findByRole('application');
+    openMapTools();
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
     fireEvent.pointerDown(canvas(), { ...mouse, shiftKey: true, ...cell(0, 0) });
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(7, 7) });
@@ -620,6 +623,7 @@ describe('pasting', () => {
       seats: world.seats,
     });
     await screen.findByRole('application');
+    openMapTools();
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
     key('v', { ctrlKey: true });
     expect(landing()).toBe(0);
@@ -714,6 +718,7 @@ describe('cutting', () => {
       expect(status()).toBe('Pegadas 2 fichas. Se han quitado del tablero de origen.'),
     );
     expect(sessionStorage.getItem(clipboardKey(world.campaignId))).toBeNull();
+    openMapTools();
     expect(tool('Pegar las fichas').getAttribute('aria-disabled')).toBe('true');
   });
 

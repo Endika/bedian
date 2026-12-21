@@ -6,6 +6,7 @@ import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { openMapTools } from './mapTools';
 import type { TableWorld } from './tableWorld';
 import { tableWorld, USER } from './tableWorld';
 
@@ -75,7 +76,11 @@ const nextVersion = (world: TableWorld, events: ReturnType<typeof createFakeTabl
 const signs = (kind?: string) =>
   document.querySelectorAll(kind ? `.found-zone[data-kind="${kind}"]` : '.found-zone');
 const notice = () => document.querySelector('.table-board-found')?.textContent;
-const board = () => screen.findByRole('application');
+const board = async () => {
+  const stage = await screen.findByRole('application');
+  openMapTools();
+  return stage;
+};
 
 describe('what a player’s tokens found', () => {
   test('is marked on its cells, in a shape for a trap and another for a secret, and told in the description', async () => {
@@ -580,6 +585,7 @@ describe('the traps in the panel of secrets', () => {
   const panel = () => screen.findByRole('complementary', { name: 'Secretos' });
   const openPanel = async () => {
     await screen.findByRole('application');
+    openMapTools();
     fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
     return panel();
   };
@@ -698,6 +704,7 @@ describe('the traps in the panel of secrets', () => {
     const player = await trapTable('player', armed);
     open(player);
     await screen.findByRole('application');
+    openMapTools();
     expect(document.body.innerHTML).not.toContain('Armada');
   });
 });

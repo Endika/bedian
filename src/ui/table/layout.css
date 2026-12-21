@@ -112,10 +112,13 @@
     min-height: 0;
   }
 
-  .table-boards .table-board-stage {
+  .table-boards .table-board-layout {
     flex: 1 1 0;
-    height: auto;
     min-height: 0;
+  }
+
+  .table-boards .table-board-body {
+    height: 100%;
   }
 
   .table-stage > .table-chat:not([data-shown='false']) {
