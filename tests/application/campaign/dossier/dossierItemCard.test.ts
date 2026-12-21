@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { ItemSection } from '../../../../src/application/campaign/dossier/dossierEditor';
-import { itemBadge, itemMetas } from '../../../../src/application/campaign/dossier/dossierItemCard';
+import {
+  itemBadge,
+  itemMetas,
+  placeUses,
+} from '../../../../src/application/campaign/dossier/dossierItemCard';
 import { dossierStatus } from '../../../../src/application/campaign/dossier/dossierStatus';
 import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
 import {
@@ -130,5 +134,39 @@ describe('itemMetas', () => {
     });
     expect(itemMetas(dossier, 'treasures')).toEqual(['Aquí', 'Sin ubicación']);
     expect(itemMetas({ ...dossier, treasures: [] }, 'treasures')).toEqual([]);
+  });
+});
+
+describe('placeUses', () => {
+  const SALA = id(50);
+  const dossier = makeDossier({
+    places: [
+      ...makeDossier().places,
+      { id: SALA, name: 'La sala', description: '', secret: '', mapId: null },
+    ],
+    scenes: [
+      { id: id(60), title: 'Uno', summary: '', placeIds: [SALA] },
+      { id: id(61), title: 'Dos', summary: '', placeIds: [id(2), SALA] },
+    ],
+    encounters: [
+      { ...makeDossier().encounters[0]!, id: id(70), placeId: id(2) },
+      { ...makeDossier().encounters[0]!, id: id(71), placeId: SALA },
+    ],
+  });
+
+  test('lists the scenes and then the encounters that use the place, with their numbers', () => {
+    expect(placeUses(dossier, SALA)).toEqual([
+      { section: 'scenes', id: id(60), label: 'Escena 1' },
+      { section: 'scenes', id: id(61), label: 'Escena 2' },
+      { section: 'encounters', id: id(71), label: 'Encuentro 2' },
+    ]);
+    expect(placeUses(dossier, id(2))).toEqual([
+      { section: 'scenes', id: id(61), label: 'Escena 2' },
+      { section: 'encounters', id: id(70), label: 'Encuentro 1' },
+    ]);
+  });
+
+  test('is empty for a place nothing points at', () => {
+    expect(placeUses(dossier, id(999))).toEqual([]);
   });
 });

@@ -12,7 +12,7 @@ import {
   startEditing,
 } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
-import { itemMetas } from '../../../application/campaign/dossier/dossierItemCard';
+import { itemMetas, placeUses } from '../../../application/campaign/dossier/dossierItemCard';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
 import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
 import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
@@ -61,17 +61,21 @@ import { useServices } from '../../services/ServicesProvider';
 import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
 import { DossierIndex, type Place } from './DossierIndex';
-import { type Bestiary, FoePicker, PlaceSelect, ScenePlaces } from './LinkFields';
+import { type Bestiary, FoePicker, PlaceSelect, placeLabel } from './LinkFields';
 import { MapGenerationNotice } from './MapGenerationNotice';
-import { mapButtonId, PlaceMap } from './PlaceMap';
+import { PlaceEditor } from './PlaceEditor';
+import { mapButtonId } from './PlaceMap';
+import { pickId, ScenePlaces } from './ScenePlaces';
 import { SectionEditor, TextField } from './SectionEditor';
 import {
+  cardId,
   fieldId,
   GENERAL_FIELDS,
   itemName,
   itemRef,
   locateIssue,
   SECTIONS,
+  sceneKey,
   sectionId,
   targetFieldId,
 } from './sections';
@@ -173,6 +177,8 @@ export function DossierEditor({
   const bar = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLElement>(null);
   const library = useMapShelf();
+  /** The editor of each place where its map was last asked for: the same place can be open in its scene and in Lugares. */
+  const drawnIn = useRef<Record<string, string>>({});
   const draftNow = useRef(state.draft);
   draftNow.current = state.draft;
   const maps = useMapGeneration(campaignId, library.shelf, {
@@ -184,7 +190,7 @@ export function DossierEditor({
       }
       dispatch({ type: 'set-place-map', id: placeId, mapId: map.id });
       setHeard(madeMessage(map.name));
-      setFocus({ id: mapButtonId('open', placeId) });
+      setFocus({ id: mapButtonId('open', drawnIn.current[placeId] ?? placeId) });
     },
     onStray: library.added,
   });
@@ -325,33 +331,51 @@ export function DossierEditor({
     ) : null;
   };
 
-  const placeMap = (place: DossierPlace, name: string) => (
-    <PlaceMap
-      campaignId={campaignId}
-      place={place}
-      name={name}
-      shelf={library.shelf}
-      busy={saving}
-      going={going}
-      drawing={maps.working === place.id}
-      drawingAny={maps.working !== null || maps.unsaved}
-      onGo={() => void goTo(place.id, place.mapId as string)}
-      onGenerate={() => drawMap(place.id, place)}
-      onRetry={library.retry}
-      onPick={(map) => {
-        change({ type: 'set-place-map', id: place.id, mapId: map.id });
-        setHeard(pickedMessage(map.name));
-        setFocus({ id: mapButtonId('open', place.id) });
-      }}
-      onUnlink={() => {
-        change({ type: 'set-place-map', id: place.id, mapId: null });
-        setHeard(unlinkedMessage);
-        setFocus({ id: mapButtonId('choose', place.id) });
-      }}
-    />
-  );
+  const placeEditor = (place: DossierPlace, index: number, name: string, idKey: string) => {
+    const uses = idKey === place.id ? placeUses(state.draft, place.id) : null;
+    return (
+      <PlaceEditor
+        place={place}
+        index={index}
+        idKey={idKey}
+        name={name}
+        busy={saving}
+        issue={issue}
+        dispatch={change}
+        appearsIn={
+          uses
+            ? {
+                uses,
+                onGo: (use) =>
+                  go(use.section, cardId(use.id), { section: use.section, id: use.id }),
+              }
+            : undefined
+        }
+        map={{
+          campaignId,
+          shelf: library.shelf,
+          going,
+          drawing: maps.working === place.id,
+          drawingAny: maps.working !== null || maps.unsaved,
+          onGo: () => void goTo(place.mapId as string, idKey),
+          onGenerate: () => drawMap(place.id, place, idKey),
+          onRetry: library.retry,
+          onPick: (map) => {
+            change({ type: 'set-place-map', id: place.id, mapId: map.id });
+            setHeard(pickedMessage(map.name));
+            setFocus({ id: mapButtonId('open', idKey) });
+          },
+          onUnlink: () => {
+            change({ type: 'set-place-map', id: place.id, mapId: null });
+            setHeard(unlinkedMessage);
+            setFocus({ id: mapButtonId('choose', idKey) });
+          },
+        }}
+      />
+    );
+  };
 
-  const goTo = async (placeId: string, mapId: string) => {
+  const goTo = async (mapId: string, idKey: string) => {
     if (goingNow.current) return;
     goingNow.current = true;
     setGoing(true);
@@ -362,22 +386,55 @@ export function DossierEditor({
     } finally {
       goingNow.current = false;
       setGoing(false);
-      setFocus({ id: mapButtonId('go', placeId) });
+      setFocus({ id: mapButtonId('go', idKey) });
     }
   };
 
-  const afterFields = (section: ItemSection, id: string, name: string) => {
-    if (section === 'places') {
-      return placeMap(state.draft.places.find((item) => item.id === id) as DossierPlace, name);
-    }
+  const fieldsOf = (section: ItemSection, id: string, name: string, index: number) =>
+    section === 'places'
+      ? placeEditor(state.draft.places[index] as DossierPlace, index, name, id)
+      : null;
+
+  const afterFields = (section: ItemSection, id: string) => {
     if (section !== 'scenes') return null;
     const scene = state.draft.scenes.find((item) => item.id === id) as DossierScene;
+    const at = (place: DossierPlace) => state.draft.places.indexOf(place);
+    const nameOf = (place: DossierPlace) => placeLabel(place, at(place));
     return (
-      <ScenePlaces scene={scene} places={state.draft.places} busy={saving} dispatch={change} />
+      <ScenePlaces
+        scene={scene}
+        places={state.draft.places}
+        busy={saving}
+        renderPlace={(place, index) =>
+          placeEditor(
+            place,
+            index,
+            `Lugar ${index + 1}: ${place.name.trim() || 'sin nombre'}`,
+            sceneKey(scene.id, place.id),
+          )
+        }
+        onPick={(place) => {
+          change({ type: 'toggle-scene-place', id: scene.id, placeId: place.id });
+          setHeard(`Se ha añadido ${nameOf(place)} a la escena.`);
+          setFocus({ id: fieldId('name', sceneKey(scene.id, place.id)) });
+        }}
+        onCreate={(name, description) => {
+          const placeId = newId();
+          change({ type: 'add-place-to-scene', id: scene.id, placeId, name, description });
+          setHeard(`Se ha creado el lugar ${name} y se ha añadido a la escena.`);
+          setFocus({ id: fieldId('name', sceneKey(scene.id, placeId)) });
+          return placeId;
+        }}
+        onUnlink={(place) => {
+          change({ type: 'toggle-scene-place', id: scene.id, placeId: place.id });
+          setHeard(`Se ha quitado ${nameOf(place)} de la escena. El lugar sigue en el dosier.`);
+          setFocus({ id: pickId(scene.id) });
+        }}
+      />
     );
   };
 
-  const drawMap = (id: string, place: { name: string; description: string }) => {
+  const drawMap = (id: string, place: { name: string; description: string }, idKey: string) => {
     if (maps.working !== null) return;
     if (maps.unsaved) {
       maps.say(UNSAVED_BLOCKS_MESSAGE);
@@ -386,9 +443,10 @@ export function DossierEditor({
     const request = placeRequest(place);
     if (request === null) {
       maps.say(NO_PLACE_MESSAGE);
-      setFocus({ id: fieldId('name', id) });
+      setFocus({ id: fieldId('name', idKey) });
       return;
     }
+    drawnIn.current[id] = idKey;
     void maps.ask(id, request, place.name.trim());
   };
 
@@ -637,7 +695,8 @@ export function DossierEditor({
                 onRemove={(id, index) => remove(section.key, id, index)}
                 onMove={(id, by, index) => move(section.key, id, by, index)}
                 beforeField={(name, item) => beforeField(section.key, name, item.id)}
-                afterFields={(item, name) => afterFields(section.key, item.id, name)}
+                fieldsOf={(item, name, index) => fieldsOf(section.key, item.id, name, index)}
+                afterFields={(item) => afterFields(section.key, item.id)}
               />
             ))}
           </div>
