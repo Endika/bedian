@@ -108,12 +108,17 @@ export const pendingKey = (entry: DossierPending): string =>
  * Where «go to the next» lands: the one after the last place it went to, or, if that one was
  * fixed in the meantime, the one that took its place.
  */
+/** A list of pending entries known to hold at least one. */
+export type SomePending = readonly [DossierPending, ...DossierPending[]];
+
+export const hasPending = (pending: readonly DossierPending[]): pending is SomePending =>
+  pending.length > 0;
+
 export function nextPending(
-  pending: readonly DossierPending[],
+  pending: SomePending,
   last: { at: number; key: string } | null,
-): { at: number; entry: DossierPending } | null {
-  if (pending.length === 0) return null;
-  if (last === null) return { at: 0, entry: pending[0]! };
+): { at: number; entry: DossierPending } {
+  if (last === null) return { at: 0, entry: pending[0] };
   const previous = pending[last.at];
   const stays = previous !== undefined && pendingKey(previous) === last.key;
   const at = (stays ? last.at + 1 : last.at) % pending.length;

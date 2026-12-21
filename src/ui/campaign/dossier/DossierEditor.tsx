@@ -16,6 +16,7 @@ import { dossierErrorMessage } from '../../../application/campaign/dossier/dossi
 import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
 import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
 import {
+  hasPending,
   nextPending,
   pendingKey,
 } from '../../../application/campaign/dossier/dossierSummaryMessages';
@@ -227,12 +228,14 @@ export function DossierEditor({
   const jump = (place: Place) =>
     go(place, place === 'general' ? fieldId('title') : sectionId(place));
 
-  const goToNext = () => {
-    const next = nextPending(progress.pending, lastPending.current);
-    if (next === null) return;
-    lastPending.current = { at: next.at, key: pendingKey(next.entry) };
-    go(next.entry.target.section ?? 'general', targetFieldId(next.entry.target));
-  };
+  const pending = progress.pending;
+  const goToNext = hasPending(pending)
+    ? () => {
+        const next = nextPending(pending, lastPending.current);
+        lastPending.current = { at: next.at, key: pendingKey(next.entry) };
+        go(next.entry.target.section ?? 'general', targetFieldId(next.entry.target));
+      }
+    : null;
 
   const change = (action: EditorAction) => {
     if (saving) return;

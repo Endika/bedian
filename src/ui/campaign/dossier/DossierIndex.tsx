@@ -57,7 +57,7 @@ type Props = {
   current: Place | null;
   chips: Ref<HTMLElement>;
   onGo(place: Place): void;
-  onNext(): void;
+  onNext: (() => void) | null;
 };
 
 const here = (current: Place | null, key: Place) => (current === key ? 'true' : undefined);
@@ -66,7 +66,6 @@ const here = (current: Place | null, key: Place) => (current === key ? 'true' : 
 export function DossierIndex({ status, current, chips, onGo, onNext }: Props) {
   const entries = indexEntries(status);
   const totals = totalsMessage(status);
-  const pending = status.pending.length > 0;
   return (
     <>
       <nav class="dossier-index-bar" ref={chips} aria-label={`${INDEX_LABEL}, fichas`}>
@@ -112,7 +111,7 @@ export function DossierIndex({ status, current, chips, onGo, onNext }: Props) {
           ))}
         </ul>
         <p class="dossier-index-total">{totals}</p>
-        {pending ? (
+        {onNext ? (
           <button type="button" class="button button-quiet" onClick={onNext}>
             {NEXT_LABEL}
           </button>
