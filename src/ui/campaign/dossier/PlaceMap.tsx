@@ -16,6 +16,8 @@ import { SearchCombobox } from '../../search/SearchCombobox';
 type Props = {
   campaignId: string;
   place: DossierPlace;
+  /** What tells this map box from another of the same place on the page, in the ids of its buttons. */
+  idKey: string;
   /** How the place is named in the labels of its buttons, such as "Lugar 1: El pozo". */
   name: string;
   shelf: Shelf;
@@ -33,8 +35,7 @@ type Props = {
   onUnlink(): void;
 };
 
-export const mapButtonId = (action: string, placeId: string): string =>
-  `dossier-map-${action}-${placeId}`;
+export const mapButtonId = (action: string, key: string): string => `dossier-map-${action}-${key}`;
 
 const CHOOSE_LABEL = {
   none: 'Elegir mapa',
@@ -48,6 +49,7 @@ const size = ({ width, height }: MapSummary): string => `${width} × ${height} c
 export function PlaceMap({
   campaignId,
   place,
+  idKey,
   name,
   shelf,
   busy,
@@ -74,11 +76,11 @@ export function PlaceMap({
   useEffect(() => {
     if (listing) (chooser.current as HTMLDivElement).querySelector('input')?.focus();
   }, [listing]);
-  const chooseId = mapButtonId('choose', place.id);
+  const chooseId = mapButtonId('choose', idKey);
 
   const generate = (
     <button
-      id={`dossier-map-${place.id}`}
+      id={mapButtonId('generate', idKey)}
       class="button button-quiet"
       type="button"
       aria-disabled={drawingAny ? 'true' : undefined}
@@ -103,7 +105,7 @@ export function PlaceMap({
   );
   const unlink = (
     <button
-      id={mapButtonId('unlink', place.id)}
+      id={mapButtonId('unlink', idKey)}
       class="button button-quiet"
       type="button"
       aria-label={`Quitar el mapa de ${name}`}
@@ -147,7 +149,7 @@ export function PlaceMap({
       <div class="dossier-actions">
         {state?.kind === 'linked' ? (
           <a
-            id={mapButtonId('open', place.id)}
+            id={mapButtonId('open', idKey)}
             class="button button-quiet"
             href={mapEditorFromDossier(state.map.id, campaignId)}
             aria-label={`Abrir en el editor el mapa de ${name}`}
@@ -157,7 +159,7 @@ export function PlaceMap({
         ) : null}
         {state?.kind === 'linked' ? (
           <button
-            id={mapButtonId('go', place.id)}
+            id={mapButtonId('go', idKey)}
             class="button"
             type="button"
             disabled={busy || going}

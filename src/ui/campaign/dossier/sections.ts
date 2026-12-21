@@ -244,3 +244,6 @@ export function targetFieldId(target: DossierTarget): string {
 export const cardId = (itemId: string): string => `dossier-card-${itemId}`;
 /** The id of the region that an item's card opens. */
 export const cardBodyId = (itemId: string): string => `dossier-card-body-${itemId}`;
+
+/** What tells the editor of a place inside a scene from the same place in its own section. */
+export const sceneKey = (sceneId: string, placeId: string): string => `${sceneId}-${placeId}`;

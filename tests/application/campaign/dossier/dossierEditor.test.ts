@@ -459,6 +459,70 @@ describe('the links', () => {
     expect(eleven.draft.scenes[0]!.placeIds).toHaveLength(12);
   });
 
+  describe('a new place made from a scene', () => {
+    const add = (sceneId: string, placeId = NEW_ID): EditorAction => ({
+      type: 'add-place-to-scene',
+      id: sceneId,
+      placeId,
+      name: 'La cripta',
+      description: 'Fría.',
+    });
+
+    test('joins the places with only its name and description, and the scene takes it', () => {
+      const before = start();
+      const after = run(before, add(id(42)));
+      expect(after.draft.places.at(-1)).toEqual({
+        id: NEW_ID,
+        name: 'La cripta',
+        description: 'Fría.',
+        secret: '',
+        mapId: null,
+      });
+      expect(after.draft.places).toHaveLength(before.draft.places.length + 1);
+      expect(after.draft.scenes[2]!.placeIds).toEqual([NEW_ID]);
+      expect(after.draft.scenes[0]).toBe(before.draft.scenes[0]);
+      expect(after.draft.scenes[1]).toBe(before.draft.scenes[1]);
+    });
+
+    test('goes after the places the scene already has', () => {
+      const after = run(
+        start(),
+        { type: 'toggle-scene-place', id: id(42), placeId: SALA },
+        add(id(42)),
+      );
+      expect(after.draft.scenes[2]!.placeIds).toEqual([SALA, NEW_ID]);
+    });
+
+    test('changes nothing for a scene that is not there', () => {
+      const before = start();
+      expect(run(before, add(id(777))).draft).toBe(before.draft);
+    });
+
+    test('changes nothing when the scene has twelve places', () => {
+      const twelve = Array.from({ length: 12 }, (_, at) => id(100 + at));
+      const before = startEditing(
+        makeDossier({ scenes: [{ id: id(40), title: 'A', summary: '', placeIds: twelve }] }),
+      );
+      expect(run(before, add(id(40))).draft).toBe(before.draft);
+    });
+
+    test('changes nothing when the dossier has forty places, and takes the fortieth', () => {
+      const places = (count: number) =>
+        Array.from({ length: count }, (_, at) => ({
+          id: id(200 + at),
+          name: `Sala ${at}`,
+          description: '',
+          secret: '',
+          mapId: null,
+        }));
+      const scene = { id: id(40), title: 'A', summary: '', placeIds: [] };
+      const full = startEditing(makeDossier({ places: places(40), scenes: [scene] }));
+      expect(run(full, add(id(40))).draft).toBe(full.draft);
+      const almost = startEditing(makeDossier({ places: places(39), scenes: [scene] }));
+      expect(run(almost, add(id(40))).draft.places).toHaveLength(40);
+    });
+  });
+
   test('placeLinks counts the encounters and the scenes that point at a place', () => {
     expect(placeLinks(dossier(), POZO)).toEqual({ encounters: 1, scenes: 2 });
     expect(placeLinks(dossier(), SALA)).toEqual({ encounters: 0, scenes: 1 });

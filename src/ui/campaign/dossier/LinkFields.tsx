@@ -4,11 +4,7 @@ import { monsterResultsText } from '../../../application/campaign/dossier/linkMe
 import type { Listing, MonsterEntry } from '../../../application/compendium/listings';
 import { LOAD_ERROR } from '../../../application/compendium/messages';
 import { rankMatches } from '../../../application/search/rankMatches';
-import type {
-  DossierEncounter,
-  DossierPlace,
-  DossierScene,
-} from '../../../domain/campaign/dossier/Dossier';
+import type { DossierEncounter, DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import { MAX_FOE_COUNT, MAX_LINKED } from '../../../domain/campaign/dossier/parseDossier';
 import { Combobox } from './Combobox';
 import { fieldId } from './sections';
@@ -24,7 +20,7 @@ type Shared = {
   announce(text: string): void;
 };
 
-const placeLabel = (place: DossierPlace, index: number): string =>
+export const placeLabel = (place: DossierPlace, index: number): string =>
   place.name.trim() || `Lugar ${index + 1}`;
 
 export function PlaceSelect({
@@ -210,48 +206,6 @@ export function FoePicker({
       <p class="form-note">
         Hasta {MAX_LINKED} tipos de enemigo, de 1 a {MAX_FOE_COUNT} de cada uno.
       </p>
-    </fieldset>
-  );
-}
-
-export function ScenePlaces({
-  scene,
-  places,
-  busy,
-  dispatch,
-}: Pick<Shared, 'busy' | 'dispatch'> & {
-  scene: DossierScene;
-  places: readonly DossierPlace[];
-}) {
-  const full = scene.placeIds.length >= MAX_LINKED;
-  return (
-    <fieldset class="dossier-links">
-      <legend>Lugares</legend>
-      {places.length === 0 ? (
-        <p class="form-note">Aún no hay lugares: añádelos en la sección Lugares.</p>
-      ) : (
-        <ul class="dossier-checks">
-          {places.map((place, index) => {
-            const checked = scene.placeIds.includes(place.id);
-            return (
-              <li key={place.id}>
-                <label class="check-inline">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={busy || (full && !checked)}
-                    onChange={() =>
-                      dispatch({ type: 'toggle-scene-place', id: scene.id, placeId: place.id })
-                    }
-                  />
-                  {placeLabel(place, index)}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      <p class="form-note">Hasta {MAX_LINKED} lugares por escena.</p>
     </fieldset>
   );
 }

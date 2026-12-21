@@ -50,7 +50,7 @@ import {
   MAX_DOSSIER_BYTES,
 } from '../../../src/domain/campaign/dossier/parseDossier';
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
-import { SECTIONS, sectionId } from '../../../src/ui/campaign/dossier/sections';
+import { cardId, SECTIONS, sectionId } from '../../../src/ui/campaign/dossier/sections';
 import { CANCELLED_MESSAGE } from '../../../src/ui/campaign/dossier/useMapGeneration';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
 import {
@@ -1452,6 +1452,28 @@ describe('drawing the map of a place', () => {
     expect(localStorage.getItem('bedian.mapDraft.v1.user-ana@example.com')).toBeNull();
   });
 
+  test('draws the map from inside the scene and shows it in both places', async () => {
+    const maps = createFakeMapStore().as(USER);
+    const linked = makeDossier({ scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }] });
+    const { pending } = await drawing(linked, { maps });
+    showSection('Escenas');
+    const inScene = within(card('Escena 1: La entrada'));
+    fireEvent.click(inScene.getByRole('button', { name: `Generar mapa de ${PLACE}` }));
+    await answerFirst(pending, { ok: true, value: mapOf() });
+    const open = await inScene.findByRole('link', {
+      name: `Abrir en el editor el mapa de ${PLACE}`,
+    });
+    expect(document.activeElement).toBe(open);
+    const here = within(card(PLACE));
+    expect(
+      await here.findByRole('link', { name: `Abrir en el editor el mapa de ${PLACE}` }),
+    ).toBeTruthy();
+    expect(here.getAllByText('Cripta del pantano')).toHaveLength(1);
+    fireEvent.click(inScene.getByRole('button', { name: `Quitar el mapa de ${PLACE}` }));
+    expect(document.activeElement).toBe(inScene.getByRole('button', { name: /^Elegir mapa para/ }));
+    expect(here.getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+  });
+
   test('the link is saved with the dossier, and the map is the one in the library', async () => {
     const maps = createFakeMapStore().as(USER);
     const { seated, pending } = await drawing(makeDossier(), { maps });
@@ -1803,44 +1825,258 @@ describe('the links', () => {
     ).toBeTruthy();
   });
 
-  test('a scene ticks its places', async () => {
-    const seated = await openWith(withPlaces());
-    await ready();
-    showSection('Escenas');
-    const scene = card('Escena 1: La entrada');
-    const sala = within(scene).getByRole('checkbox', { name: 'La sala' }) as HTMLInputElement;
-    expect(sala.checked).toBe(false);
-    fireEvent.click(sala);
-    fireEvent.click(within(scene).getByRole('checkbox', { name: 'El pozo' }));
-    press('Guardar');
-    await screen.findByText(/Dosier guardado/);
-    expect((await savedDossier(seated)).scenes[0]!.placeIds).toEqual([SALA, POZO]);
-  });
+  describe('where a scene happens', () => {
+    const scene = () => card('Escena 1: La entrada');
+    const inScene = () => within(scene());
+    const withPozoLinked = () =>
+      makeDossier({ scenes: [{ ...makeDossier().scenes[0]!, placeIds: [POZO] }] });
+    const placeCard = (name: string) => within(inScene().getByRole('group', { name }));
 
-  test('a scene with twelve places lets the others wait until one is unticked', async () => {
-    const places = Array.from({ length: 13 }, (_, at) => ({
-      id: id(400 + at),
-      name: `Sala ${at + 1}`,
-      description: '',
-      secret: '',
-      mapId: null,
-    }));
-    await openWith(
-      makeDossier({
-        places,
-        scenes: [
-          { ...makeDossier().scenes[0]!, placeIds: places.slice(0, 12).map((place) => place.id) },
-        ],
-      }),
-    );
-    await ready();
-    showSection('Escenas');
-    const scene = card('Escena 1: La entrada');
-    const box = (name: string) => within(scene).getByRole('checkbox', { name }) as HTMLInputElement;
-    expect(box('Sala 13').disabled).toBe(true);
-    expect(box('Sala 1').disabled).toBe(false);
-    fireEvent.click(box('Sala 1'));
-    expect(box('Sala 13').disabled).toBe(false);
+    test('warns that the scene has no place, and stops once one is picked', async () => {
+      await openWith(withPlaces());
+      await ready();
+      showSection('Escenas');
+      expect(inScene().getByText(/Esta escena no tiene lugar/)).toBeTruthy();
+      fireEvent.change(inScene().getByLabelText('Elegir un lugar'), { target: { value: SALA } });
+      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
+      expect(inScene().queryByText(/Esta escena no tiene lugar/)).toBeNull();
+      expect(screen.getByRole('status').textContent).toBe('Se ha añadido La sala a la escena.');
+    });
+
+    test('picks an existing place, shows its editor and keeps it when saved', async () => {
+      const seated = await openWith(withPlaces());
+      await ready();
+      showSection('Escenas');
+      const picker = inScene().getByLabelText('Elegir un lugar') as HTMLSelectElement;
+      expect([...picker.options].map((option) => option.textContent)).toStrictEqual([
+        'Un lugar que ya existe…',
+        'El pozo',
+        'La sala',
+      ]);
+      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
+      expect(inScene().queryByRole('group', { name: /Lugar de la escena/ })).toBeNull();
+      fireEvent.change(picker, { target: { value: SALA } });
+      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
+      const sala = placeCard('Lugar de la escena: La sala');
+      expect(document.activeElement).toBe(sala.getByLabelText(/^Nombre/));
+      expect(sala.getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
+      expect(inScene().queryByRole('option', { name: 'La sala' })).toBeNull();
+      press('Guardar');
+      await screen.findByText(/Dosier guardado/);
+      expect((await savedDossier(seated)).scenes[0]!.placeIds).toEqual([SALA]);
+    });
+
+    test('creates a place with its name and description and links it in one step', async () => {
+      const seated = await openWith(withPlaces());
+      await ready();
+      showSection('Escenas');
+      fireEvent.click(inScene().getByRole('button', { name: 'Crear lugar nuevo' }));
+      expect(document.activeElement).toBe(inScene().getByLabelText('Nombre del lugar nuevo'));
+      fireEvent.click(inScene().getByRole('button', { name: 'Crear y añadir a la escena' }));
+      expect(inScene().getByText('Ponle un nombre al lugar para crearlo.')).toBeTruthy();
+      expect(document.activeElement).toBe(inScene().getByLabelText('Nombre del lugar nuevo'));
+      fireEvent.input(inScene().getByLabelText('Nombre del lugar nuevo'), {
+        target: { value: ' La cripta ' },
+      });
+      expect(inScene().queryByText('Ponle un nombre al lugar para crearlo.')).toBeNull();
+      fireEvent.input(inScene().getByLabelText('Descripción del lugar nuevo'), {
+        target: { value: 'Fría.' },
+      });
+      fireEvent.keyDown(inScene().getByLabelText('Nombre del lugar nuevo'), { key: 'a' });
+      expect(inScene().queryByRole('group', { name: /Lugar de la escena/ })).toBeNull();
+      fireEvent.keyDown(inScene().getByLabelText('Nombre del lugar nuevo'), { key: 'Enter' });
+      const crypt = placeCard('Lugar de la escena: La cripta');
+      expect((crypt.getByLabelText(/^Nombre/) as HTMLInputElement).value).toBe('La cripta');
+      expect((crypt.getByLabelText(/^Descripción/) as HTMLTextAreaElement).value).toBe('Fría.');
+      expect(document.activeElement).toBe(crypt.getByLabelText(/^Nombre/));
+      expect(inScene().queryByLabelText('Nombre del lugar nuevo')).toBeNull();
+      expect(screen.getByRole('status').textContent).toBe(
+        'Se ha creado el lugar La cripta y se ha añadido a la escena.',
+      );
+      press('Guardar');
+      await screen.findByText(/Dosier guardado/);
+      const dossier = await savedDossier(seated);
+      expect(dossier.places.map((place) => place.name)).toEqual([
+        'El pozo',
+        'La sala',
+        'La cripta',
+      ]);
+      expect(dossier.scenes[0]!.placeIds).toEqual([dossier.places[2]!.id]);
+    });
+
+    test('cancelling the new place gives the focus back to its button', async () => {
+      await openWith(withPlaces());
+      await ready();
+      showSection('Escenas');
+      fireEvent.click(inScene().getByRole('button', { name: 'Crear lugar nuevo' }));
+      fireEvent.click(inScene().getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(
+          inScene().getByRole('button', { name: 'Crear lugar nuevo' }),
+        ),
+      );
+    });
+
+    test('takes a place out of the scene without deleting it', async () => {
+      const seated = await openWith(withPozoLinked());
+      await ready();
+      showSection('Escenas');
+      fireEvent.click(inScene().getByRole('button', { name: 'Quitar El pozo de la escena' }));
+      expect(inScene().getByText(/Esta escena no tiene lugar/)).toBeTruthy();
+      expect(document.activeElement).toBe(inScene().getByLabelText('Elegir un lugar'));
+      expect(screen.getByRole('status').textContent).toBe(
+        'Se ha quitado El pozo de la escena. El lugar sigue en el dosier.',
+      );
+      expect(inScene().getByRole('option', { name: 'El pozo' })).toBeTruthy();
+      press('Guardar');
+      await screen.findByText(/Dosier guardado/);
+      const dossier = await savedDossier(seated);
+      expect(dossier.places.map((place) => place.id)).toEqual([POZO]);
+      expect(dossier.scenes[0]!.placeIds).toEqual([]);
+    });
+
+    test('a place edited in the scene is the same one in the section of places', async () => {
+      await openWith(withPozoLinked());
+      await ready();
+      showSection('Escenas');
+      fireEvent.input(placeCard('Lugar de la escena: El pozo').getByLabelText(/^Nombre/), {
+        target: { value: 'El aljibe' },
+      });
+      showSection('Lugares');
+      expect((itemField('Lugar 1: El aljibe', 'Nombre') as HTMLInputElement).value).toBe(
+        'El aljibe',
+      );
+      expect(scene().isConnected).toBe(true);
+      expect(inScene().getByRole('group', { name: 'Lugar de la escena: El aljibe' })).toBeTruthy();
+    });
+
+    test('several places fold, and the one just added is open', async () => {
+      await openWith(
+        makeDossier({
+          places: withPlaces().places,
+          scenes: [{ ...makeDossier().scenes[0]!, placeIds: [POZO, SALA] }],
+        }),
+      );
+      await ready();
+      showSection('Escenas');
+      const folds = scene().querySelectorAll('details.dossier-scene-place');
+      expect([...folds].map((fold) => fold.querySelector('summary')!.textContent)).toEqual([
+        'El pozo',
+        'La sala',
+      ]);
+      expect([...folds].map((fold) => (fold as HTMLDetailsElement).open)).toEqual([false, false]);
+      fireEvent.click(inScene().getByRole('button', { name: 'Quitar La sala de la escena' }));
+      fireEvent.change(inScene().getByLabelText('Elegir un lugar'), { target: { value: SALA } });
+      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
+      const again = scene().querySelectorAll('details.dossier-scene-place');
+      expect([...again].map((fold) => (fold as HTMLDetailsElement).open)).toEqual([false, true]);
+    });
+
+    test('says "Aparece en" in the places, and each name goes to its card', async () => {
+      await openWith(
+        makeDossier({
+          scenes: [
+            { ...makeDossier().scenes[0]!, placeIds: [POZO] },
+            { id: id(60), title: 'La bajada', summary: '', placeIds: [POZO] },
+          ],
+          encounters: [{ ...makeDossier().encounters[0]!, placeId: POZO }],
+        }),
+      );
+      await ready();
+      showSection('Lugares');
+      const pozo = within(card('Lugar 1: El pozo'));
+      expect(pozo.getByText('Aparece en:')).toBeTruthy();
+      expect(
+        pozo.getAllByRole('button', { name: /^(Escena|Encuentro) \d$/ }).map((b) => b.textContent),
+      ).toEqual(['Escena 1', 'Escena 2', 'Encuentro 1']);
+      fireEvent.click(pozo.getByRole('button', { name: 'Escena 2' }));
+      const second = document.getElementById(cardId(id(60)))!;
+      expect(second.getAttribute('aria-expanded')).toBe('true');
+      expect(document.activeElement).toBe(second);
+      expect(section('Escenas').open).toBe(true);
+      fireEvent.click(pozo.getByRole('button', { name: 'Encuentro 1' }));
+      expect(section('Encuentros').open).toBe(true);
+      expect(
+        document
+          .getElementById(cardId(makeDossier().encounters[0]!.id))!
+          .getAttribute('aria-expanded'),
+      ).toBe('true');
+    });
+
+    test('a place nothing points at says so', async () => {
+      await openWith(makeDossier());
+      await ready();
+      showSection('Lugares');
+      expect(
+        within(card('Lugar 1: El pozo')).getByText(
+          'Ninguna escena ni encuentro usa este lugar todavía.',
+        ),
+      ).toBeTruthy();
+    });
+
+    test('a scene with twelve places lets no more in and says why', async () => {
+      const places = Array.from({ length: 13 }, (_, at) => ({
+        id: id(400 + at),
+        name: `Sala ${at + 1}`,
+        description: '',
+        secret: '',
+        mapId: null,
+      }));
+      await openWith(
+        makeDossier({
+          places,
+          scenes: [
+            {
+              ...makeDossier().scenes[0]!,
+              placeIds: places.slice(0, 12).map((place) => place.id),
+            },
+          ],
+        }),
+      );
+      await ready();
+      showSection('Escenas');
+      const picker = inScene().getByLabelText('Elegir un lugar') as HTMLSelectElement;
+      expect(picker.disabled).toBe(true);
+      expect(inScene().getByText(/ya tiene 12 lugares/)).toBeTruthy();
+      expect(inScene().queryByRole('button', { name: 'Crear lugar nuevo' })).toBeNull();
+      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
+      expect(inScene().getAllByRole('button', { name: /de la escena$/ })).toHaveLength(12);
+      fireEvent.click(inScene().getByRole('button', { name: 'Quitar Sala 1 de la escena' }));
+      expect(picker.disabled).toBe(false);
+    });
+
+    test('a dossier with forty places cannot take another from the scene', async () => {
+      const places = Array.from({ length: 40 }, (_, at) => ({
+        id: id(500 + at),
+        name: `Sala ${at + 1}`,
+        description: '',
+        secret: '',
+        mapId: null,
+      }));
+      await openWith(makeDossier({ places }));
+      await ready();
+      showSection('Escenas');
+      expect(inScene().getByText(/ya tiene 40 lugares/)).toBeTruthy();
+      expect(inScene().queryByRole('button', { name: 'Crear lugar nuevo' })).toBeNull();
+    });
+
+    test('without places there is nothing to pick, only to create', async () => {
+      await openWith(makeDossier({ places: [] }));
+      await ready();
+      showSection('Escenas');
+      expect(inScene().queryByLabelText('Elegir un lugar')).toBeNull();
+      expect(inScene().getByRole('button', { name: 'Crear lugar nuevo' })).toBeTruthy();
+    });
+
+    test('a place with a missing name keeps its number in the scene', async () => {
+      await openWith(withPozoLinked());
+      await ready();
+      showSection('Escenas');
+      fireEvent.input(placeCard('Lugar de la escena: El pozo').getByLabelText(/^Nombre/), {
+        target: { value: '' },
+      });
+      expect(inScene().getByRole('group', { name: 'Lugar de la escena: Lugar 1' })).toBeTruthy();
+    });
   });
 
   test('while saving, the links cannot be changed and nothing is announced', async () => {
@@ -1885,8 +2121,12 @@ describe('the links', () => {
     expect(within(row).getByText('2')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
     const scene = card('Escena 1: La entrada');
+    expect((within(scene).getByLabelText('Elegir un lugar') as HTMLSelectElement).disabled).toBe(
+      true,
+    );
     expect(
-      (within(scene).getByRole('checkbox', { name: 'El pozo' }) as HTMLInputElement).disabled,
+      (within(scene).getByRole('button', { name: 'Crear lugar nuevo' }) as HTMLButtonElement)
+        .disabled,
     ).toBe(true);
     await act(async () => finish(2));
   });
@@ -1921,14 +2161,6 @@ describe('the links', () => {
     ).toBeNull();
     await act(async () => release());
     expect(await within(encounter()).findByText('Goblin')).toBeTruthy();
-  });
-
-  test('a scene without places points at the section of places', async () => {
-    await openWith(makeDossier({ places: [] }));
-    await ready();
-    showSection('Escenas');
-    card(/^Escena 1/);
-    expect(screen.getByText('Aún no hay lugares: añádelos en la sección Lugares.')).toBeTruthy();
   });
 
   describe('a place that is linked', () => {

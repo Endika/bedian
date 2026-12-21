@@ -1,5 +1,9 @@
 import type { Dossier, DossierEncounter } from '../../../domain/campaign/dossier/Dossier';
-import { MAX_FOE_COUNT, MAX_LINKED } from '../../../domain/campaign/dossier/parseDossier';
+import {
+  DOSSIER_SECTIONS,
+  MAX_FOE_COUNT,
+  MAX_LINKED,
+} from '../../../domain/campaign/dossier/parseDossier';
 
 export const ITEM_SECTIONS = [
   'scenes',
@@ -35,7 +39,8 @@ type LinkAction =
   | { type: 'add-foe'; id: string; monsterId: string }
   | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
   | { type: 'remove-foe'; id: string; monsterId: string }
-  | { type: 'toggle-scene-place'; id: string; placeId: string };
+  | { type: 'toggle-scene-place'; id: string; placeId: string }
+  | { type: 'add-place-to-scene'; id: string; placeId: string; name: string; description: string };
 
 export type EditorAction =
   | LinkAction
@@ -180,6 +185,32 @@ function toggledPlace(placeIds: readonly string[], placeId: string): readonly st
   return placeIds.length >= MAX_LINKED ? placeIds : [...placeIds, placeId];
 }
 
+/** A new place, with only its name and description, and the scene that takes it; nothing changes when either is full. */
+function withNewPlace(
+  dossier: Dossier,
+  action: Extract<LinkAction, { type: 'add-place-to-scene' }>,
+): Dossier {
+  const scene = dossier.scenes.find((candidate) => candidate.id === action.id);
+  if (!scene || scene.placeIds.length >= MAX_LINKED) return dossier;
+  if (dossier.places.length >= DOSSIER_SECTIONS.places.max) return dossier;
+  const place = {
+    id: action.placeId,
+    ...BLANK.places,
+    ...NO_LINKS.places,
+    name: action.name,
+    description: action.description,
+  };
+  return {
+    ...dossier,
+    places: [...dossier.places, place],
+    scenes: dossier.scenes.map((candidate) =>
+      candidate === scene
+        ? { ...candidate, placeIds: [...candidate.placeIds, action.placeId] }
+        : candidate,
+    ),
+  };
+}
+
 /** Only places take a map, only encounters take a place and foes, and only scenes take places. */
 function linked(dossier: Dossier, action: LinkAction): Dossier {
   if (action.type === 'set-place-map') {
@@ -190,6 +221,7 @@ function linked(dossier: Dossier, action: LinkAction): Dossier {
       ),
     };
   }
+  if (action.type === 'add-place-to-scene') return withNewPlace(dossier, action);
   if (action.type === 'toggle-scene-place') {
     return {
       ...dossier,
@@ -217,6 +249,7 @@ const LINK_ACTIONS: ReadonlySet<string> = new Set([
   'set-foe-count',
   'remove-foe',
   'toggle-scene-place',
+  'add-place-to-scene',
 ]);
 
 const isLinkAction = (action: EditorAction): action is LinkAction => LINK_ACTIONS.has(action.type);

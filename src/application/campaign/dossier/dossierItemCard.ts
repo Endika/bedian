@@ -23,17 +23,28 @@ const yesNo = (value: boolean): string => (value ? 'sí' : 'no');
 
 const placeName = (name: string): string => snippet(name, 'sin nombre');
 
-/** Where a place is used, as «Escena 1, Encuentro 2», or that it is not used. */
-function usedIn(dossier: Dossier, placeId: string): string {
-  const uses = [
+export type PlaceUse = { section: 'scenes' | 'encounters'; id: string; label: string };
+
+/** The scenes and encounters that happen in a place, in the order of the dossier. */
+export function placeUses(dossier: Dossier, placeId: string): PlaceUse[] {
+  return [
     ...dossier.scenes.flatMap((scene, index) =>
-      scene.placeIds.includes(placeId) ? [`Escena ${index + 1}`] : [],
+      scene.placeIds.includes(placeId)
+        ? [{ section: 'scenes' as const, id: scene.id, label: `Escena ${index + 1}` }]
+        : [],
     ),
     ...dossier.encounters.flatMap((encounter, index) =>
-      encounter.placeId === placeId ? [`Encuentro ${index + 1}`] : [],
+      encounter.placeId === placeId
+        ? [{ section: 'encounters' as const, id: encounter.id, label: `Encuentro ${index + 1}` }]
+        : [],
     ),
   ];
-  return uses.length > 0 ? `Aparece en: ${uses.join(', ')}` : 'Sin uso';
+}
+
+/** Where a place is used, as «Escena 1, Encuentro 2», or that it is not used. */
+function usedIn(dossier: Dossier, placeId: string): string {
+  const uses = placeUses(dossier, placeId);
+  return uses.length > 0 ? `Aparece en: ${uses.map((use) => use.label).join(', ')}` : 'Sin uso';
 }
 
 const SECTION_META: {
