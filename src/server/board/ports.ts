@@ -333,6 +333,9 @@ export type CastCharacter = {
   /** The person in the seat, or the game master for a seat of the AI, whose companion the game master moves. */
   ownerId: string;
   traits: TokenTraits;
+  /** The portrait the character has uploaded, and the stock one its sheet picks, as the board read gives them. */
+  portraitAssetId: string | null;
+  defaultPortrait: string | null;
 };
 
 export type CastRoster = {

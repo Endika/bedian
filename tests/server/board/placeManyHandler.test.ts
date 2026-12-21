@@ -276,6 +276,8 @@ describe('placing characters of the cast together', () => {
     name,
     ownerId: DAN,
     traits: { category: 'medium' as const, speedFeet: 30, darkvisionFeet: 120 },
+    portraitAssetId: null,
+    defaultPortrait: null,
   });
 
   function cast() {

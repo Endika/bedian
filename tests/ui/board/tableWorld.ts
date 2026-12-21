@@ -154,6 +154,8 @@ export async function tableWorld(
         name: characterName,
         ownerId: userId,
         traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 0 },
+        portraitAssetId: null,
+        defaultPortrait: null,
       });
     }
   };

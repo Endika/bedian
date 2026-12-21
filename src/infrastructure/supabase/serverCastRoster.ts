@@ -1,5 +1,6 @@
 import type { TokenTraits } from '../../domain/board/TokenTraits';
 import type { Character } from '../../domain/character/Character';
+import { defaultPortraitOf } from '../../domain/character/defaultPortrait';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CastRoster } from '../../server/board/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
@@ -8,6 +9,8 @@ import type { RuleProfiles } from './serverSceneSource';
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
 type CastRow = { character_id: string; campaign_seats: { user_id: string | null } };
+
+const SHEET_AND_PORTRAIT_COLUMNS = `${SHEET_COLUMNS}, portrait_asset_id` as const;
 
 const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, user_id)';
 
@@ -33,11 +36,16 @@ export type ServerCastApi = {
     };
   };
   from(table: 'characters'): {
-    select(columns: typeof SHEET_COLUMNS): {
+    select(columns: typeof SHEET_AND_PORTRAIT_COLUMNS): {
       in(
         column: 'id',
         values: readonly string[],
-      ): { eq(column: 'profile_id', value: string): Reply<SheetRow[]> };
+      ): {
+        eq(
+          column: 'profile_id',
+          value: string,
+        ): Reply<(SheetRow & { portrait_asset_id: string | null })[]>;
+      };
     };
   };
 };
@@ -76,7 +84,7 @@ export function createServerCastRoster(
       if (castError || cast === null) return failed();
       const { data: sheets, error: sheetsError } = await api
         .from('characters')
-        .select(SHEET_COLUMNS)
+        .select(SHEET_AND_PORTRAIT_COLUMNS)
         .in(
           'id',
           cast.map((row) => row.character_id),
@@ -94,6 +102,8 @@ export function createServerCastRoster(
                 name: character.name,
                 ownerId: seat.campaign_seats.user_id ?? campaign.owner_id,
                 traits: traits(character, profile),
+                portraitAssetId: row.portrait_asset_id,
+                defaultPortrait: defaultPortraitOf(character),
               },
             ]
           : [];

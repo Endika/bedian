@@ -12,6 +12,8 @@ const sheet: CastCharacter = {
   name: 'Aldara',
   ownerId: 'u1',
   traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 60 },
+  portraitAssetId: 'asset-1',
+  defaultPortrait: 'humano-f-combatiente',
 };
 
 function spyRoster() {
@@ -47,9 +49,26 @@ describe('the tokens a game master asks for', () => {
     const reply = await readyTokens(board(), roster, [scenery], []);
     expect(reply).toStrictEqual({
       ok: true,
-      tokens: [{ ...scenery, characterId: null, darkvisionFeet: 0 }],
+      tokens: [
+        {
+          ...scenery,
+          characterId: null,
+          darkvisionFeet: 0,
+          portraitAssetId: null,
+          defaultPortrait: null,
+        },
+      ],
     });
     expect(asked).toStrictEqual([]);
+  });
+
+  test('a token made from a character wears the portrait of its sheet', async () => {
+    const { roster } = spyRoster();
+    const reply = await readyTokens(board(), roster, [{ characterId: ALDARA, x: 3, y: 3 }], []);
+    expect(reply.ok && reply.tokens[0]).toMatchObject({
+      portraitAssetId: 'asset-1',
+      defaultPortrait: 'humano-f-combatiente',
+    });
   });
 
   test('the roster is asked once, for the characters alone', async () => {

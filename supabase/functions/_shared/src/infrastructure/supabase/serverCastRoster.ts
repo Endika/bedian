@@ -1,6 +1,7 @@
 // Generated from src/infrastructure/supabase/serverCastRoster.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { TokenTraits } from '../../domain/board/TokenTraits.ts';
 import type { Character } from '../../domain/character/Character.ts';
+import { defaultPortraitOf } from '../../domain/character/defaultPortrait.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { CastRoster } from '../../server/board/ports.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
@@ -9,6 +10,8 @@ import type { RuleProfiles } from './serverSceneSource.ts';
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
 type CastRow = { character_id: string; campaign_seats: { user_id: string | null } };
+
+const SHEET_AND_PORTRAIT_COLUMNS = `${SHEET_COLUMNS}, portrait_asset_id` as const;
 
 const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, user_id)';
 
@@ -34,11 +37,16 @@ export type ServerCastApi = {
     };
   };
   from(table: 'characters'): {
-    select(columns: typeof SHEET_COLUMNS): {
+    select(columns: typeof SHEET_AND_PORTRAIT_COLUMNS): {
       in(
         column: 'id',
         values: readonly string[],
-      ): { eq(column: 'profile_id', value: string): Reply<SheetRow[]> };
+      ): {
+        eq(
+          column: 'profile_id',
+          value: string,
+        ): Reply<(SheetRow & { portrait_asset_id: string | null })[]>;
+      };
     };
   };
 };
@@ -77,7 +85,7 @@ export function createServerCastRoster(
       if (castError || cast === null) return failed();
       const { data: sheets, error: sheetsError } = await api
         .from('characters')
-        .select(SHEET_COLUMNS)
+        .select(SHEET_AND_PORTRAIT_COLUMNS)
         .in(
           'id',
           cast.map((row) => row.character_id),
@@ -95,6 +103,8 @@ export function createServerCastRoster(
                 name: character.name,
                 ownerId: seat.campaign_seats.user_id ?? campaign.owner_id,
                 traits: traits(character, profile),
+                portraitAssetId: row.portrait_asset_id,
+                defaultPortrait: defaultPortraitOf(character),
               },
             ]
           : [];
