@@ -111,6 +111,11 @@ describe('the catalogue of props', () => {
     }
   });
 
+  test('paints only the rug on the ground, and it is nothing to walk around', () => {
+    expect(PROP_CATALOG.filter((prop) => prop.flat).map((prop) => prop.id)).toStrictEqual(['rug']);
+    expect(propById('rug')).toMatchObject({ blocksMove: false, blocksSight: false, cover: 'none' });
+  });
+
   test('finds a prop by id and nothing for an unknown one', () => {
     expect(propById('altar')?.name).toBe('Altar');
     expect(propById('dragon')).toBeUndefined();

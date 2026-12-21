@@ -38,26 +38,18 @@ test('lists the fifteen icons, each with its page and its author', async () => {
   }
 });
 
-test('lists the icons of the props after those of the creatures, with their pages and authors', async () => {
+test('credits no icons for the props, which are drawn in the app', async () => {
   renderApp('/bedian/creditos');
-  expect(await screen.findByRole('heading', { level: 2, name: 'Iconos de objetos' })).toBeTruthy();
-  const items = [...(document.querySelectorAll('.credits-list')[1]?.querySelectorAll('li') ?? [])];
-  expect(items).toHaveLength(25);
-  expect(items[0]?.textContent).toBe('Sarcófago: sarcophagus, de Delapouite');
-  const links = items[0]?.querySelectorAll('a') ?? [];
-  expect(links[0]?.getAttribute('href')).toBe(
-    'https://game-icons.net/1x1/delapouite/sarcophagus.html',
-  );
-  expect(items.find((item) => item.textContent?.startsWith('Yunque'))?.textContent).toBe(
-    'Yunque: anvil, de Lorc',
-  );
+  await screen.findByRole('heading', { level: 1, name: 'Créditos' });
+  expect(screen.queryByRole('heading', { level: 2, name: 'Iconos de objetos' })).toBeNull();
+  expect(document.querySelectorAll('.credits-list')).toHaveLength(1);
 });
 
 test('shows each icon as a decorative image', async () => {
   renderApp('/bedian/creditos');
   await screen.findByRole('heading', { level: 1, name: 'Créditos' });
   const images = document.querySelectorAll('.credits-list img');
-  expect(images).toHaveLength(15 + 25);
+  expect(images).toHaveLength(15);
   for (const image of images) {
     expect(image.getAttribute('alt')).toBe('');
     expect(image.getAttribute('src')).toMatch(/^(?:data:image\/svg\+xml[,;]|.+\.svg$)/);

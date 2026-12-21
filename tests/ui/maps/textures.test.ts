@@ -15,7 +15,7 @@ function surfaces() {
 }
 
 describe('makeTextures', () => {
-  test('hands out the outline of the icon of each prop of the catalogue, and none for a prop it does not know', () => {
+  test('hands out the picture of each prop of the catalogue, with a path for each of its shapes, and none for a prop it does not know', () => {
     class FakePath {
       readonly d: string;
       constructor(d: string) {
@@ -24,8 +24,14 @@ describe('makeTextures', () => {
     }
     vi.stubGlobal('Path2D', FakePath);
     const { props } = makeTextures(recordingContext(), surfaces().make, PALETTE);
-    const outline = props('sarcophagus') as unknown as FakePath;
-    expect(outline.d).toMatch(/^M\d/);
+    const picture = props('sarcophagus');
+    expect(picture?.width).toBe(62);
+    expect(picture?.height).toBe(124);
+    expect(picture?.shapes.length).toBeGreaterThan(1);
+    for (const shape of picture?.shapes ?? []) {
+      expect(shape.path).toBeInstanceOf(FakePath);
+      expect((shape.path as unknown as FakePath).d).toBe(shape.d);
+    }
     expect(props('dragon')).toBeNull();
     vi.unstubAllGlobals();
   });

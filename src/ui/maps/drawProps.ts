@@ -1,72 +1,82 @@
 import type { GridMap } from '../../domain/board/GridMap';
+import { propById } from '../../domain/board/propCatalog';
 import { propBox } from '../../domain/board/props';
-import type { DrawContext, Frame, Palette } from './drawMap';
+import type { DrawContext, Frame } from './drawMap';
+import type { Drawing, Shape } from './propDrawing';
 
-/** The outline of the icon of a prop, in a 512 by 512 box, by its catalogue id; null when it has none. */
-export type PropArt = (propId: string) => Path2D | null;
+/** A drawing with its paths made. */
+export type PropPicture = Omit<Drawing, 'shapes'> & { shapes: (Shape & { path: Path2D })[] };
 
-const ICON_BOX = 512;
-/** The share of the narrower side of its footprint that the icon takes. */
-const ICON_SHARE = 0.82;
-const BASE_ALPHA = 0.5;
-const BASE_INSET = 2;
+/** The picture of a prop by its catalogue id; null when it has none. */
+export type PropArt = (propId: string) => PropPicture | null;
 
-/**
- * The props that lie in view, over the ground: a pad of paper the size of the footprint, so that its
- * cells can be told at a glance, and the icon of the prop on it in ink, turned as the prop is. Their
- * cells are those a pad covers, whatever turn the icon has.
- */
-export function drawProps(
-  ctx: DrawContext,
-  map: GridMap,
-  { cellPx, range }: Frame,
-  palette: Palette,
-  art: PropArt,
-): void {
-  for (const prop of map.props ?? []) {
-    const box = propBox(prop);
-    const outline = box && art(prop.propId);
-    if (!box || !outline) continue;
-    if (
-      box.x >= range.column1 ||
-      box.x + box.width <= range.column0 ||
-      box.y >= range.row1 ||
-      box.y + box.height <= range.row0
-    ) {
-      continue;
-    }
-    const width = box.width * cellPx;
-    const height = box.height * cellPx;
-    const left = box.x * cellPx;
-    const top = box.y * cellPx;
+/** Paints the shapes of a picture back to front, its view box centred on the origin and scaled by `scale`. */
+function paint(ctx: DrawContext, picture: PropPicture, scale: number) {
+  ctx.scale(scale, scale);
+  ctx.translate(-(picture.x + picture.width / 2), -(picture.y + picture.height / 2));
+  for (const shape of picture.shapes) {
     ctx.save();
-    ctx.globalAlpha = BASE_ALPHA;
-    ctx.fillStyle = palette.paper;
-    ctx.fillRect(
-      left + BASE_INSET,
-      top + BASE_INSET,
-      width - 2 * BASE_INSET,
-      height - 2 * BASE_INSET,
-    );
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = palette.ink;
-    ctx.translate(left + width / 2, top + height / 2);
-    ctx.rotate((prop.rotation * Math.PI) / 180);
-    const side = Math.min(width, height) * ICON_SHARE;
-    ctx.scale(side / ICON_BOX, side / ICON_BOX);
-    ctx.translate(-ICON_BOX / 2, -ICON_BOX / 2);
-    ctx.fill(outline);
+    ctx.translate(shape.dx, shape.dy);
+    ctx.globalAlpha = shape.opacity;
+    if (shape.fill !== null) {
+      ctx.fillStyle = shape.fill;
+      ctx.fill(shape.path);
+    }
+    if (shape.stroke !== null) {
+      ctx.strokeStyle = shape.stroke;
+      ctx.lineWidth = shape.strokeWidth;
+      ctx.lineCap = shape.cap;
+      ctx.setLineDash(shape.dash);
+      ctx.stroke(shape.path);
+    }
     ctx.restore();
   }
 }
 
-/** The outlines of the icons, made the first time each is asked for. */
-export function makePropArt(outlineOf: (propId: string) => string | null): PropArt {
-  const made = new Map<string, Path2D | null>();
+/**
+ * The props that lie in view, as seen from above, turned as each is: the flat ones, a rug painted on the
+ * ground, first and under the rest. Each drawing is fitted to the cells the prop covers before it is turned.
+ */
+export function drawProps(ctx: DrawContext, map: GridMap, frame: Frame, art: PropArt): void {
+  const { cellPx, range } = frame;
+  for (const flat of [true, false]) {
+    for (const prop of map.props ?? []) {
+      const box = propBox(prop);
+      const picture = box && art(prop.propId);
+      if (!box || !picture || (propById(prop.propId)?.flat === true) !== flat) continue;
+      if (
+        box.x >= range.column1 ||
+        box.x + box.width <= range.column0 ||
+        box.y >= range.row1 ||
+        box.y + box.height <= range.row0
+      ) {
+        continue;
+      }
+      const sideways = prop.rotation === 90 || prop.rotation === 270;
+      const width = (sideways ? box.height : box.width) * cellPx;
+      const height = (sideways ? box.width : box.height) * cellPx;
+      ctx.save();
+      ctx.translate((box.x + box.width / 2) * cellPx, (box.y + box.height / 2) * cellPx);
+      ctx.rotate((prop.rotation * Math.PI) / 180);
+      paint(ctx, picture, Math.min(width / picture.width, height / picture.height));
+      ctx.restore();
+    }
+  }
+}
+
+/** The pictures of the props, made the first time each is asked for. */
+export function makePropArt(drawingOf: (propId: string) => Drawing | null): PropArt {
+  const made = new Map<string, PropPicture | null>();
   return (propId) => {
     if (!made.has(propId)) {
-      const d = outlineOf(propId);
-      made.set(propId, d === null ? null : new Path2D(d));
+      const drawing = drawingOf(propId);
+      made.set(
+        propId,
+        drawing && {
+          ...drawing,
+          shapes: drawing.shapes.map((shape) => ({ ...shape, path: new Path2D(shape.d) })),
+        },
+      );
     }
     return made.get(propId) ?? null;
   };

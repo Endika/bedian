@@ -1,9 +1,10 @@
-import { propIconPath } from '../../content/props';
+import { propIconSvg } from '../../content/props';
 import { propById } from '../../domain/board/propCatalog';
 import type { DrawContext, Palette, Textures } from './drawMap';
 import { makePropArt } from './drawProps';
 import { makeFloor } from './floorTextures';
 import { isDark } from './palette';
+import { type Drawing, parseDrawing } from './propDrawing';
 import { blot, type MakeSurface, sequence, wrapped } from './tileKit';
 
 export type { MakeSurface, Surface } from './tileKit';
@@ -162,9 +163,9 @@ const paintRock: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-const outlineOfProp = (propId: string): string | null => {
-  const definition = propById(propId);
-  return definition ? propIconPath(definition.icon) : null;
+const drawingOfProp = (propId: string): Drawing | null => {
+  const svg = propIconSvg(propById(propId)?.icon ?? '');
+  return svg === undefined ? null : parseDrawing(svg);
 };
 
 const TILES: readonly [
@@ -187,7 +188,7 @@ const TILES: readonly [
 export function makeTextures(target: DrawContext, make: MakeSurface, palette: Palette): Textures {
   const textures = {
     floor: makeFloor(target, make, isDark(palette.ground)),
-    props: makePropArt(outlineOfProp),
+    props: makePropArt(drawingOfProp),
   } as Textures;
   TILES.forEach(([name, size, paint, fallback], at) => {
     const surface = make(size, size);
