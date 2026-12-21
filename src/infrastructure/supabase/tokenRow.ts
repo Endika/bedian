@@ -1,4 +1,5 @@
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken';
+import { creatureStockName } from '../../domain/board/creaturePortrait';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
 import { NO_CONDITIONS } from '../../domain/board/tokenConditions';
@@ -117,7 +118,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
-    defaultPortrait: stockPortraitOf(row.characters),
+    defaultPortrait: stockPortraitOf(row.characters) ?? creatureStockName(row.monster_id),
     conditions: row.conditions ?? NO_CONDITIONS,
     exhaustion: row.exhaustion ?? 0,
     deathSaves: {

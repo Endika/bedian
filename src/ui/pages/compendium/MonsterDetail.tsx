@@ -15,7 +15,7 @@ import { listsSpells } from '../../../application/compendium/spellLinks';
 import type { Monster, MonsterAbility, MonsterEntry } from '../../../domain/rules/RuleProfile';
 import { useServices } from '../../services/ServicesProvider';
 import { LoadedItem, Sheet, useSpellLinker } from './Detail';
-import { Facts } from './parts';
+import { CreatureImage, Facts } from './parts';
 import { NamedText } from './RichText';
 
 function LinkedEntry({ entry }: { entry: MonsterEntry }) {
@@ -155,6 +155,7 @@ export function MonsterDetail({ id }: { id: string }) {
           subtitle={monsterTypeLine(monster, lookups)}
           trail={[categoryCrumb('monsters')]}
         >
+          <CreatureImage monsterId={monster.id} large />
           <div class="statblock">
             <StatBlock monster={monster} lookups={lookups} />
           </div>

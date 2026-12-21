@@ -623,3 +623,18 @@ test('a class with only martial weapons and no armor', async () => {
   await h(1, 'Mago');
   expect(row('Armas').textContent).toBe('Armas: Ninguna');
 });
+
+test('an illustrated monster shows its picture, and one without it shows none', async () => {
+  const compendium = createFakeCompendium({
+    monster: async (id) => monster({ id, name: id }),
+  });
+  const { view } = await open('bestiario/owlbear', { compendium });
+  await h(1, 'owlbear');
+  expect(document.querySelector('img.item-image-large')?.getAttribute('src')).toBe(
+    '/bedian/creatures/owlbear.webp',
+  );
+  view.unmount();
+  await open('bestiario/aboleth', { compendium });
+  await h(1, 'aboleth');
+  expect(document.querySelector('img.item-image-large')).toBeNull();
+});

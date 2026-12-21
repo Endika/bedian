@@ -182,7 +182,7 @@ describe('load', () => {
         exhaustion: 2,
         deathSaves: { successes: 1, failures: 2, stable: true },
         portraitAssetId: 'asset-9',
-        defaultPortrait: null,
+        defaultPortrait: 'creature:ogre',
         copyOf: null,
         cover: null,
       },
