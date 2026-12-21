@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.239.1](https://github.com/Endika/bedian/compare/v0.239.0...v0.239.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **board:** a placed character token wears its portrait at once ([bb7530b](https://github.com/Endika/bedian/commit/bb7530b2d1fc37d72cd4ad59ab28ad19a803f497))
+
 ## [0.239.0](https://github.com/Endika/bedian/compare/v0.238.0...v0.239.0) (2026-12-21)
 
 
