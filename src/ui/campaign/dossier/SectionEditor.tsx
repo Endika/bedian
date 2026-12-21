@@ -1,8 +1,21 @@
 import { type ComponentChildren, Fragment } from 'preact';
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
+import type { SectionStatus } from '../../../application/campaign/dossier/dossierStatus';
+import {
+  sectionSummary,
+  stateBadge,
+} from '../../../application/campaign/dossier/dossierSummaryMessages';
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
-import { type FieldSpec, fieldId, itemName, SECRET_MARK, type SectionSpec } from './sections';
+import { StatePill } from './StatePill';
+import {
+  type FieldSpec,
+  fieldId,
+  itemName,
+  SECRET_MARK,
+  type SectionSpec,
+  sectionId,
+} from './sections';
 
 type Item = { id: string } & Record<string, unknown>;
 
@@ -67,6 +80,7 @@ type SectionProps = {
   spec: SectionSpec;
   items: readonly Item[];
   open: boolean;
+  status: SectionStatus;
   busy: boolean;
   issue: DossierIssue | null;
   onToggle(open: boolean): void;
@@ -89,6 +103,7 @@ export function SectionEditor({
   spec,
   items,
   open,
+  status,
   busy,
   issue,
   onToggle,
@@ -107,11 +122,13 @@ export function SectionEditor({
       open={open}
       onToggle={(event) => onToggle(event.currentTarget.open)}
     >
-      <summary>
+      <summary id={sectionId(spec.key)}>
         <h2>
           {spec.title} <span class="dossier-count">({items.length})</span>
         </h2>
         {spec.secret ? <SecretMark /> : null}
+        <StatePill badge={stateBadge(status.state, status)} />
+        <span class="dossier-summary">{sectionSummary(spec.key, status, spec)}</span>
       </summary>
       {items.length === 0 ? <p class="form-note">{spec.none}</p> : null}
       <ol class="dossier-items">

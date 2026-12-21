@@ -3,6 +3,7 @@ import type {
   ItemField,
   ItemSection,
 } from '../../../application/campaign/dossier/dossierEditor';
+import type { DossierTarget } from '../../../application/campaign/dossier/dossierStatus';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import {
   DOSSIER_SECTIONS,
@@ -211,4 +212,15 @@ export function locateIssue(
   if (found === null) return { section: null, fieldId: head ? fieldId(head) : null };
   const item = index === undefined ? undefined : dossier[found][Number(index)];
   return { section: found, fieldId: item && name ? fieldId(name, item.id) : null };
+}
+
+/** The id of the section's own heading, which the index takes the focus to. */
+export const sectionId = (section: ItemSection): string => `dossier-section-${section}`;
+
+/** What to put the focus on for something pending: its field, or the first one of its item. */
+export function targetFieldId(target: DossierTarget): string {
+  if (target.section === null) return fieldId(target.field!);
+  const name =
+    target.field ?? SECTIONS.find((spec) => spec.key === target.section)!.fields[0]!.name;
+  return fieldId(name, target.itemId!);
 }

@@ -28,6 +28,7 @@ import {
   createDossierDraftStore,
   dossierDraftPrefix,
 } from '../../../src/application/campaign/dossier/dossierDraftStore';
+import { emptyDossier } from '../../../src/application/campaign/dossier/dossierEditor';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
 import {
   FLOURISH_SECONDS,
@@ -51,7 +52,11 @@ import {
 import type { CatalogEntry } from '../../../src/domain/catalog/CatalogEntry';
 import { CANCELLED_MESSAGE } from '../../../src/ui/campaign/dossier/useMapGeneration';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
-import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
+import {
+  makeDossier as fixture,
+  id,
+  makeLinkedDossier,
+} from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
@@ -121,7 +126,7 @@ async function openWith(dossier: Dossier | null) {
 }
 
 const general = () => within(document.querySelector('.dossier-general') as HTMLElement);
-const ready = () => screen.findByText('Datos generales');
+const ready = () => screen.findByRole('group', { name: 'Datos generales' });
 const field = (name: string | RegExp) => general().getByLabelText(name) as HTMLInputElement;
 const type = (name: string | RegExp, value: string) =>
   fireEvent.input(field(name), { target: { value } });
@@ -913,17 +918,26 @@ describe('the sticky bar and the header', () => {
       },
     );
     await openWith(makeDossier());
-    await waitFor(() => expect(observed).toHaveLength(2));
+    await waitFor(() => expect(observed).toHaveLength(3));
     const root = document.documentElement;
     expect(root.style.getPropertyValue('--dossier-header-h')).toBe('0px');
     expect(root.style.getPropertyValue('--dossier-bar-h')).toBe('0px');
-    expect(observed.map((element) => element.className)).toEqual(['shell-header', 'dossier-bar']);
+    expect(root.style.getPropertyValue('--dossier-chips-h')).toBe('0px');
+    expect(observed.map((element) => element.className)).toEqual([
+      'shell-header',
+      'dossier-bar',
+      'dossier-index-bar',
+    ]);
     Object.defineProperty(observed[1], 'offsetHeight', { value: 96 });
     act(() => measure());
     expect(root.style.getPropertyValue('--dossier-bar-h')).toBe('96px');
+    Object.defineProperty(observed[2], 'offsetHeight', { value: 56 });
+    act(() => measure());
+    expect(root.style.getPropertyValue('--dossier-chips-h')).toBe('56px');
     cleanup();
     await waitFor(() => expect(disconnected).toBe(true));
     expect(root.style.getPropertyValue('--dossier-bar-h')).toBe('');
+    expect(root.style.getPropertyValue('--dossier-chips-h')).toBe('');
     expect(root.style.getPropertyValue('--dossier-header-h')).toBe('');
   });
 
@@ -2462,5 +2476,168 @@ describe('the map of a place', () => {
     }
     await act(async () => finish(2));
     await screen.findByText('Dosier guardado.');
+  });
+});
+
+describe('the index', () => {
+  const side = () => within(screen.getByRole('navigation', { name: 'Índice' }));
+  const chips = () => within(screen.getByRole('navigation', { name: 'Índice del dosier, fichas' }));
+  const summaryOf = (name: string) => section(name).querySelector('summary') as HTMLElement;
+
+  test('lists the general data and every section with its state in words and a line of summary', async () => {
+    await openWith(makeDossier());
+    await ready();
+    expect(side().getAllByRole('listitem')).toHaveLength(7);
+    const scenes = side().getByRole('button', { name: /^Escenas \(1\)/ });
+    expect(scenes.textContent).toContain('▲ 1 aviso');
+    expect(scenes.textContent).toContain('1 escena · 1 sin lugar');
+    const places = side().getByRole('button', { name: /^Lugares/ });
+    expect(places.textContent).toContain('▲ 2 avisos');
+    expect(places.textContent).toContain('1 lugar · 1 sin mapa · 1 sin uso');
+    expect(side().getByRole('button', { name: /^Datos generales/ }).textContent).toContain(
+      '✓ Completa',
+    );
+    expect(side().getByText('4 avisos')).toBeTruthy();
+    expect(summaryOf('Escenas').textContent).toContain('1 escena · 1 sin lugar');
+    expect(summaryOf('Escenas').textContent).toContain('▲ 1 aviso');
+  });
+
+  test('has a bar of chips for a narrow screen, each with its name, count and state', async () => {
+    await openWith(makeDossier());
+    await ready();
+    expect(chips().getAllByRole('button')).toHaveLength(7);
+    expect(chips().getByRole('button', { name: 'Escenas (1): 1 aviso' }).textContent).toContain(
+      'Escenas 1',
+    );
+    expect(
+      chips().getByRole('button', { name: 'Datos generales: Completa' }).textContent,
+    ).toContain('General');
+  });
+
+  test('follows what is typed: states, plural and the total', async () => {
+    await openWith(makeDossier());
+    await ready();
+    type('Título', '');
+    expect(side().getByRole('button', { name: /^Datos generales/ }).textContent).toContain(
+      '✕ Falta 1 dato',
+    );
+    expect(side().getByText('1 dato obligatorio · 4 avisos')).toBeTruthy();
+    showSection('Escenas');
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir una escena' }));
+    expect(side().getByText('2 escenas · 2 sin lugar')).toBeTruthy();
+    expect(side().getByRole('button', { name: /^Escenas/ }).textContent).toContain(
+      '✕ Falta 1 dato',
+    );
+  });
+
+  test('says when everything is in order and offers no next one', async () => {
+    await openWith(makeLinkedDossier());
+    await ready();
+    expect(side().getByText('Todo en orden')).toBeTruthy();
+    expect(side().queryByRole('button', { name: 'Ir al siguiente pendiente' })).toBeNull();
+    expect(side().getByRole('button', { name: /^Secretos/ }).textContent).toContain('1 secreto');
+  });
+
+  test('a section is empty until something is added to it', async () => {
+    await openWith(emptyDossier());
+    await ready();
+    expect(side().getByRole('button', { name: /^Escenas/ }).textContent).toContain('○ Vacía');
+    expect(side().getByText('Aún no hay escenas')).toBeTruthy();
+  });
+
+  test('going to a section opens it, puts the focus on it and closes the one that was open', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    await openWith(makeDossier());
+    await ready();
+    fireEvent.click(side().getByRole('button', { name: /^Escenas/ }));
+    await waitFor(() => expect(document.activeElement).toBe(summaryOf('Escenas')));
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'start' });
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    expect(section('Escenas').open).toBe(true);
+    expect(
+      side()
+        .getByRole('button', { name: /^Escenas/ })
+        .getAttribute('aria-current'),
+    ).toBe('true');
+    expect(
+      side()
+        .getByRole('button', { name: /^Lugares/ })
+        .getAttribute('aria-current'),
+    ).toBeNull();
+    fireEvent.click(chips().getByRole('button', { name: /^Lugares/ }));
+    await waitFor(() => expect(section('Lugares').open).toBe(true));
+    expect(section('Escenas').open).toBe(false);
+    expect(document.activeElement).toBe(summaryOf('Lugares'));
+  });
+
+  test('opening one by hand folds the others, and folding the open one leaves none open', async () => {
+    await openWith(makeDossier());
+    await ready();
+    showSection('Escenas');
+    showSection('PNJ');
+    await waitFor(() => expect(section('Escenas').open).toBe(false));
+    expect(section('PNJ').open).toBe(true);
+    const npcs = section('PNJ');
+    npcs.open = false;
+    fireEvent(npcs, new Event('toggle'));
+    await waitFor(() =>
+      expect(side().getByRole('button', { name: /^PNJ/ }).getAttribute('aria-current')).toBeNull(),
+    );
+  });
+
+  test('a late fold of a section that is no longer the open one changes nothing', async () => {
+    await openWith(makeDossier());
+    await ready();
+    showSection('Escenas');
+    showSection('PNJ');
+    const scenes = section('Escenas');
+    fireEvent(scenes, new Event('toggle'));
+    expect(section('PNJ').open).toBe(true);
+  });
+
+  test('the general data takes the focus on its title', async () => {
+    await openWith(makeDossier());
+    await ready();
+    showSection('PNJ');
+    fireEvent.click(side().getByRole('button', { name: /^Datos generales/ }));
+    await waitFor(() => expect(document.activeElement).toBe(field('Título')));
+    expect(
+      side()
+        .getByRole('button', { name: /^Datos generales/ })
+        .getAttribute('aria-current'),
+    ).toBe('true');
+  });
+
+  test('«next» goes through what is pending, one by one, and starts again', async () => {
+    await openWith(makeDossier());
+    await ready();
+    type('Premisa', '');
+    const next = () =>
+      fireEvent.click(side().getByRole('button', { name: 'Ir al siguiente pendiente' }));
+    next();
+    await waitFor(() => expect(document.activeElement).toBe(field('Premisa')));
+    next();
+    await waitFor(() => expect(section('Escenas').open).toBe(true));
+    expect(document.activeElement).toBe(itemField('Escena 1: La entrada', 'Título'));
+    next();
+    await waitFor(() => expect(section('Lugares').open).toBe(true));
+    next();
+    next();
+    await waitFor(() => expect(section('Encuentros').open).toBe(true));
+    next();
+    await waitFor(() => expect(document.activeElement).toBe(field('Premisa')));
+  });
+
+  test('«next» takes the place of one that was fixed', async () => {
+    await openWith(makeDossier());
+    await ready();
+    type('Premisa', '');
+    const next = () =>
+      fireEvent.click(side().getByRole('button', { name: 'Ir al siguiente pendiente' }));
+    next();
+    type('Premisa', 'Algo pasa.');
+    next();
+    await waitFor(() => expect(section('Escenas').open).toBe(true));
   });
 });
