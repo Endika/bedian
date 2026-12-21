@@ -50,7 +50,7 @@ export type PortraitLook = {
 export function defaultPortraitKey({ speciesId, gender, classId }: PortraitLook): string | null {
   const species = SPECIES.get(speciesId);
   if (species === undefined) return null;
-  const style = (classId === null ? undefined : STYLES.get(classId)) ?? FALLBACK_STYLE;
+  const style = STYLES.get(classId ?? '') ?? FALLBACK_STYLE;
   return `${species}-${GENDERS[gender ?? 'neutral']}-${style}`;
 }
 
