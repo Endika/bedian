@@ -128,9 +128,8 @@ export function ScenePlaces({
 
   const one = ({ place, index }: (typeof linked)[number]) => {
     const label = placeLabel(place, index);
-    const head = (
-      <div class="dossier-scene-place-head">
-        {several ? null : <span class="dossier-scene-place-name">{label}</span>}
+    const unlink = (
+      <div class="dossier-actions">
         <button
           type="button"
           class="button button-quiet"
@@ -145,14 +144,14 @@ export function ScenePlaces({
     return several ? (
       <details key={place.id} class="dossier-scene-place" open={fresh === place.id}>
         <summary>{label}</summary>
-        {head}
         {renderPlace(place, index)}
+        {unlink}
       </details>
     ) : (
       <fieldset key={place.id} class="dossier-scene-place">
         <legend class="visually-hidden">Lugar de la escena: {label}</legend>
-        {head}
         {renderPlace(place, index)}
+        {unlink}
       </fieldset>
     );
   };
