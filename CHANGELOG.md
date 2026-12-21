@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.245.0](https://github.com/Endika/bedian/compare/v0.244.0...v0.245.0) (2026-12-21)
+
+
+### Features
+
+* **table:** one header with a Máster or Mesa menu in place of the scene bar ([bd06022](https://github.com/Endika/bedian/commit/bd06022d2a8ae6a0859bb028b52fc60f4d4caed2))
+
 ## [0.244.0](https://github.com/Endika/bedian/compare/v0.243.0...v0.244.0) (2026-12-21)
 
 
