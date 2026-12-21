@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.241.0](https://github.com/Endika/bedian/compare/v0.240.0...v0.241.0) (2026-12-21)
+
+
+### Features
+
+* **table:** add a start-the-adventure card for AI-run tables ([9b52ccd](https://github.com/Endika/bedian/commit/9b52ccd37ec95a27f4b9731e63c3b423e98d37f6))
+
 ## [0.240.0](https://github.com/Endika/bedian/compare/v0.239.1...v0.240.0) (2026-12-21)
 
 
