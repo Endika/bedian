@@ -24,7 +24,7 @@ export type PropDefinition = {
   id: string;
   /** In Spanish, as the table reads it. */
   name: string;
-  /** The name of its icon on game-icons.net, which is also the name of its file in `content/props`. */
+  /** The name of its drawing, the file in `content/props`. */
   icon: string;
   /** Cells wide and tall before any rotation. */
   width: number;
@@ -35,6 +35,8 @@ export type PropDefinition = {
   blocksSight: boolean;
   cover: Cover;
   tags: readonly PropTag[];
+  /** Painted on the ground, under everything else, as a rug is. */
+  flat?: boolean;
 };
 
 export const PROP_CATALOG: readonly PropDefinition[] = [
@@ -268,6 +270,7 @@ export const PROP_CATALOG: readonly PropDefinition[] = [
     blocksSight: false,
     cover: 'none',
     tags: ['house', 'castle', 'tavern', 'temple'],
+    flat: true,
   },
   {
     id: 'rubble',

@@ -38,7 +38,7 @@ export type DrawContext = {
   beginPath(): void;
   moveTo(x: number, y: number): void;
   lineTo(x: number, y: number): void;
-  stroke(): void;
+  stroke(path?: Path2D): void;
   fill(path?: Path2D): void;
   closePath(): void;
   clip(): void;
@@ -123,7 +123,7 @@ export type Textures = {
   impassable: Paint;
   /** The fills of the materials of the floor, made the first time each is asked for. */
   floor: Floor;
-  /** The outlines of the icons of the props. */
+  /** The top-down pictures of the props. */
   props: PropArt;
 };
 
@@ -603,7 +603,7 @@ export function drawMemoryTrace(
 const LABEL_REACH = 4;
 
 /**
- * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the props, the zones,
+ * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the props (a rug first, on the ground), the zones,
  * the picture under the grid when the map has one, the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
  * one of them, the zoom, the colours or the layer in hand change; see `refreshOf`. With `part`, only
  * those cells are cleared and drawn again, clipped to them. With `edgeFocus`, the walls come forward.
@@ -648,7 +648,7 @@ export function drawStill(
   );
   if (background) drawBackground(ctx, map, frame, background);
   drawTerrain(ctx, map, frame, palette, textures, background ? TERRAIN_OVER_PICTURE : 1);
-  drawProps(ctx, map, frame, palette, textures.props);
+  drawProps(ctx, map, frame, textures.props);
   drawZones(ctx, map, frame, palette);
   if (isGridDrawn(map, background)) drawGrid(ctx, frame, palette, background !== null);
   drawEdges(ctx, map, frame, palette, edgeFocus, isWallsDrawn(map, background));

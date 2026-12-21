@@ -878,11 +878,31 @@ describe('drawStill with the walls hidden over a picture', () => {
 
 describe('props in the still layers', () => {
   const OUTLINE = { outline: 'chair' } as unknown as Path2D;
+  const PICTURE = {
+    x: 0,
+    y: 0,
+    width: 50,
+    height: 50,
+    shapes: [
+      {
+        d: '',
+        path: OUTLINE,
+        fill: '#000',
+        stroke: null,
+        strokeWidth: 1,
+        opacity: 1,
+        dash: [],
+        cap: 'butt' as const,
+        dx: 0,
+        dy: 0,
+      },
+    ],
+  };
   const furnished = (): GridMap => ({
     ...blankMap(5, 5),
     props: [{ id: 'a', propId: 'chair', x: 2, y: 2, rotation: 0 }],
   });
-  const drawWith = (map: GridMap, textures = { ...TEXTURES, props: () => OUTLINE }) => {
+  const drawWith = (map: GridMap, textures = { ...TEXTURES, props: () => PICTURE }) => {
     const ctx = recordingContext();
     const frame: Frame = {
       cellPx: 40,
