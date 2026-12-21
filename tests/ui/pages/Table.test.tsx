@@ -215,16 +215,6 @@ describe('the sandbox', () => {
     );
   });
 
-  test('shows the lead of the page', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns });
-    expect(
-      await screen.findByText(
-        'Tira los dados y deja constancia: cada tirada la decide el servidor, no el dado de la pantalla.',
-      ),
-    ).toBeTruthy();
-  });
-
   test('does not touch the page if it was left before the campaign came', async () => {
     const { auth } = await seat();
     let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};

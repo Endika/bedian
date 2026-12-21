@@ -44,7 +44,6 @@ import { useTableRolls } from '../dice/useTableRolls';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 import { QuickStart } from '../table/QuickStart';
-import { SceneBar } from '../table/SceneBar';
 import { SheetPanel } from '../table/SheetPanel';
 import { StartAdventure } from '../table/StartAdventure';
 import { TableHeader } from '../table/TableHeader';
@@ -239,7 +238,13 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
 
   const header = (
-    <TableHeader campaignId={quick ? null : campaignId}>
+    <TableHeader
+      campaignId={quick ? null : campaignId}
+      campaignRole={role}
+      gmMode={gmMode}
+      boards={boards}
+      onArrived={arrive}
+    >
       {isGm ? <CombatControls combat={combat} tokens={boardTokens} whole={asGm} /> : null}
     </TableHeader>
   );
@@ -264,9 +269,6 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   return (
     <>
       {header}
-      {isGm && !quick ? (
-        <SceneBar campaignId={campaignId} gmMode={gmMode} boards={boards} onArrived={arrive} />
-      ) : null}
       {isGm && !quick && gmMode === 'ia' ? (
         <StartAdventure campaignId={campaignId} onArrived={arrive} />
       ) : null}
@@ -438,7 +440,7 @@ function SandboxSeat({ userId }: { userId: string }) {
   if (error) {
     return (
       <>
-        <TableHeader campaignId={null} />
+        <TableHeader campaignId={null} campaignRole={null} gmMode={null} />
         <p class="panel" role="alert">
           {error}
         </p>
@@ -448,7 +450,7 @@ function SandboxSeat({ userId }: { userId: string }) {
   if (!campaignId) {
     return (
       <>
-        <TableHeader campaignId={null} />
+        <TableHeader campaignId={null} campaignRole={null} gmMode={null} />
         <p class="panel" role="status">
           Preparando la mesa…
         </p>

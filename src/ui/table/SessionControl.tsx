@@ -14,7 +14,16 @@ const CLOSE_BODY =
  * start one and to close it. It says nothing until the sessions are read, so a server that does not
  * have them shows no control that cannot work.
  */
-export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm: boolean }) {
+export function SessionControl({
+  campaignId,
+  isGm,
+  actions = true,
+}: {
+  campaignId: string;
+  isGm: boolean;
+  /** Whether its buttons show; what it says and the dialogs and sheets it opened stay either way. */
+  actions?: boolean;
+}) {
   const view = useSessions(campaignId);
   const { loaded, open, closed, busy, start, end } = view;
   const recap = useSessionRecap(campaignId, view.sessions, loaded);
@@ -54,7 +63,7 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
       <p class="session-status" role="status">
         {open ? `Sesión ${open.number} en curso` : ''}
       </p>
-      {recap.listed.length > 0 ? (
+      {actions && recap.listed.length > 0 ? (
         <button
           ref={listButton}
           type="button"
@@ -66,7 +75,7 @@ export function SessionControl({ campaignId, isGm }: { campaignId: string; isGm:
           Sesiones
         </button>
       ) : null}
-      {isGm ? (
+      {isGm && actions ? (
         <button
           type="button"
           class="button button-quiet"

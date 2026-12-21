@@ -159,12 +159,6 @@
   }
 }
 
-@media (min-width: 64rem) {
-  .shell:has(.scene-bar) .table-stage {
-    --stage-h: max(24rem, calc(100dvh - 15.5rem));
-  }
-}
-
 .table-header {
   display: flex;
   flex-wrap: wrap;
