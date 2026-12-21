@@ -43,8 +43,9 @@ const SECTION_META: {
     const linked = dossier.places.filter((place) => scene.placeIds.includes(place.id));
     const where =
       linked.length > 0 ? linked.map((place) => placeName(place.name)).join(', ') : 'ninguno';
-    const encounters = dossier.encounters.filter(
-      (encounter) => encounter.placeId !== null && scene.placeIds.includes(encounter.placeId),
+    const sceneIds: ReadonlySet<string | null> = new Set(scene.placeIds);
+    const encounters = dossier.encounters.filter((encounter) =>
+      sceneIds.has(encounter.placeId),
     ).length;
     return `Lugar: ${where} · Mapa: ${yesNo(linked.some((place) => place.mapId !== null))} · Encuentros: ${encounters}`;
   },
