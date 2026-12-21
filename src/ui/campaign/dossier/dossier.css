@@ -732,3 +732,92 @@ html:has(.dossier) {
     width: 100%;
   }
 }
+
+.dossier-card {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-table);
+  min-width: 0;
+}
+
+.dossier-card[data-open] {
+  border-color: var(--color-gold);
+  box-shadow: 0 0 0 1px var(--color-gold);
+}
+
+.dossier-card-title {
+  margin: 0;
+  font: inherit;
+  letter-spacing: 0;
+}
+
+.dossier-card-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.1rem var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dossier-card-number {
+  grid-row: 1 / 3;
+  width: 1.6rem;
+  color: var(--color-gold);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dossier-card-name {
+  grid-column: 2;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dossier-card-meta {
+  grid-column: 2;
+  color: var(--color-text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.dossier-card-head .dossier-pill {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+
+.dossier-card-head:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.dossier-card-body {
+  padding: 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--color-line);
+  min-width: 0;
+}
+
+.dossier-card-body[hidden] {
+  display: none;
+}
+
+.dossier-card .dossier-item {
+  min-width: 0;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}

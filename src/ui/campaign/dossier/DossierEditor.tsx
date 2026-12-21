@@ -12,6 +12,7 @@ import {
   startEditing,
 } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
+import { itemMetas } from '../../../application/campaign/dossier/dossierItemCard';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
 import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
 import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
@@ -167,6 +168,7 @@ export function DossierEditor({
   const [heard, setHeard] = useState('');
   const [current, setCurrent] = useState<Place | null>(null);
   const lastPending = useRef<{ at: number; key: string } | null>(null);
+  const [openCards, setOpenCards] = useState<Partial<Record<ItemSection, string | null>>>({});
   const [focus, setFocus] = useState<{ id: string; atTop?: true } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLElement>(null);
@@ -220,8 +222,12 @@ export function DossierEditor({
   const toggle = (section: ItemSection, shown: boolean) =>
     setCurrent((now) => (shown ? section : now === section ? null : now));
 
-  const go = (place: Place, focusId: string) => {
+  const openCard = (section: ItemSection, id: string | null) =>
+    setOpenCards((now) => ({ ...now, [section]: id }));
+
+  const go = (place: Place, focusId: string, card?: { section: ItemSection; id: string }) => {
     setCurrent(place);
+    if (card) openCard(card.section, card.id);
     setFocus({ id: focusId, atTop: true });
   };
 
@@ -233,7 +239,12 @@ export function DossierEditor({
     ? () => {
         const next = nextPending(pending, lastPending.current);
         lastPending.current = { at: next.at, key: pendingKey(next.entry) };
-        go(next.entry.target.section ?? 'general', targetFieldId(next.entry.target));
+        const { section, itemId } = next.entry.target;
+        go(
+          section ?? 'general',
+          targetFieldId(next.entry.target),
+          section && itemId ? { section, id: itemId } : undefined,
+        );
       }
     : null;
 
@@ -252,6 +263,7 @@ export function DossierEditor({
     const id = newId();
     const { article, noun } = spec(section);
     change({ type: 'add', section, id });
+    openCard(section, id);
     setFocus({ id: fieldId(spec(section).fields[0]!.name, id) });
     setHeard(`Se ha añadido ${article} ${noun} ${state.draft[section].length + 1}.`);
   };
@@ -414,6 +426,7 @@ export function DossierEditor({
       setFailure(null);
       setHeard(NOT_SAVED_MESSAGE);
       if (place.section) toggle(place.section, true);
+      if (place.section && place.itemId) openCard(place.section, place.itemId);
       if (place.fieldId) setFocus({ id: place.fieldId });
       return;
     }
@@ -612,6 +625,10 @@ export function DossierEditor({
                 items={state.draft[section.key]}
                 open={current === section.key}
                 status={progress.sections[section.key]}
+                itemStatuses={progress.items[section.key]}
+                metas={itemMetas(state.draft, section.key)}
+                openId={openCards[section.key] ?? null}
+                onOpenItem={(id) => openCard(section.key, id)}
                 busy={saving}
                 issue={issue}
                 onToggle={(shown) => toggle(section.key, shown)}

@@ -1,7 +1,11 @@
 import { type ComponentChildren, Fragment } from 'preact';
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
-import type { SectionStatus } from '../../../application/campaign/dossier/dossierStatus';
+import { itemBadge } from '../../../application/campaign/dossier/dossierItemCard';
+import type {
+  ItemStatus,
+  SectionStatus,
+} from '../../../application/campaign/dossier/dossierStatus';
 import {
   sectionSummary,
   stateBadge,
@@ -9,6 +13,8 @@ import {
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
 import { StatePill } from './StatePill';
 import {
+  cardBodyId,
+  cardId,
   type FieldSpec,
   fieldId,
   itemName,
@@ -81,6 +87,13 @@ type SectionProps = {
   items: readonly Item[];
   open: boolean;
   status: SectionStatus;
+  /** What is left in each item, in the order of `items`. */
+  itemStatuses: readonly ItemStatus[];
+  /** The line under the name of each item card, in the order of `items`. */
+  metas: readonly string[];
+  /** The one item whose card is open. */
+  openId: string | null;
+  onOpenItem(id: string | null): void;
   busy: boolean;
   issue: DossierIssue | null;
   onToggle(open: boolean): void;
@@ -104,6 +117,10 @@ export function SectionEditor({
   items,
   open,
   status,
+  itemStatuses,
+  metas,
+  openId,
+  onOpenItem,
   busy,
   issue,
   onToggle,
@@ -134,68 +151,90 @@ export function SectionEditor({
       <ol class="dossier-items">
         {items.map((item, index) => {
           const name = heading(spec, item, index);
+          const shown = openId === item.id;
           return (
-            <li key={item.id}>
-              <fieldset class="dossier-item">
-                <legend>{name}</legend>
-                {spec.fields.map((field) => (
-                  <Fragment key={field.name}>
-                    {beforeField?.(field.name, item)}
-                    <TextField
-                      id={fieldId(field.name, item.id)}
-                      spec={field}
-                      value={item[field.name] as string}
-                      readOnly={busy}
-                      issue={
-                        issue?.path === `${spec.key}[${index}].${field.name}`
-                          ? describeIssue(issue)
-                          : null
-                      }
-                      onInput={(value) =>
-                        dispatch({
-                          type: 'edit',
-                          section: spec.key,
-                          id: item.id,
-                          field: field.name,
-                          value,
-                        })
-                      }
-                    />
-                  </Fragment>
-                ))}
-                {afterFields?.(item, name)}
-                <div class="dossier-actions">
-                  <button
-                    id={`dossier-up-${item.id}`}
-                    class="button button-quiet"
-                    type="button"
-                    disabled={index === 0}
-                    aria-label={`Subir ${name}`}
-                    onClick={() => onMove(item.id, -1, index)}
-                  >
-                    Subir
-                  </button>
-                  <button
-                    id={`dossier-down-${item.id}`}
-                    class="button button-quiet"
-                    type="button"
-                    disabled={index === items.length - 1}
-                    aria-label={`Bajar ${name}`}
-                    onClick={() => onMove(item.id, 1, index)}
-                  >
-                    Bajar
-                  </button>
-                  <button
-                    id={`dossier-remove-${item.id}`}
-                    class="button button-quiet"
-                    type="button"
-                    aria-label={`Quitar ${name}`}
-                    onClick={() => onRemove(item.id, index)}
-                  >
-                    Quitar
-                  </button>
-                </div>
-              </fieldset>
+            <li key={item.id} class="dossier-card" data-open={shown ? 'true' : undefined}>
+              <h3 class="dossier-card-title">
+                <button
+                  id={cardId(item.id)}
+                  class="dossier-card-head"
+                  type="button"
+                  aria-expanded={shown}
+                  aria-controls={cardBodyId(item.id)}
+                  onClick={() => onOpenItem(shown ? null : item.id)}
+                >
+                  <span class="dossier-card-number" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <span class="dossier-card-name">{itemName(spec, item) || spec.unnamed}</span>
+                  <span class="dossier-card-meta">{metas[index]}</span>
+                  <StatePill badge={itemBadge(itemStatuses[index]!)} />
+                </button>
+              </h3>
+              <div id={cardBodyId(item.id)} class="dossier-card-body" hidden={!shown}>
+                {shown ? (
+                  <fieldset class="dossier-item">
+                    <legend class="visually-hidden">{name}</legend>
+                    {spec.fields.map((field) => (
+                      <Fragment key={field.name}>
+                        {beforeField?.(field.name, item)}
+                        <TextField
+                          id={fieldId(field.name, item.id)}
+                          spec={field}
+                          value={item[field.name] as string}
+                          readOnly={busy}
+                          issue={
+                            issue?.path === `${spec.key}[${index}].${field.name}`
+                              ? describeIssue(issue)
+                              : null
+                          }
+                          onInput={(value) =>
+                            dispatch({
+                              type: 'edit',
+                              section: spec.key,
+                              id: item.id,
+                              field: field.name,
+                              value,
+                            })
+                          }
+                        />
+                      </Fragment>
+                    ))}
+                    {afterFields?.(item, name)}
+                    <div class="dossier-actions">
+                      <button
+                        id={`dossier-up-${item.id}`}
+                        class="button button-quiet"
+                        type="button"
+                        disabled={index === 0}
+                        aria-label={`Subir ${name}`}
+                        onClick={() => onMove(item.id, -1, index)}
+                      >
+                        Subir
+                      </button>
+                      <button
+                        id={`dossier-down-${item.id}`}
+                        class="button button-quiet"
+                        type="button"
+                        disabled={index === items.length - 1}
+                        aria-label={`Bajar ${name}`}
+                        onClick={() => onMove(item.id, 1, index)}
+                      >
+                        Bajar
+                      </button>
+                      <button
+                        id={`dossier-remove-${item.id}`}
+                        class="button button-quiet"
+                        type="button"
+                        aria-label={`Quitar ${name}`}
+                        onClick={() => onRemove(item.id, index)}
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </fieldset>
+                ) : null}
+              </div>
             </li>
           );
         })}
