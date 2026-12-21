@@ -4,11 +4,7 @@ import type { BoardRole } from './playerView.ts';
 import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure } from './ports.ts';
 
 export type ControlError =
-  | 'board_not_found'
-  | 'token_not_found'
-  | 'not_your_token'
-  | 'token_linked'
-  | 'stale_version';
+  'board_not_found' | 'token_not_found' | 'not_your_token' | 'token_linked' | 'stale_version';
 
 export type Controlled =
   | { ok: true; board: LoadedBoard; role: BoardRole; token: BoardToken }

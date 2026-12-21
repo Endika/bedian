@@ -4,8 +4,7 @@ import { BRIDGE_CALLS_PATH, BRIDGE_TOKEN_HEADER, BRIDGE_TOKEN_PATH } from './bri
 
 /** The model's answer as the game master understood it, or why there was none. */
 export type BridgeCallResult =
-  | { ok: true; narration: unknown; toolCalls: RawToolCall[] }
-  | { ok: false; error: AiErrorCode };
+  { ok: true; narration: unknown; toolCalls: RawToolCall[] } | { ok: false; error: AiErrorCode };
 
 /** What the same tokens would cost on Bedrock, in micro-USD; null when there are no tokens to price. */
 export type BridgeCallEstimate = { sonnet: number | null; haiku: number | null };

@@ -17,8 +17,7 @@ export type ProfileResult = { ok: true; profile: Profile } | { ok: false; error:
 
 /** The id of the colour of the person's dice, or null for the default die. */
 export type DieColorResult =
-  | { ok: true; dieColor: string | null }
-  | { ok: false; error: AccountError };
+  { ok: true; dieColor: string | null } | { ok: false; error: AccountError };
 
 export type ExportResult = { ok: true; data: OwnData } | { ok: false; error: AccountError };
 

@@ -45,8 +45,7 @@ export const PRICES: PriceTable = {
 };
 
 export type CostResult =
-  | { ok: true; microusd: number }
-  | { ok: false; error: 'unknown_model' | 'invalid_usage' };
+  { ok: true; microusd: number } | { ok: false; error: 'unknown_model' | 'invalid_usage' };
 
 const TOKENS_PER_PRICE_UNIT = 1_000_000;
 

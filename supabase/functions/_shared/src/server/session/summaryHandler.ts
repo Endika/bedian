@@ -29,8 +29,7 @@ export const SUMMARY_CALL_TIMEOUT_MS = 30_000;
 export const SUMMARY_MAX_OUTPUT_TOKENS = 1_200;
 
 export type SummaryOutcome =
-  | ({ ok: true } & SummaryTexts)
-  | { ok: false; error: SummaryError; scope?: BudgetScope };
+  ({ ok: true } & SummaryTexts) | { ok: false; error: SummaryError; scope?: BudgetScope };
 
 /** What was done, or why nothing was: the state the session is left in, or what stopped the work. */
 export type SummaryStatus = FinishedState | 'failed' | Exclude<NothingToDo, 'missing'>;

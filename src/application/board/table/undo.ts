@@ -17,8 +17,7 @@ export type LastMove = {
 };
 
 export type UndoPlan =
-  | { ok: true; token: BoardToken; path: Cell[]; version: number }
-  | { ok: false; message: string };
+  { ok: true; token: BoardToken; path: Cell[]; version: number } | { ok: false; message: string };
 
 /**
  * The walk back to where the token was, over the board as it is now. It is judged against the version

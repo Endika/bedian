@@ -59,10 +59,7 @@ export function fightOn(events: readonly GameEvent[]): boolean {
 
 /** What to do with a roll that has just been listed: throw its die as the line says, leave it to the log, wait for its line, or throw it as any other. */
 export type Fate =
-  | { kind: 'die'; die: DieClaim }
-  | { kind: 'log' }
-  | { kind: 'wait' }
-  | { kind: 'free' };
+  { kind: 'die'; die: DieClaim } | { kind: 'log' } | { kind: 'wait' } | { kind: 'free' };
 
 export type Standing = {
   userId: string;

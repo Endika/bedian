@@ -9,8 +9,7 @@ import type {
 import type { RawToolCall } from '../../application/ai/gmTools.ts';
 
 export type ScriptedStep =
-  | { narration?: unknown; toolCalls?: RawToolCall[] }
-  | { error: AiErrorCode };
+  { narration?: unknown; toolCalls?: RawToolCall[] } | { error: AiErrorCode };
 
 export type ScriptedGameMaster = GameMasterAI & {
   /** Every request received so far, in order. */

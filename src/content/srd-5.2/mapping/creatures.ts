@@ -79,12 +79,7 @@ const LABELLED_SPEED_MODE_IDS = SPEED_MODE_IDS.filter((id) => id !== 'walk');
 export const SENSE_IDS = ['tremorsense', 'blindsight', 'darkvision', 'truesight'] as const;
 
 type TermGroup =
-  | 'damageTypes'
-  | 'conditions'
-  | 'creatureTypes'
-  | 'creatureSizes'
-  | 'speedModes'
-  | 'senses';
+  'damageTypes' | 'conditions' | 'creatureTypes' | 'creatureSizes' | 'speedModes' | 'senses';
 
 const IDS_BY_GROUP: Readonly<Record<TermGroup, readonly string[]>> = {
   damageTypes: DAMAGE_TYPE_IDS,

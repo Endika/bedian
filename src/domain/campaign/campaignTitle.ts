@@ -5,8 +5,7 @@ export const MAX_CAMPAIGN_TITLE_LENGTH = 80;
 export type CampaignTitleIssue = 'empty' | 'too_long';
 
 export type CampaignTitleCheck =
-  | { ok: true; title: string }
-  | { ok: false; issue: CampaignTitleIssue };
+  { ok: true; title: string } | { ok: false; issue: CampaignTitleIssue };
 
 /** Trims the spaces around a title (only spaces, as `btrim` does) and checks the length the database allows, counted in characters. */
 export function checkCampaignTitle(raw: string): CampaignTitleCheck {

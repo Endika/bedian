@@ -15,12 +15,7 @@ export type SummaryState = 'none' | 'pending' | 'ready' | 'failed' | 'empty';
 
 /** Why the last try to write the summaries failed, as the server says it. */
 export type SummaryReason =
-  | 'out_of_budget'
-  | 'unavailable'
-  | 'timeout'
-  | 'invalid_reply'
-  | 'not_configured'
-  | 'too_long';
+  'out_of_budget' | 'unavailable' | 'timeout' | 'invalid_reply' | 'not_configured' | 'too_long';
 
 /** A stretch of play the game master opened, and closed unless it is still going on. */
 export type GameSession = {

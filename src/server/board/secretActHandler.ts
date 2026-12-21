@@ -4,11 +4,7 @@ import type { BoardStore, CampaignRoles, TrapStates } from './ports';
 import { pendingOf, type TrapFinisher } from './trapFinish';
 
 export type SecretActError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'forbidden'
-  | 'zone_not_found'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'forbidden' | 'zone_not_found' | 'unavailable';
 
 export type SecretActReply = { ok: true } | { ok: false; error: SecretActError };
 

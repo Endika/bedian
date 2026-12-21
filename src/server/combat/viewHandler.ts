@@ -10,11 +10,7 @@ import { type Threat, threatsTo } from './reactors';
 import { type Member, type Slot, slotsOf } from './turnOrder';
 
 export type ViewError =
-  | 'invalid_request'
-  | 'campaign_not_found'
-  | 'forbidden'
-  | 'player_not_found'
-  | 'unavailable';
+  'invalid_request' | 'campaign_not_found' | 'forbidden' | 'player_not_found' | 'unavailable';
 
 /** What a creature has left of its turn; the game master and the one who plays it are told. */
 export type Resources = TurnResources;

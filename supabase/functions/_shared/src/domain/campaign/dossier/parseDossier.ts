@@ -57,8 +57,7 @@ export type DossierIssue = { path: string; reason: DossierIssueReason };
 
 /** `cleaned` are the paths of the links to places that are not in the dossier, which were dropped. */
 export type DossierParse =
-  | { ok: true; dossier: Dossier; cleaned: readonly string[] }
-  | { ok: false; issue: DossierIssue };
+  { ok: true; dossier: Dossier; cleaned: readonly string[] } | { ok: false; issue: DossierIssue };
 
 /** How many places a scene has, and how many kinds of creature an encounter. */
 export const MAX_LINKED = 12;

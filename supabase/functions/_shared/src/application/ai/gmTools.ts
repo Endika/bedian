@@ -43,8 +43,7 @@ export type RawToolCall = { id: string; name: string; arguments: unknown };
 export type ToolCall = { id: string; name: string; args: Readonly<Record<string, ArgValue>> };
 
 export type ToolCallVerdict =
-  | { ok: true; call: ToolCall }
-  | { ok: false; callId: string; error: string };
+  { ok: true; call: ToolCall } | { ok: false; callId: string; error: string };
 
 const id = (description: string, required = true): ArgSpec => ({
   type: 'id',

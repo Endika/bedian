@@ -5,11 +5,7 @@ export type AiFailureKind = 'not_configured' | 'unavailable' | 'budget' | 'netwo
 
 /** The codes that say the AI as a whole cannot be used, whatever the request was. */
 export type AvailabilityError =
-  | 'not_configured'
-  | 'bridge_down'
-  | 'unavailable'
-  | 'out_of_budget'
-  | 'network';
+  'not_configured' | 'bridge_down' | 'unavailable' | 'out_of_budget' | 'network';
 
 export type AiFailureInput = { error: string; scope?: BudgetScope | undefined };
 

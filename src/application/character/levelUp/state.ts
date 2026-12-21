@@ -10,13 +10,7 @@ import { bumped, type IncreaseRule } from './increases';
 import { heldPicks, type Picks } from './requests';
 
 export type LevelUpStep =
-  | 'class'
-  | 'hit-points'
-  | 'subclass'
-  | 'features'
-  | 'masteries'
-  | 'spells'
-  | 'review';
+  'class' | 'hit-points' | 'subclass' | 'features' | 'masteries' | 'spells' | 'review';
 
 export type SpellList = 'cantripIds' | 'preparedIds' | 'spellbookIds';
 

@@ -5,12 +5,7 @@ import type { Character, GrammaticalGender } from '../../domain/character/Charac
 export const CHARACTER_LIMIT = 200;
 
 export type CharacterStoreError =
-  | 'not_found'
-  | 'conflict'
-  | 'too_many'
-  | 'invalid'
-  | 'network'
-  | 'unknown';
+  'not_found' | 'conflict' | 'too_many' | 'invalid' | 'network' | 'unknown';
 
 export type StoreResult<T> = { ok: true; value: T } | { ok: false; error: CharacterStoreError };
 

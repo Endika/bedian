@@ -5,12 +5,7 @@ export const MAP_LIMIT = 100;
 export const MAP_NAME_MAX_LENGTH = 80;
 
 export type MapStoreError =
-  | 'not_found'
-  | 'conflict'
-  | 'too_many'
-  | 'invalid'
-  | 'network'
-  | 'unknown';
+  'not_found' | 'conflict' | 'too_many' | 'invalid' | 'network' | 'unknown';
 
 export type MapStoreResult<T> = { ok: true; value: T } | { ok: false; error: MapStoreError };
 

@@ -27,16 +27,14 @@ export type ShortView = {
 };
 
 export type ViewReply =
-  | { ok: true; day: number; short?: ShortView }
-  | { ok: false; error: RestError };
+  { ok: true; day: number; short?: ShortView } | { ok: false; error: RestError };
 
 export type NeedsReply = { ok: true; mode: NeedsMode } | { ok: false; error: RestError };
 
 export type SleepReply = { ok: true; on: boolean } | { ok: false; error: RestError };
 
 export type SpendReply =
-  | { ok: true; healed?: number; replayed?: true }
-  | { ok: false; error: RestError };
+  { ok: true; healed?: number; replayed?: true } | { ok: false; error: RestError };
 
 /** What a person is told of the hit dice of one character, or nothing when they may not know them. */
 function shortViewOf(

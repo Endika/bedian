@@ -41,11 +41,7 @@ export type AssetStore = {
 
 /** The variable of the configuration that a failed request points at. */
 export type StorageProblem =
-  | 'R2_ACCOUNT_ID'
-  | 'R2_ACCESS_KEY_ID'
-  | 'R2_SECRET_ACCESS_KEY'
-  | 'R2_BUCKET'
-  | 'unknown';
+  'R2_ACCOUNT_ID' | 'R2_ACCESS_KEY_ID' | 'R2_SECRET_ACCESS_KEY' | 'R2_BUCKET' | 'unknown';
 
 export type ProbeResult = { ok: true } | { ok: false; problem: StorageProblem };
 

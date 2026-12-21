@@ -6,9 +6,7 @@ import { useServices } from '../services/ServicesProvider';
 import { Draggable, type PieceHandlers } from './Draggable';
 
 type Library =
-  | { state: 'loading' }
-  | { state: 'failed' }
-  | { state: 'ready'; scripts: AmbientScript[] };
+  { state: 'loading' } | { state: 'failed' } | { state: 'ready'; scripts: AmbientScript[] };
 
 function useAmbientScripts(): Library {
   const { ambient } = useServices();

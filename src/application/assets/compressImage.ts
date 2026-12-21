@@ -85,8 +85,7 @@ async function searchQuality(image: DecodedImage, targetBytes: number): Promise<
 }
 
 export type Inspected =
-  | { ok: true; size: { width: number; height: number } }
-  | { ok: false; error: CompressError };
+  { ok: true; size: { width: number; height: number } } | { ok: false; error: CompressError };
 
 /**
  * What a picked file is before anything decodes it: refused when it is too heavy, no JPEG, PNG or WebP by its

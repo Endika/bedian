@@ -55,8 +55,7 @@ export type GameMasterTurn = {
 };
 
 export type GameMasterResult =
-  | { ok: true; turn: GameMasterTurn }
-  | { ok: false; error: AiErrorCode };
+  { ok: true; turn: GameMasterTurn } | { ok: false; error: AiErrorCode };
 
 export interface GameMasterAI {
   takeTurn(request: GameMasterRequest): Promise<GameMasterResult>;

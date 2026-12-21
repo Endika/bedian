@@ -3,8 +3,7 @@ import type { TimelineEntry } from './timeline';
 
 /** What the chat lists: the lines, with a separator at each change of day. */
 export type ChatItem =
-  | { kind: 'day'; key: string; label: string }
-  | { kind: 'line'; key: string; entry: TimelineEntry };
+  { kind: 'day'; key: string; label: string } | { kind: 'line'; key: string; entry: TimelineEntry };
 
 const LOCALE = 'es';
 const DAY_MS = 24 * 60 * 60 * 1000;

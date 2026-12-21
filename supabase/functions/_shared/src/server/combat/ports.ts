@@ -100,16 +100,14 @@ export type BeginResult =
   | { ok: false; error: 'combat_running' | 'not_active_board' | 'unavailable' };
 
 export type ApplyResult =
-  | { applied: true }
-  | { applied: false; reason: 'replayed' | 'turn_moved' | 'stale' };
+  { applied: true } | { applied: false; reason: 'replayed' | 'turn_moved' | 'stale' };
 
 export type AdvanceResult = { ok: true } | { ok: false; reason: 'turn_moved' };
 
 export type JoinResult = { ok: true } | { ok: false; reason: 'turn_moved' };
 
 export type ApplyOutsideResult =
-  | { applied: true }
-  | { applied: false; reason: 'replayed' | 'stale' | 'combat_running' };
+  { applied: true } | { applied: false; reason: 'replayed' | 'stale' | 'combat_running' };
 
 export type CombatStore = {
   campaignOf(campaignId: string): Promise<CombatCampaign | null>;

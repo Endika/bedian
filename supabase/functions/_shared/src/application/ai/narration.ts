@@ -6,15 +6,13 @@ export const MAX_NARRATION_LENGTH = 2000;
 export const MAX_SPEECH_LENGTH = 400;
 
 export type NarrationBlock =
-  | { kind: 'narration'; text: string }
-  | { kind: 'speech'; speakerId: string; text: string };
+  { kind: 'narration'; text: string } | { kind: 'speech'; speakerId: string; text: string };
 
 /** What the bubbles and the chat show; the server adds the message id when it stores it. */
 export type SpokeEvent = { type: 'Spoke'; speakerId: string; text: string };
 
 export type NarrationVerdict =
-  | { ok: true; blocks: NarrationBlock[] }
-  | { ok: false; error: string };
+  { ok: true; blocks: NarrationBlock[] } | { ok: false; error: string };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);

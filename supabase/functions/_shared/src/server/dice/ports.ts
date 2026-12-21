@@ -47,17 +47,12 @@ export type RollSecretRow = {
 };
 
 export type StoreFailure =
-  | 'duplicate'
-  | 'rate_limited'
-  | 'campaign_full'
-  | 'forbidden'
-  | 'unavailable';
+  'duplicate' | 'rate_limited' | 'campaign_full' | 'forbidden' | 'unavailable';
 
 export type InsertResult = { ok: true; roll: RollRow } | { ok: false; error: StoreFailure };
 
 export type RevealResult =
-  | { ok: true; roll: RollRow }
-  | { ok: false; error: 'forbidden' | 'unavailable' };
+  { ok: true; roll: RollRow } | { ok: false; error: 'forbidden' | 'unavailable' };
 
 export type RollStore = {
   findByKey(campaignId: string, requestKey: string): Promise<RollRow | null>;

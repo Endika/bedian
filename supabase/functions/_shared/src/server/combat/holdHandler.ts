@@ -5,11 +5,7 @@ import { parseHoldBody } from './combatBody.ts';
 import type { CombatStore } from './ports.ts';
 
 export type HoldError =
-  | 'invalid_request'
-  | 'campaign_not_found'
-  | 'no_combat'
-  | 'token_not_found'
-  | 'unavailable';
+  'invalid_request' | 'campaign_not_found' | 'no_combat' | 'token_not_found' | 'unavailable';
 
 export type HoldReply = { ok: true } | { ok: false; error: HoldError };
 

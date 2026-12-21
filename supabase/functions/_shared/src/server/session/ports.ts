@@ -1,12 +1,7 @@
 // Generated from src/server/session/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 /** Why a try to write a summary failed: a short fixed code, the same the database keeps. */
 export type SummaryError =
-  | 'out_of_budget'
-  | 'unavailable'
-  | 'timeout'
-  | 'invalid_reply'
-  | 'not_configured'
-  | 'too_long';
+  'out_of_budget' | 'unavailable' | 'timeout' | 'invalid_reply' | 'not_configured' | 'too_long';
 
 /** The work of writing the summaries of a session, and the lease that only its holder may finish or fail. */
 export type SummaryClaim = { leaseId: string; fromSeq: number; toSeq: number };

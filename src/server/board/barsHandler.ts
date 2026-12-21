@@ -8,8 +8,7 @@ import { type ControlError, controlledToken, WRITE_ERRORS } from './tokenControl
 export type BarsError = ControlError | 'invalid_request' | 'unavailable';
 
 export type BarsReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: BarsError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: BarsError };
 
 export type BarsHandlerDeps = {
   store: BoardStore;
