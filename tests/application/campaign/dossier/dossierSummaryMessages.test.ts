@@ -1,11 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { emptyDossier } from '../../../../src/application/campaign/dossier/dossierEditor';
-import { dossierStatus } from '../../../../src/application/campaign/dossier/dossierStatus';
+import {
+  type DossierPending,
+  dossierStatus,
+} from '../../../../src/application/campaign/dossier/dossierStatus';
 import {
   generalBadge,
   generalSummary,
+  hasPending,
   nextPending,
   pendingKey,
+  type SomePending,
   sectionSummary,
   stateBadge,
   totalsMessage,
@@ -114,31 +119,37 @@ describe('totalsMessage', () => {
 });
 
 describe('nextPending', () => {
-  const pending = dossierStatus(makeDossier()).pending;
+  const all = dossierStatus(makeDossier()).pending;
+  const some = (list: readonly DossierPending[]): SomePending => {
+    if (!hasPending(list)) throw new Error('the sample dossier has pending entries');
+    return list;
+  };
+  const pending = some(all);
 
-  test('has nowhere to go when nothing is pending', () => {
-    expect(nextPending([], null)).toBeNull();
+  test('knows whether anything is pending', () => {
+    expect(hasPending([])).toBe(false);
+    expect(hasPending(all.slice(0, 1))).toBe(true);
   });
 
   test('starts at the first and goes on, round and round', () => {
-    const first = nextPending(pending, null)!;
+    const first = nextPending(pending, null);
     expect(first).toEqual({ at: 0, entry: pending[0] });
-    const second = nextPending(pending, { at: first.at, key: pendingKey(first.entry) })!;
+    const second = nextPending(pending, { at: first.at, key: pendingKey(first.entry) });
     expect(second.at).toBe(1);
     const last = { at: pending.length - 1, key: pendingKey(pending.at(-1)!) };
-    expect(nextPending(pending, last)!.at).toBe(0);
+    expect(nextPending(pending, last).at).toBe(0);
   });
 
   test('when the one it went to is fixed, the one that took its place is next', () => {
-    const fixed = pending.slice(1);
-    const next = nextPending(fixed, { at: 0, key: pendingKey(pending[0]!) })!;
+    const fixed = some(pending.slice(1));
+    const next = nextPending(fixed, { at: 0, key: pendingKey(pending[0]) });
     expect(next.at).toBe(0);
     expect(next.entry).toBe(fixed[0]);
   });
 
   test('when the last one was fixed and it was the end of the list, it goes back to the start', () => {
     const last = { at: pending.length - 1, key: pendingKey(pending.at(-1)!) };
-    const next = nextPending(pending.slice(0, -1), last)!;
+    const next = nextPending(some(pending.slice(0, -1)), last);
     expect(next.at).toBe(0);
   });
 
