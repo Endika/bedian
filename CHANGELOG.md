@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.251.0](https://github.com/Endika/bedian/compare/v0.250.0...v0.251.0) (2026-12-21)
+
+
+### Features
+
+* illustrate the SRD spells in the compendium ([e8c1038](https://github.com/Endika/bedian/commit/e8c103848e1e23fd0d011b634c53bb6f5f67e8a6))
+
 ## [0.250.0](https://github.com/Endika/bedian/compare/v0.249.0...v0.250.0) (2026-12-21)
 
 
