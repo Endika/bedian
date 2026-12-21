@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.239.0](https://github.com/Endika/bedian/compare/v0.238.0...v0.239.0) (2026-12-21)
+
+
+### Features
+
+* **characters:** add default portraits by species, gender and class style ([32c8d09](https://github.com/Endika/bedian/commit/32c8d09f05d5276e1fff233d30090d9351478538))
+* **characters:** show default portraits when a character has no portrait of its own ([df25212](https://github.com/Endika/bedian/commit/df25212c680986f4ad7905bd36b43068e7a9b167))
+
 ## [0.238.0](https://github.com/Endika/bedian/compare/v0.237.0...v0.238.0) (2026-12-20)
 
 
