@@ -68,7 +68,7 @@ const WARNINGS = [
 
 type Rule<S extends ItemSection> = (
   item: DossierItem<S>,
-  used: ReadonlySet<string>,
+  used: ReadonlySet<string | null>,
 ) => DossierWarning[];
 
 const NONE = (): DossierWarning[] => [];
@@ -108,7 +108,7 @@ function problemsOf(
 function itemStatus<S extends ItemSection>(
   section: S,
   item: DossierItem<S>,
-  used: ReadonlySet<string>,
+  used: ReadonlySet<string | null>,
 ): ItemStatus {
   const target = { section, itemId: item.id, field: null };
   return {
@@ -142,10 +142,11 @@ function sectionStatus(items: readonly ItemStatus[]): SectionStatus {
 }
 
 /** The places that a scene or an encounter happens in. */
-function usedPlaces(dossier: Dossier): Set<string> {
-  const used = new Set(dossier.scenes.flatMap((scene) => scene.placeIds));
-  for (const { placeId } of dossier.encounters) if (placeId !== null) used.add(placeId);
-  return used;
+function usedPlaces(dossier: Dossier): ReadonlySet<string | null> {
+  return new Set([
+    ...dossier.scenes.flatMap((scene) => scene.placeIds),
+    ...dossier.encounters.map((encounter) => encounter.placeId),
+  ]);
 }
 
 /**
