@@ -14,6 +14,11 @@ import {
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
 import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
+import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
+import {
+  nextPending,
+  pendingKey,
+} from '../../../application/campaign/dossier/dossierSummaryMessages';
 import {
   cleanedNotice,
   linkedNotice,
@@ -53,11 +58,21 @@ import { useLoad } from '../../pages/compendium/useLoad';
 import { useServices } from '../../services/ServicesProvider';
 import { AiDraftPanel } from './AiDraftPanel';
 import { CatalogPicker } from './CatalogPicker';
+import { DossierIndex, type Place } from './DossierIndex';
 import { type Bestiary, FoePicker, PlaceSelect, ScenePlaces } from './LinkFields';
 import { MapGenerationNotice } from './MapGenerationNotice';
 import { mapButtonId, PlaceMap } from './PlaceMap';
 import { SectionEditor, TextField } from './SectionEditor';
-import { fieldId, GENERAL_FIELDS, itemName, itemRef, locateIssue, SECTIONS } from './sections';
+import {
+  fieldId,
+  GENERAL_FIELDS,
+  itemName,
+  itemRef,
+  locateIssue,
+  SECTIONS,
+  sectionId,
+  targetFieldId,
+} from './sections';
 import { useMapGeneration } from './useMapGeneration';
 import { useMapShelf } from './useMapShelf';
 import { useScrollFocusedFieldClear, useStickyOffsets } from './useStickyOffsets';
@@ -149,9 +164,11 @@ export function DossierEditor({
   const goingNow = useRef(false);
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
-  const [open, setOpen] = useState<ReadonlySet<ItemSection>>(new Set());
-  const [focus, setFocus] = useState<{ id: string } | null>(null);
+  const [current, setCurrent] = useState<Place | null>(null);
+  const lastPending = useRef<{ at: number; key: string } | null>(null);
+  const [focus, setFocus] = useState<{ id: string; atTop?: true } | null>(null);
   const bar = useRef<HTMLDivElement>(null);
+  const chips = useRef<HTMLElement>(null);
   const library = useMapShelf();
   const draftNow = useRef(state.draft);
   draftNow.current = state.draft;
@@ -171,6 +188,7 @@ export function DossierEditor({
   const dirty = isDirty(state);
   const waiting = offered !== null || conflict !== null || removing !== null;
   const size = useMemo(() => sizeNotice(state.draft), [state.draft]);
+  const progress = useMemo(() => dossierStatus(state.draft), [state.draft]);
   const listing = useLoad(
     async () => monsterListing(await compendium.monsters()).entries,
     [compendium],
@@ -182,11 +200,13 @@ export function DossierEditor({
         ? { status: 'failed', retry: listing.retry }
         : { status: 'loading' };
 
-  useStickyOffsets(bar, writing);
+  useStickyOffsets(bar, chips, writing);
   useScrollFocusedFieldClear();
 
   useEffect(() => {
-    if (focus) focusField(focus.id);
+    if (!focus) return;
+    focusField(focus.id);
+    if (focus.atTop) document.getElementById(focus.id)?.scrollIntoView?.({ block: 'start' });
   }, [focus]);
 
   useEffect(() => {
@@ -197,12 +217,22 @@ export function DossierEditor({
   }, [offered, dirty, state.draft, version, drafts, campaignId]);
 
   const toggle = (section: ItemSection, shown: boolean) =>
-    setOpen((now) => {
-      const next = new Set(now);
-      if (shown) next.add(section);
-      else next.delete(section);
-      return next;
-    });
+    setCurrent((now) => (shown ? section : now === section ? null : now));
+
+  const go = (place: Place, focusId: string) => {
+    setCurrent(place);
+    setFocus({ id: focusId, atTop: true });
+  };
+
+  const jump = (place: Place) =>
+    go(place, place === 'general' ? fieldId('title') : sectionId(place));
+
+  const goToNext = () => {
+    const next = nextPending(progress.pending, lastPending.current);
+    if (next === null) return;
+    lastPending.current = { at: next.at, key: pendingKey(next.entry) };
+    go(next.entry.target.section ?? 'general', targetFieldId(next.entry.target));
+  };
 
   const change = (action: EditorAction) => {
     if (saving) return;
@@ -543,83 +573,93 @@ export function DossierEditor({
         />
       ) : null}
       {openNotice ? <p class="form-note dossier-open-notice">{openNotice}</p> : null}
-      <form class="form dossier" noValidate aria-busy={saving} inert={waiting} onSubmit={save}>
-        {broken ? (
-          <p class="form-error" role="alert">
-            {UNREADABLE_MESSAGE}
-          </p>
-        ) : null}
-        <fieldset class="section dossier-general">
-          <legend>Datos generales</legend>
-          {GENERAL_FIELDS.map((field) => (
-            <TextField
-              key={field.name}
-              id={fieldId(field.name)}
-              spec={field}
-              value={state.draft[field.name]}
-              readOnly={saving}
-              issue={generalIssue(field.name)}
-              onInput={(value) => change({ type: 'edit-general', field: field.name, value })}
-            />
-          ))}
-        </fieldset>
-        <div class="dossier-sections">
-          {SECTIONS.map((section) => (
-            <SectionEditor
-              key={section.key}
-              spec={section}
-              items={state.draft[section.key]}
-              open={open.has(section.key)}
-              busy={saving}
-              issue={issue}
-              onToggle={(shown) => toggle(section.key, shown)}
-              dispatch={change}
-              onAdd={() => add(section.key)}
-              onRemove={(id, index) => remove(section.key, id, index)}
-              onMove={(id, by, index) => move(section.key, id, by, index)}
-              beforeField={(name, item) => beforeField(section.key, name, item.id)}
-              afterFields={(item, name) => afterFields(section.key, item.id, name)}
-            />
-          ))}
-        </div>
-        <div class="dossier-bar" ref={bar}>
-          <div class="dossier-notices">
-            <p class="form-status" role="status">
-              {status}
+      <div class="dossier-layout">
+        <DossierIndex
+          status={progress}
+          current={current}
+          chips={chips}
+          onGo={jump}
+          onNext={goToNext}
+        />
+        <form class="form dossier" noValidate aria-busy={saving} inert={waiting} onSubmit={save}>
+          {broken ? (
+            <p class="form-error" role="alert">
+              {UNREADABLE_MESSAGE}
             </p>
-            {issue?.path === '' ? (
-              <p class="form-error" role="alert">
-                {describeIssue(issue)}
-              </p>
-            ) : null}
-            {failure ? (
-              <p id="dossier-failure" class="form-error" role="alert" tabIndex={-1}>
-                {failure}
-              </p>
-            ) : null}
-            <MapGenerationNotice
-              working={maps.working !== null}
-              seconds={maps.seconds}
-              notice={maps.notice}
-              unsaved={maps.unsaved}
-              onCancel={maps.cancel}
-              onRetry={maps.retrySave}
-              onDiscard={maps.discard}
-            />
-            {size ? <p class="form-note">{size}</p> : null}
-            {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
-            {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
+          ) : null}
+          <fieldset class="section dossier-general">
+            <legend>Datos generales</legend>
+            {GENERAL_FIELDS.map((field) => (
+              <TextField
+                key={field.name}
+                id={fieldId(field.name)}
+                spec={field}
+                value={state.draft[field.name]}
+                readOnly={saving}
+                issue={generalIssue(field.name)}
+                onInput={(value) => change({ type: 'edit-general', field: field.name, value })}
+              />
+            ))}
+          </fieldset>
+          <div class="dossier-sections">
+            {SECTIONS.map((section) => (
+              <SectionEditor
+                key={section.key}
+                spec={section}
+                items={state.draft[section.key]}
+                open={current === section.key}
+                status={progress.sections[section.key]}
+                busy={saving}
+                issue={issue}
+                onToggle={(shown) => toggle(section.key, shown)}
+                dispatch={change}
+                onAdd={() => add(section.key)}
+                onRemove={(id, index) => remove(section.key, id, index)}
+                onMove={(id, by, index) => move(section.key, id, by, index)}
+                beforeField={(name, item) => beforeField(section.key, name, item.id)}
+                afterFields={(item, name) => afterFields(section.key, item.id, name)}
+              />
+            ))}
           </div>
-          <button
-            id="dossier-save"
-            class="button"
-            type="submit"
-            aria-disabled={saving || !dirty ? 'true' : undefined}
-          >
-            {saving ? 'Guardando…' : 'Guardar'}
-          </button>
-        </div>
-      </form>
+          <div class="dossier-bar" ref={bar}>
+            <div class="dossier-notices">
+              <p class="form-status" role="status">
+                {status}
+              </p>
+              {issue?.path === '' ? (
+                <p class="form-error" role="alert">
+                  {describeIssue(issue)}
+                </p>
+              ) : null}
+              {failure ? (
+                <p id="dossier-failure" class="form-error" role="alert" tabIndex={-1}>
+                  {failure}
+                </p>
+              ) : null}
+              <MapGenerationNotice
+                working={maps.working !== null}
+                seconds={maps.seconds}
+                notice={maps.notice}
+                unsaved={maps.unsaved}
+                onCancel={maps.cancel}
+                onRetry={maps.retrySave}
+                onDiscard={maps.discard}
+              />
+              {size ? <p class="form-note">{size}</p> : null}
+              {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
+              {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
+            </div>
+            <button
+              id="dossier-save"
+              class="button"
+              type="submit"
+              aria-disabled={saving || !dirty ? 'true' : undefined}
+            >
+              {saving ? 'Guardando…' : 'Guardar'}
+            </button>
+          </div>
+        </form>
+      </div>
       {conflict ? (
         <ConfirmBar
           question={CONFLICT_QUESTION}

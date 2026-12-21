@@ -109,7 +109,7 @@ test('preparing a card makes the campaign, keeps its dossier and opens it', asyn
   expect(mine.value.map((c) => [c.title, c.role])).toEqual([[catalog[1]!.title, 'gm']]);
   const stored = await world.real.load(mine.value[0]!.id);
   expect(stored).toEqual({ ok: true, value: { dossier: catalog[1]!.dossier, version: 1 } });
-  expect(await screen.findByText('Datos generales')).toBeTruthy();
+  expect(await screen.findByRole('group', { name: 'Datos generales' })).toBeTruthy();
   expect(screen.queryByText(DOSSIER_UNSAVED_MESSAGE)).toBeNull();
 });
 
@@ -131,7 +131,7 @@ test('a dossier that fails once is retried without a word', async () => {
   const world = prepared({ dossierFailures: 1 });
   renderApp('/bedian/catalogo', { auth: await signedIn(), ...world });
   fireEvent.click(buttons()[0] as HTMLElement);
-  await screen.findByText('Datos generales');
+  await screen.findByRole('group', { name: 'Datos generales' });
   expect(screen.queryByText(DOSSIER_UNSAVED_MESSAGE)).toBeNull();
 });
 

@@ -3,12 +3,17 @@ import { useEffect } from 'preact/hooks';
 
 const HEADER_VAR = '--dossier-header-h';
 const BAR_VAR = '--dossier-bar-h';
+const CHIPS_VAR = '--dossier-chips-h';
 
 /**
- * Tells the page how tall the sticky header and the sticky bar are, so that a field the keyboard
+ * Tells the page how tall the sticky header, the bar of chips and the sticky bar are, so that a field the keyboard
  * reaches is scrolled clear of both and not left behind one of them.
  */
-export function useStickyOffsets(bar: RefObject<HTMLElement | null>, active: boolean): void {
+export function useStickyOffsets(
+  bar: RefObject<HTMLElement | null>,
+  chips: RefObject<HTMLElement | null>,
+  active: boolean,
+): void {
   useEffect(() => {
     if (!active) return;
     const root = document.documentElement;
@@ -16,18 +21,21 @@ export function useStickyOffsets(bar: RefObject<HTMLElement | null>, active: boo
     const measure = () => {
       root.style.setProperty(HEADER_VAR, `${header.offsetHeight}px`);
       root.style.setProperty(BAR_VAR, `${(bar.current as HTMLElement).offsetHeight}px`);
+      root.style.setProperty(CHIPS_VAR, `${(chips.current as HTMLElement).offsetHeight}px`);
     };
     measure();
     if (typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver(measure);
     observer.observe(header);
     observer.observe(bar.current as HTMLElement);
+    observer.observe(chips.current as HTMLElement);
     return () => {
       observer.disconnect();
       root.style.removeProperty(HEADER_VAR);
       root.style.removeProperty(BAR_VAR);
+      root.style.removeProperty(CHIPS_VAR);
     };
-  }, [bar, active]);
+  }, [bar, chips, active]);
 }
 
 /**
