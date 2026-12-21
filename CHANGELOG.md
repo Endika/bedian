@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.249.0](https://github.com/Endika/bedian/compare/v0.248.0...v0.249.0) (2026-12-21)
+
+
+### Features
+
+* **audio:** play recorded CC0 sounds instead of synthesized ones ([811746a](https://github.com/Endika/bedian/commit/811746ac581099b4f097ad0918f63b7ffe9afdd8))
+
 ## [0.248.0](https://github.com/Endika/bedian/compare/v0.247.0...v0.248.0) (2026-12-21)
 
 
