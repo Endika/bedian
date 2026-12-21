@@ -177,8 +177,8 @@ export function DossierEditor({
   const bar = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLElement>(null);
   const library = useMapShelf();
-  /** The editor of each place where its map was last asked for: the same place can be open in its scene and in Lugares. */
-  const drawnIn = useRef<Record<string, string>>({});
+  /** The editor where the map was last asked for (one request at a time): the same place can be open in its scene and in Lugares. */
+  const drawnIn = useRef('');
   const draftNow = useRef(state.draft);
   draftNow.current = state.draft;
   const maps = useMapGeneration(campaignId, library.shelf, {
@@ -190,7 +190,7 @@ export function DossierEditor({
       }
       dispatch({ type: 'set-place-map', id: placeId, mapId: map.id });
       setHeard(madeMessage(map.name));
-      setFocus({ id: mapButtonId('open', drawnIn.current[placeId] ?? placeId) });
+      setFocus({ id: mapButtonId('open', drawnIn.current) });
     },
     onStray: library.added,
   });
@@ -446,7 +446,7 @@ export function DossierEditor({
       setFocus({ id: fieldId('name', idKey) });
       return;
     }
-    drawnIn.current[id] = idKey;
+    drawnIn.current = idKey;
     void maps.ask(id, request, place.name.trim());
   };
 

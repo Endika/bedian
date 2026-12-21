@@ -827,6 +827,25 @@ describe('the draft kept in the browser', () => {
       expect(field('Título').closest('form')!.hasAttribute('inert')).toBe(false);
     });
 
+    test('a recovered draft that links a scene to a place that is gone shows only the places that are there', async () => {
+      const seated = await openWith(makeDossier());
+      await ready();
+      type('Título', 'Lo que escribí');
+      await waitFor(() => expect(draftKeys()).toHaveLength(1));
+      cleanup();
+      const [key] = draftKeys();
+      const kept = JSON.parse(localStorage.getItem(key!)!);
+      const draft = kept.dossier;
+      draft.scenes[0].placeIds = [id(999)];
+      localStorage.setItem(key!, JSON.stringify(kept));
+      await open(seated);
+      await screen.findByRole('alertdialog');
+      press('Recuperarlos');
+      showSection('Escenas');
+      const scene = within(card('Escena 1: La entrada'));
+      expect(scene.queryAllByRole('group', { name: /^Lugar de la escena/ })).toHaveLength(0);
+    });
+
     test('a recovered draft saves, and the stored version moved on it is a conflict', async () => {
       const seated = await comeBack();
       await seated.dossiers.save(seated.id, makeDossier({ title: 'Mientras tanto' }), 1);
@@ -2076,6 +2095,23 @@ describe('the links', () => {
         target: { value: '' },
       });
       expect(inScene().getByRole('group', { name: 'Lugar de la escena: Lugar 1' })).toBeTruthy();
+    });
+
+    test('a place that fails to save says why in its own fields, in the scene too', async () => {
+      await openWith(withPozoLinked());
+      await ready();
+      showSection('Escenas');
+      fireEvent.input(placeCard('Lugar de la escena: El pozo').getByLabelText(/^Nombre/), {
+        target: { value: '' },
+      });
+      press('Guardar');
+      await waitFor(() =>
+        expect(
+          placeCard('Lugar de la escena: Lugar 1').getByText(
+            'Este campo no puede quedarse en blanco: escribe algo.',
+          ),
+        ).toBeTruthy(),
+      );
     });
   });
 
