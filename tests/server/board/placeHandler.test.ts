@@ -335,6 +335,8 @@ describe('placing a character of the cast', () => {
     name,
     ownerId,
     traits: { category: 'small' as const, speedFeet: 25, darkvisionFeet: 60 },
+    portraitAssetId: `asset-${name}`,
+    defaultPortrait: 'elfo-f-magico',
   });
 
   function cast() {
@@ -378,8 +380,8 @@ describe('placing a character of the cast', () => {
       conditions: [],
       exhaustion: 0,
       deathSaves: { successes: 0, failures: 0, stable: false },
-      portraitAssetId: null,
-      defaultPortrait: null,
+      portraitAssetId: 'asset-Aldara',
+      defaultPortrait: 'elfo-f-magico',
     });
   });
 

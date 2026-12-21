@@ -435,6 +435,8 @@ describe('the token that placing the character of an AI seat makes', () => {
         name: 'Brunilda',
         ownerId: GM,
         traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 0 },
+        portraitAssetId: null,
+        defaultPortrait: null,
       },
     ];
     const place = createPlaceHandler({

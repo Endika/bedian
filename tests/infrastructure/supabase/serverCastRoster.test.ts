@@ -19,6 +19,7 @@ const sheet = (id: string, name: string) => {
   return {
     id,
     profile_id: 'srd-5.2',
+    portrait_asset_id: id === ALDARA ? 'asset-1' : null,
     schema_version: schemaVersion,
     data,
     updated_at: '2026-12-13T00:00:00Z',
@@ -87,8 +88,22 @@ describe('the characters cast at a table', () => {
   test('are told with their name, their traits and the person of their seat, none for a seat of the AI', async () => {
     const { roster } = setup();
     expect(await roster.castOf(CAMPAIGN, [ALDARA, MULA])).toStrictEqual([
-      { characterId: ALDARA, name: 'Aldara', ownerId: ANA, traits: TRAITS },
-      { characterId: MULA, name: 'Mula', ownerId: GM, traits: TRAITS },
+      {
+        characterId: ALDARA,
+        name: 'Aldara',
+        ownerId: ANA,
+        traits: TRAITS,
+        portraitAssetId: 'asset-1',
+        defaultPortrait: 'humano-f-combatiente',
+      },
+      {
+        characterId: MULA,
+        name: 'Mula',
+        ownerId: GM,
+        traits: TRAITS,
+        portraitAssetId: null,
+        defaultPortrait: 'humano-f-combatiente',
+      },
     ]);
   });
 
@@ -111,7 +126,7 @@ describe('the characters cast at a table', () => {
       {
         table: 'characters',
         steps: [
-          ['select', 'id, profile_id, schema_version, data, updated_at'],
+          ['select', 'id, profile_id, schema_version, data, updated_at, portrait_asset_id'],
           ['in', 'id', [ALDARA, MULA]],
           ['eq', 'profile_id', 'srd-5.2'],
         ],

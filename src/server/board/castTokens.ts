@@ -1,9 +1,13 @@
-import type { TokenTraits } from '../../domain/board/TokenTraits';
 import { isCastToken, type NewToken, type WantedToken } from './boardBody';
-import type { CastRoster, LoadedBoard } from './ports';
+import type { CastCharacter, CastRoster, LoadedBoard } from './ports';
 
 /** A token ready to be made: the character behind it, if any, and what it sees in the dark. */
-export type ReadyToken = NewToken & { characterId: string | null; darkvisionFeet: number };
+export type ReadyToken = NewToken & {
+  characterId: string | null;
+  darkvisionFeet: number;
+  portraitAssetId: string | null;
+  defaultPortrait: string | null;
+};
 
 export type CastTokensError = 'character_not_cast' | 'character_on_board';
 
@@ -11,14 +15,13 @@ const ordinary = (token: NewToken): ReadyToken => ({
   ...token,
   characterId: null,
   darkvisionFeet: 0,
+  portraitAssetId: null,
+  defaultPortrait: null,
 });
 
 const fromCharacter = (
   { x, y }: { x: number; y: number },
-  characterId: string,
-  name: string,
-  ownerId: string,
-  traits: TokenTraits,
+  { characterId, name, ownerId, traits, portraitAssetId, defaultPortrait }: CastCharacter,
 ): ReadyToken => ({
   label: name,
   side: 'party',
@@ -35,6 +38,8 @@ const fromCharacter = (
   hpMax: null,
   characterId,
   darkvisionFeet: traits.darkvisionFeet,
+  portraitAssetId,
+  defaultPortrait,
 });
 
 /**
@@ -73,7 +78,7 @@ export async function readyTokens(
       return { ok: false, error: 'character_on_board' };
     }
     placed.add(found.characterId);
-    tokens.push(fromCharacter(token, found.characterId, found.name, found.ownerId, found.traits));
+    tokens.push(fromCharacter(token, found));
   }
   return { ok: true, tokens };
 }

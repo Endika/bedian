@@ -13,6 +13,8 @@ const sheet = (n: number, overrides: Partial<CastCharacter> = {}): CastCharacter
   name: `Hero ${n}`,
   ownerId: 'u1',
   traits: { category: 'medium', speedFeet: 30, darkvisionFeet: 60 },
+  portraitAssetId: null,
+  defaultPortrait: null,
   ...overrides,
 });
 
