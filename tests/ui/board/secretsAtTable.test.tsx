@@ -440,6 +440,18 @@ describe('the panel of secrets', () => {
     return panel();
   };
 
+  test('stands alone in the side column once the pieces panel is shut', async () => {
+    const world = await table('gm', trap);
+    open(world);
+    await board();
+    const pieces = screen.getByRole('button', { name: 'Fichas' });
+    if (pieces.getAttribute('aria-expanded') === 'true') fireEvent.click(pieces);
+    expect(pieces.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
+    expect(await panel()).toBeTruthy();
+    expect(document.querySelectorAll('.table-board-side > *')).toHaveLength(1);
+  });
+
   test('is for the game master only', async () => {
     const world = await table('player', trap);
     open(world);
