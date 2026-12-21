@@ -6,7 +6,7 @@ import type { Dossier } from './Dossier';
 export const MAX_DOSSIER_BYTES = 24 * 1024;
 
 /** `line` fields are one line; the others may hold new lines. `required` ones need something besides spaces and new lines. */
-type Bounds = { max: number; required: boolean; line: boolean };
+export type Bounds = { max: number; required: boolean; line: boolean };
 
 const NAME: Bounds = { max: 80, required: true, line: true };
 const SHORT: Bounds = { max: 160, required: false, line: true };
@@ -81,13 +81,22 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const bad = (path: string, reason: DossierIssueReason) =>
   ({ ok: false, issue: { path, reason } }) as const;
 
+function checkText(text: string, bounds: Bounds): DossierIssueReason | null {
+  if (bounds.required && !NOT_BLANK.test(text)) return 'too_short';
+  if (bounds.line && text.includes('\n')) return 'new_line';
+  if ([...text].length > bounds.max) return 'too_long';
+  return null;
+}
+
+/** What is wrong with a text the way `parseDossier` would read it, if anything. */
+export const textProblem = (value: string, bounds: Bounds): DossierIssueReason | null =>
+  checkText(clean(value), bounds);
+
 function readText(value: unknown, bounds: Bounds, path: string) {
   if (typeof value !== 'string') return bad(path, 'not_text');
   const text = clean(value);
-  if (bounds.required && !NOT_BLANK.test(text)) return bad(path, 'too_short');
-  if (bounds.line && text.includes('\n')) return bad(path, 'new_line');
-  if ([...text].length > bounds.max) return bad(path, 'too_long');
-  return { ok: true, value: text } as const;
+  const reason = checkText(text, bounds);
+  return reason === null ? ({ ok: true, value: text } as const) : bad(path, reason);
 }
 
 type Read = { ok: true; value: unknown } | ReturnType<typeof bad>;
