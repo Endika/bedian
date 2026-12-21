@@ -4,7 +4,6 @@ import type {
   ItemSection,
 } from '../../../application/campaign/dossier/dossierEditor';
 import type { DossierTarget } from '../../../application/campaign/dossier/dossierStatus';
-import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import {
   DOSSIER_SECTIONS,
   DOSSIER_TEXT_BOUNDS,
@@ -199,8 +198,6 @@ export const SECTIONS: readonly SectionSpec[] = [
 
 export const SECRET_MARK = 'Solo el máster';
 
-const PATH = /^(\w+)(?:\[(\d+)\])?(?:\.(\w+))?$/;
-
 /** The id of a general field, or of one field of an item. */
 export const fieldId = (name: string, itemId?: string): string =>
   itemId === undefined ? `dossier-${name}` : `dossier-${itemId}-${name}`;
@@ -212,22 +209,6 @@ export const itemName = (spec: SectionSpec, item: Record<string, unknown>): stri
 /** "la escena 2", for a sentence. */
 export const itemRef = (spec: SectionSpec, index: number): string =>
   `${spec.article} ${spec.noun} ${index + 1}`;
-
-/** Where `parseDossier` found something wrong, in the page: the section it is in and the field to look at. */
-export function locateIssue(
-  dossier: Dossier,
-  path: string,
-): { section: ItemSection | null; itemId: string | null; fieldId: string | null } {
-  const [, head, index, name] = PATH.exec(path) ?? [];
-  const found = SECTIONS.find((spec) => spec.key === head)?.key ?? null;
-  if (found === null) return { section: null, itemId: null, fieldId: head ? fieldId(head) : null };
-  const item = index === undefined ? undefined : dossier[found][Number(index)];
-  return {
-    section: found,
-    itemId: item?.id ?? null,
-    fieldId: item && name ? fieldId(name, item.id) : null,
-  };
-}
 
 /** The id of the section's own heading, which the index takes the focus to. */
 export const sectionId = (section: ItemSection): string => `dossier-section-${section}`;

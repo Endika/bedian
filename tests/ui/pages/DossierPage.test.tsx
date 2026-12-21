@@ -157,6 +157,7 @@ const press = (name: string) => {
   const own = /^(?:Subir|Bajar|Quitar) (.+)/.exec(name);
   if (own && !screen.queryByRole('button', { name })) card(own[1]!);
   fireEvent.click(screen.getByRole('button', { name }));
+  if (name === 'Guardar') screen.queryByRole('button', { name: 'Guardar igualmente' })?.click();
 };
 const section = (name: string) =>
   screen.getByRole('heading', { level: 2, name: new RegExp(`^${name}`) }).closest('details')!;
@@ -3055,5 +3056,171 @@ describe('item cards', () => {
     press('Guardar');
     await waitFor(() => expect(opened('Escenas')).toEqual([false, true]));
     expect(document.activeElement).toBe(itemField('Escena 2', 'Título'));
+  });
+});
+
+describe('what is told before saving', () => {
+  const NOT_BLANK = 'Este campo no puede quedarse en blanco: escribe algo.';
+  const bar = () => within(document.querySelector('.dossier-bar') as HTMLElement);
+  const pressOnce = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+  const panel = () => screen.queryByRole('region', { name: /Se puede guardar/ });
+  const saves = (seated: Seat) =>
+    seated.dossierStore.calls.filter((call) => call.startsWith('save')).length;
+
+  test('a required field shows its problem once it is left, and not before', async () => {
+    await openWith(makeDossier());
+    await ready();
+    type('Título', '');
+    expect(screen.queryByText(NOT_BLANK)).toBeNull();
+    fireEvent.blur(field('Título'));
+    expect(screen.getByText(NOT_BLANK).id).toBe('dossier-title-error');
+    expect(field('Título').getAttribute('aria-invalid')).toBe('true');
+    expect(field('Título').getAttribute('aria-describedby')).toBe(
+      'dossier-title-hint dossier-title-error',
+    );
+    type('Título', 'Otro');
+    expect(screen.queryByText(NOT_BLANK)).toBeNull();
+    expect(field('Título').getAttribute('aria-invalid')).toBeNull();
+  });
+
+  test('the field of an item says it too, and a field that is optional never does', async () => {
+    await openWith(makeDossier());
+    await ready();
+    typeIn('PNJ 1: Marta', 'Nombre', '');
+    typeIn('PNJ 1', 'Papel', '');
+    fireEvent.blur(itemField('PNJ 1', 'Papel'));
+    expect(within(card('PNJ 1')).queryByText(NOT_BLANK)).toBeNull();
+    fireEvent.blur(itemField('PNJ 1', 'Nombre'));
+    expect(within(card('PNJ 1')).getByText(NOT_BLANK)).toBeTruthy();
+  });
+
+  test('the bar counts what blocks saving and what only warns, and goes to the first that blocks', async () => {
+    await openWith(makeDossier());
+    await ready();
+    expect(bar().getByText(/4 avisos/)).toBeTruthy();
+    expect(bar().queryByText(/obligatorio/)).toBeNull();
+    type('Título', '');
+    typeIn('PNJ 1: Marta', 'Nombre', '');
+    expect(bar().getByText(/Faltan 2 datos obligatorios/)).toBeTruthy();
+    fireEvent.click(bar().getByRole('button', { name: 'Ir al primero' }));
+    await waitFor(() => expect(document.activeElement).toBe(field('Título')));
+    type('Título', 'Otro');
+    expect(bar().getByText(/Falta 1 dato obligatorio/)).toBeTruthy();
+    fireEvent.click(bar().getByRole('button', { name: 'Ir al primero' }));
+    await waitFor(() => expect(document.activeElement).toBe(itemField('PNJ 1', 'Nombre')));
+  });
+
+  test('with only warnings «go to the first» goes to the first of them, and with none it is not there', async () => {
+    await openWith(makeDossier());
+    await ready();
+    fireEvent.click(bar().getByRole('button', { name: 'Ir al primero' }));
+    await waitFor(() =>
+      expect(document.activeElement).toBe(itemField('Escena 1: La entrada', 'Título')),
+    );
+    cleanup();
+    await openWith(makeLinkedDossier());
+    await ready();
+    expect(bar().queryByRole('button', { name: 'Ir al primero' })).toBeNull();
+  });
+
+  test('a failed save shows every field that blocks it, not only the first', async () => {
+    const seated = await openWith(makeDossier());
+    await ready();
+    type('Título', '');
+    typeIn('PNJ 1: Marta', 'Nombre', '');
+    pressOnce();
+    expect(panel()).toBeNull();
+    expect(screen.getAllByText(NOT_BLANK)).toHaveLength(2);
+    expect(within(card('PNJ 1')).getByText(NOT_BLANK)).toBeTruthy();
+    expect(saves(seated)).toBe(1);
+  });
+
+  test('warnings are listed before saving, and saving goes ahead only when the person says so', async () => {
+    const seated = await openWith(makeDossier());
+    await ready();
+    type('Título', 'Otro');
+    pressOnce();
+    const listed = await screen.findByRole('region', { name: /Se puede guardar/ });
+    expect(document.activeElement).toBe(within(listed).getByRole('heading'));
+    expect(
+      within(listed)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'La escena 1, "La entrada", no tiene lugar',
+      'El encuentro 1, "Ratas", no tiene lugar',
+      'El lugar "El pozo" no tiene mapa',
+      'El lugar "El pozo" no se usa en ninguna escena ni encuentro',
+    ]);
+    expect(saves(seated)).toBe(1);
+    fireEvent.click(within(listed).getByRole('button', { name: 'Guardar igualmente' }));
+    expect(await screen.findByText('Dosier guardado.')).toBeTruthy();
+    expect(panel()).toBeNull();
+    expect((await saved(seated))!.dossier!.title).toBe('Otro');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Guardar' }));
+  });
+
+  test('it does not tell again while the warnings are the same, and does when they change', async () => {
+    const seated = await openWith(makeDossier());
+    await ready();
+    type('Título', 'Otro');
+    pressOnce();
+    fireEvent.click(await screen.findByRole('button', { name: 'Guardar igualmente' }));
+    await screen.findByText('Dosier guardado.');
+    type('Título', 'Y otro');
+    pressOnce();
+    await waitFor(() => expect(saves(seated)).toBe(3));
+    expect(panel()).toBeNull();
+    fireEvent.change(within(card('Encuentro 1: Ratas')).getByLabelText('Lugar'), {
+      target: { value: id(2) },
+    });
+    pressOnce();
+    expect(await screen.findByRole('region', { name: /Se puede guardar/ })).toBeTruthy();
+    expect(saves(seated)).toBe(3);
+  });
+
+  test('«Revisar» goes to the first warning without saving, and an edit closes the panel', async () => {
+    const seated = await openWith(makeDossier());
+    await ready();
+    type('Título', 'Otro');
+    pressOnce();
+    fireEvent.click(await screen.findByRole('button', { name: 'Revisar' }));
+    expect(panel()).toBeNull();
+    await waitFor(() =>
+      expect(document.activeElement).toBe(itemField('Escena 1: La entrada', 'Título')),
+    );
+    pressOnce();
+    await screen.findByRole('region', { name: /Se puede guardar/ });
+    type('Título', 'Uno más');
+    expect(panel()).toBeNull();
+    expect(saves(seated)).toBe(1);
+  });
+
+  test('a long list of warnings is cut short and says how many are left', async () => {
+    const many = Array.from({ length: 9 }, (_, n) => ({
+      id: id(200 + n),
+      title: `Escena ${n}`,
+      summary: '',
+      placeIds: [],
+    }));
+    await openWith({ ...makeLinkedDossier(), scenes: many });
+    await ready();
+    type('Título', 'Otro');
+    pressOnce();
+    const listed = await screen.findByRole('region', { name: /Se puede guardar/ });
+    const lines = within(listed).getAllByRole('listitem');
+    expect(lines).toHaveLength(7);
+    expect(lines[6]!.textContent).toBe('y 3 más');
+  });
+
+  test('an encounter without a place says so in its card, until it has one', async () => {
+    await openWith(makeDossier());
+    await ready();
+    const NO_PLACE = /Este encuentro no tiene lugar/;
+    expect(within(card('Encuentro 1: Ratas')).getByText(NO_PLACE)).toBeTruthy();
+    fireEvent.change(within(card('Encuentro 1: Ratas')).getByLabelText('Lugar'), {
+      target: { value: id(2) },
+    });
+    expect(within(card('Encuentro 1: Ratas')).queryByText(NO_PLACE)).toBeNull();
   });
 });

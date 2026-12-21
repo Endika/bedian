@@ -59,7 +59,7 @@ export type DossierStatus = {
   pending: readonly DossierPending[];
 };
 
-const WARNINGS = [
+export const WARNINGS = [
   'scene_without_place',
   'encounter_without_place',
   'place_without_map',
