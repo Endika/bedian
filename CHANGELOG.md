@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.240.0](https://github.com/Endika/bedian/compare/v0.239.1...v0.240.0) (2026-12-21)
+
+
+### Features
+
+* **compendium:** give every SRD item its own illustration ([4550442](https://github.com/Endika/bedian/commit/45504426d77a28e7aa3b34ec06ba31f934b28474))
+* **compendium:** illustrate SRD equipment ([2fe6307](https://github.com/Endika/bedian/commit/2fe6307e4bfc35abc81cf09c7644a3f68f5b754b))
+
 ## [0.239.1](https://github.com/Endika/bedian/compare/v0.239.0...v0.239.1) (2026-12-21)
 
 
