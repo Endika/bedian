@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.248.0](https://github.com/Endika/bedian/compare/v0.247.0...v0.248.0) (2026-12-21)
+
+
+### Features
+
+* **dev:** add combat effects preview page at /dev/efectos ([80337ee](https://github.com/Endika/bedian/commit/80337eed9e4e73728f992fed6756c3840a2a0237))
+
 ## [0.247.0](https://github.com/Endika/bedian/compare/v0.246.0...v0.247.0) (2026-12-21)
 
 
