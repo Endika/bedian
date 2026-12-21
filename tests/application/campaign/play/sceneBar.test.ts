@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import {
   groupSceneId,
+  nextStop,
   sceneBar,
   scenePicker,
 } from '../../../../src/application/campaign/play/sceneBar';
@@ -211,4 +212,20 @@ test('the picker has no scenes for a dossier without them', () => {
 test('a board that comes from no map puts the group in no scene, even beside a place with no map', () => {
   const unmapped = dossier({ places: [place(20, 'Muelle', null)] });
   expect(groupSceneId(unmapped, id(10), null)).toBeNull();
+});
+
+test('the next stop is the scene after the position, with the first place that has a map', () => {
+  const scenes = scenePicker(dossier(), owned, null);
+  expect(nextStop(scenes, 1)).toMatchObject({
+    scene: { id: id(11) },
+    place: { id: id(21), mapId: id(91) },
+  });
+});
+
+test('the next stop has no place when the scene has none with a map, and none after the last scene', () => {
+  const scenes = scenePicker(dossier(), owned, null);
+  expect(nextStop(scenes, 2)).toMatchObject({ scene: { id: id(12) }, place: null });
+  expect(nextStop(scenes, 3)).toBeNull();
+  const unmapped = scenePicker(dossier({ places: [place(21, 'Nave', null)] }), owned, null);
+  expect(nextStop(unmapped, 1)?.place).toBeNull();
 });

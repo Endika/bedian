@@ -85,6 +85,14 @@ function placesOf(
 
 const isLinked = (place: PickerPlace): place is BarPlace => place.mapId !== null;
 
+/** The scene after the one at `position` (counted from 1), with the first of its places that has a map, if any. */
+export type NextStop = { scene: PickerScene; place: BarPlace | null };
+
+export function nextStop(scenes: readonly PickerScene[], position: number): NextStop | null {
+  const scene = scenes[position];
+  return scene ? { scene, place: scene.places.find(isLinked) ?? null } : null;
+}
+
 /** Every scene of the dossier in its order, with its places, for the game master to choose where to take the group. */
 export function scenePicker(
   dossier: Dossier,

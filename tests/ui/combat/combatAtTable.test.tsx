@@ -171,12 +171,12 @@ describe('the buttons of the game master', () => {
 
   test('a player has none', async () => {
     await table('player', createFakeCombat(null));
-    await screen.findByRole('link', { name: 'Gestionar la partida' });
+    await screen.findByRole('button', { name: 'Mesa' });
     expect(screen.queryByRole('button', { name: '¡Combate!' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Fin del combate' })).toBeNull();
   });
 
-  test('«¡Combate!» is in the header, beside the way to manage the game', async () => {
+  test('«¡Combate!» is in the header, beside the menu', async () => {
     await table('gm', createFakeCombat(null));
     const start = await startButton();
     expect(start.closest('.table-header')).toBeTruthy();

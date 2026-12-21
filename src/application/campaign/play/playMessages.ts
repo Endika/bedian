@@ -21,3 +21,6 @@ export const groupStayedMessage = (reason: string): string =>
   `La mesa ya está en la escena, pero el grupo no ha podido cruzar. ${reason}`;
 
 export const SCENE_NOT_NOTED_MESSAGE = 'No hemos podido apuntarla como la escena actual.';
+
+export const NEXT_WITHOUT_PLACE_MESSAGE =
+  'La siguiente escena no tiene lugares con mapa. Dibújalos en «Gestionar la partida».';
