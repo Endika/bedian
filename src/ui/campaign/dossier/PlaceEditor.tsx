@@ -1,10 +1,9 @@
 import type { EditorAction } from '../../../application/campaign/dossier/dossierEditor';
-import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import type { PlaceUse } from '../../../application/campaign/dossier/dossierItemCard';
 import type { DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
 import { PlaceMap } from './PlaceMap';
-import { TextField } from './SectionEditor';
+import { fieldIssue, type LiveErrors, TextField } from './SectionEditor';
 import { fieldId, SECTIONS } from './sections';
 
 const PLACE_FIELDS = SECTIONS.find((spec) => spec.key === 'places')!.fields;
@@ -19,6 +18,7 @@ type Props = {
   name: string;
   busy: boolean;
   issue: DossierIssue | null;
+  live: LiveErrors;
   dispatch(action: EditorAction): void;
   map: MapProps;
   /** Where the place is used, with a way to go there; only the section of places offers it. */
@@ -33,6 +33,7 @@ export function PlaceEditor({
   name,
   busy,
   issue,
+  live,
   dispatch,
   map,
   appearsIn,
@@ -67,7 +68,8 @@ export function PlaceEditor({
           spec={spec}
           value={place[spec.name as 'name' | 'description' | 'secret']}
           readOnly={busy}
-          issue={issue?.path === `places[${index}].${spec.name}` ? describeIssue(issue) : null}
+          issue={fieldIssue(issue, live, place.id, spec.name, `places[${index}].${spec.name}`)}
+          onBlur={() => live.touch(place.id, spec.name)}
           onInput={(value) =>
             dispatch({
               type: 'edit',

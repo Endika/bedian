@@ -14,8 +14,22 @@ import {
 import { describeIssue } from '../../../application/campaign/dossier/dossierIssueMessages';
 import { itemMetas, placeUses } from '../../../application/campaign/dossier/dossierItemCard';
 import { dossierErrorMessage } from '../../../application/campaign/dossier/dossierMessages';
+import {
+  barCounts,
+  firstRequired,
+  firstToFix,
+  firstWarning,
+  liveFieldError,
+  requiredKeys,
+  touchKey,
+  warningLines,
+  warningsKey,
+} from '../../../application/campaign/dossier/dossierSaveCheck';
 import { sizeNotice } from '../../../application/campaign/dossier/dossierSize';
-import { dossierStatus } from '../../../application/campaign/dossier/dossierStatus';
+import {
+  type DossierPending,
+  dossierStatus,
+} from '../../../application/campaign/dossier/dossierStatus';
 import {
   hasPending,
   nextPending,
@@ -65,15 +79,15 @@ import { type Bestiary, FoePicker, PlaceSelect, placeLabel } from './LinkFields'
 import { MapGenerationNotice } from './MapGenerationNotice';
 import { PlaceEditor } from './PlaceEditor';
 import { mapButtonId } from './PlaceMap';
+import { SaveWarnings, WARNINGS_TITLE_ID } from './SaveWarnings';
 import { pickId, ScenePlaces } from './ScenePlaces';
-import { SectionEditor, TextField } from './SectionEditor';
+import { fieldIssue, type LiveErrors, SectionEditor, TextField } from './SectionEditor';
 import {
   cardId,
   fieldId,
   GENERAL_FIELDS,
   itemName,
   itemRef,
-  locateIssue,
   SECTIONS,
   sceneKey,
   sectionId,
@@ -123,8 +137,16 @@ type Props = {
 
 const newId = (): string => crypto.randomUUID();
 
-type PlaceRemoval = { id: string; index: number; name: string; encounters: number; scenes: number };
+type PlaceRemoval = {
+  id: string;
+  index: number;
+  name: string;
+  encounters: number;
+  scenes: number;
+};
 
+const NO_ENCOUNTER_PLACE_WARNING =
+  'Este encuentro no tiene lugar. Elige uno de la lista de más arriba.';
 const NO_PLACE_MESSAGE = 'Ponle un nombre o una descripción al lugar antes de pedir su mapa.';
 
 const capitalized = (text: string): string => `${text[0]?.toUpperCase()}${text.slice(1)}`;
@@ -156,7 +178,10 @@ export function DossierEditor({
   const [version, setVersion] = useState(firstVersion);
   const [issue, setIssue] = useState<DossierIssue | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
-  const [conflict, setConflict] = useState<{ dossier: Dossier; saved: string } | null>(null);
+  const [conflict, setConflict] = useState<{
+    dossier: Dossier;
+    saved: string;
+  } | null>(null);
   const [removing, setRemoving] = useState<PlaceRemoval | null>(null);
   const [openNotice, setOpenNotice] = useState<string | null>(
     () =>
@@ -171,6 +196,9 @@ export function DossierEditor({
   const [draftKept, setDraftKept] = useState(true);
   const [heard, setHeard] = useState('');
   const [current, setCurrent] = useState<Place | null>(null);
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
+  const [reviewing, setReviewing] = useState(false);
+  const told = useRef<string | null>(null);
   const lastPending = useRef<{ at: number; key: string } | null>(null);
   const [openCards, setOpenCards] = useState<Partial<Record<ItemSection, string | null>>>({});
   const [focus, setFocus] = useState<{ id: string; atTop?: true } | null>(null);
@@ -240,22 +268,36 @@ export function DossierEditor({
   const jump = (place: Place) =>
     go(place, place === 'general' ? fieldId('title') : sectionId(place));
 
+  const goToEntry = (entry: DossierPending) => {
+    const { section, itemId } = entry.target;
+    go(
+      section ?? 'general',
+      targetFieldId(entry.target),
+      section && itemId ? { section, id: itemId } : undefined,
+    );
+  };
+
   const pending = progress.pending;
   const goToNext = hasPending(pending)
     ? () => {
         const next = nextPending(pending, lastPending.current);
         lastPending.current = { at: next.at, key: pendingKey(next.entry) };
-        const { section, itemId } = next.entry.target;
-        go(
-          section ?? 'general',
-          targetFieldId(next.entry.target),
-          section && itemId ? { section, id: itemId } : undefined,
-        );
+        goToEntry(next.entry);
       }
     : null;
 
+  const live: LiveErrors = {
+    error: (itemId, field, path) =>
+      liveFieldError(progress.pending, touched, { itemId, field }, path),
+    touch: (itemId, field) =>
+      setTouched((now) =>
+        now.has(touchKey(itemId, field)) ? now : new Set(now).add(touchKey(itemId, field)),
+      ),
+  };
+
   const change = (action: EditorAction) => {
     if (saving) return;
+    setReviewing(false);
     setIssue(null);
     setFailure(null);
     setHeard('');
@@ -311,13 +353,23 @@ export function DossierEditor({
     if (section !== 'encounters') return null;
     const encounter = state.draft.encounters.find((item) => item.id === id) as DossierEncounter;
     if (name === 'where') {
+      const lacksPlace = progress.items.encounters.some(
+        (item) => item.id === id && item.warnings.length > 0,
+      );
       return (
-        <PlaceSelect
-          encounter={encounter}
-          places={state.draft.places}
-          busy={saving}
-          dispatch={change}
-        />
+        <>
+          <PlaceSelect
+            encounter={encounter}
+            places={state.draft.places}
+            busy={saving}
+            dispatch={change}
+          />
+          {lacksPlace ? (
+            <p class="dossier-warning">
+              <span aria-hidden="true">▲</span> {NO_ENCOUNTER_PLACE_WARNING}
+            </p>
+          ) : null}
+        </>
       );
     }
     return name === 'foes' ? (
@@ -341,13 +393,17 @@ export function DossierEditor({
         name={name}
         busy={saving}
         issue={issue}
+        live={live}
         dispatch={change}
         appearsIn={
           uses
             ? {
                 uses,
                 onGo: (use) =>
-                  go(use.section, cardId(use.id), { section: use.section, id: use.id }),
+                  go(use.section, cardId(use.id), {
+                    section: use.section,
+                    id: use.id,
+                  }),
               }
             : undefined
         }
@@ -414,19 +470,33 @@ export function DossierEditor({
           )
         }
         onPick={(place) => {
-          change({ type: 'toggle-scene-place', id: scene.id, placeId: place.id });
+          change({
+            type: 'toggle-scene-place',
+            id: scene.id,
+            placeId: place.id,
+          });
           setHeard(`Se ha añadido ${nameOf(place)} a la escena.`);
           setFocus({ id: fieldId('name', sceneKey(scene.id, place.id)) });
         }}
         onCreate={(name, description) => {
           const placeId = newId();
-          change({ type: 'add-place-to-scene', id: scene.id, placeId, name, description });
+          change({
+            type: 'add-place-to-scene',
+            id: scene.id,
+            placeId,
+            name,
+            description,
+          });
           setHeard(`Se ha creado el lugar ${name} y se ha añadido a la escena.`);
           setFocus({ id: fieldId('name', sceneKey(scene.id, placeId)) });
           return placeId;
         }}
         onUnlink={(place) => {
-          change({ type: 'toggle-scene-place', id: scene.id, placeId: place.id });
+          change({
+            type: 'toggle-scene-place',
+            id: scene.id,
+            placeId: place.id,
+          });
           setHeard(`Se ha quitado ${nameOf(place)} de la escena. El lugar sigue en el dosier.`);
           setFocus({ id: pickId(scene.id) });
         }}
@@ -470,8 +540,23 @@ export function DossierEditor({
     setHeard(message);
   };
 
-  const save = async (event: Event) => {
+  const save = (event: Event) => {
     event.preventDefault();
+    return attempt();
+  };
+
+  const saveAnyway = () => {
+    told.current = warningsKey(progress.pending);
+    setFocus({ id: 'dossier-save' });
+    return attempt();
+  };
+
+  const review = () => {
+    setReviewing(false);
+    goToEntry(firstWarning(progress.pending)!);
+  };
+
+  const attempt = async () => {
     if (saving || waiting || !dirty) return;
     if (maps.working !== null) {
       maps.say(SAVE_WAITS_FOR_MAP_MESSAGE);
@@ -479,15 +564,23 @@ export function DossierEditor({
     }
     const parsed = parseDossier(state.draft);
     if (!parsed.ok) {
-      const place = locateIssue(state.draft, parsed.issue.path);
       setIssue(parsed.issue);
       setFailure(null);
+      setReviewing(false);
       setHeard(NOT_SAVED_MESSAGE);
-      if (place.section) toggle(place.section, true);
-      if (place.section && place.itemId) openCard(place.section, place.itemId);
-      if (place.fieldId) setFocus({ id: place.fieldId });
+      setTouched((now) => new Set([...now, ...requiredKeys(progress.pending)]));
+      const blocking = firstRequired(progress.pending);
+      if (blocking) goToEntry(blocking);
       return;
     }
+    const noted = warningsKey(progress.pending);
+    if (noted !== '' && noted !== told.current) {
+      setReviewing(true);
+      setHeard('');
+      setFocus({ id: WARNINGS_TITLE_ID });
+      return;
+    }
+    setReviewing(false);
     setFailure(null);
     setHeard('');
     setSaving(true);
@@ -633,7 +726,9 @@ export function DossierEditor({
       : maps.notice?.kind === 'cancelled'
         ? maps.notice.text
         : heard;
-  const generalIssue = (name: string) => (issue?.path === name ? describeIssue(issue) : null);
+  const counts = barCounts(progress.pending);
+  const first = firstToFix(progress.pending);
+  const listed = reviewing ? warningLines(state.draft, progress.pending) : null;
 
   return (
     <>
@@ -670,7 +765,8 @@ export function DossierEditor({
                 spec={field}
                 value={state.draft[field.name]}
                 readOnly={saving}
-                issue={generalIssue(field.name)}
+                issue={fieldIssue(issue, live, null, field.name, field.name)}
+                onBlur={() => live.touch(null, field.name)}
                 onInput={(value) => change({ type: 'edit-general', field: field.name, value })}
               />
             ))}
@@ -689,6 +785,7 @@ export function DossierEditor({
                 onOpenItem={(id) => openCard(section.key, id)}
                 busy={saving}
                 issue={issue}
+                live={live}
                 onToggle={(shown) => toggle(section.key, shown)}
                 dispatch={change}
                 onAdd={() => add(section.key)}
@@ -701,6 +798,14 @@ export function DossierEditor({
             ))}
           </div>
           <div class="dossier-bar" ref={bar}>
+            {listed ? (
+              <SaveWarnings
+                lines={listed.lines}
+                more={listed.more}
+                onSave={saveAnyway}
+                onReview={review}
+              />
+            ) : null}
             <div class="dossier-notices">
               <p class="form-status" role="status">
                 {status}
@@ -726,16 +831,37 @@ export function DossierEditor({
               />
               {size ? <p class="form-note">{size}</p> : null}
               {draftKept ? null : <p class="form-note">{DRAFT_LOST_MESSAGE}</p>}
+              {counts.required || counts.warned ? (
+                <p class="dossier-pending">
+                  {counts.required ? (
+                    <span class="dossier-pending-required">
+                      <span aria-hidden="true">✕</span> {counts.required}
+                    </span>
+                  ) : null}
+                  {counts.warned ? (
+                    <span>
+                      <span aria-hidden="true">▲</span> {counts.warned}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
               {dirty ? <p class="form-note">Tienes cambios sin guardar.</p> : null}
             </div>
-            <button
-              id="dossier-save"
-              class="button"
-              type="submit"
-              aria-disabled={saving || !dirty ? 'true' : undefined}
-            >
-              {saving ? 'Guardando…' : 'Guardar'}
-            </button>
+            <div class="dossier-actions">
+              {first ? (
+                <button type="button" class="button button-quiet" onClick={() => goToEntry(first)}>
+                  Ir al primero
+                </button>
+              ) : null}
+              <button
+                id="dossier-save"
+                class="button"
+                type="submit"
+                aria-disabled={saving || !dirty ? 'true' : undefined}
+              >
+                {saving ? 'Guardando…' : 'Guardar'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

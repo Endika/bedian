@@ -23,6 +23,21 @@ import {
   sectionId,
 } from './sections';
 
+/** What a person has been in: the live errors of the fields and the way to tell that one was left. */
+export type LiveErrors = {
+  error(itemId: string | null, field: string, path: string): string | null;
+  touch(itemId: string | null, field: string): void;
+};
+
+/** What the last save found in the field, or else what its own rules say of it now. */
+export const fieldIssue = (
+  issue: DossierIssue | null,
+  live: LiveErrors,
+  itemId: string | null,
+  field: string,
+  path: string,
+): string | null => (issue?.path === path ? describeIssue(issue) : live.error(itemId, field, path));
+
 type Item = { id: string } & Record<string, unknown>;
 
 function SecretMark() {
@@ -40,6 +55,7 @@ export function TextField({
   issue,
   readOnly,
   onInput,
+  onBlur,
 }: {
   id: string;
   spec: FieldSpec;
@@ -47,6 +63,7 @@ export function TextField({
   issue: string | null;
   readOnly: boolean;
   onInput(value: string): void;
+  onBlur(): void;
 }) {
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
@@ -55,6 +72,7 @@ export function TextField({
     value,
     readOnly,
     autocomplete: 'off',
+    onBlur,
     'aria-required': spec.required ? ('true' as const) : undefined,
     'aria-invalid': issue ? ('true' as const) : undefined,
     'aria-describedby': issue ? `${hintId} ${errorId}` : hintId,
@@ -96,6 +114,7 @@ type SectionProps = {
   onOpenItem(id: string | null): void;
   busy: boolean;
   issue: DossierIssue | null;
+  live: LiveErrors;
   onToggle(open: boolean): void;
   dispatch(action: EditorAction): void;
   onAdd(): void;
@@ -125,6 +144,7 @@ export function SectionEditor({
   onOpenItem,
   busy,
   issue,
+  live,
   onToggle,
   dispatch,
   onAdd,
@@ -187,11 +207,14 @@ export function SectionEditor({
                             spec={field}
                             value={item[field.name] as string}
                             readOnly={busy}
-                            issue={
-                              issue?.path === `${spec.key}[${index}].${field.name}`
-                                ? describeIssue(issue)
-                                : null
-                            }
+                            issue={fieldIssue(
+                              issue,
+                              live,
+                              item.id,
+                              field.name,
+                              `${spec.key}[${index}].${field.name}`,
+                            )}
+                            onBlur={() => live.touch(item.id, field.name)}
                             onInput={(value) =>
                               dispatch({
                                 type: 'edit',
