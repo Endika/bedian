@@ -111,6 +111,20 @@ describe('totalsMessage', () => {
     expect(totalsMessage(dossierStatus(makeLinkedDossier()))).toBe('Todo en orden');
   });
 
+  test('counts the required data of the sections together with the general data', () => {
+    const linked = makeLinkedDossier();
+    const scene = linked.scenes[0]!;
+    const untitled = {
+      ...linked,
+      title: '',
+      scenes: [
+        { ...scene, title: '' },
+        { ...scene, id: 'other', title: '' },
+      ],
+    };
+    expect(totalsMessage(dossierStatus(untitled))).toMatch(/^3 datos obligatorios/);
+  });
+
   test('one warning is not plural', () => {
     const linked = makeLinkedDossier();
     const one = { ...linked, scenes: [{ ...linked.scenes[0]!, placeIds: [] }] };
@@ -155,5 +169,12 @@ describe('nextPending', () => {
 
   test('tells entries apart by their place and reason', () => {
     expect(new Set(pending.map(pendingKey)).size).toBe(pending.length);
+  });
+});
+
+describe('pendingKey', () => {
+  test('keeps the parts of the key apart', () => {
+    const [first] = dossierStatus({ ...makeLinkedDossier(), title: '' }).pending;
+    expect(pendingKey(first!)).toBe('required|too_short|||title');
   });
 });
