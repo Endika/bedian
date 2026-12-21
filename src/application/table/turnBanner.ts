@@ -27,7 +27,7 @@ const banner = (
 });
 
 const NOT_ANSWERED = 'El máster no ha podido responder: escríbelo otra vez si hace falta.';
-const GM_THINKING = 'El máster está pensando…';
+export const GM_THINKING = 'El máster está pensando…';
 const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
 
 const companionName = (state: TurnState, seats: readonly Pick<Seat, 'id' | 'characters'>[]) => {
