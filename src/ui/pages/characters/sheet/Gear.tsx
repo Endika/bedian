@@ -12,7 +12,7 @@ import {
 } from '../../../../application/character/sheet/edits';
 import { openingMessage, openPack } from '../../../../application/character/sheet/openPack';
 import type { EquipmentEntry } from '../../../../domain/character/Character';
-import { Facts } from '../../compendium/parts';
+import { EquipmentImage, Facts } from '../../compendium/parts';
 import { SelectField } from '../controls';
 import type { BlockProps } from './blocks';
 import { NumberField } from './NumberField';
@@ -120,7 +120,10 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
       <ul class="sheet-items">
         {model.equipment.map((item) => (
           <li key={item.itemId}>
-            <span class="sheet-item-name">{item.name}</span>
+            <span class="sheet-item-name">
+              <EquipmentImage itemId={item.itemId} />
+              <span>{item.name}</span>
+            </span>
             <span class="print-only">×{item.quantity}</span>
             <span class="no-print">
               <NumberField

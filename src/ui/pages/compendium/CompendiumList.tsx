@@ -14,7 +14,7 @@ import type { ListEntry, Listing } from '../../../application/compendium/listing
 import { loadListing } from '../../../application/compendium/loadListing';
 import { documentTitle } from '../../../application/navigation/paths';
 import { useServices } from '../../services/ServicesProvider';
-import { Breadcrumb, EntryLink, PageTitle } from './parts';
+import { Breadcrumb, EntryLink, EquipmentImage, PageTitle } from './parts';
 import { Loaded } from './useLoad';
 
 const PAGE_SIZE = 60;
@@ -109,9 +109,12 @@ function Results({ listing, category }: { listing: Listing<ListEntry>; category:
           {visible.map((entry) => (
             <li key={`${entry.path}`}>
               <EntryLink path={entry.path}>
-                <span class="result-name">{entry.name}</span>
-                <span class="visually-hidden">. </span>
-                <span class="result-summary">{entry.summary}</span>
+                {category.id === 'equipment' ? <EquipmentImage itemId={entry.id} /> : null}
+                <span class="result-text">
+                  <span class="result-name">{entry.name}</span>
+                  <span class="visually-hidden">. </span>
+                  <span class="result-summary">{entry.summary}</span>
+                </span>
               </EntryLink>
             </li>
           ))}

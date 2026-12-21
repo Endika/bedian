@@ -21,7 +21,7 @@ import {
 import type { Money } from '../../../domain/rules/RuleProfile';
 import { useServices } from '../../services/ServicesProvider';
 import { LoadedItem, Sheet } from './Detail';
-import { EntryLink, Facts } from './parts';
+import { EntryLink, EquipmentImage, Facts } from './parts';
 import { RichText } from './RichText';
 import { useLoad } from './useLoad';
 
@@ -193,6 +193,7 @@ export function EquipmentDetailPage({ id }: { id: string }) {
     >
       {(detail, book) => (
         <Sheet title={detail.item.name} trail={[categoryCrumb('equipment')]}>
+          <EquipmentImage itemId={detail.item.id} large />
           <EquipmentFacts detail={detail} book={book} />
           {detail.kind === 'poison' ? <RichText text={detail.item.description} /> : null}
           {detail.kind === 'gear' && (detail.item.contents ?? []).length > 0 ? (

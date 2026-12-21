@@ -15,6 +15,7 @@ import { backgroundOf } from '../../../application/character/wizard/origin';
 import { packageTexts } from '../../../application/compendium/classInfo';
 import { formatMoney, nameOf } from '../../../application/compendium/format';
 import type { EquipmentPackage, Item, Money } from '../../../domain/rules/RuleProfile';
+import { EquipmentImage } from '../compendium/parts';
 import { ChoiceGroup, Notice, SelectField } from './controls';
 import type { StepProps } from './stepProps';
 
@@ -61,8 +62,11 @@ function Shop({ profile, draft, dispatch }: StepProps) {
         <ul class="wz-purchases" aria-label="Tus compras">
           {draft.purchases.map(({ itemId, quantity }) => (
             <li key={itemId}>
-              <span>
-                {nameOf(catalogue, itemId)} ×{quantity}
+              <span class="wz-shop-name">
+                <EquipmentImage itemId={itemId} />
+                <span>
+                  {nameOf(catalogue, itemId)} ×{quantity}
+                </span>
               </span>
               <button
                 type="button"
@@ -106,8 +110,11 @@ function Shop({ profile, draft, dispatch }: StepProps) {
           return (
             <li key={item.id}>
               <span class="wz-shop-name">
-                {item.name}
-                {item.bundleSize > 1 ? ` (${item.bundleSize})` : ''}
+                <EquipmentImage itemId={item.id} />
+                <span>
+                  {item.name}
+                  {item.bundleSize > 1 ? ` (${item.bundleSize})` : ''}
+                </span>
               </span>
               <span class="wz-shop-price">{formatMoney(item.cost, profile.currencies)}</span>
               <button
