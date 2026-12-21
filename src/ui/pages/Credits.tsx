@@ -1,5 +1,6 @@
 import { CREATURE_ICON_IDS } from '../../application/assets/creatureIcon';
 import { ICON_LICENSE, iconPageUrl, icons } from '../../content/icons';
+import { SOUND_LICENSE, SOUND_PACKS } from '../../content/sounds';
 import { PageHeader } from '../layout/PageHeader';
 import { LICENSE_URL, SOURCE_URL } from '../layout/source';
 import './credits.css';
@@ -39,6 +40,22 @@ export function Credits() {
             </li>
           );
         })}
+      </ul>
+
+      <h2>Sonidos</h2>
+      <p>
+        Los sonidos de los combates son grabaciones de{' '}
+        <a href="https://opengameart.org">OpenGameArt.org</a> con la licencia{' '}
+        <a href={SOUND_LICENSE.url}>{SOUND_LICENSE.name}</a> (dominio público: no exige crédito,
+        pero merecen el nuestro). Los hemos recortado y ajustado de volumen.
+      </p>
+      <ul>
+        {SOUND_PACKS.map((pack) => (
+          <li key={pack.title}>
+            <strong>{pack.usedFor}</strong>: <a href={pack.page}>{pack.title}</a>, de{' '}
+            <a href={pack.author.url}>{pack.author.name}</a>
+          </li>
+        ))}
       </ul>
     </div>
   );

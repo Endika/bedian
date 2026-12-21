@@ -76,3 +76,17 @@ test('names the licence of Bedian and where its code is', async () => {
     'https://github.com/Endika/bedian',
   );
 });
+
+test('credits each pack of sounds with its page, its author and the CC0 licence', async () => {
+  renderApp('/bedian/creditos');
+  await screen.findByRole('heading', { level: 2, name: 'Sonidos' });
+  const items = [...(screen.getByText('Punch').closest('ul')?.querySelectorAll('li') ?? [])];
+  const punch = items.find((item) => item.textContent === 'Golpe: Punch, de qubodup');
+  const links = punch?.querySelectorAll('a') ?? [];
+  expect(links[0]?.getAttribute('href')).toBe('https://opengameart.org/content/punch');
+  expect(links[1]?.getAttribute('href')).toBe('https://opengameart.org/users/qubodup');
+  expect(screen.getByRole('link', { name: 'CC0 1.0' }).getAttribute('href')).toBe(
+    'https://creativecommons.org/publicdomain/zero/1.0/',
+  );
+  expect(items).toHaveLength(6);
+});
