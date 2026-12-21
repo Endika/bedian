@@ -20,8 +20,7 @@ export type TurnError = 'invalid_request' | 'not_found' | AiErrorCode;
 
 /** What the person is told of a tool call: `detail`, which is for the model, stays on the server. */
 export type ToolReport =
-  | Extract<ToolResult, { ok: true }>
-  | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
+  Extract<ToolResult, { ok: true }> | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
 
 export const toolReport = (result: ToolResult): ToolReport => {
   // Stryker disable next-line ConditionalExpression: equivalent, a result that went well has no detail to strip

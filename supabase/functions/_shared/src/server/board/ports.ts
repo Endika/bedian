@@ -161,8 +161,7 @@ export type Transfer = {
 };
 
 export type TransferResult =
-  | { ok: true; fromVersion: number; toVersion: number }
-  | { ok: false; error: WriteFailure };
+  { ok: true; fromVersion: number; toVersion: number } | { ok: false; error: WriteFailure };
 
 export type BoardStore = {
   load(boardId: string): Promise<LoadedBoard | null>;
@@ -381,8 +380,7 @@ export type NewBoard = {
 export type CreateFailure = 'limit' | 'not_found' | 'unavailable';
 
 export type CreateResult =
-  | { ok: true; boardId: string; version: number }
-  | { ok: false; error: CreateFailure };
+  { ok: true; boardId: string; version: number } | { ok: false; error: CreateFailure };
 
 export type BoardCreator = {
   /** Stores the board, its secrets, its background, its tokens and the party's first sight in one step. */

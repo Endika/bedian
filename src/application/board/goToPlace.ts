@@ -3,8 +3,7 @@ import { boardFailureMessage } from './boardMessages';
 
 /** What to tell the game master after asking to go to a place: the board the table is on now, or why not. */
 export type GoToPlaceOutcome =
-  | { ok: true; boardId: string; created: boolean; message: string }
-  | { ok: false; message: string };
+  { ok: true; boardId: string; created: boolean; message: string } | { ok: false; message: string };
 
 export const WENT_TO_NEW_BOARD_MESSAGE =
   'Hemos preparado el tablero de este lugar y la mesa ya juega en él.';

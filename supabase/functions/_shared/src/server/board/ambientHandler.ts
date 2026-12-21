@@ -4,11 +4,7 @@ import { loadBoardForGm } from './gmBoard.ts';
 import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure, WriteResult } from './ports.ts';
 
 export type AmbientError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'stale_version'
-  | 'in_combat'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'stale_version' | 'in_combat' | 'unavailable';
 
 export type AmbientReply = { ok: true; version: number } | { ok: false; error: AmbientError };
 

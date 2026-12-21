@@ -6,15 +6,10 @@ import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
 import { observe } from './sight';
 
 export type RemoveCopiesError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'token_not_found'
-  | 'stale_version'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
 
 export type RemoveCopiesReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: RemoveCopiesError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: RemoveCopiesError };
 
 export type RemoveCopiesHandlerDeps = {
   store: BoardStore;

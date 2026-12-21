@@ -47,8 +47,7 @@ export type FlowContext = {
 export type State = { combat: StoredCombat; board: LoadedBoard };
 
 type Arrival =
-  | { ok: true; state: State; acts: boolean; saved: boolean }
-  | { ok: false; reply: FlowReply };
+  { ok: true; state: State; acts: boolean; saved: boolean } | { ok: false; reply: FlowReply };
 
 const ENDED: FlowReply = { ok: true, ended: true };
 

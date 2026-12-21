@@ -15,8 +15,7 @@ import { observe } from './sight.ts';
 export type GatherError = PlaceError | 'nobody_to_gather' | 'no_room';
 
 export type GatherReply =
-  | { ok: true; version: number; placed: number }
-  | { ok: false; error: GatherError };
+  { ok: true; version: number; placed: number } | { ok: false; error: GatherError };
 
 export type GatherHandlerDeps = {
   store: BoardStore;

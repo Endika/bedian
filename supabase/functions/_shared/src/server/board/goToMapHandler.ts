@@ -6,8 +6,7 @@ import type { BoardActivator, BoardSources, CampaignRoles } from './ports.ts';
 export type GoToMapError = CreateError | 'board_not_found';
 
 export type GoToMapReply =
-  | { ok: true; boardId: string; created: boolean }
-  | { ok: false; error: GoToMapError };
+  { ok: true; boardId: string; created: boolean } | { ok: false; error: GoToMapError };
 
 export type GoToMapHandlerDeps = {
   roles: CampaignRoles;

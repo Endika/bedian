@@ -1,12 +1,7 @@
 import type { TurnState } from './TurnState';
 
 export type TurnError =
-  | 'not_found'
-  | 'unavailable'
-  | 'bridge_down'
-  | 'network'
-  | 'not_ready'
-  | 'unknown';
+  'not_found' | 'unavailable' | 'bridge_down' | 'network' | 'not_ready' | 'unknown';
 
 export type TurnResult<T> = { ok: true; value: T } | { ok: false; error: TurnError };
 

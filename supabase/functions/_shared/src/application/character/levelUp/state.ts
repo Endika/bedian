@@ -11,13 +11,7 @@ import { bumped, type IncreaseRule } from './increases.ts';
 import { heldPicks, type Picks } from './requests.ts';
 
 export type LevelUpStep =
-  | 'class'
-  | 'hit-points'
-  | 'subclass'
-  | 'features'
-  | 'masteries'
-  | 'spells'
-  | 'review';
+  'class' | 'hit-points' | 'subclass' | 'features' | 'masteries' | 'spells' | 'review';
 
 export type SpellList = 'cantripIds' | 'preparedIds' | 'spellbookIds';
 

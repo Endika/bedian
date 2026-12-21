@@ -43,9 +43,7 @@ export function placingReducer(state: Placing | null, action: PlacingAction): Pl
 }
 
 export type PlacingKey =
-  | { type: 'step'; step: { dx: number; dy: number } }
-  | { type: 'confirm' }
-  | { type: 'cancel' };
+  { type: 'step'; step: { dx: number; dy: number } } | { type: 'confirm' } | { type: 'cancel' };
 
 const ARROWS: ReadonlyMap<string, { dx: number; dy: number }> = new Map([
   ['ArrowUp', { dx: 0, dy: -1 }],

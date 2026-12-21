@@ -27,8 +27,7 @@ import {
 } from './restTable.ts';
 
 export type ApplyReply =
-  | { ok: true; day: number; replayed?: true }
-  | { ok: false; error: RestError };
+  { ok: true; day: number; replayed?: true } | { ok: false; error: RestError };
 
 /** The attempts a rest is made again from the start because a board or a sheet moved while it was worked out. */
 const ATTEMPTS = 2;

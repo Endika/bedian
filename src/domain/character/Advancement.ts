@@ -4,8 +4,7 @@ import type { ValidationIssue } from './ValidationIssue';
 
 /** What a level gives in hit points: the fixed value of the class, or the roll the player made (1 to the hit die). */
 export type HitPointChoice =
-  | { readonly kind: 'fixed' }
-  | { readonly kind: 'roll'; readonly value: number };
+  { readonly kind: 'fixed' } | { readonly kind: 'roll'; readonly value: number };
 
 /**
  * A pick a class feature asks for when it is gained. `count` is how many picks it asks for now:

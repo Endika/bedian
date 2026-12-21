@@ -70,8 +70,7 @@ export type StartHandlerDeps = BeginDeps & {
 export type Beginner = { actor: EventActor; startedBy: string | null };
 
 export type BeginReply =
-  | { ok: true; combatId: string; context: FlowContext }
-  | { ok: false; error: StartError };
+  { ok: true; combatId: string; context: FlowContext } | { ok: false; error: StartError };
 
 export type StartRequest = Pick<StartBody, 'campaignId' | 'requestKey' | 'tokenIds' | 'surprised'>;
 

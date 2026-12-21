@@ -15,8 +15,7 @@ export type DisguiseError =
   | 'unavailable';
 
 export type DisguiseReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: DisguiseError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: DisguiseError };
 
 export type DisguiseHandlerDeps = {
   store: BoardStore;

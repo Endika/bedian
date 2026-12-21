@@ -16,8 +16,7 @@ export type EditorStart = {
 
 /** `orphan` is the draft of a map that no longer exists, which must not be dropped without asking. */
 export type EditorLoad =
-  | { ok: true; start: EditorStart }
-  | { ok: false; message: string; orphan: MapDraftRecord | null };
+  { ok: true; start: EditorStart } | { ok: false; message: string; orphan: MapDraftRecord | null };
 
 const sameMap = (a: GridMap, b: GridMap): boolean =>
   JSON.stringify(packMap(a)) === JSON.stringify(packMap(b)) &&

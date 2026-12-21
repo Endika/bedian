@@ -8,8 +8,7 @@ import { type ControlError, controlledToken, WRITE_ERRORS } from './tokenControl
 export type BorderError = ControlError | 'invalid_request' | 'unavailable';
 
 export type BorderReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: BorderError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: BorderError };
 
 export type BorderHandlerDeps = {
   store: BoardStore;

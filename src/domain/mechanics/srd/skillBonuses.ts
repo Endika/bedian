@@ -7,9 +7,7 @@ import { skills } from './skills';
 
 /** Who the bonuses are of: a character sheet, a creature of the bestiary, or nobody (a token with neither). */
 export type SkillSubject =
-  | { readonly sheet: Character }
-  | { readonly creature: Monster }
-  | Record<string, never>;
+  { readonly sheet: Character } | { readonly creature: Monster } | Record<string, never>;
 
 /**
  * The bonus of every skill of the profile, by skill id. A sheet gives what the sheet derives; a

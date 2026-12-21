@@ -32,8 +32,7 @@ export type CreateError =
   | 'unavailable';
 
 export type CreateReply =
-  | { ok: true; boardId: string; version: number }
-  | { ok: false; error: CreateError };
+  { ok: true; boardId: string; version: number } | { ok: false; error: CreateError };
 
 export type CreateHandlerDeps = {
   boards: BoardCreator;

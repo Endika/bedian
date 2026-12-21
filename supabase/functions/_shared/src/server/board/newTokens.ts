@@ -10,11 +10,7 @@ import type { Bestiary, CampaignRoles, CastRoster, LoadedBoard } from './ports.t
 import { withStartingHp } from './startingHp.ts';
 
 export type NewTokensError =
-  | 'owner_not_player'
-  | 'board_full'
-  | 'out_of_bounds'
-  | 'cell_occupied'
-  | CastTokensError;
+  'owner_not_player' | 'board_full' | 'out_of_bounds' | 'cell_occupied' | CastTokensError;
 
 const REFUSALS = { out_of_bounds: 'out_of_bounds', occupied: 'cell_occupied' } as const;
 

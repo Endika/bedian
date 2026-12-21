@@ -28,18 +28,15 @@ export type ToolCall = {
 };
 
 export type ToolCallVerdict =
-  | { ok: true; call: ToolCall }
-  | { ok: false; callId: string; error: string };
+  { ok: true; call: ToolCall } | { ok: false; callId: string; error: string };
 
 export type NarrationBlock =
-  | { kind: 'narration'; text: string }
-  | { kind: 'speech'; speakerId: string; text: string };
+  { kind: 'narration'; text: string } | { kind: 'speech'; speakerId: string; text: string };
 
 export type SpokeEvent = { type: 'Spoke'; speakerId: string; text: string };
 
 export type NarrationVerdict =
-  | { ok: true; blocks: NarrationBlock[] }
-  | { ok: false; error: string };
+  { ok: true; blocks: NarrationBlock[] } | { ok: false; error: string };
 
 export type AiErrorCode = 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout';
 

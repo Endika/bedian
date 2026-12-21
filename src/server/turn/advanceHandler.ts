@@ -56,8 +56,7 @@ export type AdvanceDeps<Tool extends { name: string }> = {
 };
 
 type Outcome =
-  | { ok: true; events: StepEvent[]; proposalId: string | null }
-  | { ok: false; error: StepFailure };
+  { ok: true; events: StepEvent[]; proposalId: string | null } | { ok: false; error: StepFailure };
 
 const FAILURES: Record<TurnError, StepFailure> = {
   out_of_budget: 'out_of_budget',

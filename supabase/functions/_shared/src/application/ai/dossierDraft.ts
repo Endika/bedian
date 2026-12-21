@@ -20,8 +20,7 @@ import type { BudgetScope, TextModel, TextRequest } from './TextModel.ts';
 export type DraftFailure = 'invalid_draft' | AiErrorCode;
 
 export type DraftOutcome =
-  | { ok: true; dossier: Dossier }
-  | { ok: false; error: DraftFailure; scope?: BudgetScope };
+  { ok: true; dossier: Dossier } | { ok: false; error: DraftFailure; scope?: BudgetScope };
 
 type Attempt =
   | { ok: true; dossier: Dossier }

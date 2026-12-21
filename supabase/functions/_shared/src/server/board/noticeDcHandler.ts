@@ -8,15 +8,10 @@ import { tokensFor } from './playerView.ts';
 import type { BoardStore, CampaignRoles, WriteFailure } from './ports.ts';
 
 export type NoticeDcError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'token_not_found'
-  | 'stale_version'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
 
 export type NoticeDcReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: NoticeDcError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: NoticeDcError };
 
 export type NoticeDcHandlerDeps = NoticeDeps & {
   store: BoardStore;

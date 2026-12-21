@@ -136,8 +136,7 @@ export type ShortRestWrite = {
 };
 
 export type ShortRestResult =
-  | { applied: true }
-  | { applied: false; reason: 'replayed' | 'combat_running' | 'day_moved' };
+  { applied: true } | { applied: false; reason: 'replayed' | 'combat_running' | 'day_moved' };
 
 /** One hit die spent by one character. */
 export type SpendWrite = {
@@ -154,8 +153,7 @@ export type SpendWrite = {
 };
 
 export type SpendResult =
-  | { spent: true; healed: number }
-  | { spent: false; reason: 'replayed' | 'closed' | 'unfit' };
+  { spent: true; healed: number } | { spent: false; reason: 'replayed' | 'closed' | 'unfit' };
 
 export type RestStore = {
   campaignOf(campaignId: string): Promise<RestCampaign | null>;

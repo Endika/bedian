@@ -16,12 +16,7 @@ import { mapFunctionError } from './functionErrors';
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 type CombatFunction =
-  | 'combat/view'
-  | 'combat/start'
-  | 'combat/act'
-  | 'combat/end-turn'
-  | 'combat/end'
-  | 'combat/hold';
+  'combat/view' | 'combat/start' | 'combat/act' | 'combat/end-turn' | 'combat/end' | 'combat/hold';
 
 export type SupabaseCombatApi = {
   functions: { invoke(name: CombatFunction, options: { body: object }): Reply<unknown> };

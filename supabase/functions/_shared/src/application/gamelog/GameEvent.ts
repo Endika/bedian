@@ -20,9 +20,7 @@ import { COMBAT_BODIES, type CombatContent } from './combatEvents.ts';
 import { bounded, uuid } from './readers.ts';
 
 export type GameActor =
-  | { kind: 'person'; userId: string }
-  | { kind: 'ai_gm' }
-  | { kind: 'companion'; seatId: string };
+  { kind: 'person'; userId: string } | { kind: 'ai_gm' } | { kind: 'companion'; seatId: string };
 
 /** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';

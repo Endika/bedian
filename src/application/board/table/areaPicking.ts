@@ -52,9 +52,7 @@ export const coveredCells = (picking: AreaPicking, map: AreaMap): Cell[] => {
 };
 
 export type Confirmation =
-  | { kind: 'next'; picking: AreaPicking }
-  | { kind: 'same' }
-  | { kind: 'done'; place: AreaPlace };
+  { kind: 'next'; picking: AreaPicking } | { kind: 'same' } | { kind: 'done'; place: AreaPlace };
 
 /** What choosing the cell of the cursor does: it finishes the area, or moves a cone or a line on to its aim, or is refused for being the origin. */
 export function confirmPicking(picking: AreaPicking): Confirmation {

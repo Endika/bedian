@@ -228,15 +228,7 @@ export interface Spell {
 }
 
 export type MagicItemCategoryId =
-  | 'armor'
-  | 'weapon'
-  | 'potion'
-  | 'ring'
-  | 'rod'
-  | 'scroll'
-  | 'staff'
-  | 'wand'
-  | 'wondrous-item';
+  'armor' | 'weapon' | 'potion' | 'ring' | 'rod' | 'scroll' | 'staff' | 'wand' | 'wondrous-item';
 
 export interface MagicItemCategory {
   readonly id: MagicItemCategoryId;
@@ -245,13 +237,7 @@ export interface MagicItemCategory {
 
 /** `varies` is an item that comes in several rarities, with `variants` or a table in its text. */
 export type MagicItemRarity =
-  | 'common'
-  | 'uncommon'
-  | 'rare'
-  | 'very-rare'
-  | 'legendary'
-  | 'artifact'
-  | 'varies';
+  'common' | 'uncommon' | 'rare' | 'very-rare' | 'legendary' | 'artifact' | 'varies';
 
 export interface MagicItemRarityInfo {
   readonly id: MagicItemRarity;
@@ -518,14 +504,7 @@ export type ArmorCategory = 'light' | 'medium' | 'heavy' | 'shield';
 export type WeaponCategory = 'simple' | 'martial';
 
 export type WeaponMastery =
-  | 'cleave'
-  | 'graze'
-  | 'nick'
-  | 'push'
-  | 'sap'
-  | 'slow'
-  | 'topple'
-  | 'vex';
+  'cleave' | 'graze' | 'nick' | 'push' | 'sap' | 'slow' | 'topple' | 'vex';
 
 /** What an item holds, counted in pieces: 7 flasks of oil are 7, whatever the bundle they are sold in. */
 export interface ItemContent {

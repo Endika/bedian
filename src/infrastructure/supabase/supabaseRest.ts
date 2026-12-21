@@ -12,12 +12,7 @@ import { mapFunctionError } from './functionErrors';
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 type RestFunction =
-  | 'rest/view'
-  | 'rest/preview'
-  | 'rest/apply'
-  | 'rest/spend'
-  | 'rest/needs'
-  | 'rest/sleep';
+  'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend' | 'rest/needs' | 'rest/sleep';
 
 export type SupabaseRestApi = {
   functions: { invoke(name: RestFunction, options: { body: object }): Reply<unknown> };

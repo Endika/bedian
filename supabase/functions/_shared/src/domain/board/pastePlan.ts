@@ -50,8 +50,7 @@ export function nearestFreeCell(
 export type PasteSpot = { token: FormationToken; at: Cell; moved: boolean };
 
 export type PastePlan =
-  | { ok: true; spots: PasteSpot[]; moved: number }
-  | { ok: false; reason: 'no_room' };
+  { ok: true; spots: PasteSpot[]; moved: number } | { ok: false; reason: 'no_room' };
 
 /**
  * Where each token of a formation goes when its corner is put on `corner`: where the formation has it,

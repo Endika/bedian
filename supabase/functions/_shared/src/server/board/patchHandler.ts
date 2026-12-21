@@ -22,8 +22,7 @@ export type PatchError =
   | 'unavailable';
 
 export type PatchReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: PatchError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: PatchError };
 
 export type PatchHandlerDeps = {
   store: BoardStore;

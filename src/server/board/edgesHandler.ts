@@ -7,16 +7,11 @@ import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
 import { observe } from './sight';
 
 export type EdgesError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'out_of_bounds'
-  | 'stale_version'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'out_of_bounds' | 'stale_version' | 'unavailable';
 
 /** `changed` is how many edges were not already as asked. */
 export type EdgesReply =
-  | { ok: true; version: number; changed: number }
-  | { ok: false; error: EdgesError };
+  { ok: true; version: number; changed: number } | { ok: false; error: EdgesError };
 
 export type EdgesHandlerDeps = {
   store: BoardStore;

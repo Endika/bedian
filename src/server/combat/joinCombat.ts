@@ -29,8 +29,7 @@ export type JoinError =
 
 /** `joined` is how many creatures were added; none when every one of them was in the order already. */
 export type JoinReply =
-  | { ok: true; combatId: string; joined: number }
-  | { ok: false; error: JoinError };
+  { ok: true; combatId: string; joined: number } | { ok: false; error: JoinError };
 
 /** What a creature that is in the order already is to the new one when they tie on everything: it goes first. */
 const TIEBREAK_MAX = 1_000_000;

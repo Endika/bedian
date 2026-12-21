@@ -42,8 +42,7 @@ export function pendingForOriginal(
 }
 
 export type OriginalSaved =
-  | { ok: true; stored: StoredMap }
-  | { ok: false; error: 'conflict' | 'unreadable' | 'failed' };
+  { ok: true; stored: StoredMap } | { ok: false; error: 'conflict' | 'unreadable' | 'failed' };
 
 /**
  * Applies the changes to the original map and stores it, only if it is still the version that was read:

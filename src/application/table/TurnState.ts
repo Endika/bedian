@@ -22,12 +22,7 @@ export type TurnPhase = 'players' | 'gm' | 'companions';
 export type GmStep = 'ai' | 'review' | 'person';
 
 export type TurnFailure =
-  | 'unavailable'
-  | 'timeout'
-  | 'invalid_reply'
-  | 'out_of_budget'
-  | 'no_board'
-  | 'not_configured';
+  'unavailable' | 'timeout' | 'invalid_reply' | 'out_of_budget' | 'no_board' | 'not_configured';
 
 /** The round of a table as every screen sees it. Instants are milliseconds since the epoch. */
 export type TurnState = {

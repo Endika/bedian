@@ -12,11 +12,7 @@ import {
 } from './rules.ts';
 
 export type UploadUrlError =
-  | 'invalid_request'
-  | 'unsupported_type'
-  | 'too_large'
-  | 'quota_exceeded'
-  | 'unavailable';
+  'invalid_request' | 'unsupported_type' | 'too_large' | 'quota_exceeded' | 'unavailable';
 
 export type UploadUrlReply =
   | {

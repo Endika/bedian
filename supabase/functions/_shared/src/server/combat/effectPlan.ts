@@ -53,8 +53,7 @@ export type EffectError =
 export type EffectResult = Readonly<Record<string, string | number | boolean | null>>;
 
 export type EffectPlanReply =
-  | { ok: true; plan: Plan<EffectResult> }
-  | { ok: false; error: EffectError };
+  { ok: true; plan: Plan<EffectResult> } | { ok: false; error: EffectError };
 
 /** What an effect is worked out with: the board as it is now, the rules, and the means to roll and to name the lines. */
 export type EffectContext = {

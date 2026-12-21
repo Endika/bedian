@@ -1,9 +1,7 @@
 import type { MessageStyle } from '../../domain/gamelog/message';
 
 export type EventActor =
-  | { kind: 'person'; userId: string }
-  | { kind: 'ai_gm' }
-  | { kind: 'companion'; seatId: string };
+  { kind: 'person'; userId: string } | { kind: 'ai_gm' } | { kind: 'companion'; seatId: string };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
 
@@ -58,11 +56,7 @@ export type GameEventRow = {
 };
 
 export type AppendFailure =
-  | 'forbidden'
-  | 'rate_limited'
-  | 'daily_limit'
-  | 'campaign_full'
-  | 'unavailable';
+  'forbidden' | 'rate_limited' | 'daily_limit' | 'campaign_full' | 'unavailable';
 
 export type AppendResult = { ok: true; event: GameEventRow } | { ok: false; error: AppendFailure };
 

@@ -6,15 +6,10 @@ import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
 import { observe } from './sight';
 
 export type RemoveError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'token_not_found'
-  | 'stale_version'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
 
 export type RemoveReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: RemoveError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: RemoveError };
 
 export type RemoveHandlerDeps = {
   store: BoardStore;

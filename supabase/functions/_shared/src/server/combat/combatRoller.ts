@@ -32,8 +32,7 @@ export type CombatRollRequest = {
 export type CombatRollFailure = 'rate_limited' | 'conflict' | 'unavailable';
 
 export type CombatRollReply =
-  | { ok: true; roll: CombatRoll }
-  | { ok: false; error: CombatRollFailure };
+  { ok: true; roll: CombatRoll } | { ok: false; error: CombatRollFailure };
 
 export type CombatRoller = (request: CombatRollRequest) => Promise<CombatRollReply>;
 

@@ -6,15 +6,10 @@ import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
 import { observe } from './sight';
 
 export type RevealError =
-  | 'invalid_request'
-  | 'board_not_found'
-  | 'token_not_found'
-  | 'stale_version'
-  | 'unavailable';
+  'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
 
 export type RevealReply =
-  | { ok: true; version: number; tokens: BoardToken[] }
-  | { ok: false; error: RevealError };
+  { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: RevealError };
 
 export type RevealHandlerDeps = {
   store: BoardStore;

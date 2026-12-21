@@ -11,8 +11,7 @@ export const BOARD_NAME_MESSAGE = `El tablero necesita un nombre de 1 a ${BOARD_
 export type CampaignOption = { id: string; title: string; tablePath: string };
 
 export type CarryResult =
-  | { ok: true; path: string }
-  | { ok: false; field: 'name' | 'campaign' | null; message: string };
+  { ok: true; path: string } | { ok: false; field: 'name' | 'campaign' | null; message: string };
 
 export const tablePath = (summary: Pick<CampaignSummary, 'kind' | 'id'>): string =>
   summary.kind === 'sandbox' ? '/mesa' : `/campanas/${summary.id}/mesa`;

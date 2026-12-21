@@ -43,12 +43,7 @@ export type TurnClaim = {
 } & ({ step: 'gm'; answeringUpto: number } | { step: 'companion'; seatId: string });
 
 export type StepFailure =
-  | 'unavailable'
-  | 'timeout'
-  | 'invalid_reply'
-  | 'out_of_budget'
-  | 'no_board'
-  | 'not_configured';
+  'unavailable' | 'timeout' | 'invalid_reply' | 'out_of_budget' | 'no_board' | 'not_configured';
 
 /** Where the round is, as far as it says who works next and when. */
 export type TurnPosition = {
