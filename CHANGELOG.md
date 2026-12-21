@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.246.0](https://github.com/Endika/bedian/compare/v0.245.0...v0.246.0) (2026-12-21)
+
+
+### Features
+
+* **dossier:** derive per-section status, warnings and pending list from the draft ([f49e620](https://github.com/Endika/bedian/commit/f49e620affacf8d8f288e96f393956332b49a41e))
+
 ## [0.245.0](https://github.com/Endika/bedian/compare/v0.244.0...v0.245.0) (2026-12-21)
 
 
