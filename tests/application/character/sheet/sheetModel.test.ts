@@ -5,6 +5,7 @@ import {
   UNTRAINED_ARMOR,
 } from '../../../../src/application/character/sheet/sheetModel';
 import { CharacterRulesError } from '../../../../src/domain/character/CharacterRulesError';
+import { standardMechanics } from '../../../../src/domain/mechanics/MechanicsRegistry';
 import {
   abilityScores,
   classLevels,
@@ -15,6 +16,7 @@ import {
   clericInitiate,
   rogueCharacter,
 } from '../../../domain/character/creationFixtures';
+import { homebrew } from '../../../domain/character/homebrewFixtures';
 import { fighterAt, wizardAt } from '../../../domain/character/levelUpFixtures';
 import { spellsOf } from '../../../domain/character/spells';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
@@ -540,5 +542,34 @@ describe('other characters', () => {
     expect(() => buildSheet(makeCharacter({ speciesId: 'tabaxi' }), profile)).toThrow(
       CharacterRulesError,
     );
+  });
+});
+
+describe('the homebrew items of a sheet', () => {
+  const strong = homebrew({ id: 'strong', effects: [{ kind: 'armor-class', bonus: 5 }] });
+  const character = fighterAt(1, 0, { homebrew: [homebrew(), strong] });
+  const at = (humanGm: boolean) =>
+    buildSheet(character, profile, standardMechanics, {
+      campaignId: 'c1',
+      humanGm,
+      rulings: [],
+    });
+
+  test('all count while it is read away from a table', () => {
+    const sheet = buildSheet(character, profile);
+    expect(sheet.homebrew.map(({ standing }) => standing)).toStrictEqual([null, null]);
+  });
+
+  test('stand as the table where it is read has them, and give nothing when they do not count', () => {
+    expect(at(true).homebrew.map(({ standing }) => standing)).toStrictEqual([
+      null,
+      'Falta el visto bueno del máster: por ahora, en esta mesa cuenta como un objeto normal.',
+    ]);
+    expect(at(false).homebrew.map(({ standing }) => standing)).toStrictEqual([
+      null,
+      'En esta mesa cuenta como un objeto normal.',
+    ]);
+    const { armorClass } = buildSheet(character, profile).combat;
+    expect(Number(armorClass) - Number(at(false).combat.armorClass)).toBe(5);
   });
 });

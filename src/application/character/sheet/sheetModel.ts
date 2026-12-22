@@ -4,6 +4,11 @@ import type { SkillProficiency } from '../../../domain/character/DerivedStats';
 import { deriveStats } from '../../../domain/character/deriveStats';
 import { levelUpOptions } from '../../../domain/character/levelUp';
 import {
+  characterAtTable,
+  type HomebrewTable,
+  homebrewStanding,
+} from '../../../domain/mechanics/homebrewAtTable';
+import {
   type MechanicsRegistry,
   standardMechanics,
 } from '../../../domain/mechanics/MechanicsRegistry';
@@ -151,16 +156,19 @@ function progressOf({ blocked, xpRequired }: LevelUpOptions, xp: number): SheetP
 
 /**
  * Everything the sheet shows, worked out from the character by the rules of its profile. A
- * character the profile cannot work out is refused with a `CharacterRulesError`.
+ * character the profile cannot work out is refused with a `CharacterRulesError`. At a `table`, its homebrew items
+ * count as its game master decided.
  */
 export function buildSheet(
   character: Character,
   profile: RuleProfile,
   mechanics: MechanicsRegistry = standardMechanics,
+  table: HomebrewTable | null = null,
 ): SheetModel {
-  const stats = deriveStats(character, profile, mechanics);
   const policies = mechanics.forProfile(profile);
-  const facts = policies.sheet.facts(character, profile, stats);
+  const played = table ? characterAtTable(character, table, policies.homebrew) : character;
+  const stats = deriveStats(played, profile, mechanics);
+  const facts = policies.sheet.facts(played, profile, stats);
   const { abilities } = profile;
   const nextLevelXp = profile.xpByLevel.at(stats.totalLevel);
   const options = levelUpOptions(character, profile, mechanics);
@@ -213,7 +221,11 @@ export function buildSheet(
     features: featureGroups(facts.featureGroups, character.grammaticalGender),
     proficiencies: proficiencyRows(facts.training, profile),
     equipment: equipmentOf(character, profile),
-    homebrew: homebrewCards(character, profile),
+    homebrew: homebrewCards(character, profile, (item) =>
+      table === null
+        ? 'counts'
+        : homebrewStanding(item, stats.totalLevel, table, policies.homebrew),
+    ),
     coins: [...profile.currencies]
       .sort((a, b) => b.valueInBase - a.valueInBase)
       .map(({ id, name, abbreviation }) => ({

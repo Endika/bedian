@@ -42,6 +42,11 @@ export function HomebrewItems({ model, profile, character, change }: BlockProps)
             <div>
               <h4>{card.name}</h4>
               {card.offRules ? <p class="sheet-homebrew-off">Fuera de reglas</p> : null}
+              {card.standing === null ? null : (
+                <p>
+                  <strong>{card.standing}</strong>
+                </p>
+              )}
               <p class="sheet-homebrew-meta">{card.baseName}</p>
               <ul class="sheet-homebrew-effects">
                 {card.effects.map((effect) => (

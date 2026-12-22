@@ -65,6 +65,7 @@ function show(options: {
       services={{ characters: {}, profiles: createFakeProfiles() } as unknown as Services}
     >
       <TurnBar
+        campaignId="c1"
         combat={combat}
         tokens={options.tokens ?? [aria, bran]}
         selectedId={options.selectedId ?? null}

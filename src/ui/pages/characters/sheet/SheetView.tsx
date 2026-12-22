@@ -25,6 +25,8 @@ import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/valida
 import { formatNumber } from '../../../../application/compendium/format';
 import { withBase } from '../../../../application/navigation/paths';
 import { defaultPortraitOf } from '../../../../domain/character/defaultPortrait';
+import type { HomebrewTable } from '../../../../domain/mechanics/homebrewAtTable';
+import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistry';
 import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
 import { Field } from '../../../auth/Field';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -135,10 +137,13 @@ export function SheetView({
   reloaded,
   mode = 'page',
   onDirty,
+  table = null,
 }: Opened & {
   readonly mode?: SheetMode;
   /** Told whenever the sheet gains or loses changes that are not saved. */
   readonly onDirty?: (dirty: boolean) => void;
+  /** The table where it is open, whose game master decides on its homebrew items. */
+  readonly table?: HomebrewTable | null;
 }) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
@@ -147,7 +152,10 @@ export function SheetView({
   const [announcement, setAnnouncement] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const [deleting, setDeleting] = useState<{ busy: boolean; error: string | null } | null>(null);
-  const model = useMemo(() => buildSheet(character, profile), [character, profile]);
+  const model = useMemo(
+    () => buildSheet(character, profile, standardMechanics, table),
+    [character, profile, table],
+  );
   const issues = useMemo(() => editIssues(character), [character]);
   const dirty = !sameJson(character, saved.character);
   useEffect(() => {
