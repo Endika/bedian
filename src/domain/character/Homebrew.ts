@@ -87,3 +87,9 @@ export const isThere = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
 /** The homebrew items a character wears or wields. */
 export const wornHomebrew = (items: readonly HomebrewItem[] = []): readonly HomebrewItem[] =>
   items.filter((item) => isThere(item) && item.equipped);
+
+/** What the homebrew items worn do now: nothing from the ones whose uses are spent. */
+export const homebrewEffects = (items?: readonly HomebrewItem[]): readonly HomebrewEffect[] =>
+  wornHomebrew(items)
+    .filter(hasPower)
+    .flatMap(({ effects }) => effects);

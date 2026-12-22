@@ -1,5 +1,5 @@
 import type { ArmorClassStats } from '../../character/DerivedStats';
-import { hasPower, wornHomebrew } from '../../character/Homebrew';
+import { homebrewEffects } from '../../character/Homebrew';
 import type { Armor, ArmorCategory, OptionGrants } from '../../rules/RuleProfile';
 import type { AbilityModifiers } from './abilityScores';
 import { type ActiveEffect, effectsOfKind } from './effects';
@@ -65,9 +65,9 @@ export function armorClass(
     .map(({ effect }) => effect)
     .filter(({ when }) => when === 'always' || bodyArmor !== null)
     .reduce((sum, { value }) => sum + value, 0);
-  const homebrew = wornHomebrew(resolved.character.homebrew)
-    .filter(hasPower)
-    .flatMap((item) => item.effects)
-    .reduce((sum, effect) => sum + (effect.kind === 'armor-class' ? effect.bonus : 0), 0);
+  const homebrew = homebrewEffects(resolved.character.homebrew).reduce(
+    (sum, effect) => sum + (effect.kind === 'armor-class' ? effect.bonus : 0),
+    0,
+  );
   return { value: best.value + shieldBonus + bonus + homebrew, source: best.source };
 }

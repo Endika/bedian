@@ -1,6 +1,7 @@
 // Generated from src/domain/mechanics/srd/combatStats.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../character/Character.ts';
 import type { WeaponAttackStats } from '../../character/DerivedStats.ts';
+import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { srdDerivation } from './srdDerivation.ts';
 
@@ -14,17 +15,33 @@ export type CharacterCombatStats = {
   weaponAttacks: readonly WeaponAttackStats[];
   /** What it adds to a saving throw of each ability. */
   savingThrows: readonly { abilityId: string; bonus: number }[];
+  /** The abilities whose saving throws it makes with advantage. */
+  saveAdvantages: readonly string[];
+  /** The types of damage it takes half of. */
+  resistances: readonly string[];
+  creatureTypeId: string;
 };
+
+/** Every species a character can be of is one. */
+const CHARACTER_TYPE = 'humanoid';
 
 /** What the SRD derives from a sheet for a fight. */
 export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
   const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
     srdDerivation.derive(character, profile);
+  const effects = homebrewEffects(character.homebrew);
   return {
     initiativeModifier: initiative,
     attacksPerAction,
     armorClass: armorClass.value,
     weaponAttacks,
     savingThrows: savingThrows.map(({ abilityId, bonus }) => ({ abilityId, bonus })),
+    saveAdvantages: effects.flatMap((effect) =>
+      effect.kind === 'advantage' && effect.on.kind === 'save' ? [effect.on.abilityId] : [],
+    ),
+    resistances: effects.flatMap((effect) =>
+      effect.kind === 'resistance' ? [effect.damageTypeId] : [],
+    ),
+    creatureTypeId: CHARACTER_TYPE,
   };
 }

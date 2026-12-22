@@ -40,7 +40,7 @@ export function useWeaponAttacks(characterId: string | null, own: boolean, turn:
                 sheet: 'ready',
                 choices: attackChoices(
                   deriveStats(found.value.character, profile).weaponAttacks,
-                  profile.damageTypes,
+                  profile,
                 ),
               }
             : FAILED),

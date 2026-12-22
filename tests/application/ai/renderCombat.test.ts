@@ -101,6 +101,25 @@ describe('the order of a combat', () => {
 });
 
 describe('the creatures in turn', () => {
+  test('say which damage is only against a type of creature', () => {
+    const attack: BriefCreature['attacks'][number] = {
+      source: 'weapon',
+      id: 'w1',
+      name: 'Colmillo',
+      bonus: 4,
+      reachFeet: 5,
+      normalFeet: null,
+      longFeet: null,
+      damage: [
+        { dice: '1d6+2', damageTypeId: 'slashing' },
+        { dice: '1d6', damageTypeId: 'slashing', against: 'dragon' },
+      ],
+    };
+    expect(renderCombat(brief({ creatures: [creature({ attacks: [attack] })] }), 'ft')).toContain(
+      '1d6+2 slashing + 1d6 slashing only against dragon',
+    );
+  });
+
   const lines = (creatures: BriefCreature[], unit: 'ft' | 'm' = 'ft') =>
     renderCombat(brief({ creatures }), unit).split('\n').slice(2);
 

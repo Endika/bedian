@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Character } from '../../domain/character/Character';
+import type { ExtraDamageStats } from '../../domain/character/DerivedStats';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
 import type { CharacterCombatStats } from '../../domain/mechanics/srd/combatStats';
 import type {
@@ -10,7 +11,13 @@ import type {
   RuleProfile,
 } from '../../domain/rules/RuleProfile';
 import { metersToFeet } from '../../domain/shared/units';
-import type { Fighter, FighterAttack, FighterSave, Fighters } from '../../server/combat/ports';
+import type {
+  AttackDamage,
+  Fighter,
+  FighterAttack,
+  FighterSave,
+  Fighters,
+} from '../../server/combat/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import type { RuleProfiles } from './serverSceneSource';
 
@@ -80,6 +87,7 @@ function creatureOf(monster: Monster): Fighter {
     attacksPerAction: monster.attacksPerAction,
     armorClass: monster.armorClass,
     defences,
+    creatureTypeId: monster.type,
     attacks: entries.flatMap(({ name, attack }) =>
       attack === null ? [] : [entryAttack(name, attack)],
     ),
@@ -93,11 +101,20 @@ function creatureOf(monster: Monster): Fighter {
 /** A creature the rules know nothing of rolls its d20 as it comes and makes one attack. */
 const PLAIN: Fighter = { initiativeModifier: 0, attacksPerAction: 1 };
 
+/** What is against something in words waits for the game master, who says when it counts. */
+const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackDamage[] => {
+  if (against === null) return [{ dice, damageTypeId }];
+  return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
+};
+
 const characterOf = (character: Character, stats: CharacterCombatStats): Fighter => ({
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
+  creatureTypeId: stats.creatureTypeId,
+  saveAdvantages: stats.saveAdvantages,
+  defences: { immunities: [], resistances: stats.resistances, vulnerabilities: [] },
   saveBonuses: Object.fromEntries(
     stats.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus]),
   ),
@@ -112,9 +129,7 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
       longFeet: weapon.longFeet,
       damage: [
         { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
-        ...(weapon.extraDamage
-          ?.filter(({ against }) => against === null)
-          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })) ?? []),
+        ...(weapon.extraDamage ?? []).flatMap(extraDamage),
       ],
     }),
   ),
