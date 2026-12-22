@@ -404,8 +404,8 @@ export function createFakeBoard(
             }
           : failure(reply);
       },
-      async disguise({ label, side, ...request }) {
-        const reply = await disguise(userId, { ...request, label, side });
+      async disguise(request) {
+        const reply = await disguise(userId, request);
         return reply.ok
           ? { ok: true, value: { version: reply.version, tokens: reply.tokens } }
           : failure(reply);

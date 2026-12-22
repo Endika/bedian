@@ -311,7 +311,7 @@ describe('a roll of a creature', () => {
 
   test('keeps what it was for from the group when the creature is not what it looks', async () => {
     const w = world({ naturals: [12] });
-    w.token(GOB1).cover = { label: 'Aldeano', side: 'neutral' };
+    w.token(GOB1).cover = { label: 'Aldeano', side: 'neutral', portrait: null };
     await w.ai.effect(CAMPAIGN, EFFECT, check(GOB1));
     expect(w.dice.requests[0]).toMatchObject({ purpose: 'Tirada', visibility: 'public' });
     const lines = w.combats.events;

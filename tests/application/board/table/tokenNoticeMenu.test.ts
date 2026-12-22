@@ -27,9 +27,9 @@ describe('the entry of the difficulty to notice', () => {
     ]);
     expect(NOTICE_STEP).toBe('notice');
     expect(ids(rootEntries(wolf(), []))).toContain('notice');
-    expect(ids(rootEntries(wolf({ cover: { label: 'Mercader', side: 'neutral' } }), []))).toContain(
-      'notice',
-    );
+    expect(
+      ids(rootEntries(wolf({ cover: { label: 'Mercader', side: 'neutral', portrait: null } }), [])),
+    ).toContain('notice');
   });
 
   test('says the difficulty it has', () => {

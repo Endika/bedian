@@ -208,7 +208,7 @@ describe('the menu of a token that has copies, or is one', () => {
 });
 
 describe('the disguise of a token', () => {
-  const covered = foe({ cover: { label: 'La posadera', side: 'neutral' } });
+  const covered = foe({ cover: { label: 'La posadera', side: 'neutral', portrait: null } });
 
   test("is offered to a foe or a neutral that is nobody's character, and to nobody else", () => {
     expect(ids(rootEntries(foe(), []))).toContain('cover');
@@ -518,7 +518,7 @@ describe('the hit points in the menu', () => {
   });
 
   test('a disguised token has them too', () => {
-    const covered = hurt({ cover: { label: 'Mercader', side: 'neutral' } });
+    const covered = hurt({ cover: { label: 'Mercader', side: 'neutral', portrait: null } });
     expect(ids(rootEntries(covered, [])).slice(0, 4)).toStrictEqual([
       'sheet',
       'hp-damage',
@@ -576,7 +576,7 @@ describe('the menu of a creature in turn', () => {
   });
 
   test('is the same for a disguised creature and for one with copies', () => {
-    const covered = foe({ cover: { label: 'La posadera', side: 'neutral' } });
+    const covered = foe({ cover: { label: 'La posadera', side: 'neutral', portrait: null } });
     expect(ids(withTurn(covered)).slice(0, 4)).toStrictEqual(['sheet', ...turn]);
     const original = foe({ id: 'o' });
     const twin = foe({ id: 'c', copyOf: 'o' });

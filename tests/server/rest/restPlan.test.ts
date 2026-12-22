@@ -545,7 +545,9 @@ describe('what the group is told of a rest', () => {
   test('uses the name the group knows and never more than a line holds', () => {
     const long = 'ñ'.repeat(81);
     expect(
-      lines(table({ label: long, cover: { label: 'Mercader', side: 'neutral' } }))[1]?.name,
+      lines(
+        table({ label: long, cover: { label: 'Mercader', side: 'neutral', portrait: null } }),
+      )[1]?.name,
     ).toBe('Mercader');
     expect(lines(table({ label: long }))[1]?.name).toBe('ñ'.repeat(80));
     expect(lines(table({ label: 'ñ'.repeat(80) }))[1]?.name).toBe('ñ'.repeat(80));
@@ -610,7 +612,7 @@ describe('who is at a short rest, who spends and what the group is told', () => 
       characterToken(2, BRUNO, {
         label: 'Bruno',
         ownerId: OWNER,
-        cover: { label: 'Mercader', side: 'neutral' },
+        cover: { label: 'Mercader', side: 'neutral', portrait: null },
       }),
       characterToken(3, CLARA, { label: 'Clara', ownerId: OWNER, side: 'foe', hidden: true }),
     ]),

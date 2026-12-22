@@ -27,8 +27,12 @@ export const isMonsterId = (value: unknown): value is string =>
 /** The sides a disguise shows: the party and the scenery are what they are. */
 export const COVER_SIDES = ['foe', 'neutral'] as const;
 
-/** What the group is shown of a token that is something else: a name and a side. */
-export type TokenCover = { label: string; side: (typeof COVER_SIDES)[number] };
+/** What the group is shown of a token that is something else: a name, a side and a stock portrait, or none. */
+export type TokenCover = {
+  label: string;
+  side: (typeof COVER_SIDES)[number];
+  portrait: string | null;
+};
 
 /** A piece on a board, as the table of tokens keeps it: the live position lives here, not in the map. */
 export type BoardToken = {
@@ -83,7 +87,7 @@ export type BoardToken = {
   portraitAssetId: string | null;
   /**
    * The stock portrait of its character, as the name of its file, for a token that has no portrait of its own; null for
-   * a token that is no character or whose species has none. Told like `portraitAssetId`: players read none of a disguised token.
+   * a token that is no character or whose species has none. Players read the one of the cover of a disguised token.
    */
   defaultPortrait: string | null;
   /**
@@ -101,7 +105,9 @@ export type BoardToken = {
 
 /** The label and the side the group sees of a token, whatever it really is. */
 export const shownFace = (token: BoardToken): { label: string; side: TokenSide } =>
-  token.cover ?? { label: token.label, side: token.side };
+  token.cover
+    ? { label: token.cover.label, side: token.cover.side }
+    : { label: token.label, side: token.side };
 
 /** Whether the token looks for the party: a token of the party that is no copy, as a copy looks at nothing. */
 export const looksForParty = (token: BoardToken): boolean =>
@@ -122,7 +128,7 @@ const shownHitPoints = (token: BoardToken): Pick<BoardToken, 'hpCurrent' | 'hpMa
  * creature it is (a disguise would give it away), nor how hard it was to notice, and the face of the cover where the token wears one.
  * Its hit points are numbers for the party and only a state for anyone else. Its bars are those shown to
  * the table, and all of them for `viewer`, the person who carries the token (null when it is not a person).
- * A disguised token wears no portrait and shows no condition nor exhaustion: the disguise tells nothing of the
+ * A disguised token wears the portrait of the disguise and shows no condition nor exhaustion: the disguise tells nothing of the
  * creature under it. Its death saves are told only for the party.
  */
 export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardToken => ({
@@ -131,7 +137,7 @@ export const shownToPlayers = (token: BoardToken, viewer: string | null): BoardT
   ...shownHitPoints(token),
   bars: shownBars(token.bars, viewer !== null && token.ownerId === viewer),
   portraitAssetId: token.cover ? null : token.portraitAssetId,
-  defaultPortrait: token.cover ? null : token.defaultPortrait,
+  defaultPortrait: token.cover ? token.cover.portrait : token.defaultPortrait,
   conditions: token.cover ? NO_CONDITIONS : token.conditions,
   exhaustion: token.cover ? 0 : token.exhaustion,
   deathSaves: shownDeathSaves(token.deathSaves, token.side === 'party'),

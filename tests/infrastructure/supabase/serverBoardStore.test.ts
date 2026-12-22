@@ -196,7 +196,7 @@ describe('load', () => {
     expect(calls).toContainEqual(['from', 'tokens']);
     expect(calls).toContainEqual([
       'select',
-      '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)',
+      '*, token_secrets!token_secrets_token_id_fkey(*), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)',
     ]);
   });
 
@@ -1113,7 +1113,7 @@ describe('what players read of a disguised token', () => {
     expect(readDisguised()).toMatchObject({
       label: 'Doppelganger',
       side: 'foe',
-      cover: { label: 'La posadera', side: 'neutral' },
+      cover: { label: 'La posadera', side: 'neutral', portrait: null },
     });
   });
 
@@ -1137,15 +1137,25 @@ describe('what players read of a disguised token', () => {
     const disguised = readDisguised();
     await store.coverToken(BOARD, disguised, 4, SIGHT);
     await store.coverToken(BOARD, { ...disguised, cover: null }, 4, SIGHT);
-    expect(calls.map((call) => call[1])).toStrictEqual(['board_apply_cover', 'board_apply_cover']);
+    const cover = { label: 'Ana', side: 'foe', portrait: 'gente-anciana' } as const;
+    await store.coverToken(BOARD, { ...disguised, cover }, 4, SIGHT);
+    expect(calls.map((call) => call[1])).toStrictEqual(Array(3).fill('board_apply_cover'));
     expect(calls.map((call) => call[2])).toMatchObject([
       {
         p_label: 'La posadera',
         p_side: 'neutral',
         p_real_label: 'Doppelganger',
         p_real_side: 'foe',
+        p_portrait: null,
       },
-      { p_label: 'Doppelganger', p_side: 'foe', p_real_label: null, p_real_side: null },
+      {
+        p_label: 'Doppelganger',
+        p_side: 'foe',
+        p_real_label: null,
+        p_real_side: null,
+        p_portrait: null,
+      },
+      { p_label: 'Ana', p_real_label: 'Doppelganger', p_portrait: 'gente-anciana' },
     ]);
   });
 

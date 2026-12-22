@@ -177,7 +177,12 @@ function ask(gateway: BoardGateway, request: RemoveTokenRequest, command: Server
     case 'removeCopies':
       return gateway.removeCopies(request);
     case 'disguise':
-      return gateway.disguise({ ...request, label: command.label, side: command.side });
+      return gateway.disguise({
+        ...request,
+        label: command.label,
+        side: command.side,
+        portrait: null,
+      });
     case 'reveal':
       return gateway.reveal(request);
     case 'remove':

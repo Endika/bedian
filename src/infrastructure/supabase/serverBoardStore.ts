@@ -315,6 +315,7 @@ export type ServerBoardApi = {
       p_real_side: string | null;
       p_explored: string;
       p_seen: readonly string[];
+      p_portrait: string | null;
     },
   ): Reply<number>;
   rpc(
@@ -700,6 +701,7 @@ export function createServerBoardStore(api: ServerBoardApi): BoardStore {
           p_real_side: token.cover ? token.side : null,
           p_explored: encodeFog(sight.explored),
           p_seen: sight.seen,
+          p_portrait: token.cover?.portrait ?? null,
         }),
       );
     },

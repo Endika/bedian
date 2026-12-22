@@ -31,7 +31,7 @@ function setup(store = table()) {
   };
 }
 
-const COVER = { label: 'La posadera', side: 'neutral' };
+const COVER = { label: 'La posadera', side: 'neutral', portrait: null };
 
 describe('disguising a token', () => {
   test('the game master gives it another name and side: the truth stays with it, the cover is kept apart', async () => {
@@ -82,12 +82,36 @@ describe('disguising a token', () => {
       ok: true,
       version: 9,
     });
-    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'El posadero', side: 'foe' });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({
+      label: 'El posadero',
+      side: 'foe',
+      portrait: null,
+    });
     expect(await disguise('gm', { label: 'El posadero', side: 'foe' })).toMatchObject({
       ok: true,
       version: 9,
     });
     expect(store.tokenWrites).toBe(2);
+  });
+
+  test('the group sees the portrait that the game master picked, and another one is another cover', async () => {
+    const { store, disguise } = setup();
+    const shown = () => tokensFor('player', store.board.tokens, null).find(({ id }) => id === FOE);
+    await disguise('gm', { portrait: 'gente-tabernera' });
+    expect(shown()?.defaultPortrait).toBe('gente-tabernera');
+    await disguise('gm', { portrait: 'gente-tabernera' });
+    expect(store.tokenWrites).toBe(1);
+    await disguise('gm', { portrait: null });
+    expect(shown()?.defaultPortrait).toBeNull();
+    expect(store.tokenWrites).toBe(2);
+  });
+
+  test('with a portrait it may keep its own name and side', async () => {
+    const { disguise, tokenOf } = setup();
+    const own = { label: 'Orco', side: 'foe' };
+    expect(await disguise('gm', own)).toEqual({ ok: false, error: 'invalid_request' });
+    expect(await disguise('gm', { ...own, portrait: 'gente-minero' })).toMatchObject({ ok: true });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({ ...own, portrait: 'gente-minero' });
   });
 
   test('the answer holds every token as it was, and only the one disguised wears a cover', async () => {
@@ -113,16 +137,20 @@ describe('disguising a token', () => {
     expect(await disguise('gm', { tokenId: NEUTRAL, label: 'Piedra', side: 'foe' })).toMatchObject({
       ok: true,
     });
-    expect(tokenOf(NEUTRAL)?.cover).toStrictEqual({ label: 'Piedra', side: 'foe' });
+    expect(tokenOf(NEUTRAL)?.cover).toStrictEqual({ label: 'Piedra', side: 'foe', portrait: null });
     expect(await disguise('gm', { label: 'Orco', side: 'neutral' })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'Orco', side: 'neutral' });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'Orco', side: 'neutral', portrait: null });
   });
 
   test('a cover that changes only the side is a new cover, not the one it has', async () => {
     const { disguise, tokenOf } = setup();
     await disguise('gm');
     expect(await disguise('gm', { side: 'foe' })).toMatchObject({ ok: true, version: 9 });
-    expect(tokenOf(FOE)?.cover).toStrictEqual({ label: 'La posadera', side: 'foe' });
+    expect(tokenOf(FOE)?.cover).toStrictEqual({
+      label: 'La posadera',
+      side: 'foe',
+      portrait: null,
+    });
   });
 
   test('is refused for the party, scenery and a character, and for a cover that is what the token is', async () => {
@@ -243,7 +271,7 @@ describe('revealing a token', () => {
         side: 'foe',
         ownerId: null,
         label: 'Sombra',
-        cover: { label: 'Piedra', side: 'neutral' },
+        cover: { label: 'Piedra', side: 'neutral', portrait: null },
       }),
     );
     const reply = await reveal('gm');
@@ -254,7 +282,11 @@ describe('revealing a token', () => {
       { id: T1, label: 'Aldara', cover: null },
       { id: T2, label: 'Bran', cover: null },
       { id: FOE, label: 'Orco', cover: null },
-      { id: HIDDEN_FOE, label: 'Sombra', cover: { label: 'Piedra', side: 'neutral' } },
+      {
+        id: HIDDEN_FOE,
+        label: 'Sombra',
+        cover: { label: 'Piedra', side: 'neutral', portrait: null },
+      },
     ]);
   });
 

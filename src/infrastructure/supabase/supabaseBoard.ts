@@ -289,8 +289,12 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       ),
     copy: ({ boardId, tokenId, version, count }) =>
       call('board/copy', { boardId, tokenId, version, count }, copyAnswerFromJson),
-    disguise: ({ boardId, tokenId, version, label, side }) =>
-      call('board/disguise', { boardId, tokenId, version, label, side }, tokensAnswerFromJson),
+    disguise: ({ boardId, tokenId, version, label, side, portrait }) =>
+      call(
+        'board/disguise',
+        { boardId, tokenId, version, label, side, portrait },
+        tokensAnswerFromJson,
+      ),
     reveal: ({ boardId, tokenId, version }) =>
       call('board/reveal', { boardId, tokenId, version }, tokensAnswerFromJson),
     setBars: ({ boardId, tokenId, version, bars }) =>

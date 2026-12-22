@@ -48,6 +48,8 @@ export type SecretRow = {
   copy_of: string | null;
   real_label: string | null;
   real_side: TokenCoverSide | null;
+  /** Absent in a row of a database that does not have the column yet. */
+  cover_portrait?: string | null;
 };
 
 type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
@@ -74,7 +76,7 @@ export type StoredTokenRow = TokenRow & {
 
 /** The columns the server reads of a token: the row, its secret, which players never read, and the portrait of its character. */
 export const TOKEN_COLUMNS =
-  '*, token_secrets!token_secrets_token_id_fkey(copy_of, real_label, real_side), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)';
+  '*, token_secrets!token_secrets_token_id_fkey(*), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)';
 
 /** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
@@ -134,7 +136,11 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
         ...token,
         label: secret.real_label,
         side: secret.real_side,
-        cover: { label: row.label, side: row.side as TokenCoverSide },
+        cover: {
+          label: row.label,
+          side: row.side as TokenCoverSide,
+          portrait: secret.cover_portrait ?? null,
+        },
       }
     : token;
 };

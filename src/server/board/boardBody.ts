@@ -8,6 +8,7 @@ import {
   type TokenCover,
 } from '../../domain/board/BoardToken';
 import { cleanBoardName } from '../../domain/board/boardName';
+import { isCoverPortrait } from '../../domain/board/coverPortrait';
 import type { DoorAction } from '../../domain/board/doors';
 import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
@@ -427,14 +428,16 @@ export type DisguiseBody = {
   cover: TokenCover;
 };
 
-/** Reads the body of a disguise request, or returns null: a clean name and the side the group will see, a foe or a neutral. */
+/** Reads the body of a disguise request, or returns null: a clean name, the side the group will see, a foe or a neutral, and the stock portrait it shows, if any. */
 export function parseDisguiseBody(body: unknown): DisguiseBody | null {
   const target = parseRemoveBody(body);
   if (!target) return null;
-  const { label, side } = body as Record<string, unknown>;
+  const { label, side, portrait = null } = body as Record<string, unknown>;
   const clean = typeof label === 'string' ? cleanTokenLabel(label) : null;
-  return clean !== null && COVER_SIDES.some((allowed) => allowed === side)
-    ? { ...target, cover: { label: clean, side: side as TokenCover['side'] } }
+  return clean !== null &&
+    COVER_SIDES.some((allowed) => allowed === side) &&
+    (portrait === null || isCoverPortrait(portrait))
+    ? { ...target, cover: { label: clean, side: side as TokenCover['side'], portrait } }
     : null;
 }
 

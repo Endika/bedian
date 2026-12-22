@@ -211,7 +211,7 @@ describe('the conditions on the board', () => {
     await table('player', (made) => {
       Object.assign(tokenOf(made, ORC), {
         conditions: ['poisoned'],
-        cover: { label: 'Mercader', side: 'neutral' },
+        cover: { label: 'Mercader', side: 'neutral', portrait: null },
       });
     });
     expect(summary()).toContain('Mercader');

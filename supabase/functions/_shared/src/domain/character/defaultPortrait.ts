@@ -40,6 +40,13 @@ const STYLES: ReadonlyMap<string, string> = new Map(
 
 const FALLBACK_STYLE = 'combatiente';
 
+/** The file names, without extension, of every stock portrait of a character. */
+export const STOCK_PORTRAITS: readonly string[] = [...SPECIES.values()].flatMap((species) =>
+  Object.values(GENDERS).flatMap((gender) =>
+    [...new Set(STYLES.values())].map((style) => `${species}-${gender}-${style}`),
+  ),
+);
+
 /** What picks the stock portrait of a character: its species, how it is spoken of and its first class. */
 export type PortraitLook = {
   speciesId: string;

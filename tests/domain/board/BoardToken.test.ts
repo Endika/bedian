@@ -132,7 +132,7 @@ describe('shownToPlayers', () => {
       const disguised = boardToken({
         side: 'foe',
         ...worn,
-        cover: { label: 'Mercader', side: 'neutral' },
+        cover: { label: 'Mercader', side: 'neutral', portrait: null },
       });
       expect(shownToPlayers(disguised, null)).toMatchObject({ conditions: [], exhaustion: 0 });
       expect(disguised).toMatchObject({ conditions: ['prone', 'poisoned'], exhaustion: 2 });
@@ -166,12 +166,22 @@ describe('shownToPlayers', () => {
     test('is not told of a disguised token, whose portrait would give it away', () => {
       const disguised = boardToken({
         portraitAssetId: 'asset-1',
-        cover: { label: 'Mercader', side: 'neutral' },
+        cover: { label: 'Mercader', side: 'neutral', portrait: null },
       });
       expect(shownToPlayers(disguised, null).portraitAssetId).toBeNull();
       expect(
         shownToPlayers({ ...disguised, defaultPortrait: 'elfo-f-magico' }, null).defaultPortrait,
       ).toBeNull();
+    });
+
+    test('is the one of the disguise when it shows one, and nothing else tells it', () => {
+      const cover = { label: 'Mercader', side: 'neutral', portrait: 'gente-mercader' } as const;
+      const shown = shownToPlayers(
+        boardToken({ portraitAssetId: 'asset-1', defaultPortrait: 'creature:zombie', cover }),
+        null,
+      );
+      expect(shown).toMatchObject({ portraitAssetId: null, defaultPortrait: 'gente-mercader' });
+      expect(shown).not.toHaveProperty('portrait');
     });
 
     test('tells the stock portrait as it is', () => {
@@ -242,7 +252,7 @@ describe('shownToPlayers', () => {
       const shown = shownToPlayers(
         boardToken({
           side: 'foe',
-          cover: { label: 'Posadero', side: 'neutral' },
+          cover: { label: 'Posadero', side: 'neutral', portrait: null },
           hpCurrent: 5,
           hpMax: 5,
         }),

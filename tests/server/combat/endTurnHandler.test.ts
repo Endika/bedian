@@ -171,7 +171,7 @@ describe('ending a turn', () => {
     const tokens = cast().map((token) => {
       if (token.id === SHADE) return { ...token, visibleToParty: false };
       if (token.id === ORC)
-        return { ...token, cover: { label: 'Mercader', side: 'neutral' as const } };
+        return { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } };
       return token;
     });
     const w = await begun({ tokens, naturals: [20, 10, 15, 5, 2] }, [ARIA, BRAN, GOB1, ORC, SHADE]);

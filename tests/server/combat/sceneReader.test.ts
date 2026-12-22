@@ -188,7 +188,7 @@ describe('the combat as the game master reads it', () => {
   test('tells the truth of a disguise: a foe is a foe, by its own name', async () => {
     const tokens = placed({ [ARIA]: [0, 0], [GOB1]: [2, 0] }).map((token) =>
       token.id === GOB1
-        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
         : token,
     );
     const w = await fight(tokens);
@@ -365,11 +365,15 @@ describe('the combat as a companion reads it', () => {
         return {
           ...token,
           label: 'Goblin real',
-          cover: { label: 'Mercader', side: 'neutral' as const },
+          cover: { label: 'Mercader', side: 'neutral' as const, portrait: null },
         };
       }
       if (token.id === ORC) {
-        return { ...token, label: 'Orco real', cover: { label: 'Guardia', side: 'foe' as const } };
+        return {
+          ...token,
+          label: 'Orco real',
+          cover: { label: 'Guardia', side: 'foe' as const, portrait: null },
+        };
       }
       return token;
     });
@@ -395,7 +399,7 @@ describe('the combat as a companion reads it', () => {
             ...token,
             characterId: 'ch-mimic',
             label: 'Mímico',
-            cover: { label: 'Aliado', side: 'neutral' as const },
+            cover: { label: 'Aliado', side: 'neutral' as const, portrait: null },
           }
         : token,
     );
@@ -416,7 +420,7 @@ describe('the combat as a companion reads it', () => {
   test('does not tell of a disguised foe as hostile, as the party takes it for a friend', async () => {
     const tokens = placed({ [LIA]: [0, 0], [GOB1]: [2, 0] }).map((token) =>
       token.id === GOB1
-        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
         : token,
     );
     const w = await fight(tokens);

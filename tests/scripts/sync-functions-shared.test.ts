@@ -115,6 +115,7 @@ describe('the committed copies of the shared code', () => {
       'src/content/ambient/index.ts',
       'src/content/ambient/scripts.es.json',
       'src/content/creatures/images.ts',
+      'src/content/people/portraits.ts',
       'src/content/srd-5.2/abilities.json',
       'src/content/srd-5.2/backgrounds.json',
       'src/content/srd-5.2/classes.json',
@@ -157,6 +158,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/board/cleanText.ts',
       'src/domain/board/clues.ts',
       'src/domain/board/copyCells.ts',
+      'src/domain/board/coverPortrait.ts',
       'src/domain/board/creaturePortrait.ts',
       'src/domain/board/doors.ts',
       'src/domain/board/edgeChanges.ts',
@@ -626,6 +628,7 @@ describe('syncShared', () => {
     write('src/content/ambient/index.ts', 'export const a = 1;\n');
     write('src/content/ambient/scripts.es.json', '[]\n');
     write('src/content/creatures/images.ts', 'export const i = 1;\n');
+    write('src/content/people/portraits.ts', 'export const p = 1;\n');
     write('src/domain/ambient/x.ts', 'export const x = 1;\n');
     write('src/application/ai/GmGateway.ts', 'export const client = 1;\n');
     write('src/application/board/MapRepository.ts', 'export const r = 1;\n');

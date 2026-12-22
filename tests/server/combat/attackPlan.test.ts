@@ -112,7 +112,7 @@ describe('what an attacker in disguise gives away', () => {
   test('is not the name of the attack, which the group is not told though it sees the creature', async () => {
     const w = await fight();
     w.passTo(GOB1);
-    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral' };
+    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral', portrait: null };
     w.roll(15, 3);
     ok(await w.act(GM, garras, { tokenId: GOB1 }));
     const [gm, all] = rollLinesOf(w.lines());

@@ -211,7 +211,12 @@ export type CopyRequest = RemoveTokenRequest & { count: number };
 export type CopyAnswer = { version: number; tokenIds: string[]; tokens: BoardToken[] };
 
 /** The name and the side the group is to see of a token that is something else. */
-export type DisguiseRequest = RemoveTokenRequest & { label: string; side: 'foe' | 'neutral' };
+export type DisguiseRequest = RemoveTokenRequest & {
+  label: string;
+  side: 'foe' | 'neutral';
+  /** The stock portrait the group sees, or null for the first letter of the name. */
+  portrait: string | null;
+};
 
 /** The copies of a token to take away, whether it is the original or one of them; with no token, every copy of the board. */
 export type RemoveCopiesRequest = { boardId: string; version: number; tokenId?: string };
