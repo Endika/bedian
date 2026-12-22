@@ -89,6 +89,22 @@ test('a hidden token is seen once it is revealed', () => {
   expect(ids(only({ reveal: ['spy'], line: says('¡Un espía!') }))).toEqual(['me', 'spy']);
 });
 
+test('marks what is noticed once there, and from then on', () => {
+  const found = {
+    id: 'slab',
+    kind: 'trap',
+    cells: [{ x: 1, y: 0 }],
+    anchor: { x: 1, y: 0 },
+    sense: null,
+  } as const;
+  const wall = { ...found, id: 'wall', kind: 'secret' } as const;
+  const frames = play(
+    { walk: { who: 'me', path: [{ x: 1, y: 0 }] }, found, line: says('Una losa') },
+    { found: wall, line: says('Una puerta') },
+  );
+  expect(frames.map(({ marks }) => marks)).toEqual([[], [found], [found, wall]]);
+});
+
 test('walks a cell at a time before the line is said', () => {
   const path = [
     { x: 1, y: 0 },
@@ -108,6 +124,9 @@ test('gives a fight the time to be seen, a long line the time to be read, and a 
   const long = 'a'.repeat(100);
   expect(only({ line: speaks(long), fight: [heal] }).ms).toBe(readingMs(long));
   expect(readingMs(long)).toBe(6000);
+  expect(only({ line: { ...speaks('Oigo algo'), tag: long } }).ms).toBe(
+    readingMs(`Oigo algo${long}`),
+  );
   expect(only({ line: says(long) })).toMatchObject({ ms: PAUSE_MS, voice: null, roll: null });
 });
 

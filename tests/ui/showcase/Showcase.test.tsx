@@ -16,7 +16,7 @@ import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { Showcase } from '../../../src/ui/showcase/Showcase';
 import { createFakeSound, type FakeSound } from '../../fakes/fakeSound';
 
-const [crypt, cellar] = SHOWCASE as [Scene, Scene];
+const [crypt, cellar, gallery] = SHOWCASE as [Scene, Scene, Scene];
 const lengthOf = (scene: Scene) => framesOf(scene).reduce((sum, { ms }) => sum + ms, 0);
 /** The board of the tests has no WebGL, so the die is the flat one. */
 const noRenderer = async () => {
@@ -101,12 +101,17 @@ test('plays the examples one after another, without end', async () => {
   open();
   await step(crypt);
   await step(cellar);
+  expect(pressed('Exploración')).toBe('true');
+  await step(gallery);
   expect(pressed('Combate')).toBe('true');
 });
 
 test('stops where it is when paused and goes on from there', async () => {
   open();
+  const drawn = (name: string) => button(name).querySelector('path')?.getAttribute('d');
+  const pause = drawn('Pausar');
   fireEvent.click(button('Pausar'));
+  expect(drawn('Reproducir')).not.toBe(pause);
   await pass(lengthOf(crypt));
   fireEvent.click(button('Reproducir'));
   expect(bubble()).toBeUndefined();
@@ -188,6 +193,25 @@ test('throws a die that lands on the face of the script, and only then says what
   expect(tag()).toBeUndefined();
 });
 
+test('marks on the board what a character notices', async () => {
+  open();
+  fireEvent.click(button('Exploración'));
+  expect(document.querySelector('.found-zone')).toBeNull();
+  await play(upTo(gallery, speaking));
+  expect(document.querySelector('.found-zone')?.getAttribute('data-kind')).toBe('trap');
+});
+
+test('says what a character notices without a roll, while it talks', async () => {
+  open();
+  const tag = () => document.querySelector('.showcase-tag')?.textContent;
+  await play(upTo(crypt, speaking));
+  expect(bubble()).toBe(QUIET);
+  expect(tag()).toBe('Percepción pasiva 14 · Sin tirar');
+  expect(document.querySelector('.flat-die-value')).toBeNull();
+  await play(framesOf(crypt).filter(speaking).slice(0, 1));
+  expect(tag()).toBeUndefined();
+});
+
 test('each roll waits for its own die to land', async () => {
   const isRoll = ({ roll }: ShowcaseFrame) => roll !== null;
   const tag = () => document.querySelector('.showcase-tag')?.textContent;
@@ -237,7 +261,11 @@ test('is silent until the sound is asked for', async () => {
   expect(sound.played).toEqual([]);
   expect(sound.unlocks).toBe(0);
 
+  const muted = button('Sonido').innerHTML;
+  expect(button('Sonido').title).toBe('Activar el sonido');
   fireEvent.click(button('Sonido'));
+  expect(button('Sonido').innerHTML).not.toBe(muted);
+  expect(button('Sonido').title).toBe('Silenciar');
   expect(pressed('Sonido')).toBe('true');
   expect(sound.unlocks).toBeGreaterThan(0);
   fireEvent.click(button('Combate'));
@@ -294,6 +322,6 @@ test('gives a screen reader the whole scene as text, and none of what moves', ()
   const script = document.querySelector('.visually-hidden')?.textContent ?? '';
   for (const { line } of crypt.beats) expect(script).toContain(line.text);
   expect(script).toContain('Naira dispara su arco: 20 natural. ¡Crítico! 17 de daño.');
-  expect(script).toContain('Brom: Quietos.');
+  expect(script).toContain('Brom: Quietos. Ahí se mueve algo. Percepción pasiva 14 · Sin tirar.');
   expect(script).toContain('Máster: ');
 });

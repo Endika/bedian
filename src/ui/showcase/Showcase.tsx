@@ -8,11 +8,14 @@ import { dieSound, playAll } from '../../application/effects/soundCues';
 import { SHOWCASE } from '../../application/showcase/scenes';
 import type { Scene, ShowcaseLine } from '../../application/showcase/script';
 import type { Tint } from '../../application/table/speakers';
+import type { Cell } from '../../domain/board/edges';
 import { EffectLayer } from '../board/EffectLayer';
+import { SecretOverlay } from '../board/SecretOverlay';
 import { SpeechBubbles } from '../board/SpeechBubbles';
 import { usePortraits } from '../board/usePortraits';
 import { DieStage, type LoadRenderer } from '../dice/DieStage';
 import { usePrefersReducedMotion } from '../dice/usePrefersReducedMotion';
+import { Icon } from '../layout/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { usePageVisible } from '../maps/useMotionBudget';
 import { ServicesProvider, useServices } from '../services/ServicesProvider';
@@ -25,6 +28,7 @@ import { useShowcase } from './useShowcase';
 import './showcase.css';
 
 const NO_INSET = { top: 0, right: 0, bottom: 0, left: 0 };
+const NO_CELLS: readonly Cell[] = [];
 const noop = () => {};
 const SILENCE: SoundPlayer = { unlock: async () => {}, play: noop };
 
@@ -45,9 +49,11 @@ function Line({ scene, line }: { scene: Scene; line: ShowcaseLine }) {
       </p>
     );
   }
+  if (line.kind === 'master') return <p>Máster: {line.text}</p>;
   return (
     <p>
-      {line.kind === 'voice' ? nameOf(scene, line.by) : 'Máster'}: {line.text}
+      {nameOf(scene, line.by)}: {line.text}
+      {line.tag ? ` ${line.tag}.` : null}
     </p>
   );
 }
@@ -65,11 +71,12 @@ function Board({
   const { sound } = useServices();
   const { settings } = useEffectSettings();
   const portraits = usePortraits(scene.map.tokens.map(faceKey));
-  const { map, fog, voice } = frame;
+  const { map, fog, marks, voice } = frame;
   const view = screen.width === 0 ? FIRST_VIEW : { cellPx: screen.width / map.width, x: 0, y: 0 };
   const tokenOf = (id: string | undefined) => map.tokens.find((token) => token.id === id);
   const speaker = tokenOf(voice?.by);
   const roller = tokenOf(frame.roll?.by);
+  const tag = (landed ? frame.roll : voice)?.tag;
   // Only a die on the board lands, so there is a roll whenever this runs.
   const onSettled = () => {
     for (const { sides, value } of (roll as OpenRoll).result.dice)
@@ -92,6 +99,7 @@ function Board({
         label=""
         describedBy=""
       />
+      <SecretOverlay view={view} marks={marks} focus={NO_CELLS} />
       <EffectLayer
         frame={{ tokens: map.tokens, fog, whole: true, bounds: map, view }}
         fresh={fresh}
@@ -130,7 +138,7 @@ function Board({
         bringIntoView={false}
         {...(loadRenderer ? { loadRenderer } : {})}
       />
-      {landed && frame.roll?.tag ? <p class="showcase-tag">{frame.roll.tag}</p> : null}
+      {tag ? <p class="showcase-tag">{tag}</p> : null}
     </>
   );
 }
@@ -168,19 +176,27 @@ export function Showcase({ loadRenderer }: { loadRenderer?: LoadRenderer }) {
       </div>
       <div class="showcase-controls">
         <div class="showcase-buttons">
-          <button class="button button-quiet" type="button" onClick={() => setPlaying(!playing)}>
-            {playing ? 'Pausar' : 'Reproducir'}
+          <button
+            class="icon-button"
+            type="button"
+            aria-label={playing ? 'Pausar' : 'Reproducir'}
+            title={playing ? 'Pausar' : 'Reproducir'}
+            onClick={() => setPlaying(!playing)}
+          >
+            <Icon name={playing ? 'pause' : 'play'} />
           </button>
           <button
-            class="button button-quiet"
+            class="icon-button"
             type="button"
+            aria-label="Sonido"
+            title={loud ? 'Silenciar' : 'Activar el sonido'}
             aria-pressed={loud}
             onClick={() => {
               if (!loud) void services.sound.unlock();
               setLoud(!loud);
             }}
           >
-            Sonido
+            <Icon name={loud ? 'sound' : 'muted'} />
           </button>
         </div>
         <fieldset class="showcase-buttons">

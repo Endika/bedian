@@ -3,6 +3,7 @@ import { emptyFog, type FogMemory, fogCellState, mergeFog } from '../../domain/b
 import type { GridMap } from '../../domain/board/GridMap';
 import { computeVisibility } from '../../domain/board/visibility/computeVisibility';
 import { srdVision } from '../../domain/mechanics/srd/srdVision';
+import type { FoundMark } from '../board/secrets/foundMarks';
 import { type FogShade, fogShadeOf } from '../board/table/fogShade';
 import type { CombatContent } from '../gamelog/combatEvents';
 import { type Doorway, withDoor } from './stage';
@@ -10,7 +11,13 @@ import { type Doorway, withDoor } from './stage';
 /** What is said in an example, which a screen reader reads whole: the game master narrates, a token speaks, or a d20 is rolled. */
 export type ShowcaseLine =
   | { kind: 'master'; text: string }
-  | { kind: 'voice'; by: string; text: string }
+  | {
+      kind: 'voice';
+      by: string;
+      text: string;
+      /** What it made of something hidden without a roll, shown on the board while it talks. */
+      tag?: string;
+    }
   | {
       kind: 'check';
       /** The token that rolls. */
@@ -29,6 +36,8 @@ export type Beat = {
   reveal?: readonly string[];
   /** The token is seen on each of the cells. */
   walk?: { who: string; path: readonly Cell[] };
+  /** What somebody notices once there, marked on the board from now on. */
+  found?: FoundMark;
   line: ShowcaseLine;
   /** What the fight writes in the record along with the line, which the board draws. */
   fight?: readonly CombatContent[];
@@ -49,6 +58,7 @@ export type ShowcaseFrame = {
   /** Only with the tokens the group sees. */
   map: GridMap;
   fog: FogShade;
+  marks: readonly FoundMark[];
   /** The words of a token, over it. */
   voice: Extract<ShowcaseLine, { kind: 'voice' }> | null;
   /** The d20 thrown over the board, which lands on the face the script says. */
@@ -70,7 +80,7 @@ const MS_PER_CHAR = 45;
 /** How long a line is left before the next thing happens. */
 export const readingMs = (text: string): number => READ_MS + MS_PER_CHAR * text.length;
 
-type State = { map: GridMap; memory: FogMemory };
+type State = { map: GridMap; memory: FogMemory; marks: readonly FoundMark[] };
 
 const change = (map: GridMap, id: string, to: Partial<GridMap['tokens'][number]>): GridMap => ({
   ...map,
@@ -99,7 +109,10 @@ function look(state: State): { state: State; map: GridMap; fog: FogShade } {
 }
 
 const lengthOf = ({ line, fight }: Beat): number =>
-  Math.max(line.kind === 'voice' ? readingMs(line.text) : PAUSE_MS, fight ? FIGHT_MS : 0);
+  Math.max(
+    line.kind === 'voice' ? readingMs(line.text + (line.tag ?? '')) : PAUSE_MS,
+    fight ? FIGHT_MS : 0,
+  );
 
 /**
  * The moments of an example, one after another: the same script always gives the same ones. The walls, the
@@ -107,14 +120,14 @@ const lengthOf = ({ line, fight }: Beat): number =>
  */
 export function framesOf({ map, beats }: Scene): readonly ShowcaseFrame[] {
   const frames: ShowcaseFrame[] = [];
-  let state: State = { map, memory: emptyFog(map.width, map.height) };
+  let state: State = { map, memory: emptyFog(map.width, map.height), marks: [] };
   const show = (
     ms: number,
     { voice = null, roll = null, fight = [] }: Partial<ShowcaseFrame> = {},
   ) => {
     const seen = look(state);
     state = seen.state;
-    frames.push({ map: seen.map, fog: seen.fog, voice, roll, fight, ms });
+    frames.push({ map: seen.map, fog: seen.fog, marks: state.marks, voice, roll, fight, ms });
   };
   for (const beat of beats) {
     if (beat.open) state = { ...state, map: withDoor(state.map, beat.open, 'open') };
@@ -128,6 +141,7 @@ export function framesOf({ map, beats }: Scene): readonly ShowcaseFrame[] {
         show(STEP_MS);
       }
     }
+    if (beat.found) state = { ...state, marks: [...state.marks, beat.found] };
     const { line, fight = [] } = beat;
     if (line.kind === 'check') show(LANDED_MS, { roll: line });
     if (line.kind !== 'check' || fight.length > 0) {
