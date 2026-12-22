@@ -1,5 +1,6 @@
 // Generated from src/domain/character/Character.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AbilityId } from '../rules/RuleProfile.ts';
+import type { HomebrewItem } from './Homebrew.ts';
 
 export const CHARACTER_SCHEMA_VERSION = 1;
 
@@ -196,6 +197,8 @@ export interface Character {
   readonly originFeats: OriginFeats;
   readonly proficiencies: ChosenProficiencies;
   readonly equipment: readonly EquipmentEntry[];
+  /** The items made up for the character; left out when there are none, so that an older reader still reads the sheet. */
+  readonly homebrew?: readonly HomebrewItem[];
   /** The coins the character has, by currency id. */
   readonly coins: Readonly<Record<string, number>>;
   readonly spells: CharacterSpells;

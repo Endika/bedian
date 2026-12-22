@@ -1,0 +1,69 @@
+import type { AbilityId } from '../rules/RuleProfile';
+
+/** Whom an extra damage is for: a type of creature the rules know, or words that the game master reads. */
+export type HomebrewFoe =
+  | { readonly kind: 'type'; readonly creatureTypeId: string }
+  | { readonly kind: 'words'; readonly text: string };
+
+/** What gets the advantage: an ability check, a skill check or a saving throw. */
+export type HomebrewRoll =
+  | { readonly kind: 'ability'; readonly abilityId: AbilityId }
+  | { readonly kind: 'skill'; readonly skillId: string }
+  | { readonly kind: 'save'; readonly abilityId: AbilityId };
+
+/** What a homebrew item does. The rules work out every kind but `words`, which the game master reads when it is used. */
+export type HomebrewEffect =
+  /** Added to the attack rolls and to the damage of the weapon. */
+  | { readonly kind: 'attack'; readonly bonus: number }
+  | { readonly kind: 'armor-class'; readonly bonus: number }
+  | {
+      readonly kind: 'damage';
+      readonly dice: string;
+      /** Null for the damage of the weapon itself. */
+      readonly damageTypeId: string | null;
+      /** Null for any creature. */
+      readonly against: HomebrewFoe | null;
+    }
+  | { readonly kind: 'healing'; readonly dice: string }
+  | { readonly kind: 'resistance'; readonly damageTypeId: string }
+  | { readonly kind: 'advantage'; readonly on: HomebrewRoll }
+  | { readonly kind: 'words'; readonly text: string };
+
+/** What becomes of an item with no uses left: a plain one of its base, nothing, or itself again once it is recharged. */
+export type HomebrewSpent = 'plain' | 'gone' | 'recharge';
+
+export type HomebrewUses =
+  | { readonly kind: 'always' }
+  | { readonly kind: 'daily'; readonly spent: boolean }
+  | {
+      readonly kind: 'charges';
+      readonly maximum: number;
+      readonly left: number;
+      readonly whenSpent: HomebrewSpent;
+    };
+
+/** Where an item was made: at a table, or before the character came to Bedian. */
+export type HomebrewOrigin =
+  | { readonly kind: 'campaign'; readonly campaignId: string; readonly campaignName: string }
+  | { readonly kind: 'earlier' };
+
+/**
+ * An item someone made up. It goes with the character for good, to any table, and it says who made it, where and
+ * what for. It is made from an item of the rules, whose picture and use it has.
+ */
+export interface HomebrewItem {
+  readonly id: string;
+  readonly name: string;
+  readonly baseItemId: string;
+  readonly equipped: boolean;
+  readonly effects: readonly HomebrewEffect[];
+  /** What it asks in return, in words; empty when nothing. */
+  readonly cost: string;
+  readonly uses: HomebrewUses;
+  readonly origin: HomebrewOrigin;
+  readonly madeBy: string;
+  readonly madeOn: string;
+  readonly purpose: string;
+  /** Made by a game master over the warning that the rules do not allow it. */
+  readonly offRules: boolean;
+}
