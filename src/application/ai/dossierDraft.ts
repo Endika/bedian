@@ -44,7 +44,8 @@ const eachItem = (
 
 /**
  * Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot
- * make UUIDs, and points each encounter to the new id of its place, or to none when it names no place.
+ * make UUIDs, and points the scenes and the encounters to the new ids of what they name. A name that
+ * is of nothing in its section is left out.
  */
 function withIds(draft: unknown, newId: () => string): unknown {
   if (!isRecord(draft)) return draft;
@@ -62,9 +63,18 @@ function withIds(draft: unknown, newId: () => string): unknown {
     ]),
   );
   const idOf = (section: string, name: unknown) => renamed.get(`${section}:${name}`);
+  const idsOf = (section: string, names: unknown) => [
+    ...new Set((Array.isArray(names) ? names : []).flatMap((name) => idOf(section, name) ?? [])),
+  ];
   return {
     ...draft,
     ...sections,
+    scenes: eachItem(sections.scenes, (item) => ({
+      ...item,
+      placeIds: idsOf('places', item.placeIds),
+      npcIds: idsOf('npcs', item.npcIds),
+      treasureIds: idsOf('treasures', item.treasureIds),
+    })),
     encounters: eachItem(sections.encounters, (item) => ({
       ...item,
       placeId: idOf('places', item.placeId) ?? null,

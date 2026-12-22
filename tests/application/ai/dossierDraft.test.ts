@@ -74,7 +74,7 @@ describe('the links', () => {
       );
     const bare = {
       ...json,
-      scenes: strip('scenes', 'placeIds'),
+      scenes: strip('scenes', 'placeIds', 'npcIds', 'treasureIds'),
       places: strip('places', 'mapId'),
       encounters: strip('encounters', 'placeId', 'foeList'),
     };
@@ -128,6 +128,66 @@ describe('the place of an encounter', () => {
 
   test('is the place even when a person has the same id', async () => {
     expect(await placed(['p1', id(3)], id(3))).toBe(1);
+  });
+});
+
+describe('who and what appears in a scene, and where', () => {
+  const LISTS = [
+    ['placeIds', 'places'],
+    ['npcIds', 'npcs'],
+    ['treasureIds', 'treasures'],
+  ] as const;
+
+  const listed = async (lists: Record<string, unknown>) => {
+    const json = asJson(draft());
+    const three = (section: string, letter: string) =>
+      [1, 2, 3].map((n) => ({ ...(json[section] as object[])[0], id: `${letter}${n}` }));
+    const [scene] = json.scenes as object[];
+    const result = await setup([
+      asText({
+        ...json,
+        places: three('places', 'p'),
+        npcs: three('npcs', 'n'),
+        treasures: three('treasures', 't'),
+        scenes: [{ ...scene, id: 's1', ...lists }],
+      }),
+    ]).run();
+    const { dossier } = result as { dossier: Dossier };
+    return Object.fromEntries(
+      LISTS.map(([field, section]) => [
+        field,
+        dossier.scenes[0]![field].map((linked) =>
+          dossier[section].findIndex((item) => item.id === linked),
+        ),
+      ]),
+    );
+  };
+
+  test('are the items it names, in its order, whatever ids the server gives', async () => {
+    expect(
+      await listed({ placeIds: ['p2'], npcIds: ['n3', 'n1'], treasureIds: ['t1', 't2'] }),
+    ).toStrictEqual({ placeIds: [1], npcIds: [2, 0], treasureIds: [0, 1] });
+  });
+
+  test('leave out what is of nothing in that section and what is said twice', async () => {
+    expect(
+      await listed({ placeIds: ['n1', 'p9', 7], npcIds: ['n2', 'n2'], treasureIds: ['s1'] }),
+    ).toStrictEqual({ placeIds: [], npcIds: [1], treasureIds: [] });
+  });
+
+  test('are none when what comes is not a list', async () => {
+    expect(await listed({ placeIds: 'p1', npcIds: null, treasureIds: undefined })).toStrictEqual({
+      placeIds: [],
+      npcIds: [],
+      treasureIds: [],
+    });
+  });
+
+  test('do not hide a whole section that is missing', async () => {
+    const { npcs: _gone, ...json } = asJson(draft());
+    const { model, run } = setup([asText(json), asText(draft())]);
+    await run();
+    expect(model.requests[1]?.user).toContain('- npcs: not_a_list');
   });
 });
 

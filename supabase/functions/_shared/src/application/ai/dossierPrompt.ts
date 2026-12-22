@@ -30,7 +30,8 @@ const range = ({
   [`up to ${max}`, ...(required ? ['required'] : []), ...(line ? ['one line'] : [])].join(', ');
 
 const SECTION_ABOUT = {
-  scenes: 'the story beats, in the order they are meant to be played',
+  scenes:
+    'the story beats, in the order they are meant to be played; "placeIds", "npcIds" and "treasureIds" are lists with the "id" of the items of "places", "npcs" and "treasures" that appear in it, and every scene has at least one place',
   places: 'the places the group visits, with what they see and what they do not',
   npcs: 'the people the group meets',
   encounters:
@@ -41,6 +42,7 @@ const SECTION_ABOUT = {
 
 /** What the model links in each section, besides its texts. */
 const SECTION_LINKS: Partial<Record<keyof typeof DOSSIER_SECTIONS, string>> = {
+  scenes: ', "placeIds", "npcIds", "treasureIds"',
   encounters: ', "placeId"',
 };
 
