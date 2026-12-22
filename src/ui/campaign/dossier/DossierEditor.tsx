@@ -82,7 +82,7 @@ import { type Bestiary, FoePicker, PlaceSelect, placeLabel } from './LinkFields'
 import { MapGenerationNotice } from './MapGenerationNotice';
 import { PlaceEditor } from './PlaceEditor';
 import { openEncounterId, PlaceEncounters } from './PlaceEncounters';
-import { mapButtonId } from './PlaceMap';
+import { mapBoxId, mapButtonId } from './PlaceMap';
 import { SaveWarnings, WARNINGS_TITLE_ID } from './SaveWarnings';
 import { castCheckId, SceneCast } from './SceneCast';
 import { pickId, ScenePlaces } from './ScenePlaces';
@@ -93,6 +93,7 @@ import {
   GENERAL_FIELDS,
   itemName,
   itemRef,
+  placeEditorCard,
   SECTIONS,
   sceneKey,
   sectionId,
@@ -136,6 +137,8 @@ type Props = {
   unreadable: boolean;
   /** Reads the dossier again, dropping what is on the screen. */
   reload(): void;
+  /** The place editor to open, by its key, for who comes back from its map. */
+  returnTo: string | undefined;
   /** Puts the focus on the title of the page. */
   focusTitle(): void;
 };
@@ -169,6 +172,7 @@ export function DossierEditor({
   version: firstVersion,
   unreadable,
   reload,
+  returnTo,
   focusTitle,
 }: Props) {
   const { dossiers, compendium, board } = useServices();
@@ -210,6 +214,8 @@ export function DossierEditor({
   const lastPending = useRef<{ at: number; key: string } | null>(null);
   const [openCards, setOpenCards] = useState<Partial<Record<ItemSection, string | null>>>({});
   const [focus, setFocus] = useState<{ id: string; atTop?: true } | null>(null);
+  const [returning, setReturning] = useState(returnTo);
+  const [returned, setReturned] = useState<string | null>(null);
   const bar = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLElement>(null);
   const library = useMapShelf();
@@ -281,6 +287,16 @@ export function DossierEditor({
     if (card) openCard(card.section, card.id);
     setFocus({ id: focusId, atTop: true });
   };
+
+  // What was left unsaved is asked about first, since the place may only be there.
+  useEffect(() => {
+    if (returning === undefined || offered !== null) return;
+    setReturning(undefined);
+    const card = placeEditorCard(state.draft, returning);
+    if (!card) return;
+    setReturned(card.placeId);
+    go(card.section, mapBoxId(returning), card);
+  }, [returning, offered, state.draft]);
 
   const jump = (place: Place) =>
     go(place, place === 'general' ? fieldId('title') : sectionId(place));
@@ -475,6 +491,7 @@ export function DossierEditor({
           scene={scene}
           places={state.draft.places}
           busy={saving}
+          shown={returned}
           renderPlace={(place, index) => (
             <>
               {placeEditor(

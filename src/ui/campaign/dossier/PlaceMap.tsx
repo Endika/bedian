@@ -35,6 +35,7 @@ type Props = {
   onUnlink(): void;
 };
 
+export const mapBoxId = (key: string): string => `dossier-map-${key}`;
 export const mapButtonId = (action: string, key: string): string => `dossier-map-${action}-${key}`;
 
 const CHOOSE_LABEL = {
@@ -120,7 +121,7 @@ export function PlaceMap({
   );
 
   return (
-    <fieldset class="dossier-map">
+    <fieldset id={mapBoxId(idKey)} class="dossier-map" tabIndex={-1}>
       <legend class="dossier-map-title">Mapa</legend>
       {shelf.status === 'failed' ? (
         <div class="dossier-map-problem">
@@ -151,7 +152,7 @@ export function PlaceMap({
           <a
             id={mapButtonId('open', idKey)}
             class="button button-quiet"
-            href={mapEditorFromDossier(state.map.id, campaignId)}
+            href={mapEditorFromDossier(state.map.id, campaignId, idKey)}
             aria-label={`Abrir en el editor el mapa de ${name}`}
           >
             Abrir en el editor

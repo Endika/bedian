@@ -4,6 +4,7 @@ import type {
   ItemSection,
 } from '../../../application/campaign/dossier/dossierEditor';
 import type { DossierTarget } from '../../../application/campaign/dossier/dossierStatus';
+import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import {
   DOSSIER_SECTIONS,
   DOSSIER_TEXT_BOUNDS,
@@ -227,3 +228,18 @@ export const cardBodyId = (itemId: string): string => `dossier-card-body-${itemI
 
 /** What tells the editor of a place inside a scene from the same place in its own section. */
 export const sceneKey = (sceneId: string, placeId: string): string => `${sceneId}-${placeId}`;
+
+/** The card that holds the place editor with that key, or null when the dossier has it no more. */
+export function placeEditorCard(
+  { scenes, places }: Dossier,
+  key: string,
+): { section: 'scenes' | 'places'; id: string; placeId: string } | null {
+  for (const { id } of places) {
+    if (id === key) return { section: 'places', id, placeId: id };
+    const scene = scenes.find(
+      ({ id: sceneId, placeIds }) => placeIds.includes(id) && sceneKey(sceneId, id) === key,
+    );
+    if (scene) return { section: 'scenes', id: scene.id, placeId: id };
+  }
+  return null;
+}
