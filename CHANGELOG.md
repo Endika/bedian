@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.277.0](https://github.com/Endika/bedian/compare/v0.276.0...v0.277.0) (2026-12-22)
+
+
+### Features
+
+* **campaign:** let a game master give a homebrew item to a character ([7c99c9a](https://github.com/Endika/bedian/commit/7c99c9a147c631449069853443989c94c3f96928))
+
 ## [0.276.0](https://github.com/Endika/bedian/compare/v0.275.0...v0.276.0) (2026-12-22)
 
 
