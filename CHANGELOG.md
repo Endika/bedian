@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.262.0](https://github.com/Endika/bedian/compare/v0.261.0...v0.262.0) (2026-12-22)
+
+
+### Features
+
+* **board:** pick what the group sees of a disguised token from a gallery ([177331c](https://github.com/Endika/bedian/commit/177331ca9795ce1d8f360d10c718fa26d5fa8577))
+
 ## [0.261.0](https://github.com/Endika/bedian/compare/v0.260.0...v0.261.0) (2026-12-22)
 
 
