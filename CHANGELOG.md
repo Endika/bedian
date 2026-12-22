@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.267.1](https://github.com/Endika/bedian/compare/v0.267.0...v0.267.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **board:** let Tab go from field to field in the forms of the token menu ([57565ae](https://github.com/Endika/bedian/commit/57565ae73d9a422da97090f94c23c759cd402159))
+
 ## [0.267.0](https://github.com/Endika/bedian/compare/v0.266.0...v0.267.0) (2026-12-22)
 
 
