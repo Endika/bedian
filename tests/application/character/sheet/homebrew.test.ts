@@ -32,6 +32,7 @@ test('a card says what the item is, what it does and its story', () => {
     cost: '',
     uses: null,
     canSpend: false,
+    canHeal: false,
     canRecover: false,
     story: [
       { label: 'Lo creó Ane', text: 'Viene de partidas anteriores a Bedian.' },
@@ -100,6 +101,16 @@ test.each<[HomebrewUses, string | null, boolean, boolean]>([
   [charges(0, 1, 'recharge'), 'Gastado hasta que se recargue.', false, true],
 ])('the uses %j are told, spent and recovered', (uses, text, canSpend, canRecover) => {
   expect(cardOf({ uses })).toMatchObject({ uses: text, canSpend, canRecover });
+});
+
+test('it heals while it has a use left, and only where it counts', () => {
+  const potion = { effects: [{ kind: 'healing', dice: '1d8' }] } as const;
+  const heals = (over: Parameters<typeof homebrew>[0], standing: 'counts' | 'plain' = 'counts') =>
+    homebrewCards({ homebrew: [homebrew(over)] }, profile, () => standing)[0]?.canHeal;
+  expect(heals({ ...potion, uses: charges(1, 1, 'gone') })).toBe(true);
+  expect(heals({ ...potion, uses: charges(1, 1, 'gone') }, 'plain')).toBe(false);
+  expect(heals({ ...potion, uses: charges(0, 1, 'gone') })).toBe(false);
+  expect(heals({ uses: charges(1, 1, 'gone') })).toBe(false);
 });
 
 describe('it is worn', () => {

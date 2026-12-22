@@ -1,4 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
+import {
+  adjustHitPoints,
+  withCurrentHitPoints,
+} from '../../../../application/character/sheet/edits';
 import { type HomebrewCard, homebrewCards } from '../../../../application/character/sheet/homebrew';
 import {
   withHomebrewEquipped,
@@ -10,28 +14,53 @@ import {
 } from '../../../../application/character/sheet/homebrewEdits';
 import type { Character } from '../../../../domain/character/Character';
 import type { HomebrewItem } from '../../../../domain/character/Homebrew';
+import { rollHealing } from '../../../../domain/mechanics/homebrewHealing';
+import { seededRng } from '../../../../domain/shared/seededRng';
 import { useProfile } from '../../../auth/ProfileProvider';
+import { useServices } from '../../../services/ServicesProvider';
 import type { BlockProps } from './blocks';
 import { HomebrewForm } from './HomebrewForm';
 import { HomebrewImage } from './HomebrewImage';
 
+const ALREADY_WELL = 'Ya tienes todos tus puntos de golpe: no se ha gastado nada.';
 const GIFTS_FAILED = 'No he podido comprobar si te han dado algo.';
 const REFUSAL_FAILED = 'No se ha podido rechazar. Comprueba tu conexión e inténtalo de nuevo.';
 
+/** The item as it was before the last thing done, and the hit points it gave back. */
+type Undo = { item: HomebrewItem; index: number; healed: number };
 type Edit = (character: Character, id: string) => Character;
 
 /** The items made up for the character, each with what it does and its story. */
 export function HomebrewItems({ model, profile, character, change, origin, gifts }: BlockProps) {
   const [message, setMessage] = useState('');
-  const [undo, setUndo] = useState<{ item: HomebrewItem; index: number } | null>(null);
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const { random } = useServices();
+  const maximum = model.combat.maxHitPoints;
   const status = useRef<HTMLDivElement>(null);
-  const act = (card: HomebrewCard, edit: Edit, done: string) => {
+  const act = (card: HomebrewCard, edit: Edit, done: string, healed = 0) => {
     const items = character.homebrew as readonly HomebrewItem[];
     const index = items.findIndex(({ id }) => id === card.id);
-    setUndo({ item: items[index] as HomebrewItem, index });
+    setUndo({ item: items[index] as HomebrewItem, index, healed });
     setMessage(done);
     change((found) => edit(found, card.id));
     status.current?.focus();
+  };
+  const heal = (card: HomebrewCard) => {
+    const { current } = character.hitPoints;
+    if (current >= maximum) {
+      setMessage(ALREADY_WELL);
+      setUndo(null);
+      status.current?.focus();
+      return;
+    }
+    const item = character.homebrew?.find(({ id }) => id === card.id) as HomebrewItem;
+    const healed = Math.min(maximum - current, rollHealing(item, seededRng(random.seed())));
+    act(
+      card,
+      (found, id) => adjustHitPoints(withHomebrewUseSpent(found, id), maximum, healed),
+      `${card.name} te cura ${healed} ${healed === 1 ? 'punto' : 'puntos'} de golpe.`,
+      healed,
+    );
   };
   const [making, setMaking] = useState(false);
   const { displayName } = useProfile();
@@ -148,6 +177,16 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
                 </dl>
               </details>
               <div class="sheet-item-actions no-print">
+                {card.canHeal ? (
+                  <button
+                    type="button"
+                    class="button"
+                    aria-label={`Curarme con ${card.name}`}
+                    onClick={() => heal(card)}
+                  >
+                    Curarme
+                  </button>
+                ) : null}
                 {card.canSpend ? (
                   <button
                     type="button"
@@ -215,7 +254,13 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
             type="button"
             class="button button-quiet"
             onClick={() => {
-              change((found) => withHomebrewRestored(found, undo.item, undo.index));
+              change((found) =>
+                withCurrentHitPoints(
+                  withHomebrewRestored(found, undo.item, undo.index),
+                  maximum,
+                  found.hitPoints.current - undo.healed,
+                ),
+              );
               setMessage(`${undo.item.name} vuelve a estar como antes.`);
               setUndo(null);
             }}

@@ -261,6 +261,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/mechanics/VisionPolicy.ts',
       'src/domain/mechanics/dayCost.ts',
       'src/domain/mechanics/homebrewAtTable.ts',
+      'src/domain/mechanics/homebrewHealing.ts',
       'src/domain/mechanics/mechanicsIds.ts',
       'src/domain/mechanics/srd/abilityScores.ts',
       'src/domain/mechanics/srd/armorClass.ts',
