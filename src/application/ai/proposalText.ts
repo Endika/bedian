@@ -102,7 +102,8 @@ function describeHomebrew({ args }: ProposedCall, names: Names): string {
       : args.uses === 'charges'
         ? ` Cargas: ${text(args.charges ?? 1)}.`
         : '';
-  return `Crear «${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
+  const kind = args.madeFrom === 'spell' ? 'el conjuro ' : '';
+  return `Crear ${kind}«${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
 }
 
 /** What the gm reads of a call that will run when the proposal is approved. */
@@ -152,7 +153,7 @@ const DONE: Readonly<Record<string, string>> = {
   start_combat: 'Combate iniciado.',
   end_combat: 'Combate terminado.',
   rest: 'El grupo ha descansado.',
-  give_homebrew: 'Objeto entregado: espera en la ficha, en «Creaciones».',
+  give_homebrew: 'Creación entregada: espera en la ficha, en «Creaciones».',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -171,7 +172,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   start_combat: 'No se pudo iniciar el combate',
   end_combat: 'No se pudo terminar el combate',
   rest: 'No se pudo descansar',
-  give_homebrew: 'No se pudo entregar el objeto',
+  give_homebrew: 'No se pudo entregar la creación',
 };
 
 const REASONS: Readonly<Record<string, string>> = {

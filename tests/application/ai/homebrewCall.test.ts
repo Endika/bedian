@@ -61,6 +61,39 @@ test.each([
   expect(itemOf(args).effects).toStrictEqual([effect]);
 });
 
+describe('a spell', () => {
+  const ball = { madeFrom: 'spell', baseItemId: 'fireball' };
+
+  test('is made from one of the rules', () => {
+    expect(itemOf({ ...ball, damageDice: '1d6' })).toMatchObject({
+      baseItemId: 'fireball',
+      baseKind: 'spell',
+      effects: [{ kind: 'damage', dice: '1d6' }],
+    });
+    expect(itemOf({ madeFrom: 'item', attackBonus: 1 })).not.toHaveProperty('baseKind');
+  });
+
+  test('is refused when its base is no spell, when it has uses, and when it is too much', () => {
+    expect(asked({ madeFrom: 'spell', words: 'Hiela' })).toMatchObject({
+      code: 'unknown_id',
+      detail: expect.stringContaining('such as "fireball"'),
+    });
+    expect(asked({ baseItemId: 'fireball', words: 'Hiela' })).toMatchObject({
+      code: 'unknown_id',
+      detail: expect.stringContaining('such as "scimitar"'),
+    });
+    expect(asked({ ...ball, words: 'Hiela', uses: 'daily' })).toMatchObject({
+      ok: false,
+      code: 'incomplete_item',
+      detail: expect.stringContaining('leave out "uses"'),
+    });
+    expect(asked({ ...ball, damageDice: '1d6' }, 5)).toMatchObject({
+      code: 'breaks_the_rules',
+      detail: expect.stringContaining('a spell of a lower level'),
+    });
+  });
+});
+
 test('reads what it asks in return and how often it works', () => {
   const potion = itemOf({
     baseItemId: 'rope',

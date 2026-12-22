@@ -337,6 +337,7 @@ describe('the catalogue', () => {
       give_homebrew: [
         'characterId:id',
         'name:text',
+        'madeFrom?:enum',
         'baseItemId:id',
         'attackBonus?:integer',
         'damageDice?:text',

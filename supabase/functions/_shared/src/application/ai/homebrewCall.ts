@@ -58,10 +58,12 @@ function effectsOf(args: Args): readonly HomebrewEffect[] {
   return effects;
 }
 
+const isSpell = (args: Args): boolean => args.madeFrom === 'spell';
+
 /** The first argument that names something the profile does not have, or null. */
 function unknownArg(args: Args, profile: RuleProfile): string | null {
   const known: Readonly<Record<string, readonly { readonly id: string }[]>> = {
-    baseItemId: catalogueOf(profile),
+    baseItemId: isSpell(args) ? profile.spells : catalogueOf(profile),
     damageType: profile.damageTypes,
     damageAgainst: profile.creatureTypes,
     resistance: profile.damageTypes,
@@ -94,12 +96,13 @@ export function homebrewOfCall(
     return {
       ok: false,
       code: 'unknown_id',
-      detail: `"${unknown}" is no id of the rules: send the lowercase English name with hyphens, such as "scimitar"`,
+      detail: `"${unknown}" is no id of the rules: send the lowercase English name with hyphens, such as "${isSpell(args) ? 'fireball' : 'scimitar'}"`,
     };
   }
   const draft: HomebrewDraft & { readonly baseItemId: string } = {
     ...EMPTY_DRAFT,
     name: args.name as string,
+    isSpell: isSpell(args),
     baseItemId: args.baseItemId as string,
     effects: effectsOf(args),
     cost: (args.inReturn as string | undefined) ?? '',
@@ -109,6 +112,14 @@ export function homebrewOfCall(
     madeBy: MADE_BY,
     purpose: args.purpose as string,
   };
+  if (draft.isSpell && args.uses !== undefined) {
+    return {
+      ok: false,
+      code: 'incomplete_item',
+      detail:
+        'a spell is cast as the one it is made from: leave out "uses", "charges" and "whenSpent"',
+    };
+  }
   const problems = draftProblems(draft, profile);
   if (problems.length > 0) {
     return { ok: false, code: 'incomplete_item', detail: problems.join(' ') };
@@ -118,7 +129,7 @@ export function homebrewOfCall(
     ? {
         ok: false,
         code: 'breaks_the_rules',
-        detail: `it is too much for a character of level ${level}: make it weaker, or give it fewer uses`,
+        detail: `it is too much for a character of level ${level}: ${draft.isSpell ? 'add less to it, or start from a spell of a lower level' : 'make it weaker, or give it fewer uses'}`,
       }
     : { ok: true, item };
 }

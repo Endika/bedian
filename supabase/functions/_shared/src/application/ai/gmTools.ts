@@ -411,11 +411,19 @@ export const GM_TOOLS: readonly GmTool[] = [
   {
     name: 'give_homebrew',
     description:
-      'Make a special item for one character of the party and give it to them: a treasure, a reward, or what somebody forges or enchants for them in the story. Only when the story has earned it, never just because a player asks for power, and one item at a time. It is made from a plain item of the rules ("baseItemId") and does at least one of: "attackBonus" or "damageDice" (only on a weapon), "armorBonus", "healingDice", "resistance", "advantageSkill", "advantageSave" or "words". Prefer an effect the rules can work out; "words" is for what they cannot, and then it says what happens, small and clear, with no bonus, damage or healing in it. "inReturn" is what it asks from who uses it. The server refuses an item that is too strong for the level of the character. The player takes it from their sheet, under "Creaciones": tell them so.',
+      'Make a special item for one character of the party and give it to them: a treasure, a reward, or what somebody forges or enchants for them in the story. Only when the story has earned it, never just because a player asks for power, and one item at a time. It is made from a plain item of the rules ("baseItemId") and does at least one of: "attackBonus" or "damageDice" (only on a weapon), "armorBonus", "healingDice", "resistance", "advantageSkill", "advantageSave" or "words". Prefer an effect the rules can work out; "words" is for what they cannot, and then it says what happens, small and clear, with no bonus, damage or healing in it. To teach a spell of their own, set "madeFrom" to "spell" and "baseItemId" to a spell of the rules: it is cast as that one, and may only add "damageDice", "healingDice" or "words". "inReturn" is what it asks from who uses it. The server refuses an item that is too strong for the level of the character. The player takes it from their sheet, under "Creaciones": tell them so.',
     args: {
       characterId: id('The character who receives it'),
       name: text('Its name, in the language of the table', MAX_HOMEBREW_NAME),
-      baseItemId: id('The item of the rules it is made from, such as "scimitar" or "rope"'),
+      madeFrom: {
+        type: 'enum',
+        values: ['item', 'spell'],
+        description: 'Whether "baseItemId" is an item or a spell; an item when omitted',
+        required: false,
+      },
+      baseItemId: id(
+        'The item of the rules it is made from, such as "scimitar" or "rope", or the spell, such as "fireball"',
+      ),
       attackBonus: integer('Added to its attack and damage rolls', 1, 3, false),
       damageDice: text('Extra damage, such as 1d6', MAX_DAMAGE, false),
       damageType: id('The type of the extra damage; that of the weapon when omitted', false),

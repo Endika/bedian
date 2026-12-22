@@ -47,6 +47,9 @@ describe('describeCall', () => {
     expect(made({ attackBonus: 1, uses: 'daily' })).toBe(
       'Crear «Colmillo» para Kaela: +1 al ataque y al daño. Una vez al día.',
     );
+    expect(made({ madeFrom: 'spell', words: 'Hiela' })).toBe(
+      'Crear el conjuro «Colmillo» para Kaela: «Hiela».',
+    );
     expect(made({ damageDice: '1d6' })).toBe('Crear «Colmillo» para Kaela: +1d6 de daño.');
     expect(
       made({
