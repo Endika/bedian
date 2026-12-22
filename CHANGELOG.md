@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.273.0](https://github.com/Endika/bedian/compare/v0.272.0...v0.273.0) (2026-12-22)
+
+
+### Features
+
+* **campaign:** let each table decide which homebrew items count ([4632743](https://github.com/Endika/bedian/commit/4632743a6934a755910a7d2241985e53f8e5b4fc))
+
+## [0.272.0](https://github.com/Endika/bedian/compare/v0.271.0...v0.272.0) (2026-12-22)
+
+
+### Features
+
+* **combat:** count the damage, saves and resistances of homebrew items ([aa6dfc5](https://github.com/Endika/bedian/commit/aa6dfc5d0f0e8add007ca8384d66450515b61cb6))
+
 ## [0.271.0](https://github.com/Endika/bedian/compare/v0.270.0...v0.271.0) (2026-12-22)
 
 
