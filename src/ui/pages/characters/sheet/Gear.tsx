@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
-import { addableItems } from '../../../../application/character/sheet/addItem';
+import { useRef, useState } from 'preact/hooks';
+import type { AddableItem } from '../../../../application/character/sheet/addItem';
 import {
   MAX_COINS,
   MAX_STACK,
@@ -13,9 +13,9 @@ import {
 import { openingMessage, openPack } from '../../../../application/character/sheet/openPack';
 import type { EquipmentEntry } from '../../../../domain/character/Character';
 import { EquipmentImage, Facts } from '../../compendium/parts';
-import { SelectField } from '../controls';
 import type { BlockProps } from './blocks';
 import { HomebrewItems } from './Homebrew';
+import { ItemPicker } from './ItemPicker';
 import { NumberField } from './NumberField';
 
 export function Proficiencies({ model }: BlockProps) {
@@ -34,36 +34,18 @@ function AddItem({
 }: Pick<BlockProps, 'profile' | 'change'> & {
   readonly say: (message: string) => void;
 }) {
-  const [search, setSearch] = useState('');
-  const [itemId, setItemId] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<AddableItem | null>(null);
   const [quantity, setQuantity] = useState(1);
-  const { items, total } = useMemo(() => addableItems(profile, search), [profile, search]);
-  const chosen = items.find(({ id }) => id === itemId);
   return (
     <fieldset class="sheet-add no-print">
       <legend>Añadir al equipo</legend>
-      <div class="wz-field">
-        <label for="add-search">Buscar un objeto</label>
-        <input
-          id="add-search"
-          type="search"
-          autocomplete="off"
-          value={search}
-          onInput={(event) => setSearch(event.currentTarget.value)}
-        />
-      </div>
-      <p class="wz-hint" role="status">
-        {total === 0
-          ? 'Nada con ese nombre en el catálogo.'
-          : `Mostrando ${items.length} de ${total}.`}
-      </p>
-      <SelectField
-        id="add-item"
+      <ItemPicker
+        id="add"
         label="Objeto"
-        value={chosen === undefined ? null : chosen.id}
-        empty="Elige un objeto"
-        options={items.map(({ id, label }) => ({ id, label }))}
-        onChange={setItemId}
+        searchLabel="Buscar un objeto"
+        profile={profile}
+        value={chosen}
+        onChange={setChosen}
       />
       <NumberField
         id="add-quantity"
@@ -76,12 +58,12 @@ function AddItem({
       <button
         type="button"
         class="button button-quiet"
-        disabled={chosen === undefined}
+        disabled={chosen === null}
         onClick={() => {
-          const item = chosen as { id: string; label: string };
+          const item = chosen as AddableItem;
           change((found) => withItem(found, item.id, quantity));
           say(`Has añadido ${quantity} × ${item.label} al equipo.`);
-          setItemId(null);
+          setChosen(null);
         }}
       >
         Añadir al equipo

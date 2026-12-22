@@ -67,6 +67,9 @@ export const withoutHomebrew = (character: Character, id: string): Character =>
     (character.homebrew ?? []).filter((item) => item.id !== id),
   );
 
+export const withNewHomebrew = (character: Character, item: HomebrewItem): Character =>
+  withHomebrew(character, [...(character.homebrew ?? []), item]);
+
 /** Leaves an item as it was, back in its place of the list if it was put down. */
 export function withHomebrewRestored(
   character: Character,
