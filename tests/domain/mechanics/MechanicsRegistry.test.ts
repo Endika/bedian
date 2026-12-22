@@ -12,6 +12,7 @@ import {
 import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
+import { srdHomebrew } from '../../../src/domain/mechanics/srd/srdHomebrew';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdNeeds } from '../../../src/domain/mechanics/srd/srdNeeds';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
@@ -34,6 +35,7 @@ describe('MechanicsRegistry', () => {
       perception: srdPerception,
       rest: srdRest,
       needs: srdNeeds,
+      homebrew: srdHomebrew,
     };
     const registry = new MechanicsRegistry(new Map([['house', policies]]));
     expect(registry.forProfile({ mechanicsId: 'house' })).toBe(policies);
