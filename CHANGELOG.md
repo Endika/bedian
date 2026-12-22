@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.266.0](https://github.com/Endika/bedian/compare/v0.265.0...v0.266.0) (2026-12-22)
+
+
+### Features
+
+* **dossier:** complete an unfinished dossier with the AI from its editor ([b0ea334](https://github.com/Endika/bedian/commit/b0ea334f12d21ed61f7e79b7a29a41f7d30ba6ce))
+
 ## [0.265.0](https://github.com/Endika/bedian/compare/v0.264.0...v0.265.0) (2026-12-22)
 
 
