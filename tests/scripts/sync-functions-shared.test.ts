@@ -207,6 +207,7 @@ describe('the committed copies of the shared code', () => {
       'src/domain/campaign/distanceUnit.ts',
       'src/domain/campaign/dossier/Dossier.ts',
       'src/domain/campaign/dossier/draftRequest.ts',
+      'src/domain/campaign/dossier/fillDossier.ts',
       'src/domain/campaign/dossier/foeText.ts',
       'src/domain/campaign/dossier/linkLegacyDossier.ts',
       'src/domain/campaign/dossier/parseDossier.ts',
