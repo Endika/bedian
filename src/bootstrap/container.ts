@@ -34,6 +34,7 @@ import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
 import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLog';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
+import { createSupabaseHomebrew } from '../infrastructure/supabase/supabaseHomebrew';
 import { createSupabaseMaps } from '../infrastructure/supabase/supabaseMaps';
 import { createSupabaseRest } from '../infrastructure/supabase/supabaseRest';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
@@ -54,6 +55,7 @@ import {
   createUnconfiguredDossiers,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
+  createUnconfiguredHomebrew,
   createUnconfiguredMaps,
   createUnconfiguredRest,
   createUnconfiguredSeats,
@@ -97,6 +99,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       characters: createUnconfiguredCharacters(),
       campaigns: createUnconfiguredCampaigns(),
       seats: createUnconfiguredSeats(),
+      homebrew: createUnconfiguredHomebrew(),
       dossiers: createUnconfiguredDossiers(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
@@ -138,6 +141,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       assets,
     ),
     seats: createSupabaseSeats(apis.seats),
+    homebrew: createSupabaseHomebrew(apis.homebrew),
     dossiers: createSupabaseDossiers(apis.dossiers),
     maps: forgettingDroppedBackgrounds(createSupabaseMaps(apis.maps), assets),
     dice: createSupabaseDice(apis.dice),

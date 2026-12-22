@@ -15,6 +15,7 @@ import {
   createUnconfiguredDossiers,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
+  createUnconfiguredHomebrew,
   createUnconfiguredMaps,
   createUnconfiguredRest,
   createUnconfiguredSeats,
@@ -298,4 +299,11 @@ test('the sessions adapter answers network to everything', async () => {
   expect(await sessions.editSummary('c', 1, { summary: 'a', summaryGm: 'b' })).toStrictEqual(
     network,
   );
+});
+
+test('the homebrew items answer network', async () => {
+  const homebrew = createUnconfiguredHomebrew();
+  const network = { ok: false, error: 'network' };
+  expect(await homebrew.list('c')).toStrictEqual(network);
+  expect(await homebrew.rule('c', {} as never)).toStrictEqual(network);
 });

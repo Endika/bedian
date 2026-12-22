@@ -8,6 +8,7 @@ import { createContentAmbientLibrary } from '../../../src/infrastructure/ambient
 import {
   createUnconfiguredCompanions,
   createUnconfiguredDossiers,
+  createUnconfiguredHomebrew,
   createUnconfiguredSeats,
   createUnconfiguredWriter,
 } from '../../../src/infrastructure/unconfigured';
@@ -89,6 +90,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     seats: createUnconfiguredSeats(),
+    homebrew: createUnconfiguredHomebrew(),
     dossiers: createUnconfiguredDossiers(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
@@ -140,6 +142,7 @@ test('the profile is cleared when the session ends', async () => {
     characters: createFakeCharacterStore().as('ana'),
     campaigns: createFakeCampaignStore().as('ana'),
     seats: createUnconfiguredSeats(),
+    homebrew: createUnconfiguredHomebrew(),
     dossiers: createUnconfiguredDossiers(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
