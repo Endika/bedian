@@ -46,6 +46,24 @@ describe('the creatures of an encounter', () => {
     ]);
   });
 
+  test.each([
+    ['with punctuation around', '2 × «Rata gigante».'],
+    ['with a dash or more spaces inside', '2 × Rata  -  gigante'],
+  ])('are matched %s', (_, foes) => {
+    expect(first(withEncounters(encounter({ foes }))).foeList).toEqual([
+      { monsterId: 'giant-rat', count: 2 },
+    ]);
+  });
+
+  test.each([
+    ['its words run together', 'Rata gigante', 'Ratagigante'],
+    ['letters that only match in capitals', 'Groß', 'Gross'],
+  ])('are not matched by %s', (_, name, said) => {
+    const dossier = withEncounters(encounter({ foes: `1 × ${said}` }));
+    const result = linkLegacyDossier(dossier, [{ id: 'creature', name }]);
+    expect(result.dossier.encounters[0]!.foeList).toEqual([]);
+  });
+
   test('that match are linked and the ones that do not stay in the text only', () => {
     const result = link(withEncounters(encounter({ foes: '2 × Dragón; 1 × Esqueleto; ratas' })));
     expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'skeleton', count: 1 }]);
