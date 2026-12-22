@@ -992,6 +992,7 @@ describe('the sticky bar and the header', () => {
     act(() => measure());
     expect(root.style.getPropertyValue('--dossier-chips-h')).toBe('56px');
     cleanup();
+    expect(() => measure()).not.toThrow();
     await waitFor(() => expect(disconnected).toBe(true));
     expect(root.style.getPropertyValue('--dossier-bar-h')).toBe('');
     expect(root.style.getPropertyValue('--dossier-chips-h')).toBe('');

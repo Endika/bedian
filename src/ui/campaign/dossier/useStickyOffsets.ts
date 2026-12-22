@@ -18,17 +18,19 @@ export function useStickyOffsets(
     if (!active) return;
     const root = document.documentElement;
     const header = document.querySelector('.shell-header') as HTMLElement;
+    const barNow = bar.current as HTMLElement;
+    const chipsNow = chips.current as HTMLElement;
     const measure = () => {
       root.style.setProperty(HEADER_VAR, `${header.offsetHeight}px`);
-      root.style.setProperty(BAR_VAR, `${(bar.current as HTMLElement).offsetHeight}px`);
-      root.style.setProperty(CHIPS_VAR, `${(chips.current as HTMLElement).offsetHeight}px`);
+      root.style.setProperty(BAR_VAR, `${barNow.offsetHeight}px`);
+      root.style.setProperty(CHIPS_VAR, `${chipsNow.offsetHeight}px`);
     };
     measure();
     if (typeof ResizeObserver !== 'function') return;
     const observer = new ResizeObserver(measure);
     observer.observe(header);
-    observer.observe(bar.current as HTMLElement);
-    observer.observe(chips.current as HTMLElement);
+    observer.observe(barNow);
+    observer.observe(chipsNow);
     return () => {
       observer.disconnect();
       root.style.removeProperty(HEADER_VAR);
