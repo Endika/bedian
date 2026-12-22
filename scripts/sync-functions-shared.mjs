@@ -70,6 +70,7 @@ export const SHARED_SOURCES = [
   'src/application/character/characterDto.ts',
   'src/application/character/companion',
   'src/application/character/homebrewDto.ts',
+  'src/application/character/sheet/homebrew.ts',
   'src/application/character/levelUp',
   'src/application/character/schema.ts',
   'src/application/character/wizard',

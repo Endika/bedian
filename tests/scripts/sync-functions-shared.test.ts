@@ -68,6 +68,7 @@ describe('the committed copies of the shared code', () => {
       'src/application/character/levelUp/rollSeed.ts',
       'src/application/character/levelUp/state.ts',
       'src/application/character/schema.ts',
+      'src/application/character/sheet/homebrew.ts',
       'src/application/character/wizard/ProfileSource.ts',
       'src/application/character/wizard/RandomSource.ts',
       'src/application/character/wizard/abilities.ts',

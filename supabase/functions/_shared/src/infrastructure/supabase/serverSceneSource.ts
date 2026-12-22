@@ -30,6 +30,8 @@ import { isPropKnown, propsOf } from '../../domain/board/props.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { Character } from '../../domain/character/Character.ts';
+import { characterAtTable } from '../../domain/mechanics/homebrewAtTable.ts';
+import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { CompanionSceneSource } from '../../server/ai/companionPorts.ts';
 import type { SceneSource } from '../../server/ai/gmPorts.ts';
@@ -37,6 +39,7 @@ import type { FoundReader } from '../../server/board/aiFound.ts';
 import type { CombatReader } from '../../server/combat/sceneReader.ts';
 import type { RestStore } from '../../server/rest/ports.ts';
 import { AI_CAST_COLUMNS } from './aiCast.ts';
+import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables.ts';
 import { createSessionMemory, type SessionMemoryApi } from './serverSessionMemory.ts';
 import { type TableSettingsColumns, tableSettingsFromRow } from './tableSettingsRow.ts';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow.ts';
@@ -82,84 +85,85 @@ const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
  * The slice of a service-role Supabase client the scene uses. It reads the snapshot of the map,
  * which players may see, and never `board_secrets`.
  */
-export type ServerSceneApi = SessionMemoryApi & {
-  from(table: 'boards'): {
-    select(columns: typeof BOARD_COLUMNS): {
-      eq(
-        column: 'id',
-        value: string,
-      ): {
-        eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<SceneBoardRow> };
-      };
-    };
-  };
-  from(table: 'fog'): {
-    select(columns: 'explored'): {
-      eq(
-        column: 'board_id',
-        value: string,
-      ): {
-        eq(column: 'group_key', value: 'party'): { maybeSingle(): Reply<{ explored: string }> };
-      };
-    };
-  };
-  from(table: 'campaign_dossiers'): {
-    select(columns: 'data'): {
-      eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ data: unknown }> };
-    };
-  };
-  from(table: 'tokens'): {
-    select(columns: typeof TOKEN_COLUMNS): {
-      eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
-    };
-  };
-  from(table: 'rolls'): {
-    select(columns: '*'): {
-      eq(
-        column: 'campaign_id',
-        value: string,
-      ): {
+export type ServerSceneApi = SessionMemoryApi &
+  ServerHomebrewApi & {
+    from(table: 'boards'): {
+      select(columns: typeof BOARD_COLUMNS): {
         eq(
-          column: 'visibility',
-          value: 'public',
+          column: 'id',
+          value: string,
         ): {
-          order(
-            column: 'created_at',
-            options: { ascending: false },
-          ): { limit(count: number): Reply<unknown[]> };
+          eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<SceneBoardRow> };
+        };
+      };
+    };
+    from(table: 'fog'): {
+      select(columns: 'explored'): {
+        eq(
+          column: 'board_id',
+          value: string,
+        ): {
+          eq(column: 'group_key', value: 'party'): { maybeSingle(): Reply<{ explored: string }> };
+        };
+      };
+    };
+    from(table: 'campaign_dossiers'): {
+      select(columns: 'data'): {
+        eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<{ data: unknown }> };
+      };
+    };
+    from(table: 'tokens'): {
+      select(columns: typeof TOKEN_COLUMNS): {
+        eq(column: 'board_id', value: string): Reply<StoredTokenRow[]>;
+      };
+    };
+    from(table: 'rolls'): {
+      select(columns: '*'): {
+        eq(
+          column: 'campaign_id',
+          value: string,
+        ): {
+          eq(
+            column: 'visibility',
+            value: 'public',
+          ): {
+            order(
+              column: 'created_at',
+              options: { ascending: false },
+            ): { limit(count: number): Reply<unknown[]> };
+          };
+        };
+      };
+    };
+    from(table: 'campaign_members'): {
+      select(columns: 'user_id'): {
+        eq(column: 'campaign_id', value: string): Reply<{ user_id: string }[]>;
+      };
+    };
+    from(table: 'seat_characters'): {
+      select(columns: typeof AI_CAST_COLUMNS): {
+        eq(
+          column: 'campaign_seats.campaign_id',
+          value: string,
+        ): {
+          eq(column: 'campaign_seats.controller', value: 'ai'): Reply<{ character_id: string }[]>;
+        };
+      };
+    };
+    from(table: 'characters'): {
+      select(columns: typeof CHARACTER_COLUMNS): {
+        in(
+          column: 'id',
+          values: readonly string[],
+        ): {
+          in(
+            column: 'owner_id',
+            values: readonly string[],
+          ): { eq(column: 'profile_id', value: string): Reply<SceneCharacterRow[]> };
         };
       };
     };
   };
-  from(table: 'campaign_members'): {
-    select(columns: 'user_id'): {
-      eq(column: 'campaign_id', value: string): Reply<{ user_id: string }[]>;
-    };
-  };
-  from(table: 'seat_characters'): {
-    select(columns: typeof AI_CAST_COLUMNS): {
-      eq(
-        column: 'campaign_seats.campaign_id',
-        value: string,
-      ): {
-        eq(column: 'campaign_seats.controller', value: 'ai'): Reply<{ character_id: string }[]>;
-      };
-    };
-  };
-  from(table: 'characters'): {
-    select(columns: typeof CHARACTER_COLUMNS): {
-      in(
-        column: 'id',
-        values: readonly string[],
-      ): {
-        in(
-          column: 'owner_id',
-          values: readonly string[],
-        ): { eq(column: 'profile_id', value: string): Reply<SceneCharacterRow[]> };
-      };
-    };
-  };
-};
 
 /** The rolls the game master is shown: the last ten are the last few exchanges of a scene, and old ones do not change what happens next. */
 export const RECENT_ROLLS = 10;
@@ -245,6 +249,24 @@ type SceneData = {
   /** Whether the table has any session: with none there are no summaries to ask for. */
   hasSessions: boolean;
 };
+
+/** Reads a character as it plays at the table: a homebrew item that does not count there does nothing special. */
+async function tableReader(
+  api: ServerHomebrewApi,
+  campaignId: string,
+  profile: RuleProfile,
+  characters: readonly Character[],
+): Promise<(character: Character) => Character> {
+  const makers = characters.filter(({ homebrew }) => homebrew !== undefined);
+  if (makers.length === 0) return (character) => character;
+  const tableOf = await homebrewTables(
+    api,
+    campaignId,
+    makers.map(({ id }) => id),
+  );
+  const { homebrew } = standardMechanics.forProfile(profile);
+  return (character) => characterAtTable(character, tableOf(character.id), homebrew);
+}
 
 /**
  * Everything both readers of a board share: the snapshot of the map, the tokens, the public rolls
@@ -333,8 +355,10 @@ async function readScene(
       return stored ? [[row.id, stored.character] as const] : [];
     }),
   );
+  const atTable = await tableReader(api, campaignId, profile, [...characters.values()]);
   const seated = partyTokens.flatMap((token) => {
-    const character = characters.get(token.characterId as string);
+    const stored = characters.get(token.characterId as string);
+    const character = stored && atTable(stored);
     return character
       ? [
           {
