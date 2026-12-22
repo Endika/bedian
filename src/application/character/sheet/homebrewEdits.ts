@@ -26,11 +26,9 @@ export function withHomebrewEquipped(
   equipped: boolean,
 ): Character {
   const items = character.homebrew ?? [];
-  const rivals = equipped
-    ? items
-        .filter((item) => item.id === id)
-        .flatMap(({ baseItemId }) => armorRivals(profile, baseItemId))
-    : [];
+  const rivals = items
+    .filter((item) => equipped && item.id === id)
+    .flatMap(({ baseItemId }) => armorRivals(profile, baseItemId));
   return withHomebrew(
     {
       ...character,
