@@ -391,7 +391,7 @@ describe('changing a token', () => {
     expect(outcome.reload).toBe(true);
   });
 
-  test('asks to disguise with the name and the side, and to reveal', async () => {
+  test('asks to disguise with the name, the side and the portrait, and to reveal', async () => {
     const answer = async () => ({ ok: true as const, value: { version: 8, tokens: [] } });
     const disguise = vi.fn(answer);
     const reveal = vi.fn(answer);
@@ -399,6 +399,7 @@ describe('changing a token', () => {
       kind: 'disguise',
       label: 'La posadera',
       side: 'neutral',
+      portrait: 'gente-tabernera',
       done: 'Hecho.',
     });
     expect(disguise).toHaveBeenCalledWith({
@@ -407,7 +408,7 @@ describe('changing a token', () => {
       tokenId: 't1',
       label: 'La posadera',
       side: 'neutral',
-      portrait: null,
+      portrait: 'gente-tabernera',
     });
     await sendChange(gateway({ reveal }), 'b1', 7, 't1', { kind: 'reveal', done: 'Revelada.' });
     expect(reveal).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });

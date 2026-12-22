@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap } from '../../domain/board/moveFixtures';
+import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
@@ -55,7 +56,7 @@ const names = () => items().map((item) => item.textContent);
 const pick = (name: string) =>
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));
 
-async function table(role: 'gm' | 'player' = 'gm') {
+async function table(role: 'gm' | 'player' = 'gm', compendium = createFakeCompendium()) {
   const world = await tableWorld(role, [
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
@@ -66,6 +67,7 @@ async function table(role: 'gm' | 'player' = 'gm') {
     campaigns: world.campaignStore.as(USER),
     board: world.gateway,
     seats: world.seats,
+    compendium,
   });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -78,8 +80,8 @@ function rightClick(x: number, y: number) {
   return event;
 }
 
-const openOrcMenu = async () => {
-  const world = await table();
+const openOrcMenu = async (compendium = createFakeCompendium()) => {
+  const world = await table('gm', compendium);
   rightClick(4, 4);
   await screen.findByRole('menu', { name: 'Ficha de Orco' });
   return world;
@@ -404,6 +406,109 @@ describe('what the menu does', () => {
     pick('Revelar');
     await waitFor(() => expect(token(world, ORC)?.cover).toBeNull());
     expect(status()).toBe('La ficha «Orco» deja ver quién es.');
+  });
+
+  describe('the picture of a disguise', () => {
+    const form = () => within(screen.getByRole('form', { name: 'Disfrazar la ficha de Orco' }));
+    const nameField = () => form().getByRole('textbox') as HTMLInputElement;
+    const picture = (name: string) => form().getByRole('radio', { name }) as HTMLInputElement;
+    const show = (group: string) =>
+      fireEvent.change(form().getByLabelText('Imágenes de'), { target: { value: group } });
+    const save = () => fireEvent.click(form().getByRole('button', { name: 'Guardar' }));
+    const openForm = async (compendium = createFakeCompendium()) => {
+      const world = await openOrcMenu(compendium);
+      pick('Disfrazar');
+      pick('Que parezca neutral');
+      return world;
+    };
+
+    test('starts at the name, with people to pick from and none picked', async () => {
+      await openForm();
+      expect(document.activeElement).toBe(nameField());
+      expect(picture('Solo la inicial').checked).toBe(true);
+      expect(form().getAllByRole('radio')).toHaveLength(25);
+      expect(form().getByAltText('Tabernera').getAttribute('src')).toBe(
+        '/bedian/portraits/gente-tabernera.webp',
+      );
+    });
+
+    test('is what the group sees, with the name that was typed', async () => {
+      const world = await openForm();
+      fireEvent.click(picture('Tabernera'));
+      fireEvent.input(nameField(), { target: { value: 'Doña Inés' } });
+      save();
+      await waitFor(() =>
+        expect(token(world, ORC)?.cover).toStrictEqual({
+          label: 'Doña Inés',
+          side: 'neutral',
+          portrait: 'gente-tabernera',
+        }),
+      );
+    });
+
+    test('gives its name to a disguise that was given none, until it is taken off', async () => {
+      const world = await openForm();
+      fireEvent.click(picture('Tabernera'));
+      expect(nameField().placeholder).toBe('Tabernera');
+      fireEvent.click(picture('Solo la inicial'));
+      expect(nameField().placeholder).toBe('');
+      fireEvent.click(picture('Herrera'));
+      save();
+      await waitFor(() =>
+        expect(token(world, ORC)?.cover).toMatchObject({
+          label: 'Herrera',
+          portrait: 'gente-herrera',
+        }),
+      );
+    });
+
+    test('may be of a creature or of an adventurer, and the one picked is kept from group to group', async () => {
+      const world = await openForm();
+      show('creatures');
+      fireEvent.click(await form().findByRole('radio', { name: 'Bandido' }));
+      expect(form().getAllByRole('radio')).toHaveLength(2);
+      show('adventurers');
+      expect(form().getAllByRole('radio')).toHaveLength(109);
+      expect(picture('Solo la inicial').checked).toBe(false);
+      save();
+      await waitFor(() =>
+        expect(token(world, ORC)?.cover).toMatchObject({
+          label: 'Bandido',
+          portrait: 'creature:bandit',
+        }),
+      );
+    });
+
+    test('says that the creatures are on their way, or that they cannot be read, and tries again', async () => {
+      const compendium = createFakeCompendium();
+      compendium.failNext('monsters');
+      await openForm(compendium);
+      expect(form().queryByText('Buscando criaturas…')).toBeNull();
+      show('creatures');
+      expect(await form().findByRole('alert')).toBeTruthy();
+      fireEvent.click(form().getByRole('button', { name: 'Reintentar' }));
+      expect(form().getByText('Buscando criaturas…')).toBeTruthy();
+      expect(await form().findByRole('radio', { name: 'Bandido' })).toBeTruthy();
+      expect(form().queryByText('Buscando criaturas…')).toBeNull();
+      expect(form().queryByRole('alert')).toBeNull();
+    });
+
+    test('starts from the disguise it wears when it is changed', async () => {
+      const world = await openForm();
+      show('adventurers');
+      fireEvent.click(picture('Elfo, femenino, de magia'));
+      fireEvent.input(nameField(), { target: { value: 'Lía' } });
+      save();
+      await waitFor(() => expect(token(world, ORC)?.cover).toBeTruthy());
+      rightClick(4, 4);
+      await screen.findByRole('menu', { name: 'Ficha de Orco' });
+      pick('Cambiar disfraz');
+      pick('Que parezca hostil');
+      expect(nameField().value).toBe('Lía');
+      expect(picture('Elfo, femenino, de magia').checked).toBe(true);
+      fireEvent.click(form().getByRole('button', { name: 'Cancelar' }));
+      expect(names()[0]).toBe('Ver ficha');
+    });
   });
 
   test('an empty name for the disguise changes nothing and closes the menu', async () => {

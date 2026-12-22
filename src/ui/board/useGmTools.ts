@@ -52,7 +52,9 @@ import {
 } from '../../application/board/table/tokenHp';
 import {
   ATTACK_WITH_STEP,
+  type CoverStep,
   coverCommand,
+  type DisguiseCommand,
   entriesOf,
   type MenuEntry,
   type MenuStep,
@@ -62,6 +64,7 @@ import {
   type ServerCommand,
   seatPeople,
   showCommand,
+  type TypedCover,
 } from '../../application/board/table/tokenMenu';
 import { type LastMove, planUndo } from '../../application/board/table/undo';
 import type { CampaignRole } from '../../application/campaign/CampaignAccess';
@@ -116,6 +119,8 @@ type OpenMenu = {
   entries: MenuEntry[];
   choose(entry: MenuEntry): void;
   rename(typed: string): void;
+  /** Puts on the token the disguise typed, at the step that asks for it. */
+  disguise(typed: TypedCover): void;
   /** What the hit points step or the step of spending from a bar asks, or null at any other step. */
   amountForm: AmountForm | null;
   amount(typed: { amount: string; max: string }): void;
@@ -295,7 +300,7 @@ export function useGmTools({
   /** Sends what a form came to, or says what is wrong with it and asks again, or leaves the menu when it changes nothing. */
   function finish(
     token: BoardToken,
-    outcome: HpOutcome | BarsOutcome | BorderCommand | PatchCommand | null,
+    outcome: HpOutcome | BarsOutcome | BorderCommand | PatchCommand | DisguiseCommand | null,
   ) {
     if (outcome === null) dismiss();
     else if (outcome.kind === 'invalid') setFormError(outcome.message);
@@ -381,12 +386,11 @@ export function useGmTools({
       },
       rename(typed) {
         if (control.busy()) return;
-        const command =
-          typeof step === 'object' && 'cover' in step
-            ? coverCommand(token, step.cover, typed)
-            : renameCommand(token, typed);
-        if (command) run(token, command);
-        else dismiss();
+        finish(token, renameCommand(token, typed));
+      },
+      disguise(typed) {
+        if (control.busy()) return;
+        finish(token, coverCommand(token, (step as CoverStep).cover, typed));
       },
     };
   }

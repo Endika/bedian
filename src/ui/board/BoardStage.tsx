@@ -64,6 +64,7 @@ import { useBackgroundImage } from '../maps/useBackgroundImage';
 import { usePortraits } from './usePortraits';
 import '../maps/maps.css';
 import './tableBoard.css';
+import { asksCover } from '../../application/board/table/tokenMenu';
 import { AreaBar } from './AreaBar';
 import { EdgesPanel } from './EdgesPanel';
 import { FogPanel } from './FogPanel';
@@ -95,6 +96,8 @@ export const REFRESH_MS = 5000;
 const STATUS_MS = 5000;
 /** How many entries tall the menu of attacking or of a saving throw is taken to be: it scrolls inside when it is taller. */
 const ACTS_ITEMS = 12;
+/** How tall the form of a disguise is, in entries of the menu. */
+const DISGUISE_ITEMS = 12;
 
 /** Where the menu of a token opens, beside the token as it is seen. */
 function menuAt(view: View, screen: Size, token: BoardToken, items: number) {
@@ -778,15 +781,17 @@ function LoadedStage({
                     ? ACTS_ITEMS
                     : gm.menu.open.step === 'rename'
                       ? 3
-                      : gm.menu.open.conditionsForm
-                        ? 19
-                        : gm.menu.open.barForm
-                          ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
-                          : gm.menu.open.borderForm
-                            ? 6
-                            : gm.menu.open.amountForm
-                              ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
-                              : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
+                      : asksCover(gm.menu.open.step)
+                        ? DISGUISE_ITEMS
+                        : gm.menu.open.conditionsForm
+                          ? 19
+                          : gm.menu.open.barForm
+                            ? 12 + (gm.menu.open.barForm.error ? 1 : 0)
+                            : gm.menu.open.borderForm
+                              ? 6
+                              : gm.menu.open.amountForm
+                                ? 4 + (gm.menu.open.amountForm.error ? 1 : 0)
+                                : gm.menu.open.entries.length + (menuNotice ? 2 : 0),
                 )}
                 step={gm.menu.open.step}
                 acts={gm.menu.open.acts}
@@ -798,6 +803,8 @@ function LoadedStage({
                 conditionsForm={gm.menu.open.conditionsForm}
                 onChoose={gm.menu.open.choose}
                 onRename={gm.menu.open.rename}
+                cover={gm.menu.open.token.cover}
+                onDisguise={gm.menu.open.disguise}
                 onAmount={gm.menu.open.amount}
                 onBar={gm.menu.open.bar}
                 onBorder={gm.menu.open.border}
