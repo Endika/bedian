@@ -63,7 +63,8 @@ export async function resolveSaves(
     save: Save;
     source: BoardToken | null;
     targets: readonly BoardToken[];
-    dodging(tokenId: string): boolean;
+    /** Whether a target is dodging; left out, none is. */
+    dodging?(tokenId: string): boolean;
   },
 ): Promise<({ ok: true } & SaveOutcome) | { ok: false; error: CombatRollFailure }> {
   const { actor, policy, nextId } = ctx;
@@ -96,7 +97,7 @@ export async function resolveSaves(
     const state = {
       conditions: target.conditions,
       exhaustion: target.exhaustion,
-      dodging: dodging(target.id),
+      dodging: dodging?.(target.id) ?? false,
       saveAdvantages: theirs.saveAdvantages,
     };
     const mode = policy.saveMode(state, save.abilityId);

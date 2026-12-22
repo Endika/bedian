@@ -7,6 +7,7 @@ import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import type { Services } from '../services';
 import type { SeatCharacter } from './CampaignSeats';
+import type { CharacterRuling } from './HomebrewRulings';
 import { valueOrThrow } from './homebrewTable';
 
 export type ReviewedItem = {
@@ -29,6 +30,9 @@ export type HomebrewReview = {
 
 const TOO_STRONG = 'Supera lo que las reglas dan a un personaje de su nivel.';
 const MADE_HERE = 'Se ha creado para esta campaña.';
+
+// Stryker disable next-line ArrayDeclaration: equivalent, a text is the decision on no item
+const UNDECIDED: readonly CharacterRuling[] = [];
 
 const NOTHING: HomebrewReview = { items: [], unread: [] };
 
@@ -58,7 +62,7 @@ export async function loadHomebrewReview(
     return {
       unread: [],
       items: (character.homebrew ?? []).flatMap((item, index): ReviewedItem[] => {
-        const standing = (decisions: typeof own) =>
+        const standing = (decisions: readonly CharacterRuling[]) =>
           homebrewStanding(
             item,
             level,
@@ -66,7 +70,7 @@ export async function loadHomebrewReview(
             policy,
             profile,
           );
-        if (standing([]) === 'counts') return [];
+        if (standing(UNDECIDED) === 'counts') return [];
         const now = standing(own);
         const { total, allowance } = policy.measure(item, level, profile);
         return [

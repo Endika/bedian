@@ -144,6 +144,7 @@ describe('a spell', () => {
   test.each<[string, string, HomebrewEffect[], number]>([
     ['its own level when it only sounds different', 'fireball', [words], 3],
     ['one more for each 1d6 of damage', 'fireball', [extra('1d6')], 4],
+    ['one more for each of many', 'fireball', [extra('6d6')], 9],
     ['one more for a part of it', 'fireball', [extra('1d4'), extra('2d6')], 6],
     ['one more for each 2d4 of healing', 'cure-wounds', [heal('2d4')], 2],
     ['two more for the healing over it', 'cure-wounds', [heal('2d4+2')], 3],

@@ -83,6 +83,7 @@ describe('a spell', () => {
       detail: expect.stringContaining('such as "scimitar"'),
     });
     expect(asked({ ...ball, words: 'Hiela', uses: 'daily' })).toMatchObject({
+      ok: false,
       code: 'incomplete_item',
       detail: expect.stringContaining('leave out "uses"'),
     });

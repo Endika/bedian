@@ -57,6 +57,7 @@ describe('namesOf', () => {
         [
           { id: 'c1', name: 'move_token', args: { tokenId: 't3' } },
           { id: 'c2', name: 'start_combat', args: { tokenId: 5 } },
+          { id: 'c4', name: 'give_homebrew', args: { characterId: '' } },
           { id: 'c3', name: 'request_roll', args: { dice: '1d20' } },
         ],
       ),

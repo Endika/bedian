@@ -9,7 +9,7 @@ export function namesOf(
   blocks: readonly NarrationBlock[],
   calls: readonly ToolCall[],
 ): Record<string, string> {
-  const mentioned = new Set<string>();
+  const mentioned = new Set<string | null>();
   for (const block of blocks) {
     // Stryker disable next-line ConditionalExpression: equivalent, a narration adds undefined, which is no token id and is never looked up
     if (block.kind === 'speech') mentioned.add(block.speakerId);
@@ -32,11 +32,10 @@ export function namesOf(
     }
   }
   return Object.fromEntries(
-    tokens
-      .flatMap(({ id, characterId, label }) => [
-        [id, label] as const,
-        [characterId ?? '', label] as const,
-      ])
-      .filter(([id]) => mentioned.has(id)),
+    tokens.flatMap(({ id, characterId, label }) =>
+      [id, characterId]
+        .filter((known) => mentioned.has(known))
+        .map((known) => [known, label] as const),
+    ),
   );
 }
