@@ -6,6 +6,7 @@ import {
 } from '../../domain/character/Character';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 import type { CharacterSummary, StoredCharacter } from './CharacterRepository';
+import { parseHomebrewItem } from './homebrewDto';
 import {
   boolean,
   dictionary,
@@ -19,6 +20,7 @@ import {
   shape,
   string,
   tagged,
+  withOptional,
 } from './schema';
 
 /** What is stored in the `data` column: the character without the id and the schema version, which have columns. */
@@ -65,72 +67,75 @@ const creation: Parser<CharacterCreation> = shape({
 
 const abilityIncreases = partial(ABILITIES, integer);
 
-const parseCharacterDataV1: Parser<CharacterData> = shape({
-  name: string,
-  grammaticalGender: literal('feminine', 'masculine', 'neutral'),
-  speciesId: string,
-  speciesChoices: dictionary(string),
-  speciesSpellcastingAbility: nullable(ability),
-  backgroundId: string,
-  alignmentId: nullable(string),
-  classes: list(
-    shape({
-      classId: string,
-      subclassId: nullable(string),
-      level: integer,
-      hitPointRolls: list(integer),
-    }),
-  ),
-  baseAbilityScores: shape({
-    str: integer,
-    dex: integer,
-    con: integer,
-    int: integer,
-    wis: integer,
-    cha: integer,
-  }),
-  backgroundAbilityIncreases: abilityIncreases,
-  classFeatureChoices: dictionary(dictionary(strings)),
-  weaponMasteryIds: dictionary(strings),
-  feats: list(
-    shape({
-      featId: string,
-      source: shape({ kind: literal('class'), classId: string, level: integer }),
-      choices: nullable(featChoices),
-      abilityIncreases,
-    }),
-  ),
-  originFeats: shape({ background: nullable(featChoices), species: nullable(featChoices) }),
-  proficiencies: shape({
-    skillIds: strings,
-    expertiseSkillIds: strings,
-    toolIds: strings,
-    backgroundToolId: nullable(string),
-    languageIds: strings,
-    weaponIds: strings,
-  }),
-  equipment: list(shape({ itemId: string, quantity: integer, equipped: boolean })),
-  coins: dictionary(integer),
-  spells: shape({
-    byClass: dictionary(
-      shape({ cantripIds: strings, preparedIds: strings, spellbookIds: strings }),
+const parseCharacterDataV1: Parser<CharacterData> = withOptional(
+  shape({
+    name: string,
+    grammaticalGender: literal('feminine', 'masculine', 'neutral'),
+    speciesId: string,
+    speciesChoices: dictionary(string),
+    speciesSpellcastingAbility: nullable(ability),
+    backgroundId: string,
+    alignmentId: nullable(string),
+    classes: list(
+      shape({
+        classId: string,
+        subclassId: nullable(string),
+        level: integer,
+        hitPointRolls: list(integer),
+      }),
     ),
-    bonusCantripIds: dictionary(strings),
-  }),
-  hitPoints: shape({ current: integer, temporary: integer }),
-  xp: integer,
-  personality: nullable(
-    shape({
-      traits: string,
-      ideals: string,
-      bonds: string,
-      flaws: string,
-      relationships: string,
+    baseAbilityScores: shape({
+      str: integer,
+      dex: integer,
+      con: integer,
+      int: integer,
+      wis: integer,
+      cha: integer,
     }),
-  ),
-  notes: string,
-  creation,
-});
+    backgroundAbilityIncreases: abilityIncreases,
+    classFeatureChoices: dictionary(dictionary(strings)),
+    weaponMasteryIds: dictionary(strings),
+    feats: list(
+      shape({
+        featId: string,
+        source: shape({ kind: literal('class'), classId: string, level: integer }),
+        choices: nullable(featChoices),
+        abilityIncreases,
+      }),
+    ),
+    originFeats: shape({ background: nullable(featChoices), species: nullable(featChoices) }),
+    proficiencies: shape({
+      skillIds: strings,
+      expertiseSkillIds: strings,
+      toolIds: strings,
+      backgroundToolId: nullable(string),
+      languageIds: strings,
+      weaponIds: strings,
+    }),
+    equipment: list(shape({ itemId: string, quantity: integer, equipped: boolean })),
+    coins: dictionary(integer),
+    spells: shape({
+      byClass: dictionary(
+        shape({ cantripIds: strings, preparedIds: strings, spellbookIds: strings }),
+      ),
+      bonusCantripIds: dictionary(strings),
+    }),
+    hitPoints: shape({ current: integer, temporary: integer }),
+    xp: integer,
+    personality: nullable(
+      shape({
+        traits: string,
+        ideals: string,
+        bonds: string,
+        flaws: string,
+        relationships: string,
+      }),
+    ),
+    notes: string,
+    creation,
+  }),
+  { homebrew: list(parseHomebrewItem) },
+);
 
 /**
  * The stored data of a schema version, in the shape of the current one; null when it cannot be read.
