@@ -10,6 +10,7 @@ import {
   type Walked,
 } from '../../../src/server/ai/gmToolRunner';
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
+import { succeed } from '../../../src/server/ai/toolResult';
 import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { SearchReply } from '../../../src/server/board/searchHandler';
@@ -81,9 +82,14 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const searching = createFakeSearch();
   const rested: { userId: string; body: unknown }[] = [];
   const combat = createFakeAiCombat();
+  const gifts: unknown[][] = [];
   const run = createToolRunner({
     boards,
     combat,
+    giveHomebrew: async (...asked) => {
+      gifts.push(asked);
+      return succeed(asked[1], { item: 'Botas' });
+    },
     sha256: webCryptoSha256,
     movementFor,
     newId: () => KEY,
@@ -113,7 +119,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, stub, run, rng, combat, keys, searching, rested };
+  return { boards, rolls, bodies, gifts, stub, run, rng, combat, keys, searching, rested };
 }
 
 describe('move_token that ends short', () => {
@@ -813,4 +819,18 @@ describe('search', () => {
       ),
     ).toMatchObject({ ok: false, code: 'board_not_found' });
   });
+});
+
+test('gives an item under an id that is the same when the step is tried again', async () => {
+  const { run, gifts } = setup();
+  const asked = call('give_homebrew', { characterId: 'c', name: 'Botas' });
+  expect(await run(context({ callKey: 'step' }), asked)).toMatchObject({ ok: true });
+  await run(context({ callKey: 'step' }), asked);
+  await run(context(), asked);
+  const again = await uuidFromKey(webCryptoSha256, 'step', 0);
+  expect(gifts).toStrictEqual([
+    [context({ callKey: 'step' }), asked, again],
+    [context({ callKey: 'step' }), asked, again],
+    [context(), asked, KEY],
+  ]);
 });

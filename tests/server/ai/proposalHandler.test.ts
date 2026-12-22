@@ -16,6 +16,7 @@ import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noGift } from '../../fakes/noGift';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, T1, table } from '../board/boardFixtures';
@@ -73,6 +74,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
       newId: () => 'e0000000-0000-4000-8000-000000000002',
     }),
     travel: noTravel,
+    giveHomebrew: noGift,
     rest: async (userId, body) => {
       rested.push({ userId, body });
       return { ok: true, day: 4 };

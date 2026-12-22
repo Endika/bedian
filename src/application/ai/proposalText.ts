@@ -76,6 +76,35 @@ function describeRest({ args }: ProposedCall): string {
   return `Dejar que el grupo haga un descanso ${rest === 'short' ? 'corto' : 'largo'}${interrupted ? ' interrumpido' : ''}. ${restIntro(rest, interrupted, 1)}`;
 }
 
+/** What the gm reads of an item the AI would make: all it does, for nobody can take it back once the player has it. */
+function describeHomebrew({ args }: ProposedCall, names: Names): string {
+  const damage = [
+    `+${text(args.damageDice)} de daño`,
+    args.damageType === undefined ? '' : ` de tipo «${text(args.damageType)}»`,
+    args.damageAgainst === undefined ? '' : ` contra «${text(args.damageAgainst)}»`,
+  ].join('');
+  const does = [
+    args.attackBonus === undefined ? null : `+${text(args.attackBonus)} al ataque y al daño`,
+    args.damageDice === undefined ? null : damage,
+    args.armorBonus === undefined ? null : `+${text(args.armorBonus)} a la clase de armadura`,
+    args.healingDice === undefined ? null : `cura ${text(args.healingDice)}`,
+    args.resistance === undefined ? null : `resistencia a «${text(args.resistance)}»`,
+    args.advantageSkill === undefined ? null : `ventaja en «${text(args.advantageSkill)}»`,
+    args.advantageSave === undefined
+      ? null
+      : `ventaja en las salvaciones de «${text(args.advantageSave)}»`,
+    args.words === undefined ? null : `«${text(args.words)}»`,
+    args.inReturn === undefined ? null : `a cambio, «${text(args.inReturn)}»`,
+  ].filter((part) => part !== null);
+  const uses =
+    args.uses === 'daily'
+      ? ' Una vez al día.'
+      : args.uses === 'charges'
+        ? ` Cargas: ${text(args.charges ?? 1)}.`
+        : '';
+  return `Crear «${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
+}
+
 /** What the gm reads of a call that will run when the proposal is approved. */
 export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
@@ -97,6 +126,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
   const fight = describeFight(call, names);
   if (fight !== null) return fight;
   if (call.name === 'go_to_place') return 'Llevar al grupo a otro lugar de la campaña';
+  if (call.name === 'give_homebrew') return describeHomebrew(call, names);
   if (call.name === 'rest') return describeRest(call);
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
@@ -122,6 +152,7 @@ const DONE: Readonly<Record<string, string>> = {
   start_combat: 'Combate iniciado.',
   end_combat: 'Combate terminado.',
   rest: 'El grupo ha descansado.',
+  give_homebrew: 'Objeto entregado: espera en la ficha, en «Creaciones».',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -140,6 +171,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   start_combat: 'No se pudo iniciar el combate',
   end_combat: 'No se pudo terminar el combate',
   rest: 'No se pudo descansar',
+  give_homebrew: 'No se pudo entregar el objeto',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -172,6 +204,11 @@ const REASONS: Readonly<Record<string, string>> = {
   no_hit_points: 'no tiene puntos de vida',
   invalid_target: 'esa ficha no se puede cambiar',
   conflict: 'la mesa ha cambiado mientras tanto',
+  character_not_found: 'ese personaje no juega en esta mesa',
+  unknown_id: 'nombra algo que no existe en estas reglas',
+  incomplete_item: 'al objeto le falta algo',
+  breaks_the_rules: 'es demasiado para el nivel del personaje',
+  too_many_gifts: 'el personaje tiene demasiadas cosas por coger',
   no_foes: 'no hay nadie enfrente',
   combat_running: 'hay un combate en marcha',
   nobody_to_rest: 'no hay nadie que pueda descansar',

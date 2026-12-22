@@ -23,6 +23,7 @@ import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/s
 import type { ServerCombatApi } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
 import type { ServerFightersApi } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
 import type { ServerGameLogApi } from '../_shared/src/infrastructure/supabase/serverGameLogStore.ts';
+import type { ServerGiftApi } from '../_shared/src/infrastructure/supabase/serverGiftStore.ts';
 import type { ServerMapApi } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
 import type { ServerVitalsApi } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
 import type { ServerPlaceApi } from '../_shared/src/infrastructure/supabase/serverPlaceSource.ts';
@@ -83,7 +84,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerTrapApi &
   ServerSearchApi &
   ServerRestApi &
-  ServerStoryApi;
+  ServerStoryApi &
+  ServerGiftApi;
 
 const log = (code: string) => console.error(`gm: ${code}`);
 

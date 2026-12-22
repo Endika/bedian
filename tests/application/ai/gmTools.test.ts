@@ -123,6 +123,7 @@ describe('the catalogue of a companion', () => {
       'start_combat',
       'go_to_place',
       'rest',
+      'give_homebrew',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
     expect(GM_TOOLS_IN_PLAY[10]).toBe(GM_TOOLS.find((tool) => tool.name === 'go_to_place'));
@@ -139,7 +140,29 @@ describe('the catalogue of a companion', () => {
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
       ...GM_COMBAT_TOOLS.map((tool) => tool.name),
       'rest',
+      'give_homebrew',
     ]);
+  });
+
+  test('an item the game master makes has a bonus the rules know, and says how it lasts', () => {
+    const base = { characterId: 'k', name: 'Colmillo', baseItemId: 'scimitar', purpose: 'Un don' };
+    expect(args('give_homebrew', { ...base, attackBonus: 3 })).toMatchObject({ attackBonus: 3 });
+    for (const [name, wrong] of [
+      ['attackBonus', 0],
+      ['attackBonus', 4],
+      ['armorBonus', 0],
+      ['armorBonus', 4],
+      ['advantageSave', 'luck'],
+      ['uses', 'weekly'],
+      ['charges', 0],
+      ['charges', 21],
+      ['whenSpent', 'explodes'],
+      ['name', 'a'.repeat(81)],
+      ['words', 'a'.repeat(301)],
+      ['purpose', ''],
+    ] as const) {
+      expect(error('give_homebrew', { ...base, [name]: wrong })).toContain(`"${name}" must be`);
+    }
   });
 
   test('a rest is a kind, the day it is seen on, the days it lasts and whether it was interrupted, and no other number', () => {
@@ -233,6 +256,7 @@ describe('the catalogue', () => {
       'rest',
       'grant_xp',
       'give_item',
+      'give_homebrew',
     ]);
   });
 
@@ -310,6 +334,26 @@ describe('the catalogue', () => {
       rest: ['kind:enum', 'day:integer', 'days?:integer', 'interrupted?:boolean'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
       give_item: ['characterId:id', 'itemId:id', 'quantity?:integer'],
+      give_homebrew: [
+        'characterId:id',
+        'name:text',
+        'baseItemId:id',
+        'attackBonus?:integer',
+        'damageDice?:text',
+        'damageType?:id',
+        'damageAgainst?:id',
+        'armorBonus?:integer',
+        'healingDice?:text',
+        'resistance?:id',
+        'advantageSkill?:id',
+        'advantageSave?:enum',
+        'words?:text',
+        'inReturn?:text',
+        'uses?:enum',
+        'charges?:integer',
+        'whenSpent?:enum',
+        'purpose:text',
+      ],
     });
   });
 });
