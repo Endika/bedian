@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { NETWORK_MESSAGE } from '../../../src/application/auth/messages';
 import type { HomebrewGrant } from '../../../src/application/campaign/HomebrewGrants';
 import type { CharacterRuling } from '../../../src/application/campaign/HomebrewRulings';
 import type { Services } from '../../../src/application/services';
@@ -171,6 +172,7 @@ describe('what the game master gives', () => {
     name: 'Botas del cobarde',
     madeBy: 'Nora',
     cost: 'Tiemblas',
+    uses: { kind: 'daily', spent: false },
   });
   const gift = { id: 'g1', item: boots };
 
@@ -185,6 +187,16 @@ describe('what the game master gives', () => {
       origin: { kind: 'campaign', campaignId: 't1', campaignName: 'La mina' },
     });
     expect(screen.getByRole('button', { name: GIVE })).toBeTruthy();
+  });
+
+  test('is given once, however many times it is asked while it is sent', async () => {
+    const { decisions } = await open({ own: false });
+    await make(GIVE);
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+    await screen.findByText(/^Colmillo espera en la ficha/);
+    expect(decisions.given).toHaveLength(1);
+    await make(GIVE);
+    await waitFor(() => expect(decisions.given).toHaveLength(2));
   });
 
   describe('may start from a treasure of the dossier', () => {
@@ -260,6 +272,18 @@ describe('what the game master gives', () => {
     expect(screen.getByRole('button', { name: GIVE })).toBeTruthy();
   });
 
+  test('can be given again after it could not be', async () => {
+    const { decisions } = await open({ own: false });
+    await screen.findByRole('button', { name: GIVE });
+    decisions.fail('network');
+    await make(GIVE);
+    await screen.findByText(NETWORK_MESSAGE);
+    decisions.fail(null);
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
+    await screen.findByText(/^Colmillo espera en la ficha/);
+    expect(decisions.given).toHaveLength(1);
+  });
+
   test('is not for the own sheet, nor shown to who only reads it', async () => {
     await open({ given: [gift] });
     await screen.findByRole('button', { name: 'Coger Botas del cobarde' });
@@ -274,6 +298,7 @@ describe('what the game master gives', () => {
 
   test('is taken, and stops waiting only once the sheet that has it is saved', async () => {
     const { decisions, stored } = await open({ given: [gift] });
+    const close = vi.spyOn(decisions, 'close');
     const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
     expect(list.getByRole('heading', { name: 'Nora te entrega: Botas del cobarde' })).toBeTruthy();
     expect(list.getByText('+1 al ataque y al daño')).toBeTruthy();
@@ -287,6 +312,16 @@ describe('what the game master gives', () => {
     await waitFor(() => expect(decisions.given).toHaveLength(0));
     const saved = await stored();
     expect(saved.ok && saved.value?.character.homebrew?.map(({ id }) => id)).toContain('boots');
+    fireEvent.click(screen.getByRole('button', { name: 'Gastar un uso de Botas del cobarde' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Guardar/ }));
+    await waitFor(async () => {
+      const again = await stored();
+      expect(
+        again.ok && again.value?.character.homebrew?.find(({ id }) => id === 'boots')?.uses,
+      ).toMatchObject({ spent: true });
+    });
+    await act(() => new Promise<void>((done) => setTimeout(done, 100)));
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   test('says how many uses it has, and nothing of a price it does not have', async () => {
@@ -295,10 +330,18 @@ describe('what the game master gives', () => {
       name: 'Caldo',
       uses: { kind: 'charges', maximum: 2, left: 2, whenSpent: 'gone' },
     });
-    await open({ given: [{ id: 'g2', item: potion }] });
+    const charm = homebrew({ id: 'charm', name: 'Amuleto' });
+    await open({
+      given: [
+        { id: 'g2', item: potion },
+        { id: 'g3', item: charm },
+      ],
+    });
     const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
     expect(list.getByText('Cargas: 2 de 2. Al gastarse, desaparece.')).toBeTruthy();
     expect(list.queryByText(/^A cambio/)).toBeNull();
+    const plain = list.getByRole('heading', { name: /te entrega: Amuleto$/ }).closest('li');
+    expect(plain?.querySelectorAll('.sheet-homebrew-meta')).toHaveLength(1);
   });
 
   test('can be refused, unless it does not get through', async () => {
