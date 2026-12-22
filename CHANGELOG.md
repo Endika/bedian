@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.269.0](https://github.com/Endika/bedian/compare/v0.268.1...v0.269.0) (2026-12-22)
+
+
+### Features
+
+* **character:** count the homebrew items worn in attacks and armor class ([62ac1fe](https://github.com/Endika/bedian/commit/62ac1fec99059d928706bfca66f0790ef8401fde))
+
 ## [0.268.1](https://github.com/Endika/bedian/compare/v0.268.0...v0.268.1) (2026-12-22)
 
 
