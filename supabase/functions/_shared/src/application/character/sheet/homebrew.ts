@@ -19,6 +19,8 @@ export interface HomebrewCard {
   readonly name: string;
   readonly baseItemId: string;
   readonly baseName: string;
+  /** The file of its own picture; undefined for one that has none. */
+  readonly imageAssetId: string | undefined;
   readonly offRules: boolean;
   /** What it is worth at the table where it is seen, when it does not simply count; null when it does. */
   readonly standing: string | null;
@@ -131,6 +133,7 @@ function cardOf(
     id: item.id,
     name: item.name,
     baseItemId,
+    imageAssetId: item.imageAssetId,
     baseName: nameOf(catalogueOf(profile), baseItemId),
     offRules: item.offRules,
     standing: STANDING[standing],
