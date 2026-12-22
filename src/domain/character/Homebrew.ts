@@ -75,7 +75,7 @@ export const hasPower = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
 };
 
 /** Whether there is an item at all, which there is not once it is used up and was to vanish. */
-const isThere = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
+export const isThere = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
   switch (uses.kind) {
     case 'charges':
       return uses.left > 0 || uses.whenSpent !== 'gone';

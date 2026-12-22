@@ -15,6 +15,7 @@ import type { EquipmentEntry } from '../../../../domain/character/Character';
 import { EquipmentImage, Facts } from '../../compendium/parts';
 import { SelectField } from '../controls';
 import type { BlockProps } from './blocks';
+import { HomebrewItems } from './Homebrew';
 import { NumberField } from './NumberField';
 
 export function Proficiencies({ model }: BlockProps) {
@@ -195,6 +196,7 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
         )}
       </div>
       <AddItem profile={profile} change={change} say={setMessage} />
+      <HomebrewItems model={model} profile={profile} character={character} change={change} />
       <h3>Monedas</h3>
       <ul class="sheet-coins">
         {model.coins.map((coin) => (

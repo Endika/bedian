@@ -118,25 +118,38 @@ export function withItem(character: Character, itemId: string, quantity: number)
   };
 }
 
-/** Wearing armor takes off the armor worn before, and the same goes for a shield: a character wears one of each. */
+/** The armors that cannot be worn at the same time as an item: a character wears one suit and one shield. */
+export const armorRivals = (profile: RuleProfile, itemId: string): readonly string[] =>
+  profile.armors
+    .filter(({ id }) => id === itemId)
+    .flatMap(({ category }) =>
+      profile.armors
+        .filter((armor) => (armor.category === 'shield') === (category === 'shield'))
+        .map(({ id }) => id),
+    );
+
+/** Wearing armor takes off the armor worn before, and the same goes for a shield. */
 export function withEquipped(
   character: Character,
   profile: RuleProfile,
   itemId: string,
   equipped: boolean,
 ): Character {
-  const worn = profile.armors.filter(({ id }) => id === itemId);
-  const rivals = worn.flatMap(({ category }) =>
-    profile.armors
-      .filter((armor) => (armor.category === 'shield') === (category === 'shield'))
-      .map(({ id }) => id),
-  );
+  const rivals = equipped ? armorRivals(profile, itemId) : [];
+  const { homebrew } = character;
   return {
     ...character,
     equipment: character.equipment.map((entry) => {
       if (entry.itemId === itemId) return { ...entry, equipped };
-      return equipped && rivals.includes(entry.itemId) ? { ...entry, equipped: false } : entry;
+      return rivals.includes(entry.itemId) ? { ...entry, equipped: false } : entry;
     }),
+    ...(homebrew === undefined
+      ? {}
+      : {
+          homebrew: homebrew.map((item) =>
+            rivals.includes(item.baseItemId) ? { ...item, equipped: false } : item,
+          ),
+        }),
   };
 }
 
