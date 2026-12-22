@@ -59,6 +59,9 @@ describe('what is missing', () => {
     expect(rope([WORDS, ATTACK])).toEqual(problem);
     expect(rope([DRAGONS])).toEqual(problem);
     expect(rope([WORDS])).toEqual([]);
+    expect(draftProblems(draft({ baseItemId: null }), profile)).toEqual([
+      'Elige de qué objeto parte.',
+    ]);
     expect(isWeaponBase({ baseItemId: 'rope' }, profile)).toBe(false);
     expect(isWeaponBase({ baseItemId: 'scimitar' }, profile)).toBe(true);
   });
@@ -124,9 +127,10 @@ describe('the verdict', () => {
   });
 
   test('leaves words alone to the game master', () => {
-    expect(verdict({ effects: [WORDS] })).toMatchObject({
+    expect(verdict({ effects: [WORDS] })).toEqual({
       kind: 'judge',
       title: 'Lo valora el máster',
+      text: 'Un efecto escrito con palabras no se puede medir: decide quien dirija la mesa.',
     });
   });
 
@@ -138,6 +142,8 @@ describe('the verdict', () => {
     const many = verdict({ effects: [ATTACK, DRAGONS, { ...DRAGONS, dice: '1d8' }] });
     expect(many?.text).toContain('Lo que hace, todo junto, es demasiado para el nivel 1.');
     expect(verdict({ effects: [ATTACK, DRAGONS] })?.kind).toBe('fits');
+    const atTheLimit: HomebrewEffect = { kind: 'armor-class', bonus: 1 };
+    expect(verdict({ effects: [atTheLimit, ATTACK] })?.text).toContain('todo junto');
   });
 
   test('counts the uses: what is used once weighs less', () => {
