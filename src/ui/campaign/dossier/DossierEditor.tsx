@@ -81,6 +81,7 @@ import { DossierIndex, type Place } from './DossierIndex';
 import { type Bestiary, FoePicker, PlaceSelect, placeLabel } from './LinkFields';
 import { MapGenerationNotice } from './MapGenerationNotice';
 import { PlaceEditor } from './PlaceEditor';
+import { openEncounterId, PlaceEncounters } from './PlaceEncounters';
 import { mapButtonId } from './PlaceMap';
 import { SaveWarnings, WARNINGS_TITLE_ID } from './SaveWarnings';
 import { castCheckId, SceneCast } from './SceneCast';
@@ -474,14 +475,32 @@ export function DossierEditor({
           scene={scene}
           places={state.draft.places}
           busy={saving}
-          renderPlace={(place, index) =>
-            placeEditor(
-              place,
-              index,
-              `Lugar ${index + 1}: ${place.name.trim() || 'sin nombre'}`,
-              sceneKey(scene.id, place.id),
-            )
-          }
+          renderPlace={(place, index) => (
+            <>
+              {placeEditor(
+                place,
+                index,
+                `Lugar ${index + 1}: ${place.name.trim() || 'sin nombre'}`,
+                sceneKey(scene.id, place.id),
+              )}
+              <PlaceEncounters
+                placeId={place.id}
+                idKey={sceneKey(scene.id, place.id)}
+                encounters={state.draft.encounters}
+                busy={saving}
+                onOpen={(id) => go('encounters', cardId(id), { section: 'encounters', id })}
+                onCreate={(title, notes) => {
+                  const id = newId();
+                  change({ type: 'add', section: 'encounters', id });
+                  change({ type: 'edit', section: 'encounters', id, field: 'title', value: title });
+                  change({ type: 'edit', section: 'encounters', id, field: 'notes', value: notes });
+                  change({ type: 'set-place', id, placeId: place.id });
+                  setHeard(`Se ha creado el encuentro ${title} en ${nameOf(place)}.`);
+                  setFocus({ id: openEncounterId(sceneKey(scene.id, place.id), id) });
+                }}
+              />
+            </>
+          )}
           onPick={(place) => {
             change({
               type: 'toggle-scene-place',

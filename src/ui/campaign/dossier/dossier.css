@@ -919,6 +919,34 @@ html:has(.dossier) {
   border-radius: var(--radius);
 }
 
+.dossier-encounters {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dossier-encounters li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .dossier-scene-place > .dossier-links {
+    padding: 0;
+    border: 0;
+  }
+
+  .dossier-scene-place > .dossier-links > legend {
+    padding: 0;
+  }
+}
+
 .dossier-uses {
   display: flex;
   flex-wrap: wrap;
@@ -934,6 +962,7 @@ html:has(.dossier) {
   background: none;
   color: var(--color-text);
   font: inherit;
+  text-align: start;
   text-decoration: underline;
   cursor: pointer;
 }

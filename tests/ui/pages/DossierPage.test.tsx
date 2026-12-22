@@ -2126,6 +2126,100 @@ describe('the links', () => {
       expect(screen.getByRole('status').textContent).toBe('Se ha añadido La sala a la escena.');
     });
 
+    describe('the encounters of its places', () => {
+      const encounter = (n: number, over: object = {}) => ({
+        ...makeDossier().encounters[0]!,
+        id: id(200 + n),
+        title: `Pelea ${n}`,
+        placeId: POZO,
+        ...over,
+      });
+      const list = () => within(inScene().getByRole('group', { name: 'Encuentros en este lugar' }));
+      const openScene = async (encounters: Dossier['encounters']) => {
+        const seated = await openWith({ ...withPozoLinked(), encounters });
+        await ready();
+        showSection('Escenas');
+        scene();
+        return seated;
+      };
+
+      test('are listed with their foes, only the ones of that place, and lead to their card', async () => {
+        await openScene([
+          encounter(1, { placeId: null }),
+          encounter(2),
+          encounter(3, { foes: '' }),
+          encounter(4, { foeList: [{ monsterId: 'goblin', count: 1 }] }),
+          encounter(5, {
+            foeList: [
+              { monsterId: 'goblin', count: 2 },
+              { monsterId: 'giant-rat', count: 3 },
+            ],
+          }),
+        ]);
+        showSection('Encuentros');
+        typeIn('Encuentro 3: Pelea 3', 'Título', ' ');
+        showSection('Escenas');
+        expect(
+          list()
+            .getAllByRole('listitem')
+            .map((item) => item.textContent),
+        ).toEqual([
+          'Encuentro 2: Pelea 23 ratas gigantes',
+          'Encuentro 3: sin títuloSin enemigos',
+          'Encuentro 4: Pelea 41 enemigo',
+          'Encuentro 5: Pelea 55 enemigos',
+        ]);
+        fireEvent.click(list().getByRole('button', { name: 'Encuentro 3: sin título' }));
+        expect(section('Encuentros').open).toBe(true);
+        const head = document.querySelector(`#${cardId(id(203))}`)!;
+        expect(document.activeElement).toBe(head);
+        expect(head.getAttribute('aria-expanded')).toBe('true');
+      });
+
+      test('can be made there, without leaving the scene', async () => {
+        const seated = await openScene([]);
+        expect(list().getByText('Aquí no hay ningún encuentro.')).toBeTruthy();
+        fireEvent.click(list().getByRole('button', { name: 'Añadir encuentro aquí' }));
+        fireEvent.input(list().getByLabelText('Nombre del encuentro nuevo'), {
+          target: { value: 'Emboscada' },
+        });
+        fireEvent.input(list().getByLabelText('Notas del encuentro nuevo'), {
+          target: { value: 'Salen del agua.' },
+        });
+        fireEvent.click(list().getByRole('button', { name: 'Crear y añadir a la escena' }));
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            list().getByRole('button', { name: 'Encuentro 1: Emboscada' }),
+          ),
+        );
+        expect(screen.getByRole('status').textContent).toBe(
+          'Se ha creado el encuentro Emboscada en El pozo.',
+        );
+        press('Guardar');
+        await screen.findByText(/Dosier guardado/);
+        expect((await savedDossier(seated)).encounters).toMatchObject([
+          { title: 'Emboscada', notes: 'Salen del agua.', placeId: POZO, foes: '', foeList: [] },
+        ]);
+      });
+
+      test('cancelling a new one gives the focus back', async () => {
+        await openScene([]);
+        fireEvent.click(list().getByRole('button', { name: 'Añadir encuentro aquí' }));
+        fireEvent.click(list().getByRole('button', { name: 'Cancelar' }));
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            list().getByRole('button', { name: 'Añadir encuentro aquí' }),
+          ),
+        );
+      });
+
+      test('a dossier with forty takes no more', async () => {
+        await openScene(Array.from({ length: 40 }, (_, n) => encounter(n, { placeId: null })));
+        expect(list().getByText('El dosier ya tiene 40 encuentros: no caben más.')).toBeTruthy();
+        expect(list().queryByRole('button', { name: 'Añadir encuentro aquí' })).toBeNull();
+      });
+    });
+
     test('picks an existing place, shows its editor and keeps it when saved', async () => {
       const seated = await openWith(withPlaces());
       await ready();
