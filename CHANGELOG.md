@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.267.0](https://github.com/Endika/bedian/compare/v0.266.0...v0.267.0) (2026-12-22)
+
+
+### Features
+
+* **dossier:** show the encounters of each place in its scene and add them there ([32f8f02](https://github.com/Endika/bedian/commit/32f8f027e0f790601204b6b40339c892ccf37779))
+
+
+### Bug Fixes
+
+* **dice:** show the token of who rolls beside its die, and finish the cellar example ([e71003c](https://github.com/Endika/bedian/commit/e71003cf3c84f6a63850475e2c9e9d60d7dc786e))
+
 ## [0.266.0](https://github.com/Endika/bedian/compare/v0.265.0...v0.266.0) (2026-12-22)
 
 
