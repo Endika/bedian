@@ -18,11 +18,6 @@ const cards = homebrew({
 
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
-test('a sheet without homebrew items says nothing of them', async () => {
-  await openSheet(fighter(0));
-  expect(screen.queryByRole('heading', { name: 'Creaciones' })).toBeNull();
-});
-
 test('each homebrew item shows what it does, at what cost, and its story', async () => {
   await openSheet(fighter(0, { homebrew: [homebrew(), cards] }));
   const gear = within(screen.getByRole('region', { name: 'Equipo' }));

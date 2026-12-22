@@ -5,12 +5,15 @@ import {
   withHomebrewRecovered,
   withHomebrewRestored,
   withHomebrewUseSpent,
+  withNewHomebrew,
   withoutHomebrew,
 } from '../../../../application/character/sheet/homebrewEdits';
 import type { Character } from '../../../../domain/character/Character';
 import type { HomebrewItem } from '../../../../domain/character/Homebrew';
+import { useProfile } from '../../../auth/ProfileProvider';
 import { EquipmentImage } from '../../compendium/parts';
 import type { BlockProps } from './blocks';
+import { HomebrewForm } from './HomebrewForm';
 
 type Edit = (character: Character, id: string) => Character;
 
@@ -27,10 +30,11 @@ export function HomebrewItems({ model, profile, character, change }: BlockProps)
     change((found) => edit(found, card.id));
     status.current?.focus();
   };
-  if (model.homebrew.length === 0 && message === '') return null;
+  const [making, setMaking] = useState(false);
+  const { displayName } = useProfile();
   return (
     <>
-      <h3>Creaciones</h3>
+      <h3 class={model.homebrew.length === 0 ? 'no-print' : undefined}>Creaciones</h3>
       <ul class="sheet-homebrew">
         {model.homebrew.map((card) => (
           <li key={card.id}>
@@ -116,6 +120,30 @@ export function HomebrewItems({ model, profile, character, change }: BlockProps)
           </li>
         ))}
       </ul>
+      {making ? (
+        <HomebrewForm
+          profile={profile}
+          level={model.identity.level}
+          madeBy={displayName ?? ''}
+          onCancel={() => {
+            setMaking(false);
+            setMessage('No se ha creado nada.');
+            setUndo(null);
+            status.current?.focus();
+          }}
+          onMake={(item) => {
+            change((found) => withNewHomebrew(found, item));
+            setMessage(`Has creado ${item.name}.`);
+            setUndo(null);
+            setMaking(false);
+            status.current?.focus();
+          }}
+        />
+      ) : (
+        <button type="button" class="button button-quiet no-print" onClick={() => setMaking(true)}>
+          Crear algo nuevo
+        </button>
+      )}
       <div class="sheet-dropped no-print" role="status" tabIndex={-1} ref={status}>
         {message}
         {undo === null ? null : (

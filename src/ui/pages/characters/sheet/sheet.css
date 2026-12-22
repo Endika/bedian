@@ -376,6 +376,34 @@
   list-style: none;
 }
 
+.sheet-homebrew-form h4,
+.sheet-homebrew-verdict p {
+  margin: 0;
+}
+
+.sheet-homebrew-effect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.sheet-effect-adder {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sheet-homebrew-verdict {
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+}
+
+.sheet-homebrew-verdict-breaks {
+  border: 2px solid var(--color-danger-line);
+}
+
 .sheet-homebrew summary {
   display: inline-flex;
   align-items: center;

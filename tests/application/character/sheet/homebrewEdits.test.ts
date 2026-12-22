@@ -5,6 +5,7 @@ import {
   withHomebrewRecovered,
   withHomebrewRestored,
   withHomebrewUseSpent,
+  withNewHomebrew,
   withoutHomebrew,
 } from '../../../../src/application/character/sheet/homebrewEdits';
 import type { Character } from '../../../../src/domain/character/Character';
@@ -91,6 +92,13 @@ test.each<[HomebrewUses, HomebrewUses, HomebrewUses]>([
     sword,
     { ...mail, uses: back },
   ]);
+  expect(withHomebrewUseSpent(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
+});
+
+test('a new item goes after the others', () => {
+  const one = withNewHomebrew(makeCharacter(), sword);
+  expect(one.homebrew).toEqual([sword]);
+  expect(withNewHomebrew(one, mail).homebrew).toEqual([sword, mail]);
 });
 
 describe('putting down', () => {
