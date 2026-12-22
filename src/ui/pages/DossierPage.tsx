@@ -4,6 +4,7 @@ import type { DossierError } from '../../application/campaign/dossier/DossierRep
 import { dossierErrorMessage } from '../../application/campaign/dossier/dossierMessages';
 import { openDossier } from '../../application/campaign/dossier/openDossier';
 import { campaignLoadMessage } from '../../application/campaign/messages';
+import { RETURN_PLACE } from '../../application/navigation/dossierReturn';
 import { withBase } from '../../application/navigation/paths';
 import { DossierEditor } from '../campaign/dossier/DossierEditor';
 import { FlashNotice } from '../campaign/FlashNotice';
@@ -18,6 +19,7 @@ const LEAD = 'Lo que sabe el máster y el grupo no. Solo lo ve quien dirige la m
 const PLAYER_NOTE = 'Esto es cosa del máster';
 
 function Opened({ id, userId }: { id: string; userId: string }) {
+  const returnTo = useRoute().query[RETURN_PLACE];
   const { campaigns, dossiers, compendium } = useServices();
   const { state, retry } = useLoad(
     () => openDossier(campaigns, dossiers, id, async () => (await compendium.monsters()).entries),
@@ -112,6 +114,7 @@ function Opened({ id, userId }: { id: string; userId: string }) {
         version={opened.version}
         unreadable={opened.unreadable}
         reload={reload}
+        returnTo={returnTo}
       />
     </>
   );

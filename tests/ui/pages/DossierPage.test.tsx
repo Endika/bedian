@@ -1611,7 +1611,9 @@ describe('drawing the map of a place', () => {
       within(group)
         .getByRole('link', { name: `Abrir en el editor el mapa de ${PLACE}` })
         .getAttribute('href'),
-    ).toBe(`/bedian/mapas/${listed.ok && listed.value.maps[0]?.id}?dosier=${seated.id}`);
+    ).toBe(
+      `/bedian/mapas/${listed.ok && listed.value.maps[0]?.id}?dosier=${seated.id}&lugar=${makeDossier().places[0]!.id}`,
+    );
     expect(within(group).queryByRole('button', { name: /^Generar mapa/ })).toBeNull();
     expect(screen.getByRole('status').textContent).toBe(
       'Se ha creado el mapa «Cripta del pantano» en tu mapoteca y se ha enlazado al lugar. Guarda el dosier para conservar el enlace.',
@@ -2124,6 +2126,95 @@ describe('the links', () => {
       fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
       expect(inScene().queryByText(/Esta escena no tiene lugar/)).toBeNull();
       expect(screen.getByRole('status').textContent).toBe('Se ha añadido La sala a la escena.');
+    });
+
+    describe('coming back from the map of a place', () => {
+      const SCENE = makeDossier().scenes[0]!.id;
+      const LOFT = id(51);
+      const twoPlaces = () => {
+        const dossier = withPlaces();
+        return {
+          ...dossier,
+          places: [...dossier.places, { ...dossier.places[0]!, id: LOFT, name: 'El desván' }],
+          scenes: [{ ...dossier.scenes[0]!, placeIds: [POZO, SALA] }],
+        };
+      };
+      const comeBack = (seated: Awaited<ReturnType<typeof openWith>>, key: string) => {
+        renderApp(`${pathOf(seated.id)}?lugar=${key}`, {
+          auth: seated.auth,
+          campaigns: seated.campaigns,
+          dossiers: seated.dossiers,
+        });
+      };
+      const back = async (key: string) => {
+        const seated = await openWith(twoPlaces());
+        await ready();
+        cleanup();
+        comeBack(seated, key);
+        await ready();
+        return seated;
+      };
+      const mapBox = (key: string) => document.getElementById(`dossier-map-${key}`);
+
+      test('opens its scene, with only that place open, and takes the focus to its map', async () => {
+        const key = `${SCENE}-${SALA}`;
+        await back(key);
+        await waitFor(() => expect(document.activeElement).toBe(mapBox(key)));
+        expect(section('Escenas').open).toBe(true);
+        const open = [...document.querySelectorAll<HTMLDetailsElement>('.dossier-scene-place')];
+        expect(
+          open.map((place) => [place.querySelector('summary')!.textContent, place.open]),
+        ).toEqual([
+          ['El pozo', false],
+          ['La sala', true],
+        ]);
+      });
+
+      test('opens the place in its own section when it left from there', async () => {
+        await back(SALA);
+        await waitFor(() => expect(document.activeElement).toBe(mapBox(SALA)));
+        expect(section('Lugares').open).toBe(true);
+        expect(section('Escenas').open).toBe(false);
+      });
+
+      test('does it once: what is opened later stays open', async () => {
+        await back(SALA);
+        await waitFor(() => expect(section('Lugares').open).toBe(true));
+        showSection('Escenas');
+        typeIn('Escena 1: La entrada', 'Título', 'Otra');
+        expect(section('Escenas').open).toBe(true);
+        expect(section('Lugares').open).toBe(false);
+      });
+
+      test.each([
+        ['a place that is gone', id(999)],
+        ['a place that is no longer in that scene', `${SCENE}-${LOFT}`],
+      ])('%s opens nothing', async (_name, key) => {
+        await back(key);
+        type('Título', 'Otra');
+        expect(section('Escenas').open).toBe(false);
+        expect(section('Lugares').open).toBe(false);
+      });
+
+      test('waits for the answer about what was left unsaved, and looks for the place in it', async () => {
+        const seated = await openWith(makeDossier({ places: [] }));
+        await ready();
+        showSection('Escenas');
+        fireEvent.click(inScene().getByRole('button', { name: 'Crear lugar nuevo' }));
+        fireEvent.input(inScene().getByLabelText('Nombre del lugar nuevo'), {
+          target: { value: 'Cueva' },
+        });
+        fireEvent.click(inScene().getByRole('button', { name: 'Crear y añadir a la escena' }));
+        const key = document.querySelector('.dossier-map')!.id.replace('dossier-map-', '');
+        cleanup();
+        comeBack(seated, key);
+        await screen.findByRole('alertdialog');
+        await act(async () => {});
+        expect(section('Escenas').open).toBe(false);
+        press('Recuperarlos');
+        await waitFor(() => expect(document.activeElement).toBe(mapBox(key)));
+        expect(section('Escenas').open).toBe(true);
+      });
     });
 
     describe('the encounters of its places', () => {
@@ -2865,7 +2956,9 @@ describe('the map of a place', () => {
     const link = await box().findByRole('link', {
       name: `Abrir en el editor el mapa de ${PLACE}`,
     });
-    expect(link.getAttribute('href')).toBe(`/bedian/mapas/${MAP}?dosier=${seated.id}`);
+    expect(link.getAttribute('href')).toBe(
+      `/bedian/mapas/${MAP}?dosier=${seated.id}&lugar=${makeDossier().places[0]!.id}`,
+    );
     expect(link.textContent).toBe('Abrir en el editor');
   });
 

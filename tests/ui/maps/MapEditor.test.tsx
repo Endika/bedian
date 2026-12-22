@@ -196,9 +196,9 @@ describe('the way back', () => {
   });
 
   test('goes back to the dossier that opened the map', async () => {
-    await openEditor({ query: `?dosier=${CAMPAIGN}` });
+    await openEditor({ query: `?dosier=${CAMPAIGN}&lugar=pozo` });
     await canvasOf();
-    expect(back().getAttribute('href')).toBe(`/bedian/campanas/${CAMPAIGN}/dosier`);
+    expect(back().getAttribute('href')).toBe(`/bedian/campanas/${CAMPAIGN}/dosier?lugar=pozo`);
     expect(back().textContent).toBe('Dosier');
   });
 

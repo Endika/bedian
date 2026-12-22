@@ -15,6 +15,8 @@ type Props = {
   scene: DossierScene;
   places: readonly DossierPlace[];
   busy: boolean;
+  /** The place to show open from the start, when there are several. */
+  shown: string | null;
   /** The editor of a place, as it stands inside this scene. */
   renderPlace(place: DossierPlace, index: number): ComponentChildren;
   onPick(place: DossierPlace): void;
@@ -28,6 +30,7 @@ export function ScenePlaces({
   scene,
   places,
   busy,
+  shown,
   renderPlace,
   onPick,
   onCreate,
@@ -35,7 +38,7 @@ export function ScenePlaces({
 }: Props) {
   const [choice, setChoice] = useState('');
   const [creating, setCreating] = useState(false);
-  const [fresh, setFresh] = useState<string | null>(null);
+  const [fresh, setFresh] = useState<string | null>(shown);
   const [giveBack, setGiveBack] = useState(false);
   const linked = scene.placeIds.flatMap((id) => {
     const index = places.findIndex((place) => place.id === id);
