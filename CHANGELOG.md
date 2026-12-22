@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.268.0](https://github.com/Endika/bedian/compare/v0.267.1...v0.268.0) (2026-12-22)
+
+
+### Features
+
+* **dossier:** come back from the map editor to the scene or place it was opened from ([f73e393](https://github.com/Endika/bedian/commit/f73e393d2a10769153b09c896b8188bde6907895))
+
 ## [0.267.1](https://github.com/Endika/bedian/compare/v0.267.0...v0.267.1) (2026-12-22)
 
 
