@@ -63,9 +63,8 @@ function withIds(draft: unknown, newId: () => string): unknown {
     ]),
   );
   const idOf = (section: string, name: unknown) => renamed.get(`${section}:${name}`);
-  const idsOf = (section: string, names: unknown) => [
-    ...new Set((Array.isArray(names) ? names : []).flatMap((name) => idOf(section, name) ?? [])),
-  ];
+  const idsOf = (section: string, names: unknown) =>
+    Array.isArray(names) ? [...new Set(names.flatMap((name) => idOf(section, name) ?? []))] : [];
   return {
     ...draft,
     ...sections,
