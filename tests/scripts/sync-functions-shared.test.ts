@@ -612,6 +612,8 @@ describe('withExtensions', () => {
   });
 });
 
+const isFile = (entry: string) => /\.(ts|json)$/.test(entry);
+
 describe('syncShared', () => {
   let root: string;
 
@@ -678,7 +680,7 @@ describe('syncShared', () => {
     write('src/domain/character/c.ts', 'export const c = 1;\n');
     write('src/domain/combat/c.ts', 'export const c = 1;\n');
     write('src/domain/rules/r.ts', 'export const r = 1;\n');
-    for (const file of SHARED_SOURCES.filter((entry) => /\.(ts|json)$/.test(entry))) {
+    for (const file of SHARED_SOURCES.filter(isFile)) {
       if (!existsSync(path.join(root, file))) {
         write(file, file.endsWith('.json') ? '{ "data": 1 }\n' : 'export const s = 1;\n');
       }
@@ -689,11 +691,13 @@ describe('syncShared', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
+  const everyCopy = () => Object.keys(renderShared(root));
   const copy = (file: string) => readFileSync(path.join(root, SHARED_TARGET, file), 'utf-8');
 
   test('writes every copy with a header that says where it came from and how to refresh it', () => {
     const changed = syncShared(root);
-    expect(changed).toHaveLength(157);
+    expect(changed).toStrictEqual(everyCopy());
+    expect(changed).toEqual(expect.arrayContaining(SHARED_SOURCES.filter(isFile)));
     expect(copy('src/domain/dice/a.ts')).toBe(
       "// Generated from src/domain/dice/a.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.\nimport { b } from './b.ts';\n",
     );
@@ -723,7 +727,7 @@ describe('syncShared', () => {
   });
 
   test('reports a source that has no copy yet', () => {
-    expect(outOfDate(root)).toHaveLength(157);
+    expect(outOfDate(root)).toStrictEqual(everyCopy());
   });
 
   test('removes a copy whose source is gone, and says so', () => {
@@ -735,7 +739,7 @@ describe('syncShared', () => {
   });
 
   test('has nothing to remove when the target does not exist', () => {
-    expect(outOfDate(root)).toHaveLength(157);
-    expect(syncShared(root)).toHaveLength(157);
+    expect(outOfDate(root)).toStrictEqual(everyCopy());
+    expect(syncShared(root)).toStrictEqual(everyCopy());
   });
 });
