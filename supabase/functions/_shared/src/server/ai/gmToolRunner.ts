@@ -15,6 +15,7 @@ import type { RollReply } from '../dice/rollHandler.ts';
 import type { ApplyReply } from '../rest/restApply.ts';
 import { createCombatTools } from './combatToolRunner.ts';
 import type { ToolCall } from './gmPorts.ts';
+import type { GiveHomebrew } from './homebrewGift.ts';
 import type { TravelReply } from './placeTravel.ts';
 import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult.ts';
 
@@ -48,6 +49,8 @@ export type ToolRunnerDeps = {
   ): Promise<TravelReply>;
   /** The use case of the rest the game master's own button goes through. */
   rest(userId: string, body: unknown): Promise<ApplyReply>;
+  /** Makes an item for a character and leaves it for its player. */
+  giveHomebrew: GiveHomebrew;
   /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
   combat: AiCombat;
   movementFor(profileId: string): MovementPolicy | null;
@@ -216,6 +219,14 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return reply.ok ? succeed(call, { day: reply.day }) : fail(call, reply.error);
   }
 
+  async function giveHomebrew(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const itemId =
+      context.callKey === undefined
+        ? deps.newId()
+        : await uuidFromKey(deps.sha256, context.callKey, 0);
+    return deps.giveHomebrew(context, call, itemId);
+  }
+
   async function reveal(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await deps.boards.load(context.boardId);
     if (!board || board.campaignId !== context.campaignId) return fail(call, 'board_not_found');
@@ -238,6 +249,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     if (call.name === 'request_roll') return requestRoll(context, call);
     if (call.name === 'go_to_place') return goToPlace(context, call);
     if (call.name === 'rest') return rest(context, call);
+    if (call.name === 'give_homebrew') return giveHomebrew(context, call);
     return (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
   };
 }

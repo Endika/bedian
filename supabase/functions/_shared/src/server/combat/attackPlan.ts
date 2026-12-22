@@ -85,7 +85,7 @@ export async function planAttack(
   }
   const original = board.tokens.find(({ id }) => id === target.copyOf);
   const involved = [actor, target, ...(original ? [original] : [])];
-  const fighters = await ctx.fighters.of(board.profileId, [
+  const fighters = await ctx.fighters.of(board, [
     ...new Map(involved.map((token) => [token.id, token])).values(),
   ]);
   const mine = fighters.get(actor.id) as Fighter;
@@ -143,7 +143,10 @@ export async function planAttack(
 
   const dealt: { roll: AttackFacts['roll']; damageTypeId: string; amount: number }[] = [];
   if ((verdict === 'hit' || crit) && !isCopy) {
-    for (const { dice, damageTypeId } of attack.damage) {
+    const landing = attack.damage.filter(
+      ({ against }) => against === undefined || against === theirs.creatureTypeId,
+    );
+    for (const { dice, damageTypeId } of landing) {
       const damageRoll = isFixedDamage(dice)
         ? {
             ok: true as const,

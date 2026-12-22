@@ -20,6 +20,7 @@ import type { CombatState } from './useCombat';
 import { useWeaponAttacks } from './useWeaponAttacks';
 
 type Props = {
+  campaignId: string;
   combat: CombatState;
   /** The tokens of the board the person looks at. */
   tokens: readonly BoardToken[];
@@ -38,6 +39,7 @@ type Flow = { step: 'attack' } | { step: 'target'; attack: AttackChoice } | null
 
 /** Over the chat, when the creature of the person has the turn: what it has left, and what it may do about it. */
 export function TurnBar({
+  campaignId,
   combat,
   tokens,
   selectedId,
@@ -59,6 +61,7 @@ export function TurnBar({
   const entry = combat.view?.entries.find(({ current }) => current);
   const turn = `${combat.view?.round}:${entry?.position}`;
   const sheet = useWeaponAttacks(
+    campaignId,
     bar?.actor.characterId ?? null,
     bar?.actor.ownerId === userId,
     turn,

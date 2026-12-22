@@ -1,6 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Character } from '../../domain/character/Character';
+import type { ExtraDamageStats } from '../../domain/character/DerivedStats';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
+import type { HomebrewTable } from '../../domain/mechanics/homebrewAtTable';
 import type { CharacterCombatStats } from '../../domain/mechanics/srd/combatStats';
 import type {
   Monster,
@@ -10,8 +12,16 @@ import type {
   RuleProfile,
 } from '../../domain/rules/RuleProfile';
 import { metersToFeet } from '../../domain/shared/units';
-import type { Fighter, FighterAttack, FighterSave, Fighters } from '../../server/combat/ports';
+import type {
+  AttackDamage,
+  Fighter,
+  FighterAttack,
+  FighterSave,
+  Fighters,
+  FightTable,
+} from '../../server/combat/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
+import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables';
 import type { RuleProfiles } from './serverSceneSource';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
@@ -20,7 +30,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
  * The slice of a service-role Supabase client that reads the sheets of the characters in a fight. It bypasses
  * row level security: only the combat function builds it.
  */
-export type ServerFightersApi = {
+export type ServerFightersApi = ServerHomebrewApi & {
   from(table: 'characters'): {
     select(columns: typeof SHEET_COLUMNS): {
       in(
@@ -34,7 +44,9 @@ export type ServerFightersApi = {
 /** How a rule profile reads a character for a fight, or null for a profile this server does not know. */
 export type CombatStatsOf = (
   profileId: string,
-) => ((character: Character, profile: RuleProfile) => CharacterCombatStats) | null;
+) =>
+  | ((character: Character, profile: RuleProfile, table: HomebrewTable) => CharacterCombatStats)
+  | null;
 
 const feetOf = (metres: number | null): number | null =>
   metres === null ? null : metersToFeet(metres);
@@ -80,6 +92,7 @@ function creatureOf(monster: Monster): Fighter {
     attacksPerAction: monster.attacksPerAction,
     armorClass: monster.armorClass,
     defences,
+    creatureTypeId: monster.type,
     attacks: entries.flatMap(({ name, attack }) =>
       attack === null ? [] : [entryAttack(name, attack)],
     ),
@@ -93,11 +106,20 @@ function creatureOf(monster: Monster): Fighter {
 /** A creature the rules know nothing of rolls its d20 as it comes and makes one attack. */
 const PLAIN: Fighter = { initiativeModifier: 0, attacksPerAction: 1 };
 
+/** What is against something in words waits for the game master, who says when it counts. */
+const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackDamage[] => {
+  if (against === null) return [{ dice, damageTypeId }];
+  return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
+};
+
 const characterOf = (character: Character, stats: CharacterCombatStats): Fighter => ({
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
+  creatureTypeId: stats.creatureTypeId,
+  saveAdvantages: stats.saveAdvantages,
+  defences: { immunities: [], resistances: stats.resistances, vulnerabilities: [] },
   saveBonuses: Object.fromEntries(
     stats.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus]),
   ),
@@ -112,9 +134,7 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
       longFeet: weapon.longFeet,
       damage: [
         { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
-        ...(weapon.extraDamage
-          ?.filter(({ against }) => against === null)
-          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })) ?? []),
+        ...(weapon.extraDamage ?? []).flatMap(extraDamage),
       ],
     }),
   ),
@@ -130,7 +150,7 @@ export function createServerFighters(
   statsOf: CombatStatsOf,
 ): Fighters {
   async function sheetsOf(
-    profileId: string,
+    { campaignId, profileId }: FightTable,
     tokens: readonly BoardToken[],
     profile: RuleProfile,
   ): Promise<ReadonlyMap<string, Fighter>> {
@@ -143,18 +163,31 @@ export function createServerFighters(
       .in('id', ids)
       .eq('profile_id', profileId);
     if (error || data === null) throw new Error('sheet lookup failed');
+    const sheets = data.flatMap((row) => {
+      const character = sheetCharacter(row);
+      return character ? [{ id: row.id, character }] : [];
+    });
+    const makers = sheets.filter(({ character }) => character.homebrew !== undefined);
+    const tableOf =
+      makers.length === 0
+        ? (): HomebrewTable => ({ campaignId, humanGm: false, rulings: [] })
+        : await homebrewTables(
+            api,
+            campaignId,
+            makers.map(({ id }) => id),
+          );
     return new Map(
-      data.flatMap((row): [string, Fighter][] => {
-        const character = sheetCharacter(row);
-        return character ? [[row.id, characterOf(character, stats(character, profile))]] : [];
-      }),
+      sheets.map(({ id, character }): [string, Fighter] => [
+        id,
+        characterOf(character, stats(character, profile, tableOf(id))),
+      ]),
     );
   }
 
   return {
-    async of(profileId, tokens) {
-      const profile = await profiles.load(profileId);
-      const sheets = profile ? await sheetsOf(profileId, tokens, profile) : new Map();
+    async of(table, tokens) {
+      const profile = await profiles.load(table.profileId);
+      const sheets = profile ? await sheetsOf(table, tokens, profile) : new Map();
       const creature = (monsterId: string | null): Fighter => {
         const found = profile?.monsters.find(({ id }) => id === monsterId);
         return found ? creatureOf(found) : PLAIN;

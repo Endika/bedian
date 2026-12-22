@@ -79,17 +79,20 @@ const HEADING_ID = 'seats-heading';
 export function SeatsSection({
   campaign,
   changed = 0,
+  onChanged,
 }: {
   readonly campaign: CampaignSummary;
   /** Changes when another section changed the seats. */
   readonly changed?: number;
+  /** Called when this one did. */
+  readonly onChanged: () => void;
 }) {
   return (
     <section class="section" aria-labelledby={HEADING_ID}>
       <h2 id={HEADING_ID} tabIndex={-1}>
         Plazas
       </h2>
-      <Seats campaign={campaign} changed={changed} />
+      <Seats campaign={campaign} changed={changed} onChanged={onChanged} />
     </section>
   );
 }
@@ -97,9 +100,11 @@ export function SeatsSection({
 function Seats({
   campaign,
   changed,
+  onChanged,
 }: {
   readonly campaign: CampaignSummary;
   readonly changed: number;
+  readonly onChanged: () => void;
 }) {
   const { seats: api } = useServices();
   const { query } = useLocation();
@@ -148,6 +153,7 @@ function Seats({
     setFocusId(focus);
     setStatus(done);
     await reload();
+    onChanged();
     setBusy(false);
     return true;
   };

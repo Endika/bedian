@@ -1,6 +1,6 @@
 // Generated from src/domain/mechanics/srd/armorClass.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { ArmorClassStats } from '../../character/DerivedStats.ts';
-import { hasPower, wornHomebrew } from '../../character/Homebrew.ts';
+import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { Armor, ArmorCategory, OptionGrants } from '../../rules/RuleProfile.ts';
 import type { AbilityModifiers } from './abilityScores.ts';
 import { type ActiveEffect, effectsOfKind } from './effects.ts';
@@ -66,9 +66,9 @@ export function armorClass(
     .map(({ effect }) => effect)
     .filter(({ when }) => when === 'always' || bodyArmor !== null)
     .reduce((sum, { value }) => sum + value, 0);
-  const homebrew = wornHomebrew(resolved.character.homebrew)
-    .filter(hasPower)
-    .flatMap((item) => item.effects)
-    .reduce((sum, effect) => sum + (effect.kind === 'armor-class' ? effect.bonus : 0), 0);
+  const homebrew = homebrewEffects(resolved.character.homebrew).reduce(
+    (sum, effect) => sum + (effect.kind === 'armor-class' ? effect.bonus : 0),
+    0,
+  );
   return { value: best.value + shieldBonus + bonus + homebrew, source: best.source };
 }

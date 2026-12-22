@@ -42,6 +42,7 @@ const show = (cellFeet: number | null) =>
       services={{ characters: {}, profiles: createFakeProfiles() } as unknown as Services}
     >
       <TurnBar
+        campaignId="c1"
         combat={combat()}
         tokens={[boardToken({ id: ME, side: 'party', ownerId: 'u1', characterId: 'c1' })]}
         selectedId={null}

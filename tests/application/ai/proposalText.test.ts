@@ -38,6 +38,42 @@ describe('describeCall', () => {
     expect(beside('zz', 'yy')).toBe('Mover a una ficha junto a una ficha');
   });
 
+  test('says all that an item the AI makes does, asks for and lasts', () => {
+    const made = (args: Record<string, string | number>) =>
+      describeCall(
+        { id: 'c', name: 'give_homebrew', args: { characterId: 'k1', name: 'Colmillo', ...args } },
+        { k1: 'Kaela' },
+      );
+    expect(made({ attackBonus: 1, uses: 'daily' })).toBe(
+      'Crear «Colmillo» para Kaela: +1 al ataque y al daño. Una vez al día.',
+    );
+    expect(made({ madeFrom: 'spell', words: 'Hiela' })).toBe(
+      'Crear el conjuro «Colmillo» para Kaela: «Hiela».',
+    );
+    expect(made({ damageDice: '1d6' })).toBe('Crear «Colmillo» para Kaela: +1d6 de daño.');
+    expect(
+      made({
+        damageDice: '1d6',
+        damageType: 'fire',
+        damageAgainst: 'dragon',
+        armorBonus: 1,
+        healingDice: '1d8',
+        resistance: 'cold',
+        advantageSkill: 'stealth',
+        advantageSave: 'dex',
+        words: 'Brilla',
+        inReturn: 'Pesa',
+        uses: 'charges',
+        charges: 3,
+      }),
+    ).toBe(
+      'Crear «Colmillo» para Kaela: +1d6 de daño de tipo «fire» contra «dragon»; +1 a la clase de armadura; cura 1d8; resistencia a «cold»; ventaja en «stealth»; ventaja en las salvaciones de «dex»; «Brilla»; a cambio, «Pesa». Cargas: 3.',
+    );
+    expect(made({ characterId: 'zz', armorBonus: 1, uses: 'charges' })).toBe(
+      'Crear «Colmillo» para alguien: +1 a la clase de armadura. Cargas: 1.',
+    );
+  });
+
   test('says the party goes to another place', () => {
     expect(describeCall({ id: 'c', name: 'go_to_place', args: { placeId: 'p' } }, names)).toBe(
       'Llevar al grupo a otro lugar de la campaña',

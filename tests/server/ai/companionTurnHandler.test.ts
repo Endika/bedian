@@ -34,6 +34,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -171,6 +172,7 @@ function setup(options: Options = {}) {
     }),
     travel: noTravel,
     rest: noRest,
+    giveHomebrew: noGift,
     combat,
     sha256: webCryptoSha256,
     movementFor: () => srdMovement,

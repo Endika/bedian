@@ -23,13 +23,17 @@ test('a card says what the item is, what it does and its story', () => {
     name: 'Cimitarra de escamas',
     baseItemId: 'scimitar',
     baseName: 'Cimitarra',
+    casting: null,
     offRules: false,
+    standing: null,
+    imageAssetId: undefined,
     equipped: true,
     wearable: true,
     effects: ['+1 al ataque y al daño', '+1d6 de daño contra criaturas de tipo dragón'],
     cost: '',
     uses: null,
     canSpend: false,
+    canHeal: false,
     canRecover: false,
     story: [
       { label: 'Lo creó Ane', text: 'Viene de partidas anteriores a Bedian.' },
@@ -100,6 +104,16 @@ test.each<[HomebrewUses, string | null, boolean, boolean]>([
   expect(cardOf({ uses })).toMatchObject({ uses: text, canSpend, canRecover });
 });
 
+test('it heals while it has a use left, and only where it counts', () => {
+  const potion = { effects: [{ kind: 'healing', dice: '1d8' }] } as const;
+  const heals = (over: Parameters<typeof homebrew>[0], standing: 'counts' | 'plain' = 'counts') =>
+    homebrewCards({ homebrew: [homebrew(over)] }, profile, () => standing)[0]?.canHeal;
+  expect(heals({ ...potion, uses: charges(1, 1, 'gone') })).toBe(true);
+  expect(heals({ ...potion, uses: charges(1, 1, 'gone') }, 'plain')).toBe(false);
+  expect(heals({ ...potion, uses: charges(0, 1, 'gone') })).toBe(false);
+  expect(heals({ uses: charges(1, 1, 'gone') })).toBe(false);
+});
+
 describe('it is worn', () => {
   const wearable = (over: Parameters<typeof homebrew>[0]) => cardOf(over)?.wearable;
 
@@ -120,4 +134,36 @@ describe('it is worn', () => {
   test('never once it has vanished', () => {
     expect(wearable({ uses: charges(0, 1, 'gone') })).toBe(false);
   });
+});
+
+test('a spell says how it is cast, and what it is where it does not count', () => {
+  const spell = {
+    homebrew: [homebrew({ baseItemId: 'fireball', baseKind: 'spell', effects: [] })],
+  };
+  const cardAt = (standing: 'counts' | 'plain' | 'waiting') =>
+    homebrewCards(spell, profile, () => standing)[0];
+  expect(cardAt('counts')).toMatchObject({
+    baseName: 'Bola de fuego',
+    casting: 'Evocación de nivel 3. Se lanza como Bola de fuego: acción, alcance 45 m.',
+    standing: null,
+    wearable: false,
+  });
+  expect(cardAt('plain')?.standing).toBe('En esta mesa cuenta como un conjuro normal.');
+  expect(cardAt('waiting')?.standing).toBe(
+    'Falta el visto bueno del máster: por ahora, en esta mesa cuenta como un conjuro normal.',
+  );
+});
+
+test('the shield and the spell Shield share an id, and each is what it says', () => {
+  const [item, spell] = homebrewCards(
+    {
+      homebrew: [
+        homebrew({ baseItemId: 'shield' }),
+        homebrew({ baseItemId: 'shield', baseKind: 'spell' }),
+      ],
+    },
+    profile,
+  );
+  expect([item?.casting, item?.wearable]).toEqual([null, true]);
+  expect([typeof spell?.casting, spell?.wearable]).toEqual(['string', false]);
 });

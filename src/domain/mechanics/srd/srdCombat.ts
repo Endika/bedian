@@ -132,7 +132,10 @@ export const srdCombat: CombatPolicy = {
   saveMode(target, abilityId): SaveMode {
     const nimble = abilityId === 'dex';
     return {
-      mode: modeOf(nimble && dodges(target), nimble && target.conditions.includes('restrained')),
+      mode: modeOf(
+        (nimble && dodges(target)) || target.saveAdvantages?.includes(abilityId) === true,
+        nimble && target.conditions.includes('restrained'),
+      ),
       autoFail: AUTO_FAILED_ABILITIES.includes(abilityId) && has(target, AUTO_FAILED_SAVES),
       penalty: rollPenalty(target),
     };

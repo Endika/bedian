@@ -10,6 +10,8 @@ import { SUMMARY_MAX_LENGTH } from '../../../src/application/table/sessions';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap, PlacedProp, Zone } from '../../../src/domain/board/GridMap';
+import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
+import { homebrewContent } from '../../../src/domain/mechanics/homebrewAtTable';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
 import {
@@ -34,6 +36,7 @@ import {
   makeLinkedDossier,
 } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { homebrew } from '../../domain/character/homebrewFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { createFakeCombats } from '../../fakes/fakeCombats';
@@ -107,8 +110,10 @@ const tokenRow = (over: Partial<StoredTokenRow>): StoredTokenRow => ({
   ...over,
 });
 
-const characterRow = (id: string, name: string) => {
-  const { schemaVersion, data } = toColumns(makeCharacter({ id, name }));
+const characterRow = (id: string, name: string, homebrewItems?: readonly HomebrewItem[]) => {
+  const { schemaVersion, data } = toColumns(
+    makeCharacter({ id, name, ...(homebrewItems ? { homebrew: homebrewItems } : {}) }),
+  );
   return {
     id,
     profile_id: 'srd-5.2',
@@ -149,6 +154,8 @@ type World = {
   seat_characters: Reply;
   characters: Reply;
   game_sessions: Reply;
+  homebrew_rulings: Reply;
+  campaigns: Reply;
 };
 
 const ok = (data: unknown): Reply => ({ data, error: null });
@@ -164,6 +171,8 @@ function worldWith(over: Partial<World> = {}): World {
     seat_characters: ok([]),
     characters: ok([characterRow(ALDARA, 'Aldara')]),
     game_sessions: ok([]),
+    homebrew_rulings: ok([]),
+    campaigns: ok({ gm_mode: 'humano' }),
     ...over,
   };
 }
@@ -275,6 +284,49 @@ describe('the days and the exhaustion of the scene', () => {
     const world = worldWith({ tokens: ok([tokenRow({ exhaustion: 3 })]) });
     const party = (await setup(world).load())?.blocks.find((b) => b.content.startsWith('# Party'));
     expect(party?.content).toMatch(/passive Perception \d+, exhaustion 3\n/);
+  });
+});
+
+describe('the homebrew items of the party', () => {
+  const strong = homebrew({ id: 'strong', effects: [{ kind: 'armor-class', bonus: 5 }] });
+  const ruling = {
+    character_id: ALDARA,
+    item_id: 'strong',
+    content: homebrewContent(strong),
+    verdict: 'accepted',
+  };
+  const partyOf = async (over: Partial<World> = {}) => {
+    const { load, queries } = setup(
+      worldWith({
+        characters: ok([characterRow(ALDARA, 'Aldara', [homebrew(), strong])]),
+        ...over,
+      }),
+    );
+    const blocks = (await load())?.blocks ?? [];
+    return { text: blocks.find((b) => b.content.startsWith('# Party'))?.content, queries };
+  };
+
+  test('do what they say only when they count at the table, on the sheet too', async () => {
+    const { text, queries } = await partyOf();
+    expect(text).toContain('): "+1 al ataque y al daño');
+    expect(text).toContain('(item strong, made from: Cimitarra, in use): nothing special');
+    expect(text).toContain('AC 10,');
+    expect(queries.find(({ table }) => table === 'homebrew_rulings')?.steps).toContainEqual([
+      'in',
+      'character_id',
+      [ALDARA],
+    ]);
+  });
+
+  test('that the game master accepted count', async () => {
+    const { text } = await partyOf({ homebrew_rulings: ok([ruling]) });
+    expect(text).toContain('"+5 a la clase de armadura"');
+    expect(text).toContain('AC 15,');
+  });
+
+  test('ask for no decisions when nobody has any', async () => {
+    const { queries } = await partyOf({ characters: ok([characterRow(ALDARA, 'Aldara')]) });
+    expect(queries.map(({ table }) => table)).not.toContain('homebrew_rulings');
   });
 });
 

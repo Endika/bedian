@@ -94,7 +94,7 @@ async function damage(
   damageTypeId: string | null,
 ): Promise<EffectPlanReply> {
   if (damageTypeId !== null && !isSlug(damageTypeId)) return refuse('invalid_damage_type');
-  const theirs = (await ctx.fighters.of(ctx.board.profileId, [token])).get(token.id);
+  const theirs = (await ctx.fighters.of(ctx.board, [token])).get(token.id);
   const harm = hurt(ctx.policy, token, amount, {
     crit: false,
     temporaryHitPoints: theirs?.temporaryHitPoints ?? 0,
@@ -235,7 +235,7 @@ async function save(
   if (conditionId !== null && !ctx.conditions?.includes(conditionId)) {
     return refuse('unknown_condition');
   }
-  const fighters = await ctx.fighters.of(ctx.board.profileId, [token]);
+  const fighters = await ctx.fighters.of(ctx.board, [token]);
   const resolved = await resolveSaves(ctx, fighters, {
     save: {
       name: label,

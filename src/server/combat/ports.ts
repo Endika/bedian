@@ -181,6 +181,9 @@ export type CombatStore = {
 /** The damage of an attack: dice such as `2d6+3`, or a fixed number such as `1`. */
 export type DamageRoll = { dice: string; damageTypeId: string };
 
+/** `against` is the only type of creature it hurts; without it, it hurts them all. */
+export type AttackDamage = DamageRoll & { against?: string };
+
 /** An attack a creature can make, with the distances in feet; `null` is a kind of reach it does not have. */
 export type FighterAttack = {
   /** Where it comes from: an entry of a stat block, named, or a weapon of a sheet, by its id. */
@@ -192,8 +195,8 @@ export type FighterAttack = {
   reachFeet: number | null;
   normalFeet: number | null;
   longFeet: number | null;
-  /** What a hit deals, one roll for each type of damage. */
-  damage: readonly DamageRoll[];
+  /** What a hit deals, one roll for each. */
+  damage: readonly AttackDamage[];
 };
 
 /**
@@ -221,15 +224,22 @@ export type Fighter = {
   attacks?: readonly FighterAttack[];
   /** What it adds to a saving throw, by ability; an ability it lists nothing for adds nothing. */
   saveBonuses?: Readonly<Record<string, number>>;
+  /** The abilities whose saving throws it makes with advantage. */
+  saveAdvantages?: readonly string[];
   saves?: readonly FighterSave[];
   defences?: Defences;
+  /** The type of creature it is, as the rules name it; a plain token has none. */
+  creatureTypeId?: string;
   /** The temporary hit points of a character, which only its sheet holds. */
   temporaryHitPoints?: number;
 };
 
+/** The table a fight is at: its campaign and the rules it plays by. */
+export type FightTable = { campaignId: string; profileId: string };
+
 export type Fighters = {
   /** The fighter of each token, by id, from its sheet or its stat block; a token that is neither is a plain one. */
-  of(profileId: string, tokens: readonly BoardToken[]): Promise<ReadonlyMap<string, Fighter>>;
+  of(table: FightTable, tokens: readonly BoardToken[]): Promise<ReadonlyMap<string, Fighter>>;
 };
 
 export type CastSeat = { seatId: string; ai: boolean };

@@ -26,11 +26,9 @@ export function withHomebrewEquipped(
   equipped: boolean,
 ): Character {
   const items = character.homebrew ?? [];
-  const rivals = equipped
-    ? items
-        .filter((item) => item.id === id)
-        .flatMap(({ baseItemId }) => armorRivals(profile, baseItemId))
-    : [];
+  const rivals = items
+    .filter((item) => equipped && item.id === id)
+    .flatMap(({ baseItemId }) => armorRivals(profile, baseItemId));
   return withHomebrew(
     {
       ...character,
@@ -68,6 +66,9 @@ export const withoutHomebrew = (character: Character, id: string): Character =>
     character,
     (character.homebrew ?? []).filter((item) => item.id !== id),
   );
+
+export const withNewHomebrew = (character: Character, item: HomebrewItem): Character =>
+  withHomebrew(character, [...(character.homebrew ?? []), item]);
 
 /** Leaves an item as it was, back in its place of the list if it was put down. */
 export function withHomebrewRestored(

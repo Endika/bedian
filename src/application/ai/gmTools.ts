@@ -4,6 +4,11 @@ import { MAX_ID_LENGTH, MAX_LABEL_LENGTH, MAX_SIDE, TOKEN_SIDES } from '../../do
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
+import {
+  MAX_HOMEBREW_CHARGES,
+  MAX_HOMEBREW_NAME,
+  MAX_HOMEBREW_TEXT,
+} from '../character/sheet/homebrewDraft';
 
 export const MAX_TEXT_LENGTH = 200;
 export const MAX_LIST_ITEMS = 30;
@@ -402,6 +407,55 @@ export const GM_TOOLS: readonly GmTool[] = [
       quantity: integer('How many; one when omitted', 1, MAX_QUANTITY, false),
     },
   },
+  {
+    name: 'give_homebrew',
+    description:
+      'Make a special item for one character of the party and give it to them: a treasure, a reward, or what somebody forges or enchants for them in the story. Only when the story has earned it, never just because a player asks for power, and one item at a time. It is made from a plain item of the rules ("baseItemId") and does at least one of: "attackBonus" or "damageDice" (only on a weapon), "armorBonus", "healingDice", "resistance", "advantageSkill", "advantageSave" or "words". Prefer an effect the rules can work out; "words" is for what they cannot, and then it says what happens, small and clear, with no bonus, damage or healing in it. To teach a spell of their own, set "madeFrom" to "spell" and "baseItemId" to a spell of the rules: it is cast as that one, and may only add "damageDice", "healingDice" or "words". "inReturn" is what it asks from who uses it. The server refuses an item that is too strong for the level of the character. The player takes it from their sheet, under "Creaciones": tell them so.',
+    args: {
+      characterId: id('The character who receives it'),
+      name: text('Its name, in the language of the table', MAX_HOMEBREW_NAME),
+      madeFrom: {
+        type: 'enum',
+        values: ['item', 'spell'],
+        description: 'Whether "baseItemId" is an item or a spell; an item when omitted',
+        required: false,
+      },
+      baseItemId: id(
+        'The item of the rules it is made from, such as "scimitar" or "rope", or the spell, such as "fireball"',
+      ),
+      attackBonus: integer('Added to its attack and damage rolls', 1, 3, false),
+      damageDice: text('Extra damage, such as 1d6', MAX_DAMAGE, false),
+      damageType: id('The type of the extra damage; that of the weapon when omitted', false),
+      damageAgainst: id('The only type of creature that takes it, such as "dragon"', false),
+      armorBonus: integer('Added to the armor class', 1, 3, false),
+      healingDice: text('Hit points it gives back, such as 2d4+2', MAX_DAMAGE, false),
+      resistance: id('The type of damage it gives resistance to, such as "fire"', false),
+      advantageSkill: id('The skill it gives advantage on, such as "stealth"', false),
+      advantageSave: {
+        type: 'enum',
+        values: ABILITIES,
+        description: 'The saving throw it gives advantage on',
+        required: false,
+      },
+      words: text('What it does when the rules cannot work it out', MAX_HOMEBREW_TEXT, false),
+      inReturn: text('What it asks in return', MAX_HOMEBREW_TEXT, false),
+      uses: {
+        type: 'enum',
+        values: ['always', 'daily', 'charges'],
+        description: 'How often it works; always when omitted',
+        required: false,
+      },
+      charges: integer('How many charges, with "uses": "charges"', 1, MAX_HOMEBREW_CHARGES, false),
+      whenSpent: {
+        type: 'enum',
+        values: ['plain', 'gone', 'recharge'],
+        description:
+          'With no charges left it is a plain item, vanishes, or can be recharged; plain when omitted',
+        required: false,
+      },
+      purpose: text('Why it was made and by whom, as its story tells it', MAX_HOMEBREW_TEXT),
+    },
+  },
 ];
 
 const IN_PLAY = new Set([
@@ -421,8 +475,8 @@ const IN_PLAY = new Set([
 /** The tools that only make sense in a combat that is running. */
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
-/** The tools that are offered only while there is no combat: nobody rests in the middle of one. */
-const OUT_OF_COMBAT = new Set(['rest']);
+/** The tools that are offered only while there is no combat: nobody rests or is given a treasure in the middle of one. */
+const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew']);
 
 /** The tools the game master is offered when there is no combat. `start_combat` is one of them, and in a combat it adds creatures to it. */
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(

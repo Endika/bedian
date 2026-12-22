@@ -71,6 +71,20 @@ describe('an item', () => {
   });
 });
 
+test('may have a picture of its own, by the file it is kept in', () => {
+  const pictured = { ...scimitar, imageAssetId: 'a1' };
+  expect(read(pictured)).toStrictEqual(pictured);
+  expect(read(scimitar)).not.toHaveProperty('imageAssetId');
+  expect(read({ ...scimitar, imageAssetId: 5 })).toBeNull();
+});
+
+test('may be made from a spell, and from nothing else that is no item', () => {
+  const spell = { ...scimitar, baseItemId: 'shield', baseKind: 'spell' };
+  expect(read(spell)).toStrictEqual(spell);
+  expect(read(scimitar)).not.toHaveProperty('baseKind');
+  expect(read({ ...scimitar, baseKind: 'creature' })).toBeNull();
+});
+
 describe('the sheet', () => {
   test('keeps its homebrew items when it is stored', () => {
     const character = wizardCharacter({ homebrew: [scimitar] });

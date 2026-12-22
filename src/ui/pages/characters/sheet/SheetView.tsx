@@ -25,6 +25,9 @@ import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/valida
 import { formatNumber } from '../../../../application/compendium/format';
 import { withBase } from '../../../../application/navigation/paths';
 import { defaultPortraitOf } from '../../../../domain/character/defaultPortrait';
+import type { HomebrewOrigin } from '../../../../domain/character/Homebrew';
+import type { HomebrewTable } from '../../../../domain/mechanics/homebrewAtTable';
+import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistry';
 import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
 import { Field } from '../../../auth/Field';
 import { ConfirmDialog } from '../ConfirmDialog';
@@ -37,6 +40,7 @@ import { Personality } from './Personality';
 import { PortraitSection } from './PortraitSection';
 import { Abilities, Saves, Skills } from './Scores';
 import { Spells } from './Spells';
+import { useGifts } from './useGifts';
 import './sheet.css';
 
 const BLOCKS: Readonly<Record<SheetBlockId, (props: BlockProps) => preact.JSX.Element>> = {
@@ -50,6 +54,8 @@ const BLOCKS: Readonly<Record<SheetBlockId, (props: BlockProps) => preact.JSX.El
   spells: Spells,
   personality: Personality,
 };
+
+const EARLIER: HomebrewOrigin = { kind: 'earlier' };
 
 type Status =
   | { readonly kind: 'idle' }
@@ -135,10 +141,16 @@ export function SheetView({
   reloaded,
   mode = 'page',
   onDirty,
+  table = null,
+  origin = EARLIER,
 }: Opened & {
   readonly mode?: SheetMode;
   /** Told whenever the sheet gains or loses changes that are not saved. */
   readonly onDirty?: (dirty: boolean) => void;
+  /** The table where it is open, whose game master decides on its homebrew items. */
+  readonly table?: HomebrewTable | null;
+  /** Where what is made up on it comes from: outside a campaign, from earlier games. */
+  readonly origin?: HomebrewOrigin;
 }) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
@@ -147,7 +159,11 @@ export function SheetView({
   const [announcement, setAnnouncement] = useState('');
   const heading = useRef<HTMLHeadingElement>(null);
   const [deleting, setDeleting] = useState<{ busy: boolean; error: string | null } | null>(null);
-  const model = useMemo(() => buildSheet(character, profile), [character, profile]);
+  const model = useMemo(
+    () => buildSheet(character, profile, standardMechanics, table),
+    [character, profile, table],
+  );
+  const gifts = useGifts(saved.character, character, mode === 'viewing');
   const issues = useMemo(() => editIssues(character), [character]);
   const dirty = !sameJson(character, saved.character);
   useEffect(() => {
@@ -164,6 +180,8 @@ export function SheetView({
     character,
     profile,
     change,
+    origin,
+    gifts,
   });
   const change: BlockProps['change'] = (edit) => {
     setCharacter(edit);

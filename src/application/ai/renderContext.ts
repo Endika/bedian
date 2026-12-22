@@ -10,8 +10,10 @@ import type { ReplyLength } from '../../domain/campaign/replyLength';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings';
 import type { Character } from '../../domain/character/Character';
 import { deriveStats } from '../../domain/character/deriveStats';
+import { isThere } from '../../domain/character/Homebrew';
 import type { CharacterClass, Monster, RuleProfile, Species } from '../../domain/rules/RuleProfile';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units';
+import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import { formatChallengeRating } from '../compendium/format';
 import { isOpen, type RollMessage } from '../dice/RollMessage';
 
@@ -358,6 +360,17 @@ export function renderCurrentPlace(
     : 'Place of the dossier the party is in: none, this board is not the map of any of them';
 }
 
+/** A homebrew item as the game master reads it. Everything in it was written by a person, so it goes quoted. */
+function renderHomebrew(card: HomebrewCard): string {
+  const { id, name, baseName, casting, equipped, effects, cost, uses } = card;
+  const does = effects.length === 0 ? 'nothing special at this table' : quote(effects.join('; '));
+  return [
+    `- ${quote(name)} (${casting === null ? 'item' : 'spell'} ${id}, made from: ${baseName}${equipped ? ', in use' : ''}): ${does}`,
+    ...(cost === '' ? [] : [`in return: ${quote(cost)}`]),
+    ...(uses === null ? [] : [uses]),
+  ].join('; ');
+}
+
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
   { character, tokenId, companion, exhaustion = 0 }: PartyMember,
@@ -397,6 +410,10 @@ export function renderSheet(
     .map((count, index) => (count > 0 ? `level ${index + 1}: ${count}` : null))
     .filter((entry) => entry !== null);
   if (slots.length > 0) lines.push(list('Spell slots', slots));
+  const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);
+  if (homebrew.length > 0) {
+    lines.push('Homebrew items:', ...homebrew.map(renderHomebrew));
+  }
   if (character.personality !== null) {
     lines.push(`Personality: ${JSON.stringify(character.personality.traits)}`);
   }

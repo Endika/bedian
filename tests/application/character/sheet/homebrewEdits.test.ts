@@ -5,6 +5,7 @@ import {
   withHomebrewRecovered,
   withHomebrewRestored,
   withHomebrewUseSpent,
+  withNewHomebrew,
   withoutHomebrew,
 } from '../../../../src/application/character/sheet/homebrewEdits';
 import type { Character } from '../../../../src/domain/character/Character';
@@ -32,12 +33,11 @@ describe('wearing', () => {
   });
 
   test('a homebrew armor takes off every other, and nothing else', () => {
-    expect(wornIn(withHomebrewEquipped(dressed, profile, 'mail', true))).toEqual([
-      'club',
-      'sword',
-      'mail',
-      'shield',
-    ]);
+    expect(withHomebrewEquipped(dressed, profile, 'mail', true)).toStrictEqual({
+      ...dressed,
+      equipment: [entry('plate-armor', false), entry('club')],
+      homebrew: [sword, { ...mail, equipped: true }, { ...hide, equipped: false }, shield],
+    });
   });
 
   test('taking one off, or wielding a weapon, leaves the rest as they were', () => {
@@ -58,11 +58,11 @@ describe('wearing', () => {
       equipment: [entry('plate-armor', false)],
       homebrew: [sword, hide, shield],
     });
-    expect(wornIn(withEquipped(character, profile, 'plate-armor', true))).toEqual([
-      'plate-armor',
-      'sword',
-      'shield',
-    ]);
+    expect(withEquipped(character, profile, 'plate-armor', true)).toStrictEqual({
+      ...character,
+      equipment: [entry('plate-armor')],
+      homebrew: [sword, { ...hide, equipped: false }, shield],
+    });
     expect(withEquipped(character, profile, 'plate-armor', false)).toEqual(character);
   });
 });
@@ -86,14 +86,19 @@ test.each<[HomebrewUses, HomebrewUses, HomebrewUses]>([
   ],
 ])('of %j a use is spent and recovered, only in its item', (uses, spent, back) => {
   const character = makeCharacter({ homebrew: [sword, { ...mail, uses }] });
-  expect(withHomebrewUseSpent(character, 'mail').homebrew).toEqual([
-    sword,
-    { ...mail, uses: spent },
-  ]);
-  expect(withHomebrewRecovered(character, 'mail').homebrew).toEqual([
+  const used = withHomebrewUseSpent(character, 'mail');
+  expect(used.homebrew).toStrictEqual([sword, { ...mail, uses: spent }]);
+  expect(withHomebrewRecovered(used, 'mail').homebrew).toStrictEqual([
     sword,
     { ...mail, uses: back },
   ]);
+  expect(withHomebrewUseSpent(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
+});
+
+test('a new item goes after the others', () => {
+  const one = withNewHomebrew(makeCharacter(), sword);
+  expect(one.homebrew).toEqual([sword]);
+  expect(withNewHomebrew(one, mail).homebrew).toEqual([sword, mail]);
 });
 
 describe('putting down', () => {

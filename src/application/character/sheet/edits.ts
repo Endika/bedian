@@ -135,7 +135,7 @@ export function withEquipped(
   itemId: string,
   equipped: boolean,
 ): Character {
-  const rivals = equipped ? armorRivals(profile, itemId) : [];
+  const rivals = armorRivals(profile, itemId).filter(() => equipped);
   const { homebrew } = character;
   return {
     ...character,
