@@ -1865,6 +1865,116 @@ describe('the links', () => {
     ).toBeTruthy();
   });
 
+  describe('who and what appears in a scene', () => {
+    const inScene = () => within(card('Escena 1: La entrada'));
+    const check = (name: string) => inScene().getByRole('checkbox', { name }) as HTMLInputElement;
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, n) => ({
+        ...makeDossier().npcs[0]!,
+        id: id(700 + n),
+        name: `Persona ${n + 1}`,
+      }));
+    const openScenes = async (dossier: Dossier) => {
+      const seated = await openWith(dossier);
+      await ready();
+      showSection('Escenas');
+      return seated;
+    };
+
+    test('ticks and unticks a person and a treasure, and saves them', async () => {
+      const seated = await openScenes(makeLinkedDossier());
+      expect([check('Marta').checked, check('Pico de plata').checked]).toEqual([true, true]);
+      fireEvent.click(check('Marta'));
+      expect(check('Marta').checked).toBe(false);
+      press('Guardar');
+      await screen.findByText(/Dosier guardado/);
+      expect((await savedDossier(seated)).scenes[0]).toMatchObject({
+        npcIds: [],
+        treasureIds: [id(5)],
+      });
+      fireEvent.click(check('Marta'));
+      fireEvent.click(check('Pico de plata'));
+      press('Guardar');
+      await waitFor(async () =>
+        expect((await savedDossier(seated)).scenes[0]).toMatchObject({
+          npcIds: [id(3)],
+          treasureIds: [],
+        }),
+      );
+    });
+
+    test('says when there is nobody and nothing to tick', async () => {
+      await openScenes(makeDossier({ npcs: [], treasures: [] }));
+      expect(inScene().getByText('Aún no hay PNJ en el dosier.')).toBeTruthy();
+      expect(inScene().getByText(/^Aún no hay tesoros/)).toBeTruthy();
+    });
+
+    test('names what has no name', async () => {
+      await openScenes(makeDossier());
+      showSection('PNJ');
+      typeIn('PNJ 1: Marta', 'Nombre', '');
+      showSection('Tesoros');
+      typeIn('Tesoro 1: Pico de plata', 'Nombre', '');
+      showSection('Escenas');
+      expect(check('PNJ sin nombre')).toBeTruthy();
+      expect(check('Tesoro sin nombre')).toBeTruthy();
+    });
+
+    test('makes a person with a name and a role, already in the scene', async () => {
+      const seated = await openScenes(makeDossier());
+      fireEvent.click(inScene().getByRole('button', { name: 'Nuevo PNJ' }));
+      expect(document.activeElement).toBe(inScene().getByLabelText('Nombre del PNJ nuevo'));
+      fireEvent.click(inScene().getByRole('button', { name: 'Crear y añadir a la escena' }));
+      expect(inScene().getByText('Ponle un nombre al PNJ para crearlo.')).toBeTruthy();
+      fireEvent.input(inScene().getByLabelText('Nombre del PNJ nuevo'), {
+        target: { value: ' Orin ' },
+      });
+      fireEvent.input(inScene().getByLabelText('Papel del PNJ nuevo'), {
+        target: { value: 'Tabernero' },
+      });
+      fireEvent.keyDown(inScene().getByLabelText('Papel del PNJ nuevo'), { key: 'Enter' });
+      await waitFor(() => expect(document.activeElement).toBe(check('Orin')));
+      expect(check('Orin').checked).toBe(true);
+      expect(screen.getByRole('status').textContent).toBe(
+        'Se ha creado el PNJ Orin y aparece en la escena.',
+      );
+      press('Guardar');
+      await screen.findByText(/Dosier guardado/);
+      const saved = await savedDossier(seated);
+      expect(saved.npcs[1]).toMatchObject({ name: 'Orin', role: 'Tabernero', secret: '' });
+      expect(saved.scenes[0]!.npcIds).toEqual([saved.npcs[1]!.id]);
+    });
+
+    test('cancelling a new person gives the focus back', async () => {
+      await openScenes(makeDossier());
+      fireEvent.click(inScene().getByRole('button', { name: 'Nuevo PNJ' }));
+      fireEvent.click(inScene().getByRole('button', { name: 'Cancelar' }));
+      await waitFor(() =>
+        expect(document.activeElement).toBe(inScene().getByRole('button', { name: 'Nuevo PNJ' })),
+      );
+    });
+
+    test('a scene with twelve people takes no more, but lets them go', async () => {
+      const npcs = many(13);
+      const scenes = [
+        { ...makeDossier().scenes[0]!, npcIds: npcs.slice(0, 12).map((npc) => npc.id) },
+      ];
+      await openScenes(makeDossier({ npcs, scenes }));
+      expect(check('Persona 13').disabled).toBe(true);
+      expect(check('Persona 1').disabled).toBe(false);
+      expect(inScene().getByText(/Esta escena ya tiene 12/)).toBeTruthy();
+      expect(inScene().queryByRole('button', { name: 'Nuevo PNJ' })).toBeNull();
+      fireEvent.click(check('Persona 1'));
+      expect(check('Persona 13').disabled).toBe(false);
+      expect(inScene().getByRole('button', { name: 'Nuevo PNJ' })).toBeTruthy();
+    });
+
+    test('a dossier with forty people offers no new one', async () => {
+      await openScenes(makeDossier({ npcs: many(40) }));
+      expect(inScene().queryByRole('button', { name: 'Nuevo PNJ' })).toBeNull();
+    });
+  });
+
   describe('where a scene happens', () => {
     const scene = () => card('Escena 1: La entrada');
     const inScene = () => within(scene());
