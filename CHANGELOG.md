@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.255.0](https://github.com/Endika/bedian/compare/v0.254.0...v0.255.0) (2026-12-22)
+
+
+### Features
+
+* **dossier:** move an encounter's place notes into its notes and link AI drafts to their places ([35faaec](https://github.com/Endika/bedian/commit/35faaec7bf667283500407787d2832a2f6c5c2df))
+
 ## [0.254.0](https://github.com/Endika/bedian/compare/v0.253.0...v0.254.0) (2026-12-21)
 
 
