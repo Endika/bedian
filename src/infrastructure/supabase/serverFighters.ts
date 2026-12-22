@@ -110,7 +110,12 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
       reachFeet: weapon.reachFeet,
       normalFeet: weapon.normalFeet,
       longFeet: weapon.longFeet,
-      damage: [{ dice: weapon.damage, damageTypeId: weapon.damageTypeId }],
+      damage: [
+        { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
+        ...(weapon.extraDamage ?? [])
+          .filter(({ against }) => against === null)
+          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })),
+      ],
     }),
   ),
 });

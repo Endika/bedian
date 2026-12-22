@@ -1,5 +1,6 @@
 // Generated from src/domain/mechanics/srd/weaponAttacks.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { WeaponAttackStats } from '../../character/DerivedStats.ts';
+import { type HomebrewItem, hasPower, wornHomebrew } from '../../character/Homebrew.ts';
 import type { OptionGrants, Weapon, WeaponCategory } from '../../rules/RuleProfile.ts';
 import { metersToFeet } from '../../shared/units.ts';
 import type { AbilityModifiers } from './abilityScores.ts';
@@ -44,15 +45,18 @@ function feetOrNull(metres: number | null): number | null {
   return metres === null ? null : metersToFeet(metres);
 }
 
+function modifierFor(weapon: Weapon, modifiers: AbilityModifiers): number {
+  if (weapon.properties.includes('finesse')) return Math.max(modifiers.str, modifiers.dex);
+  return weapon.ranged ? modifiers.dex : modifiers.str;
+}
+
 function weaponAttack(
   weapon: Weapon,
   modifiers: AbilityModifiers,
   proficiencyBonus: number,
   trained: boolean,
 ): WeaponAttackStats {
-  const finesse = weapon.properties.includes('finesse');
-  const base = weapon.ranged ? modifiers.dex : modifiers.str;
-  const modifier = finesse ? Math.max(modifiers.str, modifiers.dex) : base;
+  const modifier = modifierFor(weapon, modifiers);
   const range = weapon.range ?? weapon.thrownRange;
   return {
     weaponId: weapon.id,
@@ -67,6 +71,39 @@ function weaponAttack(
     normalFeet: feetOrNull(range === null ? null : range.normal),
     longFeet: feetOrNull(range === null ? null : range.long),
     light: weapon.properties.includes('light'),
+  };
+}
+
+/** The attack of a homebrew item: the one of the weapon it is made from, with its name and what it adds while it has uses. */
+function homebrewAttack(
+  item: HomebrewItem,
+  weapon: Weapon,
+  modifiers: AbilityModifiers,
+  base: WeaponAttackStats,
+): WeaponAttackStats {
+  const effects = hasPower(item) ? item.effects : [];
+  const added = effects.reduce(
+    (sum, effect) => sum + (effect.kind === 'attack' ? effect.bonus : 0),
+    0,
+  );
+  const extraDamage = effects.flatMap((effect) =>
+    effect.kind === 'damage'
+      ? [
+          {
+            dice: effect.dice,
+            damageTypeId: effect.damageTypeId ?? weapon.damageType,
+            against: effect.against,
+          },
+        ]
+      : [],
+  );
+  return {
+    ...base,
+    weaponId: item.id,
+    name: item.name,
+    bonus: base.bonus + added,
+    damage: withModifier(weapon.damage, modifierFor(weapon, modifiers) + added),
+    ...(extraDamage.length === 0 ? {} : { extraDamage }),
   };
 }
 
@@ -86,7 +123,7 @@ function unarmedStrike(modifiers: AbilityModifiers, proficiencyBonus: number): W
   };
 }
 
-/** One attack for each weapon equipped, in the order of the equipment, and the unarmed strike last. */
+/** One attack for each weapon equipped, in the order of the equipment, then the homebrew ones, and the unarmed strike last. */
 export function weaponAttacks(
   resolved: ResolvedCharacter,
   modifiers: AbilityModifiers,
@@ -94,16 +131,21 @@ export function weaponAttacks(
 ): WeaponAttackStats[] {
   const { character, profile } = resolved;
   const training = weaponTraining(resolved);
-  const wielded = character.equipment
-    .filter(({ equipped }) => equipped)
-    .flatMap(({ itemId }) => profile.weapons.filter(({ id }) => id === itemId));
+  const attackWith = (weapon: Weapon) =>
+    weaponAttack(
+      weapon,
+      modifiers,
+      proficiencyBonus,
+      training.categories.includes(weapon.category) || training.weaponIds.includes(weapon.id),
+    );
+  const weaponsOf = (itemId: string) => profile.weapons.filter(({ id }) => id === itemId);
   return [
-    ...wielded.map((weapon) =>
-      weaponAttack(
-        weapon,
-        modifiers,
-        proficiencyBonus,
-        training.categories.includes(weapon.category) || training.weaponIds.includes(weapon.id),
+    ...character.equipment
+      .filter(({ equipped }) => equipped)
+      .flatMap(({ itemId }) => weaponsOf(itemId).map(attackWith)),
+    ...wornHomebrew(character.homebrew).flatMap((item) =>
+      weaponsOf(item.baseItemId).map((weapon) =>
+        homebrewAttack(item, weapon, modifiers, attackWith(weapon)),
       ),
     ),
     unarmedStrike(modifiers, proficiencyBonus),

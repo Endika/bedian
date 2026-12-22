@@ -11,6 +11,7 @@ import {
 } from '../../../src/infrastructure/supabase/serverFighters';
 import { full } from '../../application/ai/contextFixtures';
 import { abilityScores, makeCharacter } from '../../domain/character/characterFixtures';
+import { homebrew } from '../../domain/character/homebrewFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 
 const HERO = 'a1000000-0000-4000-8000-000000000001';
@@ -97,6 +98,22 @@ describe('the fighters of a board', () => {
     const { fighters } = setup({ rows: [sheet(HERO, toColumns(nimble).data)] });
     const found = await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })]);
     expect(found.get('t1')?.initiativeModifier).toBe(4);
+  });
+
+  test('a homebrew weapon does its extra damage to anyone only when it is for anyone', async () => {
+    const burning = homebrew({
+      effects: [
+        ...homebrew().effects,
+        { kind: 'damage', dice: '1d4', damageTypeId: 'fire', against: null },
+      ],
+    });
+    const { data } = toColumns(makeCharacter({ id: HERO, homebrew: [burning] }));
+    const { fighters } = setup({ rows: [sheet(HERO, data)] });
+    const found = await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })]);
+    expect(found.get('t1')?.attacks?.find(({ id }) => id === burning.id)?.damage).toStrictEqual([
+      { dice: expect.stringContaining('1d6'), damageTypeId: 'slashing' },
+      { dice: '1d4', damageTypeId: 'fire' },
+    ]);
   });
 
   test('a creature of the bestiary is what its stat block says', async () => {

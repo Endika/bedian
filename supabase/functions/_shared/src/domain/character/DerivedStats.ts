@@ -1,5 +1,6 @@
 // Generated from src/domain/character/DerivedStats.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AbilityId } from '../rules/RuleProfile.ts';
+import type { HomebrewFoe } from './Homebrew.ts';
 
 export interface AbilityStats {
   readonly id: AbilityId;
@@ -57,9 +58,16 @@ export interface PactMagicStats {
   readonly slots: number;
 }
 
+/** Damage an attack does on top of its own; `against` is null when it is for any creature. */
+export interface ExtraDamageStats {
+  readonly dice: string;
+  readonly damageTypeId: string;
+  readonly against: HomebrewFoe | null;
+}
+
 /** An attack the character can make with a weapon it holds, or with its body; distances are in feet. */
 export interface WeaponAttackStats {
-  /** The weapon, or `unarmed-strike` for the attack without one. */
+  /** The weapon, the homebrew item made from one, or `unarmed-strike` for the attack without one. */
   readonly weaponId: string;
   readonly name: string;
   /** What the attack roll adds. */
@@ -74,6 +82,8 @@ export interface WeaponAttackStats {
   readonly normalFeet: number | null;
   readonly longFeet: number | null;
   readonly light: boolean;
+  /** Only for a homebrew weapon that does any. */
+  readonly extraDamage?: readonly ExtraDamageStats[];
 }
 
 export interface DerivedStats {

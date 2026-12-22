@@ -3,6 +3,7 @@ import {
   CharacterRulesError,
   type CharacterRulesReason,
 } from '../../character/CharacterRulesError';
+import { wornHomebrew } from '../../character/Homebrew';
 import type {
   Armor,
   Background,
@@ -238,6 +239,7 @@ function assertReferences(character: Character, profile: RuleProfile): void {
     ...proficiencies.weaponIds,
     ...Object.values(character.weaponMasteryIds).flat(),
     ...character.equipment.map((entry) => entry.itemId),
+    ...(character.homebrew ?? []).map((item) => item.baseItemId),
   ]) {
     find('unknown-item', items, itemId);
   }
@@ -264,7 +266,10 @@ function singleOrNone(worn: readonly Armor[], reason: CharacterRulesReason): Arm
 }
 
 function equippedArmors(character: Character, profile: RuleProfile): readonly Armor[] {
-  const equippedIds = character.equipment.filter(({ equipped }) => equipped).map((e) => e.itemId);
+  const equippedIds = [
+    ...character.equipment.filter(({ equipped }) => equipped).map((e) => e.itemId),
+    ...wornHomebrew(character.homebrew).map((item) => item.baseItemId),
+  ];
   return profile.armors.filter(({ id }) => equippedIds.includes(id));
 }
 
