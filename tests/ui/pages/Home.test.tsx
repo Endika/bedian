@@ -1,5 +1,5 @@
-import { cleanup, screen, within } from '@testing-library/preact';
-import { afterEach, expect, test } from 'vitest';
+import { cleanup, screen, waitFor, within } from '@testing-library/preact';
+import { afterEach, expect, test, vi } from 'vitest';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { renderApp } from '../renderApp';
 
@@ -16,10 +16,27 @@ test('explains what Bedian is', () => {
 
 test('shows an example turn with a d20 result', () => {
   renderApp('/bedian/');
-  expect(main().getByRole('heading', { level: 2, name: 'Un turno de ejemplo' })).toBeTruthy();
+  expect(main().getByRole('heading', { level: 2, name: 'Así se juega' })).toBeTruthy();
   expect(main().getByText(/Percepción: d20 \(14\) \+ 3 = 17 contra CD 15/)).toBeTruthy();
   expect(main().getByText('Éxito.')).toBeTruthy();
   expect(main().getByText(/Ejemplo ilustrativo/)).toBeTruthy();
+});
+
+test('plays the example instead once it has loaded', async () => {
+  renderApp('/bedian/');
+  expect(document.querySelector('.showcase-board')).not.toBeNull();
+  expect(await main().findByRole('button', { name: 'Combate' })).toBeTruthy();
+  expect(main().queryByText(/Percepción: d20/)).toBeNull();
+});
+
+test('leaves the example as text when the played one cannot load', async () => {
+  vi.doMock('../../../src/ui/showcase/Showcase', () => {
+    throw new Error('gone');
+  });
+  renderApp('/bedian/');
+  await waitFor(() => expect(document.querySelector('.showcase-board')).toBeNull());
+  expect(main().getByText(/Percepción: d20/)).toBeTruthy();
+  vi.doUnmock('../../../src/ui/showcase/Showcase');
 });
 
 test('anonymous visitors get Entrar and the catalog link', () => {

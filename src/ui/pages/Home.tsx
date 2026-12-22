@@ -1,3 +1,5 @@
+import type { ComponentType } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { withBase } from '../../application/navigation/paths';
 import { useSessionState } from '../auth/SessionProvider';
 import '../layout/actions.css';
@@ -22,8 +24,50 @@ const FEATURES = [
   },
 ] as const;
 
+/** The example as text, which stands in for the played one while it loads and whenever it cannot. */
+function ExampleTurn({ waiting }: { waiting: boolean }) {
+  return (
+    <figure class="turn">
+      {waiting ? <div class="showcase-board" /> : null}
+      <p class="turn-line turn-master">
+        <span class="turn-who">Máster</span>
+        La puerta de la cripta cede con un quejido. Al fondo, una vela arde sola sobre el altar.
+        ¿Qué hacéis?
+      </p>
+      <p class="turn-line turn-you">
+        <span class="turn-who">Tú</span>
+        Me acerco despacio y busco con la mirada cualquier cosa fuera de lugar.
+      </p>
+      <p class="turn-roll">
+        <span class="d20" aria-hidden="true">
+          <span class="d20-face">17</span>
+        </span>
+        <span>
+          Percepción: d20 (14) + 3 = 17 contra CD 15. <strong>Éxito.</strong>
+        </span>
+      </p>
+      <figcaption>Ejemplo ilustrativo.</figcaption>
+    </figure>
+  );
+}
+
+/** The played example, once it has loaded: undefined until then, and null when it cannot be. */
+function useShowcase(): ComponentType | null | undefined {
+  const [showcase, setShowcase] = useState<{ part: ComponentType | null }>();
+  useEffect(() => {
+    import('../showcase/Showcase')
+      .then(
+        (module) => module.Showcase,
+        () => null,
+      )
+      .then((part) => setShowcase({ part }));
+  }, []);
+  return showcase?.part;
+}
+
 export function Home() {
   const { session, ready } = useSessionState();
+  const Showcase = useShowcase();
 
   return (
     <div class="home">
@@ -51,27 +95,8 @@ export function Home() {
         </section>
 
         <section class="hero-turn" aria-labelledby="home-example">
-          <h2 id="home-example">Un turno de ejemplo</h2>
-          <figure class="turn">
-            <p class="turn-line turn-master">
-              <span class="turn-who">Máster</span>
-              La puerta de la cripta cede con un quejido. Al fondo, una vela arde sola sobre el
-              altar. ¿Qué hacéis?
-            </p>
-            <p class="turn-line turn-you">
-              <span class="turn-who">Tú</span>
-              Me acerco despacio y busco con la mirada cualquier cosa fuera de lugar.
-            </p>
-            <p class="turn-roll">
-              <span class="d20" aria-hidden="true">
-                <span class="d20-face">17</span>
-              </span>
-              <span>
-                Percepción: d20 (14) + 3 = 17 contra CD 15. <strong>Éxito.</strong>
-              </span>
-            </p>
-            <figcaption>Así se verá una partida. Ejemplo ilustrativo.</figcaption>
-          </figure>
+          <h2 id="home-example">Así se juega</h2>
+          {Showcase ? <Showcase /> : <ExampleTurn waiting={Showcase === undefined} />}
         </section>
       </div>
 

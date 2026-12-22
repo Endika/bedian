@@ -10,7 +10,7 @@ import type { MapToken } from '../../domain/board/GridMap';
 
 type Props = {
   bubbles: readonly { bubble: Bubble; token: MapToken }[];
-  speakers: Speakers;
+  speakers: Pick<Speakers, 'ofToken'>;
   view: View;
   screen: Size;
 };

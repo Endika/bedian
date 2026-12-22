@@ -83,6 +83,16 @@
     var(--shadow-card);
 }
 
+/* The board of the played example; its place is kept while it loads. */
+.showcase-board {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius);
+  background: var(--color-bar);
+}
+
 .turn-line {
   margin: 0;
   padding-left: var(--space-3);
