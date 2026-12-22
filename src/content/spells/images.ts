@@ -36,7 +36,51 @@ export const SPELL_IMAGE_TYPES = [
 
 export type SpellImageType = (typeof SPELL_IMAGE_TYPES)[number];
 
-/** The illustration of every SRD spell, by spell id. */
+/** The spells with an illustration of their own, a file in `public/spells/own`, in place of the one of their kind. */
+export const SPELLS_WITH_OWN_IMAGE: readonly string[] = [
+  'animate-dead',
+  'bless',
+  'burning-hands',
+  'charm-person',
+  'counterspell',
+  'cure-wounds',
+  'detect-magic',
+  'dispel-magic',
+  'eldritch-blast',
+  'faerie-fire',
+  'fire-bolt',
+  'fireball',
+  'fly',
+  'guidance',
+  'guiding-bolt',
+  'haste',
+  'healing-word',
+  'hex',
+  'hold-person',
+  'hunters-mark',
+  'invisibility',
+  'lesser-restoration',
+  'light',
+  'lightning-bolt',
+  'mage-hand',
+  'magic-missile',
+  'minor-illusion',
+  'mirror-image',
+  'misty-step',
+  'ray-of-frost',
+  'revivify',
+  'sacred-flame',
+  'scorching-ray',
+  'shield',
+  'sleep',
+  'spirit-guardians',
+  'spiritual-weapon',
+  'thunderwave',
+  'vicious-mockery',
+  'web',
+];
+
+/** The kind of illustration of every SRD spell, by spell id. */
 export const SPELL_IMAGES: Readonly<Record<string, SpellImageType>> = {
   'acid-splash': 'acido',
   'chill-touch': 'frio',
