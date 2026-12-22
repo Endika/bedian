@@ -46,6 +46,7 @@ export function useWeaponAttacks(
               character,
               await loadHomebrewTable({ campaigns, homebrew }, campaignId, characterId),
               standardMechanics.forProfile(profile).homebrew,
+              profile,
             )
           : character;
         if (!current) return;

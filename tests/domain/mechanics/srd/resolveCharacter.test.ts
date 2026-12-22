@@ -16,6 +16,7 @@ import {
   srdProfile,
   worn,
 } from '../../character/characterFixtures';
+import { homebrew } from '../../character/homebrewFixtures';
 import { spellsOf } from '../../character/spells';
 
 const profile: RuleProfile = await srdProfile();
@@ -237,6 +238,23 @@ describe('a character the profile cannot work out', () => {
       { proficiencies: proficiencies({ weaponIds: ['lightsaber'] }) },
       'unknown-item',
       'lightsaber',
+    ],
+    [
+      'a homebrew item made from nothing known',
+      { homebrew: [homebrew(), homebrew({ baseItemId: 'fireball' })] },
+      'unknown-item',
+      'fireball',
+    ],
+    [
+      'a homebrew spell made from nothing known',
+      {
+        homebrew: [
+          homebrew({ baseItemId: 'fireball', baseKind: 'spell' }),
+          homebrew({ baseItemId: 'scimitar', baseKind: 'spell' }),
+        ],
+      },
+      'unknown-spell',
+      'scimitar',
     ],
     [
       'an unknown item of the equipment',

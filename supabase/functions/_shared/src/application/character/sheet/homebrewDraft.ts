@@ -111,8 +111,17 @@ function usesOf({ uses, charges, whenSpent }: HomebrewDraft): HomebrewUses {
   return { kind: 'charges', maximum: charges, left: charges, whenSpent };
 }
 
-const measureOf = (draft: HomebrewDraft, policy: HomebrewPolicy, level: number): HomebrewMeasure =>
-  policy.measure({ effects: draft.effects, uses: usesOf(draft) }, level);
+const measureOf = (
+  draft: HomebrewDraft,
+  profile: RuleProfile,
+  policy: HomebrewPolicy,
+  level: number,
+): HomebrewMeasure =>
+  policy.measure(
+    { baseItemId: draft.baseItemId ?? '', effects: draft.effects, uses: usesOf(draft) },
+    level,
+    profile,
+  );
 
 const breaks = ({ total, allowance }: HomebrewMeasure): boolean => total > allowance;
 
@@ -137,7 +146,7 @@ export function homebrewVerdict(
   level: number,
 ): HomebrewVerdict | null {
   if (draft.effects.length === 0) return null;
-  const measure = measureOf(draft, policy, level);
+  const measure = measureOf(draft, profile, policy, level);
   const top = heaviest(draft, measure);
   if (top === null) {
     return {
@@ -174,6 +183,7 @@ export function homebrewVerdict(
 /** The item a draft without problems makes, brought from before Bedian. */
 export function homebrewFrom(
   draft: HomebrewDraft & { readonly baseItemId: string },
+  profile: RuleProfile,
   policy: HomebrewPolicy,
   level: number,
   { id, today, origin }: Pick<HomebrewItem, 'id' | 'origin'> & { readonly today: string },
@@ -191,6 +201,6 @@ export function homebrewFrom(
     madeBy: draft.madeBy.trim(),
     madeOn: today,
     purpose: draft.purpose.trim(),
-    offRules: breaks(measureOf(draft, policy, level)),
+    offRules: breaks(measureOf(draft, profile, policy, level)),
   };
 }

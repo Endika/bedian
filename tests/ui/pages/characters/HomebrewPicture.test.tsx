@@ -189,7 +189,7 @@ describe('where it is seen', () => {
   const picture = () => document.querySelector('img')?.getAttribute('src');
   const show = (assets: AssetGateway, imageAssetId: string | undefined) => (
     <ServicesProvider services={{ assets } as never}>
-      <HomebrewImage baseItemId="scimitar" imageAssetId={imageAssetId} />
+      <HomebrewImage baseItemId="scimitar" casting={null} imageAssetId={imageAssetId} />
     </ServicesProvider>
   );
 
@@ -243,5 +243,18 @@ describe('where it is seen', () => {
     answers[0]?.('https://x/a');
     await new Promise((done) => setTimeout(done, 20));
     expect(picture()).toBe('https://x/b');
+  });
+
+  test('a spell has that of the spell it is made from', () => {
+    render(
+      <ServicesProvider services={{ assets: {} } as never}>
+        <HomebrewImage
+          baseItemId="fireball"
+          casting="Evocación de nivel 3."
+          imageAssetId={undefined}
+        />
+      </ServicesProvider>,
+    );
+    expect(picture()).toContain('/spells/');
   });
 });

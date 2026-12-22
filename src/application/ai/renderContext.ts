@@ -362,10 +362,10 @@ export function renderCurrentPlace(
 
 /** A homebrew item as the game master reads it. Everything in it was written by a person, so it goes quoted. */
 function renderHomebrew(card: HomebrewCard): string {
-  const { id, name, baseName, equipped, effects, cost, uses } = card;
+  const { id, name, baseName, casting, equipped, effects, cost, uses } = card;
   const does = effects.length === 0 ? 'nothing special at this table' : quote(effects.join('; '));
   return [
-    `- ${quote(name)} (item ${id}, made from: ${baseName}${equipped ? ', in use' : ''}): ${does}`,
+    `- ${quote(name)} (${casting === null ? 'item' : 'spell'} ${id}, made from: ${baseName}${equipped ? ', in use' : ''}): ${does}`,
     ...(cost === '' ? [] : [`in return: ${quote(cost)}`]),
     ...(uses === null ? [] : [uses]),
   ].join('; ');

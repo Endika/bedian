@@ -38,6 +38,13 @@ test('each homebrew item shows what it does, at what cost, and its story', async
   expect(second?.queryByRole('checkbox')).toBeNull();
 });
 
+test('a spell says how it is cast and is never worn', async () => {
+  const spell = homebrew({ name: 'Bola de hielo', baseItemId: 'shield', baseKind: 'spell' });
+  await openSheet(fighter(0, { homebrew: [spell] }));
+  expect(screen.getByText(/^Abjuración de nivel 1\. Se lanza como Escudo: /)).toBeTruthy();
+  expect(screen.queryByLabelText('Equipado: Bola de hielo')).toBeNull();
+});
+
 test('putting one away is saved with the sheet', async () => {
   const { repository } = await openSheet(fighter(0, { homebrew: [homebrew()] }));
   const box = screen.getByLabelText('Equipado: Cimitarra de escamas') as HTMLInputElement;
