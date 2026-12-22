@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.278.0](https://github.com/Endika/bedian/compare/v0.277.0...v0.278.0) (2026-12-22)
+
+
+### Features
+
+* **ai:** tell the game master what the homebrew items do ([b08ef80](https://github.com/Endika/bedian/commit/b08ef807441558b536baabc7083c8e0ba61a9f69))
+
 ## [0.277.0](https://github.com/Endika/bedian/compare/v0.276.0...v0.277.0) (2026-12-22)
 
 
