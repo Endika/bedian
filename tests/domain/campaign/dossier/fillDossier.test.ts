@@ -33,6 +33,17 @@ describe('fillDossier', () => {
     expect(fillDossier(blanked(whole), whole)).toEqual({ dossier: whole, added: 0, left: 0 });
   });
 
+  test('takes each blank text from the item with the same id, whatever the order', () => {
+    const [npc] = makeDossier().npcs;
+    const named = (number: number, name: string) => ({ ...npc!, id: id(number), name });
+    const mine = makeDossier({ npcs: [named(51, ''), named(52, '')] });
+    const proposal = makeDossier({ npcs: [named(52, 'Bren'), named(51, 'Ane')] });
+    expect(fillDossier(mine, proposal).dossier.npcs.map(({ name }) => name)).toEqual([
+      'Ane',
+      'Bren',
+    ]);
+  });
+
   test('takes the links that are missing, but never a map or a list of creatures', () => {
     const linked = makeLinkedDossier();
     const { dossier } = fillDossier(makeDossier(), linked);
