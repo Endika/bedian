@@ -182,7 +182,7 @@ describe('rendering the context', () => {
         '## Characters of the story',
         '- Name: "Marta"; Role: "Capataz"; Personality: "Seca"; Goal: "Callar"; Secret: "Cerró la mina."',
         '## Encounters',
-        '- Title: "Ratas"; Where: "El pozo"; Foes: "3 ratas gigantes"; Notes: "Huyen."',
+        '- Title: "Ratas"; Foes: "3 ratas gigantes"; Notes: "Huyen."',
         '## Treasures',
         '- Name: "Pico de plata"; Where: "Bajo el altar"; Notes: "Brilla."',
         '## Secrets',
@@ -198,6 +198,7 @@ describe('rendering the context', () => {
       `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."\n`,
     );
     expect(text).not.toContain('has no map');
+    expect(text).toContain('- Title: "Ratas"; Where: "El pozo"; Foes: "3 ratas gigantes"');
     expect(text).not.toContain(id(1));
     expect(text).not.toContain(id(3));
     expect(text).not.toContain(id(90));

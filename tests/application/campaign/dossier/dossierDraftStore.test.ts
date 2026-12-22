@@ -63,6 +63,20 @@ describe('save and load', () => {
     expect(store.load(CAMPAIGN)).toEqual({ dossier: half, baseVersion: 0 });
   });
 
+  test('a draft from when encounters had a text for the place keeps it in the notes', () => {
+    const old = {
+      ...makeDossier(),
+      encounters: [{ ...makeDossier().encounters[0]!, where: 'Al fondo' }],
+    };
+    expect(stored(envelope({ dossier: old }))?.dossier.encounters).toEqual([
+      { ...makeDossier().encounters[0]!, notes: 'Huyen.\nLugar: Al fondo' },
+    ]);
+  });
+
+  test('a draft with an encounter that is not one is ignored', () => {
+    expect(stored(envelope({ dossier: { ...makeDossier(), encounters: [null] } }))).toBeNull();
+  });
+
   test('nothing stored, nothing loaded', () => {
     expect(createDossierDraftStore(memory(), 'ana').load(CAMPAIGN)).toBeNull();
   });

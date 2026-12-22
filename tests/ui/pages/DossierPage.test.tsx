@@ -82,7 +82,14 @@ const USER = 'user-ana@example.com';
 /** The fixture with a `where` that names no place, so that opening it links nothing and it opens clean. */
 const makeDossier = (overrides: Partial<Dossier> = {}): Dossier =>
   fixture({
-    encounters: [{ ...fixture().encounters[0]!, where: 'Al fondo de la mina' }],
+    encounters: [{ ...fixture().encounters[0]!, notes: 'Al fondo de la mina' }],
+    ...overrides,
+  });
+
+/** One from before the links, with a creature named as the compendium does. */
+const legacy = (overrides: Partial<Dossier> = {}): Dossier =>
+  fixture({
+    encounters: [{ ...fixture().encounters[0]!, foes: '3 × Goblin' }],
     ...overrides,
   });
 
@@ -333,8 +340,8 @@ describe('no dossier yet', () => {
     await screen.findByText('Dosier guardado.');
     const kept = (await saved(seated))!.dossier!;
     expect(kept.encounters.some((item) => item.placeId !== null)).toBe(true);
-    expect(kept.encounters.map((item) => item.where)).toEqual(
-      first.dossier.encounters.map((item) => item.where),
+    expect(kept.encounters.map((item) => item.notes)).toEqual(
+      first.dossier.encounters.map((item) => item.notes),
     );
   });
 
@@ -1292,15 +1299,22 @@ describe('asking the AI', () => {
       const { writer, pending } = manualWriter();
       const seated = await asking({ writer });
       ask();
-      await answer(pending[0]!, { ok: true, value: fixture() });
+      const drafted = legacy();
+      await answer(pending[0]!, {
+        ok: true,
+        value: { ...drafted, encounters: [{ ...drafted.encounters[0]!, placeId: id(2) }] },
+      });
       expect(
         screen.getByText(
-          'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.',
+          'Hemos enlazado 1 encuentro con sus enemigos a partir del texto. Revisa y guarda.',
         ),
       ).toBeTruthy();
       press('Guardar');
       await screen.findByText('Dosier guardado.');
-      expect((await saved(seated))!.dossier!.encounters[0]!.placeId).toBe(id(2));
+      expect((await saved(seated))!.dossier!.encounters[0]).toMatchObject({
+        placeId: id(2),
+        foeList: [{ monsterId: 'goblin', count: 3 }],
+      });
     });
 
     test('saving keeps it', async () => {
@@ -1738,7 +1752,7 @@ describe('the links', () => {
     await openWith(makeDossier());
     await ready();
     showSection('Encuentros');
-    expect(within(encounter()).getByLabelText('Notas de lugar')).toBeTruthy();
+    expect(within(encounter()).queryByLabelText('Notas de lugar')).toBeNull();
     expect(
       (within(encounter()).getByLabelText('Notas de enemigos') as HTMLInputElement).value,
     ).toBe('3 ratas gigantes');
@@ -2253,7 +2267,7 @@ describe('the links', () => {
       expect(dossier.places).toEqual([]);
       expect(dossier.scenes[0]!.placeIds).toEqual([]);
       expect(dossier.encounters.map((item) => item.placeId)).toEqual([null, null]);
-      expect(dossier.encounters[0]!.where).toBe('Al fondo de la mina');
+      expect(dossier.encounters[0]!.notes).toBe('Al fondo de la mina');
     });
 
     test('one nothing points at goes without asking', async () => {
@@ -2268,7 +2282,7 @@ describe('the links', () => {
 
   describe('on opening', () => {
     test('opening one that was linked writes no draft, so coming back asks nothing', async () => {
-      const seated = await openWith(fixture());
+      const seated = await openWith(legacy());
       await ready();
       await settle();
       expect(draftKeys()).toEqual([]);
@@ -2282,10 +2296,12 @@ describe('the links', () => {
     });
 
     test('removing every link that was made on opening leaves no draft, as it equals what is stored', async () => {
-      await openWith(fixture());
+      await openWith(legacy());
       await ready();
       showSection('Encuentros');
-      fireEvent.change(within(encounter()).getByLabelText('Lugar'), { target: { value: '' } });
+      fireEvent.click(
+        await within(encounter()).findByRole('button', { name: 'Quitar Goblin de los enemigos' }),
+      );
       await settle();
       expect(saveOff()).toBe(true);
       expect(screen.queryByText('Tienes cambios sin guardar.')).toBeNull();
@@ -2303,7 +2319,7 @@ describe('the links', () => {
 
     test('links to places that were gone are said to be taken out, and the dossier is not linked again', async () => {
       const seated = await openWith(makeDossier());
-      const dangling = JSON.parse(JSON.stringify(fixture()));
+      const dangling = JSON.parse(JSON.stringify(legacy()));
       dangling.encounters[0].placeId = id(77);
       seated.dossierStore.corrupt(seated.id, dangling);
       cleanup();
@@ -2320,20 +2336,20 @@ describe('the links', () => {
     });
 
     test('a dossier of the old kind is linked by its texts, says so and asks to save', async () => {
-      const seated = await openWith(fixture());
+      const seated = await openWith(legacy());
       await ready();
       expect(
         screen.getByText(
-          'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.',
+          'Hemos enlazado 1 encuentro con sus enemigos a partir del texto. Revisa y guarda.',
         ),
       ).toBeTruthy();
       expect(saveOff()).toBe(false);
-      showSection('Encuentros');
-      expect((within(encounter()).getByLabelText('Lugar') as HTMLSelectElement).value).toBe(POZO);
       press('Guardar');
       await screen.findByText('Dosier guardado.');
       expect(screen.queryByText(/Hemos enlazado/)).toBeNull();
-      expect((await savedDossier(seated)).encounters[0]!.placeId).toBe(POZO);
+      expect((await savedDossier(seated)).encounters[0]!.foeList).toEqual([
+        { monsterId: 'goblin', count: 3 },
+      ]);
     });
 
     test('one that was linked or has nothing to link says nothing', async () => {
@@ -2345,7 +2361,7 @@ describe('the links', () => {
 
     test('a dossier that would not fit once linked says why it was not', async () => {
       const room = (notes: string) =>
-        fixture({
+        legacy({
           treasures: Array.from({ length: 23 }, (_, at) => ({
             id: id(300 + at),
             name: 'T',

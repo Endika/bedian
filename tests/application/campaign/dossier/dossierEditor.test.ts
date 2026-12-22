@@ -79,7 +79,7 @@ describe('ITEM_FIELDS', () => {
       scenes: ['title', 'summary'],
       places: ['name', 'description', 'secret'],
       npcs: ['name', 'role', 'personality', 'goal', 'secret'],
-      encounters: ['title', 'where', 'foes', 'notes'],
+      encounters: ['title', 'foes', 'notes'],
       treasures: ['name', 'where', 'notes'],
       secrets: ['text', 'revealWhen'],
     });
@@ -125,7 +125,6 @@ describe('add', () => {
     encounters: {
       id: NEW_ID,
       title: '',
-      where: '',
       foes: '',
       notes: '',
       placeId: null,
@@ -177,7 +176,6 @@ describe('edit', () => {
         {
           id: id(21),
           title: 'Ratas',
-          where: '',
           foes: '',
           notes: '',
           placeId: id(20),
@@ -318,7 +316,6 @@ describe('the links', () => {
         {
           id: id(30),
           title: 'Ratas',
-          where: 'El pozo, por la noche',
           foes: '3 ratas',
           notes: '',
           placeId: POZO,
@@ -327,7 +324,6 @@ describe('the links', () => {
         {
           id: id(31),
           title: 'Gul',
-          where: '',
           foes: '',
           notes: '',
           placeId: null,
@@ -431,7 +427,6 @@ describe('the links', () => {
       { type: 'remove-foe', id: id(30), monsterId: 'giant-rat' },
     );
     expect(after.draft.encounters[0]).toMatchObject({
-      where: 'El pozo, por la noche',
       foes: '3 ratas',
     });
   });
@@ -534,7 +529,7 @@ describe('the links', () => {
     const after = run(before, { type: 'remove', section: 'places', id: POZO });
     expect(after.draft.places.map((place) => place.id)).toEqual([SALA]);
     expect(after.draft.encounters[0]!.placeId).toBeNull();
-    expect(after.draft.encounters[0]!.where).toBe('El pozo, por la noche');
+    expect(after.draft.encounters[0]!.foes).toBe('3 ratas');
     expect(after.draft.encounters[0]!.foeList).toEqual(dossier().encounters[0]!.foeList);
     expect(after.draft.scenes.map((scene) => scene.placeIds)).toEqual([[], [SALA], []]);
     expect(after.draft.scenes[2]).toBe(before.draft.scenes[2]);

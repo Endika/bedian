@@ -28,7 +28,6 @@ export type DossierFoe = { monsterId: string; count: number };
 export type DossierEncounter = {
   id: string;
   title: string;
-  where: string;
   /** Free text, kept next to `foeList`. */
   foes: string;
   notes: string;

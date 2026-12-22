@@ -14,21 +14,12 @@ describe('linkedNotice', () => {
     expect(linkedNotice([])).toBeNull();
   });
 
-  test('counts only the paths of encounters', () => {
-    expect(linkedNotice(['scenes[0].placeIds'])).toBeNull();
-    expect(linkedNotice(['scenes[0].placeIds', 'encounters[1].placeId'])).toBe(
-      'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.',
+  test('counts the encounters', () => {
+    expect(linkedNotice(['encounters[0].foeList'])).toBe(
+      'Hemos enlazado 1 encuentro con sus enemigos a partir del texto. Revisa y guarda.',
     );
-  });
-
-  test('counts the encounters, not the links', () => {
-    expect(linkedNotice(['encounters[0].placeId', 'encounters[0].foeList'])).toBe(
-      'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.',
-    );
-    expect(
-      linkedNotice(['encounters[0].placeId', 'encounters[0].foeList', 'encounters[3].foeList']),
-    ).toBe(
-      'Hemos enlazado 2 encuentros con sus lugares y enemigos a partir del texto. Revisa y guarda.',
+    expect(linkedNotice(['encounters[0].foeList', 'encounters[3].foeList'])).toBe(
+      'Hemos enlazado 2 encuentros con sus enemigos a partir del texto. Revisa y guarda.',
     );
   });
 });

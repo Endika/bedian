@@ -13,8 +13,6 @@ export type LinkedDossier = {
   skipped: 'too_big' | 'invalid' | null;
 };
 
-const LEADING_ARTICLE = /^(?:el|la|los|las|un|una) /;
-
 const squash = (text: string): string =>
   text
     .normalize('NFD')
@@ -22,8 +20,6 @@ const squash = (text: string): string =>
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
-
-const placeKey = (text: string): string => squash(text).replace(LEADING_ARTICLE, '');
 
 /** Each key to what it names, or to null when two things share it; a key that says nothing is left out. */
 function byKey<T>(items: readonly T[], key: (item: T) => string): Map<string, T | null> {
@@ -57,19 +53,11 @@ const hasLinks = (dossier: Dossier): boolean =>
   dossier.encounters.some((item) => item.placeId !== null || item.foeList.length > 0);
 
 /**
- * Links a dossier written before it had links: one that has none at all, since a dossier with any
- * is returned as it is and a link its owner took away does not come back. An encounter gets the
- * place its `where` names alone (case, accents, punctuation and a leading article do not count) and
- * the creatures its `foes` text names as the compendium does, a creature named twice with the sum
- * of its counts. What does not match stays in the text, which is never touched. Linking twice is
- * linking once.
+ * Gives each encounter the creatures its `foes` text names as the compendium does (case, accents and
+ * punctuation do not count), a creature named twice with the sum of its counts. What does not match
+ * stays in the text, which is never touched.
  */
-export function linkLegacyDossier(
-  dossier: Dossier,
-  creatures: readonly CreatureName[],
-): LinkedDossier {
-  if (hasLinks(dossier)) return { dossier, linked: [], skipped: null };
-  const places = byKey(dossier.places, (place) => placeKey(place.name));
+export function linkFoes(dossier: Dossier, creatures: readonly CreatureName[]): LinkedDossier {
   const ids = new Map(
     [...byKey(creatures, (creature) => squash(creature.name))].map(([name, creature]) => [
       name,
@@ -78,19 +66,10 @@ export function linkLegacyDossier(
   );
   const linked: string[] = [];
   const encounters = dossier.encounters.map((encounter, index) => {
-    const path = `encounters[${index}]`;
-    const next = { ...encounter };
-    const place = places.get(placeKey(encounter.where));
-    if (place) {
-      next.placeId = place.id;
-      linked.push(`${path}.placeId`);
-    }
     const foeList = foesOf(encounter, ids);
-    if (foeList.length > 0) {
-      next.foeList = foeList;
-      linked.push(`${path}.foeList`);
-    }
-    return next;
+    if (foeList.length === 0) return encounter;
+    linked.push(`encounters[${index}].foeList`);
+    return { ...encounter, foeList };
   });
   const result = { ...dossier, encounters };
   const parsed = parseDossier(result);
@@ -98,3 +77,13 @@ export function linkLegacyDossier(
   const skipped = parsed.issue.reason === 'too_big' ? 'too_big' : 'invalid';
   return { dossier, linked: [], skipped };
 }
+
+/**
+ * Links the creatures of a dossier written before it had links: one that has none at all, since a
+ * dossier with any is returned as it is and a link its owner took away does not come back.
+ */
+export const linkLegacyDossier = (
+  dossier: Dossier,
+  creatures: readonly CreatureName[],
+): LinkedDossier =>
+  hasLinks(dossier) ? { dossier, linked: [], skipped: null } : linkFoes(dossier, creatures);

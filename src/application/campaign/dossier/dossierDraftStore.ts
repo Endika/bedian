@@ -1,5 +1,5 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
-import { compactDossier } from '../../../domain/campaign/dossier/parseDossier';
+import { compactDossier, placeInNotes } from '../../../domain/campaign/dossier/parseDossier';
 import { type DraftStorage, guarded } from '../../shared/draftStorage';
 import { ITEM_FIELDS, ITEM_SECTIONS, NO_LINKS } from './dossierEditor';
 
@@ -60,8 +60,13 @@ function readDossier(value: unknown): Dossier | null {
   };
   for (const section of ITEM_SECTIONS) {
     const names = ['id', ...ITEM_FIELDS[section]];
-    const list = (value as Record<string, unknown>)[section];
-    if (!Array.isArray(list) || !list.every((item) => hasTexts(item, names))) return null;
+    const written = (value as Record<string, unknown>)[section];
+    if (!Array.isArray(written)) return null;
+    const list: unknown[] =
+      section === 'encounters'
+        ? written.map((item) => (isObject(item) ? placeInNotes(item) : item))
+        : written;
+    if (!list.every((item) => hasTexts(item, names))) return null;
     const items = list.map((item) => {
       const links = readLinks(section, item);
       return links && { ...pick(item, names), ...links };

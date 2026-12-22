@@ -2,21 +2,14 @@ import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { MAX_DOSSIER_BYTES } from '../../../domain/campaign/dossier/parseDossier';
 
-const ENCOUNTER_PATH = /^encounters\[(\d+)\]/;
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
 const CLEANED_PATH = /^(encounters|scenes)\[(\d+)\]/;
 
-/** The notice for the encounters that were linked on opening, or null when none were. */
+/** The notice for the encounters whose creatures were linked by their text, one path each, or null when none were. */
 export function linkedNotice(paths: readonly string[]): string | null {
-  const encounters = new Set(
-    paths.flatMap((path) => {
-      const match = ENCOUNTER_PATH.exec(path);
-      return match ? [match[1]] : [];
-    }),
-  );
-  if (encounters.size === 0) return null;
-  return encounters.size === 1
-    ? 'Hemos enlazado 1 encuentro con su lugar o sus enemigos a partir del texto. Revisa y guarda.'
-    : `Hemos enlazado ${encounters.size} encuentros con sus lugares y enemigos a partir del texto. Revisa y guarda.`;
+  if (paths.length === 0) return null;
+  return `Hemos enlazado ${count(paths.length, 'encuentro', 'encuentros')} con sus enemigos a partir del texto. Revisa y guarda.`;
 }
 
 const INVALID =
@@ -48,8 +41,6 @@ export function cleanedNotice(dossier: Dossier, cleaned: readonly string[]): str
       : `Se han quitado ${cleaned.length} enlaces a lugares que ya no existen`;
   return `${what} (${places}).`;
 }
-
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** What to ask before a place that encounters or scenes point at is taken out. */
 export function removePlaceQuestion(place: {

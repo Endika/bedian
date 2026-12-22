@@ -28,7 +28,7 @@ const texts = (dossier: Dossier): string[] =>
     dossier.scenes.flatMap((s) => [s.title, s.summary]),
     dossier.places.flatMap((p) => [p.name, p.description, p.secret]),
     dossier.npcs.flatMap((n) => [n.name, n.role, n.personality, n.goal, n.secret]),
-    dossier.encounters.flatMap((e) => [e.title, e.where, e.notes]),
+    dossier.encounters.flatMap((e) => [e.title, e.notes]),
     dossier.treasures.flatMap((t) => [t.name, t.where, t.notes]),
     dossier.secrets.flatMap((s) => [s.text, s.revealWhen]),
   ].flat();

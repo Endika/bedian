@@ -37,7 +37,7 @@ describe('openDossier', () => {
   test('a gm with a dossier gets it with its version', async () => {
     const { campaigns, dossiers, id } = world();
     const stored = makeDossier({
-      encounters: [{ ...makeDossier().encounters[0]!, where: 'Más allá' }],
+      encounters: [{ ...makeDossier().encounters[0]!, notes: 'Más allá' }],
     });
     await dossiers.as('ana').save(id, stored, NO_DOSSIER_VERSION);
     expect(await openDossier(campaigns.as('ana'), dossiers.as('ana'), id, none)).toEqual({
@@ -135,11 +135,11 @@ describe('openDossier', () => {
       expect(result).toMatchObject({
         kind: 'ready',
         version: 1,
-        linked: ['encounters[0].placeId', 'encounters[0].foeList'],
+        linked: ['encounters[0].foeList'],
         linkSkipped: null,
         stored: legacy,
         dossier: {
-          encounters: [{ placeId: itemId(2), foeList: [{ monsterId: 'giant-rat', count: 3 }] }],
+          encounters: [{ placeId: null, foeList: [{ monsterId: 'giant-rat', count: 3 }] }],
         },
       });
       expect(await dossiers.as('ana').load(id)).toEqual({
@@ -169,11 +169,11 @@ describe('openDossier', () => {
       });
     });
 
-    test('is opened with the links to places when the creatures cannot be had', async () => {
+    test('is opened as it is when the creatures cannot be had', async () => {
       const { result } = await opened(() => Promise.reject(new Error('offline')));
       expect(result).toMatchObject({
-        linked: ['encounters[0].placeId'],
-        dossier: { encounters: [{ placeId: itemId(2), foeList: [] }] },
+        linked: [],
+        dossier: legacy,
       });
     });
   });

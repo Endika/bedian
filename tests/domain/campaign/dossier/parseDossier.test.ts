@@ -234,7 +234,7 @@ describe('parseDossier', () => {
         goal: [0, 1000],
         secret: [0, 1000],
       },
-      encounters: { title: [1, 80], where: [0, 160], foes: [0, 1000], notes: [0, 1000] },
+      encounters: { title: [1, 80], foes: [0, 1000], notes: [0, 1200] },
       treasures: { name: [1, 80], where: [0, 160], notes: [0, 1000] },
       secrets: { text: [1, 1000], revealWhen: [0, 1000] },
     } as const;
@@ -258,6 +258,56 @@ describe('parseDossier', () => {
         expect(issueOf(withField(undefined))).toStrictEqual({ path: at, reason: 'not_text' });
       }
     }
+  });
+
+  describe('the place an old encounter had in a text of its own', () => {
+    const old = (fields: Record<string, unknown>) => {
+      const [encounter] = asJson().encounters as Record<string, unknown>[];
+      return { ...asJson(), encounters: [{ ...encounter, ...fields }] };
+    };
+    const notesOf = (fields: Record<string, unknown>) => {
+      const parsed = parseDossier(old(fields));
+      return parsed.ok ? parsed.dossier.encounters[0]!.notes : parsed.issue;
+    };
+
+    test('goes to the end of its notes', () => {
+      expect(notesOf({ where: 'Al fondo', notes: 'Huyen.' })).toBe('Huyen.\nLugar: Al fondo');
+    });
+
+    test('is all of the notes when they were empty', () => {
+      expect(notesOf({ where: 'Al fondo', notes: ' \n' })).toBe('Lugar: Al fondo');
+    });
+
+    test.each([['  '], [7], [undefined]])('leaves the notes alone when it is %j', (where) => {
+      expect(notesOf({ where, notes: 'Huyen.' })).toBe('Huyen.');
+    });
+
+    test('does not hide notes that are not text', () => {
+      expect(notesOf({ where: 'Al fondo', notes: 7 })).toStrictEqual({
+        path: 'encounters[0].notes',
+        reason: 'not_text',
+      });
+    });
+
+    test('is never cut nor refused, with both texts as long as they could be', () => {
+      const notes = notesOf({ where: 'w'.repeat(160), notes: 'n'.repeat(1000) });
+      expect(notes).toBe(`${'n'.repeat(1000)}\nLugar: ${'w'.repeat(160)}`);
+    });
+
+    test('is gone from the encounter, so reading it again adds nothing', () => {
+      const parsed = parseDossier(old({ where: 'Al fondo' }));
+      const dossier = parsed.ok ? parsed.dossier : null;
+      expect(dossier!.encounters[0]).not.toHaveProperty('where');
+      expect(parseDossier(dossier)).toMatchObject({ ok: true, dossier });
+    });
+
+    test('is still a field of a treasure', () => {
+      const parsed = parseDossier(asJson());
+      expect(parsed.ok && parsed.dossier.treasures[0]).toMatchObject({
+        where: 'Bajo el altar',
+        notes: 'Brilla.',
+      });
+    });
   });
 
   test('items are cleaned and unknown fields are left out', () => {
@@ -367,7 +417,14 @@ describe('what a writer needs to know', () => {
         max: 40,
         fields: { name, role: short, personality: long, goal: long, secret: long },
       },
-      encounters: { max: 40, fields: { title: name, where: short, foes: long, notes: long } },
+      encounters: {
+        max: 40,
+        fields: {
+          title: name,
+          foes: long,
+          notes: { max: 1200, required: false, line: false },
+        },
+      },
       treasures: { max: 40, fields: { name, where: short, notes: long } },
       secrets: {
         max: 40,
@@ -606,7 +663,6 @@ describe('the links of the dossier', () => {
     encounters: Array.from({ length: places }, (_, n) => ({
       id: id(3000 + n),
       title: `Encuentro ${n}`,
-      where: 'w'.repeat(text / 4),
       foes: '2 × Esqueleto; 1 × Gul; 3 × Zombi',
       notes: 'n'.repeat(text),
       placeId: id(1000 + n),

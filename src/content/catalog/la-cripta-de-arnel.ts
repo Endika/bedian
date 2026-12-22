@@ -146,7 +146,6 @@ export const criptaDeArnel: CatalogEntry = {
         placeId: 'ab1bee2f-aa40-49b0-a5e9-7bb447dffac3',
         foeList: [{ monsterId: 'skeleton', count: 3 }],
         title: 'Los huesos del osario',
-        where: 'El osario',
         foes: '3 × Esqueleto',
         notes:
           'Se activan cuando entra alguien sin vela encendida. Con una vela de la ermita, cada persona que la lleve queda ignorada. Si se rompen los huesos, no se levantan de nuevo.',
@@ -156,17 +155,15 @@ export const criptaDeArnel: CatalogEntry = {
         placeId: 'ab1bee2f-aa40-49b0-a5e9-7bb447dffac3',
         foeList: [{ monsterId: 'swarm-of-rats', count: 2 }],
         title: 'Las ratas del pasaje',
-        where: 'El pasaje entre el osario y la galería',
         foes: '2 × Enjambre de ratas',
         notes:
-          'Huyen de la luz de las velas. Una o dos tiradas de percepción sirven para encontrarlas antes de que ataquen.',
+          'En el pasaje entre el osario y la galería. Huyen de la luz de las velas. Una o dos tiradas de percepción sirven para encontrarlas antes de que ataquen.',
       },
       {
         id: '6d90f013-78ad-4939-a9ca-f5798b8af749',
         placeId: '07e46326-f9b6-447c-bf98-d0aa200ce20a',
         foeList: [{ monsterId: 'zombie', count: 2 }],
         title: 'El pasillo que se levanta',
-        where: 'La galería de las velas',
         foes: '2 × Zombi',
         notes:
           'Salen si se cruza el pasillo sin aquietar las hornacinas, o si una vela se apaga a mitad de camino. Por cada vela encendida, quita un zombi.',
@@ -179,7 +176,6 @@ export const criptaDeArnel: CatalogEntry = {
           { monsterId: 'shadow', count: 2 },
         ],
         title: 'El hambre de Brann',
-        where: 'La cámara de Brann',
         foes: '1 × Gul; 2 × Sombra',
         notes:
           'Si Odila está presente y el grupo la ha tratado bien, Brann pierde su primer turno al oír su voz. Con la piedra de custodia colocada en el pedestal, las sombras se debilitan.',
