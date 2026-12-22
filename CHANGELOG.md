@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.259.0](https://github.com/Endika/bedian/compare/v0.258.0...v0.259.0) (2026-12-22)
+
+
+### Features
+
+* **rules:** weigh a homebrew item against what the rules give at a level ([d81e6a0](https://github.com/Endika/bedian/commit/d81e6a03dae4de77531f8d60cc1eb6271b643fcc))
+
 ## [0.258.0](https://github.com/Endika/bedian/compare/v0.257.0...v0.258.0) (2026-12-22)
 
 
