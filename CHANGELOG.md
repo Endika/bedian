@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.264.0](https://github.com/Endika/bedian/compare/v0.263.0...v0.264.0) (2026-12-22)
+
+
+### Features
+
+* **gm:** accept an unfinished dossier to complete ([5507937](https://github.com/Endika/bedian/commit/55079376082e7f176794407b6d346d7d28a891e5))
+
 ## [0.263.0](https://github.com/Endika/bedian/compare/v0.262.0...v0.263.0) (2026-12-22)
 
 
