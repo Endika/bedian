@@ -278,6 +278,20 @@ describe('the menu with the keyboard', () => {
     expect(document.activeElement).toBe(canvas());
   });
 
+  test.each([
+    [['Renombrar']],
+    [['Dar PG']],
+    [['Barras', 'Añadir la barra 1']],
+    [['Condiciones']],
+    [['Color del borde']],
+  ])('Tab goes on to the next field in the form of %s', async (path) => {
+    await open();
+    for (const entry of path) pick(entry);
+    const field = document.querySelector('.token-menu form input') as HTMLElement;
+    expect(fireEvent.keyDown(field, { key: 'Tab' })).toBe(true);
+    expect(field.isConnected).toBe(true);
+  });
+
   test('Escape is heard wherever the focus is, and twice from a step closes it with the focus on the map', async () => {
     await open();
     pick('Cambiar bando');

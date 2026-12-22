@@ -51,14 +51,15 @@ type Props = {
   onConditions(typed: TypedConditions): void;
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
-  /** Tab or a press elsewhere: out of the menu. */
+  /** Tab from the entries, or a press elsewhere: out of the menu. */
   onDismiss(): void;
 };
 
 /**
  * The menu of a token, opened where the game master pointed or beside the token. It holds the focus
  * while it is open and moves it with the arrows, one entry at a time as a menu does: Tab leaves it and
- * gives the focus back to the map, as Escape does. Renaming asks for the name in the same place, not in a window.
+ * gives the focus back to the map, as Escape does. A form is asked in the same place, not in a window, and there Tab
+ * goes from one field to the next as in any other.
  */
 export function TokenMenu({
   label,
@@ -95,8 +96,6 @@ export function TokenMenu({
   const [picked, setPicked] = useState<string | null>(null);
   const [ticked, setTicked] = useState<readonly string[]>([]);
   const [level, setLevel] = useState(0);
-  const asking =
-    amountForm !== null || barForm !== null || borderForm !== null || conditionsForm !== null;
   const picking = acts?.area.picking ?? false;
   const latest = useRef({ onBack, onDismiss, picking });
   latest.current = { onBack, onDismiss, picking };
@@ -194,7 +193,7 @@ export function TokenMenu({
             : event.key === 'End'
               ? last
               : null;
-    if (target !== null && !renaming && !asking) {
+    if (target !== null) {
       event.preventDefault();
       goTo(target);
     }
@@ -216,7 +215,6 @@ export function TokenMenu({
       ) : amountForm ? (
         <form
           aria-label={amountForm.title}
-          onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
             onAmount({ amount, max });
@@ -264,7 +262,6 @@ export function TokenMenu({
         <form
           class="token-menu-bar"
           aria-label={barForm.title}
-          onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
             onBar({
@@ -347,7 +344,6 @@ export function TokenMenu({
         <form
           class="token-menu-conditions"
           aria-label={conditionsForm.title}
-          onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
             onConditions({ ids: ticked, exhaustion: level });
@@ -397,7 +393,6 @@ export function TokenMenu({
         <form
           class="token-menu-border"
           aria-label={borderForm.title}
-          onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
             if (picked !== null) onBorder(picked);
@@ -432,7 +427,6 @@ export function TokenMenu({
       ) : renaming ? (
         <form
           aria-label={`Renombrar la ficha de ${label}`}
-          onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
             onRename(typed);
