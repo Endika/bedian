@@ -117,3 +117,8 @@ describe('putting down', () => {
     expect(withHomebrewRestored(changed, mail, 1)).toEqual(both);
   });
 });
+
+test('there is nothing to spend nor to recover for a character without items', () => {
+  expect(withHomebrewUseSpent(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
+  expect(withHomebrewRecovered(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
+});
