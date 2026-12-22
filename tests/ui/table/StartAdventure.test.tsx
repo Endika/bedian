@@ -6,6 +6,7 @@ import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
+import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { tableWorld, USER } from '../board/tableWorld';
@@ -47,6 +48,12 @@ async function table(options: {
   gmMode?: 'ia' | 'humano';
   current?: string | null;
   openings?: GmResult<StoryOpened>[];
+  /** What the narrator has told, line by line. */
+  told?: number;
+  /** What people have said out of character since. */
+  asides?: number;
+  /** Whether what was said cannot be read. */
+  unread?: boolean;
 }) {
   const world = await tableWorld(options.role ?? 'gm', [
     { id: A, name: 'La cripta', sourceMapId: MAP_A },
@@ -66,6 +73,25 @@ async function table(options: {
     },
   };
   const campaigns = world.campaignStore.as(USER);
+  const record = createFakeGameLog();
+  record.seat(world.campaignId, USER, options.role ?? 'gm');
+  const line = {
+    campaignId: world.campaignId,
+    actor: { kind: 'person', userId: USER },
+    visibility: 'all',
+    audienceUserId: null,
+    requestKey: null,
+  } as const;
+  for (let i = 0; i < (options.told ?? 0); i += 1) {
+    await record.store.append({ ...line, kind: 'narration', body: { text: 'Huele a tierra.' } });
+  }
+  for (let i = 0; i < (options.asides ?? 0); i += 1) {
+    await record.store.append({
+      ...line,
+      kind: 'message',
+      body: { style: 'ooc', text: `Un momento (${i})` },
+    });
+  }
   renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
     auth: world.auth,
     campaigns: {
@@ -88,6 +114,10 @@ async function table(options: {
     dossiers,
     maps,
     gm,
+    gameLog: {
+      ...record.as(USER),
+      ...(options.unread ? { latest: async () => ({ ok: false, error: 'network' }) } : {}),
+    },
   });
   return { gm: base };
 }
@@ -117,13 +147,26 @@ describe('the card to start the adventure', () => {
     expect(gm.opened).toHaveLength(2);
   });
 
+  test('comes back after a reload while nobody has opened the story, and only opens it', async () => {
+    const { gm } = await table({ current: SCENE_1, asides: 1 });
+    expect((await card()).textContent).toContain('Tu grupo ya está en su sitio');
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar la aventura' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Empezar la aventura' })).toBeNull(),
+    );
+    expect(gm.opened).toHaveLength(1);
+  });
+
   test.each([
     ['a person runs the table', { gmMode: 'humano' }],
-    ['a scene is already current', { current: SCENE_1 }],
+    ['the story has begun', { current: SCENE_1, told: 1 }],
+    ['the story began long ago', { current: SCENE_1, told: 1, asides: 60 }],
+    ['nobody knows whether it has begun', { current: SCENE_1, unread: true }],
     ['the person is a player', { role: 'player' }],
   ] as const)('is not there when %s', async (_name, options) => {
     await table(options);
     await screen.findByRole('application');
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.queryByRole('region', { name: 'Empezar la aventura' })).toBeNull();
   });
 });
