@@ -174,9 +174,17 @@ describe('the fighters of a board', () => {
     const accepted = await bonusWith(accepting(strong));
     expect(accepted - waiting).toBe(3);
 
-    const nobody = setup({ rows: rows.slice(1) });
+    const tables: unknown[] = [];
+    const nobody = setup({
+      rows: rows.slice(1),
+      statsOf: () => (character, profile, table) => {
+        tables.push(table);
+        return srdCombatStats(character, profile, table);
+      },
+    });
     await nobody.fighters.of(TABLE, tokens);
     expect(nobody.decided).toStrictEqual([]);
+    expect(tables).toStrictEqual([{ campaignId: CAMPAIGN, humanGm: false, rulings: [] }]);
   });
 
   test('a creature of the bestiary is what its stat block says', async () => {
