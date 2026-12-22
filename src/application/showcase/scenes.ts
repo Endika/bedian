@@ -79,8 +79,9 @@ const crypt: Scene = {
     height: 6,
     rooms: [
       { x: 0, y: 1, width: 3, height: 4, material: 'cobble' },
-      { x: 3, y: 0, width: 6, height: 6, material: 'stone' },
+      { x: 3, y: 0, width: 6, height: 6, material: 'cave' },
     ],
+    ambience: [{ kind: 'mist', intensity: 2, x: 3, y: 0, width: 6, height: 6 }],
     doors: [
       [
         { x: 2, y: 2 },
@@ -262,6 +263,7 @@ const cellar: Scene = {
       { x: 0, y: 0, width: 5, height: 6, material: 'wood' },
       { x: 5, y: 1, width: 4, height: 4, material: 'cobble' },
     ],
+    ambience: [{ kind: 'dust', intensity: 3, x: 5, y: 1, width: 4, height: 4 }],
     doors: [
       [
         { x: 4, y: 2 },
@@ -413,6 +415,7 @@ const gallery: Scene = {
       { x: 0, y: 1, width: 6, height: 4, material: 'cave' },
       { x: 6, y: 0, width: 3, height: 6, material: 'cobble' },
     ],
+    ambience: [],
     doors: [],
     props: [
       { propId: 'rubble', x: 0, y: 1, rotation: 0 },

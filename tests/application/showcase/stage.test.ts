@@ -6,6 +6,7 @@ const plan = (over: Partial<StagePlan> = {}): StagePlan => ({
   width: 5,
   height: 4,
   rooms: [{ x: 1, y: 1, width: 2, height: 1, material: 'wood' }],
+  ambience: [],
   doors: [],
   props: [],
   lights: [],
@@ -54,6 +55,21 @@ test('paints the floor of the cells of each room only', () => {
     [6, 'wood'],
     [7, 'wood'],
     [9, 'cobble'],
+  ]);
+});
+
+test('fills the cells of each stretch with its ambience', () => {
+  const { ambience } = stageOf(
+    plan({
+      ambience: [
+        { kind: 'mist', intensity: 2, x: 1, y: 1, width: 2, height: 2 },
+        { kind: 'dust', intensity: 1, x: 4, y: 3, width: 1, height: 1 },
+      ],
+    }),
+  );
+  expect(ambience).toEqual([
+    { id: 'mood-0', kind: 'mist', intensity: 2, cells: [6, 7, 11, 12] },
+    { id: 'mood-1', kind: 'dust', intensity: 1, cells: [19] },
   ]);
 });
 

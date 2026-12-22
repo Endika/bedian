@@ -7,6 +7,7 @@ import {
   verticalIndex,
 } from '../../domain/board/edges';
 import type {
+  AmbienceLayer,
   DoorState,
   GridMap,
   Light,
@@ -16,7 +17,9 @@ import type {
 } from '../../domain/board/GridMap';
 import { blankMap } from '../board/editor/blankMap';
 
-type Room = { x: number; y: number; width: number; height: number; material: Material };
+type Area = { x: number; y: number; width: number; height: number };
+type Room = Area & { material: Material };
+type Mood = Area & Pick<AmbienceLayer, 'kind' | 'intensity'>;
 
 /** The two cells a door divides. */
 export type Doorway = readonly [Cell, Cell];
@@ -26,6 +29,7 @@ export type StagePlan = {
   width: number;
   height: number;
   rooms: readonly Room[];
+  ambience: readonly Mood[];
   /** Closed doors, each between two adjacent cells. */
   doors: readonly Doorway[];
   props: readonly Omit<PlacedProp, 'id'>[];
@@ -34,7 +38,7 @@ export type StagePlan = {
 };
 
 /** The edges all round a room. */
-function wallsOf(mapWidth: number, { x, y, width, height }: Room): readonly EdgeAddress[] {
+function wallsOf(mapWidth: number, { x, y, width, height }: Area): readonly EdgeAddress[] {
   const columns = Array.from({ length: width }, (_, step) => x + step);
   const rows = Array.from({ length: height }, (_, step) => y + step);
   return [
@@ -60,23 +64,25 @@ export function withDoor(map: GridMap, [a, b]: Doorway, state: DoorState): GridM
   return withEdgeAt(map, address, { kind: 'door', state });
 }
 
+const within = ({ x, y, width, height }: Area, cell: Cell): boolean =>
+  cell.x >= x && cell.x < x + width && cell.y >= y && cell.y < y + height;
+
 export function stageOf(plan: StagePlan): GridMap {
-  const { width, height, rooms, doors, props, lights, tokens } = plan;
+  const { width, height, rooms, ambience, doors, props, lights, tokens } = plan;
   const blank = blankMap(width, height);
   const walled = rooms
     .flatMap((room) => wallsOf(width, room))
     .reduce((map, wall) => withEdgeAt(map, wall, { kind: 'wall' }), blank);
-  const floor = blank.floor.map((_, index) => {
-    const x = index % width;
-    const y = Math.floor(index / width);
-    const room = rooms.find(
-      (one) => x >= one.x && x < one.x + one.width && y >= one.y && y < one.y + one.height,
-    );
-    return room?.material ?? null;
-  });
+  const cells = blank.floor.map((_, index) => ({ x: index % width, y: Math.floor(index / width) }));
   return {
     ...doors.reduce((map, door) => withDoor(map, door, 'closed'), walled),
-    floor,
+    floor: cells.map((cell) => rooms.find((one) => within(one, cell))?.material ?? null),
+    ambience: ambience.map(({ kind, intensity, ...area }, index) => ({
+      id: `mood-${index}`,
+      kind,
+      intensity,
+      cells: cells.flatMap((cell, at) => (within(area, cell) ? [at] : [])),
+    })),
     props: props.map((prop, index) => ({ ...prop, id: `prop-${index}` })),
     lights: lights.map((light, index) => ({ ...light, id: `light-${index}`, tokenId: null })),
     tokens,
