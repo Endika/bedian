@@ -2,6 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { faceKey } from '../../application/assets/portraitFace';
 import type { Size } from '../../application/board/editor/viewport';
 import { bubbleText } from '../../application/board/table/speechBubbles';
+import type { OpenRoll } from '../../application/dice/RollMessage';
 import type { SoundPlayer } from '../../application/effects/SoundPlayer';
 import { dieSound, playAll } from '../../application/effects/soundCues';
 import { SHOWCASE } from '../../application/showcase/scenes';
@@ -69,10 +70,10 @@ function Board({
   const tokenOf = (id: string | undefined) => map.tokens.find((token) => token.id === id);
   const speaker = tokenOf(voice?.by);
   const roller = tokenOf(frame.roll?.by);
+  // Only a die on the board lands, so there is a roll whenever this runs.
   const onSettled = () => {
-    if (roll)
-      for (const { sides, value } of roll.result.dice)
-        playAll(sound, dieSound(sides, value, settings));
+    for (const { sides, value } of (roll as OpenRoll).result.dice)
+      playAll(sound, dieSound(sides, value, settings));
     land();
   };
   const speakers = { ofToken: (id: string) => ({ tint: tintOf(scene, id), you: false }) };
