@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.274.0](https://github.com/Endika/bedian/compare/v0.273.0...v0.274.0) (2026-12-22)
+
+
+### Features
+
+* **campaign:** review the homebrew items of the characters of a table ([4ff98f4](https://github.com/Endika/bedian/commit/4ff98f42be34b2054a866e26dc6dfcdef8275b8f))
+
 ## [0.273.0](https://github.com/Endika/bedian/compare/v0.272.0...v0.273.0) (2026-12-22)
 
 
