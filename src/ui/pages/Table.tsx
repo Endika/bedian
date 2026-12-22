@@ -26,6 +26,7 @@ import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useProfile } from '../auth/ProfileProvider';
 import { useSessionState } from '../auth/SessionProvider';
 import { TableBoard } from '../board/TableBoard';
+import type { Portraits } from '../board/usePortraits';
 import { useSeatList } from '../board/useSeats';
 import type { Aim } from '../board/useTableControl';
 import { useSandbox } from '../campaign/useSandbox';
@@ -194,7 +195,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
   };
 
   const { thrown } = rolls;
-  const die = (tokens: readonly BoardToken[]) => (
+  const die = (tokens: readonly BoardToken[], portraits?: Portraits) => (
     <DieStage
       overlay
       roll={thrown?.shown ?? null}
@@ -207,6 +208,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
         tokens,
         seats,
       )}
+      portraits={portraits}
       onSettled={rolls.landed}
       bringIntoView={rolls.phase !== 'idle'}
     />
@@ -324,7 +326,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
             blows={animates && fightOn(record.events) ? { landed: hold.landed } : undefined}
             overlay={
               boardVisible
-                ? withEffects(die, {
+                ? withEffects((tokens, _, portraits) => die(tokens, portraits), {
                     fresh: record.fresh,
                     asGm,
                     held: rolls.held,

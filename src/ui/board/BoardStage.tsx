@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { faceKey } from '../../application/assets/portraitFace';
+import { faceKey, shownFaceKey } from '../../application/assets/portraitFace';
 import type { BoardSummary, ViewAnswer } from '../../application/board/BoardGateway';
 import {
   fitView,
@@ -61,7 +61,7 @@ import { EditorIcon } from '../maps/icons';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { Minimap } from '../maps/Minimap';
 import { useBackgroundImage } from '../maps/useBackgroundImage';
-import { usePortraits } from './usePortraits';
+import { type Portraits, usePortraits } from './usePortraits';
 import '../maps/maps.css';
 import './tableBoard.css';
 import { asksCover } from '../../application/board/table/tokenMenu';
@@ -128,8 +128,12 @@ const fitInset = () => NO_INSET;
 /** What the board shows at this moment: the view of the person, and what it draws and covers. */
 export type BoardFrame = Frame & { view: View };
 
-/** What goes over the board, given the tokens it shows and how it looks now; the table puts its die and its effects there. */
-export type BoardOverlay = (tokens: readonly BoardToken[], frame: BoardFrame) => ComponentChildren;
+/** What goes over the board, given the tokens it shows, how it looks now and the pictures of its tokens; the table puts its die and its effects there. */
+export type BoardOverlay = (
+  tokens: readonly BoardToken[],
+  frame: BoardFrame,
+  portraits: Portraits,
+) => ComponentChildren;
 
 type Props = {
   board: BoardSummary;
@@ -292,7 +296,9 @@ function LoadedStage({
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const picture = useBackgroundImage(view.map.background?.assetId ?? null, attempt);
-  const portraits = usePortraits(view.tokens.map(faceKey));
+  const portraits = usePortraits(
+    view.tokens.flatMap((token) => [faceKey(token), shownFaceKey(token)]),
+  );
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [freeMove, setFreeMove] = useState(false);
@@ -539,13 +545,17 @@ function LoadedStage({
             />
             <SecretOverlay view={seen} marks={secrets.marks} focus={secrets.focus} />
             <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
-            {overlay?.(view.tokens, {
-              view: seen,
-              tokens: map.tokens,
-              fog: scene.fog,
-              whole: view.viewer === GM_VIEWER,
-              bounds: { width: map.width, height: map.height },
-            })}
+            {overlay?.(
+              view.tokens,
+              {
+                view: seen,
+                tokens: map.tokens,
+                fog: scene.fog,
+                whole: view.viewer === GM_VIEWER,
+                bounds: { width: map.width, height: map.height },
+              },
+              portraits,
+            )}
             <div class="table-board-bar">
               {gm.isGm ? (
                 <div class="table-board-start">

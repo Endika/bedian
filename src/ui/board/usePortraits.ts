@@ -3,18 +3,18 @@ import { stockAddress } from '../../application/assets/portraitFace';
 import { signMany } from '../../application/assets/signMany';
 import { useServices } from '../services/ServicesProvider';
 
-type Loaded = ReadonlyMap<string, HTMLImageElement>;
+export type Portraits = ReadonlyMap<string, HTMLImageElement>;
 
-const NONE: Loaded = new Map();
+const NONE: Portraits = new Map();
 
 /**
  * The portraits of the tokens of the board as they load, by their `faceKey`: each file is asked for once, and a token
  * whose portrait has not arrived, or cannot be read, shows its initial until it does. The stock portraits are
  * files of the app, so they are not signed.
  */
-export function usePortraits(assetIds: readonly (string | null)[]): Loaded {
+export function usePortraits(assetIds: readonly (string | null)[]): Portraits {
   const { assets } = useServices();
-  const [loaded, setLoaded] = useState<Loaded>(NONE);
+  const [loaded, setLoaded] = useState<Portraits>(NONE);
   const asked = useRef(new Set<string>());
   const wanted = [...new Set(assetIds.filter((id): id is string => id !== null))].sort();
   const key = wanted.join(',');

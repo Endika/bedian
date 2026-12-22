@@ -7,14 +7,14 @@ afterEach(cleanup);
 
 test('shows the first letter of the piece, in capitals', () => {
   const { container } = render(
-    <DieToken piece={{ label: 'aldara', side: 'party' }} elementRef={createRef()} />,
+    <DieToken piece={{ label: 'aldara', side: 'party', face: null }} elementRef={createRef()} />,
   );
   expect(container.querySelector('.die-token')?.textContent).toBe('A');
 });
 
 test('shows a question mark for a piece with no label', () => {
   const { container } = render(
-    <DieToken piece={{ label: '', side: 'party' }} elementRef={createRef()} />,
+    <DieToken piece={{ label: '', side: 'party', face: null }} elementRef={createRef()} />,
   );
   expect(container.querySelector('.die-token')?.textContent).toBe('?');
 });
