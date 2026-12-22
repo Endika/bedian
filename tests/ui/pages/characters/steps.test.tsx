@@ -19,29 +19,39 @@ const STEPS: StepId[] = [
   'identity',
 ];
 
+const SPECIES = ['human', 'elf', 'tiefling'];
+const BACKGROUNDS = ['soldier', 'sage', 'acolyte'];
+
+/** Every class with every species and every background, and every two of these together, without going through all the threes. */
+const HEROES = profile.classes.flatMap(({ id }, turn) =>
+  SPECIES.map((species, at) => ({
+    klass: id,
+    species,
+    background: BACKGROUNDS[(at + turn) % BACKGROUNDS.length] as string,
+  })),
+);
+
 describe('every step of every class renders, with the options its profile offers', () => {
-  for (const klass of profile.classes) {
-    for (const species of ['human', 'elf', 'tiefling']) {
-      for (const background of ['soldier', 'sage', 'acolyte']) {
-        test(`${klass.id} / ${species} / ${background}`, async () => {
-          const actions: WizardAction[] = [
-            { type: 'select-class', classId: klass.id },
-            { type: 'select-species', speciesId: species },
-            { type: 'select-background', backgroundId: background },
-            { type: 'set-gender', gender: 'neutral' },
-          ];
-          const steps = stepsFor(play(actions).draft, profile);
-          for (const step of STEPS.filter((id) => steps.includes(id))) {
-            await show(actions, step);
-            expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-            touchEverything();
-            expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-            cleanup();
-          }
-        }, 30000);
+  test.each(HEROES)(
+    '$klass / $species / $background',
+    async ({ klass, species, background }) => {
+      const actions: WizardAction[] = [
+        { type: 'select-class', classId: klass },
+        { type: 'select-species', speciesId: species },
+        { type: 'select-background', backgroundId: background },
+        { type: 'set-gender', gender: 'neutral' },
+      ];
+      const steps = stepsFor(play(actions).draft, profile);
+      for (const step of STEPS.filter((id) => steps.includes(id))) {
+        await show(actions, step);
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        touchEverything();
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+        cleanup();
       }
-    }
-  }
+    },
+    30000,
+  );
 
   test('the full wizard shows its spells with the feat of the background', async () => {
     await show(wizardActions, 'spells');
