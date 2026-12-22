@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.268.1](https://github.com/Endika/bedian/compare/v0.268.0...v0.268.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **table:** offer to start the adventure again while nobody has opened the story ([1828358](https://github.com/Endika/bedian/commit/1828358c67520dffe81b140937be298c84dc9c2a))
+
 ## [0.268.0](https://github.com/Endika/bedian/compare/v0.267.1...v0.268.0) (2026-12-22)
 
 
