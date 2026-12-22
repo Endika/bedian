@@ -337,6 +337,67 @@
   grid-column: 1 / -1;
 }
 
+.sheet-homebrew {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-homebrew > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-line-faint);
+  overflow-wrap: anywhere;
+}
+
+.sheet-homebrew :is(h4, p) {
+  margin: 0;
+}
+
+.sheet-homebrew-meta {
+  color: var(--color-text-muted);
+}
+
+.sheet-homebrew-off {
+  width: fit-content;
+  padding: 0 var(--space-2);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.sheet-homebrew-effects {
+  margin: var(--space-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet-homebrew summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.sheet-homebrew-story {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--color-gold);
+}
+
+.sheet-homebrew-story dt {
+  font-weight: 700;
+}
+
+.sheet-homebrew-story dd {
+  margin: 0 0 var(--space-2);
+}
+
 .sheet-dropped {
   display: flex;
   flex-wrap: wrap;

@@ -12,6 +12,7 @@ import type { Item, RuleProfile } from '../../../domain/rules/RuleProfile';
 import { abilityAbbreviation, formatMetres, formatSigned, nameOf } from '../../compendium/format';
 import { PERSONALITY_FIELDS } from '../personality';
 import { catalogueOf, disambiguate } from '../wizard/catalogue';
+import { type HomebrewCard, homebrewCards } from './homebrew';
 import { type Identity, identityOf } from './identity';
 import { featureGroups, type SheetFeatureGroup } from './sheetFeatures';
 import { proficiencyRows, type SheetProficiency } from './sheetProficiencies';
@@ -99,6 +100,7 @@ export interface SheetModel {
   readonly features: readonly SheetFeatureGroup[];
   readonly proficiencies: readonly SheetProficiency[];
   readonly equipment: readonly SheetItem[];
+  readonly homebrew: readonly HomebrewCard[];
   readonly coins: readonly SheetCoin[];
   readonly spellcasting: SheetSpellcasting;
   readonly personality: readonly SheetPersonalityField[];
@@ -211,6 +213,7 @@ export function buildSheet(
     features: featureGroups(facts.featureGroups, character.grammaticalGender),
     proficiencies: proficiencyRows(facts.training, profile),
     equipment: equipmentOf(character, profile),
+    homebrew: homebrewCards(character, profile),
     coins: [...profile.currencies]
       .sort((a, b) => b.valueInBase - a.valueInBase)
       .map(({ id, name, abbreviation }) => ({

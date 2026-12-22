@@ -1,0 +1,139 @@
+import type { Character } from '../../../domain/character/Character';
+import {
+  type HomebrewEffect,
+  type HomebrewFoe,
+  type HomebrewItem,
+  type HomebrewRoll,
+  type HomebrewSpent,
+  hasPower,
+  isThere,
+} from '../../../domain/character/Homebrew';
+import type { RuleProfile } from '../../../domain/rules/RuleProfile';
+import { formatSigned, nameOf } from '../../compendium/format';
+import { catalogueOf } from '../wizard/catalogue';
+
+export interface HomebrewCard {
+  readonly id: string;
+  readonly name: string;
+  readonly baseItemId: string;
+  readonly baseName: string;
+  readonly offRules: boolean;
+  readonly equipped: boolean;
+  /** Whether wearing or wielding it means something, which it does not once it has vanished. */
+  readonly wearable: boolean;
+  readonly effects: readonly string[];
+  readonly cost: string;
+  /** What is left of its uses; null when it has no end. */
+  readonly uses: string | null;
+  readonly canSpend: boolean;
+  readonly canRecover: boolean;
+  readonly story: readonly { readonly label: string; readonly text: string }[];
+}
+
+const DATE = new Intl.DateTimeFormat('es', { dateStyle: 'long', timeZone: 'UTC' });
+
+const foeText = (foe: HomebrewFoe, profile: RuleProfile): string =>
+  foe.kind === 'type'
+    ? `criaturas de tipo ${nameOf(profile.creatureTypes, foe.creatureTypeId).toLowerCase()}`
+    : foe.text;
+
+const damageName = (id: string, profile: RuleProfile): string =>
+  nameOf(profile.damageTypes, id).toLowerCase();
+
+function rollText(roll: HomebrewRoll, profile: RuleProfile): string {
+  switch (roll.kind) {
+    case 'ability':
+      return `las pruebas de ${nameOf(profile.abilities, roll.abilityId)}`;
+    case 'skill':
+      return `las pruebas de ${nameOf(profile.skills, roll.skillId)}`;
+    case 'save':
+      return `las salvaciones de ${nameOf(profile.abilities, roll.abilityId)}`;
+  }
+}
+
+/** What an effect does, as a person reads it. */
+export function effectText(effect: HomebrewEffect, profile: RuleProfile): string {
+  switch (effect.kind) {
+    case 'attack':
+      return `${formatSigned(effect.bonus)} al ataque y al daño`;
+    case 'armor-class':
+      return `${formatSigned(effect.bonus)} a la clase de armadura`;
+    case 'damage': {
+      const type =
+        effect.damageTypeId === null ? '' : ` de tipo ${damageName(effect.damageTypeId, profile)}`;
+      const against = effect.against === null ? '' : ` contra ${foeText(effect.against, profile)}`;
+      return `+${effect.dice} de daño${type}${against}`;
+    }
+    case 'healing':
+      return `Cura ${effect.dice} puntos de golpe`;
+    case 'resistance':
+      return `Resistencia al daño de tipo ${damageName(effect.damageTypeId, profile)}`;
+    case 'advantage':
+      return `Ventaja en ${rollText(effect.on, profile)}`;
+    case 'words':
+      return effect.text;
+  }
+}
+
+const WHEN_SPENT: Readonly<Record<HomebrewSpent, string>> = {
+  plain: 'Al gastarse, vuelve a ser un objeto normal.',
+  gone: 'Al gastarse, desaparece.',
+  recharge: 'Se puede recargar.',
+};
+
+const NOW_SPENT: Readonly<Record<HomebrewSpent, string>> = {
+  plain: 'Gastado: ahora es un objeto normal.',
+  gone: 'Gastado: ya no existe, pero queda su historia.',
+  recharge: 'Gastado hasta que se recargue.',
+};
+
+function usesText({ uses }: HomebrewItem): string | null {
+  if (uses.kind === 'always') return null;
+  if (uses.kind === 'daily') {
+    return uses.spent ? 'Una vez al día: ya se ha usado hoy.' : 'Una vez al día.';
+  }
+  if (uses.left <= 0) return NOW_SPENT[uses.whenSpent];
+  const left = uses.maximum === 1 ? 'Un solo uso.' : `Cargas: ${uses.left} de ${uses.maximum}.`;
+  return `${left} ${WHEN_SPENT[uses.whenSpent]}`;
+}
+
+/** Whether a use can come back: the one of the day, or the charges of what recharges. */
+const canRecover = ({ uses }: HomebrewItem): boolean =>
+  (uses.kind === 'daily' && uses.spent) ||
+  (uses.kind === 'charges' && uses.whenSpent === 'recharge' && uses.left < uses.maximum);
+
+const originText = ({ origin, madeOn }: HomebrewItem): string =>
+  origin.kind === 'earlier'
+    ? 'Viene de partidas anteriores a Bedian.'
+    : `En «${origin.campaignName}», el ${DATE.format(new Date(madeOn))}.`;
+
+const WORN_EFFECTS: readonly HomebrewEffect['kind'][] = ['armor-class', 'resistance', 'advantage'];
+
+function cardOf(item: HomebrewItem, profile: RuleProfile): HomebrewCard {
+  const { baseItemId, effects } = item;
+  const gear = [...profile.armors, ...profile.weapons].some(({ id }) => id === baseItemId);
+  return {
+    id: item.id,
+    name: item.name,
+    baseItemId,
+    baseName: nameOf(catalogueOf(profile), baseItemId),
+    offRules: item.offRules,
+    equipped: item.equipped,
+    wearable: isThere(item) && (gear || effects.some(({ kind }) => WORN_EFFECTS.includes(kind))),
+    effects: effects.map((effect) => effectText(effect, profile)),
+    cost: item.cost,
+    uses: usesText(item),
+    canSpend: item.uses.kind !== 'always' && hasPower(item),
+    canRecover: canRecover(item),
+    story: [
+      { label: `Lo creó ${item.madeBy}`, text: originText(item) },
+      { label: 'Para qué', text: item.purpose === '' ? 'Sin apuntar.' : item.purpose },
+    ],
+  };
+}
+
+/** The homebrew items of a character as its sheet shows them. */
+export const homebrewCards = (
+  { homebrew = [] }: Pick<Character, 'homebrew'>,
+  profile: RuleProfile,
+): readonly HomebrewCard[] => homebrew.map((item) => cardOf(item, profile));
