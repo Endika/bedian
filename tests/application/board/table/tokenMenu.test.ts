@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
-  asksName,
+  asksCover,
   copiesEntries,
   coverCommand,
   entriesOf,
@@ -208,6 +208,7 @@ describe('the menu of a token that has copies, or is one', () => {
 });
 
 describe('the disguise of a token', () => {
+  const typed = (label: string, portrait: string | null = null) => ({ label, portrait });
   const covered = foe({ cover: { label: 'La posadera', side: 'neutral', portrait: null } });
 
   test("is offered to a foe or a neutral that is nobody's character, and to nobody else", () => {
@@ -267,26 +268,32 @@ describe('the disguise of a token', () => {
       step: { cover: 'neutral' },
     });
     expect(entriesOf({ cover: 'neutral' }, foe(), [], [], true, 'u1')).toStrictEqual([]);
-    expect(asksName({ cover: 'foe' })).toBe(true);
-    expect(asksName('rename')).toBe(true);
-    expect(asksName('root')).toBe(false);
-    expect(asksName({ leave: 'foe' })).toBe(false);
+    expect(asksCover({ cover: 'foe' })).toBe(true);
+    expect(asksCover('rename')).toBe(false);
+    expect(asksCover('root')).toBe(false);
+    expect(asksCover({ leave: 'foe' })).toBe(false);
   });
 
   test('is the name typed, trimmed and cut to the length of a name, with the side chosen', () => {
-    expect(coverCommand(foe(), 'neutral', '  La posadera ')).toStrictEqual({
+    expect(
+      coverCommand(foe(), 'neutral', typed('  La posadera ', 'gente-tabernera')),
+    ).toStrictEqual({
       kind: 'disguise',
       label: 'La posadera',
       side: 'neutral',
+      portrait: 'gente-tabernera',
       done: 'La ficha «Orco» se muestra al grupo como «La posadera», neutral: solo tú sabes quién es.',
     });
-    expect(coverCommand(foe(), 'foe', 'a'.repeat(60))).toMatchObject({ label: 'a'.repeat(40) });
+    expect(coverCommand(foe(), 'foe', typed('a'.repeat(60)))).toMatchObject({
+      label: 'a'.repeat(40),
+    });
   });
 
   test('is nothing when the name is empty or it is what the token already is', () => {
-    expect(coverCommand(foe(), 'neutral', '   ')).toBeNull();
-    expect(coverCommand(foe(), 'foe', 'Orco')).toBeNull();
-    expect(coverCommand(foe(), 'neutral', 'Orco')).not.toBeNull();
+    expect(coverCommand(foe(), 'neutral', typed('   ', 'gente-nina'))).toBeNull();
+    expect(coverCommand(foe(), 'foe', typed('Orco'))).toBeNull();
+    expect(coverCommand(foe(), 'foe', typed('Orco', 'gente-nina'))).not.toBeNull();
+    expect(coverCommand(foe(), 'neutral', typed('Orco'))).not.toBeNull();
   });
 });
 

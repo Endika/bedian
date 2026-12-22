@@ -181,7 +181,7 @@ function ask(gateway: BoardGateway, request: RemoveTokenRequest, command: Server
         ...request,
         label: command.label,
         side: command.side,
-        portrait: null,
+        portrait: command.portrait,
       });
     case 'reveal':
       return gateway.reveal(request);

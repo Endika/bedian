@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { COVER_SIDES } from '../../../domain/board/BoardToken';
+import { COVER_SIDES, type TokenCover } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import { ATTACK_WITH, END_TURN, SAVE_WITH } from '../../combat/combatTexts';
@@ -42,7 +42,7 @@ export type MenuStep =
   | 'copies'
   | 'cover'
   | { leave: TokenSide }
-  | { cover: CoverSide }
+  | CoverStep
   | { hp: HpKind }
   | 'bars'
   | typeof ATTACK_WITH_STEP
@@ -54,6 +54,14 @@ export type MenuStep =
 
 type CoverSide = (typeof COVER_SIDES)[number];
 
+/** The step that asks what the disguise shows, of the side already chosen. */
+export type CoverStep = { cover: CoverSide };
+
+export type DisguiseCommand = TypedCover & { kind: 'disguise'; side: CoverSide; done: string };
+
+/** What the form of a disguise gives: a name as it was typed, and a stock portrait or none. */
+export type TypedCover = Pick<TokenCover, 'label' | 'portrait'>;
+
 export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
 
 export type MenuCommand =
@@ -64,7 +72,7 @@ export type MenuCommand =
   | PatchCommand
   | { kind: 'copy'; count: number; done: string }
   | { kind: 'removeCopies'; done: string }
-  | { kind: 'disguise'; label: string; side: CoverSide; done: string }
+  | DisguiseCommand
   | { kind: 'reveal'; done: string }
   | { kind: 'remove'; done: string }
   | BarsCommand
@@ -167,9 +175,9 @@ export const copiesEntries = (token: BoardToken): MenuEntry[] =>
     },
   }));
 
-/** Whether the menu asks for a name, not for an entry: to rename the token or to give it a disguise. */
-export const asksName = (step: MenuStep): boolean =>
-  step === 'rename' || (typeof step === 'object' && 'cover' in step);
+/** Whether the menu asks what the disguise shows, not for an entry. */
+export const asksCover = (step: MenuStep): step is CoverStep =>
+  typeof step === 'object' && 'cover' in step;
 
 /** Whether a token may wear a disguise: a foe or a neutral that is nobody's character. */
 const canBeDisguised = (token: BoardToken): boolean =>
@@ -226,19 +234,20 @@ const coverEntries = (): MenuEntry[] =>
     command: { kind: 'step', step: { cover: side } },
   }));
 
-/** The disguise that a typed name makes, or null when it is empty or is what the token is already. */
+/** The disguise that a typed name and a portrait make, or null when there is no name or it is what the token is already. */
 export function coverCommand(
   token: BoardToken,
   side: CoverSide,
-  typed: string,
-): Extract<MenuCommand, { kind: 'disguise' }> | null {
+  { label: typed, portrait }: TypedCover,
+): DisguiseCommand | null {
   const label = [...typed.trim()].slice(0, MAX_LABEL_LENGTH).join('');
-  return label === '' || (label === token.label && side === token.side)
+  return label === '' || (label === token.label && side === token.side && portrait === null)
     ? null
     : {
         kind: 'disguise',
         label,
         side,
+        portrait,
         done: `${quoted(token)} se muestra al grupo como «${label}», ${SIDE_LABELS[side].toLowerCase()}: solo tú sabes quién es.`,
       };
 }

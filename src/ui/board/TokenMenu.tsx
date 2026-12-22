@@ -7,10 +7,17 @@ import type {
   TypedConditions,
 } from '../../application/board/table/tokenConditionsMenu';
 import { type AmountForm, HP_MAX_ASK } from '../../application/board/table/tokenHp';
-import { asksName, type MenuEntry, type MenuStep } from '../../application/board/table/tokenMenu';
+import {
+  asksCover,
+  type MenuEntry,
+  type MenuStep,
+  type TypedCover,
+} from '../../application/board/table/tokenMenu';
+import type { TokenCover } from '../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import { MAX_BAR_NAME } from '../../domain/board/tokenBars';
 import { ActsPanel, type ActsRequest } from '../combat/ActsPanel';
+import { DisguiseForm } from './DisguiseForm';
 
 type Props = {
   /** The name of the token, for those who cannot see which one the menu is of. */
@@ -33,6 +40,9 @@ type Props = {
   acts: ActsRequest | null;
   onChoose(entry: MenuEntry): void;
   onRename(typed: string): void;
+  /** The disguise the token wears, which the form of a disguise starts from. */
+  cover: TokenCover | null;
+  onDisguise(typed: TypedCover): void;
   onAmount(typed: { amount: string; max: string }): void;
   onBar(typed: TypedBar): void;
   /** The colour chosen, or null to wear the colour of the side. */
@@ -63,6 +73,8 @@ export function TokenMenu({
   acts,
   onChoose,
   onRename,
+  cover,
+  onDisguise,
   onAmount,
   onBar,
   onBorder,
@@ -88,8 +100,8 @@ export function TokenMenu({
   const picking = acts?.area.picking ?? false;
   const latest = useRef({ onBack, onDismiss, picking });
   latest.current = { onBack, onDismiss, picking };
-  const renaming = asksName(step);
-  const covering = renaming && step !== 'rename';
+  const renaming = step === 'rename';
+  const covering = asksCover(step);
 
   const opening = amountForm?.key ?? barForm?.key ?? borderForm?.key ?? conditionsForm?.key ?? null;
   const startTicked =
@@ -107,7 +119,7 @@ export function TokenMenu({
   const startBarShown = barForm?.shown ?? false;
   useLayoutEffect(() => {
     setActive(0);
-    setTyped(covering ? '' : label);
+    setTyped(label);
     setAmount(startAmount);
     setMax(startMax);
     setBarName(startBarName);
@@ -119,7 +131,7 @@ export function TokenMenu({
     setTicked(startTicked === '' ? [] : startTicked.split(','));
     setLevel(startLevel);
     const first = root.current?.querySelector<HTMLInputElement | HTMLButtonElement>(
-      renaming || opening !== null ? 'input' : '[role="menuitem"]',
+      renaming || covering || opening !== null ? 'input' : '[role="menuitem"]',
     );
     first?.focus();
     if (first instanceof HTMLInputElement) first.select();
@@ -415,9 +427,11 @@ export function TokenMenu({
             Cancelar
           </button>
         </form>
+      ) : covering ? (
+        <DisguiseForm label={label} cover={cover} onDisguise={onDisguise} onBack={onBack} />
       ) : renaming ? (
         <form
-          aria-label={`${covering ? 'Disfrazar' : 'Renombrar'} la ficha de ${label}`}
+          aria-label={`Renombrar la ficha de ${label}`}
           onKeyDown={onKeyDown}
           onSubmit={(event) => {
             event.preventDefault();
@@ -425,7 +439,7 @@ export function TokenMenu({
           }}
         >
           <label>
-            {covering ? 'Nombre que verá el grupo' : 'Nombre nuevo'}
+            Nombre nuevo
             <input
               type="text"
               class="control"
