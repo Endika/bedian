@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.276.0](https://github.com/Endika/bedian/compare/v0.275.0...v0.276.0) (2026-12-22)
+
+
+### Features
+
+* **sheet:** remember the campaign a homebrew item was made in ([d4d6ce6](https://github.com/Endika/bedian/commit/d4d6ce68ab6cbda6f98f300ac4656e41cd73be73))
+
 ## [0.275.0](https://github.com/Endika/bedian/compare/v0.274.0...v0.275.0) (2026-12-22)
 
 
