@@ -55,6 +55,8 @@ export interface HomebrewItem {
   readonly id: string;
   readonly name: string;
   readonly baseItemId: string;
+  /** The file of a picture of its own; without one it has that of the item it is made from. */
+  readonly imageAssetId?: string;
   readonly equipped: boolean;
   readonly effects: readonly HomebrewEffect[];
   /** What it asks in return, in words; empty when nothing. */

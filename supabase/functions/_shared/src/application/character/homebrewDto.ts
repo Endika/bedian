@@ -18,6 +18,7 @@ import {
   shape,
   string,
   tagged,
+  withOptional,
 } from './schema.ts';
 
 const ability = literal<AbilityId>('str', 'dex', 'con', 'int', 'wis', 'cha');
@@ -64,17 +65,20 @@ const origin = tagged<HomebrewOrigin>('kind', {
   earlier: shape({ kind: literal('earlier') }),
 });
 
-export const parseHomebrewItem: Parser<HomebrewItem> = shape({
-  id: string,
-  name: string,
-  baseItemId: string,
-  equipped: boolean,
-  effects: list(effect),
-  cost: string,
-  uses,
-  origin,
-  madeBy: string,
-  madeOn: string,
-  purpose: string,
-  offRules: boolean,
-});
+export const parseHomebrewItem: Parser<HomebrewItem> = withOptional(
+  shape({
+    id: string,
+    name: string,
+    baseItemId: string,
+    equipped: boolean,
+    effects: list(effect),
+    cost: string,
+    uses,
+    origin,
+    madeBy: string,
+    madeOn: string,
+    purpose: string,
+    offRules: boolean,
+  }),
+  { imageAssetId: string },
+);

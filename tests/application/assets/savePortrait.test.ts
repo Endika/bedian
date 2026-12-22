@@ -47,7 +47,15 @@ describe('saving a portrait', () => {
   test('says what went wrong when the upload fails, and leaves the character as it was', async () => {
     const { uploads, characters, run } = await setup();
     uploads.failNextPut();
-    const saved = await run();
+    const given: string[] = [];
+    const saved = await run({
+      ...characters,
+      setPortrait: (id, assetId) => {
+        given.push(id);
+        return characters.setPortrait(id, assetId);
+      },
+    });
+    expect(given).toStrictEqual([]);
     expect(saved).toStrictEqual({
       ok: false,
       message: 'El mensajero no ha podido llegar al baúl: revisa la conexión e inténtalo de nuevo.',

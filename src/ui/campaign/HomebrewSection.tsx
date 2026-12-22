@@ -6,6 +6,7 @@ import {
   type ReviewedItem,
 } from '../../application/campaign/homebrewReview';
 import type { HomebrewVerdict } from '../../domain/mechanics/homebrewAtTable';
+import { HomebrewImage } from '../pages/characters/sheet/HomebrewImage';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import '../pages/characters/sheet/sheet.css';
@@ -41,6 +42,7 @@ function Item({
   const { card, characterName, reason } = item;
   return (
     <li class="seat-item">
+      <HomebrewImage {...card} />
       <h3>{card.name}</h3>
       <p class="seat-character">
         {card.baseName} de {characterName}

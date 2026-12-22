@@ -71,6 +71,13 @@ describe('an item', () => {
   });
 });
 
+test('may have a picture of its own, by the file it is kept in', () => {
+  const pictured = { ...scimitar, imageAssetId: 'a1' };
+  expect(read(pictured)).toStrictEqual(pictured);
+  expect(read(scimitar)).not.toHaveProperty('imageAssetId');
+  expect(read({ ...scimitar, imageAssetId: 5 })).toBeNull();
+});
+
 describe('the sheet', () => {
   test('keeps its homebrew items when it is stored', () => {
     const character = wizardCharacter({ homebrew: [scimitar] });

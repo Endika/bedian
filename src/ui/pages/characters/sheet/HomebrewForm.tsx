@@ -25,6 +25,7 @@ import { SelectField } from '../controls';
 import { EffectAdder } from './EffectAdder';
 import { ItemPicker } from './ItemPicker';
 import { NumberField } from './NumberField';
+import { PicturePicker } from './PicturePicker';
 
 const USES: readonly { readonly id: HomebrewDraft['uses']; readonly label: string }[] = [
   { id: 'always', label: 'Siempre que quieras' },
@@ -96,6 +97,7 @@ export function HomebrewForm({
   const [draft, setDraft] = useState<HomebrewDraft>({ ...EMPTY_DRAFT, madeBy });
   const [base, setBase] = useState<AddableItem | null>(null);
   const [asked, setAsked] = useState(false);
+  const [sending, setSending] = useState(false);
   const problemsRef = useRef<HTMLDivElement>(null);
   const effectsRef = useRef<HTMLHeadingElement>(null);
   const edit = (change: Partial<HomebrewDraft>) => setDraft((found) => ({ ...found, ...change }));
@@ -140,6 +142,11 @@ export function HomebrewForm({
           setBase(item);
           edit({ baseItemId: item === null ? null : item.id });
         }}
+      />
+      <PicturePicker
+        busy={sending}
+        onBusy={setSending}
+        onChange={(imageAssetId) => edit({ imageAssetId })}
       />
       <h4 tabIndex={-1} ref={effectsRef}>
         Qué hace
@@ -253,7 +260,7 @@ export function HomebrewForm({
         <button type="button" class="button button-quiet" onClick={onCancel}>
           Cancelar
         </button>
-        <button type="button" class="button" onClick={make}>
+        <button type="button" class="button" disabled={sending} onClick={make}>
           {verdict?.kind === 'breaks' ? 'Crear fuera de reglas' : 'Crear'}
         </button>
       </div>

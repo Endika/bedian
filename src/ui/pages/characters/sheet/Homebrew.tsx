@@ -11,9 +11,9 @@ import {
 import type { Character } from '../../../../domain/character/Character';
 import type { HomebrewItem } from '../../../../domain/character/Homebrew';
 import { useProfile } from '../../../auth/ProfileProvider';
-import { EquipmentImage } from '../../compendium/parts';
 import type { BlockProps } from './blocks';
 import { HomebrewForm } from './HomebrewForm';
+import { HomebrewImage } from './HomebrewImage';
 
 const GIFTS_FAILED = 'No he podido comprobar si te han dado algo.';
 const REFUSAL_FAILED = 'No se ha podido rechazar. Comprueba tu conexión e inténtalo de nuevo.';
@@ -46,7 +46,7 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
             const [card] = homebrewCards({ homebrew: [item] }, profile) as [HomebrewCard];
             return (
               <li key={gift.id}>
-                <EquipmentImage itemId={item.baseItemId} />
+                <HomebrewImage {...card} />
                 <div>
                   <h4>
                     {item.madeBy} te entrega: {item.name}
@@ -96,7 +96,7 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
       <ul class="sheet-homebrew">
         {model.homebrew.map((card) => (
           <li key={card.id}>
-            <EquipmentImage itemId={card.baseItemId} />
+            <HomebrewImage {...card} />
             <div>
               <h4>{card.name}</h4>
               {card.offRules ? <p class="sheet-homebrew-off">Fuera de reglas</p> : null}

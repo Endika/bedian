@@ -19,6 +19,7 @@ export const MAX_HOMEBREW_TEXT = 300;
 export interface HomebrewDraft {
   readonly name: string;
   readonly baseItemId: string | null;
+  readonly imageAssetId: string | null;
   readonly effects: readonly HomebrewEffect[];
   readonly cost: string;
   readonly uses: HomebrewUses['kind'];
@@ -31,6 +32,7 @@ export interface HomebrewDraft {
 export const EMPTY_DRAFT: HomebrewDraft = {
   name: '',
   baseItemId: null,
+  imageAssetId: null,
   effects: [],
   cost: '',
   uses: 'always',
@@ -179,6 +181,7 @@ export function homebrewFrom(
     id,
     name: draft.name.trim(),
     baseItemId: draft.baseItemId,
+    ...(draft.imageAssetId === null ? {} : { imageAssetId: draft.imageAssetId }),
     equipped: false,
     effects: draft.effects,
     cost: draft.cost.trim(),

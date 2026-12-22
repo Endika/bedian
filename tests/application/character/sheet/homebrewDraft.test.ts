@@ -178,6 +178,10 @@ describe('the item made', () => {
     });
   });
 
+  test('keeps its own picture', () => {
+    expect(made({ imageAssetId: 'a1' }).imageAssetId).toBe('a1');
+  });
+
   test('starts with all its uses', () => {
     expect(made({ uses: 'daily' }).uses).toEqual({ kind: 'daily', spent: false });
     expect(made({ uses: 'charges', charges: 3, whenSpent: 'recharge' }).uses).toEqual({

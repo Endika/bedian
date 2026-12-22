@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/pre
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { HomebrewItem } from '../../../../src/domain/character/Homebrew';
 import { HomebrewForm } from '../../../../src/ui/pages/characters/sheet/HomebrewForm';
+import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
 import { createFakeAccount } from '../../../fakes/fakeAccount';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
 import { fighter, openSheet } from './sheetHarness';
@@ -24,14 +25,16 @@ function openForm(level = 1) {
   const onMake = vi.fn<(item: HomebrewItem) => void>();
   const onCancel = vi.fn();
   render(
-    <HomebrewForm
-      profile={profile}
-      level={level}
-      madeBy="Ane"
-      origin={{ kind: 'earlier' }}
-      onMake={onMake}
-      onCancel={onCancel}
-    />,
+    <ServicesProvider services={{} as never}>
+      <HomebrewForm
+        profile={profile}
+        level={level}
+        madeBy="Ane"
+        origin={{ kind: 'earlier' }}
+        onMake={onMake}
+        onCancel={onCancel}
+      />
+    </ServicesProvider>,
   );
   return { onMake, onCancel, made: () => onMake.mock.calls[0]?.[0] };
 }
