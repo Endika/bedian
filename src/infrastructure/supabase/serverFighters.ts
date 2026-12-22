@@ -112,9 +112,9 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
       longFeet: weapon.longFeet,
       damage: [
         { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
-        ...(weapon.extraDamage ?? [])
-          .filter(({ against }) => against === null)
-          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })),
+        ...(weapon.extraDamage
+          ?.filter(({ against }) => against === null)
+          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })) ?? []),
       ],
     }),
   ),
