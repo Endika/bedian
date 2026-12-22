@@ -1,0 +1,72 @@
+import { existsSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { faceKey, stockAddress } from '../../../src/application/assets/portraitFace';
+import { scenesOf } from '../../../src/application/effects/scenes';
+import { SHOWCASE } from '../../../src/application/showcase/scenes';
+import { framesOf, type Scene } from '../../../src/application/showcase/script';
+import { propCells } from '../../../src/domain/board/props';
+
+const walksOf = ({ map, beats }: Scene) => {
+  const at = new Map(map.tokens.map(({ id, x, y }) => [id, { x, y }]));
+  return beats.flatMap(({ walk }) => {
+    if (!walk) return [];
+    const from = at.get(walk.who) as { x: number; y: number };
+    const cells = [from, ...walk.path];
+    at.set(walk.who, cells.at(-1) as { x: number; y: number });
+    return [cells];
+  });
+};
+
+test.each(SHOWCASE)('$id: every token is drawn with a picture that exists', ({ map }) => {
+  for (const token of map.tokens) {
+    const address = stockAddress(faceKey(token) as string) as string;
+    expect(existsSync(`public${address.replace('/bedian', '')}`), address).toBe(true);
+  }
+});
+
+test.each(SHOWCASE)('$id: nobody jumps a cell', (scene) => {
+  for (const cells of walksOf(scene)) {
+    cells.slice(1).forEach((cell, index) => {
+      const before = cells[index] as { x: number; y: number };
+      expect(Math.max(Math.abs(cell.x - before.x), Math.abs(cell.y - before.y))).toBe(1);
+    });
+  }
+});
+
+test.each(SHOWCASE)(
+  '$id: nobody shares a cell when a line is said, nor stands on furniture',
+  (scene) => {
+    for (const { map } of framesOf(scene).filter(({ ms }) => ms > 300)) {
+      const taken = map.tokens.map(({ x, y }) => `${x},${y}`);
+      expect(new Set(taken).size).toBe(taken.length);
+      const furniture = new Set(
+        (map.props ?? []).flatMap(propCells).map((cell) => `${cell.x},${cell.y}`),
+      );
+      expect(taken.filter((cell) => furniture.has(cell))).toEqual([]);
+    }
+  },
+);
+
+test.each(SHOWCASE)('$id: who speaks is on the board at that moment', (scene) => {
+  for (const { map, lines } of framesOf(scene)) {
+    const last = lines.at(-1);
+    if (last?.kind === 'voice') expect(map.tokens.map(({ id }) => id)).toContain(last.by);
+  }
+});
+
+test('the fight is read as the scenes of the board: a critical, a hit, a cure and a last blow', () => {
+  const fights = framesOf(SHOWCASE[0] as Scene).filter(({ fight }) => fight.length > 0);
+  const told = fights.map(({ fight }) =>
+    scenesOf(
+      fight.map((content, index) => ({
+        seq: index + 1,
+        actor: { kind: 'ai_gm' },
+        visibility: 'all',
+        createdAt: '',
+        content,
+      })),
+      true,
+    ).map((scene) => (scene.kind === 'attack' ? `${scene.kind} ${scene.verdict}` : scene.kind)),
+  );
+  expect(told).toEqual([['attack crit', 'fall'], ['attack hit'], ['heal'], ['attack hit', 'fall']]);
+});

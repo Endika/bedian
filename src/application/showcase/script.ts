@@ -1,0 +1,127 @@
+import type { Cell } from '../../domain/board/edges';
+import { emptyFog, type FogMemory, fogCellState, mergeFog } from '../../domain/board/fog/FogMemory';
+import type { GridMap } from '../../domain/board/GridMap';
+import { computeVisibility } from '../../domain/board/visibility/computeVisibility';
+import { srdVision } from '../../domain/mechanics/srd/srdVision';
+import { type FogShade, fogShadeOf } from '../board/table/fogShade';
+import type { CombatContent } from '../gamelog/combatEvents';
+import { type Doorway, withDoor } from './stage';
+
+/** A line of the chat of an example: the game master narrates, a token speaks, or a d20 is rolled. */
+export type ShowcaseLine =
+  | { kind: 'master'; text: string }
+  | { kind: 'voice'; by: string; text: string }
+  | {
+      kind: 'check';
+      text: string;
+      natural: number;
+      outcome: 'success' | 'failure' | 'critical';
+      verdict: string;
+    };
+
+/** One thing that happens in an example, in the order of its fields. */
+export type Beat = {
+  open?: Doorway;
+  /** Hidden tokens that the group sees from now on, wherever they stand in its sight. */
+  reveal?: readonly string[];
+  /** The token is seen on each of the cells. */
+  walk?: { who: string; path: readonly Cell[] };
+  line: ShowcaseLine;
+  /** What the fight writes in the record along with the line, which the board draws. */
+  fight?: readonly CombatContent[];
+  /** The token that is gone once the beat is over. */
+  falls?: string;
+};
+
+export type Scene = {
+  id: string;
+  name: string;
+  /** The map with every token where it starts. */
+  map: GridMap;
+  beats: readonly Beat[];
+};
+
+/** A moment of an example, with all there is to draw. */
+export type ShowcaseFrame = {
+  /** Only with the tokens the group sees. */
+  map: GridMap;
+  fog: FogShade;
+  /** Every line said so far, the oldest first. */
+  lines: readonly ShowcaseLine[];
+  fight: readonly CombatContent[];
+  ms: number;
+};
+
+export const STEP_MS = 300;
+export const FIGHT_MS = 2800;
+const READ_MS = 1500;
+const MS_PER_CHAR = 45;
+
+/** How long a line is left before the next thing happens. */
+export const readingMs = (text: string): number => READ_MS + MS_PER_CHAR * text.length;
+
+type State = { map: GridMap; memory: FogMemory; lines: readonly ShowcaseLine[] };
+
+const change = (map: GridMap, id: string, to: Partial<GridMap['tokens'][number]>): GridMap => ({
+  ...map,
+  tokens: map.tokens.map((token) => (token.id === id ? { ...token, ...to } : token)),
+});
+
+/** The state once the group has looked round from where it stands, and what it sees. */
+function look(state: State): { state: State; map: GridMap; fog: FogShade } {
+  const { map } = state;
+  const viewers = map.tokens
+    .filter(({ side }) => side === 'party')
+    .map(({ id }) => ({ tokenId: id }));
+  const sight = computeVisibility(map, viewers, map.lights, srdVision);
+  const memory = mergeFog(state.memory, sight);
+  const cells = Array.from({ length: map.width * map.height }, (_, index) =>
+    fogCellState(memory, sight, index),
+  );
+  return {
+    state: { ...state, memory },
+    map: {
+      ...map,
+      tokens: map.tokens.filter(({ id, hidden }) => !hidden && sight.visibleTokens.has(id)),
+    },
+    fog: fogShadeOf(cells, map.width, map.height),
+  };
+}
+
+const lengthOf = ({ line, fight }: Beat): number =>
+  Math.max(readingMs(line.text), fight ? FIGHT_MS : 0);
+
+/**
+ * The moments of an example, one after another: the same script always gives the same ones. The walls, the
+ * doors, the light and the fog are those of the table, so that what is shown is what a game looks like.
+ */
+export function framesOf({ map, beats }: Scene): readonly ShowcaseFrame[] {
+  const frames: ShowcaseFrame[] = [];
+  let state: State = { map, memory: emptyFog(map.width, map.height), lines: [] };
+  const show = (ms: number, fight: readonly CombatContent[] = []) => {
+    const seen = look(state);
+    state = seen.state;
+    frames.push({ map: seen.map, fog: seen.fog, lines: state.lines, fight, ms });
+  };
+  for (const beat of beats) {
+    if (beat.open) state = { ...state, map: withDoor(state.map, beat.open, 'open') };
+    for (const id of beat.reveal ?? []) {
+      state = { ...state, map: change(state.map, id, { hidden: false }) };
+    }
+    if (beat.walk) {
+      const { who, path } = beat.walk;
+      for (const cell of path) {
+        state = { ...state, map: change(state.map, who, cell) };
+        show(STEP_MS);
+      }
+    }
+    state = { ...state, lines: [...state.lines, beat.line] };
+    show(lengthOf(beat), beat.fight);
+    if (beat.falls) {
+      const { falls } = beat;
+      const tokens = state.map.tokens.filter(({ id }) => id !== falls);
+      state = { ...state, map: { ...state.map, tokens } };
+    }
+  }
+  return frames;
+}
