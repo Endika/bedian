@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.260.0](https://github.com/Endika/bedian/compare/v0.259.0...v0.260.0) (2026-12-22)
+
+
+### Features
+
+* **board:** let a disguise carry the portrait the group sees ([8b4de5c](https://github.com/Endika/bedian/commit/8b4de5c3ed99613855a3ab0000bd27c6c132cab9))
+
 ## [0.259.0](https://github.com/Endika/bedian/compare/v0.258.0...v0.259.0) (2026-12-22)
 
 
