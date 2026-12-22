@@ -70,7 +70,11 @@ describe('the fighters of a board', () => {
       armorClass: derived.armorClass.value,
       temporaryHitPoints: makeCharacter({ id: HERO }).hitPoints.temporary,
     });
-    expect(found?.defences).toBeUndefined();
+    expect(found).toMatchObject({
+      creatureTypeId: 'humanoid',
+      saveAdvantages: [],
+      defences: { immunities: [], resistances: [], vulnerabilities: [] },
+    });
     expect(found?.saveBonuses).toStrictEqual(
       Object.fromEntries(derived.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus])),
     );
@@ -100,20 +104,33 @@ describe('the fighters of a board', () => {
     expect(found.get('t1')?.initiativeModifier).toBe(4);
   });
 
-  test('a homebrew weapon does its extra damage to anyone only when it is for anyone', async () => {
+  test('a homebrew weapon says whom its extra damage is for, but not what only a person can tell', async () => {
+    const [bonus, dragons] = homebrew().effects;
     const burning = homebrew({
       effects: [
-        ...homebrew().effects,
+        bonus!,
+        dragons!,
         { kind: 'damage', dice: '1d4', damageTypeId: 'fire', against: null },
+        {
+          kind: 'damage',
+          dice: '1d8',
+          damageTypeId: null,
+          against: { kind: 'words', text: 'goblins' },
+        },
+        { kind: 'resistance', damageTypeId: 'cold' },
+        { kind: 'advantage', on: { kind: 'save', abilityId: 'dex' } },
       ],
     });
     const { data } = toColumns(makeCharacter({ id: HERO, homebrew: [burning] }));
     const { fighters } = setup({ rows: [sheet(HERO, data)] });
-    const found = await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })]);
-    expect(found.get('t1')?.attacks?.find(({ id }) => id === burning.id)?.damage).toStrictEqual([
+    const found = (await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })])).get('t1');
+    expect(found?.attacks?.find(({ id }) => id === burning.id)?.damage).toStrictEqual([
       { dice: expect.stringContaining('1d6'), damageTypeId: 'slashing' },
+      { dice: '1d6', damageTypeId: 'slashing', against: 'dragon' },
       { dice: '1d4', damageTypeId: 'fire' },
     ]);
+    expect(found?.defences?.resistances).toStrictEqual(['cold']);
+    expect(found?.saveAdvantages).toStrictEqual(['dex']);
   });
 
   test('a creature of the bestiary is what its stat block says', async () => {
@@ -123,6 +140,7 @@ describe('the fighters of a board', () => {
       initiativeModifier: monster?.initiative.modifier,
       attacksPerAction: monster?.attacksPerAction,
       armorClass: monster?.armorClass,
+      creatureTypeId: monster?.type,
     });
     expect(asked).toStrictEqual([]);
   });

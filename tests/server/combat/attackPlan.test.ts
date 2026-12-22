@@ -45,6 +45,30 @@ describe('the damage of an attack', () => {
     expect(w.token(GOB1).hpCurrent).toBe(30);
   });
 
+  test('against a type of creature is for that type only', async () => {
+    const w = await fight();
+    const slayer = {
+      source: 'weapon' as const,
+      id: 'slayer',
+      name: 'Colmillo',
+      bonus: 5,
+      reachFeet: 5,
+      normalFeet: null,
+      longFeet: null,
+      damage: [
+        { dice: '1', damageTypeId: 'slashing' },
+        { dice: '4', damageTypeId: 'slashing', against: 'dragon' },
+      ],
+    };
+    w.fighters.fighters.set(ARIA, { ...aria, attacks: [slayer] });
+    w.fighters.fighters.set(GOB1, { ...goblin, creatureTypeId: 'dragon' });
+    w.roll(12, 12);
+    const swing = () => w.swing(ANA, GOB1, { weaponId: 'slayer' });
+    expect(await swing()).toMatchObject({ attack: { damage: 5 } });
+    w.fighters.fighters.set(GOB1, { ...goblin, creatureTypeId: 'humanoid' });
+    expect(await swing()).toMatchObject({ attack: { damage: 1 } });
+  });
+
   test('writes no change to the target when its defences leave nothing of it', async () => {
     const w = await fight();
     w.fighters.fighters.set(GOB1, {

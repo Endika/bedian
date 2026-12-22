@@ -1,6 +1,7 @@
 // Generated from src/infrastructure/supabase/serverFighters.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Character } from '../../domain/character/Character.ts';
+import type { ExtraDamageStats } from '../../domain/character/DerivedStats.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { CharacterCombatStats } from '../../domain/mechanics/srd/combatStats.ts';
 import type {
@@ -11,7 +12,13 @@ import type {
   RuleProfile,
 } from '../../domain/rules/RuleProfile.ts';
 import { metersToFeet } from '../../domain/shared/units.ts';
-import type { Fighter, FighterAttack, FighterSave, Fighters } from '../../server/combat/ports.ts';
+import type {
+  AttackDamage,
+  Fighter,
+  FighterAttack,
+  FighterSave,
+  Fighters,
+} from '../../server/combat/ports.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
 import type { RuleProfiles } from './serverSceneSource.ts';
 
@@ -81,6 +88,7 @@ function creatureOf(monster: Monster): Fighter {
     attacksPerAction: monster.attacksPerAction,
     armorClass: monster.armorClass,
     defences,
+    creatureTypeId: monster.type,
     attacks: entries.flatMap(({ name, attack }) =>
       attack === null ? [] : [entryAttack(name, attack)],
     ),
@@ -94,11 +102,20 @@ function creatureOf(monster: Monster): Fighter {
 /** A creature the rules know nothing of rolls its d20 as it comes and makes one attack. */
 const PLAIN: Fighter = { initiativeModifier: 0, attacksPerAction: 1 };
 
+/** What is against something in words waits for the game master, who says when it counts. */
+const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackDamage[] => {
+  if (against === null) return [{ dice, damageTypeId }];
+  return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
+};
+
 const characterOf = (character: Character, stats: CharacterCombatStats): Fighter => ({
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
+  creatureTypeId: stats.creatureTypeId,
+  saveAdvantages: stats.saveAdvantages,
+  defences: { immunities: [], resistances: stats.resistances, vulnerabilities: [] },
   saveBonuses: Object.fromEntries(
     stats.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus]),
   ),
@@ -113,9 +130,7 @@ const characterOf = (character: Character, stats: CharacterCombatStats): Fighter
       longFeet: weapon.longFeet,
       damage: [
         { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
-        ...(weapon.extraDamage
-          ?.filter(({ against }) => against === null)
-          .map(({ dice, damageTypeId }) => ({ dice, damageTypeId })) ?? []),
+        ...(weapon.extraDamage ?? []).flatMap(extraDamage),
       ],
     }),
   ),

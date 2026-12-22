@@ -143,7 +143,10 @@ export async function planAttack(
 
   const dealt: { roll: AttackFacts['roll']; damageTypeId: string; amount: number }[] = [];
   if ((verdict === 'hit' || crit) && !isCopy) {
-    for (const { dice, damageTypeId } of attack.damage) {
+    const landing = attack.damage.filter(
+      ({ against }) => against === undefined || against === theirs.creatureTypeId,
+    );
+    for (const { dice, damageTypeId } of landing) {
       const damageRoll = isFixedDamage(dice)
         ? {
             ok: true as const,

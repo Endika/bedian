@@ -26,7 +26,13 @@ function slotText(slot: BriefSlot): string {
 }
 
 const damageText = (damage: BriefAttack['damage']): string =>
-  damage.map(({ dice, damageTypeId }) => `${dice} ${damageTypeId}`).join(' + ');
+  damage
+    .map(({ dice, damageTypeId, against }) =>
+      against === undefined
+        ? `${dice} ${damageTypeId}`
+        : `${dice} ${damageTypeId} only against ${against}`,
+    )
+    .join(' + ');
 
 function attackText(attack: BriefAttack, unit: DistanceUnit): string {
   const named =

@@ -23,6 +23,8 @@ export interface CombatState {
   /** Levels of exhaustion, 0 to 6. */
   readonly exhaustion: number;
   readonly dodging: boolean;
+  /** The abilities whose saving throws it makes with advantage, by something that it wears. */
+  readonly saveAdvantages?: readonly string[] | undefined;
 }
 
 export interface Combatant {
