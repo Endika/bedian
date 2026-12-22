@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.261.0](https://github.com/Endika/bedian/compare/v0.260.0...v0.261.0) (2026-12-22)
+
+
+### Features
+
+* **home:** play two short examples of a game on the board ([06f958d](https://github.com/Endika/bedian/commit/06f958de2a76688768eb3ca50edf7dd3e40ed749))
+* **home:** throw the die over the example board instead of showing a chat ([1c7c0cf](https://github.com/Endika/bedian/commit/1c7c0cf0bc0bdbe8acf99828abf6e787db82bdf9))
+
 ## [0.260.0](https://github.com/Endika/bedian/compare/v0.259.0...v0.260.0) (2026-12-22)
 
 
