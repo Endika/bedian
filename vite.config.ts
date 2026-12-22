@@ -30,10 +30,29 @@ export default defineConfig({
         statements: 100,
       },
     },
-    environment: 'jsdom',
     // Longer than the wait for a page that loads lazily (tests/setup.ts), which the first test of a file pays.
     testTimeout: 15_000,
-    setupFiles: ['tests/setup.ts'],
-    include: ['tests/**/*.test.{ts,tsx}'],
+    // Only the interface needs a browser, and it costs more to set up than most files take to run. A test outside
+    // tests/ui that needs one says so with `@vitest-environment jsdom`.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'logic',
+          environment: 'node',
+          include: ['tests/**/*.test.ts'],
+          exclude: ['tests/ui/**'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'ui',
+          environment: 'jsdom',
+          setupFiles: ['tests/setup.ts'],
+          include: ['tests/ui/**/*.test.{ts,tsx}'],
+        },
+      },
+    ],
   },
 });
