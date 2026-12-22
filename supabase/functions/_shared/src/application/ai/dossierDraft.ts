@@ -22,7 +22,7 @@ export type DraftFailure = 'invalid_draft' | AiErrorCode;
 export type DraftOutcome =
   { ok: true; dossier: Dossier } | { ok: false; error: DraftFailure; scope?: BudgetScope };
 
-type Attempt =
+export type Attempt =
   | { ok: true; dossier: Dossier }
   | { ok: false; error: AiErrorCode; scope?: BudgetScope }
   | {
@@ -33,7 +33,7 @@ type Attempt =
       issues: readonly DraftIssue[];
     };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** The list with each of its items changed; what is not a list or an item stays, for `parseDossier` to refuse. */
@@ -46,17 +46,23 @@ const eachItem = (
 /**
  * Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot
  * make UUIDs, and points the scenes and the encounters to the new ids of what they name. A name that
- * is of nothing in its section is left out.
+ * is of nothing in its section is left out. `known` are the items the model was told of, by their
+ * section and the short name it was given for them: `places:p1`.
  */
-function withIds(draft: unknown, newId: () => string): unknown {
+export function withIds(
+  draft: unknown,
+  newId: () => string,
+  known: ReadonlyMap<string, string> = new Map(),
+): unknown {
   if (!isRecord(draft)) return draft;
   const seen = new Set<string>();
-  const renamed = new Map<string, string>();
+  const renamed = new Map(known);
   const sections = Object.fromEntries(
     Object.keys(DOSSIER_SECTIONS).map((section) => [
       section,
       eachItem(draft[section], (item) => {
-        const id = isDossierId(item.id) && !seen.has(item.id) ? item.id : newId();
+        const own = known.get(`${section}:${item.id}`) ?? item.id;
+        const id = isDossierId(own) && !seen.has(own) ? own : newId();
         seen.add(id);
         if (typeof item.id === 'string') renamed.set(`${section}:${item.id}`, id);
         return { ...item, id };
@@ -83,7 +89,7 @@ function withIds(draft: unknown, newId: () => string): unknown {
 }
 
 /** Every foe that is not "N × Name" with the name of a creature it was offered. */
-function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIssue[] {
+export function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIssue[] {
   return dossier.encounters.flatMap((encounter, index) =>
     encounter.foes === ''
       ? []
@@ -130,11 +136,19 @@ export async function draftDossier(
   const known = new Set(
     offeredCreatures(input.creatures, input.players.levels).map((creature) => creature.name),
   );
-  const attempt = async (prompt: TextRequest): Promise<Attempt> => {
-    const answer = await deps.model.complete(prompt);
-    return answer.ok ? check(answer.text, known, deps.newId) : answer;
+  return askTwice(deps.model, buildDossierPrompt(input), (text) => check(text, known, deps.newId));
+}
+
+/** Asks the model, and once more with what was wrong when its answer does not pass the check. */
+export async function askTwice(
+  model: TextModel,
+  prompt: TextRequest,
+  check: (text: string) => Attempt,
+): Promise<DraftOutcome> {
+  const attempt = async (request: TextRequest): Promise<Attempt> => {
+    const answer = await model.complete(request);
+    return answer.ok ? check(answer.text) : answer;
   };
-  const prompt = buildDossierPrompt(input);
   const first = await attempt(prompt);
   if (first.ok || first.error !== 'invalid_draft') return first;
   const second = await attempt(buildRetryPrompt(prompt, first.text, first.issues));

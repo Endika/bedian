@@ -1,0 +1,100 @@
+import type { Dossier } from '../../domain/campaign/dossier/Dossier';
+import { DOSSIER_SECTION_NAMES } from '../../domain/campaign/dossier/dossierGaps';
+import { fillDossier } from '../../domain/campaign/dossier/fillDossier';
+import {
+  DOSSIER_SECTIONS,
+  parseDossier,
+  parseUnfinishedDossier,
+} from '../../domain/campaign/dossier/parseDossier';
+import {
+  buildCompletionPrompt,
+  type CompletionPromptInput,
+  shortNames,
+} from './dossierCompletionPrompt';
+import {
+  type Attempt,
+  askTwice,
+  type DraftOutcome,
+  foeIssues,
+  isRecord,
+  withIds,
+} from './dossierDraft';
+import { type DraftIssue, offeredCreatures } from './dossierPrompt';
+import { readJson } from './readJson';
+import type { TextModel } from './TextModel';
+
+/**
+ * The answer laid over the dossier, to be read as one: what it leaves out is what there was, and
+ * the texts a new item leaves out are blank. It never says a map or a list of creatures.
+ */
+function overlay(current: Dossier, answer: unknown): unknown {
+  if (!isRecord(answer)) return answer;
+  const sections = DOSSIER_SECTION_NAMES.map((section) => {
+    const mine: readonly { id: string }[] = current[section];
+    const theirs = answer[section] ?? [];
+    if (!Array.isArray(theirs)) return [section, theirs];
+    const blank = Object.fromEntries(
+      Object.keys(DOSSIER_SECTIONS[section].fields).map((field) => [field, '']),
+    );
+    const said = (item: unknown) => (isRecord(item) ? item : {});
+    return [
+      section,
+      [
+        ...mine.map((item) => ({
+          ...item,
+          ...theirs.map(said).find((candidate) => candidate.id === item.id),
+        })),
+        ...theirs.filter((item) => !mine.some(({ id }) => id === said(item).id)),
+      ].map((item) => (isRecord(item) ? { ...blank, ...item, mapId: null, foeList: [] } : item)),
+    ];
+  });
+  return { ...current, ...answer, ...Object.fromEntries(sections) };
+}
+
+/** Only the creatures the model proposed are its to answer for. */
+const proposedFoes = (current: Dossier, dossier: Dossier): Dossier => ({
+  ...dossier,
+  encounters: dossier.encounters.map((encounter) =>
+    current.encounters.some(({ id, foes }) => id === encounter.id && foes === encounter.foes)
+      ? { ...encounter, foes: '' }
+      : encounter,
+  ),
+});
+
+/**
+ * Asks the model for what a dossier lacks and gives it completed. What was written or linked is the
+ * same in the answer, whatever the model says (`fillDossier`), and the result fits every limit. As
+ * with a draft, an answer that does not is asked for once more.
+ */
+export async function completeDossier(
+  deps: { model: TextModel; newId: () => string },
+  input: CompletionPromptInput,
+): Promise<DraftOutcome> {
+  const current = input.dossier;
+  const creatures = new Set(
+    offeredCreatures(input.creatures, input.players.levels).map((creature) => creature.name),
+  );
+  const names = shortNames(current);
+  const known = new Map(
+    DOSSIER_SECTION_NAMES.flatMap((section) =>
+      current[section].map((item) => [`${section}:${names.get(item.id)}`, item.id] as const),
+    ),
+  );
+  const check = (text: string): Attempt => {
+    const refuse = (issues: readonly DraftIssue[]): Attempt => ({
+      ok: false,
+      error: 'invalid_draft',
+      text,
+      issues,
+    });
+    const proposal = parseUnfinishedDossier(
+      overlay(current, withIds(readJson(text), deps.newId, known)),
+    );
+    if (!proposal.ok) return refuse([proposal.issue]);
+    const filled = parseDossier(fillDossier(current, proposal.dossier).dossier);
+    if (!filled.ok) return refuse([filled.issue]);
+    const issues = foeIssues(proposedFoes(current, filled.dossier), creatures);
+    return issues.length === 0 ? { ok: true, dossier: filled.dossier } : refuse(issues);
+  };
+  return askTwice(deps.model, buildCompletionPrompt(input), check);
+}
