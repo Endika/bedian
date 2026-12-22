@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.270.0](https://github.com/Endika/bedian/compare/v0.269.0...v0.270.0) (2026-12-22)
+
+
+### Features
+
+* **sheet:** show the homebrew items of a character with their story ([c6d4af4](https://github.com/Endika/bedian/commit/c6d4af461f9b41767b4dc32df9c9412966575e7a))
+
 ## [0.269.0](https://github.com/Endika/bedian/compare/v0.268.1...v0.269.0) (2026-12-22)
 
 
