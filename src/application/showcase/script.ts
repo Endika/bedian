@@ -118,9 +118,9 @@ export function framesOf({ map, beats }: Scene): readonly ShowcaseFrame[] {
   };
   for (const beat of beats) {
     if (beat.open) state = { ...state, map: withDoor(state.map, beat.open, 'open') };
-    for (const id of beat.reveal ?? []) {
+    beat.reveal?.forEach((id) => {
       state = { ...state, map: change(state.map, id, { hidden: false }) };
-    }
+    });
     if (beat.walk) {
       const { who, path } = beat.walk;
       for (const cell of path) {
@@ -133,11 +133,8 @@ export function framesOf({ map, beats }: Scene): readonly ShowcaseFrame[] {
     if (line.kind !== 'check' || fight.length > 0) {
       show(lengthOf(beat), { voice: line.kind === 'voice' ? line : null, fight });
     }
-    if (beat.falls) {
-      const { falls } = beat;
-      const tokens = state.map.tokens.filter(({ id }) => id !== falls);
-      state = { ...state, map: { ...state.map, tokens } };
-    }
+    const tokens = state.map.tokens.filter(({ id }) => id !== beat.falls);
+    state = { ...state, map: { ...state.map, tokens } };
   }
   return frames;
 }
