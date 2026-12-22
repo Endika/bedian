@@ -10,6 +10,7 @@ import {
   isThere,
 } from '../../../domain/character/Homebrew.ts';
 import type { HomebrewStanding } from '../../../domain/mechanics/homebrewAtTable.ts';
+import { heals } from '../../../domain/mechanics/homebrewHealing.ts';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile.ts';
 import { formatSigned, nameOf } from '../../compendium/format.ts';
 import { catalogueOf } from '../wizard/catalogue.ts';
@@ -32,6 +33,8 @@ export interface HomebrewCard {
   /** What is left of its uses; null when it has no end. */
   readonly uses: string | null;
   readonly canSpend: boolean;
+  /** Whether spending a use gives hit points back here and now. */
+  readonly canHeal: boolean;
   readonly canRecover: boolean;
   readonly story: readonly { readonly label: string; readonly text: string }[];
 }
@@ -129,6 +132,7 @@ function cardOf(
 ): HomebrewCard {
   const { baseItemId, effects } = item;
   const gear = [...profile.armors, ...profile.weapons].some(({ id }) => id === baseItemId);
+  const canSpend = item.uses.kind !== 'always' && hasPower(item);
   return {
     id: item.id,
     name: item.name,
@@ -142,7 +146,8 @@ function cardOf(
     effects: effects.map((effect) => effectText(effect, profile)),
     cost: item.cost,
     uses: usesText(item),
-    canSpend: item.uses.kind !== 'always' && hasPower(item),
+    canSpend,
+    canHeal: canSpend && standing === 'counts' && heals(item),
     canRecover: canRecover(item),
     story: [
       { label: `Lo creó ${item.madeBy}`, text: originText(item) },
