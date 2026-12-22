@@ -330,10 +330,18 @@ describe('what the game master gives', () => {
       name: 'Caldo',
       uses: { kind: 'charges', maximum: 2, left: 2, whenSpent: 'gone' },
     });
-    await open({ given: [{ id: 'g2', item: potion }] });
+    const charm = homebrew({ id: 'charm', name: 'Amuleto' });
+    await open({
+      given: [
+        { id: 'g2', item: potion },
+        { id: 'g3', item: charm },
+      ],
+    });
     const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
     expect(list.getByText('Cargas: 2 de 2. Al gastarse, desaparece.')).toBeTruthy();
     expect(list.queryByText(/^A cambio/)).toBeNull();
+    const plain = list.getByRole('heading', { name: /te entrega: Amuleto$/ }).closest('li');
+    expect(plain?.querySelectorAll('.sheet-homebrew-meta')).toHaveLength(1);
   });
 
   test('can be refused, unless it does not get through', async () => {
