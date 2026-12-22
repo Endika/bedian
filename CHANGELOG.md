@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.258.0](https://github.com/Endika/bedian/compare/v0.257.0...v0.258.0) (2026-12-22)
+
+
+### Features
+
+* **character:** let a sheet hold homebrew items with their history ([2a23391](https://github.com/Endika/bedian/commit/2a233915aa9222bbeb172268d00bcaf67c64cb22))
+* **dossier:** complete a dossier from a proposal without changing what is written ([4896cbd](https://github.com/Endika/bedian/commit/4896cbd285ea3293c82133cc7bdec3ab9f74abf5))
+
 ## [0.257.0](https://github.com/Endika/bedian/compare/v0.256.1...v0.257.0) (2026-12-22)
 
 
