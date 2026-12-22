@@ -173,7 +173,7 @@ export function homebrewFrom(
   draft: HomebrewDraft & { readonly baseItemId: string },
   policy: HomebrewPolicy,
   level: number,
-  { id, today }: { readonly id: string; readonly today: string },
+  { id, today, origin }: Pick<HomebrewItem, 'id' | 'origin'> & { readonly today: string },
 ): HomebrewItem {
   return {
     id,
@@ -183,7 +183,7 @@ export function homebrewFrom(
     effects: draft.effects,
     cost: draft.cost.trim(),
     uses: usesOf(draft),
-    origin: { kind: 'earlier' },
+    origin,
     madeBy: draft.madeBy.trim(),
     madeOn: today,
     purpose: draft.purpose.trim(),

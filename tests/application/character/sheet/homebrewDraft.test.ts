@@ -158,6 +158,7 @@ describe('the item made', () => {
     homebrewFrom({ ...draft(over), baseItemId: 'scimitar' }, srdHomebrew, level, {
       id: 'h1',
       today: '2026-12-22',
+      origin: { kind: 'earlier' },
     });
 
   test('has what was filled in, tidied, and comes from before', () => {

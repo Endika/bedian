@@ -18,7 +18,7 @@ import { HomebrewForm } from './HomebrewForm';
 type Edit = (character: Character, id: string) => Character;
 
 /** The items made up for the character, each with what it does and its story. */
-export function HomebrewItems({ model, profile, character, change }: BlockProps) {
+export function HomebrewItems({ model, profile, character, change, origin }: BlockProps) {
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<{ item: HomebrewItem; index: number } | null>(null);
   const status = useRef<HTMLDivElement>(null);
@@ -130,6 +130,7 @@ export function HomebrewItems({ model, profile, character, change }: BlockProps)
           profile={profile}
           level={model.identity.level}
           madeBy={displayName ?? ''}
+          origin={origin}
           onCancel={() => {
             setMaking(false);
             setMessage('No se ha creado nada.');

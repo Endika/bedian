@@ -28,6 +28,7 @@ function openForm(level = 1) {
       profile={profile}
       level={level}
       madeBy="Ane"
+      origin={{ kind: 'earlier' }}
       onMake={onMake}
       onCancel={onCancel}
     />,
