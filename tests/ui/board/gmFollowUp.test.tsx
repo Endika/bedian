@@ -335,24 +335,28 @@ describe('renaming', () => {
   });
 });
 
-describe('renaming while something else is under way', () => {
-  test('is not sent', async () => {
+describe('a name typed while something else is under way', () => {
+  test.each([
+    ['a new name', ['Renombrar'], 'Nombre nuevo', 'patch'],
+    ['a disguise', ['Disfrazar', 'Que parezca neutral'], 'Nombre que verá el grupo', 'disguise'],
+  ] as const)('%s is not sent, and stays there', async (_, steps, label, call) => {
     const world = await table();
     selectOrc();
     fireEvent.keyDown(canvas(), { key: 'm' });
-    pick('Renombrar');
+    for (const step of steps) pick(step);
     const real = world.gateway.place;
     let answer: () => void = () => {};
     world.gateway.place = (request) =>
       new Promise((resolve) => {
         answer = () => resolve(real(request));
       });
-    const patches = vi.spyOn(world.gateway, 'patch');
+    const sent = vi.spyOn(world.gateway, call);
     fireEvent.click(screen.getByRole('button', { name: 'Colocar a Bran' }));
     fireEvent.click(screen.getByRole('button', { name: 'Colocar aquí' }));
-    fireEvent.input(screen.getByLabelText('Nombre nuevo'), { target: { value: 'Otro' } });
+    fireEvent.input(screen.getByLabelText(label), { target: { value: 'Otro' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
-    expect(patches).not.toHaveBeenCalled();
+    expect(sent).not.toHaveBeenCalled();
+    expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe('Otro');
     await act(async () => answer());
   });
 });
