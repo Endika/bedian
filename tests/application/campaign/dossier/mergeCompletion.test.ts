@@ -56,6 +56,22 @@ describe('mergeCompletion', () => {
     expect(mergeCompletion(linked, now, linked).dossier.scenes[0]!.npcIds).toEqual([]);
   });
 
+  test('fills each item with what was proposed for it, also those after the first', () => {
+    const base = sent();
+    const [first] = base.places;
+    const second = { ...first!, id: id(42), secret: '' };
+    const now = { ...base, places: [first!, second] };
+    const filled = [first!, { ...second, secret: 'Una cripta.' }];
+    const { dossier } = mergeCompletion(now, now, { ...now, places: filled });
+    expect(dossier.places).toEqual(filled);
+  });
+
+  test('counts only what it filled when some holes are left', () => {
+    const base = sent();
+    const proposal = { ...base, premise: 'Una premisa.' };
+    expect(mergeCompletion(base, base, proposal).filled).toBe(1);
+  });
+
   test('does not bring back an item that was removed while it worked, nor the links to it', () => {
     const now = { ...sent(), npcs: [] };
     const { dossier, added } = mergeCompletion(sent(), now, completed());
