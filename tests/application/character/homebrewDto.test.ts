@@ -8,29 +8,9 @@ import { parseHomebrewItem } from '../../../src/application/character/homebrewDt
 import { readOrNull } from '../../../src/application/character/schema';
 import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
 import { wizardCharacter } from '../../domain/character/creationFixtures';
+import { homebrew } from '../../domain/character/homebrewFixtures';
 
-const scimitar: HomebrewItem = {
-  id: 'h1',
-  name: 'Cimitarra de escamas',
-  baseItemId: 'scimitar',
-  equipped: true,
-  effects: [
-    { kind: 'attack', bonus: 1 },
-    {
-      kind: 'damage',
-      dice: '1d6',
-      damageTypeId: null,
-      against: { kind: 'type', creatureTypeId: 'dragon' },
-    },
-  ],
-  cost: '',
-  uses: { kind: 'always' },
-  origin: { kind: 'earlier' },
-  madeBy: 'Ane',
-  madeOn: '2026-12-22',
-  purpose: 'Para vengar al pueblo que quemó el dragón.',
-  offRules: false,
-};
+const scimitar = homebrew();
 
 const read = (value: unknown) => readOrNull(parseHomebrewItem, value);
 

@@ -1,4 +1,5 @@
 import type { ArmorClassStats } from '../../character/DerivedStats';
+import { hasPower, wornHomebrew } from '../../character/Homebrew';
 import type { Armor, ArmorCategory, OptionGrants } from '../../rules/RuleProfile';
 import type { AbilityModifiers } from './abilityScores';
 import { type ActiveEffect, effectsOfKind } from './effects';
@@ -37,7 +38,7 @@ function dexterityBonus(armor: Armor, dexterity: number): number {
 /**
  * The armor class: worn armor, or 10 plus Dexterity without it, or the unarmored defense of a
  * feature when it gives more; a shield adds to it if the character is trained with shields, and
- * features add to worn armor.
+ * features add to worn armor. What a homebrew item adds counts however the character is dressed.
  */
 export function armorClass(
   resolved: ResolvedCharacter,
@@ -64,5 +65,9 @@ export function armorClass(
     .map(({ effect }) => effect)
     .filter(({ when }) => when === 'always' || bodyArmor !== null)
     .reduce((sum, { value }) => sum + value, 0);
-  return { value: best.value + shieldBonus + bonus, source: best.source };
+  const homebrew = wornHomebrew(resolved.character.homebrew)
+    .filter(hasPower)
+    .flatMap((item) => item.effects)
+    .reduce((sum, effect) => sum + (effect.kind === 'armor-class' ? effect.bonus : 0), 0);
+  return { value: best.value + shieldBonus + bonus + homebrew, source: best.source };
 }

@@ -68,3 +68,17 @@ export interface HomebrewItem {
   /** Made by a game master over the warning that the rules do not allow it. */
   readonly offRules: boolean;
 }
+
+/** Whether it still does what makes it special: with its uses spent it is at most a plain item of its base. */
+export const hasPower = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
+  if (uses.kind === 'always') return true;
+  return uses.kind === 'daily' ? !uses.spent : uses.left > 0;
+};
+
+/** Whether there is an item at all, which there is not once it is used up and was to vanish. */
+const isThere = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean =>
+  uses.kind !== 'charges' || uses.left > 0 || uses.whenSpent !== 'gone';
+
+/** The homebrew items a character wears or wields. */
+export const wornHomebrew = (items: readonly HomebrewItem[] = []): readonly HomebrewItem[] =>
+  items.filter((item) => item.equipped && isThere(item));
