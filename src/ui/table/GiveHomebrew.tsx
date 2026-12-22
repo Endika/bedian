@@ -1,11 +1,14 @@
 import { useRef, useState } from 'preact/hooks';
 import { homebrewErrorMessage } from '../../application/campaign/homebrewMessages';
+import type { DossierTreasure } from '../../domain/campaign/dossier/Dossier';
 import type { Character } from '../../domain/character/Character';
 import type { HomebrewItem, HomebrewOrigin } from '../../domain/character/Homebrew';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import { useProfile } from '../auth/ProfileProvider';
 import { HomebrewForm } from '../pages/characters/sheet/HomebrewForm';
 import { useServices } from '../services/ServicesProvider';
+
+const UNREAD = 'No he podido leer los tesoros del dosier.';
 
 type Props = {
   character: Character;
@@ -15,10 +18,12 @@ type Props = {
 
 /** Where the game master makes something for a character of the table, which its owner takes from their sheet. */
 export function GiveHomebrew({ character, profile, origin }: Props) {
-  const { homebrew } = useServices();
+  const { homebrew, dossiers } = useServices();
   const { displayName } = useProfile();
   const [making, setMaking] = useState(false);
   const [message, setMessage] = useState<{ role: 'status' | 'alert'; text: string } | null>(null);
+  const [treasures, setTreasures] = useState<readonly DossierTreasure[]>([]);
+  const [unread, setUnread] = useState(false);
   const notice = useRef<HTMLParagraphElement>(null);
   const level = character.classes.reduce((sum, one) => sum + one.level, 0);
 
@@ -36,10 +41,21 @@ export function GiveHomebrew({ character, profile, origin }: Props) {
     notice.current?.focus();
   };
 
+  const start = async () => {
+    setMaking(true);
+    const read = await dossiers.load(origin.campaignId);
+    const dossier = read.ok ? read.value?.dossier : null;
+    // A campaign with no dossier has none to offer; one that is there and cannot be read is said.
+    setUnread(!read.ok || (read.value !== null && read.value.dossier === null));
+    setTreasures(dossier?.treasures ?? []);
+  };
+
   return (
     <section class="table-give" aria-label={`Crear algo para ${character.name}`}>
+      {making && unread ? <p class="form-note">{UNREAD}</p> : null}
       {making ? (
         <HomebrewForm
+          treasures={treasures}
           profile={profile}
           level={level}
           madeBy={displayName ?? ''}
@@ -48,7 +64,7 @@ export function GiveHomebrew({ character, profile, origin }: Props) {
           onMake={(item) => void give(item)}
         />
       ) : (
-        <button type="button" class="button button-quiet" onClick={() => setMaking(true)}>
+        <button type="button" class="button button-quiet" onClick={() => void start()}>
           Crear algo para {character.name}
         </button>
       )}

@@ -14,6 +14,7 @@ import {
   MAX_HOMEBREW_TEXT,
   withEffect,
 } from '../../../../application/character/sheet/homebrewDraft';
+import type { DossierTreasure } from '../../../../domain/campaign/dossier/Dossier';
 import type {
   HomebrewItem,
   HomebrewOrigin,
@@ -84,6 +85,7 @@ export function HomebrewForm({
   level,
   madeBy,
   origin,
+  treasures = [],
   onMake,
   onCancel,
 }: {
@@ -91,11 +93,14 @@ export function HomebrewForm({
   readonly level: number;
   readonly madeBy: string;
   readonly origin: HomebrewOrigin;
+  /** What the game master planned to give, to start from; only they see the notes. */
+  readonly treasures?: readonly DossierTreasure[];
   readonly onMake: (item: HomebrewItem) => void;
   readonly onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<HomebrewDraft>({ ...EMPTY_DRAFT, madeBy });
   const [base, setBase] = useState<AddableItem | null>(null);
+  const [treasure, setTreasure] = useState<DossierTreasure | null>(null);
   const [asked, setAsked] = useState(false);
   const [sending, setSending] = useState(false);
   const problemsRef = useRef<HTMLDivElement>(null);
@@ -125,6 +130,25 @@ export function HomebrewForm({
       <p class="wz-hint">
         Se parte de algo que ya existe en las reglas y se le añade lo que lo hace especial.
       </p>
+      {treasures.length === 0 ? null : (
+        <>
+          <SelectField
+            id="homebrew-treasure"
+            label="Partir de un tesoro del dosier"
+            value={treasure?.id ?? ''}
+            empty="Ninguno"
+            options={treasures.map(({ id, name }) => ({ id, label: name }))}
+            onChange={(id) => {
+              const chosen = treasures.find((one) => one.id === id) ?? null;
+              setTreasure(chosen);
+              if (chosen !== null) edit({ name: chosen.name });
+            }}
+          />
+          {treasure === null || treasure.notes === '' ? null : (
+            <p class="wz-hint">Tus notas, que solo ves tú: {treasure.notes}</p>
+          )}
+        </>
+      )}
       <TextField
         id="homebrew-name"
         label="Nombre de la creación"

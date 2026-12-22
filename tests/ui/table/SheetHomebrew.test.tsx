@@ -7,6 +7,7 @@ import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaig
 import { homebrewContent } from '../../../src/domain/mechanics/homebrewAtTable';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { SheetPanel } from '../../../src/ui/table/SheetPanel';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
@@ -41,6 +42,7 @@ async function open({
   given = [] as readonly HomebrewGrant[],
   own = true,
   items = [cloak],
+  dossier = { ok: true, value: null } as Awaited<ReturnType<Services['dossiers']['load']>>,
 } = {}) {
   const store = createFakeCharacterStore();
   const characters = store.as('ana');
@@ -70,6 +72,7 @@ async function open({
           characters,
           campaigns,
           homebrew: decisions,
+          dossiers: { load: async (id: string) => (id === 't1' ? dossier : null) },
           profiles: createFakeProfiles(),
           tableEvents: createFakeTableEvents(),
         } as unknown as Services
@@ -89,6 +92,10 @@ async function open({
 
 const make = async (opener = 'Crear algo nuevo') => {
   fireEvent.click(await screen.findByRole('button', { name: opener }));
+  fill();
+};
+
+const fill = () => {
   const type = (label: string, value: string) =>
     fireEvent.input(screen.getByLabelText(label), { target: { value } });
   const pick = (label: string, option: string) => {
@@ -178,6 +185,62 @@ describe('what the game master gives', () => {
       origin: { kind: 'campaign', campaignId: 't1', campaignName: 'La mina' },
     });
     expect(screen.getByRole('button', { name: GIVE })).toBeTruthy();
+  });
+
+  describe('may start from a treasure of the dossier', () => {
+    const TREASURES = 'Partir de un tesoro del dosier';
+    const treasure = { id: 't1', name: 'Corona rota', where: 'La cripta', notes: 'Está maldita' };
+    const plain = { ...treasure, id: 't2', name: 'Copa', notes: '' };
+    const start = async () => fireEvent.click(await screen.findByRole('button', { name: GIVE }));
+    const choose = (id: string) =>
+      fireEvent.change(screen.getByLabelText(TREASURES), { target: { value: id } });
+    const name = () => screen.getByLabelText<HTMLInputElement>('Nombre de la creación').value;
+
+    test('with its name, and the notes for the game master alone', async () => {
+      const treasures = [treasure, plain];
+      const { decisions } = await open({
+        own: false,
+        dossier: {
+          ok: true,
+          value: { dossier: makeDossier({ scenes: [], treasures }), version: 1 },
+        },
+      });
+      await start();
+      await screen.findByLabelText(TREASURES);
+      expect(screen.queryByText(/^Tus notas/)).toBeNull();
+      choose('t2');
+      expect(name()).toBe('Copa');
+      expect(screen.queryByText(/^Tus notas/)).toBeNull();
+      choose('t1');
+      expect(name()).toBe('Corona rota');
+      expect(screen.getByText('Tus notas, que solo ves tú: Está maldita')).toBeTruthy();
+      choose('');
+      expect(name()).toBe('Corona rota');
+      expect(screen.queryByText(/^Tus notas/)).toBeNull();
+      choose('t1');
+      fill();
+      await screen.findByText(/espera en la ficha de Kaela/);
+      expect(JSON.stringify(decisions.given)).not.toContain('maldita');
+    });
+
+    test('unless there are none, or they cannot be read, which is said', async () => {
+      const none = /^No he podido leer los tesoros/;
+      await open({ own: false });
+      await start();
+      await act(async () => {});
+      expect(screen.queryByLabelText(TREASURES)).toBeNull();
+      expect(screen.queryByText(none)).toBeNull();
+      for (const dossier of [
+        { ok: false, error: 'network' },
+        { ok: true, value: { dossier: null, version: 3 } },
+      ] as const) {
+        cleanup();
+        await open({ own: false, dossier });
+        await start();
+        expect(await screen.findByText(none)).toBeTruthy();
+        expect(screen.queryByLabelText(TREASURES)).toBeNull();
+      }
+    });
   });
 
   test('is only for a person who runs the table: the AI makes its own', async () => {
