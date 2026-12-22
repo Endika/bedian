@@ -198,10 +198,20 @@ describe('rendering the context', () => {
       `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."\n`,
     );
     expect(text).not.toContain('has no map');
+    expect(text).toContain(
+      '- Title: "La entrada"; Summary: "Un portón podrido."; Characters: "Marta"; Treasures: "Pico de plata"',
+    );
     expect(text).toContain('- Title: "Ratas"; Where: "El pozo"; Foes: "3 ratas gigantes"');
     expect(text).not.toContain(id(1));
     expect(text).not.toContain(id(3));
     expect(text).not.toContain(id(90));
+  });
+
+  test('names everyone in a scene, and only them', () => {
+    const [marta] = makeDossier().npcs;
+    const npcs = ['Ana', 'Bea', 'Eva'].map((name, n) => ({ ...marta!, id: id(60 + n), name }));
+    const scenes = [{ ...makeDossier().scenes[0]!, npcIds: [id(60), id(62)] }];
+    expect(renderDossier(makeDossier({ npcs, scenes }))).toContain('; Characters: "Ana, Eva"\n');
   });
 
   test('leaves out the empty sections and the empty fields, and writes no id but the place’s', () => {

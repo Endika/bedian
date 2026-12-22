@@ -19,6 +19,8 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: '32d95b31-54e3-4b7a-99dc-f831ba312259',
         placeIds: ['e6268efa-3d9a-4052-8122-f1620e3f4c4f'],
+        npcIds: ['5d63bba3-89c6-4a4f-8dbc-193fa03afeb6', '8a599e7b-f3b5-4713-a338-6ecc6dc691c5'],
+        treasureIds: ['1abb5f3f-a7d1-4150-abd1-04bf031e96b1'],
         title: 'El pueblo de Arnel',
         summary:
           'Un caserío de piedra gris entre colinas, con la ermita en lo alto. Ismena Corvo recibe al grupo en la plaza y repite el encargo con prisa. Quien pregunte oirá versiones contradictorias: luces azuladas, un canto sin letra, huellas de pies descalzos. Nadie menciona que la piedra de custodia ya no está. Marga Peñalta, la sepulturera, puede contar que la tierra del camposanto se ha removido desde dentro.',
@@ -26,6 +28,8 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: 'b9d27448-531c-4d13-bb82-af97ffd5d833',
         placeIds: ['4a589153-c951-46e3-be0a-73091ef729f7'],
+        npcIds: ['c8addeaa-0428-453f-8077-894fca44013a'],
+        treasureIds: [],
         title: 'La ermita y la sacristana',
         summary:
           'La ermita está abierta y limpia, con cera fresca en el altar. Odila, la sacristana, atiende al grupo con amabilidad tensa y niega haber visto nada. Si la siguen o vigilan de noche, la verán bajar a la cripta con una cesta de velas. Una losa del suelo, tras el altar, da acceso a la escalera. Un hallazgo claro: el hueco vacío de la piedra de custodia en el pedestal.',
@@ -33,6 +37,8 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: '2e19fbd3-80b2-4365-b795-bfe17adcbb92',
         placeIds: ['ab1bee2f-aa40-49b0-a5e9-7bb447dffac3'],
+        npcIds: [],
+        treasureIds: ['5cc9ae05-7be1-4cdd-817e-050946d501e8'],
         title: 'El osario',
         summary:
           'Primera sala de la cripta: nichos abiertos, huesos apilados y telarañas rotas por el paso reciente. Los esqueletos solo se mueven cuando alguien cruza la sala sin llevar una vela encendida. Una puerta de hierro lleva el emblema de Arnel; la llave cuelga del cuello de un esqueleto del fondo. Si el grupo trae una vela de la ermita, la sala queda en calma.',
@@ -40,6 +46,8 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: 'df061487-9f26-4c6b-aa25-342317ff773a',
         placeIds: ['07e46326-f9b6-447c-bf98-d0aa200ce20a'],
+        npcIds: [],
+        treasureIds: [],
         title: 'La galería de las velas',
         summary:
           'Un pasillo con doce hornacinas, cada una con el nombre de una persona enterrada y una vela. Seis están apagadas y sus muertos se agitan en los nichos. Encender cada vela y decir en voz alta el nombre de su ocupante la aquieta. Hay que hacerlo antes de cruzar, o el pasillo se llena de zombis. Cinco nombres están escritos en la pared; el sexto solo figura en el registro de la sacristía.',
@@ -47,6 +55,8 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: 'b1c50fdd-617b-418a-bccd-333aa16ad6cb',
         placeIds: ['e1816f9a-1011-43fd-97be-949093c361c4'],
+        npcIds: ['c8addeaa-0428-453f-8077-894fca44013a', '99502bc3-86cd-41b9-978b-75bbcaddac68'],
+        treasureIds: ['de5a4418-c4d1-4142-bb98-c2bbaaebecc8'],
         title: 'La cámara de Brann',
         summary:
           'Una sala redonda con un sarcófago abierto y una cama de mantas viejas: Odila cuidaba allí a su hermano. Brann, el gul, ronda con hambre, acompañado de dos sombras que se alimentan de la fuerza de quien se acerca. El grupo puede combatir, o hablar con Odila (si la han ganado) para que lo calme una última vez. Sin la piedra de custodia, acabará rompiendo el encierro.',

@@ -36,6 +36,8 @@ test('says in words that a dossier past the limits cannot be kept, before anythi
       title: `Escena ${n}`,
       summary: '',
       placeIds: [],
+      npcIds: [],
+      treasureIds: [],
     })),
   });
   expect(sceneProblem(crowded)).toBe(dossierErrorMessage('invalid'));

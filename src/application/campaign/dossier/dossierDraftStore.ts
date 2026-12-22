@@ -24,9 +24,13 @@ const isList = (check: (entry: unknown) => boolean) => (value: unknown) =>
 const isFoe = (value: unknown) =>
   isObject(value) && typeof value.monsterId === 'string' && typeof value.count === 'number';
 
+const isIdList = isList((id) => typeof id === 'string');
+
 /** What a draft may hold in each link, as the editor keeps them: the checks are of shape, the limits are `parseDossier`'s. */
 const LINK_SHAPES: Record<string, (value: unknown) => boolean> = {
-  placeIds: isList((id) => typeof id === 'string'),
+  placeIds: isIdList,
+  npcIds: isIdList,
+  treasureIds: isIdList,
   mapId: isNullableText,
   placeId: isNullableText,
   foeList: isList(isFoe),

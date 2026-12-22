@@ -17,7 +17,10 @@ export const ITEM_SECTIONS = [
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 export type GeneralField = 'title' | 'premise' | 'hook';
 export type DossierItem<S extends ItemSection> = Dossier[S][number];
-type LinkField = 'placeIds' | 'mapId' | 'placeId' | 'foeList';
+/** The lists of a scene with who and what appears in it, by the section they come from. */
+export const CAST_FIELDS = { npcs: 'npcIds', treasures: 'treasureIds' } as const;
+export type CastSection = keyof typeof CAST_FIELDS;
+type LinkField = 'placeIds' | 'npcIds' | 'treasureIds' | 'mapId' | 'placeId' | 'foeList';
 /** The text fields of an item: the ones a person types. */
 export type ItemField<S extends ItemSection> = Exclude<
   Extract<keyof DossierItem<S>, string>,
@@ -40,6 +43,7 @@ type LinkAction =
   | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
   | { type: 'remove-foe'; id: string; monsterId: string }
   | { type: 'toggle-scene-place'; id: string; placeId: string }
+  | { type: 'toggle-scene-cast'; id: string; section: CastSection; itemId: string }
   | { type: 'add-place-to-scene'; id: string; placeId: string; name: string; description: string };
 
 export type EditorAction =
@@ -62,7 +66,7 @@ const BLANK = {
 
 /** What the links of a new item hold; the editor only types text, so the links are kept as they are. */
 export const NO_LINKS = {
-  scenes: { placeIds: [] },
+  scenes: { placeIds: [], npcIds: [], treasureIds: [] },
   places: { mapId: null },
   npcs: {},
   encounters: { placeId: null, foeList: [] },
@@ -180,9 +184,26 @@ function changedFoes(
   }
 }
 
-function toggledPlace(placeIds: readonly string[], placeId: string): readonly string[] {
-  if (placeIds.includes(placeId)) return placeIds.filter((id) => id !== placeId);
-  return placeIds.length >= MAX_LINKED ? placeIds : [...placeIds, placeId];
+function toggled(ids: readonly string[], id: string): readonly string[] {
+  if (ids.includes(id)) return ids.filter((linkedId) => linkedId !== id);
+  return ids.length >= MAX_LINKED ? ids : [...ids, id];
+}
+
+const isCast = (section: ItemSection): section is CastSection => section in CAST_FIELDS;
+
+/** The dossier without the person or treasure and without the scenes' links to it. */
+function withoutCast(dossier: Dossier, section: CastSection, id: string): Dossier {
+  const field = CAST_FIELDS[section];
+  return {
+    ...withItems(
+      dossier,
+      section,
+      items(dossier, section).filter((item) => item.id !== id),
+    ),
+    scenes: dossier.scenes.map((scene) =>
+      scene[field].includes(id) ? { ...scene, [field]: toggled(scene[field], id) } : scene,
+    ),
+  };
 }
 
 /** A new place, with only its name and description, and the scene that takes it; nothing changes when either is full. */
@@ -211,7 +232,7 @@ function withNewPlace(
   };
 }
 
-/** Only places take a map, only encounters take a place and foes, and only scenes take places. */
+/** Only places take a map, only encounters take a place and foes, and only scenes take places, people and treasures. */
 function linked(dossier: Dossier, action: LinkAction): Dossier {
   if (action.type === 'set-place-map') {
     return {
@@ -222,13 +243,15 @@ function linked(dossier: Dossier, action: LinkAction): Dossier {
     };
   }
   if (action.type === 'add-place-to-scene') return withNewPlace(dossier, action);
-  if (action.type === 'toggle-scene-place') {
+  if (action.type === 'toggle-scene-place' || action.type === 'toggle-scene-cast') {
+    const [field, id] =
+      action.type === 'toggle-scene-place'
+        ? (['placeIds', action.placeId] as const)
+        : ([CAST_FIELDS[action.section], action.itemId] as const);
     return {
       ...dossier,
       scenes: dossier.scenes.map((scene) =>
-        scene.id === action.id
-          ? { ...scene, placeIds: toggledPlace(scene.placeIds, action.placeId) }
-          : scene,
+        scene.id === action.id ? { ...scene, [field]: toggled(scene[field], id) } : scene,
       ),
     };
   }
@@ -249,6 +272,7 @@ const LINK_ACTIONS: ReadonlySet<string> = new Set([
   'set-foe-count',
   'remove-foe',
   'toggle-scene-place',
+  'toggle-scene-cast',
   'add-place-to-scene',
 ]);
 
@@ -268,6 +292,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
   if (action.type === 'move') return moved(state, action.section, action.id, action.by);
   if (action.type === 'remove' && action.section === 'places') {
     return { ...state, draft: withoutPlace(state.draft, action.id) };
+  }
+  if (action.type === 'remove' && isCast(action.section)) {
+    return { ...state, draft: withoutCast(state.draft, action.section, action.id) };
   }
   const { section } = action;
   const list = items(state.draft, section);

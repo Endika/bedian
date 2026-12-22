@@ -29,7 +29,16 @@ afterEach(() => {
 });
 
 const dossier = fixture({
-  scenes: [{ id: SCENE_1, title: 'La cripta', summary: '', placeIds: [id(20)] }],
+  scenes: [
+    {
+      id: SCENE_1,
+      title: 'La cripta',
+      summary: '',
+      placeIds: [id(20)],
+      npcIds: [],
+      treasureIds: [],
+    },
+  ],
   places: [{ id: id(20), name: 'Cripta', description: '', secret: '', mapId: MAP_A }],
 });
 

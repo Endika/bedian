@@ -174,6 +174,8 @@ describe('the rest of the dossier', () => {
         ],
       },
     ],
+    ['a person of a scene', { scenes: [{ ...makeDossier().scenes[0]!, npcIds: [id(3)] }] }],
+    ['a treasure of a scene', { scenes: [{ ...makeDossier().scenes[0]!, treasureIds: [id(5)] }] }],
     [
       'the map of a place',
       {

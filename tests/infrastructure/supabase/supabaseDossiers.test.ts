@@ -79,7 +79,7 @@ describe('load', () => {
       fakeApi({ row: row({ data: asJson(makeLinkedDossier()) }) }).api,
     ).load(CAMPAIGN);
     expect(linked.ok && linked.value?.dossier).toStrictEqual(makeLinkedDossier());
-    const { placeIds: _a, ...scene } = makeDossier().scenes[0]!;
+    const { placeIds: _a, npcIds: _n, treasureIds: _t, ...scene } = makeDossier().scenes[0]!;
     const old = await createSupabaseDossiers(
       fakeApi({ row: row({ data: { ...asJson(), scenes: [scene] } }) }).api,
     ).load(CAMPAIGN);
@@ -184,7 +184,7 @@ describe('save', () => {
     const { api, calls } = fakeApi({ saved: 4 });
     await createSupabaseDossiers(api).save(CAMPAIGN, makeDossier(), 3);
     const sent = JSON.stringify((calls[0] as { args: { p_data: unknown } }).args.p_data);
-    for (const key of ['placeIds', 'mapId', 'placeId', 'foeList']) {
+    for (const key of ['placeIds', 'npcIds', 'treasureIds', 'mapId', 'placeId', 'foeList']) {
       expect(sent).not.toContain(key);
     }
   });

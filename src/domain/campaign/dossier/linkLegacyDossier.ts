@@ -48,7 +48,9 @@ function foesOf(encounter: DossierEncounter, ids: Map<string, string | null>): D
 }
 
 const hasLinks = (dossier: Dossier): boolean =>
-  dossier.scenes.some((scene) => scene.placeIds.length > 0) ||
+  dossier.scenes.some(
+    (scene) => scene.placeIds.length + scene.npcIds.length + scene.treasureIds.length > 0,
+  ) ||
   dossier.places.some((place) => place.mapId !== null) ||
   dossier.encounters.some((item) => item.placeId !== null || item.foeList.length > 0);
 

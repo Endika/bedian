@@ -120,7 +120,14 @@ describe('dossierStatus', () => {
       premise: '',
       scenes: [
         base.scenes[0]!,
-        { id: id(7), title: '', summary: '', placeIds: [base.places[0]!.id] },
+        {
+          id: id(7),
+          title: '',
+          summary: '',
+          placeIds: [base.places[0]!.id],
+          npcIds: [],
+          treasureIds: [],
+        },
       ],
       encounters: [{ ...base.encounters[0]!, title: '' }],
     });

@@ -78,6 +78,16 @@ describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier'
     }
   });
 
+  test('puts every person and treasure in a scene of the same dossier', () => {
+    for (const [field, items] of [
+      ['npcIds', dossier.npcs],
+      ['treasureIds', dossier.treasures],
+    ] as const) {
+      const used = new Set(dossier.scenes.flatMap((scene) => scene[field]));
+      expect(used).toEqual(new Set(items.map((item) => item.id)));
+    }
+  });
+
   test('names every foe as "N × Name" with a Spanish SRD monster', async () => {
     const names = await monsterNames();
     for (const encounter of dossier.encounters) {

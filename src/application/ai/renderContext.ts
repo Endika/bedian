@@ -255,6 +255,12 @@ function renderFound(scene: SceneView): string[] {
   ];
 }
 
+const namesOf = (items: readonly { id: string; name: string }[], ids: readonly string[]): string =>
+  items
+    .filter((item) => ids.includes(item.id))
+    .map((item) => item.name)
+    .join(', ');
+
 /**
  * What the game master knows and the group does not. Every text a person wrote is quoted, so it reads
  * as data and never as an instruction; the ids are the client's and stay out, except those of the
@@ -274,6 +280,8 @@ export function renderDossier(dossier: Dossier): string {
         fields([
           ['Title', s.title],
           ['Summary', s.summary],
+          ['Characters', namesOf(dossier.npcs, s.npcIds)],
+          ['Treasures', namesOf(dossier.treasures, s.treasureIds)],
         ]),
       ),
     ),

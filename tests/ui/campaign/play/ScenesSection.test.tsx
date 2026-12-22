@@ -73,9 +73,23 @@ const place = (n: number, name: string, mapId: string | null) => ({
 const makeDossier = (overrides: Partial<Dossier> = {}): Dossier =>
   fixture({
     scenes: [
-      { id: SCENE_1, title: 'El puerto', summary: 'Gaviotas y sal.', placeIds: [id(20)] },
-      { id: SCENE_2, title: 'La cripta', summary: 'Huele a humedad.', placeIds: [id(21)] },
-      { id: SCENE_3, title: 'El puente', summary: '', placeIds: [] },
+      {
+        id: SCENE_1,
+        title: 'El puerto',
+        summary: 'Gaviotas y sal.',
+        placeIds: [id(20)],
+        npcIds: [],
+        treasureIds: [],
+      },
+      {
+        id: SCENE_2,
+        title: 'La cripta',
+        summary: 'Huele a humedad.',
+        placeIds: [id(21)],
+        npcIds: [],
+        treasureIds: [],
+      },
+      { id: SCENE_3, title: 'El puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
     ],
     places: [place(20, 'Muelle', MAP_A), place(21, 'Cripta', null)],
     encounters: [{ ...fixture().encounters[0]!, notes: 'Al fondo' }],
@@ -727,7 +741,9 @@ describe('giving a scene a map', () => {
     const seated = await seat();
     const crowded = makeDossier({
       places: Array.from({ length: 40 }, (_, n) => place(100 + n, `Lugar ${n}`, null)),
-      scenes: [{ id: SCENE_1, title: 'El puente', summary: '', placeIds: [] }],
+      scenes: [
+        { id: SCENE_1, title: 'El puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+      ],
     });
     const create = vi.fn(seated.maps.create);
     await open(seated, { maps: { ...seated.maps, create } }, crowded);
@@ -742,7 +758,9 @@ describe('giving a scene a map', () => {
     const { writer, pending } = mapWriter();
     const crowded = makeDossier({
       places: Array.from({ length: 40 }, (_, n) => place(100 + n, `Lugar ${n}`, null)),
-      scenes: [{ id: SCENE_1, title: 'El puente', summary: '', placeIds: [] }],
+      scenes: [
+        { id: SCENE_1, title: 'El puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+      ],
     });
     await open(seated, { writer }, crowded);
     await cards();
@@ -1498,7 +1516,16 @@ describe('a long summary', () => {
       seated,
       {},
       makeDossier({
-        scenes: [{ id: SCENE_1, title: 'El puerto', summary: long, placeIds: [id(20)] }],
+        scenes: [
+          {
+            id: SCENE_1,
+            title: 'El puerto',
+            summary: long,
+            placeIds: [id(20)],
+            npcIds: [],
+            treasureIds: [],
+          },
+        ],
       }),
     );
     await cards();

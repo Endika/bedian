@@ -37,9 +37,11 @@ describe('describeIssue', () => {
     const many = (path: string) => describeIssue({ path, reason: 'too_many' });
     expect(many('scenes')).toBe('Hay demasiados elementos en este apartado: como mucho 30.');
     expect(many('places')).toBe('Hay demasiados elementos en este apartado: como mucho 40.');
-    expect(many('scenes[1].placeIds')).toBe(
-      'Hay demasiados elementos en este apartado: como mucho 12.',
-    );
+    for (const list of ['placeIds', 'npcIds', 'treasureIds']) {
+      expect(many(`scenes[1].${list}`)).toBe(
+        'Hay demasiados elementos en este apartado: como mucho 12.',
+      );
+    }
     expect(many('encounters[0].foeList')).toBe(
       'Hay demasiados elementos en este apartado: como mucho 12.',
     );

@@ -25,8 +25,15 @@ test('has a card per scene, numbered from 1 in the order of the dossier, with it
   const cards = sceneCards(
     dossier({
       scenes: [
-        { id: id(10), title: 'El puerto', summary: 'Gaviotas.', placeIds: [] },
-        { id: id(11), title: 'La cripta', summary: '', placeIds: [] },
+        {
+          id: id(10),
+          title: 'El puerto',
+          summary: 'Gaviotas.',
+          placeIds: [],
+          npcIds: [],
+          treasureIds: [],
+        },
+        { id: id(11), title: 'La cripta', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
     }),
     [],
@@ -53,7 +60,9 @@ test('a scene with no place has no place and no map', () => {
 test('a place with no map says so', () => {
   const [card] = sceneCards(
     dossier({
-      scenes: [{ id: id(10), title: 'A', summary: '', placeIds: [id(2)] }],
+      scenes: [
+        { id: id(10), title: 'A', summary: '', placeIds: [id(2)], npcIds: [], treasureIds: [] },
+      ],
     }),
     [],
     null,
@@ -63,7 +72,9 @@ test('a place with no map says so', () => {
 });
 
 test('shows the map of the place as the library has it, or says it is missing', () => {
-  const scenes = [{ id: id(10), title: 'A', summary: '', placeIds: [id(2)] }];
+  const scenes = [
+    { id: id(10), title: 'A', summary: '', placeIds: [id(2)], npcIds: [], treasureIds: [] },
+  ];
   const places = [place(2, id(90))];
   expect(sceneCards(dossier({ scenes, places }), [map(id(90))], null)[0]?.map).toStrictEqual({
     kind: 'linked',
@@ -78,7 +89,10 @@ test('goes to the first place that has a map, or else to the first place', () =>
   const places = [place(2, null), place(3, id(90)), place(4, id(91))];
   const named = (...placeIds: string[]) =>
     sceneCards(
-      dossier({ scenes: [{ id: id(10), title: 'A', summary: '', placeIds }], places }),
+      dossier({
+        scenes: [{ id: id(10), title: 'A', summary: '', placeIds, npcIds: [], treasureIds: [] }],
+        places,
+      }),
       [map(id(90)), map(id(91))],
       null,
     )[0]?.place?.id;
@@ -90,7 +104,16 @@ test('goes to the first place that has a map, or else to the first place', () =>
 test('ignores a place the dossier no longer has', () => {
   const [card] = sceneCards(
     dossier({
-      scenes: [{ id: id(10), title: 'A', summary: '', placeIds: [id(77), id(2)] }],
+      scenes: [
+        {
+          id: id(10),
+          title: 'A',
+          summary: '',
+          placeIds: [id(77), id(2)],
+          npcIds: [],
+          treasureIds: [],
+        },
+      ],
     }),
     [],
     null,
@@ -102,8 +125,8 @@ test('marks only the scene the group is in', () => {
   const cards = sceneCards(
     dossier({
       scenes: [
-        { id: id(10), title: 'A', summary: '', placeIds: [] },
-        { id: id(11), title: 'B', summary: '', placeIds: [] },
+        { id: id(10), title: 'A', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+        { id: id(11), title: 'B', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
     }),
     [],
@@ -125,8 +148,8 @@ test('lists the encounters of the place of the card that name foes, in the dossi
   const cards = sceneCards(
     dossier({
       scenes: [
-        { id: id(10), title: 'Uno', summary: '', placeIds: [id(1)] },
-        { id: id(11), title: 'Dos', summary: '', placeIds: [] },
+        { id: id(10), title: 'Uno', summary: '', placeIds: [id(1)], npcIds: [], treasureIds: [] },
+        { id: id(11), title: 'Dos', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
       places: [place(1, null), place(2, null)],
       encounters: [

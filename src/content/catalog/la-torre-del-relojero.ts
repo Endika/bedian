@@ -19,6 +19,8 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: '1051b980-71ca-455d-bfa4-36820100b5b9',
         placeIds: ['b6f0b1a8-c3a8-4237-8b06-d36d54b9452b'],
+        npcIds: ['c6d65172-838b-41e0-85aa-5232704db6c0'],
+        treasureIds: [],
         title: 'Trece campanadas',
         summary:
           'En la plaza mayor, de noche, el reloj da las doce y una más. La concejala Brisa Calderón espera al grupo bajo la torre, con una carta del Consejo. Quien se quede escuchando oirá, entre campanada y campanada, un ritmo irregular: tres golpes cortos y uno largo, repetidos. Es una señal.',
@@ -26,6 +28,11 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: '50e31047-b748-4d66-b69b-fe0df18af41e',
         placeIds: ['ad1fdd04-748b-4ec3-95fb-c22082b25fed'],
+        npcIds: ['1487c2a4-1947-4422-8722-75166e6cd41a'],
+        treasureIds: [
+          'b6e4fce0-cd6e-4b2a-855a-f14f135646d9',
+          '95865819-d6ae-408e-8d35-b5e4d579d543',
+        ],
         title: 'El taller',
         summary:
           'La puerta sin picaporte se abre con una contraseña que se escucha en el reloj: la palabra del día va tallada en una moneda en la mesa. Dentro, un taller ordenado en exceso, con herramientas limpias y ningún polvo. La relojera falsa recibe al grupo con cortesía distante y responde con evasivas. Tic, el homúnculo, observa desde un estante.',
@@ -33,6 +40,8 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: 'c25cbbd8-5c8c-44b8-a95e-db5553c9fdbe',
         placeIds: ['94495da4-50df-43b0-bd3a-d0ed7aae566a'],
+        npcIds: [],
+        treasureIds: [],
         title: 'La escalera de las horas',
         summary:
           'Doce rellanos, cada uno con una puerta y una esfera que marca una hora distinta. Para subir hay que abrir cada puerta con la hora correcta, deducida del orden de las campanadas y de pistas en los rellanos. Los fallos activan constructos guardianes. Si el grupo escucha la señal y la sigue, se salta tres plantas.',
@@ -40,6 +49,8 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: 'a8ac06d0-c896-45c8-af84-965ef08be12c',
         placeIds: ['7ef4a28b-b4aa-41bf-b655-c952a93512af'],
+        npcIds: ['1b07b145-5799-4992-a245-a4d16ac7aa77'],
+        treasureIds: ['75610486-e617-45e8-aa1d-32553a503fa8'],
         title: 'El corazón del reloj',
         summary:
           'Una sala llena de ruedas y péndulos. Entre dos engranajes, atada con alambre, está Maelis Thorne, débil pero viva. Con cuidado, se puede liberarla sin parar el mecanismo; si el reloj se detiene de golpe, la campana cae sobre la plaza. Maelis revela que la Llave de Bronce está escondida en el péndulo mayor.',
@@ -47,6 +58,8 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: 'f2d805e4-b796-4e0a-a7d8-f625e816392e',
         placeIds: ['fc45cab6-9b12-47c2-9c1f-800bce020a4c'],
+        npcIds: ['1487c2a4-1947-4422-8722-75166e6cd41a', '933ed005-cce2-4fc2-a74a-0e6508f9ff73'],
+        treasureIds: [],
         title: 'La campana',
         summary:
           'Arriba, entre la campana y el viento, el doppelganger muestra su verdad: si el grupo llega con la llave, exige que se la entreguen a cambio de dejarlos marchar. Puede combatirse, engañarse con un reflejo o delatar el trato de Aurelio Fenn ante la gente de la plaza. Una gárgola vigila el tejado y ataca si el combate se hace ruidoso.',

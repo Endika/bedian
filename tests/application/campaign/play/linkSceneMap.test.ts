@@ -4,7 +4,16 @@ import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixture
 
 const withPlace = () =>
   makeDossier({
-    scenes: [{ id: id(1), title: 'La entrada', summary: '', placeIds: [id(2)] }],
+    scenes: [
+      {
+        id: id(1),
+        title: 'La entrada',
+        summary: '',
+        placeIds: [id(2)],
+        npcIds: [],
+        treasureIds: [],
+      },
+    ],
   });
 
 test('puts the map on the place the scene goes to and changes nothing else', () => {
@@ -38,9 +47,19 @@ test('gives a scene with no place one, with the map', () => {
 });
 
 test('adds the new place only to its own scene', () => {
-  const second = { id: id(11), title: 'Otra', summary: '', placeIds: [] };
+  const second = {
+    id: id(11),
+    title: 'Otra',
+    summary: '',
+    placeIds: [],
+    npcIds: [],
+    treasureIds: [],
+  };
   const before = makeDossier({
-    scenes: [{ id: id(1), title: 'La entrada', summary: '', placeIds: [] }, second],
+    scenes: [
+      { id: id(1), title: 'La entrada', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+      second,
+    ],
   });
   expect(linkSceneMap(before, id(1), id(30), id(90)).scenes[1]).toStrictEqual(second);
 });
@@ -56,9 +75,14 @@ test('names the place made for a scene after its position, never after its title
     title: 'El traidor es Marta',
     summary: 'Ella lo planeó.',
     placeIds: [],
+    npcIds: [],
+    treasureIds: [],
   };
   const before = makeDossier({
-    scenes: [{ id: id(1), title: 'La entrada', summary: '', placeIds: [] }, second],
+    scenes: [
+      { id: id(1), title: 'La entrada', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+      second,
+    ],
   });
   const place = linkSceneMap(before, id(11), id(30), id(90)).places.at(-1);
   expect(place?.name).toBe('Escena 2');

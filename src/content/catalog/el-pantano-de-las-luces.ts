@@ -19,6 +19,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: '81555340-1fff-4a34-83ec-3cd21d08364e',
         placeIds: ['89e5f270-3ad8-4833-931a-c0d7d4ba9146'],
+        npcIds: ['e80be2a9-2221-4aa5-a933-823b6004d577', 'a731d293-4771-4f10-804e-81b0e5836767'],
+        treasureIds: ['0b455d91-fe6f-41ae-8d67-91ebbff4c1ae'],
         title: 'El embarcadero de Cañamar',
         summary:
           'Un muelle de madera hinchada con cuatro barcazas y una taberna flotante. Nerea Vado reúne a su gente: todas dicen lo mismo, luces verdes que se mueven despacio entre la niebla y que parecen invitar. Tomeu Garza, un mercader que escapó, tiembla y no recuerda más que el olor a humo de turba. Quien pregunte por el barón oirá que sus agrimensores pasaron por aquí hace dos semanas.',
@@ -26,6 +28,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'e4821432-64a7-4fc0-b393-66c8fc95a7a8',
         placeIds: ['c4be1f69-584a-4def-bae1-61e16e8d09d1'],
+        npcIds: [],
+        treasureIds: [],
         title: 'La orilla de las botas',
         summary:
           'En una lengua de fango firme hay seis pares de botas alineadas, con los cordones atados. Dentro de cada una hay una ficha de junco con una marca diferente. Del suelo salen huellas descalzas hacia la ciénaga que la marea borra pronto. Quien registre con paciencia encontrará un hilo de lana verde, el mismo en todas las botas.',
@@ -33,6 +37,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'd5a3f71a-5507-4367-94e2-0c4774f242bc',
         placeIds: ['fed9a472-8ed8-4de0-af38-4aee61b52364'],
+        npcIds: [],
+        treasureIds: [],
         title: 'Los bajíos',
         summary:
           'Una travesía a pie o en barca por aguas poco profundas, de noche o con niebla. Las luces verdes aparecen y se alejan. Quien las siga sin pensar pierde el rumbo; quien camine con una cuerda o una vara de sondeo lo conserva. Hay tres tramos y en cada uno una complicación: ranas enormes, juncos que enredan, un cocodrilo en un canal estrecho.',
@@ -40,6 +46,11 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'ea02da9b-09c9-4e33-85be-5f12130bb95c',
         placeIds: ['c8ae69b7-c8c9-4c14-a7e8-cd1a7964c86a'],
+        npcIds: ['d6b82299-0442-40b2-81b8-ccfb0d79f2e7'],
+        treasureIds: [
+          'afe96a9d-a51e-4e99-9ef6-348c4b4d31c4',
+          '0b455d91-fe6f-41ae-8d67-91ebbff4c1ae',
+        ],
         title: 'La ermita hundida',
         summary:
           'Una capilla medio engullida por el pantano, con las vigas negras. Dentro hay un altar con ofrendas de pan y miel. Un duende vigila, amable y burlón, y ofrece trato: un paso seguro a cambio de un recuerdo. Es la primera ocasión de hablar con la corte, y un buen lugar para descansar si se paga en miel.',
@@ -47,6 +58,8 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'bbb4cb5a-a62d-4ce2-b6a2-bee4781e9cdb',
         placeIds: ['6f7169e0-96da-4804-95eb-9813b913010a'],
+        npcIds: ['f5325ac5-f85f-47a5-8c27-796e454ff02b'],
+        treasureIds: ['0566b219-d61f-4a85-b7c3-0cad25ed1c2e'],
         title: 'La cabaña de Abuela Junco',
         summary:
           'En una isla de sauces se alza una cabaña sobre pilotes. Dentro, seis personas duermen sobre camastros de paja, con los pies descalzos y cubiertos de lana. Abuela Junco las vigila. Se puede combatir, negociar o engañar: ella cede si el grupo promete que el barón dejará en paz la ciénaga, o si se le devuelven sus botas vacías, que usa como ancla del hechizo.',

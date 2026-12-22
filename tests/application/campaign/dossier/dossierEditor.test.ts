@@ -17,9 +17,9 @@ const withThree = () =>
   startEditing(
     makeDossier({
       scenes: [
-        { id: id(10), title: 'Uno', summary: 'a', placeIds: [] },
-        { id: id(11), title: 'Dos', summary: 'b', placeIds: [] },
-        { id: id(12), title: 'Tres', summary: 'c', placeIds: [] },
+        { id: id(10), title: 'Uno', summary: 'a', placeIds: [], npcIds: [], treasureIds: [] },
+        { id: id(11), title: 'Dos', summary: 'b', placeIds: [], npcIds: [], treasureIds: [] },
+        { id: id(12), title: 'Tres', summary: 'c', placeIds: [], npcIds: [], treasureIds: [] },
       ],
     }),
   );
@@ -112,7 +112,7 @@ describe('edit-general', () => {
 
 describe('add', () => {
   const blank = {
-    scenes: { id: NEW_ID, title: '', summary: '', placeIds: [] },
+    scenes: { id: NEW_ID, title: '', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
     places: { id: NEW_ID, name: '', description: '', secret: '', mapId: null },
     npcs: {
       id: NEW_ID,
@@ -163,9 +163,9 @@ describe('edit', () => {
       value: 'Segunda',
     });
     expect(after.draft.scenes).toEqual([
-      { id: id(10), title: 'Uno', summary: 'a', placeIds: [] },
-      { id: id(11), title: 'Segunda', summary: 'b', placeIds: [] },
-      { id: id(12), title: 'Tres', summary: 'c', placeIds: [] },
+      { id: id(10), title: 'Uno', summary: 'a', placeIds: [], npcIds: [], treasureIds: [] },
+      { id: id(11), title: 'Segunda', summary: 'b', placeIds: [], npcIds: [], treasureIds: [] },
+      { id: id(12), title: 'Tres', summary: 'c', placeIds: [], npcIds: [], treasureIds: [] },
     ]);
   });
 
@@ -182,7 +182,16 @@ describe('edit', () => {
           foeList: [{ monsterId: 'giant-rat', count: 3 }],
         },
       ],
-      scenes: [{ id: id(22), title: 'Entrada', summary: '', placeIds: [id(20)] }],
+      scenes: [
+        {
+          id: id(22),
+          title: 'Entrada',
+          summary: '',
+          placeIds: [id(20)],
+          npcIds: [],
+          treasureIds: [],
+        },
+      ],
     });
     const edited = (section: 'places' | 'encounters' | 'scenes', at: number, field: string) =>
       run(startEditing(linked), {
@@ -331,9 +340,23 @@ describe('the links', () => {
         },
       ],
       scenes: [
-        { id: id(40), title: 'Entrada', summary: '', placeIds: [POZO] },
-        { id: id(41), title: 'Salida', summary: '', placeIds: [POZO, SALA] },
-        { id: id(42), title: 'Otra', summary: '', placeIds: [] },
+        {
+          id: id(40),
+          title: 'Entrada',
+          summary: '',
+          placeIds: [POZO],
+          npcIds: [],
+          treasureIds: [],
+        },
+        {
+          id: id(41),
+          title: 'Salida',
+          summary: '',
+          placeIds: [POZO, SALA],
+          npcIds: [],
+          treasureIds: [],
+        },
+        { id: id(42), title: 'Otra', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
     });
   const start = () => startEditing(dossier());
@@ -444,7 +467,11 @@ describe('the links', () => {
   test('a scene does not take a thirteenth place, but lets one go when it has twelve', () => {
     const twelve = Array.from({ length: 12 }, (_, at) => id(100 + at));
     const state = startEditing(
-      makeDossier({ scenes: [{ id: id(40), title: 'A', summary: '', placeIds: twelve }] }),
+      makeDossier({
+        scenes: [
+          { id: id(40), title: 'A', summary: '', placeIds: twelve, npcIds: [], treasureIds: [] },
+        ],
+      }),
     );
     const same = run(state, { type: 'toggle-scene-place', id: id(40), placeId: id(200) });
     expect(same.draft.scenes[0]!.placeIds).toEqual(twelve);
@@ -452,6 +479,49 @@ describe('the links', () => {
     expect(less.draft.scenes[0]!.placeIds).toHaveLength(11);
     const eleven = run(less, { type: 'toggle-scene-place', id: id(40), placeId: id(200) });
     expect(eleven.draft.scenes[0]!.placeIds).toHaveLength(12);
+  });
+
+  describe('the people and the treasures of a scene', () => {
+    const cast = [
+      { section: 'npcs', field: 'npcIds' },
+      { section: 'treasures', field: 'treasureIds' },
+    ] as const;
+
+    test.each(cast)(
+      'are ticked and unticked in that scene only: $section',
+      ({ section, field }) => {
+        const tick = (itemId: string) =>
+          ({ type: 'toggle-scene-cast', id: id(41), section, itemId }) as const;
+        const two = run(start(), tick(id(70)), tick(id(71)));
+        expect(two.draft.scenes[1]).toEqual({ ...dossier().scenes[1]!, [field]: [id(70), id(71)] });
+        expect(two.draft.scenes[0]).toEqual(dossier().scenes[0]);
+        expect(run(two, tick(id(70))).draft.scenes[1]![field]).toEqual([id(71)]);
+      },
+    );
+
+    test.each(cast)('go from every scene when they are removed: $section', ({ section, field }) => {
+      const gone = makeDossier()[section][0]!.id;
+      const [first] = makeDossier().scenes;
+      const before = startEditing(
+        makeDossier({
+          scenes: [
+            { ...first!, [field]: [gone, id(71)] },
+            { ...first!, id: id(41), [field]: [id(71)] },
+          ],
+        }),
+      );
+      const after = run(before, { type: 'remove', section, id: gone });
+      expect(after.draft[section]).toEqual([]);
+      expect(after.draft.scenes.map((scene) => scene[field])).toEqual([[id(71)], [id(71)]]);
+      expect(after.draft.scenes[1]).toBe(before.draft.scenes[1]);
+    });
+
+    test('removing one leaves the others of its section', () => {
+      const [marta] = makeDossier().npcs;
+      const before = startEditing(makeDossier({ npcs: [marta!, { ...marta!, id: id(72) }] }));
+      const after = run(before, { type: 'remove', section: 'npcs', id: marta!.id });
+      expect(after.draft.npcs.map((npc) => npc.id)).toEqual([id(72)]);
+    });
   });
 
   describe('a new place made from a scene', () => {
@@ -496,7 +566,11 @@ describe('the links', () => {
     test('changes nothing when the scene has twelve places', () => {
       const twelve = Array.from({ length: 12 }, (_, at) => id(100 + at));
       const before = startEditing(
-        makeDossier({ scenes: [{ id: id(40), title: 'A', summary: '', placeIds: twelve }] }),
+        makeDossier({
+          scenes: [
+            { id: id(40), title: 'A', summary: '', placeIds: twelve, npcIds: [], treasureIds: [] },
+          ],
+        }),
       );
       expect(run(before, add(id(40))).draft).toBe(before.draft);
     });
@@ -510,7 +584,14 @@ describe('the links', () => {
           secret: '',
           mapId: null,
         }));
-      const scene = { id: id(40), title: 'A', summary: '', placeIds: [] };
+      const scene = {
+        id: id(40),
+        title: 'A',
+        summary: '',
+        placeIds: [],
+        npcIds: [],
+        treasureIds: [],
+      };
       const full = startEditing(makeDossier({ places: places(40), scenes: [scene] }));
       expect(run(full, add(id(40))).draft).toBe(full.draft);
       const almost = startEditing(makeDossier({ places: places(39), scenes: [scene] }));

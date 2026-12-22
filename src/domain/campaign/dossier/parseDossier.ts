@@ -56,11 +56,11 @@ export type DossierIssueReason =
 /** The first thing wrong, with where it is: `title`, or `npcs[2].name`. */
 export type DossierIssue = { path: string; reason: DossierIssueReason };
 
-/** `cleaned` are the paths of the links to places that are not in the dossier, which were dropped. */
+/** `cleaned` are the paths of the links to things that are not in the dossier, which were dropped. */
 export type DossierParse =
   { ok: true; dossier: Dossier; cleaned: readonly string[] } | { ok: false; issue: DossierIssue };
 
-/** How many places a scene has, and how many kinds of creature an encounter. */
+/** How many places, people and treasures a scene has, each, and how many kinds of creature an encounter. */
 export const MAX_LINKED = 12;
 export const MAX_FOE_COUNT = 20;
 const MAX_MONSTER_ID = 64;
@@ -166,7 +166,7 @@ export function placeInNotes(encounter: Record<string, unknown>): Record<string,
 const LINKS: Readonly<
   Record<string, Readonly<Record<string, (value: unknown, path: string) => Read>>>
 > = {
-  scenes: { placeIds: readIds },
+  scenes: { placeIds: readIds, npcIds: readIds, treasureIds: readIds },
   places: { mapId: readLink },
   encounters: { placeId: readLink, foeList: readFoes },
 };
@@ -222,25 +222,37 @@ export function compactDossier(dossier: Dossier): Record<string, unknown> {
 }
 
 /**
- * Takes out the links to places that are not in the dossier, as one that was deleted leaves them,
+ * Takes out the links to things that are not in the dossier, as one that was deleted leaves them,
  * and tells where they were, by the paths of the original.
  */
 export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned: string[] } {
-  const known = new Set(dossier.places.map((place) => place.id));
+  const idsOf = (items: readonly { id: string }[]) => new Set(items.map((item) => item.id));
+  const known = idsOf(dossier.places);
+  const inScenes = {
+    placeIds: known,
+    npcIds: idsOf(dossier.npcs),
+    treasureIds: idsOf(dossier.treasures),
+  };
   const cleaned: string[] = [];
   const encounters = dossier.encounters.map((encounter, index) => {
     if (encounter.placeId === null || known.has(encounter.placeId)) return encounter;
     cleaned.push(`encounters[${index}].placeId`);
     return { ...encounter, placeId: null };
   });
-  const scenes = dossier.scenes.map((scene, index) => ({
-    ...scene,
-    placeIds: scene.placeIds.filter((id, at) => {
-      if (known.has(id)) return true;
-      cleaned.push(`scenes[${index}].placeIds[${at}]`);
-      return false;
-    }),
-  }));
+  const scenes = dossier.scenes.map((scene, index) => {
+    const kept = (field: keyof typeof inScenes) =>
+      scene[field].filter((id, at) => {
+        if (inScenes[field].has(id)) return true;
+        cleaned.push(`scenes[${index}].${field}[${at}]`);
+        return false;
+      });
+    return {
+      ...scene,
+      placeIds: kept('placeIds'),
+      npcIds: kept('npcIds'),
+      treasureIds: kept('treasureIds'),
+    };
+  });
   return { dossier: { ...dossier, scenes, encounters }, cleaned };
 }
 
@@ -248,7 +260,7 @@ export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned
  * Checks what came from a person or from the database and gives the dossier cleaned: a tab becomes
  * a space, the characters `isCleanText` refuses go (new lines stay in the texts that may have them)
  * and the spaces around every text are trimmed. Fields it does not know are left out; the links
- * that are missing read as none, and the ones to a place that is not there are dropped (`cleaned`).
+ * that are missing read as none, and the ones to something that is not there are dropped (`cleaned`).
  */
 export function parseDossier(input: unknown): DossierParse {
   if (!isRecord(input)) return bad('', 'not_an_object');

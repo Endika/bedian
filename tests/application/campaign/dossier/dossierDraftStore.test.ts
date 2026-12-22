@@ -57,7 +57,7 @@ describe('save and load', () => {
     const half = makeDossier({
       title: '',
       premise: '',
-      scenes: [{ id: 'x', title: '', summary: '', placeIds: [] }],
+      scenes: [{ id: 'x', title: '', summary: '', placeIds: [], npcIds: [], treasureIds: [] }],
     });
     store.save(CAMPAIGN, { dossier: half, baseVersion: 0 });
     expect(store.load(CAMPAIGN)).toEqual({ dossier: half, baseVersion: 0 });
@@ -129,13 +129,15 @@ describe('the links of the items', () => {
         foeList: [{ monsterId: 'giant-rat', count: 3 }],
       },
     ],
-    scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }],
+    scenes: [
+      { ...makeDossier().scenes[0]!, placeIds: [id(2)], npcIds: [id(3)], treasureIds: [id(5)] },
+    ],
   });
   const bare = (dossier: Dossier) => ({
     ...dossier,
     places: dossier.places.map(({ mapId: _m, ...rest }) => rest),
     encounters: dossier.encounters.map(({ placeId: _p, foeList: _f, ...rest }) => rest),
-    scenes: dossier.scenes.map(({ placeIds: _i, ...rest }) => rest),
+    scenes: dossier.scenes.map(({ placeIds: _i, npcIds: _n, treasureIds: _t, ...rest }) => rest),
   });
 
   test('are kept', () => {
@@ -147,7 +149,7 @@ describe('the links of the items', () => {
     const store = createDossierDraftStore(storage, 'ana');
     store.save(CAMPAIGN, { dossier: makeDossier(), baseVersion: 1 });
     const text = storage.data.get(keyOf())!;
-    for (const key of ['placeIds', 'mapId', 'placeId', 'foeList']) {
+    for (const key of ['placeIds', 'npcIds', 'treasureIds', 'mapId', 'placeId', 'foeList']) {
       expect(text).not.toContain(key);
     }
     expect(store.load(CAMPAIGN)?.dossier).toEqual(makeDossier());
@@ -164,6 +166,8 @@ describe('the links of the items', () => {
 
   test.each([
     ['a map that is not text', 'places', { mapId: 5 }],
+    ['people that are not a list', 'scenes', { npcIds: 'x' }],
+    ['a treasure that is not text', 'scenes', { treasureIds: [5] }],
     ['a place that is not text', 'encounters', { placeId: 5 }],
     ['places that are not a list', 'scenes', { placeIds: 'x' }],
     ['places that are not text', 'scenes', { placeIds: [1] }],

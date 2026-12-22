@@ -44,7 +44,9 @@ describe('cleanedNotice', () => {
       { ...makeDossier().encounters[0]!, title: 'Ratas' },
       { ...makeDossier().encounters[0]!, id: id(8), title: ' ' },
     ],
-    scenes: [{ id: id(9), title: 'La entrada', summary: '', placeIds: [] }],
+    scenes: [
+      { id: id(9), title: 'La entrada', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+    ],
   });
 
   test('says nothing when nothing was dropped', () => {
@@ -53,7 +55,7 @@ describe('cleanedNotice', () => {
 
   test('says where one link was', () => {
     expect(cleanedNotice(dossier, ['encounters[0].placeId'])).toBe(
-      'Se ha quitado 1 enlace a un lugar que ya no existe (encuentro «Ratas»).',
+      'Se ha quitado 1 enlace a algo que ya no está en el dosier (encuentro «Ratas»).',
     );
   });
 
@@ -65,7 +67,7 @@ describe('cleanedNotice', () => {
         'encounters[1].placeId',
       ]),
     ).toBe(
-      'Se han quitado 3 enlaces a lugares que ya no existen (escena «La entrada»; encuentro 2).',
+      'Se han quitado 3 enlaces a cosas que ya no están en el dosier (escena «La entrada»; encuentro 2).',
     );
   });
 });
@@ -105,7 +107,7 @@ describe('openedCleanedNotice', () => {
 
   test('says what went and that the change is saved with the next one', () => {
     expect(openedCleanedNotice(dossier, ['encounters[0].placeId'])).toBe(
-      'Se ha quitado 1 enlace a un lugar que ya no existe (encuentro «Ratas»). Se guardará con tu próximo cambio.',
+      'Se ha quitado 1 enlace a algo que ya no está en el dosier (encuentro «Ratas»). Se guardará con tu próximo cambio.',
     );
   });
 });
