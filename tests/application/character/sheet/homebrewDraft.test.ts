@@ -4,14 +4,15 @@ import {
   DAMAGE_DICE,
   draftProblems,
   EMPTY_DRAFT,
+  effectKinds,
   effectWords,
   HEALING_DICE,
   type HomebrewDraft,
   homebrewFrom,
   homebrewVerdict,
-  isWeaponBase,
   MAX_HOMEBREW_TEXT,
   withEffect,
+  withSpell,
 } from '../../../../src/application/character/sheet/homebrewDraft';
 import type { HomebrewEffect } from '../../../../src/domain/character/Homebrew';
 import { isPlainDamage } from '../../../../src/domain/dice/plainDamage';
@@ -62,8 +63,79 @@ describe('what is missing', () => {
     expect(draftProblems(draft({ baseItemId: null }), profile)).toEqual([
       'Elige de qué objeto parte.',
     ]);
-    expect(isWeaponBase({ baseItemId: 'rope' }, profile)).toBe(false);
-    expect(isWeaponBase({ baseItemId: 'scimitar' }, profile)).toBe(true);
+  });
+});
+
+test('what it can do goes by what it is made from', () => {
+  const kinds = (baseItemId: string | null, isSpell = false) =>
+    effectKinds({ baseItemId, isSpell }, profile);
+  const item = ['armor-class', 'healing', 'resistance', 'advantage', 'words'];
+  expect(kinds(null)).toEqual(item);
+  expect(kinds('shield')).toEqual(item);
+  expect(kinds('scimitar')).toEqual(['attack', 'damage', ...item]);
+  expect(kinds('shield', true)).toEqual(['damage', 'healing', 'words']);
+});
+
+describe('a spell', () => {
+  const spell = (over: Partial<HomebrewDraft> = {}) =>
+    draft({ isSpell: true, baseItemId: 'fireball', effects: [WORDS], ...over });
+  const verdict = (over: Partial<HomebrewDraft>, level: number) =>
+    homebrewVerdict(spell(over), profile, srdHomebrew, level);
+  const COLD: HomebrewEffect = { kind: 'damage', dice: '2d6', damageTypeId: 'cold', against: null };
+
+  test('starts over from an item, and the item from it, keeping who made it and what for', () => {
+    const item = draft({ uses: 'daily', cost: 'Pesa', purpose: 'Vengar' });
+    const turned = withSpell(item, true);
+    expect(turned).toStrictEqual({
+      ...item,
+      isSpell: true,
+      baseItemId: null,
+      effects: [],
+      uses: 'always',
+    });
+    expect(withSpell(turned, false).isSpell).toBe(false);
+  });
+
+  test('asks for the spell it is made from, and for what a spell does', () => {
+    expect(draftProblems(spell({ baseItemId: null }), profile)).toEqual([
+      'Elige de qué conjuro parte.',
+    ]);
+    expect(draftProblems(spell({ effects: [COLD, WORDS] }), profile)).toEqual([]);
+  });
+
+  test('is told by the level it is worth', () => {
+    expect(verdict({ effects: [COLD] }, 9)).toEqual({
+      kind: 'fits',
+      title: 'Cabe en las reglas',
+      text: 'Vale como un conjuro de nivel 5, y a nivel 9 se lanzan como mucho de nivel 5.',
+    });
+    expect(verdict({}, 5)?.text).toBe(
+      'Vale como un conjuro de nivel 3, y a nivel 5 se lanzan como mucho de nivel 3. Lo escrito con palabras lo valora el máster.',
+    );
+    expect(verdict({ baseItemId: 'fire-bolt' }, 1)?.text).toMatch(/^Vale como un truco, y a/);
+    expect(verdict({ effects: [COLD] }, 5)).toEqual({
+      kind: 'breaks',
+      title: 'Rompe el juego',
+      text: 'Vale como un conjuro de nivel 5, y a nivel 5 se lanzan como mucho de nivel 3. Puedes crearlo igual: llevará la marca «Fuera de reglas» y cada mesa decidirá si lo acepta.',
+    });
+    expect(verdict({ baseItemId: null }, 5)).toBeNull();
+  });
+
+  test('is kept as one, and marked when it is beyond the level', () => {
+    const made = (level: number) =>
+      homebrewFrom(
+        { ...spell({ effects: [COLD] }), baseItemId: 'fireball' },
+        profile,
+        srdHomebrew,
+        level,
+        {
+          id: 'h1',
+          today: '2026-12-22',
+          origin: { kind: 'earlier' },
+        },
+      );
+    expect(made(9)).toMatchObject({ baseItemId: 'fireball', baseKind: 'spell', offRules: false });
+    expect(made(5).offRules).toBe(true);
   });
 });
 

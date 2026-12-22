@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import type { AddableItem } from '../../../../application/character/sheet/addItem';
+import { type AddableItem, addableItems } from '../../../../application/character/sheet/addItem';
 import {
   MAX_COINS,
   MAX_STACK,
@@ -43,6 +43,8 @@ function AddItem({
         id="add"
         label="Objeto"
         searchLabel="Buscar un objeto"
+        empty="Elige un objeto"
+        find={addableItems}
         profile={profile}
         value={chosen}
         onChange={setChosen}

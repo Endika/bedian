@@ -18,6 +18,8 @@ export const MAX_HOMEBREW_TEXT = 300;
 /** What a person fills in to make an item. */
 export interface HomebrewDraft {
   readonly name: string;
+  /** Whether it is made from a spell instead of an item. */
+  readonly isSpell: boolean;
   readonly baseItemId: string | null;
   readonly imageAssetId: string | null;
   readonly effects: readonly HomebrewEffect[];
@@ -31,6 +33,7 @@ export interface HomebrewDraft {
 
 export const EMPTY_DRAFT: HomebrewDraft = {
   name: '',
+  isSpell: false,
   baseItemId: null,
   imageAssetId: null,
   effects: [],
@@ -48,13 +51,28 @@ export type HomebrewVerdict = {
   readonly text: string;
 };
 
-const ofWeapon = ({ kind }: HomebrewEffect): boolean => kind === 'attack' || kind === 'damage';
+type Kind = HomebrewEffect['kind'];
+const SPELL_KINDS: readonly Kind[] = ['damage', 'healing', 'words'];
+const ITEM_KINDS: readonly Kind[] = ['armor-class', 'healing', 'resistance', 'advantage', 'words'];
+const WEAPON_KINDS: readonly Kind[] = ['attack', 'damage', ...ITEM_KINDS];
 
-/** Whether the item is made from a weapon, which is what an effect on attacks needs. */
-export const isWeaponBase = (
-  { baseItemId }: Pick<HomebrewDraft, 'baseItemId'>,
+/** What it can do, by what it is made from: only a weapon changes the attack, and a spell does something when it is cast. */
+export function effectKinds(
+  { isSpell, baseItemId }: Pick<HomebrewDraft, 'isSpell' | 'baseItemId'>,
   profile: RuleProfile,
-): boolean => profile.weapons.some(({ id }) => id === baseItemId);
+): readonly Kind[] {
+  if (isSpell) return SPELL_KINDS;
+  return profile.weapons.some(({ id }) => id === baseItemId) ? WEAPON_KINDS : ITEM_KINDS;
+}
+
+/** The draft made into a spell, or back into an item, without what it did as the other. */
+export const withSpell = (draft: HomebrewDraft, isSpell: boolean): HomebrewDraft => ({
+  ...draft,
+  isSpell,
+  baseItemId: null,
+  effects: [],
+  uses: EMPTY_DRAFT.uses,
+});
 
 /** The text as it is kept, or null for one that says nothing or too much. */
 export function effectWords(text: string): string | null {
@@ -93,10 +111,14 @@ export const withEffect = (
 export function draftProblems(draft: HomebrewDraft, profile: RuleProfile): readonly string[] {
   const problems: readonly (readonly [boolean, string])[] = [
     [draft.name.trim() === '', 'Ponle un nombre.'],
-    [draft.baseItemId === null, 'Elige de qué objeto parte.'],
+    [
+      draft.baseItemId === null,
+      draft.isSpell ? 'Elige de qué conjuro parte.' : 'Elige de qué objeto parte.',
+    ],
     [draft.effects.length === 0, 'Añade al menos un efecto.'],
     [
-      draft.baseItemId !== null && !isWeaponBase(draft, profile) && draft.effects.some(ofWeapon),
+      draft.baseItemId !== null &&
+        draft.effects.some(({ kind }) => !effectKinds(draft, profile).includes(kind)),
       'Los efectos sobre el ataque o el daño piden partir de un arma.',
     ],
     [draft.madeBy.trim() === '', 'Di quién lo creó.'],
@@ -110,6 +132,15 @@ function usesOf({ uses, charges, whenSpent }: HomebrewDraft): HomebrewUses {
   return { kind: 'charges', maximum: charges, left: charges, whenSpent };
 }
 
+const baseOf = ({
+  baseItemId,
+  isSpell,
+}: {
+  readonly baseItemId: string;
+  readonly isSpell: boolean;
+}): Pick<HomebrewItem, 'baseItemId' | 'baseKind'> =>
+  isSpell ? { baseItemId, baseKind: 'spell' } : { baseItemId };
+
 const measureOf = (
   draft: HomebrewDraft,
   profile: RuleProfile,
@@ -117,7 +148,11 @@ const measureOf = (
   level: number,
 ): HomebrewMeasure =>
   policy.measure(
-    { baseItemId: draft.baseItemId ?? '', effects: draft.effects, uses: usesOf(draft) },
+    {
+      ...baseOf({ ...draft, baseItemId: draft.baseItemId ?? '' }),
+      effects: draft.effects,
+      uses: usesOf(draft),
+    },
     level,
     profile,
   );
@@ -137,6 +172,31 @@ function heaviest(draft: HomebrewDraft, { weights }: HomebrewMeasure) {
     );
 }
 
+const ANYWAY =
+  'Puedes crearlo igual: llevará la marca «Fuera de reglas» y cada mesa decidirá si lo acepta.';
+const WORDS_NOTE = 'Lo escrito con palabras lo valora el máster.';
+
+const isWorded = ({ effects }: HomebrewDraft): boolean =>
+  effects.some(({ kind }) => kind === 'words');
+
+/** A spell is told by the level it is worth, which is how the rules tell one from another. */
+function spellVerdict(
+  draft: HomebrewDraft,
+  measure: HomebrewMeasure,
+  level: number,
+): HomebrewVerdict {
+  const { total, allowance } = measure;
+  const worth = total === 0 ? 'Vale como un truco' : `Vale como un conjuro de nivel ${total}`;
+  const text = `${worth}, y a nivel ${level} se lanzan como mucho de nivel ${allowance}.`;
+  return breaks(measure)
+    ? { kind: 'breaks', title: 'Rompe el juego', text: `${text} ${ANYWAY}` }
+    : {
+        kind: 'fits',
+        title: 'Cabe en las reglas',
+        text: isWorded(draft) ? `${text} ${WORDS_NOTE}` : text,
+      };
+}
+
 /** Says whether an item is within the rules for a level, and what it is most like; null while it does nothing. */
 export function homebrewVerdict(
   draft: HomebrewDraft,
@@ -146,6 +206,7 @@ export function homebrewVerdict(
 ): HomebrewVerdict | null {
   if (draft.effects.length === 0) return null;
   const measure = measureOf(draft, profile, policy, level);
+  if (draft.isSpell) return draft.baseItemId === null ? null : spellVerdict(draft, measure, level);
   const top = heaviest(draft, measure);
   if (top === null) {
     return {
@@ -163,16 +224,16 @@ export function homebrewVerdict(
     return {
       kind: 'breaks',
       title: 'Rompe el juego',
-      text: `${why} para el nivel ${level}. Puedes crearlo igual: llevará la marca «Fuera de reglas» y cada mesa decidirá si lo acepta.`,
+      text: `${why} para el nivel ${level}. ${ANYWAY}`,
     };
   }
-  const worded = draft.effects.some(({ kind }) => kind === 'words');
+  const worded = isWorded(draft);
   return {
     kind: 'fits',
     title: 'Cabe en las reglas',
     text: [
       like === null ? null : `Lo más parecido en las reglas es ${like}.`,
-      worded ? 'Lo escrito con palabras lo valora el máster.' : null,
+      worded ? WORDS_NOTE : null,
     ]
       .filter((text) => text !== null)
       .join(' '),
@@ -190,7 +251,7 @@ export function homebrewFrom(
   return {
     id,
     name: draft.name.trim(),
-    baseItemId: draft.baseItemId,
+    ...baseOf(draft),
     ...(draft.imageAssetId === null ? {} : { imageAssetId: draft.imageAssetId }),
     equipped: false,
     effects: draft.effects,

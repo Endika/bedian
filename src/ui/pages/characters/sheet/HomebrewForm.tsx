@@ -1,18 +1,23 @@
 import { useRef, useState } from 'preact/hooks';
-import type { AddableItem } from '../../../../application/character/sheet/addItem';
+import {
+  type AddableItem,
+  addableItems,
+  addableSpells,
+} from '../../../../application/character/sheet/addItem';
 import { effectText } from '../../../../application/character/sheet/homebrew';
 import {
   draftProblems,
   EMPTY_DRAFT,
+  effectKinds,
   type HomebrewDraft,
   homebrewFrom,
   homebrewVerdict,
-  isWeaponBase,
   MAX_HOMEBREW_CHARGES,
   MAX_HOMEBREW_EFFECTS,
   MAX_HOMEBREW_NAME,
   MAX_HOMEBREW_TEXT,
   withEffect,
+  withSpell,
 } from '../../../../application/character/sheet/homebrewDraft';
 import type { DossierTreasure } from '../../../../domain/campaign/dossier/Dossier';
 import type {
@@ -27,6 +32,24 @@ import { EffectAdder } from './EffectAdder';
 import { ItemPicker } from './ItemPicker';
 import { NumberField } from './NumberField';
 import { PicturePicker } from './PicturePicker';
+
+const KINDS = [
+  { id: 'item', label: 'Un objeto' },
+  { id: 'spell', label: 'Un conjuro' },
+];
+
+const ITEM_BASE = {
+  label: 'De qué objeto parte',
+  searchLabel: 'Buscar el objeto del que parte',
+  empty: 'Elige un objeto',
+  find: addableItems,
+};
+const SPELL_BASE = {
+  label: 'De qué conjuro parte',
+  searchLabel: 'Buscar el conjuro del que parte',
+  empty: 'Elige un conjuro',
+  find: addableSpells,
+};
 
 const USES: readonly { readonly id: HomebrewDraft['uses']; readonly label: string }[] = [
   { id: 'always', label: 'Siempre que quieras' },
@@ -156,10 +179,22 @@ export function HomebrewForm({
         max={MAX_HOMEBREW_NAME}
         onChange={(name) => edit({ name })}
       />
+      <SelectField
+        id="homebrew-kind"
+        label="Qué es"
+        value={draft.isSpell ? 'spell' : 'item'}
+        required
+        empty=""
+        options={KINDS}
+        onChange={(id) => {
+          setBase(null);
+          setDraft((found) => withSpell(found, id === 'spell'));
+        }}
+      />
       <ItemPicker
+        key={draft.isSpell ? 'spell' : 'item'}
         id="homebrew-base"
-        label="De qué objeto parte"
-        searchLabel="Buscar el objeto del que parte"
+        {...(draft.isSpell ? SPELL_BASE : ITEM_BASE)}
         profile={profile}
         value={base}
         onChange={(item) => {
@@ -199,9 +234,10 @@ export function HomebrewForm({
       </ul>
       {draft.effects.length < MAX_HOMEBREW_EFFECTS ? (
         <EffectAdder
-          key={draft.effects.length}
+          key={`${draft.isSpell}:${draft.effects.length}`}
           profile={profile}
-          weapon={isWeaponBase(draft, profile)}
+          kinds={effectKinds(draft, profile)}
+          sameDamage={draft.isSpell ? 'El mismo del conjuro' : 'El mismo del arma'}
           onAdd={(effect) => {
             setDraft((found) => withEffect(found, effect, profile));
             effectsRef.current?.focus();
@@ -218,15 +254,19 @@ export function HomebrewForm({
         max={MAX_HOMEBREW_TEXT}
         onChange={(cost) => edit({ cost })}
       />
-      <SelectField
-        id="homebrew-uses"
-        label="Cuántas veces se usa"
-        value={draft.uses}
-        required
-        empty=""
-        options={USES}
-        onChange={(uses) => edit({ uses: uses as HomebrewDraft['uses'] })}
-      />
+      {draft.isSpell ? (
+        <p class="wz-hint">Se lanza como el conjuro del que parte, y gasta lo mismo.</p>
+      ) : (
+        <SelectField
+          id="homebrew-uses"
+          label="Cuántas veces se usa"
+          value={draft.uses}
+          required
+          empty=""
+          options={USES}
+          onChange={(uses) => edit({ uses: uses as HomebrewDraft['uses'] })}
+        />
+      )}
       {draft.uses === 'charges' ? (
         <>
           <NumberField
