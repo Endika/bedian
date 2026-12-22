@@ -246,7 +246,6 @@ async function save(
     },
     source: null,
     targets: [token],
-    dodging: () => false,
   });
   if (!resolved.ok) return refuse(resolved.error);
   if (resolved.events.length === 0) return refuse('no_change');

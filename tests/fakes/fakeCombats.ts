@@ -13,6 +13,7 @@ import type {
   CombatStore,
   Fighter,
   Fighters,
+  FightTable,
   JoinResult,
   StoredCombat,
   TokenChange,
@@ -267,17 +268,22 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
 }
 
 /** Fighters that are all plain unless a test says otherwise. */
-export function createFakeFighters(): Fighters & { fighters: Map<string, Fighter> } {
+/** The fighters of one table: asking for them at another is a mistake. */
+export function createFakeFighters(at: FightTable): Fighters & { fighters: Map<string, Fighter> } {
   const fighters = new Map<string, Fighter>();
   return {
     fighters,
-    of: async (_profileId, tokens) =>
-      new Map(
+    of: async ({ campaignId, profileId }, tokens) => {
+      if (campaignId !== at.campaignId || profileId !== at.profileId) {
+        throw new Error(`no fighters at ${campaignId} with ${profileId}`);
+      }
+      return new Map(
         tokens.map(({ id }) => [
           id,
           fighters.get(id) ?? { initiativeModifier: 0, attacksPerAction: 1 },
         ]),
-      ),
+      );
+    },
   };
 }
 

@@ -166,7 +166,7 @@ export function world(
     used: (key) => combats.keys.includes(key),
     write: combats.writeMoveAttack,
   };
-  const fighters = createFakeFighters();
+  const fighters = createFakeFighters({ campaignId: CAMPAIGN, profileId: 'srd-5.2' });
   const seats = createFakeCastSeats();
   const dice = scriptedRoller(options.naturals ?? []);
   const sha256 = webCryptoSha256;
