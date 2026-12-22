@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.256.0](https://github.com/Endika/bedian/compare/v0.255.0...v0.256.0) (2026-12-22)
+
+
+### Features
+
+* **dossier:** link the people and treasures of a dossier to its scenes ([2664253](https://github.com/Endika/bedian/commit/266425313a863fcb5395de035694f837aaa84ff6))
+* **dossier:** tick who and what appears in a scene and make a new person from it ([e04d6a4](https://github.com/Endika/bedian/commit/e04d6a4ac5a4a74fffb1f54720fadd88b5b8b831))
+
 ## [0.255.0](https://github.com/Endika/bedian/compare/v0.254.0...v0.255.0) (2026-12-22)
 
 
