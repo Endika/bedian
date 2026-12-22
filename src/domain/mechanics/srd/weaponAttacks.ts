@@ -80,7 +80,7 @@ function homebrewAttack(
   modifiers: AbilityModifiers,
   base: WeaponAttackStats,
 ): WeaponAttackStats {
-  const effects = hasPower(item) ? item.effects : [];
+  const effects = item.effects.filter(() => hasPower(item));
   const added = effects.reduce(
     (sum, effect) => sum + (effect.kind === 'attack' ? effect.bonus : 0),
     0,
