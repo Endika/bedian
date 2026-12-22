@@ -113,3 +113,20 @@ test.each(SHOWCASE)(
     }
   },
 );
+
+test.each(SHOWCASE)('$id: what passes without a roll is told with its score', ({ beats }) => {
+  for (const { line } of beats) {
+    if (line.kind === 'voice' && line.tag !== undefined) {
+      expect(line.tag).toMatch(/^Percepción pasiva \d+ · (Sin tirar|Lo oye sin tirar|No lo nota)$/);
+    }
+  }
+});
+
+test('what is noticed is not under anybody when it is told', () => {
+  for (const { marks, map } of framesOf(SHOWCASE[2] as Scene).filter(({ ms }) => ms > 300)) {
+    const taken = map.tokens.map(({ x, y }) => `${x},${y}`);
+    expect(
+      taken.filter((cell) => marks.some(({ anchor: { x, y } }) => cell === `${x},${y}`)),
+    ).toEqual([]);
+  }
+});

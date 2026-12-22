@@ -12,7 +12,11 @@ type IconName =
   | 'tampered'
   | 'unchecked'
   | 'hand'
-  | 'send';
+  | 'send'
+  | 'play'
+  | 'pause'
+  | 'sound'
+  | 'muted';
 
 const PATHS: Record<IconName, ComponentChildren> = {
   d20: (
@@ -73,6 +77,20 @@ const PATHS: Record<IconName, ComponentChildren> = {
     </>
   ),
   send: <path d="M4 12 20 4l-4.5 16-3.5-6.5ZM12 13.5 20 4" />,
+  play: <path d="M7 4.5v15L19 12Z" fill="currentColor" />,
+  pause: <path d="M7 5h3v14H7ZM14 5h3v14h-3Z" fill="currentColor" />,
+  sound: (
+    <>
+      <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5Z" fill="currentColor" />
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+    </>
+  ),
+  muted: (
+    <>
+      <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5Z" fill="currentColor" />
+      <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11M4 3l16 18" />
+    </>
+  ),
   tampered: (
     <>
       <path d="M12 3 22 20H2Z" />
