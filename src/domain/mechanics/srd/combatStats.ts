@@ -32,7 +32,7 @@ export function srdCombatStats(
   profile: RuleProfile,
   table: HomebrewTable,
 ): CharacterCombatStats {
-  const character = characterAtTable(sheet, table, srdHomebrew);
+  const character = characterAtTable(sheet, table, srdHomebrew, profile);
   const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
     srdDerivation.derive(character, profile);
   const effects = homebrewEffects(character.homebrew);

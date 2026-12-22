@@ -1,8 +1,8 @@
 // Generated from src/domain/mechanics/srd/srdHomebrew.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { HomebrewEffect, HomebrewUses } from '../../character/Homebrew.ts';
+import { baseSpellOf, type HomebrewEffect, type HomebrewUses } from '../../character/Homebrew.ts';
 import { parseDiceSpec } from '../../dice/parseDiceSpec.ts';
 import { isFixedDamage, isPlainDamage } from '../../dice/plainDamage.ts';
-import type { HomebrewPolicy, HomebrewWeight } from '../HomebrewPolicy.ts';
+import type { HomebrewMeasure, HomebrewPolicy, HomebrewWeight } from '../HomebrewPolicy.ts';
 
 /** More than any level allows. */
 const BEYOND = 100;
@@ -96,9 +96,50 @@ function healingTimes(uses: HomebrewUses): number {
   return uses.whenSpent === 'recharge' ? 2 * uses.maximum : uses.maximum;
 }
 
+/** What one more level of a spell slot adds: 1d6 of damage to a Fireball, 2d4 to a Healing Word. */
+const DAMAGE_PER_SLOT = 3.5;
+const HEALING_PER_SLOT = 5;
+
+/** What a cantrip that does more is worth to begin with, as it is cast without a slot. */
+const AT_WILL = 2;
+
+const MAX_SPELL_LEVEL = 9;
+
+/** How many levels higher a spell is for what it does besides the one it is made from. */
+function weighOnSpell(effect: HomebrewEffect): HomebrewWeight | null {
+  switch (effect.kind) {
+    case 'damage':
+      return { points: byAverage(effect.dice, DAMAGE_PER_SLOT, 1), likeId: null };
+    case 'healing':
+      return { points: byAverage(effect.dice, HEALING_PER_SLOT, 1), likeId: null };
+    case 'words':
+      return null;
+    default:
+      return { points: BEYOND, likeId: null };
+  }
+}
+
+/** A spell weighed as the level it would have, against the highest one a full caster of the level casts. */
+function measureSpell(
+  spellLevel: number,
+  effects: readonly HomebrewEffect[],
+  level: number,
+): HomebrewMeasure {
+  const weights = effects.map(weighOnSpell);
+  const more = weights.reduce((sum, weight) => sum + (weight?.points ?? 0), 0);
+  return {
+    weights,
+    total: more + (spellLevel === 0 && more > 0 ? AT_WILL : spellLevel),
+    allowance: Math.min(MAX_SPELL_LEVEL, Math.ceil(level / 2)),
+  };
+}
+
 /** The SRD weighed by the rarity of its own magic items: what a character of the level may find. */
 export const srdHomebrew: HomebrewPolicy = {
-  measure({ effects, uses }, level) {
+  measure(item, level, profile) {
+    const { effects, uses } = item;
+    const spell = baseSpellOf(item, profile);
+    if (spell !== undefined) return measureSpell(spell.level, effects, level);
     const weights = effects.map(weigh);
     const total = effects.reduce((sum, { kind }, index) => {
       const points = weights[index]?.points ?? 0;

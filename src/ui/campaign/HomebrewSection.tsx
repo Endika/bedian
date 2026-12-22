@@ -5,6 +5,7 @@ import {
   loadHomebrewReview,
   type ReviewedItem,
 } from '../../application/campaign/homebrewReview';
+import { type HomebrewCard, plainOf } from '../../application/character/sheet/homebrew';
 import type { HomebrewVerdict } from '../../domain/mechanics/homebrewAtTable';
 import { HomebrewImage } from '../pages/characters/sheet/HomebrewImage';
 import { useLoad } from '../pages/compendium/useLoad';
@@ -17,16 +18,21 @@ const LOAD_ERROR = 'No he podido abrir las creaciones de los personajes.';
 
 const keyOf = ({ characterId, card }: ReviewedItem) => `${characterId}:${card.id}`;
 
-const STANDING: Readonly<Record<HomebrewVerdict, string>> = {
-  accepted: 'La has aceptado: cuenta con todo lo que hace.',
-  plain: 'La has dejado como un objeto normal.',
-};
-const WAITING = 'Hasta que decidas, en esta mesa cuenta como un objeto normal.';
+function standingOf(card: HomebrewCard, verdict: HomebrewVerdict | null): string {
+  switch (verdict) {
+    case 'accepted':
+      return 'La has aceptado: cuenta con todo lo que hace.';
+    case 'plain':
+      return `La has dejado como ${plainOf(card)}.`;
+    case null:
+      return `Hasta que decidas, en esta mesa cuenta como ${plainOf(card)}.`;
+  }
+}
 
-const DONE: Readonly<Record<HomebrewVerdict, (name: string) => string>> = {
-  accepted: (name) => `${name} ya cuenta en esta mesa.`,
-  plain: (name) => `${name} es un objeto normal en esta mesa.`,
-};
+const doneText = (card: HomebrewCard, verdict: HomebrewVerdict): string =>
+  verdict === 'accepted'
+    ? `${card.name} ya cuenta en esta mesa.`
+    : `${card.name} es ${plainOf(card)} en esta mesa.`;
 
 function Item({
   item,
@@ -47,6 +53,7 @@ function Item({
       <p class="seat-character">
         {card.baseName} de {characterName}
       </p>
+      {card.casting === null ? null : <p>{card.casting}</p>}
       <ul class="sheet-homebrew-effects">
         {card.effects.map((effect) => (
           <li key={effect}>{effect}</li>
@@ -63,7 +70,7 @@ function Item({
         ))}
       </dl>
       <p>
-        {reason} {verdict === null ? WAITING : STANDING[verdict]}
+        {reason} {standingOf(card, verdict)}
       </p>
       <div class="seat-actions">
         {verdict === 'accepted' ? null : (
@@ -113,7 +120,7 @@ function Review({ campaignId, review }: { campaignId: string; review: HomebrewRe
     if (ruled.ok) setDecided((before) => ({ ...before, [keyOf(item)]: verdict }));
     setMessage(
       ruled.ok
-        ? { role: 'status', text: DONE[verdict](card.name) }
+        ? { role: 'status', text: doneText(card, verdict) }
         : { role: 'alert', text: homebrewErrorMessage(ruled.error) },
     );
     notice.current?.focus();

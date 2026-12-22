@@ -7,9 +7,10 @@ import {
   homebrewStanding,
 } from '../../../src/domain/mechanics/homebrewAtTable';
 import { srdHomebrew } from '../../../src/domain/mechanics/srd/srdHomebrew';
-import { classLevels, makeCharacter } from '../character/characterFixtures';
+import { classLevels, makeCharacter, srdProfile } from '../character/characterFixtures';
 import { homebrew } from '../character/homebrewFixtures';
 
+const profile = await srdProfile();
 const HERE = 'c1';
 const strong = homebrew({ id: 'strong', effects: [{ kind: 'attack', bonus: 3 }] });
 const local = homebrew({
@@ -28,7 +29,7 @@ const ruled = (item: HomebrewItem, verdict: 'accepted' | 'plain') => ({
   verdict,
 });
 const standing = (item: HomebrewItem, over: Partial<HomebrewTable> = {}, level = 1) =>
-  homebrewStanding(item, level, table(over), srdHomebrew);
+  homebrewStanding(item, level, table(over), srdHomebrew, profile);
 
 describe('how an item stands', () => {
   test('what fits and comes from elsewhere counts without asking', () => {
@@ -100,7 +101,7 @@ describe('the content a decision is about', () => {
 describe('a character at a table', () => {
   test('has nothing special from what does not count there', () => {
     const character = makeCharacter({ homebrew: [homebrew(), strong] });
-    expect(characterAtTable(character, table(), srdHomebrew).homebrew).toEqual([
+    expect(characterAtTable(character, table(), srdHomebrew, profile).homebrew).toEqual([
       homebrew(),
       { ...strong, effects: [] },
     ]);
@@ -109,11 +110,22 @@ describe('a character at a table', () => {
   test('is measured by all its levels', () => {
     const classes = [classLevels('fighter', 6), classLevels('rogue', 5)];
     const character = makeCharacter({ classes, homebrew: [strong] });
-    expect(characterAtTable(character, table(), srdHomebrew)).toEqual(character);
+    expect(characterAtTable(character, table(), srdHomebrew, profile)).toEqual(character);
   });
 
   test('is the same without homebrew items', () => {
     const character = makeCharacter();
-    expect(characterAtTable(character, table(), srdHomebrew)).toBe(character);
+    expect(characterAtTable(character, table(), srdHomebrew, profile)).toBe(character);
   });
+});
+
+test('a spell counts from the level that could cast it', () => {
+  const spell = homebrew({ baseItemId: 'fireball', baseKind: 'spell', effects: [] });
+  expect(standing(spell, {}, 4)).toBe('waiting');
+  expect(standing(spell, {}, 5)).toBe('counts');
+});
+
+test('the item and the spell that share an id are not the same to a decision', () => {
+  const shield = homebrew({ baseItemId: 'shield' });
+  expect(homebrewContent({ ...shield, baseKind: 'spell' })).not.toBe(homebrewContent(shield));
 });

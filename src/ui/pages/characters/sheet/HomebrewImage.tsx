@@ -2,13 +2,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { assetUrl } from '../../../../application/assets/uploadImage';
 import type { HomebrewCard } from '../../../../application/character/sheet/homebrew';
 import { useServices } from '../../../services/ServicesProvider';
-import { EquipmentImage } from '../../compendium/parts';
+import { EquipmentImage, SpellImage } from '../../compendium/parts';
 
-/** The picture of a homebrew item: its own, or that of the item it is made from while there is none to show. */
+/** The picture of a homebrew item: its own, or that of what it is made from while there is none to show. */
 export function HomebrewImage({
   baseItemId,
+  casting,
   imageAssetId,
-}: Pick<HomebrewCard, 'baseItemId' | 'imageAssetId'>) {
+}: Pick<HomebrewCard, 'baseItemId' | 'casting' | 'imageAssetId'>) {
   const { assets } = useServices();
   const [url, setUrl] = useState<string | null>(null);
 
@@ -24,7 +25,13 @@ export function HomebrewImage({
     };
   }, [assets, imageAssetId]);
 
-  if (url === null) return <EquipmentImage itemId={baseItemId} />;
+  if (url === null) {
+    return casting === null ? (
+      <EquipmentImage itemId={baseItemId} />
+    ) : (
+      <SpellImage spellId={baseItemId} />
+    );
+  }
   return (
     <img
       class="item-image"

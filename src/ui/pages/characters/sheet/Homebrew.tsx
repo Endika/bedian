@@ -80,7 +80,7 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
                   <h4>
                     {item.madeBy} te entrega: {item.name}
                   </h4>
-                  <p class="sheet-homebrew-meta">{card.baseName}</p>
+                  <p class="sheet-homebrew-meta">{card.casting ?? card.baseName}</p>
                   <ul class="sheet-homebrew-effects">
                     {card.effects.map((effect) => (
                       <li key={effect}>{effect}</li>
@@ -134,7 +134,7 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
                   <strong>{card.standing}</strong>
                 </p>
               )}
-              <p class="sheet-homebrew-meta">{card.baseName}</p>
+              <p class="sheet-homebrew-meta">{card.casting ?? card.baseName}</p>
               <ul class="sheet-homebrew-effects">
                 {card.effects.map((effect) => (
                   <li key={effect}>{effect}</li>

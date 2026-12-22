@@ -80,5 +80,5 @@ export const parseHomebrewItem: Parser<HomebrewItem> = withOptional(
     purpose: string,
     offRules: boolean,
   }),
-  { imageAssetId: string },
+  { baseKind: literal('spell'), imageAssetId: string },
 );

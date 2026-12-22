@@ -119,6 +119,17 @@ describe('what waits for the game master', () => {
     expect(view.getByRole('button', { name: /^Aceptar/ })).toBeTruthy();
   });
 
+  test('a spell says how it is cast, and is a plain spell when it is left so', async () => {
+    const spell = homebrew({ name: 'Bola de hielo', baseItemId: 'fireball', baseKind: 'spell' });
+    await open({ items: [spell] });
+    const view = await section();
+    expect(view.getByText(/^Evocación de nivel 3\. Se lanza como Bola de fuego/)).toBeTruthy();
+    expect(view.getByText(/en esta mesa cuenta como un conjuro normal\.$/)).toBeTruthy();
+    fireEvent.click(view.getByRole('button', { name: 'Dejar como normal Bola de hielo de Kaela' }));
+    await view.findByText('Bola de hielo es un conjuro normal en esta mesa.');
+    expect(view.getByText(/La has dejado como un conjuro normal\./)).toBeTruthy();
+  });
+
   test('a refusal says why and changes nothing', async () => {
     const { decisions } = await open();
     const view = await section();

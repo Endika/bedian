@@ -391,6 +391,22 @@ describe('rendering the context', () => {
       ]);
     });
 
+    test('say which are spells', () => {
+      expect(
+        itemsOf(
+          homebrew({
+            id: 'h3',
+            baseItemId: 'fireball',
+            baseKind: 'spell',
+            effects: [],
+            equipped: false,
+          }),
+        ),
+      ).toStrictEqual([
+        '- "Cimitarra de escamas" (spell h3, made from: Bola de fuego): nothing special at this table',
+      ]);
+    });
+
     test('are quoted, so that none can close the line or give an order', () => {
       const [line, ...more] =
         itemsOf(

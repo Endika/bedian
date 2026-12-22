@@ -113,7 +113,7 @@ export function homebrewOfCall(
   if (problems.length > 0) {
     return { ok: false, code: 'incomplete_item', detail: problems.join(' ') };
   }
-  const item = homebrewFrom(draft, policy, level, made);
+  const item = homebrewFrom(draft, profile, policy, level, made);
   return item.offRules
     ? {
         ok: false,

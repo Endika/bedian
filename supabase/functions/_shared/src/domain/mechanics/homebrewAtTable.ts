@@ -1,6 +1,7 @@
 // Generated from src/domain/mechanics/homebrewAtTable.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../character/Character.ts';
 import type { HomebrewItem } from '../character/Homebrew.ts';
+import type { RuleProfile } from '../rules/RuleProfile.ts';
 import type { HomebrewPolicy } from './HomebrewPolicy.ts';
 
 export type HomebrewVerdict = 'accepted' | 'plain';
@@ -24,9 +25,17 @@ export interface HomebrewTable {
 export type HomebrewStanding = 'counts' | 'plain' | 'waiting';
 
 /** The text of what an item is and does, whatever is left of its uses: a decision is about this and no longer holds when it changes. */
-export function homebrewContent({ name, baseItemId, effects, cost, uses }: HomebrewItem): string {
+export function homebrewContent({
+  name,
+  baseItemId,
+  baseKind,
+  effects,
+  cost,
+  uses,
+}: HomebrewItem): string {
   const limits = uses.kind === 'charges' ? [uses.maximum, uses.whenSpent] : [];
-  return JSON.stringify([name, baseItemId, effects, cost, uses.kind, ...limits]);
+  const kind = baseKind === undefined ? [] : [baseKind];
+  return JSON.stringify([name, baseItemId, effects, cost, uses.kind, ...limits, ...kind]);
 }
 
 function isFromElsewhere({ origin }: HomebrewItem, campaignId: string): boolean {
@@ -43,8 +52,9 @@ export function homebrewStanding(
   level: number,
   { campaignId, humanGm, rulings }: HomebrewTable,
   policy: HomebrewPolicy,
+  profile: Pick<RuleProfile, 'spells'>,
 ): HomebrewStanding {
-  const { total, allowance } = policy.measure(item, level);
+  const { total, allowance } = policy.measure(item, level, profile);
   const fits = total <= allowance;
   if (!humanGm) return fits ? 'counts' : 'plain';
   const content = homebrewContent(item);
@@ -58,13 +68,16 @@ export function characterAtTable(
   character: Character,
   table: HomebrewTable,
   policy: HomebrewPolicy,
+  profile: Pick<RuleProfile, 'spells'>,
 ): Character {
   if (character.homebrew === undefined) return character;
   const level = character.classes.reduce((sum, one) => sum + one.level, 0);
   return {
     ...character,
     homebrew: character.homebrew.map((item) =>
-      homebrewStanding(item, level, table, policy) === 'counts' ? item : { ...item, effects: [] },
+      homebrewStanding(item, level, table, policy, profile) === 'counts'
+        ? item
+        : { ...item, effects: [] },
     ),
   };
 }

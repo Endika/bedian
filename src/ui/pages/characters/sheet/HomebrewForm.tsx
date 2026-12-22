@@ -117,7 +117,7 @@ export function HomebrewForm({
       return;
     }
     onMake(
-      homebrewFrom({ ...draft, baseItemId }, policy, level, {
+      homebrewFrom({ ...draft, baseItemId }, profile, policy, level, {
         id: crypto.randomUUID(),
         today: today(),
         origin,

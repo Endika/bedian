@@ -63,10 +63,16 @@ export async function loadHomebrewReview(
       unread: [],
       items: (character.homebrew ?? []).flatMap((item, index): ReviewedItem[] => {
         const standing = (decisions: readonly CharacterRuling[]) =>
-          homebrewStanding(item, level, { campaignId, humanGm: true, rulings: decisions }, policy);
+          homebrewStanding(
+            item,
+            level,
+            { campaignId, humanGm: true, rulings: decisions },
+            policy,
+            profile,
+          );
         if (standing(UNDECIDED) === 'counts') return [];
         const now = standing(own);
-        const { total, allowance } = policy.measure(item, level);
+        const { total, allowance } = policy.measure(item, level, profile);
         return [
           {
             characterId: id,

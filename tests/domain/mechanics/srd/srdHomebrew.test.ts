@@ -3,6 +3,7 @@ import type { HomebrewEffect, HomebrewUses } from '../../../../src/domain/charac
 import { srdHomebrew } from '../../../../src/domain/mechanics/srd/srdHomebrew';
 import { srdProfile } from '../../character/characterFixtures';
 
+const profile = await srdProfile();
 const ALWAYS: HomebrewUses = { kind: 'always' };
 const charges = (maximum: number, whenSpent: 'plain' | 'gone' | 'recharge'): HomebrewUses => ({
   kind: 'charges',
@@ -19,7 +20,7 @@ const extra = (dice: string, against: typeof REPTILES | null = null): HomebrewEf
 });
 
 const total = (effects: HomebrewEffect[], uses: HomebrewUses = ALWAYS) =>
-  srdHomebrew.measure({ effects, uses }, 1).total;
+  srdHomebrew.measure({ baseItemId: 'scimitar', effects, uses }, 1, profile).total;
 
 test.each([
   [1, 2],
@@ -31,7 +32,10 @@ test.each([
   [17, 10],
   [20, 10],
 ])('at level %i the rules give up to %i', (level, allowance) => {
-  expect(srdHomebrew.measure({ effects: [], uses: ALWAYS }, level).allowance).toBe(allowance);
+  expect(
+    srdHomebrew.measure({ baseItemId: 'scimitar', effects: [], uses: ALWAYS }, level, profile)
+      .allowance,
+  ).toBe(allowance);
 });
 
 test.each<[string, HomebrewEffect, number]>([
@@ -79,7 +83,7 @@ test('compares each effect with a magic item of the rules, if there is one like 
     { kind: 'advantage', on: { kind: 'save', abilityId: 'dex' } },
   ];
   const like = srdHomebrew
-    .measure({ effects, uses: ALWAYS }, 1)
+    .measure({ baseItemId: 'scimitar', effects, uses: ALWAYS }, 1, profile)
     .weights.map((weight) => weight?.likeId);
   expect(like).toEqual([
     'weapon',
@@ -91,17 +95,19 @@ test('compares each effect with a magic item of the rules, if there is one like 
     'cloak-of-elvenkind',
     null,
   ]);
-  const known = (await srdProfile()).magicItems.map(({ id }) => id);
+  const known = profile.magicItems.map(({ id }) => id);
   for (const id of like.slice(0, -1)) expect(known).toContain(id);
 });
 
 test('leaves words for a person: they weigh nothing and say so', () => {
   const measure = srdHomebrew.measure(
     {
+      baseItemId: 'scimitar',
       effects: [{ kind: 'words', text: 'Oyes tras las puertas.' }, extra('1d6', REPTILES)],
       uses: ALWAYS,
     },
     1,
+    profile,
   );
   expect(measure.weights).toEqual([null, { points: 1, likeId: 'dragon-slayer' }]);
   expect(measure.total).toBe(1);
@@ -126,5 +132,44 @@ describe('the uses', () => {
     expect(total(potion, { kind: 'daily', spent: false })).toBe(2);
     expect(total(potion)).toBe(100);
     expect(total([{ kind: 'healing', dice: '8d4+8' }], charges(1, 'gone'))).toBe(2);
+  });
+});
+
+describe('a spell', () => {
+  const measure = (baseItemId: string, effects: HomebrewEffect[], level = 5) =>
+    srdHomebrew.measure({ baseItemId, baseKind: 'spell', effects, uses: ALWAYS }, level, profile);
+  const heal = (dice: string): HomebrewEffect => ({ kind: 'healing', dice });
+  const words: HomebrewEffect = { kind: 'words', text: 'Huele a azufre.' };
+
+  test.each<[string, string, HomebrewEffect[], number]>([
+    ['its own level when it only sounds different', 'fireball', [words], 3],
+    ['one more for each 1d6 of damage', 'fireball', [extra('1d6')], 4],
+    ['one more for each of many', 'fireball', [extra('6d6')], 9],
+    ['one more for a part of it', 'fireball', [extra('1d4'), extra('2d6')], 6],
+    ['one more for each 2d4 of healing', 'cure-wounds', [heal('2d4')], 2],
+    ['two more for the healing over it', 'cure-wounds', [heal('2d4+2')], 3],
+    ['nothing for a cantrip that does no more', 'fire-bolt', [words], 0],
+    ['three for a cantrip that does more, as it takes no slot', 'fire-bolt', [extra('1d6')], 3],
+    ['too much with what only an item does', 'fireball', [{ kind: 'attack', bonus: 1 }], 103],
+  ])('is worth %s', (_, base, effects, total) => {
+    expect(measure(base, effects).total).toBe(total);
+  });
+
+  test('leaves the words for a person, and is like no magic item', () => {
+    expect(measure('fireball', [words, extra('1d6'), heal('2d4')]).weights).toEqual([
+      null,
+      { points: 1, likeId: null },
+      { points: 1, likeId: null },
+    ]);
+  });
+
+  test.each([
+    [1, 1],
+    [2, 1],
+    [5, 3],
+    [17, 9],
+    [20, 9],
+  ])('may be, at level %i, of level %i at most', (level, allowance) => {
+    expect(measure('fireball', [], level).allowance).toBe(allowance);
   });
 });

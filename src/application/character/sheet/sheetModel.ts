@@ -166,7 +166,7 @@ export function buildSheet(
   table: HomebrewTable | null = null,
 ): SheetModel {
   const policies = mechanics.forProfile(profile);
-  const played = table ? characterAtTable(character, table, policies.homebrew) : character;
+  const played = table ? characterAtTable(character, table, policies.homebrew, profile) : character;
   const stats = deriveStats(played, profile, mechanics);
   const facts = policies.sheet.facts(played, profile, stats);
   const { abilities } = profile;
@@ -224,7 +224,7 @@ export function buildSheet(
     homebrew: homebrewCards(character, profile, (item) =>
       table === null
         ? 'counts'
-        : homebrewStanding(item, stats.totalLevel, table, policies.homebrew),
+        : homebrewStanding(item, stats.totalLevel, table, policies.homebrew, profile),
     ),
     coins: [...profile.currencies]
       .sort((a, b) => b.valueInBase - a.valueInBase)

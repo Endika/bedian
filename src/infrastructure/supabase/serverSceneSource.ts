@@ -264,7 +264,7 @@ async function tableReader(
     makers.map(({ id }) => id),
   );
   const { homebrew } = standardMechanics.forProfile(profile);
-  return (character) => characterAtTable(character, tableOf(character.id), homebrew);
+  return (character) => characterAtTable(character, tableOf(character.id), homebrew, profile);
 }
 
 /**

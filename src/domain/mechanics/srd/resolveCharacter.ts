@@ -239,9 +239,12 @@ function assertReferences(character: Character, profile: RuleProfile): void {
     ...proficiencies.weaponIds,
     ...Object.values(character.weaponMasteryIds).flat(),
     ...character.equipment.map((entry) => entry.itemId),
-    ...(character.homebrew ?? []).map((item) => item.baseItemId),
   ]) {
     find('unknown-item', items, itemId);
+  }
+  for (const { baseItemId, baseKind } of character.homebrew ?? []) {
+    if (baseKind === 'spell') find('unknown-spell', profile.spells, baseItemId);
+    else find('unknown-item', items, baseItemId);
   }
   const { byClass, bonusCantripIds } = character.spells;
   for (const spellId of [

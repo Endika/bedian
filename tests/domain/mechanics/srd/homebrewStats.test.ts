@@ -113,3 +113,10 @@ test('refuses an item made from one the rules do not have, worn or not', () => {
     );
   }
 });
+
+test('a spell is never worn, though it shares its id with a shield', () => {
+  const armorOf = (over: Parameters<typeof homebrew>[0]) =>
+    derive({ homebrew: [homebrew({ baseItemId: 'shield', effects: [], ...over })] }).armorClass
+      .value;
+  expect(armorOf({})).toBe(armorOf({ baseKind: 'spell' }) + 2);
+});

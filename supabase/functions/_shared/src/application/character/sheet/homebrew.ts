@@ -1,6 +1,7 @@
 // Generated from src/application/character/sheet/homebrew.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../../domain/character/Character.ts';
 import {
+  baseSpellOf,
   type HomebrewEffect,
   type HomebrewFoe,
   type HomebrewItem,
@@ -11,8 +12,8 @@ import {
 } from '../../../domain/character/Homebrew.ts';
 import type { HomebrewStanding } from '../../../domain/mechanics/homebrewAtTable.ts';
 import { heals } from '../../../domain/mechanics/homebrewHealing.ts';
-import type { RuleProfile } from '../../../domain/rules/RuleProfile.ts';
-import { formatSigned, nameOf } from '../../compendium/format.ts';
+import type { RuleProfile, Spell } from '../../../domain/rules/RuleProfile.ts';
+import { formatSigned, nameOf, spellSubtitle } from '../../compendium/format.ts';
 import { catalogueOf } from '../wizard/catalogue.ts';
 
 export interface HomebrewCard {
@@ -20,6 +21,8 @@ export interface HomebrewCard {
   readonly name: string;
   readonly baseItemId: string;
   readonly baseName: string;
+  /** How the spell it is made from is cast; null for an item. */
+  readonly casting: string | null;
   /** The file of its own picture; undefined for one that has none. */
   readonly imageAssetId: string | undefined;
   readonly offRules: boolean;
@@ -119,11 +122,25 @@ const originText = ({ origin, madeOn }: HomebrewItem): string =>
 
 const WORN_EFFECTS: readonly HomebrewEffect['kind'][] = ['armor-class', 'resistance', 'advantage'];
 
-const STANDING: Readonly<Record<HomebrewStanding, string | null>> = {
-  counts: null,
-  plain: 'En esta mesa cuenta como un objeto normal.',
-  waiting: 'Falta el visto bueno del máster: por ahora, en esta mesa cuenta como un objeto normal.',
-};
+/** What it is where it does nothing special. */
+export const plainOf = ({ casting }: Pick<HomebrewCard, 'casting'>): string =>
+  casting === null ? 'un objeto normal' : 'un conjuro normal';
+
+function standingText(standing: HomebrewStanding, plain: string): string | null {
+  switch (standing) {
+    case 'counts':
+      return null;
+    case 'plain':
+      return `En esta mesa cuenta como ${plain}.`;
+    case 'waiting':
+      return `Falta el visto bueno del máster: por ahora, en esta mesa cuenta como ${plain}.`;
+  }
+}
+
+function castingText(spell: Spell, profile: RuleProfile): string {
+  const school = nameOf(profile.spellSchools, spell.school);
+  return `${spellSubtitle(spell, school)}. Se lanza como ${spell.name}: ${spell.castingTime.toLowerCase()}, alcance ${spell.range.toLowerCase()}.`;
+}
 
 function cardOf(
   item: HomebrewItem,
@@ -131,16 +148,21 @@ function cardOf(
   standing: HomebrewStanding,
 ): HomebrewCard {
   const { baseItemId, effects } = item;
-  const gear = [...profile.armors, ...profile.weapons].some(({ id }) => id === baseItemId);
+  const spell = baseSpellOf(item, profile);
+  const gear =
+    spell === undefined &&
+    [...profile.armors, ...profile.weapons].some(({ id }) => id === baseItemId);
+  const casting = spell === undefined ? null : castingText(spell, profile);
   const canSpend = item.uses.kind !== 'always' && hasPower(item);
   return {
     id: item.id,
     name: item.name,
     baseItemId,
     imageAssetId: item.imageAssetId,
-    baseName: nameOf(catalogueOf(profile), baseItemId),
+    baseName: spell === undefined ? nameOf(catalogueOf(profile), baseItemId) : spell.name,
+    casting,
     offRules: item.offRules,
-    standing: STANDING[standing],
+    standing: standingText(standing, plainOf({ casting })),
     equipped: item.equipped,
     wearable: isThere(item) && (gear || effects.some(({ kind }) => WORN_EFFECTS.includes(kind))),
     effects: effects.map((effect) => effectText(effect, profile)),

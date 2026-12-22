@@ -104,6 +104,20 @@ describe('the verdict', () => {
     expect(verdict({ effects: [] })).toBeNull();
   });
 
+  test('weighs what an item does before it is said from which one it is made', () => {
+    const asked: string[] = [];
+    const policy: typeof srdHomebrew = {
+      ...srdHomebrew,
+      measure: (item, ...rest) => {
+        asked.push(item.baseItemId);
+        return srdHomebrew.measure(item, ...rest);
+      },
+    };
+    const found = homebrewVerdict(draft({ baseItemId: null }), profile, policy, 1);
+    expect(found?.kind).toBe('fits');
+    expect(asked).toStrictEqual(['']);
+  });
+
   test('names the magic item it is most like when it fits', () => {
     expect(verdict({ effects: [WORDS, DRAGONS, { ...DRAGONS, dice: '3d6' }] }, 5)).toEqual({
       kind: 'fits',
@@ -155,7 +169,7 @@ describe('the verdict', () => {
 
 describe('the item made', () => {
   const made = (over: Partial<HomebrewDraft> = {}, level = 1) =>
-    homebrewFrom({ ...draft(over), baseItemId: 'scimitar' }, srdHomebrew, level, {
+    homebrewFrom({ ...draft(over), baseItemId: 'scimitar' }, profile, srdHomebrew, level, {
       id: 'h1',
       today: '2026-12-22',
       origin: { kind: 'earlier' },
