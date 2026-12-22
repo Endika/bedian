@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.263.0](https://github.com/Endika/bedian/compare/v0.262.0...v0.263.0) (2026-12-22)
+
+
+### Features
+
+* **ai:** complete an unfinished dossier around what the game master wrote ([daa10fe](https://github.com/Endika/bedian/commit/daa10fe857a6d14a44f9886149de7b9baaa47459))
+
 ## [0.262.0](https://github.com/Endika/bedian/compare/v0.261.0...v0.262.0) (2026-12-22)
 
 
