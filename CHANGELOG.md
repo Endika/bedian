@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.271.0](https://github.com/Endika/bedian/compare/v0.270.0...v0.271.0) (2026-12-22)
+
+
+### Features
+
+* **sheet:** make a homebrew item from the sheet of a character ([d96736b](https://github.com/Endika/bedian/commit/d96736b78461d9f5e1ea4ade889995ba659fcc54))
+
 ## [0.270.0](https://github.com/Endika/bedian/compare/v0.269.0...v0.270.0) (2026-12-22)
 
 
