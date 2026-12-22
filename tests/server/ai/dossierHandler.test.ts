@@ -3,6 +3,7 @@ import { PRICES } from '../../../src/domain/ai/CostLedger';
 import { DEFAULT_BAR_COLORS } from '../../../src/domain/campaign/barColors';
 import { DEFAULT_LIMITS } from '../../../src/server/ai/budget';
 import {
+  COMPLETION_ESTIMATE_MICROUSD,
   createDossierHandler,
   DRAFT_CALL_TIMEOUT_MS,
   DRAFT_ESTIMATE_MICROUSD,
@@ -15,6 +16,7 @@ import type {
   DraftInput,
   TextModelPort,
 } from '../../../src/server/ai/dossierPorts';
+import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { SCRIPTED_USAGE } from '../../fakes/scriptedTextModel';
 
@@ -110,6 +112,7 @@ describe('the limits of a dossier', () => {
     expect(DRAFT_MAX_OUTPUT_TOKENS).toBe(3000);
     expect(DRAFT_CALL_TIMEOUT_MS).toBe(70_000);
     expect(DRAFT_ESTIMATE_MICROUSD).toBe(100_000);
+    expect(COMPLETION_ESTIMATE_MICROUSD).toBe(150_000);
   });
 
   test('let two calls fit in the 150 s of an Edge Function', () => {
@@ -188,6 +191,21 @@ describe('a game master', () => {
       players: { count: 1, levels: [3] },
       creatures: CREATURES,
     });
+  });
+
+  test('has its dossier completed, with a bigger estimate as the model reads it too', async () => {
+    const { handle, drafted, reserver } = setup();
+    const dossier = { ...makeDossier(), premise: '' };
+    expect(await handle(GM, { ...BODY, request: '', dossier })).toStrictEqual(OK);
+    expect(drafted[0]?.input).toStrictEqual({
+      request: '',
+      tableSettings: TABLE.tableSettings,
+      players: { count: 1, levels: [3] },
+      creatures: CREATURES,
+      dossier,
+    });
+    await drafted[0]?.model.complete({ system: 's', user: 'u' });
+    expect(reserver.bookings[0]?.microusd).toBe(COMPLETION_ESTIMATE_MICROUSD);
   });
 
   test('gets the error the draft ends with, and the cap when it was one', async () => {

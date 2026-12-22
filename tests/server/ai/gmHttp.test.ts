@@ -138,7 +138,7 @@ describe('a game master turn request', () => {
   });
 
   test('with a body of exactly the limit is read and one byte over is refused', async () => {
-    expect(MAX_BODY_BYTES).toBe(16_384);
+    expect(MAX_BODY_BYTES).toBe(32_768);
     const exact = setup();
     const fits = await exact.call({ body: `"${'a'.repeat(MAX_BODY_BYTES - 2)}"` });
     expect(fits.status).toBe(200);

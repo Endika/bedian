@@ -1,5 +1,6 @@
 // Generated from src/server/ai/dossierPorts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { TokenUsage } from '../../domain/ai/CostLedger.ts';
+import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { AiErrorCode } from './gmPorts.ts';
 
@@ -37,6 +38,8 @@ export type DraftInput = {
   tableSettings: TableSettings;
   players: { count: number; levels: readonly number[] };
   creatures: readonly CreatureRef[];
+  /** The dossier to complete, when it is not a new one. */
+  dossier?: Dossier;
 };
 
 export type DraftAnswer =

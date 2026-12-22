@@ -1,4 +1,5 @@
 import { draftCompanion } from '../application/ai/companionDraft';
+import { completeDossier } from '../application/ai/dossierCompletion';
 import { draftDossier } from '../application/ai/dossierDraft';
 import type { GameMasterAI } from '../application/ai/GameMasterAI';
 import {
@@ -542,7 +543,10 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roles,
     creatures: deps.creatures,
     tables: createServerCampaignTables(admin),
-    draft: (model, input) => draftDossier({ model, newId }, input),
+    draft: (model, { dossier, ...input }) =>
+      dossier
+        ? completeDossier({ model, newId }, { ...input, dossier })
+        : draftDossier({ model, newId }, input),
     reserver: deps.reserver,
     clock: { now: () => new Date() },
     budget: DEFAULT_LIMITS,

@@ -31,6 +31,8 @@ export type DraftRequest = {
   request: string;
   /** How many people play and the level of each character, from 1 to 20. */
   players: { count: number; levels: readonly number[] };
+  /** The dossier to complete: what is written in it comes back the same. Without one, a new one is written. */
+  dossier?: Dossier;
 };
 
 export type MapDraftRequest = {
