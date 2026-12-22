@@ -52,6 +52,20 @@ test('shows only what the group sees, and more once a door opens', () => {
   expect([...(after?.fog.alpha ?? [])]).toEqual([0, 0, 0, 0]);
 });
 
+test('shades every cell of a map with several rows', () => {
+  const deep = stageOf({
+    width: 2,
+    height: 2,
+    rooms: [{ x: 0, y: 0, width: 2, height: 1, material: 'wood' }],
+    doors: [],
+    props: [],
+    lights: [],
+    tokens: [mover(0, 0)],
+  });
+  const [frame] = framesOf({ id: 't', name: 'P', map: deep, beats: [{ line: says('Hola') }] });
+  expect([...(frame?.fog.alpha ?? [])]).toEqual([0, 0, 255, 255]);
+});
+
 test('remembers what the group has seen after it turns away', () => {
   const frames = play(
     { open: DOOR, line: says('Entra') },

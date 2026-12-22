@@ -28,6 +28,18 @@ test('walls a room all round and nothing else', () => {
   expect(edges.vertical[verticalIndex(5, 1, 1)]).toEqual({ kind: 'wall' });
 });
 
+test('walls every row of a deep room', () => {
+  const { edges } = stageOf(
+    plan({ rooms: [{ x: 1, y: 1, width: 1, height: 2, material: 'wood' }] }),
+  );
+  expect(built(edges.vertical)).toEqual([
+    verticalIndex(5, 1, 1),
+    verticalIndex(5, 2, 1),
+    verticalIndex(5, 1, 2),
+    verticalIndex(5, 2, 2),
+  ]);
+});
+
 test('paints the floor of the cells of each room only', () => {
   const { floor } = stageOf(
     plan({
