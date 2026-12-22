@@ -144,9 +144,9 @@ const crypt: Scene = {
       },
       line: {
         kind: 'check',
+        by: 'naira',
         text: 'Naira dispara su arco: 20 natural.',
         natural: 20,
-        outcome: 'critical',
         verdict: '¡Crítico! 17 de daño.',
       },
       fight: [
@@ -174,10 +174,11 @@ const crypt: Scene = {
       },
       line: {
         kind: 'check',
+        by: 'skeleton-swordsman',
         text: 'El esqueleto ataca a Brom: d20 (15) + 5 = 20 contra CA 18.',
         natural: 15,
-        outcome: 'failure',
         verdict: 'Le hace 6 de daño.',
+        tag: '15 + 5 = 20 · Impacta',
       },
       fight: [
         attack({
@@ -215,10 +216,11 @@ const crypt: Scene = {
     {
       line: {
         kind: 'check',
+        by: 'brom',
         text: 'Brom descarga el hacha: d20 (14) + 5 = 19 contra CA 14.',
         natural: 14,
-        outcome: 'success',
         verdict: 'Golpea: 13 de daño.',
+        tag: '14 + 5 = 19 · Impacta',
       },
       fight: [
         attack({
@@ -307,10 +309,11 @@ const cellar: Scene = {
     {
       line: {
         kind: 'check',
+        by: 'lira',
         text: 'Persuasión: d20 (15) + 5 = 20 contra CD 15.',
         natural: 15,
-        outcome: 'success',
         verdict: 'Éxito.',
+        tag: '15 + 5 = 20 · Éxito',
       },
     },
     {
@@ -342,10 +345,11 @@ const cellar: Scene = {
     {
       line: {
         kind: 'check',
+        by: 'toren',
         text: 'Investigación: d20 (4) + 2 = 6 contra CD 12.',
         natural: 4,
-        outcome: 'failure',
         verdict: 'Fallo.',
+        tag: '4 + 2 = 6 · Fallo',
       },
     },
     {

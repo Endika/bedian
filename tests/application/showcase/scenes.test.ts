@@ -47,10 +47,10 @@ test.each(SHOWCASE)(
   },
 );
 
-test.each(SHOWCASE)('$id: who speaks is on the board at that moment', (scene) => {
-  for (const { map, lines } of framesOf(scene)) {
-    const last = lines.at(-1);
-    if (last?.kind === 'voice') expect(map.tokens.map(({ id }) => id)).toContain(last.by);
+test.each(SHOWCASE)('$id: who speaks or rolls is on the board at that moment', (scene) => {
+  for (const { map, voice, roll } of framesOf(scene)) {
+    const who = voice?.by ?? roll?.by;
+    if (who !== undefined) expect(map.tokens.map(({ id }) => id)).toContain(who);
   }
 });
 
@@ -70,3 +70,21 @@ test('the fight is read as the scenes of the board: a critical, a hit, a cure an
   );
   expect(told).toEqual([['attack crit', 'fall'], ['attack hit'], ['heal'], ['attack hit', 'fall']]);
 });
+
+test.each(SHOWCASE)(
+  '$id: each roll lands on the face its line tells, and says what it comes to',
+  (scene) => {
+    const rolls = framesOf(scene).flatMap(({ roll }) => (roll ? [roll] : []));
+    expect(rolls.length).toBeGreaterThan(0);
+    for (const { natural, text, tag } of rolls) {
+      if (natural === 20) {
+        expect(text).toContain('20 natural');
+        expect(tag).toBeUndefined();
+        continue;
+      }
+      const [, bonus, total] = tag?.match(/^\d+ \+ (\d+) = (\d+) · \S+$/) ?? [];
+      expect(natural + Number(bonus)).toBe(Number(total));
+      expect(text).toContain(`d20 (${natural}) + ${bonus} = ${total} contra`);
+    }
+  },
+);

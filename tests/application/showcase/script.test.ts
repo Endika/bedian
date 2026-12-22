@@ -4,9 +4,12 @@ import {
   type Beat,
   FIGHT_MS,
   framesOf,
+  LANDED_MS,
+  PAUSE_MS,
   readingMs,
   type ShowcaseFrame,
   STEP_MS,
+  stillOf,
 } from '../../../src/application/showcase/script';
 import { stageOf } from '../../../src/application/showcase/stage';
 import { mover, pawn } from '../../domain/board/moveFixtures';
@@ -33,6 +36,8 @@ const play = (...beats: Beat[]) => framesOf({ id: 'test', name: 'Prueba', map, b
 const only = (beat: Beat) => play(beat)[0] as ShowcaseFrame;
 const ids = (frame: ShowcaseFrame | undefined) => frame?.map.tokens.map(({ id }) => id);
 const says = (text: string) => ({ kind: 'master', text }) as const;
+const speaks = (text: string) => ({ kind: 'voice', by: 'me', text }) as const;
+const rolls = { kind: 'check', by: 'me', text: 'Tira', natural: 12, verdict: 'Acierta.' } as const;
 const heal: CombatContent = {
   kind: 'combat_effect',
   what: 'heal',
@@ -75,27 +80,36 @@ test('walks a cell at a time before the line is said', () => {
     { x: 1, y: 0 },
     { x: 0, y: 0 },
   ];
-  const frames = play({ walk: { who: 'me', path }, line: says('Ya') });
+  const frames = play({ walk: { who: 'me', path }, line: speaks('Ya') });
   expect(frames.map((frame) => frame.map.tokens[0]?.x)).toEqual([1, 0, 0]);
   expect(frames.map(({ ms }) => ms)).toEqual([STEP_MS, STEP_MS, readingMs('Ya')]);
-  expect(frames.map(({ lines }) => lines.length)).toEqual([0, 0, 1]);
+  expect(frames.map(({ voice }) => voice)).toEqual([null, null, speaks('Ya')]);
   expect(frames.every(({ fight }) => fight.length === 0)).toBe(true);
 });
 
-test('keeps every line said, the oldest first', () => {
-  expect(play({ line: says('Uno') }, { line: says('Dos') }).at(-1)?.lines).toEqual([
-    says('Uno'),
-    says('Dos'),
-  ]);
-});
-
-test('gives a fight the time to be seen, and a long line the time to be read', () => {
-  const short = only({ line: says('Cura'), fight: [heal] });
+test('gives a fight the time to be seen, a long line the time to be read, and a pause to what only the game master tells', () => {
+  const short = only({ line: speaks('Cura'), fight: [heal] });
   expect(short.fight).toEqual([heal]);
   expect(short.ms).toBe(FIGHT_MS);
   const long = 'a'.repeat(100);
-  expect(only({ line: says(long), fight: [heal] }).ms).toBe(readingMs(long));
+  expect(only({ line: speaks(long), fight: [heal] }).ms).toBe(readingMs(long));
   expect(readingMs(long)).toBe(6000);
+  expect(only({ line: says(long) })).toMatchObject({ ms: PAUSE_MS, voice: null, roll: null });
+});
+
+test('throws the die first, and then lets the blow be seen', () => {
+  const frames = play({ line: rolls, fight: [heal] });
+  expect(frames).toMatchObject([
+    { roll: rolls, voice: null, fight: [], ms: LANDED_MS },
+    { roll: null, voice: null, fight: [heal], ms: FIGHT_MS },
+  ]);
+  expect(play({ line: rolls })).toHaveLength(1);
+});
+
+test('stands still on the last one that speaks', () => {
+  expect(
+    stillOf(play({ line: speaks('Uno') }, { line: speaks('Dos') }, { line: says('Fin') })),
+  ).toBe(1);
 });
 
 test('takes away who falls after the blow, not before', () => {

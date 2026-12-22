@@ -1,35 +1,26 @@
 .showcase-moving {
   --float-surface: var(--color-panel);
   --float-shadow: 0 1px 2px var(--color-shadow);
-  display: grid;
-  gap: var(--space-3);
 }
 
 .showcase-moving .map-canvas {
   touch-action: auto;
 }
 
-/* The chat of the example keeps its height, so that nothing under it moves: the newest line is at the bottom. */
-.showcase-lines {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  height: 9.5rem;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 2rem);
-}
-
-.showcase-lines > p {
-  flex: none;
-}
-
-.showcase [data-tint] {
-  border-left-color: var(--speaker);
-}
-
-.showcase .d20[data-outcome='failure'] {
-  background: var(--color-action);
+.showcase-tag {
+  position: absolute;
+  z-index: 8;
+  inset-block-end: var(--space-2);
+  inset-inline: 0;
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .showcase-controls {
@@ -56,28 +47,4 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .showcase-lines > p:last-child {
-    animation: showcase-line 0.35s var(--ease-out) both;
-  }
-
-  .showcase .d20[data-outcome='critical'] {
-    animation: showcase-critical 0.9s var(--ease-out) both;
-  }
-}
-
-@keyframes showcase-line {
-  from {
-    opacity: 0;
-    transform: translateY(0.5rem);
-  }
-}
-
-@keyframes showcase-critical {
-  30% {
-    transform: scale(1.35) rotate(12deg);
-    filter: brightness(1.6);
-  }
 }
