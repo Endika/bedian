@@ -18,6 +18,13 @@ jobs:
     uses: Endika/.github/.github/workflows/web-ci.yml@v1
     with:
       mutation-timeout: 330
+      mutation-include: |
+        ^src/.*\.tsx?$
+        ^scripts/.*\.mjs$
+      mutation-exclude: |
+        ^src/main\.tsx$
+        ^src/ui/
+        ^scripts/(gm-bridge|srd/fetch|srd/import)\.mjs$
 
   db:
     runs-on: ubuntu-latest
