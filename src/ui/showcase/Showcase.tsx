@@ -4,16 +4,18 @@ import type { Size } from '../../application/board/editor/viewport';
 import { bubbleText } from '../../application/board/table/speechBubbles';
 import type { SoundPlayer } from '../../application/effects/SoundPlayer';
 import { SHOWCASE } from '../../application/showcase/scenes';
-import type { Scene, ShowcaseFrame, ShowcaseLine } from '../../application/showcase/script';
+import type { Scene, ShowcaseLine } from '../../application/showcase/script';
 import type { Tint } from '../../application/table/speakers';
 import { EffectLayer } from '../board/EffectLayer';
 import { SpeechBubbles } from '../board/SpeechBubbles';
 import { usePortraits } from '../board/usePortraits';
+import { DieStage, type LoadRenderer } from '../dice/DieStage';
 import { usePrefersReducedMotion } from '../dice/usePrefersReducedMotion';
 import { FIRST_VIEW, MapCanvas } from '../maps/MapCanvas';
 import { usePageVisible } from '../maps/useMotionBudget';
 import { ServicesProvider, useServices } from '../services/ServicesProvider';
 import '../board/tableBoard.css';
+import '../dice/dice.css';
 import '../maps/maps.css';
 import { useOnScreen } from './useOnScreen';
 import { useShowcase } from './useShowcase';
@@ -35,44 +37,34 @@ const nameOf = (scene: Scene, id: string): string | undefined =>
 function Line({ scene, line }: { scene: Scene; line: ShowcaseLine }) {
   if (line.kind === 'check') {
     return (
-      <p class="turn-roll">
-        <span class="d20" data-outcome={line.outcome} aria-hidden="true">
-          <span class="d20-face">{line.natural}</span>
-        </span>
-        <span>
-          {line.text} <strong>{line.verdict}</strong>
-        </span>
+      <p>
+        {line.text} {line.verdict}
       </p>
     );
   }
-  const voice = line.kind === 'voice';
   return (
-    <p
-      class={voice ? 'turn-line turn-you' : 'turn-line'}
-      data-tint={voice ? tintOf(scene, line.by) : 'gm'}
-    >
-      <span class="turn-who">{voice ? nameOf(scene, line.by) : 'Máster'}</span>
-      {line.text}
+    <p>
+      {line.kind === 'voice' ? nameOf(scene, line.by) : 'Máster'}: {line.text}
     </p>
   );
 }
 
 function Board({
   scene,
-  frame,
-  fresh,
+  playing: { frame, fresh, roll, landed, land, turn },
+  loadRenderer,
 }: {
   scene: Scene;
-  frame: ShowcaseFrame;
-  fresh: ReturnType<typeof useShowcase>['fresh'];
+  playing: ReturnType<typeof useShowcase>;
+  loadRenderer: LoadRenderer | undefined;
 }) {
   const [screen, setScreen] = useState<Size>({ width: 0, height: 0 });
   const portraits = usePortraits(scene.map.tokens.map(faceKey));
-  const { map, fog, lines } = frame;
+  const { map, fog, voice } = frame;
   const view = screen.width === 0 ? FIRST_VIEW : { cellPx: screen.width / map.width, x: 0, y: 0 };
-  const last = lines.at(-1);
-  const speaker =
-    last?.kind === 'voice' ? map.tokens.find((token) => token.id === last.by) : undefined;
+  const tokenOf = (id: string | undefined) => map.tokens.find((token) => token.id === id);
+  const speaker = tokenOf(voice?.by);
+  const roller = tokenOf(frame.roll?.by);
   const speakers = { ofToken: (id: string) => ({ tint: tintOf(scene, id), you: false }) };
   return (
     <>
@@ -98,13 +90,13 @@ function Board({
       />
       <SpeechBubbles
         bubbles={
-          last && speaker
+          voice && speaker
             ? [
                 {
                   bubble: {
-                    key: `${scene.id}-${lines.length}`,
+                    key: `showcase-${turn}`,
                     tokenId: speaker.id,
-                    text: bubbleText(last.text),
+                    text: bubbleText(voice.text),
                     until: 0,
                   },
                   token: speaker,
@@ -116,28 +108,35 @@ function Board({
         view={view}
         screen={screen}
       />
+      <DieStage
+        overlay
+        roll={roll}
+        waiting={false}
+        waitingSides={20}
+        onSettled={land}
+        piece={roller ? { label: roller.label, side: roller.side } : null}
+        bringIntoView={false}
+        {...(loadRenderer ? { loadRenderer } : {})}
+      />
+      {landed && frame.roll?.tag ? <p class="showcase-tag">{frame.roll.tag}</p> : null}
     </>
   );
 }
 
 /**
- * Short examples of a game, played by the board, the fog, the effects and the bubbles of the table from a fixed
+ * Short examples of a game, played by the board, the fog, the effects, the dice and the bubbles of the table from a fixed
  * script, with no server. They stop off the screen, and start stopped for who asks for less motion. What moves is
  * hidden from a screen reader, which reads the whole scene as text instead.
  */
-export function Showcase() {
+export function Showcase({ loadRenderer }: { loadRenderer?: LoadRenderer }) {
   const services = useServices();
   const still = usePrefersReducedMotion();
   const [playing, setPlaying] = useState(!still);
   const [loud, setLoud] = useState(false);
   const { ref, onScreen } = useOnScreen<HTMLElement>();
   const visible = usePageVisible();
-  const {
-    scene: at,
-    frame,
-    fresh,
-    pick,
-  } = useShowcase(SHOWCASE, playing && onScreen && visible, still);
+  const example = useShowcase(SHOWCASE, playing && onScreen && visible, still);
+  const { scene: at, pick } = example;
   const scene = SHOWCASE[at] as Scene;
   const heard = useMemo(
     () => (loud ? services : { ...services, sound: SILENCE }),
@@ -145,17 +144,10 @@ export function Showcase() {
   );
   return (
     <figure class="turn showcase" ref={ref}>
-      <div class="showcase-moving" aria-hidden="true" inert>
-        <div class="showcase-board">
-          <ServicesProvider services={heard}>
-            <Board key={scene.id} scene={scene} frame={frame} fresh={fresh} />
-          </ServicesProvider>
-        </div>
-        <div class="showcase-lines">
-          {frame.lines.map((line, index) => (
-            <Line key={index} scene={scene} line={line} />
-          ))}
-        </div>
+      <div class="showcase-moving showcase-board" aria-hidden="true" inert>
+        <ServicesProvider services={heard}>
+          <Board key={scene.id} scene={scene} playing={example} loadRenderer={loadRenderer} />
+        </ServicesProvider>
       </div>
       <div class="visually-hidden">
         {scene.beats.map(({ line }, index) => (

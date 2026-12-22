@@ -3,13 +3,24 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { Services } from '../../../src/application/services';
 import { SHOWCASE } from '../../../src/application/showcase/scenes';
-import { framesOf, type Scene } from '../../../src/application/showcase/script';
+import {
+  framesOf,
+  LANDED_MS,
+  type Scene,
+  type ShowcaseFrame,
+} from '../../../src/application/showcase/script';
+import type { LoadRenderer } from '../../../src/ui/dice/DieStage';
+import { FLAT_SETTLE_MS } from '../../../src/ui/dice/FlatDie';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { Showcase } from '../../../src/ui/showcase/Showcase';
 import { createFakeSound, type FakeSound } from '../../fakes/fakeSound';
 
 const [crypt, cellar] = SHOWCASE as [Scene, Scene];
 const lengthOf = (scene: Scene) => framesOf(scene).reduce((sum, { ms }) => sum + ms, 0);
+/** The board of the tests has no WebGL, so the die is the flat one. */
+const noRenderer = async () => {
+  throw new Error('no WebGL');
+};
 
 let sound: FakeSound;
 let observe: ((onScreen: boolean) => void) | null;
@@ -36,14 +47,14 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function open() {
+function open(loadRenderer: LoadRenderer = noRenderer) {
   const services = {
     sound,
     effectSettings: createEffectSettings(() => localStorage),
   } as unknown as Services;
   return render(
     <ServicesProvider services={services}>
-      <Showcase />
+      <Showcase loadRenderer={loadRenderer} />
     </ServicesProvider>,
   );
 }
@@ -52,54 +63,76 @@ const pass = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
-const step = async (scene: Scene) => {
-  for (const { ms } of framesOf(scene)) await pass(ms);
+const play = async (frames: readonly ShowcaseFrame[]) => {
+  for (const { ms, roll } of frames) {
+    if (roll) {
+      await pass(0);
+      await pass(FLAT_SETTLE_MS);
+    }
+    await pass(ms);
+  }
 };
-const shown = () => document.querySelector('.showcase-lines')?.textContent ?? '';
+const step = (scene: Scene) => play(framesOf(scene));
+const bubble = () => document.querySelector('.speech-bubble')?.textContent;
+const upTo = (scene: Scene, found: (frame: ShowcaseFrame) => boolean) => {
+  const frames = framesOf(scene);
+  return frames.slice(0, frames.findIndex(found));
+};
+const speaking = ({ voice }: ShowcaseFrame) => voice !== null;
 const button = (name: string) => screen.getByRole('button', { name });
 const pressed = (name: string) => button(name).getAttribute('aria-pressed');
 
+const QUIET = 'Quietos. Ahí se mueve algo.';
+const NOBODY = 'Por aquí no pasa nadie.';
+
 test('plays the examples one after another, without end', async () => {
   open();
-  expect(shown()).toContain('La puerta de la cripta');
-  expect(shown()).not.toContain('Cede');
+  await play(upTo(crypt, speaking));
+  expect(bubble()).toBe(QUIET);
+  cleanup();
+  open();
   await step(crypt);
-  expect(shown()).toContain('Un guardia cruza la lanza');
   expect(pressed('Conversación')).toBe('true');
   expect(pressed('Combate')).toBe('false');
+  await play(upTo(cellar, speaking));
+  expect(bubble()).toBe(NOBODY);
+  cleanup();
+  open();
+  await step(crypt);
   await step(cellar);
-  expect(shown()).toContain('La puerta de la cripta');
+  expect(pressed('Combate')).toBe('true');
 });
 
 test('stops where it is when paused and goes on from there', async () => {
   open();
-  const [first] = framesOf(crypt);
   fireEvent.click(button('Pausar'));
   await pass(lengthOf(crypt));
-  expect(shown()).not.toContain('Cede');
   fireEvent.click(button('Reproducir'));
-  await pass(first?.ms ?? 0);
-  expect(shown()).toContain('Cede');
+  expect(bubble()).toBeUndefined();
+  await play(upTo(crypt, speaking));
+  expect(bubble()).toBe(QUIET);
 });
 
 test('the scene that is chosen starts from its first moment', async () => {
   open();
+  await play(upTo(crypt, speaking));
   fireEvent.click(button('Conversación'));
-  expect(shown()).toContain('Un guardia cruza la lanza');
-  expect(shown()).not.toContain('Por aquí no pasa nadie');
+  expect(bubble()).toBeUndefined();
+  await play(upTo(cellar, speaking));
+  expect(bubble()).toBe(NOBODY);
 });
 
-test('for who asks for less motion it opens stopped, with everything said', async () => {
+test('for who asks for less motion it opens stopped, with somebody talking', async () => {
   prefersLessMotion(true);
   open();
-  expect(shown()).toContain('¿Qué hacéis?');
+  expect(bubble()).toBe('¡Aguanta, Brom! Curar heridas.');
   await pass(lengthOf(crypt));
-  expect(shown()).toContain('¿Qué hacéis?');
+  expect(bubble()).toBe('¡Aguanta, Brom! Curar heridas.');
   fireEvent.click(button('Conversación'));
-  expect(shown()).toContain('¿Lo abres?');
+  expect(bubble()).toBe('Un cofre. Miro si tiene trampa.');
   fireEvent.click(button('Reproducir'));
-  await pass(framesOf(cellar).at(-1)?.ms ?? 0);
-  expect(shown()).toContain('La puerta de la cripta');
+  await pass(lengthOf(cellar));
+  expect(bubble()).toBeUndefined();
 });
 
 test('stops while it is off the screen', async () => {
@@ -114,31 +147,73 @@ test('stops while it is off the screen', async () => {
     },
   );
   open();
-  await pass(0);
+  await play(upTo(crypt, speaking));
   act(() => observe?.(false));
   await pass(lengthOf(crypt));
-  expect(shown()).not.toContain('Cede');
+  expect(bubble()).toBe(QUIET);
   act(() => observe?.(true));
-  await pass(framesOf(crypt)[0]?.ms ?? 0);
-  expect(shown()).toContain('Cede');
+  await pass(lengthOf(crypt));
+  expect(bubble()).not.toBe(QUIET);
 });
 
 test('stops while the page is hidden', async () => {
   const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
   open();
-  await pass(lengthOf(crypt));
-  expect(shown()).not.toContain('Cede');
+  await step(crypt);
+  expect(bubble()).toBeUndefined();
+  expect(pressed('Combate')).toBe('true');
   hidden.mockRestore();
 });
 
 test('says over the token what a character says, in its colour', async () => {
   open();
   fireEvent.click(button('Conversación'));
-  const bubble = () => document.querySelector('.speech-bubble');
-  expect(bubble()).toBeNull();
-  await pass(framesOf(cellar)[0]?.ms ?? 0);
-  expect(bubble()?.textContent).toBe('Por aquí no pasa nadie.');
-  expect(bubble()?.getAttribute('data-tint')).toBe('gm');
+  await play(upTo(cellar, speaking));
+  expect(document.querySelector('.speech-bubble')?.getAttribute('data-tint')).toBe('gm');
+});
+
+test('throws a die that lands on the face of the script, and only then says what it comes to', async () => {
+  open();
+  fireEvent.click(button('Conversación'));
+  await play(upTo(cellar, ({ roll }) => roll !== null));
+  await pass(0);
+  const face = () => document.querySelector('.flat-die-value')?.textContent;
+  const tag = () => document.querySelector('.showcase-tag')?.textContent;
+  expect(face()).toBe('15');
+  expect(tag()).toBeUndefined();
+  await pass(FLAT_SETTLE_MS);
+  expect(tag()).toBe('15 + 5 = 20 · Éxito');
+  await pass(LANDED_MS);
+  expect(tag()).toBeUndefined();
+});
+
+test('each roll waits for its own die to land', async () => {
+  const isRoll = ({ roll }: ShowcaseFrame) => roll !== null;
+  const tag = () => document.querySelector('.showcase-tag')?.textContent;
+  open();
+  const first = upTo(crypt, isRoll);
+  const after = framesOf(crypt).slice(first.length + 1);
+  await play(framesOf(crypt).slice(0, first.length + 1 + after.findIndex(isRoll)));
+  await pass(0);
+  expect(tag()).toBeUndefined();
+  await pass(FLAT_SETTLE_MS);
+  expect(tag()).toBe('15 + 5 = 20 · Impacta');
+
+  cleanup();
+  open(() => new Promise(() => {}));
+  await play(first);
+  await pass(lengthOf(crypt));
+  expect(document.querySelector('.fx-scene')).toBeNull();
+  expect(pressed('Combate')).toBe('true');
+});
+
+test('the critical of the fight says so by itself', async () => {
+  open();
+  await play(upTo(crypt, ({ roll }) => roll !== null));
+  await pass(0);
+  await pass(FLAT_SETTLE_MS);
+  expect(document.querySelector('.die-flair-label')?.textContent).toBe('¡Crítico!');
+  expect(document.querySelector('.showcase-tag')).toBeNull();
 });
 
 test('the map fills the width it is given', async () => {
@@ -154,9 +229,8 @@ test('the map fills the width it is given', async () => {
 
 test('is silent until the sound is asked for', async () => {
   open();
-  const blow = framesOf(crypt).findIndex(({ fight }) => fight.length > 0);
-  const before = framesOf(crypt).slice(0, blow);
-  for (const { ms } of before) await pass(ms);
+  const before = upTo(crypt, ({ fight }) => fight.length > 0);
+  await play(before);
   await pass(300);
   expect(document.querySelector('.fx-scene')).not.toBeNull();
   expect(sound.played).toEqual([]);
@@ -166,7 +240,7 @@ test('is silent until the sound is asked for', async () => {
   expect(pressed('Sonido')).toBe('true');
   expect(sound.unlocks).toBeGreaterThan(0);
   fireEvent.click(button('Combate'));
-  for (const { ms } of before) await pass(ms);
+  await play(before);
   await pass(300);
   expect(sound.played.map(({ cue }) => cue)).toContain('bow');
 
@@ -180,6 +254,6 @@ test('gives a screen reader the whole scene as text, and none of what moves', ()
   const script = document.querySelector('.visually-hidden')?.textContent ?? '';
   for (const { line } of crypt.beats) expect(script).toContain(line.text);
   expect(script).toContain('Naira dispara su arco: 20 natural. ¡Crítico! 17 de daño.');
-  expect(script).toContain('BromQuietos.');
-  expect(script).toContain('Máster');
+  expect(script).toContain('Brom: Quietos.');
+  expect(script).toContain('Máster: ');
 });
