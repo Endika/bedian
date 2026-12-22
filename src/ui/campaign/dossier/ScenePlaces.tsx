@@ -3,10 +3,10 @@ import { useEffect, useState } from 'preact/hooks';
 import type { DossierPlace, DossierScene } from '../../../domain/campaign/dossier/Dossier';
 import { DOSSIER_SECTIONS, MAX_LINKED } from '../../../domain/campaign/dossier/parseDossier';
 import { placeLabel } from './LinkFields';
+import { NewSceneItem } from './NewSceneItem';
 
 const NO_PLACE_WARNING =
   'Esta escena no tiene lugar. Elige uno que ya exista o crea uno aquí mismo.';
-const NO_NAME = 'Ponle un nombre al lugar para crearlo.';
 
 export const pickId = (sceneId: string): string => `dossier-scene-pick-${sceneId}`;
 const newPlaceId = (sceneId: string): string => `dossier-scene-new-${sceneId}`;
@@ -22,80 +22,6 @@ type Props = {
   onCreate(name: string, description: string): string;
   onUnlink(place: DossierPlace): void;
 };
-
-function NewPlace({
-  scene,
-  onCreate,
-  onCancel,
-}: {
-  scene: DossierScene;
-  onCreate(name: string, description: string): void;
-  onCancel(): void;
-}) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [blank, setBlank] = useState(false);
-  const nameId = `dossier-scene-new-name-${scene.id}`;
-  useEffect(() => document.getElementById(nameId)?.focus(), [nameId]);
-  const create = () => {
-    if (name.trim() === '') {
-      setBlank(true);
-      document.getElementById(nameId)?.focus();
-      return;
-    }
-    onCreate(name.trim(), description.trim());
-  };
-  return (
-    <fieldset class="dossier-new-place">
-      <legend class="visually-hidden">Lugar nuevo</legend>
-      <div class="field">
-        <label for={nameId}>Nombre del lugar nuevo</label>
-        <input
-          id={nameId}
-          type="text"
-          autocomplete="off"
-          maxLength={DOSSIER_SECTIONS.places.fields.name.max}
-          aria-required="true"
-          aria-invalid={blank ? 'true' : undefined}
-          aria-describedby={blank ? `${nameId}-error` : undefined}
-          value={name}
-          onInput={(event) => {
-            setName(event.currentTarget.value);
-            setBlank(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            create();
-          }}
-        />
-        {blank ? (
-          <p id={`${nameId}-error`} class="field-error">
-            {NO_NAME}
-          </p>
-        ) : null}
-      </div>
-      <div class="field">
-        <label for={`dossier-scene-new-description-${scene.id}`}>Descripción del lugar nuevo</label>
-        <textarea
-          id={`dossier-scene-new-description-${scene.id}`}
-          rows={2}
-          maxLength={DOSSIER_SECTIONS.places.fields.description.max}
-          value={description}
-          onInput={(event) => setDescription(event.currentTarget.value)}
-        />
-      </div>
-      <div class="dossier-actions">
-        <button type="button" class="button" onClick={create}>
-          Crear y añadir a la escena
-        </button>
-        <button type="button" class="button button-quiet" onClick={onCancel}>
-          Cancelar
-        </button>
-      </div>
-    </fieldset>
-  );
-}
 
 /** Where a scene happens: its places with their own editors, one to pick among the others, and a way to make a new one. */
 export function ScenePlaces({
@@ -211,8 +137,11 @@ export function ScenePlaces({
           El dosier ya tiene {DOSSIER_SECTIONS.places.max} lugares: no caben más.
         </p>
       ) : creating ? (
-        <NewPlace
-          scene={scene}
+        <NewSceneItem
+          idKey={`dossier-scene-new-place-${scene.id}`}
+          noun="lugar"
+          name={DOSSIER_SECTIONS.places.fields.name}
+          detail={{ label: 'Descripción', ...DOSSIER_SECTIONS.places.fields.description }}
           onCancel={() => {
             setCreating(false);
             setGiveBack(true);

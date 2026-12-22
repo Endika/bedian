@@ -81,6 +81,7 @@ import { MapGenerationNotice } from './MapGenerationNotice';
 import { PlaceEditor } from './PlaceEditor';
 import { mapButtonId } from './PlaceMap';
 import { SaveWarnings, WARNINGS_TITLE_ID } from './SaveWarnings';
+import { castCheckId, SceneCast } from './SceneCast';
 import { pickId, ScenePlaces } from './ScenePlaces';
 import { fieldIssue, type LiveErrors, SectionEditor, TextField } from './SectionEditor';
 import {
@@ -454,50 +455,69 @@ export function DossierEditor({
     const at = (place: DossierPlace) => state.draft.places.indexOf(place);
     const nameOf = (place: DossierPlace) => placeLabel(place, at(place));
     return (
-      <ScenePlaces
-        scene={scene}
-        places={state.draft.places}
-        busy={saving}
-        renderPlace={(place, index) =>
-          placeEditor(
-            place,
-            index,
-            `Lugar ${index + 1}: ${place.name.trim() || 'sin nombre'}`,
-            sceneKey(scene.id, place.id),
-          )
-        }
-        onPick={(place) => {
-          change({
-            type: 'toggle-scene-place',
-            id: scene.id,
-            placeId: place.id,
-          });
-          setHeard(`Se ha añadido ${nameOf(place)} a la escena.`);
-          setFocus({ id: fieldId('name', sceneKey(scene.id, place.id)) });
-        }}
-        onCreate={(name, description) => {
-          const placeId = newId();
-          change({
-            type: 'add-place-to-scene',
-            id: scene.id,
-            placeId,
-            name,
-            description,
-          });
-          setHeard(`Se ha creado el lugar ${name} y se ha añadido a la escena.`);
-          setFocus({ id: fieldId('name', sceneKey(scene.id, placeId)) });
-          return placeId;
-        }}
-        onUnlink={(place) => {
-          change({
-            type: 'toggle-scene-place',
-            id: scene.id,
-            placeId: place.id,
-          });
-          setHeard(`Se ha quitado ${nameOf(place)} de la escena. El lugar sigue en el dosier.`);
-          setFocus({ id: pickId(scene.id) });
-        }}
-      />
+      <>
+        <ScenePlaces
+          scene={scene}
+          places={state.draft.places}
+          busy={saving}
+          renderPlace={(place, index) =>
+            placeEditor(
+              place,
+              index,
+              `Lugar ${index + 1}: ${place.name.trim() || 'sin nombre'}`,
+              sceneKey(scene.id, place.id),
+            )
+          }
+          onPick={(place) => {
+            change({
+              type: 'toggle-scene-place',
+              id: scene.id,
+              placeId: place.id,
+            });
+            setHeard(`Se ha añadido ${nameOf(place)} a la escena.`);
+            setFocus({ id: fieldId('name', sceneKey(scene.id, place.id)) });
+          }}
+          onCreate={(name, description) => {
+            const placeId = newId();
+            change({
+              type: 'add-place-to-scene',
+              id: scene.id,
+              placeId,
+              name,
+              description,
+            });
+            setHeard(`Se ha creado el lugar ${name} y se ha añadido a la escena.`);
+            setFocus({ id: fieldId('name', sceneKey(scene.id, placeId)) });
+            return placeId;
+          }}
+          onUnlink={(place) => {
+            change({
+              type: 'toggle-scene-place',
+              id: scene.id,
+              placeId: place.id,
+            });
+            setHeard(`Se ha quitado ${nameOf(place)} de la escena. El lugar sigue en el dosier.`);
+            setFocus({ id: pickId(scene.id) });
+          }}
+        />
+        <SceneCast
+          scene={scene}
+          dossier={state.draft}
+          busy={saving}
+          onToggle={(section, itemId) =>
+            change({ type: 'toggle-scene-cast', id: scene.id, section, itemId })
+          }
+          onCreateNpc={(name, role) => {
+            const npcId = newId();
+            change({ type: 'add', section: 'npcs', id: npcId });
+            change({ type: 'edit', section: 'npcs', id: npcId, field: 'name', value: name });
+            change({ type: 'edit', section: 'npcs', id: npcId, field: 'role', value: role });
+            change({ type: 'toggle-scene-cast', id: scene.id, section: 'npcs', itemId: npcId });
+            setHeard(`Se ha creado el PNJ ${name} y aparece en la escena.`);
+            setFocus({ id: castCheckId(scene.id, npcId) });
+          }}
+        />
+      </>
     );
   };
 
