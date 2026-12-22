@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { toColumns } from '../../../src/application/character/characterDto';
+import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
+import { homebrewContent } from '../../../src/domain/mechanics/homebrewAtTable';
 import { srdCombatStats } from '../../../src/domain/mechanics/srd/combatStats';
 import { srdDerivation } from '../../../src/domain/mechanics/srd/srdDerivation';
 import type { MonsterAttack } from '../../../src/domain/rules/RuleProfile';
@@ -13,9 +15,13 @@ import { full } from '../../application/ai/contextFixtures';
 import { abilityScores, makeCharacter } from '../../domain/character/characterFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
+import { homebrewApi } from './homebrewApi';
 
 const HERO = 'a1000000-0000-4000-8000-000000000001';
 const BROKEN = 'a1000000-0000-4000-8000-000000000002';
+
+const CAMPAIGN = 'c1000000-0000-4000-8000-000000000001';
+const TABLE = { campaignId: CAMPAIGN, profileId: 'srd-5.2' };
 
 const sheet = (id: string, data?: unknown) => {
   const columns = toColumns(makeCharacter({ id }));
@@ -31,20 +37,33 @@ const sheet = (id: string, data?: unknown) => {
 const monster =
   full.monsters.find(({ attacksPerAction }) => attacksPerAction > 1) ?? full.monsters[0];
 
+const accepting = (item: HomebrewItem) => ({
+  rulings: [
+    {
+      character_id: HERO,
+      item_id: item.id,
+      content: homebrewContent(item),
+      verdict: 'accepted' as const,
+    },
+  ],
+});
+
 function setup({
   rows = [sheet(HERO), sheet(BROKEN, { name: 3 })],
   reply = null as { data: null; error: { code: string } | null } | null,
   loads = true,
   statsOf = ((id) => (id === 'srd-5.2' ? srdCombatStats : null)) as CombatStatsOf,
+  homebrewSetup = {} as Parameters<typeof homebrewApi>[0],
 } = {}) {
   const asked: { ids: readonly string[]; profile: string }[] = [];
   const named: string[] = [];
-  const api: ServerFightersApi = {
-    from: (table) => ({
-      select: (columns) => ({
-        in: (column, ids) => ({
-          eq: async (filter, profile) => {
-            named.push(table, columns, column, filter);
+  const table = homebrewApi(homebrewSetup);
+  const sheets = {
+    from: (name: string) => ({
+      select: (columns: string) => ({
+        in: (column: string, ids: readonly string[]) => ({
+          eq: async (filter: string, profile: string) => {
+            named.push(name, columns, column, filter);
             asked.push({ ids, profile });
             return reply ?? { data: rows.filter(({ id }) => ids.includes(id)), error: null };
           },
@@ -52,8 +71,12 @@ function setup({
       }),
     }),
   };
+  const api = {
+    from: (name: string) =>
+      name === 'characters' ? sheets.from(name) : table.api.from(name as 'campaigns'),
+  } as unknown as ServerFightersApi;
   const fighters = createServerFighters(api, { load: async () => (loads ? full : null) }, statsOf);
-  return { fighters, asked, named };
+  return { fighters, asked, named, decided: table.asked };
 }
 
 const at = (overrides: Parameters<typeof boardToken>[0]) => boardToken(overrides);
@@ -63,7 +86,7 @@ describe('the fighters of a board', () => {
     const { fighters, asked, named } = setup();
     const token = at({ id: 't1', characterId: HERO });
     const derived = srdDerivation.derive(makeCharacter({ id: HERO }), full);
-    const found = (await fighters.of('srd-5.2', [token])).get('t1');
+    const found = (await fighters.of(TABLE, [token])).get('t1');
     expect(found).toMatchObject({
       initiativeModifier: derived.initiative,
       attacksPerAction: derived.attacksPerAction,
@@ -100,7 +123,7 @@ describe('the fighters of a board', () => {
       baseAbilityScores: abilityScores(10, 18, 10, 10, 10, 10),
     });
     const { fighters } = setup({ rows: [sheet(HERO, toColumns(nimble).data)] });
-    const found = await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })]);
+    const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
     expect(found.get('t1')?.initiativeModifier).toBe(4);
   });
 
@@ -122,8 +145,8 @@ describe('the fighters of a board', () => {
       ],
     });
     const { data } = toColumns(makeCharacter({ id: HERO, homebrew: [burning] }));
-    const { fighters } = setup({ rows: [sheet(HERO, data)] });
-    const found = (await fighters.of('srd-5.2', [at({ id: 't1', characterId: HERO })])).get('t1');
+    const { fighters } = setup({ rows: [sheet(HERO, data)], homebrewSetup: accepting(burning) });
+    const found = (await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })])).get('t1');
     expect(found?.attacks?.find(({ id }) => id === burning.id)?.damage).toStrictEqual([
       { dice: expect.stringContaining('1d6'), damageTypeId: 'slashing' },
       { dice: '1d6', damageTypeId: 'slashing', against: 'dragon' },
@@ -133,10 +156,33 @@ describe('the fighters of a board', () => {
     expect(found?.saveAdvantages).toStrictEqual(['dex']);
   });
 
+  test('a homebrew item counts as the table decided, which is asked only for who has any', async () => {
+    const strong = homebrew({ effects: [{ kind: 'attack', bonus: 3 }] });
+    const rows = [
+      sheet(HERO, toColumns(makeCharacter({ id: HERO, homebrew: [strong] })).data),
+      sheet(BROKEN, toColumns(makeCharacter({ id: BROKEN })).data),
+    ];
+    const tokens = [at({ id: 't1', characterId: HERO }), at({ id: 't2', characterId: BROKEN })];
+    const bonusWith = async (homebrewSetup: Parameters<typeof homebrewApi>[0]) => {
+      const { fighters, decided } = setup({ rows, homebrewSetup });
+      const found = (await fighters.of(TABLE, tokens)).get('t1');
+      expect(decided[0]).toContainEqual([HERO]);
+      expect(decided[0]).toContain(CAMPAIGN);
+      return found?.attacks?.find(({ id }) => id === strong.id)?.bonus as number;
+    };
+    const waiting = await bonusWith({});
+    const accepted = await bonusWith(accepting(strong));
+    expect(accepted - waiting).toBe(3);
+
+    const nobody = setup({ rows: rows.slice(1) });
+    await nobody.fighters.of(TABLE, tokens);
+    expect(nobody.decided).toStrictEqual([]);
+  });
+
   test('a creature of the bestiary is what its stat block says', async () => {
     const { fighters, asked } = setup();
     const token = at({ id: 't2', side: 'foe', ownerId: null, monsterId: monster?.id ?? null });
-    expect((await fighters.of('srd-5.2', [token])).get('t2')).toMatchObject({
+    expect((await fighters.of(TABLE, [token])).get('t2')).toMatchObject({
       initiativeModifier: monster?.initiative.modifier,
       attacksPerAction: monster?.attacksPerAction,
       armorClass: monster?.armorClass,
@@ -178,18 +224,12 @@ describe('the fighters of a board', () => {
     };
     const creature = async () => {
       const fighters = createServerFighters(
-        {
-          from: () => ({
-            select: () => ({ in: () => ({ eq: async () => ({ data: [], error: null }) }) }),
-          }),
-        },
+        homebrewApi().api as ServerFightersApi,
         { load: async () => ({ ...full, monsters: [beast] }) },
         () => srdCombatStats,
       );
       return (
-        await fighters.of('srd-5.2', [
-          at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' }),
-        ])
+        await fighters.of(TABLE, [at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' })])
       ).get('b');
     };
 
@@ -236,11 +276,7 @@ describe('the fighters of a board', () => {
         halfOnSuccess: true,
       };
       const fighters = createServerFighters(
-        {
-          from: () => ({
-            select: () => ({ in: () => ({ eq: async () => ({ data: [], error: null }) }) }),
-          }),
-        },
+        homebrewApi().api as ServerFightersApi,
         {
           load: async () => ({
             ...full,
@@ -259,9 +295,7 @@ describe('the fighters of a board', () => {
         () => srdCombatStats,
       );
       const found = (
-        await fighters.of('srd-5.2', [
-          at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' }),
-        ])
+        await fighters.of(TABLE, [at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'beast' })])
       ).get('b');
       expect(found?.saveBonuses).toStrictEqual({ dex: 5, str: 0 });
       expect(found?.saves).toStrictEqual([
@@ -292,7 +326,7 @@ describe('the fighters of a board', () => {
       at({ id: 'a', side: 'foe', ownerId: null }),
       at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'not-in-the-bestiary' }),
     ];
-    const result = await fighters.of('srd-5.2', tokens);
+    const result = await fighters.of(TABLE, tokens);
     expect([...result.entries()]).toStrictEqual([
       ['a', plain],
       ['b', plain],
@@ -302,14 +336,14 @@ describe('the fighters of a board', () => {
   test('a character whose sheet is gone or cannot be read is plain', async () => {
     const { fighters } = setup();
     const tokens = [at({ id: 'a', characterId: BROKEN }), at({ id: 'b', characterId: 'nobody' })];
-    const result = await fighters.of('srd-5.2', tokens);
+    const result = await fighters.of(TABLE, tokens);
     expect(result.get('a')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
     expect(result.get('b')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
   });
 
   test('are all plain for a profile this server cannot derive, and no sheet is read', async () => {
     const { fighters, asked } = setup({ statsOf: () => null });
-    const result = await fighters.of('srd-5.2', [at({ id: 'a', characterId: HERO })]);
+    const result = await fighters.of(TABLE, [at({ id: 'a', characterId: HERO })]);
     expect(result.get('a')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
     expect(asked).toStrictEqual([]);
   });
@@ -320,7 +354,7 @@ describe('the fighters of a board', () => {
       at({ id: 'a', characterId: HERO }),
       at({ id: 'b', monsterId: monster?.id ?? null }),
     ];
-    const result = await fighters.of('srd-5.2', tokens);
+    const result = await fighters.of(TABLE, tokens);
     expect([...result.values()]).toStrictEqual(
       Array(2).fill({ initiativeModifier: 0, attacksPerAction: 1 }),
     );
@@ -330,7 +364,7 @@ describe('the fighters of a board', () => {
   test('fail when the sheets cannot be read, instead of rolling as if they were plain', async () => {
     for (const error of [{ code: 'x' }, null]) {
       const { fighters } = setup({ reply: { data: null, error } });
-      await expect(fighters.of('srd-5.2', [at({ id: 'a', characterId: HERO })])).rejects.toThrow(
+      await expect(fighters.of(TABLE, [at({ id: 'a', characterId: HERO })])).rejects.toThrow(
         'sheet lookup failed',
       );
     }

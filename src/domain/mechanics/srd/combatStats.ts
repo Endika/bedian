@@ -2,7 +2,9 @@ import type { Character } from '../../character/Character';
 import type { WeaponAttackStats } from '../../character/DerivedStats';
 import { homebrewEffects } from '../../character/Homebrew';
 import type { RuleProfile } from '../../rules/RuleProfile';
+import { characterAtTable, type HomebrewTable } from '../homebrewAtTable';
 import { srdDerivation } from './srdDerivation';
+import { srdHomebrew } from './srdHomebrew';
 
 /** What a character brings to a fight that its token does not hold. */
 export type CharacterCombatStats = {
@@ -24,8 +26,13 @@ export type CharacterCombatStats = {
 /** Every species a character can be of is one. */
 const CHARACTER_TYPE = 'humanoid';
 
-/** What the SRD derives from a sheet for a fight. */
-export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
+/** What the SRD derives from a sheet for a fight at a table. */
+export function srdCombatStats(
+  sheet: Character,
+  profile: RuleProfile,
+  table: HomebrewTable,
+): CharacterCombatStats {
+  const character = characterAtTable(sheet, table, srdHomebrew);
   const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
     srdDerivation.derive(character, profile);
   const effects = homebrewEffects(character.homebrew);

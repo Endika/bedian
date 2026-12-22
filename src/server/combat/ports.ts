@@ -234,9 +234,12 @@ export type Fighter = {
   temporaryHitPoints?: number;
 };
 
+/** The table a fight is at: its campaign and the rules it plays by. */
+export type FightTable = { campaignId: string; profileId: string };
+
 export type Fighters = {
   /** The fighter of each token, by id, from its sheet or its stat block; a token that is neither is a plain one. */
-  of(profileId: string, tokens: readonly BoardToken[]): Promise<ReadonlyMap<string, Fighter>>;
+  of(table: FightTable, tokens: readonly BoardToken[]): Promise<ReadonlyMap<string, Fighter>>;
 };
 
 export type CastSeat = { seatId: string; ai: boolean };

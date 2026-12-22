@@ -85,10 +85,7 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
       return other && mayReactTo(walker, other) ? [{ token: other, row }] : [];
     });
     if (hostile.length === 0) return [];
-    const known = await fighters.of(board.profileId, [
-      walker,
-      ...hostile.map(({ token }) => token),
-    ]);
+    const known = await fighters.of(board, [walker, ...hostile.map(({ token }) => token)]);
     return hostile
       .flatMap(({ token, row }) => {
         const fighter = known.get(token.id) as Fighter;
@@ -176,8 +173,8 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
             member: { token: reactor.token, row },
             policy,
             fighters: {
-              of: async (profileId, tokens) => {
-                const found = await fighters.of(profileId, tokens);
+              of: async (table, tokens) => {
+                const found = await fighters.of(table, tokens);
                 if (course.temporary === undefined) return found;
                 const mine = found.get(token.id) as Fighter;
                 return new Map([
