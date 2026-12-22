@@ -3,6 +3,7 @@ import { faceKey } from '../../application/assets/portraitFace';
 import type { Size } from '../../application/board/editor/viewport';
 import { bubbleText } from '../../application/board/table/speechBubbles';
 import type { SoundPlayer } from '../../application/effects/SoundPlayer';
+import { dieSound, playAll } from '../../application/effects/soundCues';
 import { SHOWCASE } from '../../application/showcase/scenes';
 import type { Scene, ShowcaseLine } from '../../application/showcase/script';
 import type { Tint } from '../../application/table/speakers';
@@ -17,6 +18,7 @@ import { ServicesProvider, useServices } from '../services/ServicesProvider';
 import '../board/tableBoard.css';
 import '../dice/dice.css';
 import '../maps/maps.css';
+import { useEffectSettings } from '../table/useEffectSettings';
 import { useOnScreen } from './useOnScreen';
 import { useShowcase } from './useShowcase';
 import './showcase.css';
@@ -59,12 +61,20 @@ function Board({
   loadRenderer: LoadRenderer | undefined;
 }) {
   const [screen, setScreen] = useState<Size>({ width: 0, height: 0 });
+  const { sound } = useServices();
+  const { settings } = useEffectSettings();
   const portraits = usePortraits(scene.map.tokens.map(faceKey));
   const { map, fog, voice } = frame;
   const view = screen.width === 0 ? FIRST_VIEW : { cellPx: screen.width / map.width, x: 0, y: 0 };
   const tokenOf = (id: string | undefined) => map.tokens.find((token) => token.id === id);
   const speaker = tokenOf(voice?.by);
   const roller = tokenOf(frame.roll?.by);
+  const onSettled = () => {
+    if (roll)
+      for (const { sides, value } of roll.result.dice)
+        playAll(sound, dieSound(sides, value, settings));
+    land();
+  };
   const speakers = { ofToken: (id: string) => ({ tint: tintOf(scene, id), you: false }) };
   return (
     <>
@@ -113,8 +123,9 @@ function Board({
         roll={roll}
         waiting={false}
         waitingSides={20}
-        onSettled={land}
-        piece={roller ? { label: roller.label, side: roller.side } : null}
+        onSettled={onSettled}
+        piece={roller ? { label: roller.label, side: roller.side, face: faceKey(roller) } : null}
+        portraits={portraits}
         bringIntoView={false}
         {...(loadRenderer ? { loadRenderer } : {})}
       />

@@ -4,6 +4,7 @@ import { faceKey, stockAddress } from '../../../src/application/assets/portraitF
 import { scenesOf } from '../../../src/application/effects/scenes';
 import { SHOWCASE } from '../../../src/application/showcase/scenes';
 import { framesOf, type Scene } from '../../../src/application/showcase/script';
+import { cellOfCode } from '../../../src/domain/board/areaCells';
 import { propCells } from '../../../src/domain/board/props';
 
 const walksOf = ({ map, beats }: Scene) => {
@@ -54,21 +55,45 @@ test.each(SHOWCASE)('$id: who speaks or rolls is on the board at that moment', (
   }
 });
 
+const toldIn = (scene: Scene) =>
+  framesOf(scene)
+    .filter(({ fight }) => fight.length > 0)
+    .map(({ fight }) =>
+      scenesOf(
+        fight.map((content, index) => ({
+          seq: index + 1,
+          actor: { kind: 'ai_gm' },
+          visibility: 'all',
+          createdAt: '',
+          content,
+        })),
+        true,
+      ),
+    );
+
 test('the fight is read as the scenes of the board: a critical, a hit, a cure and a last blow', () => {
-  const fights = framesOf(SHOWCASE[0] as Scene).filter(({ fight }) => fight.length > 0);
-  const told = fights.map(({ fight }) =>
-    scenesOf(
-      fight.map((content, index) => ({
-        seq: index + 1,
-        actor: { kind: 'ai_gm' },
-        visibility: 'all',
-        createdAt: '',
-        content,
-      })),
-      true,
-    ).map((scene) => (scene.kind === 'attack' ? `${scene.kind} ${scene.verdict}` : scene.kind)),
+  const told = toldIn(SHOWCASE[0] as Scene).map((scenes) =>
+    scenes.map((scene) =>
+      scene.kind === 'attack' ? `${scene.kind} ${scene.verdict}` : scene.kind,
+    ),
   );
   expect(told).toEqual([['attack crit', 'fall'], ['attack hit'], ['heal'], ['attack hit', 'fall']]);
+});
+
+test('the trap of the chest is a blaze over it that burns who opens it', () => {
+  const cellar = SHOWCASE[1] as Scene;
+  const [[blaze] = []] = toldIn(cellar);
+  if (blaze?.kind !== 'area') throw new Error('no blaze');
+  expect(blaze.damageTypeId).toBe('fire');
+  expect(blaze.hits).toEqual([{ who: { tokenId: 'toren', name: 'Toren' }, amount: 4 }]);
+  const burnt = (blaze.cells ?? []).map(cellOfCode);
+  const chest = cellar.map.props?.find(({ propId }) => propId === 'chest');
+  const toren = framesOf(cellar)
+    .at(-1)
+    ?.map.tokens.find(({ id }) => id === 'toren');
+  for (const { x, y } of [chest, toren] as { x: number; y: number }[]) {
+    expect(burnt).toContainEqual({ x, y });
+  }
 });
 
 test.each(SHOWCASE)(

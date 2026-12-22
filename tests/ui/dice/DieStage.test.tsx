@@ -632,7 +632,7 @@ describe('over the board', () => {
           loop: clock.loop,
           roll: rollMessage(),
           onSettled,
-          piece: { label: 'Aldara', side: 'party' },
+          piece: { label: 'Aldara', side: 'party', face: null },
         })}
       />,
     );
@@ -666,7 +666,7 @@ describe('over the board', () => {
     expect(drawn.at(-1)?.[0]?.color).toBe('azure');
   });
 
-  test('carries the faint piece of the roller with the die, where the camera sees it', async () => {
+  test('carries the piece of the roller with the die, where the camera sees it', async () => {
     const { loadRenderer, clock } = setup();
     const roll = rollMessage({ animSeed: 777 });
     const { container } = render(
@@ -675,7 +675,7 @@ describe('over the board', () => {
           loadRenderer,
           loop: clock.loop,
           roll,
-          piece: { label: 'aldara', side: 'party' },
+          piece: { label: 'aldara', side: 'party', face: null },
         })}
       />,
     );
@@ -694,6 +694,30 @@ describe('over the board', () => {
     expect(Number.parseFloat(token.style.top)).toBeCloseTo(at.y * 100, 3);
   });
 
+  test.each([
+    ['its picture', 'stock:elfo', '/elfo.webp', ''],
+    ['its initial when its picture is not there', 'stock:orco', null, 'A'],
+    ['its initial when it has none', null, null, 'A'],
+  ])('shows of the piece %s', (_, face, src, initial) => {
+    const { loadRenderer, clock } = setup();
+    const picture = new Image();
+    picture.src = '/elfo.webp';
+    const { container } = render(
+      <DieStage
+        {...overlay({
+          loadRenderer,
+          loop: clock.loop,
+          roll: rollMessage(),
+          piece: { label: 'aldara', side: 'party', face },
+          portraits: new Map([['stock:elfo', picture]]),
+        })}
+      />,
+    );
+    const token = container.querySelector('.die-token');
+    expect(token?.querySelector('img')?.getAttribute('src') ?? null).toBe(src && picture.src);
+    expect(token?.textContent).toBe(initial);
+  });
+
   test('uses the real shape of the stage for where the piece goes', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(800);
@@ -704,7 +728,7 @@ describe('over the board', () => {
           loadRenderer,
           loop: clock.loop,
           roll: rollMessage({ animSeed: 5 }),
-          piece: { label: 'B', side: 'foe' },
+          piece: { label: 'B', side: 'foe', face: null },
         })}
       />,
     );
@@ -734,7 +758,7 @@ describe('over the board', () => {
           loadRenderer,
           loop: clock.loop,
           roll: rollMessage({ dice: [], total: 7 }),
-          piece: { label: 'A', side: 'party' },
+          piece: { label: 'A', side: 'party', face: null },
         })}
       />,
     );

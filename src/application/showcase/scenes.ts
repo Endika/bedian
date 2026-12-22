@@ -1,3 +1,4 @@
+import { cellCode } from '../../domain/board/areaCells';
 import { creatureStockName } from '../../domain/board/creaturePortrait';
 import type { MapToken } from '../../domain/board/GridMap';
 import type { CombatContent, CombatRoll, Signature } from '../gamelog/combatEvents';
@@ -356,6 +357,42 @@ const cellar: Scene = {
       line: {
         kind: 'master',
         text: 'No ves nada raro. Eso, claro, no te tranquiliza. ¿Lo abres?',
+      },
+    },
+    { line: { kind: 'voice', by: 'toren', text: 'Lo abro. Muy despacio.' } },
+    {
+      line: {
+        kind: 'check',
+        by: 'toren',
+        text: 'El cofre tenía trampa. Salvación de Destreza: d20 (1) + 5 = 6 contra CD 12.',
+        natural: 1,
+        verdict: '¡Pifia! Una llamarada le hace 4 de daño.',
+        tag: '1 + 5 = 6 · Fallo',
+      },
+      fight: [
+        {
+          kind: 'combat_area',
+          who: null,
+          damageTypeId: 'fire',
+          shape: 'cube',
+          cells: [1, 2, 3].flatMap((y) => [7, 8].map((x) => cellCode({ x, y }))),
+        },
+        {
+          kind: 'combat_effect',
+          what: 'damage',
+          who: { tokenId: 'toren', name: 'Toren' },
+          by: null,
+          amount: 4,
+          damageTypeId: 'fire',
+        },
+      ],
+    },
+    { line: { kind: 'voice', by: 'guard', text: '¿Qué ha sido eso?' } },
+    { line: { kind: 'voice', by: 'lira', text: 'Nada. Un barril menos que contar.' } },
+    {
+      line: {
+        kind: 'master',
+        text: 'Entre el humo, en el fondo del cofre, asoma una llave negra. Y alguien baja por la escalera. ¿Qué hacéis?',
       },
     },
   ],

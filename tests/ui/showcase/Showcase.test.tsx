@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { stockUrl } from '../../../src/application/assets/portraitFace';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { Services } from '../../../src/application/services';
 import { SHOWCASE } from '../../../src/application/showcase/scenes';
@@ -129,7 +130,7 @@ test('for who asks for less motion it opens stopped, with somebody talking', asy
   await pass(lengthOf(crypt));
   expect(bubble()).toBe('¡Aguanta, Brom! Curar heridas.');
   fireEvent.click(button('Conversación'));
-  expect(bubble()).toBe('Un cofre. Miro si tiene trampa.');
+  expect(bubble()).toBe('Nada. Un barril menos que contar.');
   fireEvent.click(button('Reproducir'));
   await pass(lengthOf(cellar));
   expect(bubble()).toBeUndefined();
@@ -246,6 +247,45 @@ test('is silent until the sound is asked for', async () => {
 
   fireEvent.click(button('Sonido'));
   expect(pressed('Sonido')).toBe('false');
+});
+
+test('a natural 20 is heard as the die lands, before its blow, and an ordinary roll is not', async () => {
+  open();
+  fireEvent.click(button('Sonido'));
+  const rolls = framesOf(crypt).flatMap(({ roll }, index) => (roll ? [index] : []));
+  const landing = async (index: number) => {
+    fireEvent.click(button('Combate'));
+    await play(framesOf(crypt).slice(0, index));
+    await pass(0);
+    const before = sound.played.length;
+    await pass(FLAT_SETTLE_MS);
+    return sound.played.slice(before).map(({ cue }) => cue);
+  };
+  expect(await landing(rolls[0] as number)).toEqual(['crit']);
+  expect(await landing(rolls[1] as number)).toEqual([]);
+});
+
+test('shows beside the die the picture of the token that rolls', async () => {
+  vi.stubGlobal(
+    'Image',
+    class {
+      onload = () => {};
+      #src = '';
+      get src() {
+        return this.#src;
+      }
+      set src(address: string) {
+        this.#src = address;
+        queueMicrotask(() => this.onload());
+      }
+    },
+  );
+  open(() => new Promise(() => {}));
+  await play(upTo(crypt, ({ roll }) => roll !== null));
+  await pass(0);
+  expect(document.querySelector('.die-token img')?.getAttribute('src')).toBe(
+    stockUrl('elfo-f-explorador'),
+  );
 });
 
 test('gives a screen reader the whole scene as text, and none of what moves', () => {

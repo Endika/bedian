@@ -1,6 +1,8 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { stockUrl } from '../../../src/application/assets/portraitFace';
 import type { DieFrame } from '../../../src/application/dice/dieScene';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { type Call, recordingContext } from '../maps/fakeContext';
@@ -24,7 +26,12 @@ class FakeImage {
   naturalWidth = 1000;
   naturalHeight = 800;
   onload: (() => void) | null = null;
-  set src(_: string) {
+  #src = '';
+  get src() {
+    return this.#src;
+  }
+  set src(address: string) {
+    this.#src = address;
     queueMicrotask(() => this.onload?.());
   }
 }
@@ -57,10 +64,15 @@ const refresh = () =>
     document.dispatchEvent(new Event('visibilitychange'));
   });
 
-async function sit(ownColor: string | null) {
-  const world = await tableWorld('player', [{ id: A, name: 'La cripta' }]);
+async function sit(
+  ownColor: string | null,
+  role: 'gm' | 'player' = 'player',
+  own: Partial<BoardToken> = {},
+) {
+  const world = await tableWorld(role, [{ id: A, name: 'La cripta' }]);
+  Object.assign(world.fakes.get(A)?.store.board.tokens[0] as BoardToken, own);
   const diceStore = createFakeDiceStore();
-  diceStore.rolls.addMember(world.campaignId, USER, 'player');
+  diceStore.rolls.addMember(world.campaignId, USER, role);
   diceStore.rolls.addMember(world.campaignId, 'pau', 'gm');
   diceStore.setDieColor(USER, 'rose');
   diceStore.setDieColor('pau', 'azure');
@@ -135,5 +147,24 @@ describe('the colour of the die on the board', () => {
     await refresh();
     await waitFor(() => expect(drawn.length).toBeGreaterThan(0));
     expect(colorsDrawn()).toEqual(new Set(['bone']));
+  });
+});
+
+describe('the piece beside the die', () => {
+  const cover = { label: 'Mercader', side: 'neutral', portrait: 'mercader' } as const;
+  test.each([
+    ['its picture', 'player', { defaultPortrait: 'elfo' }, 'elfo'],
+    [
+      'that of its disguise, also for the game master',
+      'gm',
+      { defaultPortrait: 'elfo', cover },
+      'mercader',
+    ],
+  ] as const)('shows %s', async (_, role, own, name) => {
+    await sit(null, role, own);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
+    await waitFor(() =>
+      expect(document.querySelector('.die-token img')?.getAttribute('src')).toBe(stockUrl(name)),
+    );
   });
 });

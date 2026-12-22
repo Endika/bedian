@@ -13,6 +13,7 @@ import {
 import type { OpenRoll } from '../../application/dice/RollMessage';
 import type { RollerPiece } from '../../application/dice/rollerToken';
 import { FLAIR_LABELS, rollFlair } from '../../application/dice/rollFlair';
+import type { Portraits } from '../board/usePortraits';
 import { DieToken } from './DieToken';
 import { FlatDie } from './FlatDie';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
@@ -53,6 +54,8 @@ type DieStageProps = {
   color?: string | null;
   /** The piece of the roller, that travels with the die while it moves. */
   piece?: RollerPiece | null;
+  /** The pictures of the tokens, by their key; a piece whose picture is not there shows its initial. */
+  portraits?: Portraits | undefined;
   /** Whether a throw scrolls the page to the die, which only the roll of this person's own hand does. */
   bringIntoView?: boolean;
   loadRenderer?: LoadRenderer;
@@ -68,6 +71,7 @@ export function DieStage({
   waitingColor = null,
   color = null,
   piece = null,
+  portraits,
   bringIntoView = true,
   loadRenderer = loadThree,
   loop = browserLoop,
@@ -234,7 +238,13 @@ export function DieStage({
           hidden={flat}
         />
       )}
-      {piece && !flat && (roll || waiting) ? <DieToken piece={piece} elementRef={tokenEl} /> : null}
+      {piece && !flat && (roll || waiting) ? (
+        <DieToken
+          piece={piece}
+          picture={piece.face === null ? undefined : portraits?.get(piece.face)}
+          elementRef={tokenEl}
+        />
+      ) : null}
       {flat && (roll || waiting) ? (
         <FlatDie
           key={roll?.id ?? 'waiting'}

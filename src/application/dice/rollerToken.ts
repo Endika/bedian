@@ -1,9 +1,15 @@
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken';
 import type { TokenSide } from '../../domain/board/GridMap';
+import { shownFaceKey } from '../assets/portraitFace';
 import type { Seat } from '../campaign/CampaignSeats';
 
-/** What the translucent piece that follows the die shows of the roller. */
-export type RollerPiece = { label: string; side: TokenSide };
+/** What the piece that follows the die shows of the roller. */
+export type RollerPiece = {
+  label: string;
+  side: TokenSide;
+  /** The key its picture is looked up by; null when it has none. */
+  face: string | null;
+};
 
 function ownPiece(
   roller: Roller,
@@ -37,5 +43,5 @@ export function rollerPiece(
     : ownPiece(roller, tokens, seats);
   if (!token) return null;
   const { label, side } = shownFace(token);
-  return { label, side };
+  return { label, side, face: shownFaceKey(token) };
 }

@@ -21,6 +21,7 @@ describe('rollerPiece', () => {
     expect(rollerPiece({ actorId: 'u-9', actorTokenId: 't-b' }, [aldara, brann], [])).toEqual({
       label: 'Brann',
       side: 'party',
+      face: null,
     });
   });
 
@@ -66,16 +67,29 @@ describe('rollerPiece', () => {
     expect(rollerPiece({ actorId: 'u-1', actorTokenId: 'gone' }, [], [])).toBeNull();
   });
 
-  test('shows what the group is shown of a disguised token', () => {
+  test('has the picture of its token', () => {
+    const drawn = { ...aldara, defaultPortrait: 'elfo-f-explorador' };
+    const face = (own: string | null) =>
+      rollerPiece({ actorId: 'u-1' }, [{ ...drawn, portraitAssetId: own }], [])?.face;
+    expect(face(null)).toBe('stock:elfo-f-explorador');
+    expect(face('asset-1')).toBe('asset-1');
+  });
+
+  test.each([
+    ['mercader', 'stock:mercader'],
+    [null, null],
+  ])('shows what the group is shown of a token disguised with %s', (portrait, face) => {
     const disguised = token({
       id: 't-d',
       label: 'Verdadero',
       side: 'party',
-      cover: { label: 'Mercader', side: 'neutral', portrait: null },
+      portraitAssetId: 'asset-1',
+      cover: { label: 'Mercader', side: 'neutral', portrait },
     });
     expect(rollerPiece({ actorId: 'u-1' }, [disguised], [])).toEqual({
       label: 'Mercader',
       side: 'neutral',
+      face,
     });
   });
 });
