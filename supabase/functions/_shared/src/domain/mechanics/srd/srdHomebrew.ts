@@ -85,9 +85,9 @@ function weigh(effect: HomebrewEffect): HomebrewWeight | null {
   }
 }
 
-/** Whether it is used once and never again, which the SRD counts as half. */
-const isSingleUse = (uses: HomebrewUses): boolean =>
-  uses.kind === 'charges' && uses.maximum === 1 && uses.whenSpent !== 'recharge';
+/** Whether it can be used more than once; what cannot, the SRD counts as half. */
+const lasts = (uses: HomebrewUses): boolean =>
+  uses.kind !== 'charges' || uses.maximum > 1 || uses.whenSpent === 'recharge';
 
 /** A potion heals once, so healing is worth its weight for each time it is there, and has no end when it is there always. */
 function healingTimes(uses: HomebrewUses): number {
@@ -103,7 +103,7 @@ export const srdHomebrew: HomebrewPolicy = {
     const total = effects.reduce((sum, { kind }, index) => {
       const points = weights[index]?.points ?? 0;
       if (kind === 'healing') return sum + points * healingTimes(uses);
-      return sum + (isSingleUse(uses) ? points / 2 : points);
+      return sum + (lasts(uses) ? points : points / 2);
     }, 0);
     return { weights, total, allowance: allowanceAt(level) };
   },
