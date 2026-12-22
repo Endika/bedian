@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.279.0](https://github.com/Endika/bedian/compare/v0.278.0...v0.279.0) (2026-12-22)
+
+
+### Features
+
+* **ai:** let the game master give a homebrew item ([fb5480c](https://github.com/Endika/bedian/commit/fb5480cec6d56448bb92e2e9ecdb8ebb5e47a70e))
+
 ## [0.278.0](https://github.com/Endika/bedian/compare/v0.277.0...v0.278.0) (2026-12-22)
 
 
