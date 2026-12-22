@@ -85,7 +85,7 @@ export async function planAttack(
   }
   const original = board.tokens.find(({ id }) => id === target.copyOf);
   const involved = [actor, target, ...(original ? [original] : [])];
-  const fighters = await ctx.fighters.of(board.profileId, [
+  const fighters = await ctx.fighters.of(board, [
     ...new Map(involved.map((token) => [token.id, token])).values(),
   ]);
   const mine = fighters.get(actor.id) as Fighter;

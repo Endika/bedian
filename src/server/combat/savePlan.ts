@@ -64,7 +64,7 @@ export async function planSave(
   const area = act.area ? areaOn(board.map, act.area) : undefined;
   if (area === null) return { ok: false, error: 'invalid_request' };
 
-  const fighters = await ctx.fighters.of(board.profileId, [caster, ...found]);
+  const fighters = await ctx.fighters.of(board, [caster, ...found]);
   const save = chosenSave(act.source, fighters.get(caster.id) as Fighter);
   if (!save) return { ok: false, error: 'unknown_attack' };
   const allowance = policy.allowance(

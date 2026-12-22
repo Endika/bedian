@@ -144,7 +144,7 @@ export function createCombatReader(deps: CombatReaderDeps): CombatReader {
     const acting = board.tokens.filter(
       (token) => turn?.tokenIds.includes(token.id) && (lens === 'gm' || token.side === 'party'),
     );
-    const skills = await fighters.of(campaign.profileId, acting);
+    const skills = await fighters.of({ campaignId, profileId: campaign.profileId }, acting);
     const reading: Reading = { lens, board, rows: combat.combatants, policy, fighters: skills };
     return {
       round: combat.round,
