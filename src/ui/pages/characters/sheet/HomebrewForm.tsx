@@ -14,7 +14,11 @@ import {
   MAX_HOMEBREW_TEXT,
   withEffect,
 } from '../../../../application/character/sheet/homebrewDraft';
-import type { HomebrewItem, HomebrewSpent } from '../../../../domain/character/Homebrew';
+import type {
+  HomebrewItem,
+  HomebrewOrigin,
+  HomebrewSpent,
+} from '../../../../domain/character/Homebrew';
 import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistry';
 import type { RuleProfile } from '../../../../domain/rules/RuleProfile';
 import { SelectField } from '../controls';
@@ -78,12 +82,14 @@ export function HomebrewForm({
   profile,
   level,
   madeBy,
+  origin,
   onMake,
   onCancel,
 }: {
   readonly profile: RuleProfile;
   readonly level: number;
   readonly madeBy: string;
+  readonly origin: HomebrewOrigin;
   readonly onMake: (item: HomebrewItem) => void;
   readonly onCancel: () => void;
 }) {
@@ -107,6 +113,7 @@ export function HomebrewForm({
       homebrewFrom({ ...draft, baseItemId }, policy, level, {
         id: crypto.randomUUID(),
         today: today(),
+        origin,
       }),
     );
   };

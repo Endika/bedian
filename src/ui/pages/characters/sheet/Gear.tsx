@@ -72,7 +72,7 @@ function AddItem({
   );
 }
 
-export function Equipment({ model, profile, character, change }: BlockProps) {
+export function Equipment({ model, profile, character, change, origin }: BlockProps) {
   const [message, setMessage] = useState('');
   const [dropped, setDropped] = useState<{
     readonly entry: EquipmentEntry;
@@ -178,7 +178,13 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
         )}
       </div>
       <AddItem profile={profile} change={change} say={setMessage} />
-      <HomebrewItems model={model} profile={profile} character={character} change={change} />
+      <HomebrewItems
+        model={model}
+        profile={profile}
+        character={character}
+        change={change}
+        origin={origin}
+      />
       <h3>Monedas</h3>
       <ul class="sheet-coins">
         {model.coins.map((coin) => (

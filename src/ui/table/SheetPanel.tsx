@@ -1,8 +1,9 @@
-import { useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import type { SheetTarget } from '../../application/board/table/sheetTarget';
-import { loadHomebrewTable } from '../../application/campaign/homebrewTable';
+import { campaignNameOf, loadHomebrewTable } from '../../application/campaign/homebrewTable';
 import { monsterTypeLine } from '../../application/compendium/format';
 import { isNoticeOf } from '../../application/table/noticeRules';
+import type { HomebrewOrigin } from '../../domain/character/Homebrew';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { LoadedCharacter } from '../pages/characters/sheet/LoadedCharacter';
 import { SheetView } from '../pages/characters/sheet/SheetView';
@@ -27,6 +28,8 @@ type Props = {
 const RESTED_NOTE =
   'La ficha ha cambiado con un descanso, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
 const RELOAD = 'Recargar la ficha';
+/** What stands for the name of the campaign when it cannot be read. */
+const NAMELESS = 'Esta campaña';
 const NO_RULINGS =
   'No he podido comprobar qué creaciones cuentan en esta mesa: la ficha las muestra todas como válidas.';
 
@@ -54,6 +57,15 @@ function RestedSheet({
   const { state: table } = useLoad(
     () => loadHomebrewTable(services, campaignId, target.characterId),
     [services, campaignId, target.characterId, revision],
+  );
+  const { state: name } = useLoad(
+    () => campaignNameOf(services, campaignId),
+    [services, campaignId],
+  );
+  const campaignName = (name.status === 'ready' && name.data) || NAMELESS;
+  const origin = useMemo(
+    (): HomebrewOrigin => ({ kind: 'campaign', campaignId, campaignName }),
+    [campaignId, campaignName],
   );
   return (
     <>
@@ -96,6 +108,7 @@ function RestedSheet({
             ) : null}
             <SheetView
               {...opened}
+              origin={origin}
               table={table.status === 'ready' ? table.data : null}
               mode={target.own ? 'table' : 'viewing'}
               onDirty={(now) => {

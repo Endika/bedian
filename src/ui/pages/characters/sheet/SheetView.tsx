@@ -25,6 +25,7 @@ import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/valida
 import { formatNumber } from '../../../../application/compendium/format';
 import { withBase } from '../../../../application/navigation/paths';
 import { defaultPortraitOf } from '../../../../domain/character/defaultPortrait';
+import type { HomebrewOrigin } from '../../../../domain/character/Homebrew';
 import type { HomebrewTable } from '../../../../domain/mechanics/homebrewAtTable';
 import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistry';
 import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
@@ -52,6 +53,8 @@ const BLOCKS: Readonly<Record<SheetBlockId, (props: BlockProps) => preact.JSX.El
   spells: Spells,
   personality: Personality,
 };
+
+const EARLIER: HomebrewOrigin = { kind: 'earlier' };
 
 type Status =
   | { readonly kind: 'idle' }
@@ -138,12 +141,15 @@ export function SheetView({
   mode = 'page',
   onDirty,
   table = null,
+  origin = EARLIER,
 }: Opened & {
   readonly mode?: SheetMode;
   /** Told whenever the sheet gains or loses changes that are not saved. */
   readonly onDirty?: (dirty: boolean) => void;
   /** The table where it is open, whose game master decides on its homebrew items. */
   readonly table?: HomebrewTable | null;
+  /** Where what is made up on it comes from: outside a campaign, from earlier games. */
+  readonly origin?: HomebrewOrigin;
 }) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
@@ -172,6 +178,7 @@ export function SheetView({
     character,
     profile,
     change,
+    origin,
   });
   const change: BlockProps['change'] = (edit) => {
     setCharacter(edit);
