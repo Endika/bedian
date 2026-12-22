@@ -306,4 +306,7 @@ test('the homebrew items answer network', async () => {
   const network = { ok: false, error: 'network' };
   expect(await homebrew.list('c')).toStrictEqual(network);
   expect(await homebrew.rule('c', {} as never)).toStrictEqual(network);
+  expect(await homebrew.grant('c', 'k', {} as never)).toStrictEqual(network);
+  expect(await homebrew.waiting('k')).toStrictEqual(network);
+  expect(await homebrew.close('g')).toStrictEqual(network);
 });

@@ -40,6 +40,7 @@ import { Personality } from './Personality';
 import { PortraitSection } from './PortraitSection';
 import { Abilities, Saves, Skills } from './Scores';
 import { Spells } from './Spells';
+import { useGifts } from './useGifts';
 import './sheet.css';
 
 const BLOCKS: Readonly<Record<SheetBlockId, (props: BlockProps) => preact.JSX.Element>> = {
@@ -162,6 +163,7 @@ export function SheetView({
     () => buildSheet(character, profile, standardMechanics, table),
     [character, profile, table],
   );
+  const gifts = useGifts(saved.character, character, mode === 'viewing');
   const issues = useMemo(() => editIssues(character), [character]);
   const dirty = !sameJson(character, saved.character);
   useEffect(() => {
@@ -179,6 +181,7 @@ export function SheetView({
     profile,
     change,
     origin,
+    gifts,
   });
   const change: BlockProps['change'] = (edit) => {
     setCharacter(edit);

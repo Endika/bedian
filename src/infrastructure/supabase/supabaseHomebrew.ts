@@ -1,6 +1,10 @@
 import type { SeatResult } from '../../application/campaign/CampaignSeats';
+import type { HomebrewGrants } from '../../application/campaign/HomebrewGrants';
 import type { HomebrewRulings } from '../../application/campaign/HomebrewRulings';
-import type { HomebrewVerdict } from '../../domain/mechanics/homebrewAtTable';
+import { parseHomebrewItem } from '../../application/character/homebrewDto';
+import { readOrNull } from '../../application/character/schema';
+import type { HomebrewItem } from '../../domain/character/Homebrew';
+import { type HomebrewVerdict, homebrewContent } from '../../domain/mechanics/homebrewAtTable';
 import { attempt as attemptOf, failure, mapSeatError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -21,6 +25,25 @@ export type SupabaseHomebrewApi = {
       eq(column: 'campaign_id', value: string): Reply<HomebrewRulingRow[]>;
     };
   };
+  /** Row level security decides who reads: the owner of the character. */
+  from(table: 'homebrew_grants'): {
+    select(columns: 'id, item'): {
+      eq(
+        column: 'character_id',
+        value: string,
+      ): {
+        order(
+          column: 'created_at',
+          options: { ascending: true },
+        ): Reply<{ id: string; item: unknown }[]>;
+      };
+    };
+  };
+  rpc(
+    fn: 'homebrew_grant',
+    args: { p_campaign: string; p_character: string; p_item: HomebrewItem; p_content: string },
+  ): Reply<null>;
+  rpc(fn: 'homebrew_grant_close', args: { p_grant: string }): Reply<null>;
   rpc(
     fn: 'homebrew_rule',
     args: {
@@ -33,7 +56,7 @@ export type SupabaseHomebrewApi = {
   ): Reply<null>;
 };
 
-export function createSupabaseHomebrew(api: SupabaseHomebrewApi): HomebrewRulings {
+export function createSupabaseHomebrew(api: SupabaseHomebrewApi): HomebrewRulings & HomebrewGrants {
   const attempt = <T>(run: () => Promise<SeatResult<T>>) => attemptOf(run, mapSeatError);
   return {
     list: (campaignId) =>
@@ -63,6 +86,41 @@ export function createSupabaseHomebrew(api: SupabaseHomebrewApi): HomebrewRuling
           p_content: content,
           p_verdict: verdict,
         });
+        return error ? failure(error, mapSeatError) : { ok: true, value: null };
+      }),
+
+    grant: (campaignId, characterId, item) =>
+      attempt(async () => {
+        const { error } = await api.rpc('homebrew_grant', {
+          p_campaign: campaignId,
+          p_character: characterId,
+          p_item: item,
+          p_content: homebrewContent(item),
+        });
+        return error ? failure(error, mapSeatError) : { ok: true, value: null };
+      }),
+
+    waiting: (characterId) =>
+      attempt(async () => {
+        const { data, error } = await api
+          .from('homebrew_grants')
+          .select('id, item')
+          .eq('character_id', characterId)
+          .order('created_at', { ascending: true });
+        if (error || data === null) return failure(error, mapSeatError);
+        return {
+          ok: true,
+          // One that no sheet could hold is left out: it would make the whole sheet unreadable.
+          value: data.flatMap(({ id, item }) => {
+            const read = readOrNull(parseHomebrewItem, item);
+            return read ? [{ id, item: read }] : [];
+          }),
+        };
+      }),
+
+    close: (grantId) =>
+      attempt(async () => {
+        const { error } = await api.rpc('homebrew_grant_close', { p_grant: grantId });
         return error ? failure(error, mapSeatError) : { ok: true, value: null };
       }),
   };

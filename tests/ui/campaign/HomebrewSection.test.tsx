@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
+import { NETWORK_MESSAGE } from '../../../src/application/auth/messages';
 import type { CharacterRuling } from '../../../src/application/campaign/HomebrewRulings';
 import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaign/tableSettings';
 import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
@@ -123,7 +124,7 @@ describe('what waits for the game master', () => {
     const view = await section();
     decisions.fail('network');
     fireEvent.click(view.getByRole('button', { name: /^Aceptar/ }));
-    expect((await view.findByRole('alert')).textContent).not.toBe('');
+    expect((await view.findByRole('alert')).textContent).toBe(NETWORK_MESSAGE);
     expect(view.getByRole('button', { name: /^Aceptar/ }).hasAttribute('disabled')).toBe(false);
     expect(view.getByText(/Hasta que decidas/)).toBeTruthy();
   });
