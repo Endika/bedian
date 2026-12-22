@@ -125,6 +125,10 @@ describe('the place of an encounter', () => {
   test('is only one of the places: the id of another item is not one', async () => {
     expect(await placed(['p1'], id(1))).toBe(-1);
   });
+
+  test('is the place even when a person has the same id', async () => {
+    expect(await placed(['p1', id(3)], id(3))).toBe(1);
+  });
 });
 
 describe('the ids', () => {
