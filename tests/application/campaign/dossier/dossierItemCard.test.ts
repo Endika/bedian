@@ -36,7 +36,7 @@ describe('itemBadge', () => {
 
   test('what is missing wins over a warning', () => {
     const dossier = makeDossier({
-      scenes: [{ id: id(1), title: '', summary: 'x', placeIds: [] }],
+      scenes: [{ id: id(1), title: '', summary: 'x', placeIds: [], npcIds: [], treasureIds: [] }],
     });
     expect(itemBadge(status(dossier).items.scenes[0]!)).toMatchObject({
       state: 'missing',
@@ -107,6 +107,24 @@ describe('itemMeta', () => {
     );
   });
 
+  test('people and treasures say in which scenes they appear', () => {
+    const base = makeDossier();
+    const [scene] = base.scenes;
+    const dossier = makeDossier({
+      scenes: [
+        { ...scene!, npcIds: [base.npcs[0]!.id] },
+        { ...scene!, id: id(7), treasureIds: [base.treasures[0]!.id] },
+        { ...scene!, id: id(8), npcIds: [base.npcs[0]!.id] },
+      ],
+    });
+    expect(itemMeta(dossier, 'npcs', dossier.npcs[0]!)).toBe(
+      'Capataz · Aparece en: Escena 1, Escena 3',
+    );
+    expect(itemMeta(dossier, 'treasures', dossier.treasures[0]!)).toBe(
+      'Bajo el altar · Aparece en: Escena 2',
+    );
+  });
+
   test('a long text is cut at 60 characters and a short one is not', () => {
     const dossier = makeDossier();
     const exact = 'a'.repeat(60);
@@ -145,8 +163,15 @@ describe('placeUses', () => {
       { id: SALA, name: 'La sala', description: '', secret: '', mapId: null },
     ],
     scenes: [
-      { id: id(60), title: 'Uno', summary: '', placeIds: [SALA] },
-      { id: id(61), title: 'Dos', summary: '', placeIds: [id(2), SALA] },
+      { id: id(60), title: 'Uno', summary: '', placeIds: [SALA], npcIds: [], treasureIds: [] },
+      {
+        id: id(61),
+        title: 'Dos',
+        summary: '',
+        placeIds: [id(2), SALA],
+        npcIds: [],
+        treasureIds: [],
+      },
     ],
     encounters: [
       { ...makeDossier().encounters[0]!, id: id(70), placeId: id(2) },

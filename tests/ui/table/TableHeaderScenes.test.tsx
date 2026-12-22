@@ -56,9 +56,23 @@ const FOES = {
 const dossier = (overrides: Partial<Dossier> = {}): Dossier =>
   fixture({
     scenes: [
-      { id: SCENE_1, title: 'La cripta', summary: '', placeIds: [id(20)] },
-      { id: SCENE_2, title: 'El bosque', summary: '', placeIds: [id(21)] },
-      { id: SCENE_3, title: 'El puente', summary: '', placeIds: [] },
+      {
+        id: SCENE_1,
+        title: 'La cripta',
+        summary: '',
+        placeIds: [id(20)],
+        npcIds: [],
+        treasureIds: [],
+      },
+      {
+        id: SCENE_2,
+        title: 'El bosque',
+        summary: '',
+        placeIds: [id(21)],
+        npcIds: [],
+        treasureIds: [],
+      },
+      { id: SCENE_3, title: 'El puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
     ],
     places: [place(20, 'Cripta', MAP_A), place(21, 'Claro', MAP_B)],
     encounters: [FOES],
@@ -425,9 +439,23 @@ describe('the scenes and places of the menu', () => {
   test('closes the menu and shows every scene in order with its summary, its places and the mark of the current one', async () => {
     const withSummary = dossier({
       scenes: [
-        { id: SCENE_1, title: 'La cripta', summary: 'Huele a humedad.', placeIds: [id(20)] },
-        { id: SCENE_2, title: 'El bosque', summary: '', placeIds: [id(21), id(22)] },
-        { id: SCENE_3, title: 'El puente', summary: '', placeIds: [] },
+        {
+          id: SCENE_1,
+          title: 'La cripta',
+          summary: 'Huele a humedad.',
+          placeIds: [id(20)],
+          npcIds: [],
+          treasureIds: [],
+        },
+        {
+          id: SCENE_2,
+          title: 'El bosque',
+          summary: '',
+          placeIds: [id(21), id(22)],
+          npcIds: [],
+          treasureIds: [],
+        },
+        { id: SCENE_3, title: 'El puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
       places: [place(20, 'Cripta', MAP_A), place(21, 'Claro', MAP_B), place(22, 'Cueva', null)],
     });

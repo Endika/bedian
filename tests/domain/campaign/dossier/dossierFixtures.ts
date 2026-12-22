@@ -7,7 +7,16 @@ export const makeDossier = (overrides: Partial<Dossier> = {}): Dossier => ({
   title: 'La mina perdida',
   premise: 'Una mina sellada hace cien años.',
   hook: 'Un minero llama a la puerta.',
-  scenes: [{ id: id(1), title: 'La entrada', summary: 'Un portón podrido.', placeIds: [] }],
+  scenes: [
+    {
+      id: id(1),
+      title: 'La entrada',
+      summary: 'Un portón podrido.',
+      placeIds: [],
+      npcIds: [],
+      treasureIds: [],
+    },
+  ],
   places: [
     { id: id(2), name: 'El pozo', description: 'Hondo.', secret: 'Hay un pasaje.', mapId: null },
   ],
@@ -40,7 +49,14 @@ export const makeDossier = (overrides: Partial<Dossier> = {}): Dossier => ({
 export const makeLinkedDossier = (): Dossier => {
   const base = makeDossier();
   return makeDossier({
-    scenes: [{ ...base.scenes[0]!, placeIds: [base.places[0]!.id] }],
+    scenes: [
+      {
+        ...base.scenes[0]!,
+        placeIds: [base.places[0]!.id],
+        npcIds: [base.npcs[0]!.id],
+        treasureIds: [base.treasures[0]!.id],
+      },
+    ],
     places: [{ ...base.places[0]!, mapId: id(90) }],
     encounters: [
       {

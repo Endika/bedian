@@ -479,6 +479,8 @@ describe('items', () => {
           title,
           summary: '',
           placeIds: [],
+          npcIds: [],
+          treasureIds: [],
         })),
       });
     const order = () =>
@@ -620,8 +622,8 @@ describe('saving', () => {
       save: () => new Promise((resolve) => (finish = (value) => resolve({ ok: true, value }))),
     };
     const two = [
-      { id: id(30), title: 'Uno', summary: '', placeIds: [] },
-      { id: id(31), title: 'Dos', summary: '', placeIds: [] },
+      { id: id(30), title: 'Uno', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
+      { id: id(31), title: 'Dos', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
     ];
     await seated.dossiers.save(seated.id, makeDossier({ scenes: two }), NO_DOSSIER_VERSION);
     await open(seated, dossiers);
@@ -926,6 +928,8 @@ describe('limits in sight', () => {
       title: `Escena ${n}`,
       summary: '',
       placeIds: [],
+      npcIds: [],
+      treasureIds: [],
     }));
     await openWith(makeDossier({ scenes, places: [] }));
     await ready();
@@ -1488,7 +1492,9 @@ describe('drawing the map of a place', () => {
 
   test('draws the map from inside the scene and shows it in both places', async () => {
     const maps = createFakeMapStore().as(USER);
-    const linked = makeDossier({ scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)] }] });
+    const linked = makeDossier({
+      scenes: [{ ...makeDossier().scenes[0]!, placeIds: [id(2)], npcIds: [], treasureIds: [] }],
+    });
     const { pending } = await drawing(linked, { maps });
     showSection('Escenas');
     const inScene = within(card('Escena 1: La entrada'));
@@ -2011,7 +2017,14 @@ describe('the links', () => {
         makeDossier({
           scenes: [
             { ...makeDossier().scenes[0]!, placeIds: [POZO] },
-            { id: id(60), title: 'La bajada', summary: '', placeIds: [POZO] },
+            {
+              id: id(60),
+              title: 'La bajada',
+              summary: '',
+              placeIds: [POZO],
+              npcIds: [],
+              treasureIds: [],
+            },
           ],
           encounters: [{ ...makeDossier().encounters[0]!, placeId: POZO }],
         }),
@@ -2327,7 +2340,7 @@ describe('the links', () => {
       await ready();
       expect(
         screen.getByText(
-          'Se ha quitado 1 enlace a un lugar que ya no existe (encuentro «Ratas»). Se guardará con tu próximo cambio.',
+          'Se ha quitado 1 enlace a algo que ya no está en el dosier (encuentro «Ratas»). Se guardará con tu próximo cambio.',
         ),
       ).toBeTruthy();
       expect(screen.queryByText(/Hemos enlazado/)).toBeNull();
@@ -2402,7 +2415,7 @@ describe('the links', () => {
       press('Guardar');
       expect(
         await screen.findByText(
-          'Dosier guardado. Se han quitado 2 enlaces a lugares que ya no existen (encuentro «Ratas»; escena «La entrada»).',
+          'Dosier guardado. Se han quitado 2 enlaces a cosas que ya no están en el dosier (encuentro «Ratas»; escena «La entrada»).',
         ),
       ).toBeTruthy();
       const dossier = await savedDossier(seated);
@@ -2982,8 +2995,22 @@ describe('item cards', () => {
   const two = () =>
     makeDossier({
       scenes: [
-        { id: id(1), title: 'La entrada', summary: 'Un portón.', placeIds: [] },
-        { id: id(7), title: 'Segunda', summary: 'Otra.', placeIds: [] },
+        {
+          id: id(1),
+          title: 'La entrada',
+          summary: 'Un portón.',
+          placeIds: [],
+          npcIds: [],
+          treasureIds: [],
+        },
+        {
+          id: id(7),
+          title: 'Segunda',
+          summary: 'Otra.',
+          placeIds: [],
+          npcIds: [],
+          treasureIds: [],
+        },
       ],
     });
 
@@ -3218,6 +3245,8 @@ describe('what is told before saving', () => {
       title: `Escena ${n}`,
       summary: '',
       placeIds: [],
+      npcIds: [],
+      treasureIds: [],
     }));
     await openWith({ ...makeLinkedDossier(), scenes: many });
     await ready();

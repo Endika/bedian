@@ -31,14 +31,14 @@ function whereCleaned(dossier: Dossier, path: string): string {
   return title ? `${noun} «${title}»` : `${noun} ${index + 1}`;
 }
 
-/** What was taken out when saving: links to places the dossier no longer has, and where they were. */
+/** What was taken out when saving: links to what the dossier no longer has, and where they were. */
 export function cleanedNotice(dossier: Dossier, cleaned: readonly string[]): string | null {
   if (cleaned.length === 0) return null;
   const places = [...new Set(cleaned.map((path) => whereCleaned(dossier, path)))].join('; ');
   const what =
     cleaned.length === 1
-      ? 'Se ha quitado 1 enlace a un lugar que ya no existe'
-      : `Se han quitado ${cleaned.length} enlaces a lugares que ya no existen`;
+      ? 'Se ha quitado 1 enlace a algo que ya no está en el dosier'
+      : `Se han quitado ${cleaned.length} enlaces a cosas que ya no están en el dosier`;
   return `${what} (${places}).`;
 }
 

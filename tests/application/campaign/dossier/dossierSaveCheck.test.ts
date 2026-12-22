@@ -28,6 +28,8 @@ const scenes = (count: number): Dossier['scenes'] =>
     title: `  Escena ${n + 1}  `,
     summary: '',
     placeIds: [],
+    npcIds: [],
+    treasureIds: [],
   }));
 
 describe('touchKey', () => {

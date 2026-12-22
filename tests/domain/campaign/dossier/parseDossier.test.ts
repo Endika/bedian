@@ -10,14 +10,14 @@ import {
   MAX_LINKED,
   parseDossier,
 } from '../../../../src/domain/campaign/dossier/parseDossier';
-import { asJson, id, makeDossier } from './dossierFixtures';
+import { asJson, id, makeDossier, makeLinkedDossier } from './dossierFixtures';
 
 const issueOf = (input: unknown): DossierIssue | null => {
   const parsed = parseDossier(input);
   return parsed.ok ? null : parsed.issue;
 };
 
-const LINK_KEYS = ['placeIds', 'mapId', 'placeId', 'foeList'];
+const LINK_KEYS = ['placeIds', 'npcIds', 'treasureIds', 'mapId', 'placeId', 'foeList'];
 const oldShape = (items: unknown) =>
   (items as Record<string, unknown>[]).map((item) =>
     Object.fromEntries(Object.entries(item).filter(([key]) => !LINK_KEYS.includes(key))),
@@ -318,7 +318,14 @@ describe('parseDossier', () => {
       scenes: [{ ...scene, title: ' La\u0000 entrada ', extra: 'y' }],
     });
     expect(parsed.ok && parsed.dossier.scenes).toStrictEqual([
-      { id: id(1), title: 'La entrada', summary: 'Un portón podrido.', placeIds: [] },
+      {
+        id: id(1),
+        title: 'La entrada',
+        summary: 'Un portón podrido.',
+        placeIds: [],
+        npcIds: [],
+        treasureIds: [],
+      },
     ]);
     expect(parsed.ok && Object.keys(parsed.dossier)).toStrictEqual([
       'title',
@@ -618,6 +625,44 @@ describe('the links of the dossier', () => {
       'scenes[0].placeIds[1]',
       'scenes[0].placeIds[2]',
     ]);
+  });
+
+  test('a scene keeps its people and its treasures, each from its own section', () => {
+    const linked = makeLinkedDossier();
+    expect(parseDossier(asJson(linked))).toStrictEqual({ ok: true, dossier: linked, cleaned: [] });
+    const [scene] = linked.scenes;
+    const crossed = {
+      ...scene!,
+      placeIds: scene!.npcIds,
+      npcIds: scene!.treasureIds,
+      treasureIds: [...scene!.treasureIds, ...scene!.placeIds],
+    };
+    const parsed = parseDossier(asJson({ ...linked, scenes: [crossed] }));
+    expect(parsed.ok && parsed.dossier.scenes[0]).toStrictEqual({
+      ...scene,
+      placeIds: [],
+      npcIds: [],
+      treasureIds: scene!.treasureIds,
+    });
+    expect(parsed.ok && parsed.cleaned).toStrictEqual([
+      'scenes[0].placeIds[0]',
+      'scenes[0].npcIds[0]',
+      'scenes[0].treasureIds[1]',
+    ]);
+  });
+
+  test.each(['npcIds', 'treasureIds'])('the %s of a scene are a list of up to 12 ids', (field) => {
+    const withIds = (value: unknown) => {
+      const [scene] = asJson().scenes as object[];
+      return { ...asJson(), scenes: [{ ...scene, [field]: value }] };
+    };
+    const ids = Array.from({ length: 13 }, (_, n) => id(100 + n));
+    expect(issueOf(withIds(ids.slice(0, 12)))).toBeNull();
+    expect(issueOf(withIds(ids))).toStrictEqual({ path: `scenes[0].${field}`, reason: 'too_many' });
+    expect(issueOf(withIds(['x']))).toStrictEqual({
+      path: `scenes[0].${field}[0]`,
+      reason: 'bad_id',
+    });
   });
 
   test('the size is measured once the dangling links are gone', () => {

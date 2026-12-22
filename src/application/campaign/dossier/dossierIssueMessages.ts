@@ -9,6 +9,13 @@ import {
 
 const CROOKED = () => 'Este dato ha llegado torcido: recarga el dosier e inténtalo de nuevo.';
 
+const LINKED_LISTS: ReadonlySet<string | undefined> = new Set([
+  'placeIds',
+  'npcIds',
+  'treasureIds',
+  'foeList',
+]);
+
 const PATH = /^(\w+)(?:\[\d+\])?(?:\.(\w+))?$/;
 
 /** The limit of what the path points at: a general field, a section or a field of an item. */
@@ -16,7 +23,7 @@ function maxAt(path: string): number {
   const match = PATH.exec(path)!;
   const head = match[1]!;
   const field = match[2];
-  if (field === 'placeIds' || field === 'foeList') return MAX_LINKED;
+  if (LINKED_LISTS.has(field)) return MAX_LINKED;
   if (head in DOSSIER_TEXT_BOUNDS)
     return DOSSIER_TEXT_BOUNDS[head as keyof typeof DOSSIER_TEXT_BOUNDS].max;
   const section = DOSSIER_SECTIONS[head as keyof typeof DOSSIER_SECTIONS];

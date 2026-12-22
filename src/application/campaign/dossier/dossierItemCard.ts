@@ -1,5 +1,5 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
-import type { ItemSection } from './dossierEditor';
+import { CAST_FIELDS, type CastSection, type ItemSection } from './dossierEditor';
 import type { ItemStatus } from './dossierStatus';
 import { type StateBadge, stateBadge } from './dossierSummaryMessages';
 
@@ -47,6 +47,14 @@ function usedIn(dossier: Dossier, placeId: string): string {
   return uses.length > 0 ? `Aparece en: ${uses.map((use) => use.label).join(', ')}` : 'Sin uso';
 }
 
+/** The scenes where a person or a treasure appears, after its own line, or nothing when there are none. */
+function castMeta(dossier: Dossier, section: CastSection, id: string): string {
+  const scenes = dossier.scenes.flatMap((scene, index) =>
+    scene[CAST_FIELDS[section]].includes(id) ? [`Escena ${index + 1}`] : [],
+  );
+  return scenes.length > 0 ? ` · Aparece en: ${scenes.join(', ')}` : '';
+}
+
 const SECTION_META: {
   [S in ItemSection]: (dossier: Dossier, item: Dossier[S][number]) => string;
 } = {
@@ -61,12 +69,13 @@ const SECTION_META: {
     return `Lugar: ${where} · Mapa: ${yesNo(linked.some((place) => place.mapId !== null))} · Encuentros: ${encounters}`;
   },
   places: (dossier, place) => `Mapa: ${yesNo(place.mapId !== null)} · ${usedIn(dossier, place.id)}`,
-  npcs: (_, npc) => snippet(npc.role, 'Sin papel'),
+  npcs: (dossier, npc) => `${snippet(npc.role, 'Sin papel')}${castMeta(dossier, 'npcs', npc.id)}`,
   encounters: (dossier, encounter) => {
     const place = dossier.places.find((candidate) => candidate.id === encounter.placeId);
     return `Lugar: ${place ? placeName(place.name) : 'ninguno'}`;
   },
-  treasures: (_, treasure) => snippet(treasure.where, 'Sin ubicación'),
+  treasures: (dossier, treasure) =>
+    `${snippet(treasure.where, 'Sin ubicación')}${castMeta(dossier, 'treasures', treasure.id)}`,
   secrets: (_, secret) => snippet(secret.revealWhen, 'Sin momento de revelación'),
 };
 

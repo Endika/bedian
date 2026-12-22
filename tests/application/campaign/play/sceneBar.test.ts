@@ -33,9 +33,16 @@ const encounter = (n: number, placeId: string | null, foes: number) => ({
 const dossier = (overrides: Partial<Dossier> = {}): Dossier =>
   makeDossier({
     scenes: [
-      { id: id(10), title: 'Puerto', summary: '', placeIds: [id(20)] },
-      { id: id(11), title: 'Cripta', summary: '', placeIds: [id(21), id(22), id(23), id(99)] },
-      { id: id(12), title: 'Puente', summary: '', placeIds: [] },
+      { id: id(10), title: 'Puerto', summary: '', placeIds: [id(20)], npcIds: [], treasureIds: [] },
+      {
+        id: id(11),
+        title: 'Cripta',
+        summary: '',
+        placeIds: [id(21), id(22), id(23), id(99)],
+        npcIds: [],
+        treasureIds: [],
+      },
+      { id: id(12), title: 'Puente', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
     ],
     places: [
       place(20, 'Muelle', id(90)),
@@ -109,8 +116,8 @@ test('the group is where its board is, not where the scene last noted says', () 
 test('the group is in the scene last noted when its board is a place of that scene', () => {
   const shared = dossier({
     scenes: [
-      { id: id(10), title: 'Puerto', summary: '', placeIds: [id(21)] },
-      { id: id(11), title: 'Cripta', summary: '', placeIds: [id(21)] },
+      { id: id(10), title: 'Puerto', summary: '', placeIds: [id(21)], npcIds: [], treasureIds: [] },
+      { id: id(11), title: 'Cripta', summary: '', placeIds: [id(21)], npcIds: [], treasureIds: [] },
     ],
   });
   expect(groupSceneId(shared, id(11), id(91))).toBe(id(11));
@@ -164,8 +171,8 @@ test('the picker has every scene in order with its title, summary and the mark o
   const scenes = scenePicker(
     dossier({
       scenes: [
-        { id: id(10), title: 'Puerto', summary: 'Sal.', placeIds: [] },
-        { id: id(11), title: 'Cripta', summary: '', placeIds: [] },
+        { id: id(10), title: 'Puerto', summary: 'Sal.', placeIds: [], npcIds: [], treasureIds: [] },
+        { id: id(11), title: 'Cripta', summary: '', placeIds: [], npcIds: [], treasureIds: [] },
       ],
     }),
     owned,

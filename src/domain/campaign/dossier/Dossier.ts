@@ -5,6 +5,9 @@ export type DossierScene = {
   summary: string;
   /** The places of this dossier where the scene happens. */
   placeIds: readonly string[];
+  /** The people and the treasures of this dossier that appear in it. */
+  npcIds: readonly string[];
+  treasureIds: readonly string[];
 };
 export type DossierPlace = {
   id: string;
