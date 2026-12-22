@@ -99,8 +99,9 @@ function usesText({ uses }: HomebrewItem): string | null {
 
 /** Whether a use can come back: the one of the day, or the charges of what recharges. */
 const canRecover = ({ uses }: HomebrewItem): boolean =>
-  (uses.kind === 'daily' && uses.spent) ||
-  (uses.kind === 'charges' && uses.whenSpent === 'recharge' && uses.left < uses.maximum);
+  uses.kind === 'charges'
+    ? uses.whenSpent === 'recharge' && uses.left < uses.maximum
+    : !hasPower({ uses });
 
 const originText = ({ origin, madeOn }: HomebrewItem): string =>
   origin.kind === 'earlier'
