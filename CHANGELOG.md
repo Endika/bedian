@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.257.0](https://github.com/Endika/bedian/compare/v0.256.1...v0.257.0) (2026-12-22)
+
+
+### Features
+
+* **ai:** link the scenes of a drafted dossier to their places, people and treasures ([bbc0e73](https://github.com/Endika/bedian/commit/bbc0e736c20c6ff2037735e5400dc7db0e865ed2))
+
 ## [0.256.1](https://github.com/Endika/bedian/compare/v0.256.0...v0.256.1) (2026-12-22)
 
 
