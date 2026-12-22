@@ -103,7 +103,10 @@ export async function rollGroups(
   tokens: readonly BoardToken[],
   ids: () => Promise<string>,
 ): Promise<{ ok: true; groups: RolledGroup[] } | { ok: false; error: CombatRollFailure }> {
-  const skills = await fighters.of(campaign.profileId, tokens);
+  const skills = await fighters.of(
+    { campaignId: request.campaignId, profileId: campaign.profileId },
+    tokens,
+  );
   const rolled: RolledGroup[] = [];
   for (const group of groups) {
     const modifier = skills.get(group.lead.id)?.initiativeModifier ?? 0;

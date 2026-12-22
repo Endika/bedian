@@ -1,26 +1,55 @@
 import { useRef, useState } from 'preact/hooks';
-import type { AddableItem } from '../../../../application/character/sheet/addItem';
+import {
+  type AddableItem,
+  addableItems,
+  addableSpells,
+} from '../../../../application/character/sheet/addItem';
 import { effectText } from '../../../../application/character/sheet/homebrew';
 import {
   draftProblems,
   EMPTY_DRAFT,
+  effectKinds,
   type HomebrewDraft,
   homebrewFrom,
   homebrewVerdict,
-  isWeaponBase,
   MAX_HOMEBREW_CHARGES,
   MAX_HOMEBREW_EFFECTS,
   MAX_HOMEBREW_NAME,
   MAX_HOMEBREW_TEXT,
   withEffect,
+  withSpell,
 } from '../../../../application/character/sheet/homebrewDraft';
-import type { HomebrewItem, HomebrewSpent } from '../../../../domain/character/Homebrew';
+import type { DossierTreasure } from '../../../../domain/campaign/dossier/Dossier';
+import type {
+  HomebrewItem,
+  HomebrewOrigin,
+  HomebrewSpent,
+} from '../../../../domain/character/Homebrew';
 import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistry';
 import type { RuleProfile } from '../../../../domain/rules/RuleProfile';
 import { SelectField } from '../controls';
 import { EffectAdder } from './EffectAdder';
 import { ItemPicker } from './ItemPicker';
 import { NumberField } from './NumberField';
+import { PicturePicker } from './PicturePicker';
+
+const KINDS = [
+  { id: 'item', label: 'Un objeto' },
+  { id: 'spell', label: 'Un conjuro' },
+];
+
+const ITEM_BASE = {
+  label: 'De qué objeto parte',
+  searchLabel: 'Buscar el objeto del que parte',
+  empty: 'Elige un objeto',
+  find: addableItems,
+};
+const SPELL_BASE = {
+  label: 'De qué conjuro parte',
+  searchLabel: 'Buscar el conjuro del que parte',
+  empty: 'Elige un conjuro',
+  find: addableSpells,
+};
 
 const USES: readonly { readonly id: HomebrewDraft['uses']; readonly label: string }[] = [
   { id: 'always', label: 'Siempre que quieras' },
@@ -78,18 +107,25 @@ export function HomebrewForm({
   profile,
   level,
   madeBy,
+  origin,
+  treasures = [],
   onMake,
   onCancel,
 }: {
   readonly profile: RuleProfile;
   readonly level: number;
   readonly madeBy: string;
+  readonly origin: HomebrewOrigin;
+  /** What the game master planned to give, to start from; only they see the notes. */
+  readonly treasures?: readonly DossierTreasure[];
   readonly onMake: (item: HomebrewItem) => void;
   readonly onCancel: () => void;
 }) {
   const [draft, setDraft] = useState<HomebrewDraft>({ ...EMPTY_DRAFT, madeBy });
   const [base, setBase] = useState<AddableItem | null>(null);
+  const [treasure, setTreasure] = useState<DossierTreasure | null>(null);
   const [asked, setAsked] = useState(false);
+  const [sending, setSending] = useState(false);
   const problemsRef = useRef<HTMLDivElement>(null);
   const effectsRef = useRef<HTMLHeadingElement>(null);
   const edit = (change: Partial<HomebrewDraft>) => setDraft((found) => ({ ...found, ...change }));
@@ -104,9 +140,10 @@ export function HomebrewForm({
       return;
     }
     onMake(
-      homebrewFrom({ ...draft, baseItemId }, policy, level, {
+      homebrewFrom({ ...draft, baseItemId }, profile, policy, level, {
         id: crypto.randomUUID(),
         today: today(),
+        origin,
       }),
     );
   };
@@ -116,6 +153,25 @@ export function HomebrewForm({
       <p class="wz-hint">
         Se parte de algo que ya existe en las reglas y se le añade lo que lo hace especial.
       </p>
+      {treasures.length === 0 ? null : (
+        <>
+          <SelectField
+            id="homebrew-treasure"
+            label="Partir de un tesoro del dosier"
+            value={treasure?.id ?? ''}
+            empty="Ninguno"
+            options={treasures.map(({ id, name }) => ({ id, label: name }))}
+            onChange={(id) => {
+              const chosen = treasures.find((one) => one.id === id) ?? null;
+              setTreasure(chosen);
+              if (chosen !== null) edit({ name: chosen.name });
+            }}
+          />
+          {treasure === null || treasure.notes === '' ? null : (
+            <p class="wz-hint">Tus notas, que solo ves tú: {treasure.notes}</p>
+          )}
+        </>
+      )}
       <TextField
         id="homebrew-name"
         label="Nombre de la creación"
@@ -123,16 +179,33 @@ export function HomebrewForm({
         max={MAX_HOMEBREW_NAME}
         onChange={(name) => edit({ name })}
       />
+      <SelectField
+        id="homebrew-kind"
+        label="Qué es"
+        value={draft.isSpell ? 'spell' : 'item'}
+        required
+        empty=""
+        options={KINDS}
+        onChange={(id) => {
+          setBase(null);
+          setDraft((found) => withSpell(found, id === 'spell'));
+        }}
+      />
       <ItemPicker
+        key={draft.isSpell ? 'spell' : 'item'}
         id="homebrew-base"
-        label="De qué objeto parte"
-        searchLabel="Buscar el objeto del que parte"
+        {...(draft.isSpell ? SPELL_BASE : ITEM_BASE)}
         profile={profile}
         value={base}
         onChange={(item) => {
           setBase(item);
           edit({ baseItemId: item === null ? null : item.id });
         }}
+      />
+      <PicturePicker
+        busy={sending}
+        onBusy={setSending}
+        onChange={(imageAssetId) => edit({ imageAssetId })}
       />
       <h4 tabIndex={-1} ref={effectsRef}>
         Qué hace
@@ -161,9 +234,10 @@ export function HomebrewForm({
       </ul>
       {draft.effects.length < MAX_HOMEBREW_EFFECTS ? (
         <EffectAdder
-          key={draft.effects.length}
+          key={`${draft.isSpell}:${draft.effects.length}`}
           profile={profile}
-          weapon={isWeaponBase(draft, profile)}
+          kinds={effectKinds(draft, profile)}
+          sameDamage={draft.isSpell ? 'El mismo del conjuro' : 'El mismo del arma'}
           onAdd={(effect) => {
             setDraft((found) => withEffect(found, effect, profile));
             effectsRef.current?.focus();
@@ -180,15 +254,19 @@ export function HomebrewForm({
         max={MAX_HOMEBREW_TEXT}
         onChange={(cost) => edit({ cost })}
       />
-      <SelectField
-        id="homebrew-uses"
-        label="Cuántas veces se usa"
-        value={draft.uses}
-        required
-        empty=""
-        options={USES}
-        onChange={(uses) => edit({ uses: uses as HomebrewDraft['uses'] })}
-      />
+      {draft.isSpell ? (
+        <p class="wz-hint">Se lanza como el conjuro del que parte, y gasta lo mismo.</p>
+      ) : (
+        <SelectField
+          id="homebrew-uses"
+          label="Cuántas veces se usa"
+          value={draft.uses}
+          required
+          empty=""
+          options={USES}
+          onChange={(uses) => edit({ uses: uses as HomebrewDraft['uses'] })}
+        />
+      )}
       {draft.uses === 'charges' ? (
         <>
           <NumberField
@@ -246,7 +324,7 @@ export function HomebrewForm({
         <button type="button" class="button button-quiet" onClick={onCancel}>
           Cancelar
         </button>
-        <button type="button" class="button" onClick={make}>
+        <button type="button" class="button" disabled={sending} onClick={make}>
           {verdict?.kind === 'breaks' ? 'Crear fuera de reglas' : 'Crear'}
         </button>
       </div>

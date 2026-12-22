@@ -286,6 +286,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
       <div class="table-stage">
         <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat}>
           <TurnBar
+            campaignId={campaignId}
             combat={combat}
             tokens={boardTokens}
             selectedId={selectedToken}

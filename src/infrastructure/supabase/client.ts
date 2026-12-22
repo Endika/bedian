@@ -12,6 +12,7 @@ import type { SupabaseDiceApi } from './supabaseDice';
 import type { SupabaseDossiersApi } from './supabaseDossiers';
 import type { SupabaseGameLogApi } from './supabaseGameLog';
 import type { SupabaseGmApi } from './supabaseGm';
+import type { SupabaseHomebrewApi } from './supabaseHomebrew';
 import type { SupabaseMapsApi } from './supabaseMaps';
 import type { SupabaseRestApi } from './supabaseRest';
 import type { SupabaseSeatsApi } from './supabaseSeats';
@@ -40,6 +41,7 @@ export function createSupabaseApis(
   tableEvents: SupabaseTableApi;
   turn: SupabaseTurnApi;
   combat: SupabaseCombatApi;
+  homebrew: SupabaseHomebrewApi;
   sessions: SupabaseSessionsApi;
   rest: SupabaseRestApi;
   /** The JWT of the person signed in, or null. */
@@ -114,6 +116,10 @@ export function createSupabaseApis(
     },
     rest: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },
+    },
+    homebrew: {
+      rpc: client.rpc.bind(client) as unknown as SupabaseHomebrewApi['rpc'],
+      from: client.from.bind(client) as unknown as SupabaseHomebrewApi['from'],
     },
     sessions: {
       functions: { invoke: (name, options) => client.functions.invoke(name, options) },

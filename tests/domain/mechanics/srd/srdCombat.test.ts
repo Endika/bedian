@@ -305,6 +305,13 @@ describe('srdCombat saving throws', () => {
     expect(srdCombat.saveMode({ ...having('grappled'), dodging: true }, 'dex').mode).toBe('normal');
   });
 
+  it('is better for who has something for that ability, and even with what makes it worse', () => {
+    const lucky = { ...clear, saveAdvantages: ['wis', 'dex'] };
+    expect(srdCombat.saveMode(lucky, 'wis').mode).toBe('advantage');
+    expect(srdCombat.saveMode(lucky, 'con').mode).toBe('normal');
+    expect(srdCombat.saveMode({ ...lucky, conditions: ['restrained'] }, 'dex').mode).toBe('normal');
+  });
+
   it('passes by meeting the difficulty class and never when it fails by itself', () => {
     expect(srdCombat.savePasses(13, 13, { mode: 'normal', autoFail: false, penalty: 0 })).toBe(
       true,

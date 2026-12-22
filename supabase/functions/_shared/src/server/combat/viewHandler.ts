@@ -104,7 +104,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
       truth ? slot.members : slot.members.filter(({ token }) => isShownToPlayers(token));
     const toldResources = (slot: Slot) => truth || owned(slot);
     const skills = await fighters.of(
-      campaign.profileId,
+      { campaignId, profileId: campaign.profileId },
       slots.flatMap((slot) => told(slot).map(({ token }) => token)),
     );
     const everyone = slots.flatMap((slot) =>

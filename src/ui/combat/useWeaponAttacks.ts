@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { loadHomebrewTable } from '../../application/campaign/homebrewTable';
 import { withProfileCheck } from '../../application/character/profileChecked';
 import {
   type AttackChoice,
@@ -6,6 +7,8 @@ import {
   type SheetState,
 } from '../../application/combat/attackChoices';
 import { deriveStats } from '../../domain/character/deriveStats';
+import { characterAtTable } from '../../domain/mechanics/homebrewAtTable';
+import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry';
 import { useServices } from '../services/ServicesProvider';
 
 type Attacks = { sheet: SheetState; choices: readonly AttackChoice[] };
@@ -16,10 +19,15 @@ const FAILED: Attacks = { sheet: 'failed', choices: [] };
 
 /**
  * The attacks of the sheet of a character, read again whenever `turn` changes, as the person may have changed what
- * they hold meanwhile. `own` says whether the sheet is the person's own or one cast at a table they run.
+ * they hold meanwhile. Its homebrew items count as the table decided. `own` says whether the sheet is the person's own or one cast at a table they run.
  */
-export function useWeaponAttacks(characterId: string | null, own: boolean, turn: string): Attacks {
-  const { characters, profiles } = useServices();
+export function useWeaponAttacks(
+  campaignId: string,
+  characterId: string | null,
+  own: boolean,
+  turn: string,
+): Attacks {
+  const { characters, profiles, campaigns, homebrew } = useServices();
   const [read, setRead] = useState<Read | null>(null);
 
   useEffect(() => {
@@ -32,16 +40,22 @@ export function useWeaponAttacks(characterId: string | null, own: boolean, turn:
         const found = await (own
           ? repository.get(characterId)
           : repository.getInParty(characterId));
+        const character = found.ok && found.value !== null ? found.value.character : null;
+        const played = character?.homebrew
+          ? characterAtTable(
+              character,
+              await loadHomebrewTable({ campaigns, homebrew }, campaignId, characterId),
+              standardMechanics.forProfile(profile).homebrew,
+              profile,
+            )
+          : character;
         if (!current) return;
         setRead({
           characterId,
-          ...(found.ok && found.value !== null
+          ...(played !== null
             ? {
                 sheet: 'ready',
-                choices: attackChoices(
-                  deriveStats(found.value.character, profile).weaponAttacks,
-                  profile.damageTypes,
-                ),
+                choices: attackChoices(deriveStats(played, profile).weaponAttacks, profile),
               }
             : FAILED),
         });
@@ -52,7 +66,7 @@ export function useWeaponAttacks(characterId: string | null, own: boolean, turn:
     return () => {
       current = false;
     };
-  }, [characters, profiles, characterId, own, turn]);
+  }, [characters, profiles, campaigns, homebrew, campaignId, characterId, own, turn]);
 
   return read !== null && read.characterId === characterId ? read : LOADING;
 }

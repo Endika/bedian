@@ -1,14 +1,16 @@
 import { useMemo, useState } from 'preact/hooks';
-import { type AddableItem, addableItems } from '../../../../application/character/sheet/addItem';
+import type { AddableItem, Addables } from '../../../../application/character/sheet/addItem';
 import type { RuleProfile } from '../../../../domain/rules/RuleProfile';
 import { SelectField } from '../controls';
 
-/** Picks an item of the catalogue by words of its name; what is picked stays in the list whatever is searched next. */
+/** Picks an item of the catalogue, or a spell, by words of its name; what is picked stays in the list whatever is searched next. */
 export function ItemPicker({
   id,
   label,
   searchLabel,
+  empty,
   profile,
+  find,
   value,
   onChange,
 }: {
@@ -16,12 +18,15 @@ export function ItemPicker({
   readonly id: string;
   readonly label: string;
   readonly searchLabel: string;
+  readonly empty: string;
   readonly profile: RuleProfile;
+  /** Which ones there are for the words typed. */
+  readonly find: (profile: RuleProfile, query: string) => Addables;
   readonly value: AddableItem | null;
   readonly onChange: (item: AddableItem | null) => void;
 }) {
   const [search, setSearch] = useState('');
-  const { items, total } = useMemo(() => addableItems(profile, search), [profile, search]);
+  const { items, total } = useMemo(() => find(profile, search), [find, profile, search]);
   const options =
     value === null || items.some((item) => item.id === value.id) ? items : [value, ...items];
   return (
@@ -45,7 +50,7 @@ export function ItemPicker({
         id={`${id}-item`}
         label={label}
         value={value === null ? null : value.id}
-        empty="Elige un objeto"
+        empty={empty}
         options={options}
         onChange={(chosen) => onChange(options.find((item) => item.id === chosen) ?? null)}
       />

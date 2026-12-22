@@ -1,5 +1,9 @@
 // Generated from src/domain/mechanics/HomebrewPolicy.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { HomebrewItem } from '../character/Homebrew.ts';
+import type { RuleProfile } from '../rules/RuleProfile.ts';
+
+/** What is weighed of an item. */
+export type WeighedHomebrew = Pick<HomebrewItem, 'baseItemId' | 'baseKind' | 'effects' | 'uses'>;
 
 /** What one effect of an item is worth, and the magic item of the rules it is most like, when there is one. */
 export type HomebrewWeight = { readonly points: number; readonly likeId: string | null };
@@ -16,5 +20,9 @@ export type HomebrewMeasure = {
 
 /** How a profile weighs the items people make up. It must be pure, and never throw on an item a sheet can hold. */
 export interface HomebrewPolicy {
-  measure(item: Pick<HomebrewItem, 'effects' | 'uses'>, level: number): HomebrewMeasure;
+  measure(
+    item: WeighedHomebrew,
+    level: number,
+    profile: Pick<RuleProfile, 'spells'>,
+  ): HomebrewMeasure;
 }

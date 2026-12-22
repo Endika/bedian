@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { namesOf } from '../../../src/server/ai/proposalNames';
 
 const tokens = [
-  { id: 't1', label: 'Mara' },
-  { id: 't2', label: 'Orco' },
-  { id: 't3', label: 'Sombra' },
+  { id: 't1', label: 'Mara', characterId: 'mara' },
+  { id: 't2', label: 'Orco', characterId: null },
+  { id: 't3', label: 'Sombra', characterId: null },
 ];
 
 describe('namesOf', () => {
@@ -41,6 +41,12 @@ describe('namesOf', () => {
     expect(
       namesOf(tokens, [], [{ id: 'c1', name: 'move_token', args: { tokenId: 't1', near: 't3' } }]),
     ).toStrictEqual({ t1: 'Mara', t3: 'Sombra' });
+  });
+
+  test('names, by its character, who is given something', () => {
+    expect(
+      namesOf(tokens, [], [{ id: 'c1', name: 'give_homebrew', args: { characterId: 'mara' } }]),
+    ).toStrictEqual({ mara: 'Mara' });
   });
 
   test('leaves out an id that is no token, and an argument that is not an id', () => {

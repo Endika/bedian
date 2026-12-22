@@ -1,7 +1,10 @@
 import type { Character } from '../../character/Character';
 import type { WeaponAttackStats } from '../../character/DerivedStats';
+import { homebrewEffects } from '../../character/Homebrew';
 import type { RuleProfile } from '../../rules/RuleProfile';
+import { characterAtTable, type HomebrewTable } from '../homebrewAtTable';
 import { srdDerivation } from './srdDerivation';
+import { srdHomebrew } from './srdHomebrew';
 
 /** What a character brings to a fight that its token does not hold. */
 export type CharacterCombatStats = {
@@ -13,17 +16,38 @@ export type CharacterCombatStats = {
   weaponAttacks: readonly WeaponAttackStats[];
   /** What it adds to a saving throw of each ability. */
   savingThrows: readonly { abilityId: string; bonus: number }[];
+  /** The abilities whose saving throws it makes with advantage. */
+  saveAdvantages: readonly string[];
+  /** The types of damage it takes half of. */
+  resistances: readonly string[];
+  creatureTypeId: string;
 };
 
-/** What the SRD derives from a sheet for a fight. */
-export function srdCombatStats(character: Character, profile: RuleProfile): CharacterCombatStats {
+/** Every species a character can be of is one. */
+const CHARACTER_TYPE = 'humanoid';
+
+/** What the SRD derives from a sheet for a fight at a table. */
+export function srdCombatStats(
+  sheet: Character,
+  profile: RuleProfile,
+  table: HomebrewTable,
+): CharacterCombatStats {
+  const character = characterAtTable(sheet, table, srdHomebrew, profile);
   const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
     srdDerivation.derive(character, profile);
+  const effects = homebrewEffects(character.homebrew);
   return {
     initiativeModifier: initiative,
     attacksPerAction,
     armorClass: armorClass.value,
     weaponAttacks,
     savingThrows: savingThrows.map(({ abilityId, bonus }) => ({ abilityId, bonus })),
+    saveAdvantages: effects.flatMap((effect) =>
+      effect.kind === 'advantage' && effect.on.kind === 'save' ? [effect.on.abilityId] : [],
+    ),
+    resistances: effects.flatMap((effect) =>
+      effect.kind === 'resistance' ? [effect.damageTypeId] : [],
+    ),
+    creatureTypeId: CHARACTER_TYPE,
   };
 }

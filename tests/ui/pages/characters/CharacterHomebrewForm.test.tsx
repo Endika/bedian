@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/pre
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { HomebrewItem } from '../../../../src/domain/character/Homebrew';
 import { HomebrewForm } from '../../../../src/ui/pages/characters/sheet/HomebrewForm';
+import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
 import { createFakeAccount } from '../../../fakes/fakeAccount';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
 import { fighter, openSheet } from './sheetHarness';
@@ -24,13 +25,16 @@ function openForm(level = 1) {
   const onMake = vi.fn<(item: HomebrewItem) => void>();
   const onCancel = vi.fn();
   render(
-    <HomebrewForm
-      profile={profile}
-      level={level}
-      madeBy="Ane"
-      onMake={onMake}
-      onCancel={onCancel}
-    />,
+    <ServicesProvider services={{} as never}>
+      <HomebrewForm
+        profile={profile}
+        level={level}
+        madeBy="Ane"
+        origin={{ kind: 'earlier' }}
+        onMake={onMake}
+        onCancel={onCancel}
+      />
+    </ServicesProvider>,
   );
   return { onMake, onCancel, made: () => onMake.mock.calls[0]?.[0] };
 }
@@ -181,6 +185,62 @@ describe('the form', () => {
     fireEvent.change(base, { target: { value: '' } });
     click('Crear');
     expect(screen.getByRole('alert').textContent).toContain('Elige de qué objeto parte.');
+  });
+});
+
+describe('a spell', () => {
+  test('is made from one of the rules, with what a spell does and no uses of its own', () => {
+    const { made } = openForm(9);
+    start();
+    pick('Añadir un efecto', 'Mejor ataque y daño');
+    add();
+    pick('Qué es', 'Un conjuro');
+    expect(screen.queryByText('+1 al ataque y al daño')).toBeNull();
+    expect(
+      (screen.getByLabelText('Buscar el conjuro del que parte') as HTMLInputElement).value,
+    ).toBe('');
+    expect(
+      within(screen.getByLabelText('De qué conjuro parte')).queryByRole('option', {
+        name: 'Cimitarra',
+      }),
+    ).toBeNull();
+    expect(screen.queryByLabelText('De qué objeto parte')).toBeNull();
+    expect(screen.queryByLabelText('Cuántas veces se usa')).toBeNull();
+    expect(screen.getByText(/^Se lanza como el conjuro del que parte/)).toBeTruthy();
+    click('Crear');
+    expect(screen.getByRole('alert').textContent).toContain('Elige de qué conjuro parte.');
+    type('Buscar el conjuro del que parte', 'bola de fuego');
+    pick('De qué conjuro parte', 'Bola de fuego (nivel 3)');
+    const kinds = within(screen.getByLabelText('Añadir un efecto')).getAllByRole('option');
+    expect(kinds.map(({ textContent }) => textContent)).toEqual([
+      'Elige qué hace',
+      'Daño extra',
+      'Curar',
+      'Escribirlo con mis palabras',
+    ]);
+    pick('Añadir un efecto', 'Daño extra');
+    pick('Tipo de daño', 'El mismo del conjuro');
+    add();
+    expect(screen.getByText(/^Vale como un conjuro de nivel 4/)).toBeTruthy();
+    click('Crear');
+    expect(made()).toMatchObject({
+      name: 'Colmillo',
+      baseItemId: 'fireball',
+      baseKind: 'spell',
+      uses: { kind: 'always' },
+      effects: [{ kind: 'damage', dice: '1d6', damageTypeId: null, against: null }],
+    });
+  });
+
+  test('can go back to an item, which starts over', () => {
+    openForm();
+    expect(
+      [...(screen.getByLabelText('Qué es') as HTMLSelectElement).options].map((o) => o.text),
+    ).toEqual(['Un objeto', 'Un conjuro']);
+    pick('Qué es', 'Un conjuro');
+    pick('Qué es', 'Un objeto');
+    expect((screen.getByLabelText('De qué objeto parte') as HTMLSelectElement).value).toBe('');
+    expect(screen.getByLabelText('Cuántas veces se usa')).toBeTruthy();
   });
 });
 

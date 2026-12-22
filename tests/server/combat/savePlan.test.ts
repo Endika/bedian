@@ -18,6 +18,18 @@ describe('who a saving throw may be asked of', () => {
   });
 });
 
+test('a saving throw is rolled with advantage by who has something for that ability', async () => {
+  const w = await caster();
+  w.fighters.fighters.set(ARIA, {
+    initiativeModifier: 0,
+    attacksPerAction: 1,
+    saveAdvantages: ['dex'],
+  });
+  w.roll(5, 5, 5, 5);
+  ok(await w.cast([ARIA], custom({})));
+  expect(w.requests().at(-1)).toMatchObject({ purpose: 'Salvación', spec: '2d20kh1+0' });
+});
+
 describe('the damage of a saving throw', () => {
   test('is rolled in the name of the caster the group sees, and of none it does not', async () => {
     const seen = await caster();

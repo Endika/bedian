@@ -96,6 +96,7 @@ export async function resolveSaves(
       conditions: target.conditions,
       exhaustion: target.exhaustion,
       dodging: dodging(target.id),
+      saveAdvantages: theirs.saveAdvantages,
     };
     const mode = policy.saveMode(state, save.abilityId);
     let result: SaveResult;

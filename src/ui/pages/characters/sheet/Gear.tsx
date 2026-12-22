@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import type { AddableItem } from '../../../../application/character/sheet/addItem';
+import { type AddableItem, addableItems } from '../../../../application/character/sheet/addItem';
 import {
   MAX_COINS,
   MAX_STACK,
@@ -43,6 +43,8 @@ function AddItem({
         id="add"
         label="Objeto"
         searchLabel="Buscar un objeto"
+        empty="Elige un objeto"
+        find={addableItems}
         profile={profile}
         value={chosen}
         onChange={setChosen}
@@ -72,7 +74,7 @@ function AddItem({
   );
 }
 
-export function Equipment({ model, profile, character, change }: BlockProps) {
+export function Equipment({ model, profile, character, change, origin, gifts }: BlockProps) {
   const [message, setMessage] = useState('');
   const [dropped, setDropped] = useState<{
     readonly entry: EquipmentEntry;
@@ -178,7 +180,14 @@ export function Equipment({ model, profile, character, change }: BlockProps) {
         )}
       </div>
       <AddItem profile={profile} change={change} say={setMessage} />
-      <HomebrewItems model={model} profile={profile} character={character} change={change} />
+      <HomebrewItems
+        model={model}
+        profile={profile}
+        character={character}
+        change={change}
+        origin={origin}
+        gifts={gifts}
+      />
       <h3>Monedas</h3>
       <ul class="sheet-coins">
         {model.coins.map((coin) => (

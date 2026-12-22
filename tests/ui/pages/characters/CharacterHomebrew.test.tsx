@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { SAVED } from '../../../../src/application/character/sheet/messages';
 import { homebrew } from '../../../domain/character/homebrewFixtures';
 import { FIGHTER_ID, fighter, openSheet } from './sheetHarness';
@@ -36,6 +36,13 @@ test('each homebrew item shows what it does, at what cost, and its story', async
   expect(second?.getByText('A cambio: con una pifia, la carta miente.')).toBeTruthy();
   expect(second?.getByText('Cargas: 2 de 2. Se puede recargar.')).toBeTruthy();
   expect(second?.queryByRole('checkbox')).toBeNull();
+});
+
+test('a spell says how it is cast and is never worn', async () => {
+  const spell = homebrew({ name: 'Bola de hielo', baseItemId: 'shield', baseKind: 'spell' });
+  await openSheet(fighter(0, { homebrew: [spell] }));
+  expect(screen.getByText(/^Abjuración de nivel 1\. Se lanza como Escudo: /)).toBeTruthy();
+  expect(screen.queryByLabelText('Equipado: Bola de hielo')).toBeNull();
 });
 
 test('putting one away is saved with the sheet', async () => {
@@ -75,4 +82,53 @@ test('the last one put down can still be taken back', async () => {
   expect(screen.getByText('Has soltado Baraja de la viuda.', { exact: false })).toBeTruthy();
   click('Deshacer');
   expect(screen.getByRole('heading', { name: 'Baraja de la viuda' })).toBeTruthy();
+});
+
+describe('an item that heals', () => {
+  const potion = homebrew({
+    id: 'potion',
+    name: 'Caldo de la abuela',
+    effects: [{ kind: 'healing', dice: '1d4+3' }],
+    uses: { kind: 'charges', maximum: 3, left: 3, whenSpent: 'gone' },
+  });
+  const points = () => document.querySelector('.sheet-hp-figure strong')?.textContent;
+  const most = () =>
+    Number(document.querySelector('.sheet-hp-max')?.textContent?.replace('de ', ''));
+  const openAt = (current: number) =>
+    openSheet(fighter(0, { homebrew: [potion], hitPoints: { current, temporary: 0 } }), {
+      random: { seed: () => 1, characterId: () => 'x' },
+    });
+  const HEAL = 'Curarme con Caldo de la abuela';
+
+  test('gives its points back for a use, and both can be undone', async () => {
+    await openAt(1);
+    click(HEAL);
+    const healed = Number(points()) - 1;
+    expect(healed).toBeGreaterThanOrEqual(4);
+    expect(healed).toBeLessThanOrEqual(7);
+    expect(
+      screen.getByText(`Caldo de la abuela te cura ${healed} puntos de golpe.`, { exact: false }),
+    ).toBeTruthy();
+    expect(screen.getByText('Cargas: 2 de 3. Al gastarse, desaparece.')).toBeTruthy();
+    click('Deshacer');
+    expect(points()).toBe('1');
+    expect(screen.getByText('Cargas: 3 de 3. Al gastarse, desaparece.')).toBeTruthy();
+  });
+
+  test('never beyond the maximum, and then it spends nothing', async () => {
+    await openAt(1);
+    const maximum = most();
+    cleanup();
+    await openAt(maximum - 1);
+    click(HEAL);
+    expect(points()).toBe(String(maximum));
+    expect(
+      screen.getByText('Caldo de la abuela te cura 1 punto de golpe.', { exact: false }),
+    ).toBeTruthy();
+    click(HEAL);
+    const said = screen.getByText('Ya tienes todos tus puntos de golpe: no se ha gastado nada.');
+    expect(document.activeElement).toBe(said);
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull();
+    expect(screen.getByText('Cargas: 2 de 3. Al gastarse, desaparece.')).toBeTruthy();
+  });
 });

@@ -32,7 +32,8 @@ export type BriefAttack = {
   reachFeet: number | null;
   normalFeet: number | null;
   longFeet: number | null;
-  damage: readonly { dice: string; damageTypeId: string }[];
+  /** `against` is the only type of creature that part of the damage is for. */
+  damage: readonly { dice: string; damageTypeId: string; against?: string }[];
 };
 
 export type BriefSave = {

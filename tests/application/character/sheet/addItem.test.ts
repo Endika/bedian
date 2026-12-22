@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { ADDABLE_PAGE, addableItems } from '../../../../src/application/character/sheet/addItem';
+import {
+  ADDABLE_PAGE,
+  addableItems,
+  addableSpells,
+} from '../../../../src/application/character/sheet/addItem';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
 
 const profile = await sharedProfile();
@@ -30,4 +34,17 @@ describe('addableItems', () => {
     const labels = items.map(({ label }) => label);
     expect(new Set(labels).size).toBe(labels.length);
   });
+});
+
+test('the spells are found by their name and say their level', () => {
+  expect(addableSpells(profile, 'descarga de fuego').items).toEqual([
+    { id: 'fire-bolt', label: 'Descarga de fuego (truco)' },
+  ]);
+  expect(addableSpells(profile, 'bola de fuego').items).toContainEqual({
+    id: 'fireball',
+    label: 'Bola de fuego (nivel 3)',
+  });
+  const all = addableSpells(profile, '');
+  expect(all.total).toBe(profile.spells.length);
+  expect(all.items).toHaveLength(ADDABLE_PAGE);
 });

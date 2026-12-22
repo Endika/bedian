@@ -1,5 +1,5 @@
 // Generated from src/domain/character/Homebrew.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { AbilityId } from '../rules/RuleProfile.ts';
+import type { AbilityId, RuleProfile, Spell } from '../rules/RuleProfile.ts';
 
 /** Whom an extra damage is for: a type of creature the rules know, or words that the game master reads. */
 export type HomebrewFoe =
@@ -49,13 +49,17 @@ export type HomebrewOrigin =
   | { readonly kind: 'earlier' };
 
 /**
- * An item someone made up. It goes with the character for good, to any table, and it says who made it, where and
- * what for. It is made from an item of the rules, whose picture and use it has.
+ * An item, or a spell, that someone made up. It goes with the character for good, to any table, and it says who made it, where and
+ * what for. It is made from an item or a spell of the rules, whose picture and use it has.
  */
 export interface HomebrewItem {
   readonly id: string;
   readonly name: string;
   readonly baseItemId: string;
+  /** Whether `baseItemId` is a spell; missing for an item. An item and a spell may share their id, as Shield does. */
+  readonly baseKind?: 'spell';
+  /** The file of a picture of its own; without one it has that of the item it is made from. */
+  readonly imageAssetId?: string;
   readonly equipped: boolean;
   readonly effects: readonly HomebrewEffect[];
   /** What it asks in return, in words; empty when nothing. */
@@ -68,6 +72,13 @@ export interface HomebrewItem {
   /** Made by a game master over the warning that the rules do not allow it. */
   readonly offRules: boolean;
 }
+
+/** The spell of the rules it is made from; undefined for an item. */
+export const baseSpellOf = (
+  { baseItemId, baseKind }: Pick<HomebrewItem, 'baseItemId' | 'baseKind'>,
+  { spells }: Pick<RuleProfile, 'spells'>,
+): Spell | undefined =>
+  baseKind === 'spell' ? spells.find(({ id }) => id === baseItemId) : undefined;
 
 /** Whether it still does what makes it special: with its uses spent it is at most a plain item of its base. */
 export const hasPower = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
@@ -85,6 +96,12 @@ export const isThere = ({ uses }: Pick<HomebrewItem, 'uses'>): boolean => {
   }
 };
 
-/** The homebrew items a character wears or wields. */
+/** The homebrew items a character wears or wields, which a spell never is. */
 export const wornHomebrew = (items: readonly HomebrewItem[] = []): readonly HomebrewItem[] =>
-  items.filter((item) => isThere(item) && item.equipped);
+  items.filter((item) => isThere(item) && item.equipped && item.baseKind === undefined);
+
+/** What the homebrew items worn do now: nothing from the ones whose uses are spent. */
+export const homebrewEffects = (items?: readonly HomebrewItem[]): readonly HomebrewEffect[] =>
+  wornHomebrew(items)
+    .filter(hasPower)
+    .flatMap(({ effects }) => effects);
