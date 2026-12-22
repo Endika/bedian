@@ -244,3 +244,26 @@ test('the table events api opens a realtime channel for a topic and closes it', 
   ).toBeDefined();
   await expect(Promise.resolve(tableEvents.removeChannel(channel))).resolves.toBeDefined();
 });
+
+test('the homebrew api reads its tables and calls its functions', async () => {
+  const requests = stubFetch();
+  const { homebrew } = createSupabaseApis(URL_BASE, 'anon-key');
+  await homebrew
+    .from('homebrew_rulings')
+    .select('character_id, item_id, content, verdict')
+    .eq('campaign_id', 'c1');
+  await homebrew.rpc('homebrew_rule', {
+    p_campaign: 'c1',
+    p_character: 'k1',
+    p_item: 'h1',
+    p_content: 'x',
+    p_verdict: 'accepted',
+  });
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    [
+      'GET',
+      `${URL_BASE}/rest/v1/homebrew_rulings?select=character_id%2Citem_id%2Ccontent%2Cverdict&campaign_id=eq.c1`,
+    ],
+    ['POST', `${URL_BASE}/rest/v1/rpc/homebrew_rule`],
+  ]);
+});

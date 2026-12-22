@@ -10,6 +10,7 @@ import type { CampaignSeats } from '../application/campaign/CampaignSeats';
 import type { CompanionWriter } from '../application/campaign/companion/CompanionWriter';
 import type { CampaignWriter } from '../application/campaign/dossier/CampaignWriter';
 import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
+import type { HomebrewRulings } from '../application/campaign/HomebrewRulings';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
@@ -76,6 +77,10 @@ export function createUnconfiguredCampaigns(): CampaignAccess {
     leaveCampaign: async () => UNAVAILABLE,
     exportAll: async () => UNAVAILABLE,
   };
+}
+
+export function createUnconfiguredHomebrew(): HomebrewRulings {
+  return { list: async () => UNAVAILABLE, rule: async () => UNAVAILABLE };
 }
 
 export function createUnconfiguredSeats(): CampaignSeats {

@@ -6,6 +6,7 @@ import { roleLead, summaryPath, summaryTitle } from '../../application/campaign/
 import { withBase } from '../../application/navigation/paths';
 import { CompanionsSection } from '../campaign/companion/CompanionsSection';
 import { setFlash } from '../campaign/flash';
+import { HomebrewSection } from '../campaign/HomebrewSection';
 import { ScenesSection } from '../campaign/play/ScenesSection';
 import { RemoveCampaign } from '../campaign/RemoveCampaign';
 import { SeatsSection } from '../campaign/SeatsSection';
@@ -21,6 +22,7 @@ function Opened({ id }: { id: string }) {
   const { campaigns } = useServices();
   const { state, retry } = useLoad(() => campaigns.listMine(), [campaigns, id]);
   const [seatsChanged, setSeatsChanged] = useState(0);
+  const [castChanged, setCastChanged] = useState(0);
   const { route } = useLocation();
 
   if (state.status === 'loading') {
@@ -76,7 +78,14 @@ function Opened({ id }: { id: string }) {
       {found.role === 'gm' && found.kind === 'campaign' ? (
         <ScenesSection campaignId={found.id} />
       ) : null}
-      <SeatsSection campaign={found} changed={seatsChanged} />
+      {found.role === 'gm' ? (
+        <HomebrewSection campaignId={found.id} changed={seatsChanged + castChanged} />
+      ) : null}
+      <SeatsSection
+        campaign={found}
+        changed={seatsChanged}
+        onChanged={() => setCastChanged((count) => count + 1)}
+      />
       <CompanionsSection
         campaign={found}
         onSeatsChanged={() => setSeatsChanged((count) => count + 1)}
