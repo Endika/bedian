@@ -172,7 +172,10 @@ const LINKS: Readonly<
   encounters: { placeId: readLink, foeList: readFoes },
 };
 
-function readItems(value: unknown, section: Section, name: string) {
+/** The bounds a text is held to. */
+type Bound = (bounds: Bounds) => Bounds;
+
+function readItems(value: unknown, section: Section, name: string, bound: Bound) {
   if (!Array.isArray(value)) return bad(name, 'not_a_list');
   if (value.length > section.max) return bad(name, 'too_many');
   const items: Record<string, unknown>[] = [];
@@ -186,7 +189,7 @@ function readItems(value: unknown, section: Section, name: string) {
     ids.add(entry.id);
     const item: Record<string, unknown> = { id: entry.id };
     for (const [field, bounds] of Object.entries(section.fields)) {
-      const read = readText(entry[field], bounds, `${at}.${field}`);
+      const read = readText(entry[field], bound(bounds), `${at}.${field}`);
       if (!read.ok) return read;
       item[field] = read.value;
     }
@@ -257,19 +260,26 @@ export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned
   return { dossier: { ...dossier, scenes, encounters }, cleaned };
 }
 
+/** `parseDossier` for one that is still being written: the texts it needs may be blank. */
+export const parseUnfinishedDossier = (input: unknown): DossierParse =>
+  readDossier(input, (bounds) => ({ ...bounds, required: false }));
+
 /**
  * Checks what came from a person or from the database and gives the dossier cleaned: a tab becomes
  * a space, the characters `isCleanText` refuses go (new lines stay in the texts that may have them)
  * and the spaces around every text are trimmed. Fields it does not know are left out; the links
  * that are missing read as none, and the ones to something that is not there are dropped (`cleaned`).
  */
-export function parseDossier(input: unknown): DossierParse {
+export const parseDossier = (input: unknown): DossierParse =>
+  readDossier(input, (bounds) => bounds);
+
+function readDossier(input: unknown, bound: Bound): DossierParse {
   if (!isRecord(input)) return bad('', 'not_an_object');
-  const title = readText(input.title, TITLE_BOUNDS, 'title');
+  const title = readText(input.title, bound(TITLE_BOUNDS), 'title');
   if (!title.ok) return title;
-  const premise = readText(input.premise, PREMISE_BOUNDS, 'premise');
+  const premise = readText(input.premise, bound(PREMISE_BOUNDS), 'premise');
   if (!premise.ok) return premise;
-  const hook = readText(input.hook, HOOK_BOUNDS, 'hook');
+  const hook = readText(input.hook, bound(HOOK_BOUNDS), 'hook');
   if (!hook.ok) return hook;
   const dossier: Record<string, unknown> = {
     title: title.value,
@@ -277,7 +287,7 @@ export function parseDossier(input: unknown): DossierParse {
     hook: hook.value,
   };
   for (const [name, section] of Object.entries(DOSSIER_SECTIONS)) {
-    const items = readItems(input[name], section, name);
+    const items = readItems(input[name], section, name, bound);
     if (!items.ok) return items;
     dossier[name] = items.value;
   }
