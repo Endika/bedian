@@ -16,6 +16,7 @@ import type { CampaignSeats } from './campaign/CampaignSeats';
 import type { CompanionWriter } from './campaign/companion/CompanionWriter';
 import type { CampaignWriter } from './campaign/dossier/CampaignWriter';
 import type { DossierRepository } from './campaign/dossier/DossierRepository';
+import type { HomebrewGrants } from './campaign/HomebrewGrants';
 import type { HomebrewRulings } from './campaign/HomebrewRulings';
 import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
@@ -39,8 +40,8 @@ export type Services = {
   characters: CharacterRepository;
   campaigns: CampaignAccess;
   seats: CampaignSeats;
-  /** What each game master decided about the homebrew items of the characters. */
-  homebrew: HomebrewRulings;
+  /** What each game master decided about the homebrew items of the characters, and those they give. */
+  homebrew: HomebrewRulings & HomebrewGrants;
   dossiers: DossierRepository;
   /** Drafts the dossier of a campaign with the AI. */
   writer: CampaignWriter;

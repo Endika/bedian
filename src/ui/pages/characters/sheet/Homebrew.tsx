@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import type { HomebrewCard } from '../../../../application/character/sheet/homebrew';
+import { type HomebrewCard, homebrewCards } from '../../../../application/character/sheet/homebrew';
 import {
   withHomebrewEquipped,
   withHomebrewRecovered,
@@ -15,10 +15,13 @@ import { EquipmentImage } from '../../compendium/parts';
 import type { BlockProps } from './blocks';
 import { HomebrewForm } from './HomebrewForm';
 
+const GIFTS_FAILED = 'No he podido comprobar si te han dado algo.';
+const REFUSAL_FAILED = 'No se ha podido rechazar. Comprueba tu conexión e inténtalo de nuevo.';
+
 type Edit = (character: Character, id: string) => Character;
 
 /** The items made up for the character, each with what it does and its story. */
-export function HomebrewItems({ model, profile, character, change, origin }: BlockProps) {
+export function HomebrewItems({ model, profile, character, change, origin, gifts }: BlockProps) {
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<{ item: HomebrewItem; index: number } | null>(null);
   const status = useRef<HTMLDivElement>(null);
@@ -35,6 +38,61 @@ export function HomebrewItems({ model, profile, character, change, origin }: Blo
   return (
     <>
       <h3 class={model.homebrew.length === 0 ? 'no-print' : undefined}>Creaciones</h3>
+      {gifts.failed ? <p class="no-print">{GIFTS_FAILED}</p> : null}
+      {gifts.waiting.length === 0 ? null : (
+        <ul class="sheet-homebrew no-print" aria-label="Te entregan">
+          {gifts.waiting.map((gift) => {
+            const { item } = gift;
+            const [card] = homebrewCards({ homebrew: [item] }, profile) as [HomebrewCard];
+            return (
+              <li key={gift.id}>
+                <EquipmentImage itemId={item.baseItemId} />
+                <div>
+                  <h4>
+                    {item.madeBy} te entrega: {item.name}
+                  </h4>
+                  <p class="sheet-homebrew-meta">{card.baseName}</p>
+                  <ul class="sheet-homebrew-effects">
+                    {card.effects.map((effect) => (
+                      <li key={effect}>{effect}</li>
+                    ))}
+                  </ul>
+                  {item.cost === '' ? null : <p>A cambio: {item.cost}</p>}
+                  {card.uses === null ? null : <p class="sheet-homebrew-meta">{card.uses}</p>}
+                  <div class="sheet-item-actions">
+                    <button
+                      type="button"
+                      class="button"
+                      aria-label={`Coger ${item.name}`}
+                      onClick={() => {
+                        change((found) => withNewHomebrew(found, item));
+                        setMessage(`Has cogido ${item.name}. Guarda la ficha para quedártelo.`);
+                        setUndo(null);
+                        status.current?.focus();
+                      }}
+                    >
+                      Coger
+                    </button>
+                    <button
+                      type="button"
+                      class="button button-quiet"
+                      aria-label={`No coger ${item.name}`}
+                      onClick={async () => {
+                        const gone = await gifts.refuse(gift);
+                        setMessage(gone ? `No has cogido ${item.name}.` : REFUSAL_FAILED);
+                        setUndo(null);
+                        status.current?.focus();
+                      }}
+                    >
+                      No lo quiero
+                    </button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <ul class="sheet-homebrew">
         {model.homebrew.map((card) => (
           <li key={card.id}>

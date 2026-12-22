@@ -3,7 +3,6 @@ import type { SheetTarget } from '../../application/board/table/sheetTarget';
 import { campaignNameOf, loadHomebrewTable } from '../../application/campaign/homebrewTable';
 import { monsterTypeLine } from '../../application/compendium/format';
 import { isNoticeOf } from '../../application/table/noticeRules';
-import type { HomebrewOrigin } from '../../domain/character/Homebrew';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { LoadedCharacter } from '../pages/characters/sheet/LoadedCharacter';
 import { SheetView } from '../pages/characters/sheet/SheetView';
@@ -11,6 +10,7 @@ import { LoadedItem } from '../pages/compendium/Detail';
 import { StatBlock } from '../pages/compendium/MonsterDetail';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { GiveHomebrew } from './GiveHomebrew';
 import { RestBlock } from './RestBlock';
 
 type Props = {
@@ -64,7 +64,7 @@ function RestedSheet({
   );
   const campaignName = (name.status === 'ready' && name.data) || NAMELESS;
   const origin = useMemo(
-    (): HomebrewOrigin => ({ kind: 'campaign', campaignId, campaignName }),
+    () => ({ kind: 'campaign', campaignId, campaignName }) as const,
     [campaignId, campaignName],
   );
   return (
@@ -105,6 +105,13 @@ function RestedSheet({
               <p class="compendium-notice" role="status">
                 {NO_RULINGS}
               </p>
+            ) : null}
+            {!target.own && table.status === 'ready' && table.data.humanGm ? (
+              <GiveHomebrew
+                character={opened.stored.character}
+                profile={opened.profile}
+                origin={origin}
+              />
             ) : null}
             <SheetView
               {...opened}

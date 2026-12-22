@@ -72,7 +72,7 @@ function AddItem({
   );
 }
 
-export function Equipment({ model, profile, character, change, origin }: BlockProps) {
+export function Equipment({ model, profile, character, change, origin, gifts }: BlockProps) {
   const [message, setMessage] = useState('');
   const [dropped, setDropped] = useState<{
     readonly entry: EquipmentEntry;
@@ -184,6 +184,7 @@ export function Equipment({ model, profile, character, change, origin }: BlockPr
         character={character}
         change={change}
         origin={origin}
+        gifts={gifts}
       />
       <h3>Monedas</h3>
       <ul class="sheet-coins">

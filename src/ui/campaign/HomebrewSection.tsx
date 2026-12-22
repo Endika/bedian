@@ -1,10 +1,10 @@
 import { useRef, useState } from 'preact/hooks';
+import { homebrewErrorMessage } from '../../application/campaign/homebrewMessages';
 import {
   type HomebrewReview,
   loadHomebrewReview,
   type ReviewedItem,
 } from '../../application/campaign/homebrewReview';
-import { seatErrorMessage } from '../../application/campaign/seatMessages';
 import type { HomebrewVerdict } from '../../domain/mechanics/homebrewAtTable';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
@@ -112,7 +112,7 @@ function Review({ campaignId, review }: { campaignId: string; review: HomebrewRe
     setMessage(
       ruled.ok
         ? { role: 'status', text: DONE[verdict](card.name) }
-        : { role: 'alert', text: seatErrorMessage(ruled.error) },
+        : { role: 'alert', text: homebrewErrorMessage(ruled.error) },
     );
     notice.current?.focus();
   };

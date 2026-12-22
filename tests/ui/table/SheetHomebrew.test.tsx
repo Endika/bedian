@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
+import type { HomebrewGrant } from '../../../src/application/campaign/HomebrewGrants';
 import type { CharacterRuling } from '../../../src/application/campaign/HomebrewRulings';
 import type { Services } from '../../../src/application/services';
 import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaign/tableSettings';
@@ -36,6 +37,9 @@ async function open({
   gmMode = 'humano' as GmMode,
   failing = false,
   named = true,
+  listed = true,
+  given = [] as readonly HomebrewGrant[],
+  own = true,
   items = [cloak],
 } = {}) {
   const store = createFakeCharacterStore();
@@ -44,7 +48,7 @@ async function open({
     fighterCharacter({ id: KAELA, name: 'Kaela', ...(items.length ? { homebrew: items } : {}) }),
     'srd-5.2',
   );
-  const decisions = createFakeHomebrew(rulings);
+  const decisions = createFakeHomebrew(rulings, given);
   if (failing) decisions.fail('network');
   const campaigns = {
     getSettings: async () => ({ ok: true, value: { ...DEFAULT_TABLE_SETTINGS, gmMode } }),
@@ -54,7 +58,7 @@ async function open({
             ok: true,
             value: [
               { id: 't0', title: 'Otra' },
-              { id: 't1', title: 'La mina', kind: 'campaign' },
+              ...(listed ? [{ id: 't1', title: 'La mina', kind: 'campaign' }] : []),
             ],
           }
         : { ok: false, error: 'network' },
@@ -72,7 +76,7 @@ async function open({
       }
     >
       <SheetPanel
-        target={{ kind: 'character', characterId: KAELA, label: 'Kaela', own: true }}
+        target={{ kind: 'character', characterId: KAELA, label: 'Kaela', own }}
         back={null}
         campaignId="t1"
         rests={false}
@@ -80,10 +84,11 @@ async function open({
     </ServicesProvider>,
   );
   await screen.findByRole('heading', { name: 'Kaela' });
+  return { decisions, stored: () => characters.get(KAELA) };
 }
 
-const make = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Crear algo nuevo' }));
+const make = async (opener = 'Crear algo nuevo') => {
+  fireEvent.click(await screen.findByRole('button', { name: opener }));
   const type = (label: string, value: string) =>
     fireEvent.input(screen.getByLabelText(label), { target: { value } });
   const pick = (label: string, option: string) => {
@@ -98,7 +103,6 @@ const make = async () => {
   pick('Añadir un efecto', 'Mejor ataque y daño');
   fireEvent.click(screen.getByRole('button', { name: 'Añadir este efecto' }));
   fireEvent.click(screen.getByRole('button', { name: 'Crear' }));
-  await screen.findByRole('heading', { name: 'Colmillo' });
 };
 
 describe('what is made on a sheet open at a table', () => {
@@ -114,11 +118,14 @@ describe('what is made on a sheet open at a table', () => {
     expect(await screen.findByText(/^Falta el visto bueno del máster/)).toBeTruthy();
   });
 
-  test('comes from the campaign though its name cannot be read', async () => {
-    await open({ items: [], named: false });
-    await make();
-    expect(screen.getByText(/^En «Esta campaña», el /)).toBeTruthy();
-  });
+  test.each([{ named: false }, { listed: false }])(
+    'comes from the campaign though its name cannot be read: %o',
+    async (campaign) => {
+      await open({ items: [], ...campaign });
+      await make();
+      expect(await screen.findByText(/^En «Esta campaña», el /)).toBeTruthy();
+    },
+  );
 });
 
 describe('the homebrew items of a sheet open at a table', () => {
@@ -146,6 +153,107 @@ describe('the homebrew items of a sheet open at a table', () => {
     cleanup();
     await open({ failing: true, items: [] });
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.queryByText(/^No he podido comprobar/)).toBeNull();
+    expect(screen.queryByText(/^No he podido comprobar qué/)).toBeNull();
+  });
+});
+
+describe('what the game master gives', () => {
+  const GIVE = 'Crear algo para Kaela';
+  const boots = homebrew({
+    id: 'boots',
+    name: 'Botas del cobarde',
+    madeBy: 'Nora',
+    cost: 'Tiemblas',
+  });
+  const gift = { id: 'g1', item: boots };
+
+  test('is made on the sheet of a player, and waits for them there', async () => {
+    const { decisions } = await open({ own: false });
+    await make(GIVE);
+    const said = await screen.findByText('Colmillo espera en la ficha de Kaela, en «Creaciones».');
+    expect(document.activeElement).toBe(said);
+    expect(decisions.given[0]?.item).toMatchObject({
+      name: 'Colmillo',
+      madeBy: 'Ane',
+      origin: { kind: 'campaign', campaignId: 't1', campaignName: 'La mina' },
+    });
+    expect(screen.getByRole('button', { name: GIVE })).toBeTruthy();
+  });
+
+  test('is only for a person who runs the table: the AI makes its own', async () => {
+    await open({ own: false, gmMode: 'ia' });
+    await act(() => new Promise<void>((done) => setTimeout(done, 100)));
+    expect(screen.queryByRole('button', { name: GIVE })).toBeNull();
+  });
+
+  test('keeps what was filled in when it cannot be given, and can be left', async () => {
+    const { decisions } = await open({ own: false });
+    await screen.findByRole('button', { name: GIVE });
+    decisions.fail('too_many');
+    await make(GIVE);
+    expect(await screen.findByText(/^Ya tiene demasiadas cosas por coger/)).toBeTruthy();
+    expect(screen.getByDisplayValue('Colmillo')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(screen.getByRole('button', { name: GIVE })).toBeTruthy();
+  });
+
+  test('is not for the own sheet, nor shown to who only reads it', async () => {
+    await open({ given: [gift] });
+    await screen.findByRole('button', { name: 'Coger Botas del cobarde' });
+    expect(screen.queryByRole('button', { name: GIVE })).toBeNull();
+    cleanup();
+    await open({ given: [gift], own: false });
+    await screen.findByRole('button', { name: GIVE });
+    // Long enough for the effects of the sheet to have asked, had they to.
+    await act(() => new Promise<void>((done) => setTimeout(done, 100)));
+    expect(screen.queryByRole('list', { name: 'Te entregan' })).toBeNull();
+  });
+
+  test('is taken, and stops waiting only once the sheet that has it is saved', async () => {
+    const { decisions, stored } = await open({ given: [gift] });
+    const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
+    expect(list.getByRole('heading', { name: 'Nora te entrega: Botas del cobarde' })).toBeTruthy();
+    expect(list.getByText('+1 al ataque y al daño')).toBeTruthy();
+    expect(list.getByText('A cambio: Tiemblas')).toBeTruthy();
+    fireEvent.click(list.getByRole('button', { name: 'Coger Botas del cobarde' }));
+    const said = await screen.findByText(/^Has cogido Botas del cobarde\. Guarda la ficha/);
+    expect(document.activeElement).toBe(said);
+    expect(screen.queryByRole('list', { name: 'Te entregan' })).toBeNull();
+    expect(decisions.given).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
+    await waitFor(() => expect(decisions.given).toHaveLength(0));
+    const saved = await stored();
+    expect(saved.ok && saved.value?.character.homebrew?.map(({ id }) => id)).toContain('boots');
+  });
+
+  test('says how many uses it has, and nothing of a price it does not have', async () => {
+    const potion = homebrew({
+      id: 'potion',
+      name: 'Caldo',
+      uses: { kind: 'charges', maximum: 2, left: 2, whenSpent: 'gone' },
+    });
+    await open({ given: [{ id: 'g2', item: potion }] });
+    const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
+    expect(list.getByText('Cargas: 2 de 2. Al gastarse, desaparece.')).toBeTruthy();
+    expect(list.queryByText(/^A cambio/)).toBeNull();
+  });
+
+  test('can be refused, unless it does not get through', async () => {
+    const { decisions } = await open({ given: [gift] });
+    const refuse = await screen.findByRole('button', { name: 'No coger Botas del cobarde' });
+    decisions.fail('network');
+    fireEvent.click(refuse);
+    expect(await screen.findByText(/^No se ha podido rechazar/)).toBeTruthy();
+    expect(screen.getByRole('list', { name: 'Te entregan' })).toBeTruthy();
+    decisions.fail(null);
+    fireEvent.click(refuse);
+    expect(await screen.findByText('No has cogido Botas del cobarde.')).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Te entregan' })).toBeNull();
+    expect(decisions.given).toHaveLength(0);
+  });
+
+  test('says so when it cannot be read', async () => {
+    await open({ failing: true });
+    expect(await screen.findByText('No he podido comprobar si te han dado algo.')).toBeTruthy();
   });
 });
