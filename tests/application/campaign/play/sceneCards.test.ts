@@ -117,7 +117,6 @@ test('lists the encounters of the place of the card that name foes, in the dossi
   const encounter = (n: number, placeId: string | null, foes: number) => ({
     id: id(n),
     title: `Encuentro ${n}`,
-    where: '',
     foes: '',
     notes: '',
     placeId,

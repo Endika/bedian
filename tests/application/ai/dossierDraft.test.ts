@@ -93,6 +93,40 @@ describe('the links', () => {
   });
 });
 
+describe('the place of an encounter', () => {
+  const placed = async (places: unknown[], placeId: unknown) => {
+    const json = asJson(draft());
+    const [encounter] = json.encounters as object[];
+    const [place] = json.places as object[];
+    const result = await setup([
+      asText({
+        ...json,
+        places: places.map((placeName, n) => ({ ...place, id: placeName, name: `Lugar ${n}` })),
+        encounters: [{ ...encounter, placeId }],
+      }),
+    ]).run();
+    const { dossier } = result as { dossier: Dossier };
+    return dossier.places.findIndex((item) => item.id === dossier.encounters[0]!.placeId);
+  };
+
+  test('is the place it names, whatever ids the server gives', async () => {
+    expect(await placed(['p1', 'p2', 'p3'], 'p2')).toBe(1);
+  });
+
+  test.each([['p9'], [''], [null], [undefined], [7]])('is none when it names %j', async (name) => {
+    expect(await placed(['p1', 'p2'], name)).toBe(-1);
+  });
+
+  test('is none when neither the place nor the encounter says an id', async () => {
+    expect(await placed([undefined], undefined)).toBe(-1);
+    expect(await placed([null], null)).toBe(-1);
+  });
+
+  test('is only one of the places: the id of another item is not one', async () => {
+    expect(await placed(['p1'], id(1))).toBe(-1);
+  });
+});
+
 describe('the ids', () => {
   test('are made again when they are not UUIDs, are missing or repeat one, in every section', async () => {
     const json = asJson(draft());

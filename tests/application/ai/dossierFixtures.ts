@@ -31,7 +31,6 @@ export const draft = (overrides: Partial<Dossier> = {}): Dossier =>
       {
         id: id(11),
         title: 'Ranas',
-        where: 'El pozo',
         foes: '3 × Rana gigante',
         notes: 'Huyen.',
         placeId: null,
@@ -40,7 +39,6 @@ export const draft = (overrides: Partial<Dossier> = {}): Dossier =>
       {
         id: id(12),
         title: 'El cruce',
-        where: 'El río',
         foes: '1 × Cocodrilo; 2 × Rata',
         notes: 'Acechan.',
         placeId: null,
@@ -49,7 +47,6 @@ export const draft = (overrides: Partial<Dossier> = {}): Dossier =>
       {
         id: id(13),
         title: 'La charla',
-        where: 'La choza',
         foes: '',
         notes: 'Sin lucha.',
         placeId: null,

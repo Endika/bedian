@@ -23,7 +23,7 @@ describe('the instructions', () => {
       - "scenes": up to 30 items, the story beats, in the order they are meant to be played. Each is {"id", "title" (up to 80, required, one line), "summary" (up to 1000)}.
       - "places": up to 40 items, the places the group visits, with what they see and what they do not. Each is {"id", "name" (up to 80, required, one line), "description" (up to 1000), "secret" (up to 1000)}.
       - "npcs": up to 40 items, the people the group meets. Each is {"id", "name" (up to 80, required, one line), "role" (up to 160, one line), "personality" (up to 1000), "goal" (up to 1000), "secret" (up to 1000)}.
-      - "encounters": up to 40 items, the fights and the dangers; "foes" lists the creatures, and "notes" says how the encounter plays out. Each is {"id", "title" (up to 80, required, one line), "where" (up to 160, one line), "foes" (up to 1000), "notes" (up to 1000)}.
+      - "encounters": up to 40 items, the fights and the dangers; "foes" lists the creatures, "notes" says how the encounter plays out, and "placeId" is the "id" of the item of "places" where it happens. Each is {"id", "title" (up to 80, required, one line), "foes" (up to 1000), "notes" (up to 1200), "placeId"}.
       - "treasures": up to 40 items, the rewards. Each is {"id", "name" (up to 80, required, one line), "where" (up to 160, one line), "notes" (up to 1000)}.
       - "secrets": up to 40 items, what the group can find out, and "revealWhen" says what makes them find it. Each is {"id", "text" (up to 1000, required), "revealWhen" (up to 1000)}.
       Every item has an "id": any short string that is unique in the whole answer, such as "s1" or "n2". The server replaces it.

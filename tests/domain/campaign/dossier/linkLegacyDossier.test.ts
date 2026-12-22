@@ -2,7 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { catalog } from '../../../../src/content/catalog';
 import { loadMonsterIndex } from '../../../../src/content/srd-5.2';
 import type { Dossier, DossierEncounter } from '../../../../src/domain/campaign/dossier/Dossier';
-import { linkLegacyDossier } from '../../../../src/domain/campaign/dossier/linkLegacyDossier';
+import {
+  linkFoes,
+  linkLegacyDossier,
+} from '../../../../src/domain/campaign/dossier/linkLegacyDossier';
 import {
   compactDossier,
   MAX_DOSSIER_BYTES,
@@ -18,7 +21,6 @@ const creatures = [
 
 const encounter = (patch: Partial<DossierEncounter>): DossierEncounter => ({
   ...makeDossier().encounters[0]!,
-  where: '',
   foes: '',
   ...patch,
 });
@@ -27,69 +29,6 @@ const withEncounters = (...encounters: DossierEncounter[]): Dossier => makeDossi
 
 const link = (dossier: Dossier) => linkLegacyDossier(dossier, creatures);
 const first = (dossier: Dossier) => link(dossier).dossier.encounters[0]!;
-
-describe('the place of an encounter', () => {
-  test.each([
-    ['the same name', 'El pozo'],
-    ['another case', 'EL POZO'],
-    ['accents and punctuation around', '  «El pozo». '],
-    ['no article', 'pozo'],
-    ['another article', 'Un pozo'],
-    ['a separator run inside', 'El  -  pozo'],
-    ['accents of the text', 'EL PÓZO'],
-    ['the article los', 'Los pozo'],
-    ['the article la', 'La pozo'],
-    ['the article las', 'Las pozo'],
-    ['the article una', 'Una pozo'],
-  ])('is linked by %s', (_, where) => {
-    const result = link(withEncounters(encounter({ where })));
-    expect(result.dossier.encounters[0]!.placeId).toBe(id(2));
-    expect(result.linked).toEqual(['encounters[0].placeId']);
-    expect(result.skipped).toBeNull();
-  });
-
-  test.each([
-    ['more words', 'El pozo y la escalera'],
-    ['a part of the name', 'poz'],
-    ['another place', 'El pantano'],
-    ['nothing', ''],
-    ['only punctuation', '¿?'],
-  ])('is not linked with %s', (_, where) => {
-    expect(first(withEncounters(encounter({ where }))).placeId).toBeNull();
-  });
-
-  test('is not linked when two places have that name', () => {
-    const dossier = makeDossier({
-      places: [
-        { ...makeDossier().places[0]!, id: id(10), name: 'El pozo' },
-        { ...makeDossier().places[0]!, id: id(11), name: 'Pozo' },
-      ],
-      encounters: [encounter({ where: 'el pozo' })],
-    });
-    expect(first(dossier).placeId).toBeNull();
-  });
-
-  test('is not linked to a place whose name says nothing', () => {
-    const dossier = makeDossier({
-      places: [{ ...makeDossier().places[0]!, name: '...' }],
-      encounters: [encounter({ where: '!!' })],
-    });
-    expect(first(dossier).placeId).toBeNull();
-  });
-
-  test('is linked whatever the accents of the place', () => {
-    const dossier = makeDossier({
-      places: [{ ...makeDossier().places[0]!, name: 'La cámara' }],
-      encounters: [encounter({ where: 'La camara' })],
-    });
-    expect(first(dossier).placeId).toBe(id(2));
-  });
-
-  test('is linked with a dash or a run of spaces inside the name', () => {
-    expect(first(withEncounters(encounter({ where: 'El - pozo' }))).placeId).toBe(id(2));
-    expect(first(withEncounters(encounter({ where: 'El  pozo' }))).placeId).toBe(id(2));
-  });
-});
 
 describe('the creatures of an encounter', () => {
   test('are linked by their name, in a count', () => {
@@ -171,29 +110,37 @@ describe('the creatures of an encounter', () => {
   });
 });
 
+describe('a new dossier', () => {
+  test('has its creatures linked even when its places already are', () => {
+    const dossier = withEncounters(encounter({ placeId: id(2), foes: '3 × Gul' }));
+    expect(linkFoes(dossier, creatures)).toEqual({
+      dossier: {
+        ...dossier,
+        encounters: [{ ...dossier.encounters[0], foeList: [{ monsterId: 'ghoul', count: 3 }] }],
+      },
+      linked: ['encounters[0].foeList'],
+      skipped: null,
+    });
+  });
+});
+
 describe('the rest of the dossier', () => {
   test('keeps every text and the links of the scenes', () => {
-    const dossier = withEncounters(
-      encounter({ where: 'El pozo', foes: '3 × Gul', notes: 'Huyen.' }),
-    );
+    const dossier = withEncounters(encounter({ foes: '3 × Gul', notes: 'Huyen.' }));
     const { dossier: linked } = link(dossier);
     expect(linked).toEqual({
       ...dossier,
-      encounters: [
-        { ...dossier.encounters[0], placeId: id(2), foeList: [{ monsterId: 'ghoul', count: 3 }] },
-      ],
+      encounters: [{ ...dossier.encounters[0], foeList: [{ monsterId: 'ghoul', count: 3 }] }],
     });
   });
 
   test('names the encounter of each link', () => {
-    const result = link(
-      withEncounters(encounter({}), encounter({ id: id(20), where: 'El pozo', foes: '1 × Gul' })),
-    );
-    expect(result.linked).toEqual(['encounters[1].placeId', 'encounters[1].foeList']);
+    const result = link(withEncounters(encounter({}), encounter({ id: id(20), foes: '1 × Gul' })));
+    expect(result.linked).toEqual(['encounters[1].foeList']);
   });
 
   test('is linked once, however many times it is linked', () => {
-    const once = link(withEncounters(encounter({ where: 'El pozo', foes: '3 × Gul' })));
+    const once = link(withEncounters(encounter({ foes: '3 × Gul' })));
     const twice = link(once.dossier);
     expect(twice.dossier).toEqual(once.dossier);
     expect(twice.linked).toEqual([]);
@@ -221,7 +168,7 @@ describe('the rest of the dossier', () => {
   ])('is left as it was when it has a link: %s', (_, patch) => {
     const dossier = makeDossier({
       ...patch,
-      encounters: [encounter({ where: 'El pozo', foes: '3 × Gul' })],
+      encounters: [encounter({ foes: '3 × Gul' })],
     });
     expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
   });
@@ -231,17 +178,14 @@ describe('the rest of the dossier', () => {
     ['the creatures of an encounter', { foeList: [{ monsterId: 'skeleton', count: 9 }] }],
   ])('is left as it was when it has a link: %s', (_, patch) => {
     const dossier = withEncounters(
-      encounter({ where: 'El pozo', foes: '3 × Gul' }),
-      encounter({ id: id(20), where: 'El pozo', foes: '3 × Gul', ...patch }),
+      encounter({ foes: '3 × Gul' }),
+      encounter({ id: id(20), foes: '3 × Gul', ...patch }),
     );
     expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
   });
 
   test('is left as it was, and said to be invalid, when it cannot be read', () => {
-    const dossier = withEncounters(
-      encounter({ where: 'El pozo' }),
-      encounter({ where: 'El pozo' }),
-    );
+    const dossier = withEncounters(encounter({ foes: '1 × Gul' }), encounter({ foes: '1 × Gul' }));
     expect(link(dossier)).toEqual({ dossier, linked: [], skipped: 'invalid' });
   });
 
@@ -251,7 +195,6 @@ describe('the rest of the dossier', () => {
         ...Array.from({ length: 40 }, (_, n) =>
           encounter({
             id: id(100 + n),
-            where: 'El pozo',
             foes: '1 × Gul',
             notes: 'x'.repeat(size),
           }),

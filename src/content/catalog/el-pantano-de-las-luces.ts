@@ -144,20 +144,18 @@ export const pantanoDeLasLuces: CatalogEntry = {
         placeId: 'fed9a472-8ed8-4de0-af38-4aee61b52364',
         foeList: [{ monsterId: 'giant-frog', count: 3 }],
         title: 'Las ranas del canal',
-        where: 'Primer tramo de los bajíos',
         foes: '3 × Rana gigante',
         notes:
-          'Atacan desde el agua a quien camina por el borde. Huyen si matan a una. Se pueden esquivar con una vara de sondeo.',
+          'En el primer tramo de los bajíos. Atacan desde el agua a quien camina por el borde. Huyen si matan a una. Se pueden esquivar con una vara de sondeo.',
       },
       {
         id: 'f8527452-5687-40c4-8d24-1f4ddb01722f',
         placeId: 'fed9a472-8ed8-4de0-af38-4aee61b52364',
         foeList: [{ monsterId: 'crocodile', count: 1 }],
         title: 'El canal estrecho',
-        where: 'Segundo tramo de los bajíos',
         foes: '1 × Cocodrilo',
         notes:
-          'Acecha donde la barca tiene que pasar de a una. Se aleja si le lanzan carne o se le asusta con fuego.',
+          'En el segundo tramo de los bajíos. Acecha donde la barca tiene que pasar de a una. Se aleja si le lanzan carne o se le asusta con fuego.',
       },
       {
         id: '46cecbbd-00fd-4a7b-a419-0ae9b9c474e7',
@@ -167,10 +165,9 @@ export const pantanoDeLasLuces: CatalogEntry = {
           { monsterId: 'sprite', count: 2 },
         ],
         title: 'Las luces que guían',
-        where: 'Tercer tramo de los bajíos',
         foes: '1 × Fuego fatuo; 2 × Duende',
         notes:
-          'El fuego fatuo se oculta tras la niebla y atrae. Los duendes lo acompañan y bromean. Si alguien les cuenta algo gracioso o una verdad pequeña, ceden el paso.',
+          'En el tercer tramo de los bajíos. El fuego fatuo se oculta tras la niebla y atrae. Los duendes lo acompañan y bromean. Si alguien les cuenta algo gracioso o una verdad pequeña, ceden el paso.',
       },
       {
         id: 'f9b274a6-2394-41e6-a4a0-2158ebba98a1',
@@ -180,10 +177,9 @@ export const pantanoDeLasLuces: CatalogEntry = {
           { monsterId: 'will-o-wisp', count: 2 },
         ],
         title: 'La guardiana de la ciénaga',
-        where: 'La cabaña de Abuela Junco',
         foes: '1 × Saga cetrina; 2 × Fuego fatuo',
         notes:
-          'Junco prefiere hablar antes que luchar. Si se pelea, los fuegos fatuos apagan sus luces y atacan por sorpresa. Si muere la saga, las personas dormidas despiertan descalzas y confusas.',
+          'En su cabaña. Junco prefiere hablar antes que luchar. Si se pelea, los fuegos fatuos apagan sus luces y atacan por sorpresa. Si muere la saga, las personas dormidas despiertan descalzas y confusas.',
       },
     ],
     treasures: [

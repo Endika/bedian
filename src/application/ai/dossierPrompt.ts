@@ -33,17 +33,22 @@ const SECTION_ABOUT = {
   places: 'the places the group visits, with what they see and what they do not',
   npcs: 'the people the group meets',
   encounters:
-    'the fights and the dangers; "foes" lists the creatures, and "notes" says how the encounter plays out',
+    'the fights and the dangers; "foes" lists the creatures, "notes" says how the encounter plays out, and "placeId" is the "id" of the item of "places" where it happens',
   treasures: 'the rewards',
   secrets: 'what the group can find out, and "revealWhen" says what makes them find it',
 } as const satisfies Record<keyof typeof DOSSIER_SECTIONS, string>;
+
+/** What the model links in each section, besides its texts. */
+const SECTION_LINKS: Partial<Record<keyof typeof DOSSIER_SECTIONS, string>> = {
+  encounters: ', "placeId"',
+};
 
 const sectionLine = (name: keyof typeof DOSSIER_SECTIONS): string => {
   const section = DOSSIER_SECTIONS[name];
   const fields = Object.entries(section.fields).map(
     ([field, bounds]) => `"${field}" (${range(bounds)})`,
   );
-  return `- "${name}": up to ${section.max} items, ${SECTION_ABOUT[name]}. Each is {"id", ${fields.join(', ')}}.`;
+  return `- "${name}": up to ${section.max} items, ${SECTION_ABOUT[name]}. Each is {"id", ${fields.join(', ')}${SECTION_LINKS[name] ?? ''}}.`;
 };
 
 const SECTION_NAMES = Object.keys(DOSSIER_SECTIONS) as (keyof typeof DOSSIER_SECTIONS)[];

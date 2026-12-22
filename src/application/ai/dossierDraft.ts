@@ -35,10 +35,14 @@ type Attempt =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot make UUIDs. */
+/**
+ * Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot
+ * make UUIDs, and points each encounter to the new id of its place, or to none when it names no place.
+ */
 function withIds(draft: unknown, newId: () => string): unknown {
   if (!isRecord(draft)) return draft;
   const seen = new Set<string>();
+  const places = new Map<unknown, string>();
   const items = Object.fromEntries(
     Object.keys(DOSSIER_SECTIONS)
       .filter((name) => Array.isArray(draft[name]))
@@ -48,7 +52,10 @@ function withIds(draft: unknown, newId: () => string): unknown {
           if (!isRecord(item)) return item;
           const id = isDossierId(item.id) && !seen.has(item.id) ? item.id : newId();
           seen.add(id);
-          return { ...item, id };
+          if (name === 'places' && typeof item.id === 'string') places.set(item.id, id);
+          return name === 'encounters'
+            ? { ...item, id, placeId: places.get(item.placeId) ?? null }
+            : { ...item, id };
         }),
       ]),
   );

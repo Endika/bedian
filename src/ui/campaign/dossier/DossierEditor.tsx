@@ -64,6 +64,7 @@ import type {
 } from '../../../domain/campaign/dossier/Dossier';
 import {
   type LinkedDossier,
+  linkFoes,
   linkLegacyDossier,
 } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { type DossierIssue, parseDossier } from '../../../domain/campaign/dossier/parseDossier';
@@ -350,37 +351,33 @@ export function DossierEditor({
   };
 
   const beforeField = (section: ItemSection, name: string, id: string) => {
-    if (section !== 'encounters') return null;
+    if (section !== 'encounters' || name !== 'foes') return null;
     const encounter = state.draft.encounters.find((item) => item.id === id) as DossierEncounter;
-    if (name === 'where') {
-      const lacksPlace = progress.items.encounters.some(
-        (item) => item.id === id && item.warnings.length > 0,
-      );
-      return (
-        <>
-          <PlaceSelect
-            encounter={encounter}
-            places={state.draft.places}
-            busy={saving}
-            dispatch={change}
-          />
-          {lacksPlace ? (
-            <p class="dossier-warning">
-              <span aria-hidden="true">▲</span> {NO_ENCOUNTER_PLACE_WARNING}
-            </p>
-          ) : null}
-        </>
-      );
-    }
-    return name === 'foes' ? (
-      <FoePicker
-        encounter={encounter}
-        bestiary={bestiary}
-        busy={saving}
-        dispatch={change}
-        announce={setHeard}
-      />
-    ) : null;
+    const lacksPlace = progress.items.encounters.some(
+      (item) => item.id === id && item.warnings.length > 0,
+    );
+    return (
+      <>
+        <PlaceSelect
+          encounter={encounter}
+          places={state.draft.places}
+          busy={saving}
+          dispatch={change}
+        />
+        {lacksPlace ? (
+          <p class="dossier-warning">
+            <span aria-hidden="true">▲</span> {NO_ENCOUNTER_PLACE_WARNING}
+          </p>
+        ) : null}
+        <FoePicker
+          encounter={encounter}
+          bestiary={bestiary}
+          busy={saving}
+          dispatch={change}
+          announce={setHeard}
+        />
+      </>
+    );
   };
 
   const placeEditor = (place: DossierPlace, index: number, name: string, idKey: string) => {
@@ -624,9 +621,12 @@ export function DossierEditor({
     focusTitle();
   };
 
-  /** A dossier that comes from outside is linked by its texts, as one that is opened. */
-  const linkedFromText = async (dossier: Dossier): Promise<Dossier> => {
-    const result = linkLegacyDossier(
+  /** A dossier that comes from outside is linked by its texts. */
+  const linkedFromText = async (
+    dossier: Dossier,
+    link: typeof linkFoes = linkLegacyDossier,
+  ): Promise<Dossier> => {
+    const result = link(
       dossier,
       await creaturesOrNone(async () => (await compendium.monsters()).entries),
     );
@@ -645,7 +645,7 @@ export function DossierEditor({
   const loadFromAi = async (dossier: Dossier) => {
     setAsking(false);
     setWriting(true);
-    dispatch({ type: 'restore', dossier: await linkedFromText(dossier) });
+    dispatch({ type: 'restore', dossier: await linkedFromText(dossier, linkFoes) });
     setHeard('El máster ha preparado el dosier: revísalo y guarda cuando quieras.');
     setFocus({ id: fieldId('title') });
   };

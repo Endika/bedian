@@ -150,9 +150,7 @@ describe('save', () => {
         secret: 'Cerró la mina.',
       },
     ],
-    encounters: [
-      { id: id(4), title: 'Ratas', where: 'El pozo', foes: '3 ratas gigantes', notes: 'Huyen.' },
-    ],
+    encounters: [{ id: id(4), title: 'Ratas', foes: '3 ratas gigantes', notes: 'Huyen.' }],
     treasures: [{ id: id(5), name: 'Pico de plata', where: 'Bajo el altar', notes: 'Brilla.' }],
     secrets: [{ id: id(6), text: 'Marta lo sabe todo.', revealWhen: 'Si la presionan.' }],
   };

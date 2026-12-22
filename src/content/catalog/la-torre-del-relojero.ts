@@ -149,17 +149,15 @@ export const torreDelRelojero: CatalogEntry = {
           { monsterId: 'animated-flying-sword', count: 1 },
         ],
         title: 'El taller que se defiende',
-        where: 'El taller y la escalera',
         foes: '1 × Armadura animada; 1 × Espada voladora animada',
         notes:
-          'Se activan si el grupo intenta forzar una puerta o rompe un reloj. Se pueden desactivar con la palabra del día.',
+          'En el taller y la escalera. Se activan si el grupo intenta forzar una puerta o rompe un reloj. Se pueden desactivar con la palabra del día.',
       },
       {
         id: '0733a189-755d-4a8b-b164-3864253b3fea',
         placeId: 'ad1fdd04-748b-4ec3-95fb-c22082b25fed',
         foeList: [{ monsterId: 'homunculus', count: 1 }],
         title: 'El ayudante curioso',
-        where: 'El taller',
         foes: '1 × Homúnculo',
         notes:
           'Tic observa y avisa a la relojera falsa. Si el grupo lo gana con paciencia, revela el ritmo de la señal.',
@@ -169,7 +167,6 @@ export const torreDelRelojero: CatalogEntry = {
         placeId: 'fc45cab6-9b12-47c2-9c1f-800bce020a4c',
         foeList: [{ monsterId: 'doppelganger', count: 1 }],
         title: 'El rostro robado',
-        where: 'La campana',
         foes: '1 × Doppelganger',
         notes:
           'Prefiere negociar y huir. Se transforma en quien lo golpee. Si pierde su disfraz ante testigos, ya no vuelve a ser Maelis.',
@@ -179,10 +176,9 @@ export const torreDelRelojero: CatalogEntry = {
         placeId: 'fc45cab6-9b12-47c2-9c1f-800bce020a4c',
         foeList: [{ monsterId: 'gargoyle', count: 1 }],
         title: 'La guardiana de piedra',
-        where: 'El tejado de la torre',
         foes: '1 × Gárgola',
         notes:
-          'Se mantiene inmóvil hasta que el combate se hace ruidoso. No ataca a quien lleve la llave a la vista.',
+          'En el tejado de la torre. Se mantiene inmóvil hasta que el combate se hace ruidoso. No ataca a quien lleve la llave a la vista.',
       },
     ],
     treasures: [

@@ -78,7 +78,7 @@ const makeDossier = (overrides: Partial<Dossier> = {}): Dossier =>
       { id: SCENE_3, title: 'El puente', summary: '', placeIds: [] },
     ],
     places: [place(20, 'Muelle', MAP_A), place(21, 'Cripta', null)],
-    encounters: [{ ...fixture().encounters[0]!, where: 'Al fondo' }],
+    encounters: [{ ...fixture().encounters[0]!, notes: 'Al fondo' }],
     ...overrides,
   });
 
@@ -950,7 +950,6 @@ describe('preparing the encounter of a place', () => {
   const FOES_AT_THE_PIER = {
     id: id(30),
     title: 'Emboscada',
-    where: '',
     foes: '',
     notes: '',
     placeId: id(20),

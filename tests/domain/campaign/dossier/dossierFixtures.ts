@@ -25,7 +25,6 @@ export const makeDossier = (overrides: Partial<Dossier> = {}): Dossier => ({
     {
       id: id(4),
       title: 'Ratas',
-      where: 'El pozo',
       foes: '3 ratas gigantes',
       notes: 'Huyen.',
       placeId: null,

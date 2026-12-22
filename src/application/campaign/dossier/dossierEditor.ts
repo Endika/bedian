@@ -55,7 +55,7 @@ const BLANK = {
   scenes: { title: '', summary: '' },
   places: { name: '', description: '', secret: '' },
   npcs: { name: '', role: '', personality: '', goal: '', secret: '' },
-  encounters: { title: '', where: '', foes: '', notes: '' },
+  encounters: { title: '', foes: '', notes: '' },
   treasures: { name: '', where: '', notes: '' },
   secrets: { text: '', revealWhen: '' },
 } as const satisfies { [S in ItemSection]: Record<ItemField<S>, ''> };

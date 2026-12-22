@@ -11,6 +11,8 @@ export type Bounds = { max: number; required: boolean; line: boolean };
 const NAME: Bounds = { max: 80, required: true, line: true };
 const SHORT: Bounds = { max: 160, required: false, line: true };
 const LONG: Bounds = { max: 1000, required: false, line: false };
+/** `LONG` with room for the place an old encounter named in a text of its own (`placeInNotes`). */
+const ENCOUNTER_NOTES: Bounds = { max: 1200, required: false, line: false };
 const REQUIRED_LONG: Bounds = { max: 1000, required: true, line: false };
 
 /** The limits of the text fields of the dossier; the database only bounds its size. */
@@ -33,7 +35,7 @@ export const DOSSIER_SECTIONS = {
     max: 40,
     fields: { name: NAME, role: SHORT, personality: LONG, goal: LONG, secret: LONG },
   },
-  encounters: { max: 40, fields: { title: NAME, where: SHORT, foes: LONG, notes: LONG } },
+  encounters: { max: 40, fields: { title: NAME, foes: LONG, notes: ENCOUNTER_NOTES } },
   treasures: { max: 40, fields: { name: NAME, where: SHORT, notes: LONG } },
   secrets: { max: 40, fields: { text: REQUIRED_LONG, revealWhen: LONG } },
 } as const satisfies Record<string, Section>;
@@ -147,6 +149,19 @@ function readFoes(value: unknown, path: string): Read {
   return { ok: true, value: foes };
 }
 
+/**
+ * An encounter used to have a text of its own for the place, `where`: what one holds goes to the
+ * end of its notes, so nothing that was written is lost.
+ */
+export function placeInNotes(encounter: Record<string, unknown>): Record<string, unknown> {
+  const { where, notes, ...rest } = encounter;
+  if (typeof where !== 'string' || typeof notes !== 'string' || !NOT_BLANK.test(where)) {
+    return encounter;
+  }
+  const place = `Lugar: ${where}`;
+  return { ...rest, notes: NOT_BLANK.test(notes) ? `${notes}\n${place}` : place };
+}
+
 /** The links of each section, by field. Every one may be missing. */
 const LINKS: Readonly<
   Record<string, Readonly<Record<string, (value: unknown, path: string) => Read>>>
@@ -161,9 +176,10 @@ function readItems(value: unknown, section: Section, name: string) {
   if (value.length > section.max) return bad(name, 'too_many');
   const items: Record<string, unknown>[] = [];
   const ids = new Set<string>();
-  for (const [index, entry] of value.entries()) {
+  for (const [index, written] of value.entries()) {
     const at = `${name}[${index}]`;
-    if (!isRecord(entry)) return bad(at, 'not_an_object');
+    if (!isRecord(written)) return bad(at, 'not_an_object');
+    const entry = name === 'encounters' ? placeInNotes(written) : written;
     if (!isDossierId(entry.id)) return bad(`${at}.id`, 'bad_id');
     if (ids.has(entry.id)) return bad(`${at}.id`, 'repeated_id');
     ids.add(entry.id);

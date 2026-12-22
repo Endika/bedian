@@ -307,7 +307,7 @@ export function renderDossier(dossier: Dossier): string {
       dossier.encounters.map((e) =>
         fields([
           ['Title', e.title],
-          ['Where', e.where],
+          ['Where', dossier.places.find((p) => p.id === e.placeId)?.name ?? ''],
           ['Foes', e.foes],
           ['Notes', e.notes],
         ]),
