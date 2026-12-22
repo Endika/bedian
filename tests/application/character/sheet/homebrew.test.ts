@@ -24,6 +24,7 @@ test('a card says what the item is, what it does and its story', () => {
     baseItemId: 'scimitar',
     baseName: 'Cimitarra',
     offRules: false,
+    standing: null,
     equipped: true,
     wearable: true,
     effects: ['+1 al ataque y al daño', '+1d6 de daño contra criaturas de tipo dragón'],

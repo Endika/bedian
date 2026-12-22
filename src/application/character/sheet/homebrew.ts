@@ -8,6 +8,7 @@ import {
   hasPower,
   isThere,
 } from '../../../domain/character/Homebrew';
+import type { HomebrewStanding } from '../../../domain/mechanics/homebrewAtTable';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import { formatSigned, nameOf } from '../../compendium/format';
 import { catalogueOf } from '../wizard/catalogue';
@@ -18,6 +19,8 @@ export interface HomebrewCard {
   readonly baseItemId: string;
   readonly baseName: string;
   readonly offRules: boolean;
+  /** What it is worth at the table where it is seen, when it does not simply count; null when it does. */
+  readonly standing: string | null;
   readonly equipped: boolean;
   /** Whether wearing or wielding it means something, which it does not once it has vanished. */
   readonly wearable: boolean;
@@ -110,7 +113,17 @@ const originText = ({ origin, madeOn }: HomebrewItem): string =>
 
 const WORN_EFFECTS: readonly HomebrewEffect['kind'][] = ['armor-class', 'resistance', 'advantage'];
 
-function cardOf(item: HomebrewItem, profile: RuleProfile): HomebrewCard {
+const STANDING: Readonly<Record<HomebrewStanding, string | null>> = {
+  counts: null,
+  plain: 'En esta mesa cuenta como un objeto normal.',
+  waiting: 'Falta el visto bueno del máster: por ahora, en esta mesa cuenta como un objeto normal.',
+};
+
+function cardOf(
+  item: HomebrewItem,
+  profile: RuleProfile,
+  standing: HomebrewStanding,
+): HomebrewCard {
   const { baseItemId, effects } = item;
   const gear = [...profile.armors, ...profile.weapons].some(({ id }) => id === baseItemId);
   return {
@@ -119,6 +132,7 @@ function cardOf(item: HomebrewItem, profile: RuleProfile): HomebrewCard {
     baseItemId,
     baseName: nameOf(catalogueOf(profile), baseItemId),
     offRules: item.offRules,
+    standing: STANDING[standing],
     equipped: item.equipped,
     wearable: isThere(item) && (gear || effects.some(({ kind }) => WORN_EFFECTS.includes(kind))),
     effects: effects.map((effect) => effectText(effect, profile)),
@@ -133,8 +147,9 @@ function cardOf(item: HomebrewItem, profile: RuleProfile): HomebrewCard {
   };
 }
 
-/** The homebrew items of a character as its sheet shows them. */
+/** The homebrew items of a character as its sheet shows them; `standingOf` says how each stands at the table where it is open. */
 export const homebrewCards = (
   { homebrew = [] }: Pick<Character, 'homebrew'>,
   profile: RuleProfile,
-): readonly HomebrewCard[] => homebrew.map((item) => cardOf(item, profile));
+  standingOf: (item: HomebrewItem) => HomebrewStanding = () => 'counts',
+): readonly HomebrewCard[] => homebrew.map((item) => cardOf(item, profile, standingOf(item)));

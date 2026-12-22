@@ -8,6 +8,7 @@ import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import type { Services } from '../services';
 import type { SeatCharacter } from './CampaignSeats';
 import type { CharacterRuling } from './HomebrewRulings';
+import { valueOrThrow } from './homebrewTable';
 
 export type ReviewedItem = {
   readonly characterId: string;
@@ -37,20 +38,15 @@ const NOTHING: HomebrewReview = { items: [], unread: [] };
 
 type Sources = Pick<Services, 'campaigns' | 'seats' | 'characters' | 'profiles' | 'homebrew'>;
 
-function readValue<T>(result: { ok: true; value: T } | { ok: false; error: string }): T {
-  if (!result.ok) throw new Error(result.error);
-  return result.value;
-}
-
 /** The homebrew items of a table that need its game master, decided or not. With the AI as game master there are none: the rules decide. */
 export async function loadHomebrewReview(
   { campaigns, seats, characters, profiles, homebrew }: Sources,
   campaignId: string,
 ): Promise<HomebrewReview> {
   const [settings, seated, rulings, profile] = await Promise.all([
-    campaigns.getSettings(campaignId).then(readValue),
-    seats.list(campaignId).then(readValue),
-    homebrew.list(campaignId).then(readValue),
+    campaigns.getSettings(campaignId).then(valueOrThrow),
+    seats.list(campaignId).then(valueOrThrow),
+    homebrew.list(campaignId).then(valueOrThrow),
     profiles.load(),
   ]);
   if (settings.gmMode === 'ia') return NOTHING;

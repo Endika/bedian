@@ -1,5 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import type { SheetTarget } from '../../application/board/table/sheetTarget';
+import { loadHomebrewTable } from '../../application/campaign/homebrewTable';
 import { monsterTypeLine } from '../../application/compendium/format';
 import { isNoticeOf } from '../../application/table/noticeRules';
 import { useLiveRefresh } from '../board/useLiveRefresh';
@@ -7,6 +8,7 @@ import { LoadedCharacter } from '../pages/characters/sheet/LoadedCharacter';
 import { SheetView } from '../pages/characters/sheet/SheetView';
 import { LoadedItem } from '../pages/compendium/Detail';
 import { StatBlock } from '../pages/compendium/MonsterDetail';
+import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { RestBlock } from './RestBlock';
 
@@ -25,6 +27,8 @@ type Props = {
 const RESTED_NOTE =
   'La ficha ha cambiado con un descanso, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
 const RELOAD = 'Recargar la ficha';
+const NO_RULINGS =
+  'No he podido comprobar qué creaciones cuentan en esta mesa: la ficha las muestra todas como válidas.';
 
 /** A character's sheet that is read again when the day of the table ends, unless it holds changes that are not saved: those are never replaced unasked. */
 function RestedSheet({
@@ -38,6 +42,7 @@ function RestedSheet({
   asksRests: boolean;
   target: Extract<SheetTarget, { kind: 'character' }>;
 }) {
+  const services = useServices();
   const [revision, setRevision] = useState(0);
   const [behind, setBehind] = useState(false);
   const dirty = useRef(false);
@@ -46,6 +51,10 @@ function RestedSheet({
     else setRevision((count) => count + 1);
   };
   useLiveRefresh(campaignId, isNoticeOf('days'), rested);
+  const { state: table } = useLoad(
+    () => loadHomebrewTable(services, campaignId, target.characterId),
+    [services, campaignId, target.characterId, revision],
+  );
   return (
     <>
       {rests ? (
@@ -79,14 +88,22 @@ function RestedSheet({
         source={target.own ? 'own' : 'party'}
       >
         {(opened) => (
-          <SheetView
-            {...opened}
-            mode={target.own ? 'table' : 'viewing'}
-            onDirty={(now) => {
-              dirty.current = now;
-              if (!now) setBehind(false);
-            }}
-          />
+          <>
+            {table.status === 'failed' && opened.stored.character.homebrew ? (
+              <p class="compendium-notice" role="status">
+                {NO_RULINGS}
+              </p>
+            ) : null}
+            <SheetView
+              {...opened}
+              table={table.status === 'ready' ? table.data : null}
+              mode={target.own ? 'table' : 'viewing'}
+              onDirty={(now) => {
+                dirty.current = now;
+                if (!now) setBehind(false);
+              }}
+            />
+          </>
         )}
       </LoadedCharacter>
     </>
