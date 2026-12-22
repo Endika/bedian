@@ -9,6 +9,7 @@ import {
   MAX_DOSSIER_BYTES,
   MAX_LINKED,
   parseDossier,
+  parseUnfinishedDossier,
 } from '../../../../src/domain/campaign/dossier/parseDossier';
 import { asJson, id, makeDossier, makeLinkedDossier } from './dossierFixtures';
 
@@ -792,5 +793,36 @@ describe('dropDanglingLinks', () => {
   test('leaves a dossier with no dangling links as it is', () => {
     const dossier = makeDossier();
     expect(dropDanglingLinks(dossier)).toStrictEqual({ dossier, cleaned: [] });
+  });
+});
+
+describe('parseUnfinishedDossier', () => {
+  const blank = () => {
+    const base = makeDossier();
+    return {
+      ...base,
+      title: '',
+      premise: ' ',
+      npcs: [{ ...base.npcs[0]!, name: '' }],
+      secrets: [{ ...base.secrets[0]!, text: '' }],
+    };
+  };
+
+  test('reads one whose needed texts are blank, which parseDossier refuses', () => {
+    expect(issueOf(blank())).toEqual({ path: 'title', reason: 'too_short' });
+    expect(parseUnfinishedDossier(blank())).toEqual({
+      ok: true,
+      dossier: { ...blank(), premise: '' },
+      cleaned: [],
+    });
+  });
+
+  test('holds the texts to their other limits', () => {
+    const issue = (over: object) => {
+      const parsed = parseUnfinishedDossier({ ...blank(), ...over });
+      return parsed.ok ? null : parsed.issue;
+    };
+    expect(issue({ title: 'a'.repeat(81) })).toEqual({ path: 'title', reason: 'too_long' });
+    expect(issue({ title: 'a\nb' })).toEqual({ path: 'title', reason: 'new_line' });
   });
 });
