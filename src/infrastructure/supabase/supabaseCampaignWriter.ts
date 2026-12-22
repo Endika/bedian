@@ -6,7 +6,7 @@ import type {
 } from '../../application/campaign/dossier/CampaignWriter';
 import { DRAFT_MAP_ACTION } from '../../domain/board/plan/mapRequest';
 import { DRAFT_ACTION } from '../../domain/campaign/dossier/draftRequest';
-import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
+import { compactDossier, parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import { mapFunctionFailure } from './functionErrors';
 import type { SupabaseGmApi } from './supabaseGm';
 
@@ -43,11 +43,21 @@ const field = (data: unknown, name: string): unknown =>
 /** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action, and a map under its `draft-map` one. */
 export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter {
   return {
-    draft: ({ campaignId, request, players }) =>
-      ask(api, { action: DRAFT_ACTION, campaignId, request, players }, (data) => {
-        const parsed = parseDossier(field(data, 'dossier'));
-        return parsed.ok ? parsed.dossier : null;
-      }),
+    draft: ({ campaignId, request, players, dossier }) =>
+      ask(
+        api,
+        {
+          action: DRAFT_ACTION,
+          campaignId,
+          request,
+          players,
+          ...(dossier && { dossier: compactDossier(dossier) }),
+        },
+        (data) => {
+          const parsed = parseDossier(field(data, 'dossier'));
+          return parsed.ok ? parsed.dossier : null;
+        },
+      ),
     draftMap: ({ campaignId, request, secrets }) =>
       ask(
         api,

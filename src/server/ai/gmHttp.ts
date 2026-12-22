@@ -28,8 +28,8 @@ export type GmHttpDeps = {
   allowedOrigin: string;
 };
 
-/** Room for the corrected text of an approval: up to 40 paragraphs, though a model writes about 4 KB at most. */
-export const MAX_BODY_BYTES = 16_384;
+/** Room for a whole dossier to complete (`MAX_DOSSIER_BYTES`), the biggest thing it is sent, and its request. */
+export const MAX_BODY_BYTES = 32_768;
 
 const STATUS: Record<
   | GmTurnError

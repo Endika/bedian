@@ -141,6 +141,17 @@ describe('a dossier through the composition', () => {
     expect(model.requests[0]?.user).not.toContain('dragones');
   });
 
+  test('is completed when one comes with the request, and what it says stays the same', async () => {
+    const mine = { ...draft(), premise: '' };
+    const { post, model } = setup([asText({ title: 'Otro', premise: 'Una mina abierta.' })]);
+    const response = await post({ ...BODY, request: '', dossier: mine });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      dossier: { ...mine, premise: 'Una mina abierta.' },
+    });
+    expect(model.requests[0]?.user).toContain('- the dossier: premise');
+  });
+
   test('is retried once and then refused as an invalid draft', async () => {
     const { post, model, reserver } = setup(['nada', 'nada']);
     const response = await post(BODY);

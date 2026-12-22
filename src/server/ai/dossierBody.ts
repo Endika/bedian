@@ -1,9 +1,11 @@
 import { isCleanText } from '../../domain/board/cleanText';
+import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import {
   MAX_CHARACTER_LEVEL,
   MAX_PLAYERS,
   MAX_REQUEST_LENGTH,
 } from '../../domain/campaign/dossier/draftRequest';
+import { parseUnfinishedDossier } from '../../domain/campaign/dossier/parseDossier';
 import { isUuid } from '../ids';
 import { isRecord } from '../record';
 
@@ -11,6 +13,8 @@ export type DossierBody = {
   campaignId: string;
   request: string;
   players: { count: number; levels: number[] };
+  /** The dossier to complete; without one, a new one is asked for. */
+  dossier?: Dossier;
 };
 
 const isLevel = (value: unknown): value is number =>
@@ -27,14 +31,23 @@ function readPlayers(value: unknown): DossierBody['players'] | null {
 /**
  * Reads the body of a request to draft a dossier, or returns null. Only the known fields are read:
  * the rule profile and the table settings are the campaign's own, read by the server, never the caller's.
+ * The request may only be blank next to a dossier, which already says what the adventure is.
  */
 export function parseDossierBody(body: unknown): DossierBody | null {
   if (!isRecord(body)) return null;
   const { campaignId, request } = body;
   if (!isUuid(campaignId) || typeof request !== 'string') return null;
   const text = request.trim();
-  if (text === '' || [...text].length > MAX_REQUEST_LENGTH || !isCleanText(text)) return null;
+  const begun = body.dossier === undefined ? null : parseUnfinishedDossier(body.dossier);
+  if (begun?.ok === false) return null;
+  if (text === '' && begun === null) return null;
+  if ([...text].length > MAX_REQUEST_LENGTH || !isCleanText(text)) return null;
   const players = readPlayers(body.players);
   if (!players) return null;
-  return { campaignId: campaignId.toLowerCase(), request: text, players };
+  return {
+    campaignId: campaignId.toLowerCase(),
+    request: text,
+    players,
+    ...(begun && { dossier: begun.dossier }),
+  };
 }

@@ -5,8 +5,10 @@ import {
   MAX_PLAYERS,
   MAX_REQUEST_LENGTH,
 } from '../../../src/domain/campaign/dossier/draftRequest';
+import { MAX_DOSSIER_BYTES } from '../../../src/domain/campaign/dossier/parseDossier';
 import { parseDossierBody } from '../../../src/server/ai/dossierBody';
 import { MAX_BODY_BYTES } from '../../../src/server/ai/gmHttp';
+import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
 
@@ -77,19 +79,44 @@ describe('a body that is valid', () => {
 });
 
 describe('the size of a body', () => {
-  test('of the longest request in Spanish, for the biggest table, fits the limit of the function', () => {
+  test('of the longest request, for the biggest table and dossier, fits the limit of the function', () => {
     const longest = JSON.stringify({
       action: DRAFT_ACTION,
       ...body({
-        request: 'ñ'.repeat(MAX_REQUEST_LENGTH),
+        request: '🐸'.repeat(MAX_REQUEST_LENGTH),
         players: {
           count: MAX_PLAYERS,
           levels: Array(MAX_PLAYERS).fill(MAX_CHARACTER_LEVEL),
         },
+        dossier: '',
       }),
     });
-    expect(new TextEncoder().encode(longest).length).toBeLessThanOrEqual(MAX_BODY_BYTES);
+    expect(new TextEncoder().encode(longest).length + MAX_DOSSIER_BYTES).toBeLessThanOrEqual(
+      MAX_BODY_BYTES,
+    );
   });
+});
+
+describe('a body with a dossier to complete', () => {
+  test('is read with it, cleaned, even with blanks where a finished one needs a text', () => {
+    const dossier = { ...makeDossier(), title: '', premise: '  Una mina. ' };
+    expect(parseDossierBody(body({ dossier: { ...dossier, extra: 1 } }))).toStrictEqual({
+      ...body(),
+      dossier: { ...dossier, premise: 'Una mina.' },
+    });
+  });
+
+  test('may have a blank request, but not a missing one', () => {
+    expect(parseDossierBody(body({ request: ' ', dossier: asJson() }))?.request).toBe('');
+    expect(parseDossierBody(body({ request: undefined, dossier: asJson() }))).toBeNull();
+  });
+
+  test.each([[null], ['x'], [{}], [{ ...asJson(), title: 'a'.repeat(81) }]])(
+    'is refused when that is not one: %j',
+    (dossier) => {
+      expect(parseDossierBody(body({ dossier }))).toBeNull();
+    },
+  );
 });
 
 describe('a body that is refused', () => {

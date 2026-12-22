@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { mapToJson } from '../../../src/application/board/generated/mapJson';
 import type { DraftRequest } from '../../../src/application/campaign/dossier/CampaignWriter';
+import { compactDossier } from '../../../src/domain/campaign/dossier/parseDossier';
 import { createSupabaseCampaignWriter } from '../../../src/infrastructure/supabase/supabaseCampaignWriter';
 import type { SupabaseGmApi } from '../../../src/infrastructure/supabase/supabaseGm';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
@@ -52,6 +53,16 @@ describe('draft', () => {
         },
       },
     ]);
+  });
+
+  test('sends the dossier to complete as it is stored, without the links that hold nothing', async () => {
+    const { writer, calls } = fakeApi({ data: { dossier: makeDossier() } });
+    await writer.draft({ ...REQUEST, dossier: makeDossier() });
+    expect(calls[0]?.body).toStrictEqual({
+      action: 'draft-dossier',
+      ...REQUEST,
+      dossier: compactDossier(makeDossier()),
+    });
   });
 
   test('gives the dossier the function answered, read through the limits of the dossier', async () => {

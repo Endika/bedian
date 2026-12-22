@@ -1,4 +1,5 @@
 import type { TokenUsage } from '../../domain/ai/CostLedger';
+import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
 import type { AiErrorCode } from './gmPorts';
 
@@ -36,6 +37,8 @@ export type DraftInput = {
   tableSettings: TableSettings;
   players: { count: number; levels: readonly number[] };
   creatures: readonly CreatureRef[];
+  /** The dossier to complete, when it is not a new one. */
+  dossier?: Dossier;
 };
 
 export type DraftAnswer =
