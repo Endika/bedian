@@ -10,6 +10,7 @@ import {
   GM_TOOLS_IN_PLAY,
   validateToolCall,
 } from '../application/ai/gmTools';
+import { homebrewOfCall } from '../application/ai/homebrewCall';
 import { draftMap } from '../application/ai/mapDraft';
 import { spokeEvents, validateNarration } from '../application/ai/narration';
 import { summariseSession } from '../application/ai/sessionSummary';
@@ -27,6 +28,7 @@ import type { Sha256 } from '../domain/dice/commitment';
 import { srdCombatStats } from '../domain/mechanics/srd/combatStats';
 import { srdMaxHitPoints } from '../domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../domain/mechanics/srd/srdCombat';
+import { srdHomebrew } from '../domain/mechanics/srd/srdHomebrew';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../domain/mechanics/srd/srdPerception';
 import { srdVision } from '../domain/mechanics/srd/srdVision';
@@ -62,6 +64,10 @@ import {
   createServerGameEventStore,
   type ServerGameLogApi,
 } from '../infrastructure/supabase/serverGameLogStore';
+import {
+  createServerGiftStore,
+  type ServerGiftApi,
+} from '../infrastructure/supabase/serverGiftStore';
 import {
   createServerMapLibrary,
   type ServerMapApi,
@@ -124,6 +130,7 @@ import { createGmHttpHandler } from '../server/ai/gmHttp';
 import type { SceneSource } from '../server/ai/gmPorts';
 import { createToolRunner } from '../server/ai/gmToolRunner';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler';
+import { createHomebrewGift } from '../server/ai/homebrewGift';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler';
 import { createPlaceTravel } from '../server/ai/placeTravel';
 import type { SpendReserver } from '../server/ai/ports';
@@ -187,7 +194,8 @@ export type GmCompositionDeps = {
     ServerTrapApi &
     ServerSearchApi &
     ServerRestApi &
-    ServerStoryApi;
+    ServerStoryApi &
+    ServerGiftApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -223,6 +231,7 @@ const SRD = {
   perception: srdPerception,
   maxHitPoints: srdMaxHitPoints,
   combatStats: srdCombatStats,
+  homebrew: srdHomebrew,
 };
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
@@ -256,6 +265,11 @@ export function perceptionFor(profileId: string) {
 export function combatFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.combat;
+}
+
+export function homebrewFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.homebrew;
 }
 
 type CombatReadsApi = ServerBoardApi & ServerCombatApi & ServerFightersApi & ServerVitalsApi;
@@ -424,6 +438,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roller: combatRoller,
     sha256,
   });
+  const giveHomebrew = createHomebrewGift({
+    readCall: homebrewOfCall,
+    gifts: createServerGiftStore(admin),
+    profiles: deps.profiles,
+    homebrewFor,
+    clock: { now: () => new Date() },
+  });
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
     boards,
@@ -450,6 +471,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       roll: rollAs(),
       travel,
       rest,
+      giveHomebrew,
       combat: combatAs(GM_SEAT),
       movementFor,
       newId,
@@ -479,6 +501,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roll: rollAs(actor),
     travel,
     rest,
+    giveHomebrew,
     combat: combatAs(GM_SEAT),
     movementFor,
     newId,
@@ -507,6 +530,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roll: rollAs(actor),
     travel,
     rest,
+    giveHomebrew,
     combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,

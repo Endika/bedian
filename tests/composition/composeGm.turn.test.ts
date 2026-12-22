@@ -7,11 +7,13 @@ import type {
 } from '../../src/application/ai/GameMasterAI';
 import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
+import { toColumns } from '../../src/application/character/characterDto';
 import {
   combatFor,
   combatStatsFor,
   composeGm,
   type GmCompositionDeps,
+  homebrewFor,
   maxHitPointsFor,
   movementFor,
   perceptionFor,
@@ -22,6 +24,7 @@ import { computeCommitment } from '../../src/domain/dice/commitment';
 import { srdCombatStats } from '../../src/domain/mechanics/srd/combatStats';
 import { srdMaxHitPoints } from '../../src/domain/mechanics/srd/sheetHitPoints';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
+import { srdHomebrew } from '../../src/domain/mechanics/srd/srdHomebrew';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
@@ -30,6 +33,7 @@ import { DEFAULT_TURN_LIMITS } from '../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../src/server/ai/ports';
 import { full } from '../application/ai/contextFixtures';
 import { openMap } from '../domain/board/moveFixtures';
+import { makeCharacter } from '../domain/character/characterFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
@@ -65,6 +69,9 @@ const answer = (over: Record<string, unknown>): GameMasterResult => ({
   },
 });
 
+const { schemaVersion, data } = toColumns(makeCharacter({ id: 'ch1', name: 'Kaela' }));
+const SHEET = { id: 'ch1', schema_version: schemaVersion, data, updated_at: 't' };
+
 function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const tables: string[] = [];
   const rolls: Record<string, unknown>[] = [];
@@ -75,6 +82,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const effects: Record<string, unknown>[] = [];
   const applied: Record<string, unknown>[] = [];
   const searches: Record<string, unknown>[] = [];
+  const gifts: Record<string, Record<string, unknown>>[] = [];
   const proposal = {
     id: PROPOSAL,
     campaign_id: CAMPAIGN,
@@ -131,6 +139,11 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
       if (table === 'campaigns') {
         return query({ owner_id: USER, profile_id: profileId, active_board_id: BOARD });
       }
+      if (table === 'seat_characters') {
+        const campaigns = { title: 'La mina', profile_id: profileId };
+        return query({ campaign_seats: { campaigns } });
+      }
+      if (table === 'characters') return query({ profile_id: profileId, ...SHEET });
       if (table === 'gm_proposals') return query(proposal);
       if (table === 'campaign_days') return query({ day: 4 });
       if (table === 'game_events') {
@@ -221,6 +234,10 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         searches.push(args);
         return done({ applied: true, board_version: 5 });
       }
+      if (fn === 'homebrew_give') {
+        gifts.push(args);
+        return done(null);
+      }
       if (fn === 'approve_gm_proposal') return done(true);
       if (fn === 'append_game_event') {
         events.push(args);
@@ -241,6 +258,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     effects,
     applied,
     searches,
+    gifts,
     proposal,
   };
 }
@@ -393,6 +411,37 @@ describe('a whole turn through the composition', () => {
     expect(rolls).toHaveLength(1);
   });
 
+  test('makes an item for a character, dated today', async () => {
+    const give = {
+      id: 'g',
+      name: 'give_homebrew',
+      arguments: {
+        characterId: 'ch1',
+        name: 'Colmillo',
+        baseItemId: 'scimitar',
+        attackBonus: 1,
+        purpose: 'La forjó Brom.',
+      },
+    };
+    const { play, gifts } = setup({
+      withRules: true,
+      steps: [answer({ toolCalls: [give] }), answer({})],
+    });
+    const { response, before, after } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      {
+        id: 'g',
+        name: 'give_homebrew',
+        ok: true,
+        data: { item: 'Colmillo', character: 'Kaela' },
+      },
+    ]);
+    const [gift] = gifts;
+    expect(gift).toMatchObject({ p_campaign: CAMPAIGN, p_character: 'ch1' });
+    const days = [before, after].map((at) => new Date(at).toISOString().slice(0, 10));
+    expect(days).toContain(gift?.p_item?.madeOn);
+  });
+
   test('spends the feet of the turn when the token it moves is in a combat', async () => {
     const { play, moves } = setup({
       inCombat: true,
@@ -543,6 +592,8 @@ describe('the rule profiles', () => {
     expect(maxHitPointsFor('house-rules')).toBeNull();
     expect(combatStatsFor('srd-5.2')).toBe(srdCombatStats);
     expect(combatStatsFor('house-rules')).toBeNull();
+    expect(homebrewFor('srd-5.2')).toBe(srdHomebrew);
+    expect(homebrewFor('house-rules')).toBeNull();
   });
 });
 

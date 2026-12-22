@@ -2,15 +2,15 @@
 import type { NarrationBlock, ToolCall } from './gmPorts.ts';
 
 /**
- * The names, by token id, of the tokens that a proposal has speak or move, so that the gm reads
+ * The names, by token id, of the tokens that a proposal has speak or move, and by character id of who it gives something to, so that the gm reads
  * who is who and the table reads who spoke.
  */
 export function namesOf(
-  tokens: readonly { id: string; label: string }[],
+  tokens: readonly { id: string; label: string; characterId: string | null }[],
   blocks: readonly NarrationBlock[],
   calls: readonly ToolCall[],
 ): Record<string, string> {
-  const mentioned = new Set<string>();
+  const mentioned = new Set<string | null>();
   for (const block of blocks) {
     // Stryker disable next-line ConditionalExpression: equivalent, a narration adds undefined, which is no token id and is never looked up
     if (block.kind === 'speech') mentioned.add(block.speakerId);
@@ -18,6 +18,7 @@ export function namesOf(
   for (const call of calls) {
     for (const value of [
       call.args.tokenId,
+      call.args.characterId,
       call.args.near,
       call.args.targetId,
       call.args.targetIds,
@@ -32,6 +33,10 @@ export function namesOf(
     }
   }
   return Object.fromEntries(
-    tokens.filter((token) => mentioned.has(token.id)).map((token) => [token.id, token.label]),
+    tokens.flatMap(({ id, characterId, label }) =>
+      [id, characterId]
+        .filter((known) => mentioned.has(known))
+        .map((known) => [known, label] as const),
+    ),
   );
 }

@@ -11,6 +11,7 @@ import {
   GM_TOOLS_IN_PLAY,
   validateToolCall,
 } from '../application/ai/gmTools.ts';
+import { homebrewOfCall } from '../application/ai/homebrewCall.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { summariseSession } from '../application/ai/sessionSummary.ts';
@@ -28,6 +29,7 @@ import type { Sha256 } from '../domain/dice/commitment.ts';
 import { srdCombatStats } from '../domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../domain/mechanics/srd/sheetHitPoints.ts';
 import { srdCombat } from '../domain/mechanics/srd/srdCombat.ts';
+import { srdHomebrew } from '../domain/mechanics/srd/srdHomebrew.ts';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement.ts';
 import { srdPerception } from '../domain/mechanics/srd/srdPerception.ts';
 import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
@@ -63,6 +65,10 @@ import {
   createServerGameEventStore,
   type ServerGameLogApi,
 } from '../infrastructure/supabase/serverGameLogStore.ts';
+import {
+  createServerGiftStore,
+  type ServerGiftApi,
+} from '../infrastructure/supabase/serverGiftStore.ts';
 import {
   createServerMapLibrary,
   type ServerMapApi,
@@ -125,6 +131,7 @@ import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
 import type { SceneSource } from '../server/ai/gmPorts.ts';
 import { createToolRunner } from '../server/ai/gmToolRunner.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
+import { createHomebrewGift } from '../server/ai/homebrewGift.ts';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler.ts';
 import { createPlaceTravel } from '../server/ai/placeTravel.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
@@ -188,7 +195,8 @@ export type GmCompositionDeps = {
     ServerTrapApi &
     ServerSearchApi &
     ServerRestApi &
-    ServerStoryApi;
+    ServerStoryApi &
+    ServerGiftApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -224,6 +232,7 @@ const SRD = {
   perception: srdPerception,
   maxHitPoints: srdMaxHitPoints,
   combatStats: srdCombatStats,
+  homebrew: srdHomebrew,
 };
 
 // The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
@@ -257,6 +266,11 @@ export function perceptionFor(profileId: string) {
 export function combatFor(profileId: string) {
   const profile = profileOf(profileId);
   return profile === null ? null : profile.combat;
+}
+
+export function homebrewFor(profileId: string) {
+  const profile = profileOf(profileId);
+  return profile === null ? null : profile.homebrew;
 }
 
 type CombatReadsApi = ServerBoardApi & ServerCombatApi & ServerFightersApi & ServerVitalsApi;
@@ -425,6 +439,13 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roller: combatRoller,
     sha256,
   });
+  const giveHomebrew = createHomebrewGift({
+    readCall: homebrewOfCall,
+    gifts: createServerGiftStore(admin),
+    profiles: deps.profiles,
+    homebrewFor,
+    clock: { now: () => new Date() },
+  });
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
     boards,
@@ -451,6 +472,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       roll: rollAs(),
       travel,
       rest,
+      giveHomebrew,
       combat: combatAs(GM_SEAT),
       movementFor,
       newId,
@@ -480,6 +502,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roll: rollAs(actor),
     travel,
     rest,
+    giveHomebrew,
     combat: combatAs(GM_SEAT),
     movementFor,
     newId,
@@ -508,6 +531,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     roll: rollAs(actor),
     travel,
     rest,
+    giveHomebrew,
     combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,

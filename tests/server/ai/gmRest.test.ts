@@ -5,6 +5,7 @@ import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToo
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noGift } from '../../fakes/noGift';
 import { table } from '../board/boardFixtures';
 import { ALDARA, CAMPAIGN, GM, KEY, sheet } from '../rest/restFixtures';
 import { world } from '../rest/restWorld';
@@ -24,6 +25,7 @@ function setup() {
     travel: noTravel,
     search: createFakeSearch(),
     rest: rest.apply,
+    giveHomebrew: noGift,
   });
   const context = (callKey?: string): ToolContext => ({
     userId: GM,
