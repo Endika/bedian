@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.280.0](https://github.com/Endika/bedian/compare/v0.279.0...v0.280.0) (2026-12-22)
+
+
+### Features
+
+* **home:** show in the examples what a character notices without a roll ([33e5393](https://github.com/Endika/bedian/commit/33e5393a024aeecfc963445e8081cabf69c76dd0))
+
 ## [0.279.0](https://github.com/Endika/bedian/compare/v0.278.0...v0.279.0) (2026-12-22)
 
 
