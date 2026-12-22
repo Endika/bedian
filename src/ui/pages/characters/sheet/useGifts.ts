@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useState } from 'preact/hooks';
 import type { HomebrewGrant } from '../../../../application/campaign/HomebrewGrants';
 import type { Character } from '../../../../domain/character/Character';
 import { useServices } from '../../../services/ServicesProvider';
@@ -20,6 +20,15 @@ export function useGifts(saved: Character, current: Character, reading: boolean)
   const [grants, setGrants] = useState<readonly HomebrewGrant[]>([]);
   const [failed, setFailed] = useState(false);
 
+  const close = useCallback(
+    async (gift: HomebrewGrant) => {
+      const closed = await homebrew.close(gift.id);
+      if (closed.ok) setGrants((before) => before.filter(({ id }) => id !== gift.id));
+      return closed.ok;
+    },
+    [homebrew],
+  );
+
   useEffect(() => {
     if (reading) return;
     homebrew.waiting(saved.id).then((found) => {
@@ -29,16 +38,12 @@ export function useGifts(saved: Character, current: Character, reading: boolean)
   }, [homebrew, saved.id, reading]);
 
   useEffect(() => {
-    for (const grant of grants) if (has(saved, grant)) void homebrew.close(grant.id);
-  }, [homebrew, grants, saved]);
+    for (const grant of grants) if (has(saved, grant)) void close(grant);
+  }, [close, grants, saved]);
 
   return {
     waiting: grants.filter((grant) => !has(current, grant)),
     failed,
-    refuse: async (gift) => {
-      const closed = await homebrew.close(gift.id);
-      if (closed.ok) setGrants((before) => before.filter(({ id }) => id !== gift.id));
-      return closed.ok;
-    },
+    refuse: close,
   };
 }

@@ -24,12 +24,16 @@ export function GiveHomebrew({ character, profile, origin }: Props) {
   const [message, setMessage] = useState<{ role: 'status' | 'alert'; text: string } | null>(null);
   const [treasures, setTreasures] = useState<readonly DossierTreasure[]>([]);
   const [unread, setUnread] = useState(false);
+  const giving = useRef(false);
   const notice = useRef<HTMLParagraphElement>(null);
   const level = character.classes.reduce((sum, one) => sum + one.level, 0);
 
   const give = async (item: HomebrewItem) => {
+    if (giving.current) return;
+    giving.current = true;
     const given = await homebrew.grant(origin.campaignId, character.id, item);
     if (given.ok) setMaking(false);
+    else giving.current = false;
     setMessage(
       given.ok
         ? {
@@ -42,6 +46,7 @@ export function GiveHomebrew({ character, profile, origin }: Props) {
   };
 
   const start = async () => {
+    giving.current = false;
     setMaking(true);
     const read = await dossiers.load(origin.campaignId);
     const dossier = read.ok ? read.value?.dossier : null;
