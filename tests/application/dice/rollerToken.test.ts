@@ -71,7 +71,7 @@ describe('rollerPiece', () => {
       id: 't-d',
       label: 'Verdadero',
       side: 'party',
-      cover: { label: 'Mercader', side: 'neutral' },
+      cover: { label: 'Mercader', side: 'neutral', portrait: null },
     });
     expect(rollerPiece({ actorId: 'u-1' }, [disguised], [])).toEqual({
       label: 'Mercader',

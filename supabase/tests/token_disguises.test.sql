@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -54,6 +54,34 @@ select is(
   (select count(*)::int from public.token_secrets),
   1,
   'with one secret still'
+);
+
+-- The picture of the cover
+select is(
+  (select cover_portrait from public.token_secrets where token_id = '11111111-1111-4111-8111-111111111111'),
+  null,
+  'a cover with no picture keeps none'
+);
+select public.board_apply_cover((select board_id from made), public.tmp_version(), '11111111-1111-4111-8111-111111111111',
+  'El posadero', 'foe', 'Doppelganger', 'foe', 'AQ==', '{11111111-1111-4111-8111-111111111111}', 'creature:goblin-warrior');
+select is(
+  (select cover_portrait from public.token_secrets where token_id = '11111111-1111-4111-8111-111111111111'),
+  'creature:goblin-warrior',
+  'the picture is kept with the truth'
+);
+select throws_ok(
+  format($$ select public.board_apply_cover(%L, %s, '11111111-1111-4111-8111-111111111111', 'X', 'neutral', 'Y', 'foe', 'AQ==', '{}', '../secreto') $$,
+    (select board_id from made), public.tmp_version()),
+  '23514',
+  null,
+  'a picture that is no name is refused'
+);
+select public.board_apply_cover((select board_id from made), public.tmp_version(), '11111111-1111-4111-8111-111111111111',
+  'El posadero', 'foe', 'Doppelganger', 'foe', 'AQ==', '{11111111-1111-4111-8111-111111111111}');
+select is(
+  (select cover_portrait from public.token_secrets where token_id = '11111111-1111-4111-8111-111111111111'),
+  null,
+  'a new cover without a picture takes it away'
 );
 
 -- What is refused

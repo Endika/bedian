@@ -763,15 +763,24 @@ describe('parseDisguiseBody', () => {
       boardId: BOARD.toLowerCase(),
       tokenId: TOKEN.toLowerCase(),
       version: 3,
-      cover: { label: 'La posadera', side: 'neutral' },
+      cover: { label: 'La posadera', side: 'neutral', portrait: null },
     });
     expect(parseDisguiseBody(disguise({ side: 'foe' }))?.cover.side).toBe('foe');
   });
+
+  test.each(['gente-tabernera', 'elfo-f-magico', 'creature:goblin-warrior', null])(
+    'takes %s as the portrait it shows',
+    (portrait) => {
+      expect(parseDisguiseBody(disguise({ portrait }))?.cover.portrait).toBe(portrait);
+    },
+  );
 
   test.each([
     ['the party as a side', disguise({ side: 'party' })],
     ['scenery as a side', disguise({ side: 'ambient' })],
     ['no side', disguise({ side: undefined })],
+    ['a portrait that is not in stock', disguise({ portrait: '../secreto' })],
+    ['a portrait that is no text', disguise({ portrait: 3 })],
     ['no name', disguise({ label: undefined })],
     ['an empty name', disguise({ label: '   ' })],
     ['a name that is no text', disguise({ label: 4 })],

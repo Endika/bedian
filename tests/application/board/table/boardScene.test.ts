@@ -363,7 +363,7 @@ describe('the board as the game master sees it', () => {
   test('marks the disguised ones apart, for the game master, with the truth as their name', () => {
     const covered = {
       ...foe('doppel', 5, 5),
-      cover: { label: 'La posadera', side: 'neutral' as const },
+      cover: { label: 'La posadera', side: 'neutral' as const, portrait: null },
     };
     const scene = gmScene([party(), covered]);
     expect(scene.secrets).toStrictEqual([{ id: 'doppel', kind: 'disguise', x: 5, y: 5, size: 1 }]);

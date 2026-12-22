@@ -30,7 +30,9 @@ describe('the entry of the border', () => {
       'border',
     );
     expect(
-      ids(rootEntries({ ...foe, cover: { label: 'Mercader', side: 'neutral' } }, [])),
+      ids(
+        rootEntries({ ...foe, cover: { label: 'Mercader', side: 'neutral', portrait: null } }, []),
+      ),
     ).toContain('border');
   });
 

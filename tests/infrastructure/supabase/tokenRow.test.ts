@@ -47,6 +47,18 @@ describe('the creature of a token', () => {
     });
     expect(disguised).toMatchObject({ monsterId: 'doppelganger', label: 'Doppelganger' });
   });
+
+  test.each([
+    ['the picture kept with it', { cover_portrait: 'gente-tabernera' }, 'gente-tabernera'],
+    ['none when it was given none', { cover_portrait: null }, null],
+    ['none in a database that keeps no pictures yet', {}, null],
+  ])('a disguise shows %s', (_name, kept, portrait) => {
+    const token = toToken({
+      ...row({ label: 'Posadera', side: 'neutral' }),
+      token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe', ...kept },
+    });
+    expect(token.cover).toStrictEqual({ label: 'Posadera', side: 'neutral', portrait });
+  });
 });
 
 describe('the hit points of a token', () => {

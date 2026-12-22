@@ -248,7 +248,7 @@ describe('starting a combat', () => {
   test('leaves a disguised creature apart from its own kind, which would give it away', async () => {
     const tokens = cast().map((token) =>
       token.id === GOB2
-        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
         : token,
     );
     const w = world({ tokens, naturals: [10, 10, 10, 10, 10] });
@@ -378,7 +378,7 @@ describe('starting a combat', () => {
   test('says in the roll of a disguised creature what the group sees and the truth to the game master', async () => {
     const tokens = cast().map((token) =>
       token.id === ORC
-        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
         : token,
     );
     const w = world({ tokens, naturals: [10, 10, 10] });

@@ -917,10 +917,15 @@ describe('disguise and reveal', () => {
 
   test('call board/disguise with the cover and board/reveal with the token alone', async () => {
     const { gateway, calls } = fakeApi({ data: { version: 6, tokens: [] } });
-    await gateway.disguise({ ...request, label: 'La posadera', side: 'neutral' });
+    const cover = {
+      label: 'La posadera',
+      side: 'neutral',
+      portrait: 'gente-tabernera',
+    } as const;
+    await gateway.disguise({ ...request, ...cover, extra: 1 } as never);
     await gateway.reveal({ ...request, extra: 1 } as never);
     expect(calls).toStrictEqual([
-      { name: 'board/disguise', body: { ...request, label: 'La posadera', side: 'neutral' } },
+      { name: 'board/disguise', body: { ...request, ...cover } },
       { name: 'board/reveal', body: request },
     ]);
   });

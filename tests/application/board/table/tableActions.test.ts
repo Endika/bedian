@@ -407,6 +407,7 @@ describe('changing a token', () => {
       tokenId: 't1',
       label: 'La posadera',
       side: 'neutral',
+      portrait: null,
     });
     await sendChange(gateway({ reveal }), 'b1', 7, 't1', { kind: 'reveal', done: 'Revelada.' });
     expect(reveal).toHaveBeenCalledWith({ boardId: 'b1', version: 7, tokenId: 't1' });

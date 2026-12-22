@@ -95,7 +95,7 @@ describe('attackLines', () => {
     const covered = await attackLines(
       ACTOR,
       facts,
-      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
       party(),
       nextId,
     );
@@ -139,7 +139,7 @@ describe('the damage type of an attack line', () => {
     const covered = await attackLines(
       ACTOR,
       facts,
-      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
       party(),
       nextId,
     );
@@ -246,7 +246,7 @@ describe('areaLines', () => {
     const lines = await areaLines(
       ACTOR,
       { ...facts, seen: sees(10) },
-      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
       nextId,
     );
     expect(forGroup(lines)).toMatchObject({ who: { name: 'Aldeano' } });
@@ -269,7 +269,7 @@ describe('saveLines', () => {
       ACTOR,
       facts,
       party(),
-      seen({ cover: { label: 'Aldeano', side: 'neutral' } }),
+      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
       nextId,
     );
     expect(forGroup(covered)).not.toHaveProperty('label');

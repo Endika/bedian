@@ -25,9 +25,9 @@ describe('the entry of the conditions', () => {
   test('is in the menu of the game master of a token, a disguised one and a token of the party included', () => {
     expect(ids(rootEntries(orc(), []))).toContain('conditions');
     expect(ids(rootEntries(orc({ side: 'party', ownerId: 'u1' }), []))).toContain('conditions');
-    expect(ids(rootEntries(orc({ cover: { label: 'Mercader', side: 'neutral' } }), []))).toContain(
-      'conditions',
-    );
+    expect(
+      ids(rootEntries(orc({ cover: { label: 'Mercader', side: 'neutral', portrait: null } }), [])),
+    ).toContain('conditions');
   });
 
   test('comes after the bars and before the border', () => {

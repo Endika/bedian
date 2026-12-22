@@ -31,7 +31,7 @@ const WRITE_ERRORS = {
 } as const satisfies Record<WriteFailure, DisguiseError>;
 
 /**
- * Makes a token show the group another name and side (the innkeeper who is a doppelganger) for the game
+ * Makes a token show the group another name, side and portrait (the innkeeper who is a doppelganger) for the game
  * master of its campaign. The truth stays with the token on the server and in the answer to the game
  * master; what players read is the cover alone. Only a foe or a neutral wears one, and only a token
  * that is no character, has no copies and is no copy: the sight of the party is worked out again, as a
@@ -50,7 +50,8 @@ export function createDisguiseHandler({ store, roles, visionFor }: DisguiseHandl
     const current = board.tokens.find((token) => token.id === request.tokenId);
     if (!current) return { ok: false, error: 'token_not_found' };
     const { cover } = request;
-    const isTheTruth = cover.label === current.label && cover.side === current.side;
+    const isTheTruth =
+      cover.label === current.label && cover.side === current.side && cover.portrait === null;
     if (
       (current.side !== 'foe' && current.side !== 'neutral') ||
       current.characterId !== null ||
@@ -61,7 +62,11 @@ export function createDisguiseHandler({ store, roles, visionFor }: DisguiseHandl
     if (current.copyOf !== null || board.tokens.some((token) => token.copyOf === current.id)) {
       return { ok: false, error: 'token_linked' };
     }
-    if (current.cover?.label === cover.label && current.cover.side === cover.side) {
+    if (
+      current.cover?.label === cover.label &&
+      current.cover.side === cover.side &&
+      current.cover.portrait === cover.portrait
+    ) {
       return { ok: true, version: board.version, tokens: board.tokens };
     }
 

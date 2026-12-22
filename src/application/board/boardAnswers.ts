@@ -1,4 +1,4 @@
-import type { BoardToken } from '../../domain/board/BoardToken';
+import type { BoardToken, TokenCover } from '../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { CLUE_SENSES, SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
@@ -86,6 +86,16 @@ const plainObject: Parser<Record<string, unknown>> = (value) => {
   return value as Record<string, unknown>;
 };
 
+const coverShape = shape({
+  label: string,
+  side: literal(...COVER_SIDES),
+  portrait: nullable(string),
+});
+
+/** A function that does not know the portrait of a disguise yet leaves it out: it reads as none. */
+const cover: Parser<TokenCover> = (value) =>
+  coverShape(isObject(value) ? { portrait: null, ...value } : value);
+
 const tokenShape = shape({
   id: string,
   side: literal(...TOKEN_SIDES),
@@ -115,7 +125,7 @@ const tokenShape = shape({
   portraitAssetId: nullable(string),
   defaultPortrait: nullable(string),
   copyOf: nullable(string),
-  cover: nullable(shape({ label: string, side: literal(...COVER_SIDES) })),
+  cover: nullable(cover),
 });
 
 /** A function that does not know the creature, the hit points, the bars, the border, how hard it is to notice, the portrait, the stock portrait, the conditions or the death saves of a token yet leaves them out: they read as none. */

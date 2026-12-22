@@ -412,16 +412,33 @@ describe('placeManyAnswerFromJson', () => {
 
 describe('a token with a cover', () => {
   test('is read with the cover, and without one as null', () => {
-    const covered = boardToken({ cover: { label: 'La posadera', side: 'neutral' } });
+    const covered = boardToken({
+      cover: { label: 'La posadera', side: 'neutral', portrait: null },
+    });
     expect(
       tokensAnswerFromJson({ version: 3, tokens: [covered, boardToken()] })?.tokens,
     ).toStrictEqual([covered, boardToken()]);
   });
 
   test.each([
+    ['the portrait it shows', { portrait: 'gente-tabernera' }, 'gente-tabernera'],
+    ['none from a function that knows no portraits yet', {}, null],
+  ])('tells %s', (_, more, portrait) => {
+    const cover = { label: 'La posadera', side: 'neutral', ...more };
+    const read = tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), cover }] });
+    expect(read?.tokens[0]?.cover).toStrictEqual({
+      label: 'La posadera',
+      side: 'neutral',
+      portrait,
+    });
+  });
+
+  test.each([
     ['a side that is not a foe or a neutral', { label: 'a', side: 'party' }],
     ['no name', { side: 'foe' }],
     ['a name that is no text', { label: 3, side: 'foe' }],
+    ['a portrait that is no text', { label: 'a', side: 'foe', portrait: 3 }],
+    ['no shape at all', 'La posadera'],
   ])('refuses a cover with %s', (_, cover) => {
     expect(tokensAnswerFromJson({ version: 3, tokens: [{ ...boardToken(), cover }] })).toBeNull();
   });

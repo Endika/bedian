@@ -376,7 +376,11 @@ describe('what the menu does', () => {
     fireEvent.input(field, { target: { value: 'La posadera' } });
     fireEvent.submit(field.closest('form') as HTMLFormElement);
     await waitFor(() =>
-      expect(token(world, ORC)?.cover).toStrictEqual({ label: 'La posadera', side: 'neutral' }),
+      expect(token(world, ORC)?.cover).toStrictEqual({
+        label: 'La posadera',
+        side: 'neutral',
+        portrait: null,
+      }),
     );
     expect(status()).toContain('se muestra al grupo como «La posadera»');
     expect(token(world, ORC)?.label).toBe('Orco');

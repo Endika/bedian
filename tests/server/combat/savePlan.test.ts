@@ -130,7 +130,7 @@ describe('the condition of a saving throw', () => {
 describe('what a saving throw gives away', () => {
   test('is not the name of the effect of a creature in disguise, which the group sees', async () => {
     const w = await caster();
-    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral' };
+    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral', portrait: null };
     w.roll(10, 5);
     await w.cast([ARIA]);
     const [gm, all] = rollLinesOf(w.lines());
@@ -373,7 +373,7 @@ describe('the area of a saving throw', () => {
 
   test('is told to the group as the disguise of its caster is', async () => {
     const w = await caster();
-    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral' };
+    w.token(GOB1).cover = { label: 'Mercader', side: 'neutral', portrait: null };
     w.roll(10, 5);
     ok(await w.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3)));
     const [gm, all] = areaLinesOf(w);

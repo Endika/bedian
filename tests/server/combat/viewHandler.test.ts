@@ -167,7 +167,7 @@ describe('the view of a combat', () => {
     const w = await fight({
       tokens: cast().map((token) =>
         token.id === ORC
-          ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const } }
+          ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
           : token,
       ),
     });

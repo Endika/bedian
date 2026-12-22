@@ -83,6 +83,7 @@ export const SHARED_SOURCES = [
   'src/composition',
   'src/content/ambient',
   'src/content/creatures',
+  'src/content/people',
   'src/content/srd-5.2/index.ts',
   ...SRD_DATA,
   'src/domain/ai',
