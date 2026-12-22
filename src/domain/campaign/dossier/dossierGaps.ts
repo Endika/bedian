@@ -17,7 +17,8 @@ const LINK_FIELDS: Partial<Record<DossierSection, readonly string[]>> = {
   encounters: ['placeId'],
 };
 
-const isEmpty = (value: unknown): boolean =>
+/** Whether a text or a link of a dossier says nothing. */
+export const isBlank = (value: unknown): boolean =>
   value === null || (typeof value === 'string' ? value.trim() : (value as unknown[])).length === 0;
 
 /** What a dossier has yet to say, in its order. An encounter with creatures in its list lacks no foes. */
@@ -25,7 +26,7 @@ export function dossierGaps(dossier: Dossier): DossierGap[] {
   const gaps: DossierGap[] = [
     {
       item: null,
-      fields: (['title', 'premise', 'hook'] as const).filter((field) => isEmpty(dossier[field])),
+      fields: (['title', 'premise', 'hook'] as const).filter((field) => isBlank(dossier[field])),
     },
     ...DOSSIER_SECTION_NAMES.flatMap((section) =>
       dossier[section].map((item) => ({
@@ -35,7 +36,7 @@ export function dossierGaps(dossier: Dossier): DossierGap[] {
           ...(LINK_FIELDS[section] ?? []),
         ].filter(
           (field) =>
-            isEmpty(item[field as keyof typeof item]) &&
+            isBlank(item[field as keyof typeof item]) &&
             !(field === 'foes' && (item as DossierEncounter).foeList.length > 0),
         ),
       })),

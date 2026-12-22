@@ -242,6 +242,10 @@ html:has(.dossier) {
   margin: 0;
 }
 
+.dossier-complete {
+  margin-bottom: var(--space-4);
+}
+
 .dossier-ai {
   display: grid;
   gap: var(--space-3);

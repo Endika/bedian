@@ -132,6 +132,12 @@ describe('checkDraft', () => {
     expect(checkDraft('🐉'.repeat(500), form()).ok).toBe(true);
   });
 
+  test('takes a blank request when it is optional, but not one that is wrong', () => {
+    const checked = checkDraft('  ', form(), true);
+    expect(checked.ok && checked.value.request).toBe('');
+    expect(checkDraft('a'.repeat(501), form(), true).ok).toBe(false);
+  });
+
   test('refuses a blank request', () => {
     expect(checkDraft('  ', form())).toStrictEqual({
       ok: false,

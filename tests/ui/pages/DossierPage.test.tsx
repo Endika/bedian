@@ -1365,6 +1365,138 @@ describe('asking the AI', () => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
   });
+
+  describe('to complete a dossier that is begun', () => {
+    const begun = (): Dossier => ({ ...makeDossier(), hook: '' });
+    const complete = () => screen.getByRole('button', { name: 'Completar con la IA' });
+    const send = () => fireEvent.click(screen.getByRole('button', { name: 'Completar el dosier' }));
+
+    const completing = async (dossier = begun(), options = {}) => {
+      const { writer, pending } = manualWriter();
+      const seated = await seat();
+      await seated.dossiers.save(seated.id, dossier, NO_DOSSIER_VERSION);
+      await open(seated, seated.dossiers, { writer, ...options });
+      await ready();
+      fireEvent.click(complete());
+      await screen.findByLabelText('Jugadores');
+      return { seated, pending };
+    };
+
+    const reply = (call: Pending, over: Partial<Dossier> = {}) =>
+      answer(call, { ok: true, value: { ...makeDossier(), ...over } });
+
+    test('opens its own panel, without ideas, and cancelling gives the focus back', async () => {
+      await completing();
+      expect(document.activeElement).toBe(
+        screen.getByRole('heading', { level: 3, name: 'Completar con la IA' }),
+      );
+      expect(complete().getAttribute('aria-expanded')).toBe('true');
+      expect(screen.queryByText('¿Sin ideas? Prueba con una:')).toBeNull();
+      expect(
+        screen.getByLabelText('Tu petición (opcional)').getAttribute('aria-required'),
+      ).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      expect(screen.queryByRole('heading', { name: 'Completar con la IA' })).toBeNull();
+      expect(document.activeElement).toBe(complete());
+      expect(complete().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    test('sends the dossier as it is on the screen, with no need of a request', async () => {
+      const { seated, pending } = await completing();
+      type('Título', 'La mina abierta');
+      send();
+      expect(screen.getByRole('button', { name: 'Completando…' })).toBeTruthy();
+      expect(pending.map((call) => call.request)).toEqual([
+        {
+          campaignId: seated.id,
+          request: '',
+          players: { count: 1, levels: [1] },
+          dossier: { ...begun(), title: 'La mina abierta' },
+        },
+      ]);
+    });
+
+    test('puts what was missing in the form, without saving, and says how much', async () => {
+      const { seated, pending } = await completing();
+      send();
+      screen.getByRole('button', { name: 'Completando…' }).focus();
+      await reply(pending[0]!, { title: 'Otro', hook: 'Alguien la ha abierto.' });
+      expect(field('Título').value).toBe('La mina perdida');
+      expect(screen.getByDisplayValue('Alguien la ha abierto.')).toBeTruthy();
+      expect(screen.getByRole('status').textContent).toBe(
+        'La IA ha rellenado 1 hueco: revísalo y guarda cuando quieras.',
+      );
+      expect(screen.queryByRole('heading', { name: 'Completar con la IA' })).toBeNull();
+      expect(document.activeElement).toBe(complete());
+      expect((await saved(seated))!.version).toBe(1);
+    });
+
+    test('keeps what is written while it works, and leaves the focus there', async () => {
+      const { pending } = await completing();
+      send();
+      type('Título', 'Mío');
+      field('Título').focus();
+      await reply(pending[0]!);
+      expect(field('Título').value).toBe('Mío');
+      expect(document.activeElement).toBe(field('Título'));
+      expect(screen.getByDisplayValue(makeDossier().hook)).toBeTruthy();
+    });
+
+    test('links the creatures of the encounters it adds to the bestiary', async () => {
+      const { seated, pending } = await completing(makeDossier());
+      send();
+      const added = { ...makeDossier().encounters[0]!, id: id(44), foes: '2 × Goblin' };
+      await reply(pending[0]!, { encounters: [...makeDossier().encounters, added] });
+      press('Guardar');
+      await screen.findByText('Dosier guardado.');
+      expect((await saved(seated))!.dossier!.encounters[1]!.foeList).toEqual([
+        { monsterId: 'goblin', count: 2 },
+      ]);
+    });
+
+    test('does not ask while something written cannot be sent', async () => {
+      const { pending } = await completing();
+      type('Título', 'a'.repeat(81));
+      send();
+      expect(screen.getByRole('alert').textContent).toBe(
+        'Corrige esto antes de pedírselo a la IA: Este texto no cabe: como mucho 80 caracteres.',
+      );
+      expect(pending).toEqual([]);
+    });
+
+    test('an answer that comes during a save waits for it, and neither is lost', async () => {
+      const { writer, pending } = manualWriter();
+      const seated = await seat();
+      await seated.dossiers.save(seated.id, makeDossier(), NO_DOSSIER_VERSION);
+      let finish = () => {};
+      const slow: typeof seated.dossiers = {
+        ...seated.dossiers,
+        save: async (...args) => {
+          await new Promise<void>((resolve) => {
+            finish = resolve;
+          });
+          return seated.dossiers.save(...args);
+        },
+      };
+      await open(seated, slow, { writer });
+      await ready();
+      type('Título', 'Mío');
+      fireEvent.click(complete());
+      await screen.findByLabelText('Jugadores');
+      send();
+      press('Guardar');
+      const npc = { ...makeDossier().npcs[0]!, id: id(45), name: 'Olmo' };
+      await reply(pending[0]!, { npcs: [...makeDossier().npcs, npc] });
+      expect(screen.queryByText(/La IA ha añadido/)).toBeNull();
+      await act(async () => finish());
+      expect(
+        await screen.findByText('La IA ha añadido 1 elemento: revísalo y guarda cuando quieras.'),
+      ).toBeTruthy();
+      expect((await saved(seated))!.dossier!.title).toBe('Mío');
+      expect(field('Título').value).toBe('Mío');
+      expect(screen.getByText('Tienes cambios sin guardar.')).toBeTruthy();
+    });
+  });
 });
 
 describe('drawing the map of a place', () => {
