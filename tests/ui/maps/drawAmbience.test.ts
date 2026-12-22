@@ -62,9 +62,9 @@ describe('the whole of it', () => {
   test('is deterministic: the same time draws the same, another time draws something else', () => {
     for (const kind of ['water', 'mist', 'rain', 'dust'] as const) {
       const map = mapOf(layer(kind, all(0, 60)));
-      const first = draw(map, 4.25);
-      expect(draw(map, 4.25), kind).toStrictEqual(first);
-      expect(draw(map, 6.5), kind).not.toStrictEqual(first);
+      const drawn = (time: number) => JSON.stringify(draw(map, time));
+      expect(drawn(4.25), kind).toBe(drawn(4.25));
+      expect(drawn(6.5), kind).not.toBe(drawn(4.25));
     }
   });
 
@@ -170,32 +170,41 @@ describe('water', () => {
 });
 
 describe('mist', () => {
-  test('puts two soft discs a wisp, in the mist colour and the alpha of its strength', () => {
+  test('fades each wisp from its heart to nothing at its rim, with the alpha of its strength', () => {
     for (const [intensity, alpha] of [
-      [1, 0.05],
-      [2, 0.08],
-      [3, 0.11],
+      [1, 0.09],
+      [2, 0.144],
+      [3, 0.2],
     ] as const) {
       const map = mapOf(layer('mist', all(0, 5), intensity));
       const calls = draw(map, 3);
       const fills = named(calls, 'fill');
       expect(fills.length).toBeGreaterThan(0);
-      expect(fills.length % 2).toBe(0);
-      expect(fills[0]?.fillStyle).toBe('#e4ecf2');
-      expect(fills[0]?.alpha).toBe(alpha);
-      expect(fills[1]?.alpha).toBeCloseTo(alpha * 0.8, 10);
-      const [outer, inner] = named(calls, 'arc');
-      expect((inner?.args[2] as number) / (outer?.args[2] as number)).toBeCloseTo(0.55, 10);
+      const discs = named(calls, 'arc');
+      expect(discs).toHaveLength(fills.length);
+      fills.forEach((fill, i) => {
+        const [x, y, radius] = (discs[i] as Call).args as [number, number, number];
+        expect(fill.alpha).toBe(alpha);
+        expect(fill.fillStyle).toMatchObject({
+          args: [x, y, 0, x, y, radius],
+          stops: [
+            [0, '#e4ecf2'],
+            [0.4, '#e4ecf2b3'],
+            [0.7, '#e4ecf240'],
+            [1, '#e4ecf200'],
+          ],
+        });
+      });
     }
   });
 
-  test('wisps of a small zone are the size of a cell, and grow as the zone does but stay bounded', () => {
+  test('wisps of a small zone reach a little past their cell, and grow as the zone does but stay bounded', () => {
     const radius = (cells: number[]) =>
       named(draw(mapOf(layer('mist', cells)), 3), 'arc')[0]?.args[2] as number;
-    expect(radius(all(0, 10))).toBeCloseTo(36, 5);
-    expect(radius(all())).toBeCloseTo((40 * 0.9) / Math.sqrt(153 / 1024), 5);
+    expect(radius(all(0, 10))).toBeCloseTo(50.4, 5);
+    expect(radius(all())).toBeCloseTo((40 * 1.26) / Math.sqrt(153 / 1024), 5);
     const huge = { ...blankMap(60, 60), ambience: [layer('mist', all(0, 3600))] };
-    expect(named(draw(huge, 3), 'arc')[0]?.args[2]).toBe(120);
+    expect(named(draw(huge, 3), 'arc')[0]?.args[2]).toBe(168);
   });
 
   test('drifts: the same wisp is somewhere else a while later, within a cell and a half of home', () => {
@@ -211,7 +220,7 @@ describe('mist', () => {
 
   test('never draws more than its cap of wisps', () => {
     const arcs = named(draw(mapOf(layer('mist', all())), 3), 'arc').length;
-    expect(arcs).toBeLessThanOrEqual(AMBIENCE_CAPS.mist * 2);
+    expect(arcs).toBeLessThanOrEqual(AMBIENCE_CAPS.mist);
     expect(arcs).toBeGreaterThan(0);
   });
 });
