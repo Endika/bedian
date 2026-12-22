@@ -8,15 +8,21 @@ const TAU = Math.PI * 2;
 export const AMBIENCE_CAPS = { water: 240, mist: 60, rain: 320, dust: 140 } as const;
 
 const GLINT_COLOR = '#ffffff';
-const MIST_COLOR = '#e4ecf2';
+/** From the heart of a wisp out to nothing at its rim, so that wisps that overlap read as one mist. */
+const MIST_FADE = [
+  [0, '#e4ecf2'],
+  [0.4, '#e4ecf2b3'],
+  [0.7, '#e4ecf240'],
+  [1, '#e4ecf200'],
+] as const;
 const RAIN_COLOR = '#bcd4f2';
 const DUST_COLOR = '#ffe7ae';
 
 const GLINT_ALPHA = 0.6;
 const GLINT_PERIOD_SECONDS = 2.4;
-const MIST_ALPHAS: readonly number[] = [0, 0.05, 0.08, 0.11];
+const MIST_ALPHAS: readonly number[] = [0, 0.09, 0.144, 0.2];
 const MIST_DRIFT_SECONDS = 22;
-const MIST_MAX_RADIUS = 3;
+const MIST_MAX_RADIUS = 4.2;
 const RAIN_ALPHA = 0.55;
 const RAIN_SPEEDS: readonly number[] = [0, 1.7, 2.1, 2.5];
 const DUST_LIT_ALPHA = 0.7;
@@ -93,9 +99,8 @@ function drawMist(
   const { cellPx } = frame;
   const { cells, intensity } = layer;
   const keep = keepOf(AMBIENCE_CAPS.mist, cells.length, 1);
-  const radius = cellPx * Math.min(MIST_MAX_RADIUS, 0.9 / Math.sqrt(keep / 1024));
-  const alpha = MIST_ALPHAS[intensity] as number;
-  ctx.fillStyle = MIST_COLOR;
+  const radius = cellPx * Math.min(MIST_MAX_RADIUS, 1.26 / Math.sqrt(keep / 1024));
+  ctx.globalAlpha = MIST_ALPHAS[intensity] as number;
   for (let at = 0; at < cells.length; at++) {
     const cell = cells[at] as number;
     if (!kept(cell, 0, keep)) continue;
@@ -105,13 +110,11 @@ function drawMist(
     const angle = (time / MIST_DRIFT_SECONDS) * TAU + unit(cell, 2) * TAU;
     const x = (column + 0.5 + Math.sin(angle) * 0.45) * cellPx;
     const y = (row + 0.5 + Math.cos(angle * 0.8) * 0.3) * cellPx;
-    ctx.globalAlpha = alpha;
+    const fade = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    for (const [stop, color] of MIST_FADE) fade.addColorStop(stop, color);
+    ctx.fillStyle = fade;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = alpha * 0.8;
-    ctx.beginPath();
-    ctx.arc(x, y, radius * 0.55, 0, TAU);
     ctx.fill();
   }
 }
@@ -197,10 +200,10 @@ const DRAWERS = { water: drawWater, mist: drawMist, rain: drawRain, dust: drawDu
 
 /**
  * The ambience of the map over the still layers, `time` seconds in. Every position and brightness is a
- * function of the cell and the time, so a frame can be drawn on its own; nothing is allocated in the
- * loops and each layer draws at most `AMBIENCE_CAPS` pieces. The context is in map pixels (the caller has
- *moved and scaled it), and only the cells in the window of the frame are visited. Never calling this
- * leaves the still picture as it is.
+ * function of the cell and the time, so a frame can be drawn on its own; the loops allocate nothing but
+ * a gradient for each wisp of mist, and each layer draws at most `AMBIENCE_CAPS` pieces. The context is
+ * in map pixels (the caller has moved and scaled it), and only the cells in the window of the frame are
+ * visited. Never calling this leaves the still picture as it is.
  */
 export function drawAmbience(ctx: DrawContext, map: GridMap, frame: Frame, time: number): void {
   ctx.save();
