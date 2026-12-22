@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.275.0](https://github.com/Endika/bedian/compare/v0.274.0...v0.275.0) (2026-12-22)
+
+
+### Features
+
+* **sheet:** show how each homebrew item stands at the table ([a6b88c9](https://github.com/Endika/bedian/commit/a6b88c9de836d44264d0ede63e5c4dfbdc06a081))
+
 ## [0.274.0](https://github.com/Endika/bedian/compare/v0.273.0...v0.274.0) (2026-12-22)
 
 
