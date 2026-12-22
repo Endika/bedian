@@ -272,7 +272,7 @@ function Seat({ campaignId, settingsPath, userId, quick = false }: SeatProps) {
     <>
       {header}
       {isGm && !quick && gmMode === 'ia' ? (
-        <StartAdventure campaignId={campaignId} onArrived={arrive} />
+        <StartAdventure campaignId={campaignId} log={record} onArrived={arrive} />
       ) : null}
       {quick && arrival && !hinted ? (
         <p class="panel table-quick-hint" role="status">
