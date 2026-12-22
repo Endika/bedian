@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.265.0](https://github.com/Endika/bedian/compare/v0.264.0...v0.265.0) (2026-12-22)
+
+
+### Features
+
+* **compendium:** give the forty most cast spells an illustration of their own ([b9f1619](https://github.com/Endika/bedian/commit/b9f16198994e31b937467bccd4897699bd8f4936))
+
 ## [0.264.0](https://github.com/Endika/bedian/compare/v0.263.0...v0.264.0) (2026-12-22)
 
 
