@@ -30,24 +30,22 @@ import type { TextModel } from './TextModel.ts';
  */
 function overlay(current: Dossier, answer: unknown): unknown {
   if (!isRecord(answer)) return answer;
-  const sections = DOSSIER_SECTION_NAMES.map((section) => {
+  const sections = DOSSIER_SECTION_NAMES.flatMap((section) => {
     const mine: readonly { id: string }[] = current[section];
     const theirs = answer[section] ?? [];
-    if (!Array.isArray(theirs)) return [section, theirs];
+    if (!Array.isArray(theirs)) return [];
     const blank = Object.fromEntries(
       Object.keys(DOSSIER_SECTIONS[section].fields).map((field) => [field, '']),
     );
     const said = (item: unknown) => (isRecord(item) ? item : {});
-    return [
-      section,
-      [
-        ...mine.map((item) => ({
-          ...item,
-          ...theirs.map(said).find((candidate) => candidate.id === item.id),
-        })),
-        ...theirs.filter((item) => !mine.some(({ id }) => id === said(item).id)),
-      ].map((item) => (isRecord(item) ? { ...blank, ...item, mapId: null, foeList: [] } : item)),
-    ];
+    const items = [
+      ...mine.map((item) => ({
+        ...item,
+        ...theirs.map(said).find((candidate) => candidate.id === item.id),
+      })),
+      ...theirs.filter((item) => !mine.some(({ id }) => id === said(item).id)),
+    ].map((item) => (isRecord(item) ? { ...blank, ...item, mapId: null, foeList: [] } : item));
+    return [[section, items] as const];
   });
   return { ...current, ...answer, ...Object.fromEntries(sections) };
 }
