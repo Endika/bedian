@@ -35,11 +35,16 @@ const withLists = (scene: DossierScene, proposed: DossierScene): DossierScene =>
 });
 
 /** The creatures are one thing, told as a text or as a list: with either, neither is proposed. */
-const withPlace = (encounter: DossierEncounter, proposed: DossierEncounter): DossierEncounter => ({
-  ...withTexts('encounters', encounter, proposed),
-  foes: encounter.foeList.length === 0 ? orIfBlank(encounter.foes, proposed.foes) : encounter.foes,
-  placeId: encounter.placeId ?? proposed.placeId,
-});
+const withPlace = (encounter: DossierEncounter, proposed: DossierEncounter): DossierEncounter => {
+  const { foes, foeList } =
+    encounter.foes.trim() === '' && encounter.foeList.length === 0 ? proposed : encounter;
+  return {
+    ...withTexts('encounters', encounter, proposed),
+    foes,
+    foeList,
+    placeId: encounter.placeId ?? proposed.placeId,
+  };
+};
 
 /**
  * Completes a dossier with a proposal, by the ids of its items: what is blank is taken from it, and

@@ -7,6 +7,7 @@ import {
 import type { CharacterSummary } from '../../character/CharacterRepository';
 import type { Seat } from '../CampaignSeats';
 import { principalOf } from '../seats';
+import type { DraftRequest } from './CampaignWriter';
 
 /** Ideas that fill in the request when picked, for a game master who does not know where to start. */
 export const SUGGESTIONS: readonly string[] = [
@@ -23,7 +24,7 @@ export type DraftIssue =
   | { field: 'count'; message: string }
   | { field: 'level'; index: number; message: string };
 
-export type DraftInput = { request: string; players: { count: number; levels: readonly number[] } };
+export type DraftInput = Omit<DraftRequest, 'campaignId'>;
 
 const levelOf = (summary: CharacterSummary): number =>
   Math.min(
@@ -70,9 +71,9 @@ export const withLevel = (form: DraftForm, index: number, level: string): DraftF
   levels: form.levels.map((current, at) => (at === index ? level : current)),
 });
 
-const requestIssue = (request: string): DraftIssue | null => {
+const requestIssue = (request: string, optional: boolean): DraftIssue | null => {
   const text = request.trim();
-  if (text === '') {
+  if (text === '' && !optional) {
     return { field: 'request', message: 'Cuéntale al máster qué aventura quieres.' };
   }
   if ([...text].length > MAX_REQUEST_LENGTH) {
@@ -86,12 +87,16 @@ const requestIssue = (request: string): DraftIssue | null => {
     : { field: 'request', message: 'La petición lleva caracteres que no se admiten.' };
 };
 
-/** The request ready to send, or the first thing in the way, in the order of the form. */
+/**
+ * The request ready to send, or the first thing in the way, in the order of the form. It may be
+ * `optional`, as it is to complete a dossier that already says what the adventure is.
+ */
 export function checkDraft(
   request: string,
   form: DraftForm,
+  optional = false,
 ): { ok: true; value: DraftInput } | { ok: false; issue: DraftIssue } {
-  const issue = requestIssue(request);
+  const issue = requestIssue(request, optional);
   if (issue) return { ok: false, issue };
   const count = readCount(form.count);
   if (count === null) {

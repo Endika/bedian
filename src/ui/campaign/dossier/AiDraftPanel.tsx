@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { cannotCompleteMessage } from '../../../application/campaign/dossier/completionMessages';
 import {
   checkDraft,
   type DraftForm,
@@ -21,6 +22,7 @@ import {
   MAX_PLAYERS,
   MAX_REQUEST_LENGTH,
 } from '../../../domain/campaign/dossier/draftRequest';
+import { parseUnfinishedDossier } from '../../../domain/campaign/dossier/parseDossier';
 import { focusField } from '../../auth/focusField';
 import { useServices } from '../../services/ServicesProvider';
 import '../../auth/forms.css';
@@ -28,8 +30,27 @@ import './dossier.css';
 
 type Props = {
   campaignId: string;
-  onDrafted(dossier: Dossier): void;
+  /** The dossier as it is written, to complete it; without one, the panel asks for a new one. */
+  begun?: () => Dossier;
+  /** `sent` is the dossier that was to be completed, as it was when it was asked. */
+  onDrafted(dossier: Dossier, sent?: Dossier): void;
   onCancel(): void;
+};
+
+const NEW = {
+  title: 'Que lo prepare la IA',
+  lead: 'Cuéntale al máster qué aventura quieres. El dosier se abre aquí sin guardarse: revísalo, cámbialo y guarda cuando quieras.',
+  request: 'Tu petición',
+  submit: 'Preparar el dosier',
+  working: 'Preparando…',
+};
+
+const COMPLETE: typeof NEW = {
+  title: 'Completar con la IA',
+  lead: 'La IA rellena lo que está vacío y añade lo que falta, a partir de lo que has escrito. Lo escrito no se toca. Puedes seguir escribiendo mientras trabaja, y no se guarda nada hasta que tú guardes.',
+  request: 'Tu petición (opcional)',
+  submit: 'Completar el dosier',
+  working: 'Completando…',
 };
 
 const CANCELLED =
@@ -39,7 +60,8 @@ const LOADING_TABLE = 'Mirando quién se sienta a la mesa…';
 const idOf = (issue: DraftIssue): string =>
   issue.field === 'level' ? `dossier-ai-level-${issue.index}` : `dossier-ai-${issue.field}`;
 
-export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
+export function AiDraftPanel({ campaignId, begun, onDrafted, onCancel }: Props) {
+  const words = begun ? COMPLETE : NEW;
   const { writer, seats, characters } = useServices();
   const run = useMemo(() => createDraftRun(writer, campaignId), [writer, campaignId]);
   const [form, setForm] = useState<DraftForm | null>(null);
@@ -83,20 +105,26 @@ export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
   const submit = async (event: Event) => {
     event.preventDefault();
     if (run.busy || form === null) return;
-    const checked = checkDraft(request, form);
+    const checked = checkDraft(request, form, begun !== undefined);
     if (!checked.ok) {
       setIssue(checked.issue);
       focusField(idOf(checked.issue));
+      return;
+    }
+    const sent = begun?.();
+    const readable = sent && parseUnfinishedDossier(sent);
+    if (readable?.ok === false) {
+      setFailure(cannotCompleteMessage(readable.issue));
       return;
     }
     setFailure(null);
     setCancelled(false);
     setSeconds(0);
     setWorking(true);
-    const outcome = await run.start(checked.value);
+    const outcome = await run.start({ ...checked.value, ...(sent && { dossier: sent }) });
     if (outcome === null || outcome.kind === 'ignored') return;
     setWorking(false);
-    if (outcome.kind === 'drafted') onDrafted(outcome.dossier);
+    if (outcome.kind === 'drafted') onDrafted(outcome.dossier, sent);
     else setFailure(writerErrorMessage(outcome.failure));
   };
 
@@ -123,15 +151,12 @@ export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
   return (
     <section class="dossier-ai" aria-labelledby="dossier-ai-title">
       <h3 id="dossier-ai-title" tabIndex={-1}>
-        Que lo prepare la IA
+        {words.title}
       </h3>
-      <p>
-        Cuéntale al máster qué aventura quieres. El dosier se abre aquí sin guardarse: revísalo,
-        cámbialo y guarda cuando quieras.
-      </p>
+      <p>{words.lead}</p>
       <form class="form" noValidate aria-busy={working} onSubmit={submit}>
         <div class="field">
-          <label for="dossier-ai-request">Tu petición</label>
+          <label for="dossier-ai-request">{words.request}</label>
           <small id="dossier-ai-request-hint" class="dossier-hint">
             Hasta {MAX_REQUEST_LENGTH} caracteres. Lleva {[...request].length}.
           </small>
@@ -142,7 +167,7 @@ export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
             value={request}
             readOnly={working}
             autocomplete="off"
-            aria-required="true"
+            aria-required={begun ? undefined : 'true'}
             aria-describedby={`dossier-ai-request-hint${message('request') ? ' dossier-ai-request-error' : ''}`}
             {...problem('request')}
             onInput={(event) => {
@@ -156,20 +181,22 @@ export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
             </p>
           ) : null}
         </div>
-        <fieldset class="dossier-ai-ideas">
-          <legend>¿Sin ideas? Prueba con una:</legend>
-          {SUGGESTIONS.map((text) => (
-            <button
-              key={text}
-              type="button"
-              class="button button-quiet"
-              aria-disabled={working ? 'true' : undefined}
-              onClick={() => (working ? undefined : suggest(text))}
-            >
-              {text}
-            </button>
-          ))}
-        </fieldset>
+        {begun ? null : (
+          <fieldset class="dossier-ai-ideas">
+            <legend>¿Sin ideas? Prueba con una:</legend>
+            {SUGGESTIONS.map((text) => (
+              <button
+                key={text}
+                type="button"
+                class="button button-quiet"
+                aria-disabled={working ? 'true' : undefined}
+                onClick={() => (working ? undefined : suggest(text))}
+              >
+                {text}
+              </button>
+            ))}
+          </fieldset>
+        )}
         {form === null ? (
           <p class="form-note">{LOADING_TABLE}</p>
         ) : (
@@ -248,7 +275,7 @@ export function AiDraftPanel({ campaignId, onDrafted, onCancel }: Props) {
             type="submit"
             aria-disabled={working || form === null ? 'true' : undefined}
           >
-            {working ? 'Preparando…' : 'Preparar el dosier'}
+            {working ? words.working : words.submit}
           </button>
           <button id="dossier-ai-cancel" class="button button-quiet" type="button" onClick={cancel}>
             {working ? 'Cancelar la espera' : 'Cancelar'}

@@ -44,7 +44,7 @@ describe('fillDossier', () => {
     ]);
   });
 
-  test('takes the links that are missing, but never a map or a list of creatures', () => {
+  test('takes the links that are missing, but never a map or creatures next to written ones', () => {
     const linked = makeLinkedDossier();
     const { dossier } = fillDossier(makeDossier(), linked);
     expect(dossier.scenes).toEqual(linked.scenes);
@@ -53,6 +53,12 @@ describe('fillDossier', () => {
       placeId: linked.encounters[0]!.placeId,
     });
     expect(dossier.places[0]!.mapId).toBeNull();
+  });
+
+  test('takes the creatures, as a text and as a list, for an encounter with neither', () => {
+    const linked = makeLinkedDossier();
+    const mine = { ...linked, encounters: [{ ...linked.encounters[0]!, foes: ' ', foeList: [] }] };
+    expect(fillDossier(mine, linked).dossier).toEqual(linked);
   });
 
   test('proposes no creatures for an encounter that has some in its list', () => {

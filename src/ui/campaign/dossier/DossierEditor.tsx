@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { UNKNOWN_MESSAGE } from '../../../application/auth/messages';
 import { goToPlace } from '../../../application/board/goToPlace';
+import { completionMessage } from '../../../application/campaign/dossier/completionMessages';
 import { createDossierDraftStore } from '../../../application/campaign/dossier/dossierDraftStore';
 import {
   type EditorAction,
@@ -42,6 +43,7 @@ import {
   removePlaceQuestion,
   skippedNotice,
 } from '../../../application/campaign/dossier/linkMessages';
+import { mergeCompletion } from '../../../application/campaign/dossier/mergeCompletion';
 import { creaturesOrNone } from '../../../application/campaign/dossier/openDossier';
 import { overwriteDossier } from '../../../application/campaign/dossier/overwriteDossier';
 import {
@@ -137,6 +139,8 @@ type Props = {
   focusTitle(): void;
 };
 
+const COMPLETE_ID = 'dossier-complete';
+
 const newId = (): string => crypto.randomUUID();
 
 type PlaceRemoval = {
@@ -176,6 +180,7 @@ export function DossierEditor({
   const [writing, setWriting] = useState(stored !== null || unreadable || offered !== null);
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [completion, setCompletion] = useState<{ sent: Dossier; completed: Dossier } | null>(null);
   const [broken, setBroken] = useState(unreadable);
   const [version, setVersion] = useState(firstVersion);
   const [issue, setIssue] = useState<DossierIssue | null>(null);
@@ -254,6 +259,15 @@ export function DossierEditor({
       setDraftKept(drafts.save(campaignId, { dossier: state.draft, baseVersion: version }));
     else drafts.clear(campaignId);
   }, [offered, dirty, state.draft, version, drafts, campaignId]);
+
+  // It waits for a save under way, which puts what it saved back in the form, and for an open question.
+  useEffect(() => {
+    if (completion === null || saving || waiting) return;
+    const { dossier, ...did } = mergeCompletion(completion.sent, state.draft, completion.completed);
+    setCompletion(null);
+    dispatch({ type: 'restore', dossier });
+    setHeard(completionMessage(did));
+  }, [completion, saving, waiting, state.draft]);
 
   const toggle = (section: ItemSection, shown: boolean) =>
     setCurrent((now) => (shown ? section : now === section ? null : now));
@@ -641,15 +655,14 @@ export function DossierEditor({
     focusTitle();
   };
 
+  const creatures = () => creaturesOrNone(async () => (await compendium.monsters()).entries);
+
   /** A dossier that comes from outside is linked by its texts. */
   const linkedFromText = async (
     dossier: Dossier,
     link: typeof linkFoes = linkLegacyDossier,
   ): Promise<Dossier> => {
-    const result = link(
-      dossier,
-      await creaturesOrNone(async () => (await compendium.monsters()).entries),
-    );
+    const result = link(dossier, await creatures());
     setOpenNotice(linkedNotice(result.linked) ?? skippedNotice(result.skipped));
     return result.dossier;
   };
@@ -668,6 +681,14 @@ export function DossierEditor({
     dispatch({ type: 'restore', dossier: await linkedFromText(dossier, linkFoes) });
     setHeard('El máster ha preparado el dosier: revísalo y guarda cuando quieras.');
     setFocus({ id: fieldId('title') });
+  };
+
+  const receiveCompletion = async (dossier: Dossier, sent: Dossier) => {
+    const { dossier: completed } = linkFoes(dossier, await creatures());
+    const inPanel = document.activeElement?.closest('.dossier-ai');
+    setAsking(false);
+    setCompletion({ sent, completed });
+    if (inPanel) setFocus({ id: COMPLETE_ID });
   };
 
   const discard = () => {
@@ -762,6 +783,31 @@ export function DossierEditor({
         />
       ) : null}
       {openNotice ? <p class="form-note dossier-open-notice">{openNotice}</p> : null}
+      <div class="dossier-complete" inert={waiting}>
+        <button
+          id={COMPLETE_ID}
+          class="button button-quiet"
+          type="button"
+          aria-expanded={asking}
+          onClick={() => {
+            setAsking(true);
+            setFocus({ id: 'dossier-ai-title' });
+          }}
+        >
+          Completar con la IA
+        </button>
+        {asking ? (
+          <AiDraftPanel
+            campaignId={campaignId}
+            begun={() => draftNow.current}
+            onDrafted={(dossier, sent) => receiveCompletion(dossier, sent as Dossier)}
+            onCancel={() => {
+              setAsking(false);
+              setFocus({ id: COMPLETE_ID });
+            }}
+          />
+        ) : null}
+      </div>
       <div class="dossier-layout">
         <DossierIndex
           status={progress}
