@@ -12,14 +12,14 @@ import { SelectField } from '../controls';
 
 type Kind = HomebrewEffect['kind'];
 
-const KINDS: readonly { readonly id: Kind; readonly label: string; readonly weapon: boolean }[] = [
-  { id: 'attack', label: 'Mejor ataque y daño', weapon: true },
-  { id: 'damage', label: 'Daño extra', weapon: true },
-  { id: 'armor-class', label: 'Mejor clase de armadura', weapon: false },
-  { id: 'healing', label: 'Curar', weapon: false },
-  { id: 'resistance', label: 'Resistencia a un daño', weapon: false },
-  { id: 'advantage', label: 'Ventaja en una tirada', weapon: false },
-  { id: 'words', label: 'Escribirlo con mis palabras', weapon: false },
+const KINDS: readonly { readonly id: Kind; readonly label: string }[] = [
+  { id: 'attack', label: 'Mejor ataque y daño' },
+  { id: 'damage', label: 'Daño extra' },
+  { id: 'armor-class', label: 'Mejor clase de armadura' },
+  { id: 'healing', label: 'Curar' },
+  { id: 'resistance', label: 'Resistencia a un daño' },
+  { id: 'advantage', label: 'Ventaja en una tirada' },
+  { id: 'words', label: 'Escribirlo con mis palabras' },
 ];
 
 const BONUSES = ['1', '2', '3'];
@@ -32,12 +32,14 @@ const plain = (values: readonly string[], prefix = '') =>
 /** The fields of one more thing that the item does; each kind asks for its own. */
 export function EffectAdder({
   profile,
-  weapon,
+  kinds,
+  sameDamage,
   onAdd,
 }: {
   readonly profile: RuleProfile;
-  /** Whether the item is a weapon: only then can it change the attack. */
-  readonly weapon: boolean;
+  readonly kinds: readonly Kind[];
+  /** What the damage of no other type is called. */
+  readonly sameDamage: string;
   readonly onAdd: (effect: HomebrewEffect) => void;
 }) {
   const [kind, setKind] = useState<Kind | null>(null);
@@ -50,7 +52,7 @@ export function EffectAdder({
   const [rollId, setRollId] = useState<string | null>(null);
   const [words, setWords] = useState('');
   const rolls = useMemo(() => advantageChoices(profile), [profile]);
-  const offered = KINDS.filter((option) => weapon || !option.weapon);
+  const offered = KINDS.filter(({ id }) => kinds.includes(id));
   const chosen = offered.some(({ id }) => id === kind) ? kind : null;
 
   const against = (): HomebrewFoe | null => {
@@ -123,7 +125,7 @@ export function EffectAdder({
             id="effect-damage-type"
             label="Tipo de daño"
             value={damageTypeId}
-            empty="El mismo del arma"
+            empty={sameDamage}
             options={damageTypes}
             onChange={setDamageTypeId}
           />

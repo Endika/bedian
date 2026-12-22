@@ -86,7 +86,7 @@ export function PicturePicker({
 
   return (
     <div class="sheet-picture-field">
-      <p class="wz-hint">Lleva la imagen del objeto del que parte, o la que tú le pongas.</p>
+      <p class="wz-hint">Si no le pones una, lleva la de aquello de lo que parte.</p>
       <div class="sheet-picture">
         {shown === null ? null : (
           <img
