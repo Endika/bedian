@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.256.1](https://github.com/Endika/bedian/compare/v0.256.0...v0.256.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **dossier:** stop measuring the sticky bars once the dossier is left ([ad36ae3](https://github.com/Endika/bedian/commit/ad36ae340ca708fee4b227eda6902985d308e08e))
+
 ## [0.256.0](https://github.com/Endika/bedian/compare/v0.255.0...v0.256.0) (2026-12-22)
 
 
