@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import type { AssetsRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { createR2ObjectStorage } from '../_shared/src/infrastructure/r2/r2ObjectStorage.ts';
 import {
@@ -44,9 +45,12 @@ const now = () => new Date();
 // Once per instance, off the request path: it only logs, so it can never change an answer.
 void runStorageCheck(() => storage.probe(), console.error);
 
+const { onFault } = observing('assets');
+
 Deno.serve(
   createEndpoint<AssetsRoute>({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     maxBodyBytes: 4096,
     headers: { 'Cache-Control': 'no-store' },
     authenticate: (jwt) =>

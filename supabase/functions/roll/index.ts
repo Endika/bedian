@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import {
   createServerGameEventStore,
@@ -33,9 +34,12 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
 
 const events = createRollEvents(createServerGameEventStore(admin as unknown as ServerGameLogApi));
 
+const { onFault } = observing('roll');
+
 Deno.serve(
   createEndpoint({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     maxBodyBytes: 4096,
     authenticate: (jwt) =>
       createAuthenticator(

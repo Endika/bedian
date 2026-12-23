@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
@@ -94,9 +95,12 @@ const roller = createCombatRoller({
 });
 const flow = createTurnFlow({ store, combats, roller, sha256 });
 
+const { onFault } = observing('combat');
+
 Deno.serve(
   createEndpoint<CombatRoute>({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     maxBodyBytes: 4096,
     authenticate: (jwt) =>
       createAuthenticator(

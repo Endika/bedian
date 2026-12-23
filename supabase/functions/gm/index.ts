@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import {
   composeCombatReader,
   composeFoundReader,
@@ -41,7 +42,6 @@ import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/se
 import type { ServerStoryApi } from '../_shared/src/infrastructure/supabase/serverStoryLog.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerTurnApi } from '../_shared/src/infrastructure/supabase/serverTurnStore.ts';
-import { createPosthogTelemetry } from '../_shared/src/infrastructure/telemetry/posthogTelemetry.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
 import {
   DRAFT_CALL_TIMEOUT_MS,
@@ -56,10 +56,6 @@ import {
   SUMMARY_CALL_TIMEOUT_MS,
   SUMMARY_MAX_OUTPUT_TOKENS,
 } from '../_shared/src/server/session/summaryHandler.ts';
-import { silentTelemetry } from '../_shared/src/server/telemetry/Telemetry.ts';
-
-// Supabase's runtime offers it; Deno's own types do not know it.
-declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
 let env: ReturnType<typeof readFunctionEnv>;
 try {
@@ -92,16 +88,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerStoryApi &
   ServerGiftApi;
 
-const log = (code: string) => console.error(`gm: ${code}`);
-
-const posthogKey = Deno.env.get('POSTHOG_KEY');
-const telemetry = posthogKey
-  ? createPosthogTelemetry({
-      key: posthogKey,
-      send: fetch,
-      waitUntil: (sending) => EdgeRuntime.waitUntil(sending),
-    })
-  : silentTelemetry;
+const { telemetry, log } = observing('gm');
 
 /** An Edge Function may run for 150 s, so a step that has not come back by then is lost. */
 const LEASE_SECONDS = 150;

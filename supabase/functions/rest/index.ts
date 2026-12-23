@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import type { RestRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
@@ -68,9 +69,12 @@ const roller = createCombatRoller({
   secrets: createServerRollSecrets(admin),
 });
 
+const { onFault } = observing('rest');
+
 Deno.serve(
   createEndpoint<RestRoute>({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     maxBodyBytes: MAX_BODY_BYTES,
     authenticate: (jwt) =>
       createAuthenticator(
