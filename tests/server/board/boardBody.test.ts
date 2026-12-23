@@ -216,6 +216,7 @@ describe('the edges, the doors and the secrets', () => {
   test('a zone that hides something is acted on by its id', () => {
     const act = { boardId: sent(1), zoneId: 'z'.repeat(MAX_ID_LENGTH), action: 'rearm' };
     expect(parseSecretActBody(act)).toStrictEqual({ ...act, boardId: id(1) });
+    expect(parseSecretActBody({ ...act, zoneId: 'z' })?.zoneId).toBe('z');
     for (const action of ['disarm', 'found', 'finish']) {
       expect(parseSecretActBody({ ...act, action })?.action).toBe(action);
     }
