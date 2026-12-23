@@ -27,8 +27,8 @@ import {
 import { fitView, keepInReach, stepZoom } from '../../../application/board/editor/viewport';
 import type { Cell } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
+import { GridCalibrator } from '../calibrator/GridCalibrator';
 import { FloatingPanel } from '../FloatingPanel';
-import { GridCalibrator } from '../GridCalibrator';
 import { Inspector } from '../inspector/Inspector';
 import { MapCanvas } from '../MapCanvas';
 import { Minimap } from '../Minimap';
