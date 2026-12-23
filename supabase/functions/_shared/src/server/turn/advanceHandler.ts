@@ -31,8 +31,6 @@ export type AdvanceReply =
   | { ok: true; ran: AdvanceRan; next: AdvanceNext }
   | { ok: false; error: 'invalid_request' | 'not_found' };
 
-export type AdvanceError = Extract<AdvanceReply, { ok: false }>['error'];
-
 export type AdvanceDeps<Tool extends { name: string }> = {
   roles: CampaignRoles;
   turns: TurnStore;

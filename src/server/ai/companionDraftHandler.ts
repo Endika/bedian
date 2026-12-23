@@ -17,7 +17,6 @@ export const COMPANION_ESTIMATE_MICROUSD = 50_000;
 
 export type CompanionDraftReply =
   CompanionDraftAnswer | { ok: false; error: 'invalid_request' | 'not_found' };
-export type CompanionDraftError = Extract<CompanionDraftReply, { ok: false }>['error'];
 
 export type CompanionDraftHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd'> & {
   roles: CampaignRoles;

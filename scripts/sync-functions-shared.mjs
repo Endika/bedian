@@ -84,6 +84,7 @@ export const SHARED_SOURCES = [
   'src/application/gamelog/readers.ts',
   'src/application/rest/RestGateway.ts',
   'src/application/rest/restTexts.ts',
+  'src/application/shared/functionRoutes.ts',
   'src/composition',
   'src/content/ambient',
   'src/content/creatures',

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { MAX_JOURNEY_DAYS } from '../../../src/domain/mechanics/RestPolicy';
 import {
+  MAX_BODY_BYTES,
   MAX_RESTERS,
   parseApplyBody,
   parseNeedsBody,
@@ -355,4 +356,17 @@ describe('the body of a request to ask a save for the nights without sleep', () 
   ])('refuses %j', (body) => {
     expect(parseSleepBody(body)).toBeNull();
   });
+});
+
+test('a request that names as many characters as a table may fits in what is read', () => {
+  const body = {
+    campaignId: CAMPAIGN,
+    requestKey: KEY,
+    day: 100000,
+    kind: 'short',
+    interrupted: false,
+    characterIds: Array.from({ length: MAX_RESTERS }, (_, n) => id(n)),
+  };
+  expect(parseApplyBody(body)).not.toBeNull();
+  expect(JSON.stringify(body).length).toBeLessThan(MAX_BODY_BYTES);
 });

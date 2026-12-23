@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { RestRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
@@ -23,15 +24,16 @@ import {
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
+import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import { createApplyHandler } from '../_shared/src/server/rest/restApply.ts';
+import { MAX_BODY_BYTES } from '../_shared/src/server/rest/restBody.ts';
 import {
   createNeedsHandler,
   createSleepHandler,
   createSpendHandler,
   createViewHandler,
 } from '../_shared/src/server/rest/restHandler.ts';
-import { createRestHttpHandler } from '../_shared/src/server/rest/restHttp.ts';
 import { createPreviewHandler } from '../_shared/src/server/rest/restPreview.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -67,8 +69,9 @@ const roller = createCombatRoller({
 });
 
 Deno.serve(
-  createRestHttpHandler({
+  createEndpoint<RestRoute>({
     allowedOrigin: env.allowedOrigin,
+    maxBodyBytes: MAX_BODY_BYTES,
     authenticate: (jwt) =>
       createAuthenticator(
         createClient(env.url, env.anonKey, {
@@ -76,11 +79,13 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    view: createViewHandler({ roles, store, restFor, needsFor }),
-    preview: createPreviewHandler({ roles, store, restFor, needsFor }),
-    apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256 }),
-    spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256 }),
-    needs: createNeedsHandler({ roles, store, restFor, needsFor }),
-    sleep: createSleepHandler({ roles, store, restFor, needsFor }),
+    handlers: {
+      view: createViewHandler({ roles, store, restFor, needsFor }),
+      preview: createPreviewHandler({ roles, store, restFor, needsFor }),
+      apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256 }),
+      spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256 }),
+      needs: createNeedsHandler({ roles, store, restFor, needsFor }),
+      sleep: createSleepHandler({ roles, store, restFor, needsFor }),
+    },
   }),
 );

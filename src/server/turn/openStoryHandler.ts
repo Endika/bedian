@@ -12,8 +12,6 @@ export type OpenStoryReply =
   | { ok: true; narrated: number }
   | { ok: false; error: TurnError | 'human_gm' | 'already_begun'; scope?: 'daily' | 'monthly' };
 
-export type OpenStoryError = Extract<OpenStoryReply, { ok: false }>['error'];
-
 export type OpenStoryDeps<Tool extends { name: string }> = {
   roles: CampaignRoles;
   turns: Pick<TurnStore, 'activeBoard'>;

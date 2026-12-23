@@ -7,7 +7,8 @@ import type { SupabaseCompanionApi } from '../../src/infrastructure/supabase/sup
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { createCompanionDraftHandler } from '../../src/server/ai/companionDraftHandler';
 import type { TextModelPort } from '../../src/server/ai/dossierPorts';
-import { createGmHttpHandler } from '../../src/server/ai/gmHttp';
+import { MAX_BODY_BYTES } from '../../src/server/ai/gmHttp';
+import { createEndpoint } from '../../src/server/endpoint';
 import type { CompanionFixture } from '../application/campaign/companion/CompanionWriter.contract';
 import {
   COMPANION_ID,
@@ -44,10 +45,11 @@ export function makeServerCompanionFixture(
     },
   };
   const apiFor = (userId: string): SupabaseCompanionApi => {
-    const handle = createGmHttpHandler({
+    const handle = createEndpoint({
       allowedOrigin: 'https://app.example',
+      maxBodyBytes: MAX_BODY_BYTES,
       authenticate: async () => userId,
-      turn: createCompanionDraftHandler({
+      handlers: createCompanionDraftHandler({
         roles: { roleOf: async (campaignId, user) => campaigns.roleOf(campaignId, user) ?? null },
         tables: { load: async () => TABLE },
         profiles: { load: async () => profile },
