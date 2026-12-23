@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { drawCalibrator, MIN_LINE_GAP } from '../../../src/ui/maps/drawCalibrator';
+import { drawCalibrator, MIN_LINE_GAP } from '../../../src/ui/maps/calibrator/drawCalibrator';
 import { type Call, PALETTE, recordingContext } from './fakeContext';
 
 const source = { name: 'picture' } as unknown as CanvasImageSource;
