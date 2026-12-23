@@ -1,17 +1,29 @@
 import { describe, expect, test } from 'vitest';
 import {
+  between,
   boolean,
+  cleaned,
   dictionary,
+  distinct,
+  fields,
+  filled,
   integer,
   list,
   literal,
   Mismatch,
+  mapped,
   nullable,
+  optional,
+  orNone,
   partial,
+  reader,
   readOrNull,
   shape,
   string,
   tagged,
+  that,
+  where,
+  whole,
   withOptional,
 } from '../../../src/domain/shared/schema';
 
@@ -189,4 +201,90 @@ describe('readOrNull', () => {
     };
     expect(() => readOrNull(broken, 1)).toThrow(RangeError);
   });
+});
+
+const read = <T>(parse: (value: unknown) => T, value: unknown) => reader(parse)(value);
+
+describe('the readers of something from outside', () => {
+  test('fields reads what it knows and leaves out the rest, and only an object has fields', () => {
+    const parse = fields({ id: integer, name: optional(string) });
+    expect(read(parse, { id: 1, name: 'x', owner: 'y' })).toStrictEqual({
+      id: 1,
+      name: 'x',
+    });
+    expect(read(parse, { id: 1 })).toStrictEqual({ id: 1, name: undefined });
+    for (const body of [null, 'x', [], undefined, {}, { id: 'x' }, { id: 1, name: 1 }]) {
+      expect(read(parse, body)).toBeNull();
+    }
+  });
+
+  test('a reader gives null only for a body that is wrong: a bug is still thrown', () => {
+    const broken = () => {
+      throw new TypeError('bug');
+    };
+    expect(() => read(broken, {})).toThrow('bug');
+  });
+
+  test('optional gives what was said for a field that is left out, and reads any other value', () => {
+    expect(read(optional(string, 'none'), undefined)).toBe('none');
+    expect(read(optional(string, 'none'), 'x')).toBe('x');
+    expect(read(optional(string, 'none'), null)).toBeNull();
+  });
+
+  test('whole takes a whole number from the least to the most', () => {
+    expect([2, 3, 5].map((value) => read(whole(2, 5), value))).toStrictEqual([2, 3, 5]);
+    for (const value of [1, 6, 2.5, '3', Number.NaN, null]) {
+      expect(read(whole(2, 5), value)).toBeNull();
+    }
+  });
+
+  test('between takes a list of as many items as it says, each of them good', () => {
+    const parse = between(1, 2, whole(0, 9));
+    expect(read(parse, [1])).toStrictEqual([1]);
+    expect(read(parse, [1, 2])).toStrictEqual([1, 2]);
+    for (const value of [[], [1, 2, 3], [1, 'x'], { length: 1 }, 'a']) {
+      expect(read(parse, value)).toBeNull();
+    }
+  });
+
+  test('distinct refuses what is there twice, by itself or by its key', () => {
+    const numbers = between(0, 9, whole(0, 9));
+    expect(read(distinct(numbers), [1, 2])).toStrictEqual([1, 2]);
+    expect(read(distinct(numbers), [1, 1])).toBeNull();
+    expect(
+      read(
+        distinct(numbers, (value) => value % 2),
+        [1, 3],
+      ),
+    ).toBeNull();
+  });
+
+  test('that, where, mapped and cleaned read what holds, and change it as told', () => {
+    const isX = (value: unknown): value is 'x' => value === 'x';
+    expect([read(that(isX), 'x'), read(that(isX), 'y')]).toStrictEqual(['x', null]);
+    const long = where(string, (text) => text.length > 1);
+    expect([read(long, 'xx'), read(long, 'x')]).toStrictEqual(['xx', null]);
+    expect(
+      read(
+        mapped(string, (text) => text.length),
+        'xx',
+      ),
+    ).toBe(2);
+    const trimmed = cleaned((text) => text.trim() || null);
+    expect([' x ', ' ', 1].map((value) => read(trimmed, value))).toStrictEqual(['x', null, null]);
+  });
+
+  test('orNone takes null and a field that is left out as the same', () => {
+    const parse = fields({ name: orNone(string) });
+    for (const body of [{}, { name: null }])
+      expect(read(parse, body)).toStrictEqual({ name: null });
+    expect(read(parse, { name: 'x' })).toStrictEqual({ name: 'x' });
+    expect(read(parse, { name: 1 })).toBeNull();
+  });
+});
+
+test('filled puts what an older writer leaves out, never over what is there', () => {
+  const parse = filled({ a: 1, b: 2 }, fields({ a: integer, b: integer }));
+  expect(read(parse, { b: 5 })).toStrictEqual({ a: 1, b: 5 });
+  expect([read(parse, null), read(parse, { b: null })]).toStrictEqual([null, null]);
 });

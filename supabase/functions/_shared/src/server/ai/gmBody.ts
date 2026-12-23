@@ -1,6 +1,7 @@
 // Generated from src/server/ai/gmBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { MAX_INPUT_LENGTH } from '../../domain/campaign/proposal/proposalRequest.ts';
-import { fields, orNone, reader, uuid, written } from '../body.ts';
+import { fields, orNone, reader } from '../../domain/shared/schema.ts';
+import { uuid, written } from '../body.ts';
 
 export { MAX_INPUT_LENGTH };
 

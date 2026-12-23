@@ -1,17 +1,15 @@
 // Generated from src/server/combat/combatBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { boolean } from '../../domain/shared/schema.ts';
 import {
-  type Body,
   between,
+  boolean,
   distinct,
   fields,
   optional,
   reader,
-  uuid,
-  viewer,
   where,
   whole,
-} from '../body.ts';
+} from '../../domain/shared/schema.ts';
+import { type Body, uuid, viewer } from '../body.ts';
 
 /** The most creatures one combat starts with: what the database holds, and what the rolls of a minute allow. */
 export const MAX_COMBATANTS = 100;

@@ -1,16 +1,14 @@
-import { boolean } from '../../domain/shared/schema';
 import {
-  type Body,
   between,
+  boolean,
   distinct,
   fields,
   optional,
   reader,
-  uuid,
-  viewer,
   where,
   whole,
-} from '../body';
+} from '../../domain/shared/schema';
+import { type Body, uuid, viewer } from '../body';
 
 /** The most creatures one combat starts with: what the database holds, and what the rolls of a minute allow. */
 export const MAX_COMBATANTS = 100;

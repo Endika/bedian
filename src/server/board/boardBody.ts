@@ -26,31 +26,27 @@ import { isConditionList, isExhaustion } from '../../domain/board/tokenCondition
 import { cleanTokenLabel } from '../../domain/board/tokenLabel';
 import { isHexColor } from '../../domain/shared/hexColor';
 import {
+  between,
   boolean,
+  cleaned,
+  distinct,
+  fields,
   integer,
   isObject,
   literal,
   Mismatch,
-  nullable,
-  type Parser,
-  string,
-} from '../../domain/shared/schema';
-import {
-  type Body,
-  between,
-  cleaned,
-  distinct,
-  fields,
   mapped,
+  nullable,
   optional,
   orNone,
+  type Parser,
   reader,
+  string,
   that,
-  uuid,
-  viewer,
   where,
   whole,
-} from '../body';
+} from '../../domain/shared/schema';
+import { type Body, uuid, viewer } from '../body';
 
 /** A move longer than this is no move: 1 000 feet of speed at 5 feet a cell is 200 cells. */
 export const MAX_PATH_STEPS = 200;

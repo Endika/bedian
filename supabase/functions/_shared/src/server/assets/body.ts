@@ -1,5 +1,6 @@
 // Generated from src/server/assets/body.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { between, fields, mapped, reader, uuid } from '../body.ts';
+import { between, fields, mapped, reader } from '../../domain/shared/schema.ts';
+import { uuid } from '../body.ts';
 import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } from './rules.ts';
 
 export const MAX_SIGN_IDS = 50;

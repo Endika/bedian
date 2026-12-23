@@ -2,28 +2,25 @@ import { AREA_SHAPES, type AreaTemplate, MAX_AREA_FEET } from '../../domain/boar
 import { MAX_SIDE } from '../../domain/board/GridMap';
 import { isPlainDamage } from '../../domain/dice/plainDamage';
 import {
+  between,
   boolean,
+  distinct,
+  fields,
   isObject,
   literal,
   Mismatch,
-  type Parser,
-  string,
-  tagged,
-} from '../../domain/shared/schema';
-import {
-  type Body,
-  between,
-  distinct,
-  fields,
   mapped,
   optional,
   orNone,
+  type Parser,
   reader,
+  string,
+  tagged,
   that,
-  uuid,
   where,
   whole,
-} from '../body';
+} from '../../domain/shared/schema';
+import { type Body, uuid } from '../body';
 
 const MAX_NAME = 80;
 const MAX_BONUS = 100;

@@ -6,18 +6,19 @@ import {
   MAX_REQUEST_LENGTH,
 } from '../../domain/campaign/dossier/draftRequest.ts';
 import { parseUnfinishedDossier } from '../../domain/campaign/dossier/parseDossier.ts';
-import { integer, Mismatch, type Parser } from '../../domain/shared/schema.ts';
 import {
   between,
   fields,
+  integer,
+  Mismatch,
   mapped,
   optional,
+  type Parser,
   reader,
-  uuid,
   where,
   whole,
-  writtenOrBlank,
-} from '../body.ts';
+} from '../../domain/shared/schema.ts';
+import { uuid, writtenOrBlank } from '../body.ts';
 
 const unfinished: Parser<Dossier> = (value) => {
   const read = parseUnfinishedDossier(value);

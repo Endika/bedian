@@ -1,7 +1,16 @@
 // Generated from src/server/ai/proposalBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { APPROVE_ACTION } from '../../domain/campaign/proposal/proposalRequest.ts';
-import { literal, nullable, string } from '../../domain/shared/schema.ts';
-import { between, fields, mapped, orNone, reader, uuid } from '../body.ts';
+import {
+  between,
+  fields,
+  literal,
+  mapped,
+  nullable,
+  orNone,
+  reader,
+  string,
+} from '../../domain/shared/schema.ts';
+import { uuid } from '../body.ts';
 
 /** The most blocks a narration has; the database repeats it. */
 const MAX_EDITED_BLOCKS = 40;

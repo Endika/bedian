@@ -1,16 +1,19 @@
 import {
   boolean,
   dictionary,
+  filled,
   integer,
+  isObject,
   list,
   literal,
   Mismatch,
   nullable,
   type Parser,
-  readOrNull,
+  reader,
   shape,
   string,
   tagged,
+  that,
 } from '../../domain/shared/schema';
 import type { GmToolReport, GmTurnAnswer } from './GmGateway';
 import type { NarrationBlock } from './narration';
@@ -22,34 +25,19 @@ const scalar: Parser<string | number | boolean | null> = (value) => {
   throw new Mismatch();
 };
 
-const flag =
-  <T extends boolean>(expected: T): Parser<T> =>
-  (value) => {
-    if (value !== expected) throw new Mismatch();
-    return expected;
-  };
+const only = <T extends boolean>(expected: T) =>
+  that((value: unknown): value is T => value === expected);
 
-const succeeded = shape({
-  id: string,
-  name: nullable(string),
-  ok: flag(true),
-  data: dictionary(scalar),
-});
-
-const failed = shape({
-  id: string,
-  name: nullable(string),
-  ok: flag(false),
-  code: string,
-  data: dictionary(scalar),
-});
+const told = { id: string, name: nullable(string), data: dictionary(scalar) };
+const succeeded = shape({ ...told, ok: only(true) });
+const failed = shape({ ...told, ok: only(false), code: string });
 
 const report: Parser<GmToolReport> = (value) =>
-  (value as { ok?: unknown } | null)?.ok === true ? succeeded(value) : failed(value);
+  isObject(value) && value.ok === true ? succeeded(value) : failed(value);
 
 export const toolReports: Parser<GmToolReport[]> = list(report);
 
-const answer = shape({
+const answer: Parser<GmTurnAnswer> = shape({
   actor: literal('ia'),
   steps: integer,
   stop: literal(
@@ -69,13 +57,8 @@ const answer = shape({
   ),
   spoke: list(shape({ type: literal('Spoke'), speakerId: string, text: string })),
   tools: toolReports,
+  refused: boolean,
 });
 
-const withRefused: Parser<GmTurnAnswer> = (value) => {
-  if (typeof value !== 'object' || value === null) throw new Mismatch();
-  const { refused = false, ...rest } = value as Record<string, unknown>;
-  return { ...answer(rest), refused: boolean(refused) };
-};
-
 /** The answer of a turn as the function sends it, or null if it is not exactly that; an older function sends no `refused`, which is false. */
-export const gmAnswerFromJson = (raw: unknown): GmTurnAnswer | null => readOrNull(withRefused, raw);
+export const gmAnswerFromJson = reader(filled({ refused: false }, answer));

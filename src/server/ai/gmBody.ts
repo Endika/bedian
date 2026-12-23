@@ -1,5 +1,6 @@
 import { MAX_INPUT_LENGTH } from '../../domain/campaign/proposal/proposalRequest';
-import { fields, orNone, reader, uuid, written } from '../body';
+import { fields, orNone, reader } from '../../domain/shared/schema';
+import { uuid, written } from '../body';
 
 export { MAX_INPUT_LENGTH };
 

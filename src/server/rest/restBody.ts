@@ -1,18 +1,21 @@
 import type { Intake } from '../../domain/mechanics/NeedsPolicy';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
-import { boolean, isObject, literal, Mismatch, type Parser } from '../../domain/shared/schema';
 import {
-  type Body,
   between,
+  boolean,
   distinct,
   fields,
+  isObject,
+  literal,
+  Mismatch,
   mapped,
   optional,
+  type Parser,
   reader,
-  uuid,
   where,
   whole,
-} from '../body';
+} from '../../domain/shared/schema';
+import { type Body, uuid } from '../body';
 
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;

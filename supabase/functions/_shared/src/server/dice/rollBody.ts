@@ -1,7 +1,17 @@
 // Generated from src/server/dice/rollBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { MAX_DICE } from '../../domain/dice/DiceSpec.ts';
-import { integer, literal, string } from '../../domain/shared/schema.ts';
-import { type Body, between, fields, mapped, optional, reader, uuid, where } from '../body.ts';
+import {
+  between,
+  fields,
+  integer,
+  literal,
+  mapped,
+  optional,
+  reader,
+  string,
+  where,
+} from '../../domain/shared/schema.ts';
+import { type Body, uuid } from '../body.ts';
 
 const CONTROL = /\p{C}/u;
 
