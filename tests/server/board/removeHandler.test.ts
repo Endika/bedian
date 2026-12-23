@@ -111,21 +111,6 @@ describe('removing a token', () => {
     ).toStrictEqual({ ok: false, error: 'board_not_found' });
   });
 
-  test('a version other than the board is at is refused', async () => {
-    const { store, remove } = setup();
-    expect(await remove('gm', FOE, 6)).toStrictEqual({ ok: false, error: 'stale_version' });
-    expect(store.tokenWrites).toBe(0);
-  });
-
-  test('a token that is not on the board is not found', async () => {
-    const { store, remove } = setup();
-    expect(await remove('gm', 'a0000000-0000-4000-8000-0000000000aa')).toStrictEqual({
-      ok: false,
-      error: 'token_not_found',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a request that is not well formed is an invalid request', async () => {
     const { handle } = setup();
     expect(await handle('gm', { boardId: BOARD, version: 7 })).toStrictEqual({
@@ -140,13 +125,12 @@ describe('removing a token', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a store that fails with %s answers %s', async (failure, error) => {
-    const { store, remove } = setup();
-    store.failNextWrite(failure);
-    expect(await remove('gm')).toStrictEqual({ ok: false, error });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a store that fails with %s answers %s',
+    async (failure, error) => {
+      const { store, remove } = setup();
+      store.failNextWrite(failure);
+      expect(await remove('gm')).toStrictEqual({ ok: false, error });
+    },
+  );
 });

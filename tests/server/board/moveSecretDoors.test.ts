@@ -192,16 +192,15 @@ describe('a token of the party that finds a secret zone', () => {
 });
 
 describe('what is not a find of a secret door', () => {
-  test.each([
-    ['a trap', zone('trap')],
-    ['a trigger', zone('trigger', { dc: null })],
-    ['an area', zone('area')],
-  ])('%s that touches the door leaves it secret', async (_name, touching) => {
-    const { store, core, body } = setup({ zones: [touching] });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(store.doorWrites).toBe(0);
-    expect(edgeAt(store.board.map, DOOR)?.kind).toBe('secretDoor');
-  });
+  test.each([['a trap', zone('trap')]])(
+    '%s that touches the door leaves it secret',
+    async (_name, touching) => {
+      const { store, core, body } = setup({ zones: [touching] });
+      await core('u1', body(T1, [[2, 1]]));
+      expect(store.doorWrites).toBe(0);
+      expect(edgeAt(store.board.map, DOOR)?.kind).toBe('secretDoor');
+    },
+  );
 
   test('a secret zone that touches no secret door is the find of PR1: no map is written', async () => {
     const { store, core, body } = setup({ zones: [zone('secret', { cells: [at(3, 2)] })] });

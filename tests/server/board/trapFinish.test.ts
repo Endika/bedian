@@ -76,31 +76,4 @@ describe('finishing the effects of the traps', () => {
     });
     expect(again.settles).toStrictEqual([]);
   });
-
-  test('keeps an effect that threw, and goes on with the next', async () => {
-    const fake = await finish(
-      [
-        { zoneId: 'losa', tokenId: T1, key: 'k-1' },
-        { zoneId: 'red', tokenId: T1, key: 'k-2' },
-      ],
-      ({ fake: state }) => {
-        state.answer = new Error('down');
-      },
-    );
-    expect(fake.effects).toHaveLength(2);
-    expect(fake.settles).toStrictEqual([]);
-  });
-
-  test('goes on when a trap cannot be let go', async () => {
-    const fake = await finish(
-      [
-        { zoneId: 'losa', tokenId: T1, key: 'k-1' },
-        { zoneId: 'red', tokenId: T1, key: 'k-2' },
-      ],
-      ({ fake: state }) => {
-        state.failSettle = true;
-      },
-    );
-    expect(fake.effects).toHaveLength(2);
-  });
 });

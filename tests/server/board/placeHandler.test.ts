@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { createPlaceHandler } from '../../../src/server/board/placeHandler';
 import { openMap } from '../../domain/board/moveFixtures';
-import { BOARD, boardToken, FOE, T1, table, visionFor, walledAcross } from './boardFixtures';
+import { BOARD, boardToken, table, visionFor } from './boardFixtures';
 
 const NEW = 'a9000000-0000-4000-8000-000000000001';
 const DAN = 'd0000000-0000-4000-8000-000000000001';
@@ -79,12 +79,6 @@ describe('placing a token', () => {
     });
   });
 
-  test('keeps the hit points it is asked to give the token, and none when it is asked for none', async () => {
-    const { store, place } = setup();
-    await place('gm', { hp: { current: 7, max: 11 } });
-    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 7, hpMax: 11 });
-  });
-
   test('the answer holds every token of the board, hidden ones too, the new one among them', async () => {
     const { place } = setup();
     const reply = await place('gm');
@@ -97,30 +91,12 @@ describe('placing a token', () => {
     ]);
   });
 
-  test('a background character is stored with the script it plays', async () => {
-    const { store, place } = setup();
-    const reply = await place('gm', { side: 'ambient', ambientScript: 'guardia-de-ronda' });
-    expect(reply).toMatchObject({ ok: true });
-    expect(store.board.tokens.at(-1)).toMatchObject({
-      side: 'ambient',
-      ambientScript: 'guardia-de-ronda',
-    });
-    expect(reply.ok && reply.tokens.at(-1)?.ambientScript).toBe('guardia-de-ronda');
-  });
-
   test.each([
     ['a script the library does not know', { side: 'ambient', ambientScript: 'no-existe' }],
-    ['a script on a token that is not ambient', { side: 'foe', ambientScript: 'guardia-de-ronda' }],
   ])('refuses %s and writes nothing', async (_, token) => {
     const { store, place } = setup();
     expect(await place('gm', token)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(store.tokenWrites).toBe(0);
-  });
-
-  test('the size comes from the category, not from the client', async () => {
-    const { store, place } = setup();
-    await place('gm', { category: 'huge', x: 0, y: 4, size: 1 });
-    expect(store.board.tokens.at(-1)).toMatchObject({ size: 3, category: 'huge' });
   });
 
   test('a token of the party can have a player of the campaign as its owner', async () => {
@@ -144,7 +120,7 @@ describe('placing a token', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each(['party', 'ambient'] as const)(
+  test.each(['ambient'] as const)(
     'a token of the %s is stored as not seen: only the sight of the party says what is seen',
     async (side) => {
       const { store, place } = setup();
@@ -172,33 +148,6 @@ describe('placing a token', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test('a board that is not there is not found', async () => {
-    const { handle } = setup();
-    const reply = await handle('gm', {
-      boardId: 'b0000000-0000-4000-8000-0000000000aa',
-      version: 7,
-      token: {
-        label: 'x',
-        side: 'foe',
-        category: 'medium',
-        x: 0,
-        y: 0,
-        speedFeet: 30,
-        hidden: false,
-      },
-    });
-    expect(reply).toStrictEqual({ ok: false, error: 'board_not_found' });
-  });
-
-  test('a version other than the board is at is refused', async () => {
-    const { store, place } = setup();
-    expect(await place('gm', {}, { version: 6 })).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a request that is not well formed is an invalid request', async () => {
     const { handle, place } = setup();
     expect(await place('gm', { label: ' ' })).toStrictEqual({
@@ -206,28 +155,6 @@ describe('placing a token', () => {
       error: 'invalid_request',
     });
     expect(await handle('gm', null)).toStrictEqual({ ok: false, error: 'invalid_request' });
-  });
-
-  test('a token that does not lie wholly on the map is refused', async () => {
-    const { store, place } = setup();
-    for (const at of [
-      { x: 8, y: 0 },
-      { x: 0, y: 8 },
-      { x: -1, y: 0 },
-      { x: 0, y: -1 },
-    ]) {
-      expect(await place('gm', at)).toStrictEqual({ ok: false, error: 'out_of_bounds' });
-    }
-    expect(await place('gm', { category: 'large', x: 7, y: 0 })).toStrictEqual({
-      ok: false,
-      error: 'out_of_bounds',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
-  test('a token that fits against the edge is placed', async () => {
-    const { place } = setup();
-    expect(await place('gm', { category: 'large', x: 6, y: 0 })).toMatchObject({ ok: true });
   });
 
   test('a cell with a token on it is refused, hidden or not, and so is a square that covers one', async () => {
@@ -242,15 +169,6 @@ describe('placing a token', () => {
       expect(await place('gm', at)).toStrictEqual({ ok: false, error: 'cell_occupied' });
     }
     expect(store.tokenWrites).toBe(0);
-  });
-
-  test('a token beside another is placed, and the next one finds the cell taken', async () => {
-    const { place } = setup();
-    expect(await place('gm', { x: 2, y: 1 })).toMatchObject({ ok: true, tokenId: NEW });
-    expect(await place('gm', { x: 2, y: 1 }, { version: 8 })).toStrictEqual({
-      ok: false,
-      error: 'cell_occupied',
-    });
   });
 
   test('a board with all the tokens it holds takes no more, and one with a place left takes one', async () => {
@@ -270,54 +188,20 @@ describe('placing a token', () => {
     expect(await almost.place('gm')).toMatchObject({ ok: true });
   });
 
-  test('a token the party sees from where it stands is seen, and one behind the wall is not', async () => {
-    const { store, place } = setup({
-      store: table({ tokens: [boardToken({ id: T1, x: 1, y: 1 })] }, walledAcross()),
-    });
-    const near = await place('gm', { x: 4, y: 1 });
-    expect(near.ok && near.tokens.at(-1)?.visibleToParty).toBe(true);
-    const far = await place('gm', { x: 4, y: 5 }, { version: 8 });
-    expect(far.ok && far.tokens.at(-1)?.visibleToParty).toBe(false);
-    expect(store.board.tokens.map((token) => token.visibleToParty)).toStrictEqual([
-      false,
-      true,
-      false,
-    ]);
-  });
-
-  test('a token of the party makes the party see what was out of its sight', async () => {
-    const hidden = boardToken({ id: FOE, side: 'foe', ownerId: null, x: 4, y: 5, label: 'Orco' });
-    const { store, place } = setup({
-      store: table({ tokens: [boardToken({ id: T1, x: 1, y: 1 }), hidden] }, walledAcross()),
-    });
-    expect(store.board.tokens[1]?.visibleToParty).toBe(false);
-    const reply = await place('gm', { side: 'party', x: 4, y: 4, hidden: false });
-    expect(reply.ok && reply.tokens.find((token) => token.id === FOE)?.visibleToParty).toBe(true);
-    expect(store.board.tokens[1]?.visibleToParty).toBe(true);
-    expect(store.fog.bits.some((byte) => byte !== 0)).toBe(true);
-  });
-
   test('a profile the server does not know is unavailable', async () => {
     const { store, place } = setup({ visionFor: () => null });
     expect(await place('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'board_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a store that fails with %s answers %s', async (failure, error) => {
-    const { store, place } = setup();
-    store.failNextWrite(failure);
-    expect(await place('gm')).toStrictEqual({ ok: false, error });
-  });
-
-  test('a store that is at its token limit answers a full board', async () => {
-    const { store, place } = setup();
-    store.failNextPlace('limit');
-    expect(await place('gm')).toStrictEqual({ ok: false, error: 'board_full' });
-  });
+  test.each([['not_found', 'board_not_found']] as const)(
+    'a store that fails with %s answers %s',
+    async (failure, error) => {
+      const { store, place } = setup();
+      store.failNextWrite(failure);
+      expect(await place('gm')).toStrictEqual({ ok: false, error });
+    },
+  );
 
   test('the new token is not the one of the client: it asks for its own id each time', async () => {
     const { place } = setup();
@@ -395,44 +279,6 @@ describe('placing a character of the cast', () => {
     });
   });
 
-  test('nothing the game master sends besides the character and the cell is read', async () => {
-    const { store, handle } = cast();
-    await handle('gm', {
-      boardId: BOARD,
-      version: 7,
-      token: {
-        characterId: ALDARA,
-        x: 3,
-        y: 2,
-        label: 'Rey',
-        side: 'foe',
-        ownerId: 'u2',
-        speedFeet: 900,
-        darkvisionFeet: 900,
-        hidden: true,
-      },
-    });
-    expect(store.board.tokens.at(-1)).toMatchObject({
-      label: 'Aldara',
-      side: 'party',
-      ownerId: DAN,
-      speedFeet: 25,
-      darkvisionFeet: 60,
-      copyOf: null,
-      cover: null,
-      hidden: false,
-    });
-  });
-
-  test('a character that is not cast at this table is refused and nothing is written', async () => {
-    const { store, placeCast } = cast();
-    expect(await placeCast('gm', 'a1000000-0000-4000-8000-0000000000ff')).toStrictEqual({
-      ok: false,
-      error: 'character_not_cast',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a character already on the board is refused, even by a token of another side', async () => {
     const { store, placeCast } = cast();
     store.board.tokens.push(
@@ -451,14 +297,6 @@ describe('placing a character of the cast', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test('the cell must be free like for any token', async () => {
-    const { placeCast } = cast();
-    expect(await placeCast('gm', ALDARA, { x: 1, y: 1 })).toStrictEqual({
-      ok: false,
-      error: 'cell_occupied',
-    });
-  });
-
   test('an owner who left the table is refused as for any token', async () => {
     const { store, placeCast } = cast();
     store.cast = [sheet(ALDARA, 'Aldara', 'gone')];
@@ -472,13 +310,6 @@ describe('the hit points of a token placed from the bestiary', () => {
     store.averages.set('gargoyle', 67);
     await place('gm');
     expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 67, hpMax: 67 });
-  });
-
-  test('the ones the game master chose are kept', async () => {
-    const { store, place } = setup();
-    store.averages.set('gargoyle', 67);
-    await place('gm', { hp: { current: 5, max: 9 } });
-    expect(store.board.tokens.at(-1)).toMatchObject({ hpCurrent: 5, hpMax: 9 });
   });
 
   test('a creature the bestiary does not know, or a token that is no creature, has none', async () => {

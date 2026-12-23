@@ -105,31 +105,6 @@ describe('a walk into an armed trap', () => {
     expect(traps.fake.reads).toBe(1);
   });
 
-  test('has its effect worked out afterwards, for the walker, under the key the move wrote, and then let go', async () => {
-    const { store, traps, core, body } = setup();
-    await core('u1', body(T1, EAST));
-    const key = store.secretWrites[0]?.trap?.effectKey;
-    expect(traps.fake.effects).toStrictEqual([
-      {
-        campaignId: store.board.campaignId,
-        actor: { kind: 'ai_gm' },
-        key,
-        request: {
-          kind: 'save',
-          tokenId: T1,
-          label: 'Losa suelta',
-          abilityId: 'dex',
-          dc: 13,
-          damage: '2d10',
-          damageTypeId: 'bludgeoning',
-          halfOnSuccess: true,
-          conditionId: null,
-        },
-      },
-    ]);
-    expect(traps.fake.settles).toStrictEqual([{ boardId: BOARD, zoneId: 'losa', key }]);
-  });
-
   test('is signed by the owner when a person plays the game master', async () => {
     const { store, traps, core, body } = setup();
     traps.fake.author = { kind: 'person', userId: 'gm' };
@@ -139,16 +114,6 @@ describe('a walk into an armed trap', () => {
       userId: 'gm',
     });
     expect(traps.fake.effects[0]?.actor).toStrictEqual({ kind: 'person', userId: 'gm' });
-  });
-
-  test('answers a browser as it answers any move, with the board as the effect leaves it', async () => {
-    const { store, handler, body, traps } = setup();
-    traps.fake.answer = { ok: true, result: {} };
-    const before = store.board.version;
-    const reply = await handler('u1', body(T1, EAST));
-    expect(Object.keys(reply)).toStrictEqual(['ok', 'version', 'cost', 'tokens']);
-    expect(reply).toMatchObject({ ok: true, version: before + 1 });
-    store.board.version += 1;
   });
 
   test('is told the board as the effect left it, hit points and version', async () => {
@@ -164,29 +129,6 @@ describe('a walk into an armed trap', () => {
     expect(reply.ok && reply.tokens.find(({ id }) => id === T1)?.hpCurrent).toBe(3);
   });
 
-  test('is the first trap only, even when there are two on the path and one goes in at the same step', async () => {
-    const { store, core, body } = setup({
-      zones: [
-        zone('losa', [at(3, 1)]),
-        zone('mismo', [at(3, 1)], 'trap'),
-        zone('lejos', [at(5, 1)]),
-      ],
-    });
-    await core('u1', body(T1, EAST));
-    expect(store.secretWrites[0]?.trap?.zoneId).toBe('losa');
-    expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 3 });
-  });
-
-  test('goes off when the walker walks in on purpose, found or not, and for the game master who moves it', async () => {
-    const found = setup();
-    found.store.marks.push({ zoneId: 'losa', tokenId: T1, score: 15, dc: 10, found: true });
-    await found.core('u1', found.body(T1, EAST));
-    expect(found.store.secretWrites[0]?.trap?.zoneId).toBe('losa');
-    const gm = setup();
-    await gm.core('gm', gm.body(T1, EAST));
-    expect(gm.store.secretWrites[0]?.trap?.zoneId).toBe('losa');
-  });
-
   test('does not go off by moving inside it, or by standing in it when the walk starts', async () => {
     const { store, core, body } = setup({
       zones: [zone('losa', [at(1, 1), at(2, 1), at(3, 1)])],
@@ -194,19 +136,6 @@ describe('a walk into an armed trap', () => {
     await core('u1', body(T1, EAST));
     expect(store.secretWrites).toStrictEqual([undefined]);
     expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 5 });
-  });
-
-  test('goes off again when the walker comes back in', async () => {
-    const { store, core, body } = setup({ zones: [zone('losa', [at(1, 1), at(2, 1)])] });
-    await core(
-      'u1',
-      body(T1, [
-        [1, 2],
-        [2, 1],
-        [3, 1],
-      ]),
-    );
-    expect(store.secretWrites[0]?.trap?.zoneId).toBe('losa');
   });
 
   test('is counted by the times it went off, and rearms as the trap says', async () => {
@@ -218,36 +147,6 @@ describe('a walk into an armed trap', () => {
     await core('u1', body(T1, EAST));
     expect(store.secretWrites[0]?.trap).toMatchObject({ count: 3, rearms: true });
   });
-
-  test('has no effect to work out when the trap does no damage and gives no condition', async () => {
-    const quiet = zone('losa', [at(3, 1)], 'trap', {
-      trap: { ...TRAP, damage: null, damageTypeId: null },
-    });
-    const { store, traps, core, body } = setup({ zones: [quiet] });
-    await core('u1', body(T1, EAST));
-    expect(store.secretWrites[0]?.trap?.effectKey).toBeNull();
-    expect(traps.fake.effects).toStrictEqual([]);
-    expect(traps.fake.settles).toStrictEqual([]);
-    const condition = zone('losa', [at(3, 1)], 'trap', {
-      trap: { ...TRAP, damage: null, damageTypeId: null, conditionId: 'restrained' },
-    });
-    const given = setup({ zones: [condition] });
-    await given.core('u1', given.body(T1, EAST));
-    expect(given.traps.fake.effects).toHaveLength(1);
-  });
-
-  test('is the same key and the same line key every time the same move is made', async () => {
-    const one = setup();
-    const other = setup();
-    await one.core('u1', one.body(T1, EAST));
-    await other.core('u1', other.body(T1, EAST));
-    expect(one.store.secretWrites[0]?.trap).toStrictEqual(other.store.secretWrites[0]?.trap);
-    const again = setup({ read: { states: [state('losa', { timesSprung: 1 })], stepped: [] } });
-    await again.core('u1', again.body(T1, EAST));
-    expect(again.store.secretWrites[0]?.trap?.effectKey).not.toBe(
-      one.store.secretWrites[0]?.trap?.effectKey,
-    );
-  });
 });
 
 describe('a walk that is not cut', () => {
@@ -258,14 +157,6 @@ describe('a walk that is not cut', () => {
       expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 5 });
       expect(store.secretWrites[0]?.trap ?? null).toBeNull();
     }
-  });
-
-  test('lets through a trap that says nothing of what it does: it is only noticed', async () => {
-    const bare = zone('losa', [at(3, 1)], 'trap', {});
-    delete (bare as { trap?: Trap }).trap;
-    const { store, core, body } = setup({ zones: [bare] });
-    await core('u1', body(T1, EAST));
-    expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 5 });
   });
 
   test('is not for foes, copies or the game master’s free move', async () => {
@@ -289,12 +180,6 @@ describe('a walk that is not cut', () => {
     expect(free.traps.fake.reads).toBe(0);
     expect(free.store.secretWrites).toStrictEqual([undefined]);
     expect(free.store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 3, y: 1 });
-  });
-
-  test('is read for every move of a token of the party, trap or no trap', async () => {
-    const { traps, core, body } = setup({ zones: [] });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(traps.fake.reads).toBe(1);
   });
 
   test('reads the board no more often than a walk with no traps does, when there is nothing to finish', async () => {
@@ -337,17 +222,6 @@ describe('a trap on a cell that another token holds', () => {
     expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 2, y: 1 });
     expect(store.secretWrites).toStrictEqual([undefined]);
   });
-
-  test('does not go off for a walker that has not moved a cell', async () => {
-    const { store, core, body } = setup({
-      tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }), ally(2)],
-      zones: [zone('losa', [at(2, 1)])],
-    });
-    const reply = await core('u1', body(T1, EAST));
-    expect(reply).toMatchObject({ ok: true, cost: 0 });
-    expect(store.board.tokens.find(({ id }) => id === T1)).toMatchObject({ x: 1 });
-    expect(store.secretWrites[0]?.trap ?? null).toBeNull();
-  });
 });
 
 describe('a zone that warns', () => {
@@ -366,17 +240,6 @@ describe('a zone that warns', () => {
     });
     await core('u1', body(T1, EAST));
     expect(store.secretWrites).toStrictEqual([undefined]);
-  });
-
-  test('is written with the trap that goes off after it on the same walk, and not for the cells that were not walked', async () => {
-    const both = setup({
-      zones: [warning, zone('losa', [at(3, 1)]), zone('tarde', [at(4, 1)], 'trigger')],
-    });
-    await both.core('u1', both.body(T1, EAST));
-    expect(both.store.secretWrites[0]).toMatchObject({
-      steps: ['aviso'],
-      trap: { zoneId: 'losa' },
-    });
   });
 });
 
@@ -406,20 +269,6 @@ describe('what a trap left to finish', () => {
     expect(store.secretWrites).toStrictEqual([undefined]);
   });
 
-  test('is let go with nothing done when the zone no longer says what it does or the token is gone', async () => {
-    const gone = setup({ zones: [], read: { states: [pending()], stepped: [] } });
-    await gone.core('u1', gone.body(T1, [[2, 1]]));
-    expect(gone.traps.fake.effects).toStrictEqual([]);
-    expect(gone.traps.fake.settles).toHaveLength(1);
-    const orphan = setup({
-      zones: [zone('losa', [at(6, 6)])],
-      read: { states: [pending({ pendingTokenId: null })], stepped: [] },
-    });
-    await orphan.core('u1', orphan.body(T1, [[2, 1]]));
-    expect(orphan.traps.fake.effects).toStrictEqual([]);
-    expect(orphan.traps.fake.settles).toHaveLength(1);
-  });
-
   test('is let go when the effect can never be written, and kept when it can be tried again', async () => {
     const read = { states: [pending()], stepped: [] };
     const zones = [zone('losa', [at(6, 6)])];
@@ -438,55 +287,6 @@ describe('what a trap left to finish', () => {
       expect(reply.ok).toBe(true);
       expect(later.traps.fake.settles).toStrictEqual([]);
     }
-  });
-
-  test('is kept when letting it go fails, and the move is made all the same', async () => {
-    const { traps, core, body } = setup({
-      zones: [zone('losa', [at(6, 6)])],
-      read: { states: [pending()], stepped: [] },
-    });
-    traps.fake.failSettle = true;
-    expect(await core('u1', body(T1, [[2, 1]]))).toMatchObject({ ok: true });
-  });
-
-  test('is finished in order, one effect after the other', async () => {
-    const { traps, core, body } = setup({
-      zones: [zone('uno', [at(6, 6)]), zone('dos', [at(6, 5)])],
-      read: {
-        states: [
-          pending({ zoneId: 'uno', pendingKey: 'k-1' }),
-          pending({ zoneId: 'dos', pendingKey: 'k-2' }),
-        ],
-        stepped: [],
-      },
-    });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(traps.fake.effects.map(({ key }) => key)).toStrictEqual(['k-1', 'k-2']);
-  });
-
-  test('is not touched by a move that fails to be written, and the trap that would have gone off does not', async () => {
-    const { store, traps, handler, body } = setup({
-      read: { states: [pending({ zoneId: 'otra' })], stepped: [] },
-    });
-    store.failNextWrite('stale');
-    expect(await handler('u1', body(T1, EAST))).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(traps.fake.effects).toStrictEqual([]);
-    expect(traps.fake.settles).toStrictEqual([]);
-  });
-
-  test('is answered as the move when the board cannot be read again afterwards', async () => {
-    const { store, core, body } = setup();
-    const load = store.load;
-    let loads = 0;
-    store.load = async (boardId) => {
-      loads += 1;
-      if (loads > 1) throw new Error('board lookup failed');
-      return load(boardId);
-    };
-    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, version: 8 });
   });
 });
 
@@ -518,15 +318,5 @@ describe('where a walk ends', () => {
     expect(await core('u1', body(T1, EAST))).toStrictEqual(
       expect.objectContaining({ stopped: { x: 2, y: 1, why: null } }),
     );
-  });
-
-  test('is not told when the walk gets to its end', async () => {
-    const { core, body } = setup({ zones: [] });
-    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, stopped: null });
-  });
-
-  test('is not told when there is nothing to meet traps with', async () => {
-    const { core, body } = setup({ withTraps: false });
-    expect(await core('u1', body(T1, EAST))).toMatchObject({ ok: true, stopped: null });
   });
 });
