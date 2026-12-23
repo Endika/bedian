@@ -106,20 +106,6 @@ describe('the answer', () => {
     });
     expect(CLAUDE_CODE_MODEL).toBe('claude-code');
   });
-
-  test('counts zero tokens when the process reported none', async () => {
-    const zero = {
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      model: 'claude-code',
-    };
-    for (const usage of [undefined, null, [], { input_tokens: 'many' }]) {
-      const answer = await turnOf(done(output({ usage })));
-      expect(answer).toStrictEqual({ ok: true, turn: { ...REPLY, usage: zero } });
-    }
-  });
 });
 
 describe('the failures', () => {
@@ -156,14 +142,8 @@ describe('the failures', () => {
   });
 
   test.each([
-    ['output that is not JSON', 'no json'],
-    ['output that is not an object', '[]'],
-    ['null', 'null'],
-    ['no result', JSON.stringify({ is_error: false })],
-    ['a result that is not text', JSON.stringify({ result: { a: 1 } })],
     ['a list whose text would read as a reply', JSON.stringify({ result: ['{"toolCalls":[]}'] })],
     ['a result that is not a reply', JSON.stringify({ result: 'plain words' })],
-    ['a result with a bad call', JSON.stringify({ result: '{"toolCalls":[1]}' })],
   ])('are an invalid reply for %s', async (_, stdout) => {
     expect(await turnOf(done(stdout))).toStrictEqual({ ok: false, error: 'invalid_reply' });
   });

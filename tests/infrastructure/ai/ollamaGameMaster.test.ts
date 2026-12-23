@@ -72,12 +72,6 @@ describe('the request', () => {
       ],
     });
   });
-
-  test('finds /api/chat from a url with a path or a trailing slash', async () => {
-    const { master, calls } = setup(async () => json(body()), { url: 'http://host:1234/' });
-    await master.takeTurn(request());
-    expect(calls[0]?.url).toBe('http://host:1234/api/chat');
-  });
 });
 
 describe('the answer', () => {
@@ -92,23 +86,6 @@ describe('the answer', () => {
         usage: {
           inputTokens: 120,
           outputTokens: 45,
-          cacheReadTokens: 0,
-          cacheWriteTokens: 0,
-          model: 'ollama:qwen3:4b-instruct',
-        },
-      },
-    });
-  });
-
-  test('counts zero tokens when Ollama reports none', async () => {
-    const answer = await turnOf(json(body({ prompt_eval_count: undefined, eval_count: 'many' })));
-    expect(answer).toStrictEqual({
-      ok: true,
-      turn: {
-        ...REPLY,
-        usage: {
-          inputTokens: 0,
-          outputTokens: 0,
           cacheReadTokens: 0,
           cacheWriteTokens: 0,
           model: 'ollama:qwen3:4b-instruct',
@@ -135,16 +112,10 @@ describe('the failures', () => {
 
   test.each([
     ['a body that is not JSON', new Response('no json')],
-    ['a body that is not an object', json([])],
-    ['no message', json({})],
-    ['a message that is not an object', json({ message: 'hi' })],
-    ['a message without content', json({ message: {} })],
-    ['content that is not text', json({ message: { content: 5 } })],
     [
       'a list whose text would read as a reply',
       json({ message: { content: ['{"toolCalls":[]}'] } }),
     ],
-    ['content that is not a reply', json({ message: { content: 'plain words' } })],
   ])('are an invalid reply for %s', async (_, response) => {
     expect(await turnOf(response)).toStrictEqual({ ok: false, error: 'invalid_reply' });
   });

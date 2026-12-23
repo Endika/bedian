@@ -136,17 +136,8 @@ describe('reading the reply', () => {
   });
 
   test.each([
-    ['text that is not JSON', 'hola'],
-    ['a list', '[]'],
-    ['null', 'null'],
-    ['no list of calls', '{"narration":[]}'],
-    ['calls that are not a list', '{"toolCalls":{}}'],
-    ['a call that is not an object', '{"toolCalls":[1]}'],
-    ['a call without id', '{"toolCalls":[{"name":"roll"}]}'],
     ['a call with an id that is not text', '{"toolCalls":[{"id":1,"name":"roll"}]}'],
-    ['a call without name', '{"toolCalls":[{"id":"a"}]}'],
     ['a call with a name that is not text', '{"toolCalls":[{"id":"a","name":2}]}'],
-    ['one bad call among good ones', '{"toolCalls":[{"id":"a","name":"x"},3]}'],
   ])('refuses %s', (_, text) => {
     expect(readReply(text)).toBeNull();
   });

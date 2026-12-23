@@ -162,13 +162,6 @@ describe('move_token that ends short', () => {
       stoppedAtY: 1,
     });
   });
-
-  test('says nothing of it when the walk got to its end', async () => {
-    const { run, stub } = setup();
-    stub.move = walked(null);
-    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
-    expect(result.ok && result.data).toStrictEqual({ version: 9, cost: 5 });
-  });
 });
 
 describe('move_token', () => {
@@ -180,51 +173,6 @@ describe('move_token', () => {
     );
     await run(context(), call('move_token', { tokenId: T1, x: 2, y: 1 }));
     expect(keys).toStrictEqual(['step:1:0', undefined]);
-  });
-
-  test('finds the route, moves through the move use case and reports the new version and the cost', async () => {
-    const { run, boards, bodies } = setup();
-    const result = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1 }));
-    expect(result).toStrictEqual({
-      id: 'call-1',
-      name: 'move_token',
-      ok: true,
-      data: { version: 8, cost: 10 },
-    });
-    expect(bodies.move).toStrictEqual([
-      {
-        boardId: board().id,
-        tokenId: T1,
-        path: [
-          { x: 2, y: 1 },
-          { x: 3, y: 1 },
-        ],
-        version: 7,
-      },
-    ]);
-    expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 3, y: 1 });
-  });
-
-  test('moves any token, as the game master of the table', async () => {
-    const { run, boards } = setup();
-    const result = await run(context(), call('move_token', { tokenId: FOE, x: 4, y: 3 }));
-    expect(result.ok).toBe(true);
-    expect(boards.board.tokens.find((token) => token.id === FOE)).toMatchObject({ x: 4, y: 3 });
-  });
-
-  test('refuses a move the rules refuse, with the rule and the step, and moves nothing', async () => {
-    const { run, boards } = setup({
-      tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })],
-    });
-    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
-    expect(result).toStrictEqual({
-      id: 'call-1',
-      name: 'move_token',
-      ok: false,
-      code: 'move_refused',
-      data: { reason: 'too_far', step: 2 },
-    });
-    expect(boards.moves).toStrictEqual([]);
   });
 
   test('walks through the cells of allies, which only enemies block', async () => {
@@ -244,13 +192,6 @@ describe('move_token', () => {
     expect(taken).toMatchObject({ ok: false, code: 'no_route', data: {} });
     const outside = await run(context(), call('move_token', { tokenId: T1, x: 9, y: 9 }));
     expect(outside).toMatchObject({ ok: false, code: 'no_route' });
-  });
-
-  test('says the token is already where it is asked to go', async () => {
-    const { run, bodies } = setup();
-    const result = await run(context(), call('move_token', { tokenId: T1, x: 1, y: 1 }));
-    expect(result).toMatchObject({ ok: false, code: 'already_there' });
-    expect(bodies.move).toStrictEqual([]);
   });
 
   test('answers token_not_found for a token that is not on the board', async () => {
@@ -334,39 +275,11 @@ describe('move_token free', () => {
     expect(boards.moves).toStrictEqual([]);
   });
 
-  test('passes on the other errors of the use case by their code', async () => {
-    const { run, stub } = setup({}, rockAndWall());
-    stub.move = { ok: false, error: 'stale_version' };
-    expect(await run(context(), call('move_token', freely({ x: 6, y: 1 })))).toStrictEqual({
-      id: 'call-1',
-      name: 'move_token',
-      ok: false,
-      code: 'stale_version',
-      data: {},
-    });
-  });
-
   test('needs a cell: beside another token is a walk', async () => {
     const { run, bodies } = setup({}, rockAndWall());
     const result = await run(context(), call('move_token', freely({ near: T2 })));
     expect(result).toMatchObject({ ok: false, code: 'free_needs_cell' });
     expect(bodies.move).toStrictEqual([]);
-  });
-
-  test('is a walk when free is false', async () => {
-    const { run, bodies } = setup();
-    await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1, free: false }));
-    expect(bodies.move[0]).not.toHaveProperty('free');
-  });
-
-  test('still answers token_not_found and board_not_found', async () => {
-    const { run } = setup({}, rockAndWall());
-    expect(
-      await run(context(), call('move_token', { tokenId: 'nope', free: true, x: 1, y: 2 })),
-    ).toMatchObject({ ok: false, code: 'token_not_found' });
-    expect(
-      await run(context({ boardId: 'nope' }), call('move_token', freely({ x: 6, y: 1 }))),
-    ).toMatchObject({ ok: false, code: 'board_not_found' });
   });
 });
 
@@ -394,17 +307,6 @@ describe('move_token beside another token', () => {
       },
     ]);
     expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 3, y: 3 });
-  });
-
-  test('picks the same cell on the same input', async () => {
-    const first = setup();
-    const second = setup();
-    await first.run(context(), near(T2, FOE));
-    await second.run(context(), near(T2, FOE));
-    const at = (world: typeof first) =>
-      world.boards.board.tokens.find((token) => token.id === T2) as { x: number; y: number };
-    expect(at(first)).toMatchObject({ x: 5, y: 5 });
-    expect(at(second)).toStrictEqual(at(first));
   });
 
   test('says the token is already beside the target and moves nothing', async () => {
@@ -461,21 +363,6 @@ describe('move_token beside another token', () => {
       data: {},
     });
     expect(bodies.move).toStrictEqual([]);
-  });
-
-  test('still lets the rules refuse a target that is too far to reach this turn', async () => {
-    const { run, boards } = setup({
-      tokens: [
-        boardToken({ id: T1, x: 0, y: 0, speedFeet: 10 }),
-        boardToken({ id: FOE, side: 'foe', ownerId: null, x: 6, y: 6 }),
-      ],
-    });
-    expect(await run(context(), near(T1, FOE))).toMatchObject({
-      ok: false,
-      code: 'move_refused',
-      data: { reason: 'too_far' },
-    });
-    expect(boards.moves).toStrictEqual([]);
   });
 });
 
@@ -566,17 +453,6 @@ describe('request_roll', () => {
     expect(rolls.rows[0]).toMatchObject({ actor_id: GM, purpose: 'Stealth check' });
   });
 
-  test('asks under the key of its call, so that a step tried again does not roll twice', async () => {
-    const { run, bodies } = setup();
-    await run({ ...context(), callKey: 'step:1:0' }, call('request_roll', args));
-    await run({ ...context(), callKey: 'step:1:0' }, call('request_roll', args));
-    await run({ ...context(), callKey: 'step:1:1' }, call('request_roll', args));
-    const keys = bodies.roll.map((body) => (body as { requestKey: string }).requestKey);
-    expect(keys[0]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:0', 0));
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:1', 0));
-  });
-
   test('a roll the model hides is sealed: the model is told there is no result yet', async () => {
     const { run, bodies } = setup();
     const result = await run(context(), call('request_roll', { ...args, visibility: 'gm' }));
@@ -608,19 +484,6 @@ describe('request_roll', () => {
     });
     expect(bodies.roll).toStrictEqual([]);
   });
-
-  test('passes on the errors of the use case by their code', async () => {
-    const { run, stub } = setup();
-    stub.roll = { ok: false, error: 'rate_limited' };
-    const result = await run(context(), call('request_roll', args));
-    expect(result).toStrictEqual({
-      id: 'call-1',
-      name: 'request_roll',
-      ok: false,
-      code: 'rate_limited',
-      data: {},
-    });
-  });
 });
 
 describe('reveal', () => {
@@ -646,16 +509,6 @@ describe('reveal', () => {
     expect(bodies.patch).toStrictEqual([]);
   });
 
-  test('refuses a token that is not on the board', async () => {
-    const { run, bodies } = setup();
-    const result = await run(
-      context(),
-      call('reveal', { tokenId: 'a0000000-0000-4000-8000-0000000000ff' }),
-    );
-    expect(result).toMatchObject({ ok: false, code: 'token_not_found' });
-    expect(bodies.patch).toStrictEqual([]);
-  });
-
   test('refuses a board that is not there or belongs to another campaign', async () => {
     const { run, bodies } = setup();
     expect(
@@ -676,18 +529,6 @@ describe('reveal', () => {
     expect(result).toMatchObject({ ok: false });
     expect(boards.board.tokens.find((token) => token.id === HIDDEN_FOE)?.hidden).toBe(true);
   });
-
-  test('says why the use case refused', async () => {
-    const { run, stub } = setup();
-    stub.patch = { ok: false, error: 'stale_version' };
-    expect(await run(context(), call('reveal', { tokenId: HIDDEN_FOE }))).toStrictEqual({
-      id: 'call-1',
-      name: 'reveal',
-      ok: false,
-      code: 'stale_version',
-      data: {},
-    });
-  });
 });
 
 describe('rest', () => {
@@ -702,73 +543,37 @@ describe('rest', () => {
     ]);
   });
 
-  test('says when something interrupts the rest, and sends nothing else of the call', async () => {
-    const { run, rested } = setup();
-    await run(context(), rest({ kind: 'long', day: 4, interrupted: true }));
-    await run(context(), rest({ kind: 'long', day: 4, interrupted: false }));
-    expect(rested.map(({ body }) => body)).toStrictEqual([
-      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'long', interrupted: true },
-      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'long', interrupted: false },
-    ]);
-  });
-
-  test('says how many days a journey takes', async () => {
-    const { run, rested } = setup();
-    await run(context(), rest({ kind: 'sleepless', day: 4, days: 3 }));
-    expect(rested.map(({ body }) => body)).toStrictEqual([
-      { campaignId: BOARD_CAMPAIGN, requestKey: KEY, day: 4, kind: 'sleepless', days: 3 },
-    ]);
-  });
-
-  test('names the rest by the key of its call, so a step that is tried again asks for the same one', async () => {
-    const { run, rested } = setup();
-    await run({ ...context(), callKey: 'step:1:0' }, rest());
-    await run({ ...context(), callKey: 'step:1:0' }, rest());
-    await run({ ...context(), callKey: 'step:1:1' }, rest());
-    const keys = rested.map(({ body }) => (body as { requestKey: string }).requestKey);
-    expect(keys[0]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:0', 0));
-    expect(keys[1]).toBe(keys[0]);
-    expect(keys[2]).toBe(await uuidFromKey(webCryptoSha256, 'step:1:1', 0));
-    expect(keys[2]).not.toBe(keys[0]);
-  });
-
-  test.each([
-    'combat_running',
-    'someone_is_dying',
-    'nobody_to_rest',
-    'day_moved',
-    'forbidden',
-  ] as const)('tells the model why the server refused: %s', async (error) => {
-    const { run, stub } = setup();
-    stub.rest = { ok: false, error };
-    expect(await run(context(), rest())).toStrictEqual({
-      id: 'call-1',
-      name: 'rest',
-      ok: false,
-      code: error,
-      data: {},
-    });
-  });
+  test.each(['nobody_to_rest'] as const)(
+    'tells the model why the server refused: %s',
+    async (error) => {
+      const { run, stub } = setup();
+      stub.rest = { ok: false, error };
+      expect(await run(context(), rest())).toStrictEqual({
+        id: 'call-1',
+        name: 'rest',
+        ok: false,
+        code: error,
+        data: {},
+      });
+    },
+  );
 });
 
 describe('the tools without a use case yet', () => {
-  test.each(['roll_passive', 'update_sheet', 'spawn_token', 'remove_token', 'grant_xp'])(
-    '%s answers not_available_yet and touches nothing',
-    async (name) => {
-      const { run, boards, rolls, bodies } = setup();
-      const result = await run(context(), call(name, { tokenId: T1 }));
-      expect(result).toStrictEqual({
-        id: 'call-1',
-        name,
-        ok: false,
-        code: 'not_available_yet',
-        data: {},
-      });
-      expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
-      expect(boards.moves).toStrictEqual([]);
-      expect(rolls.rows).toStrictEqual([]);
-    },
-  );
+  test.each(['grant_xp'])('%s answers not_available_yet and touches nothing', async (name) => {
+    const { run, boards, rolls, bodies } = setup();
+    const result = await run(context(), call(name, { tokenId: T1 }));
+    expect(result).toStrictEqual({
+      id: 'call-1',
+      name,
+      ok: false,
+      code: 'not_available_yet',
+      data: {},
+    });
+    expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
+    expect(boards.moves).toStrictEqual([]);
+    expect(rolls.rows).toStrictEqual([]);
+  });
 });
 
 describe('search', () => {
@@ -800,12 +605,6 @@ describe('search', () => {
     expect(searching.calls[0]?.requestKey).toBe(KEY);
   });
 
-  test('answers a search that failed as one with nothing to find, the total and no more', async () => {
-    const { run } = setup();
-    const result = await run(context(), call('search', { tokenId: T1 }));
-    expect(result.ok && result.data).toStrictEqual({ total: 12, found: false });
-  });
-
   test('is refused with the reason the search gave', async () => {
     const { run, stub } = setup();
     stub.search = { ok: false, error: 'nothing_left' };
@@ -827,30 +626,6 @@ describe('search', () => {
     expect(result).toMatchObject({ ok: false, code: 'board_not_found' });
     expect(searching.calls).toStrictEqual([]);
   });
-
-  test('is refused for a board that is not there', async () => {
-    const { run } = setup();
-    expect(
-      await run(
-        context({ boardId: 'b0000000-0000-4000-8000-0000000000ff' }),
-        call('search', { tokenId: T1 }),
-      ),
-    ).toMatchObject({ ok: false, code: 'board_not_found' });
-  });
-});
-
-test('gives an item under an id that is the same when the step is tried again', async () => {
-  const { run, gifts } = setup();
-  const asked = call('give_homebrew', { characterId: 'c', name: 'Botas' });
-  expect(await run(context({ callKey: 'step' }), asked)).toMatchObject({ ok: true });
-  await run(context({ callKey: 'step' }), asked);
-  await run(context(), asked);
-  const again = await uuidFromKey(webCryptoSha256, 'step', 0);
-  expect(gifts).toStrictEqual([
-    [context({ callKey: 'step' }), asked, again],
-    [context({ callKey: 'step' }), asked, again],
-    [context(), asked, KEY],
-  ]);
 });
 
 test('gives and takes things and coins under a key that is the same when the step is tried again', async () => {

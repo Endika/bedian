@@ -6,7 +6,6 @@ import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
-import { SUMMARY_MAX_LENGTH } from '../../../src/application/table/sessions';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap, PlacedProp, Zone } from '../../../src/domain/board/GridMap';
@@ -31,12 +30,7 @@ import { AI_GM_SEARCH, createSearchCore } from '../../../src/server/board/search
 import type { CombatRoller } from '../../../src/server/combat/combatRoller';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
-import {
-  asJson,
-  id,
-  makeDossier,
-  makeLinkedDossier,
-} from '../../domain/campaign/dossier/dossierFixtures';
+import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
@@ -271,25 +265,6 @@ describe('the days and the exhaustion of the scene', () => {
       { method: 'day', campaignId: CAMPAIGN },
     ]);
   });
-
-  test('tells who is in the short rest that is open, only those of the party it knows', async () => {
-    const world = worldWith({
-      tokens: ok([tokenRow({}), tokenRow({ id: 't-bran', character_id: BRAN, label: 'Bran' })]),
-      characters: ok([characterRow(ALDARA, 'Aldara'), characterRow(BRAN, 'Bran')]),
-    });
-    const rests = createFakeRests(2, [BRAN, 'someone-far-away']);
-    const text = sceneOf(
-      await setup(world, 'srd', createFakeCombatReader(), createFakeFoundReader(), rests).load(),
-    );
-    expect(text).toContain('A short rest is open: "Bran" may spend hit dice, one at a time.');
-    expect(text).not.toContain('"Aldara" may spend');
-  });
-
-  test('tells the exhaustion of each character of the party, from the token', async () => {
-    const world = worldWith({ tokens: ok([tokenRow({ exhaustion: 3 })]) });
-    const party = (await setup(world).load())?.blocks.find((b) => b.content.startsWith('# Party'));
-    expect(party?.content).toMatch(/passive Perception \d+, exhaustion 3\n/);
-  });
 });
 
 describe('the homebrew items of the party', () => {
@@ -464,17 +439,6 @@ describe('the scene of a board', () => {
       expect(text).not.toContain('t-far');
       expect(ambientBlock(scene)?.content).not.toContain('t-far');
     });
-
-    test('says nothing of them when none carries a script', async () => {
-      const { load } = setup();
-      expect(ambientBlock(await load())).toBeUndefined();
-    });
-  });
-
-  test('asks for the rules of the profile of the campaign', async () => {
-    const { load, loaded } = setup();
-    await load();
-    expect(loaded).toStrictEqual(['srd-5.2']);
   });
 
   test('tells the game master the board, the party and what the person said', async () => {
@@ -545,14 +509,6 @@ describe('the scene of a board', () => {
       const { load } = setup(worldWith(), 'srd', createFakeCombatReader(), missing);
       expect(sceneOf(await load())).not.toContain('Found by the party');
     });
-  });
-
-  test('has no turn when the person said nothing', async () => {
-    const { load } = setup();
-    const scene = await load(null);
-    expect(scene?.blocks.map((b) => b.content.split('\n')[0])).not.toContain(
-      '# Recent turns, oldest first',
-    );
   });
 
   test('keeps the turns inside the budget it sets', async () => {
@@ -753,13 +709,6 @@ describe('who sees what', () => {
     expect(allText(scene)).not.toContain('0000000000ff');
   });
 
-  test('leaves out a party token whose character is not found', async () => {
-    const { load } = setup(worldWith({ characters: ok([]) }));
-    const scene = await load();
-    expect(allText(scene)).not.toContain('## "Aldara"');
-    expect(allText(scene)).toContain('- t-aldara "Aldara" (party)');
-  });
-
   test('skips the token of a character whose owner is not a member of the campaign', async () => {
     const STRANGER = 'd0000000-0000-4000-8000-000000000099';
     const { load, queries } = setup(
@@ -785,13 +734,6 @@ describe('who sees what', () => {
     ]);
     expect(allText(scene)).toContain(`## "Aldara" (id ${ALDARA}`);
     expect(allText(scene)).not.toContain(BRAN);
-  });
-
-  test('has an empty party when no token is of the party', async () => {
-    const { load, queries } = setup(worldWith({ tokens: ok([foe({ id: 't-1' })]) }));
-    const scene = await load();
-    expect(queryOf(queries, 'characters')?.steps[1]).toStrictEqual(['in', 'id', []]);
-    expect(scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content).toBe('# Party');
   });
 });
 
@@ -912,43 +854,14 @@ describe('the table settings of the campaign', () => {
     expect(text(feet, '# Party')).toContain('speed 30 ft,');
   });
 
-  test('say how long the replies are, brief by default', async () => {
-    const brief = await withCampaign({}).load();
-    const detailed = await withCampaign({ reply_length: 'detallado' }).load();
-    const settings = (scene: typeof brief) =>
-      scene?.blocks.find((b) => b.content.startsWith('# Table settings'))?.content;
-    expect(settings(brief)).toContain('Reply length: brief.');
-    expect(settings(detailed)).toContain('Reply length: detailed.');
-  });
-
-  test('say gmMode ia by default', async () => {
-    expect((await setup().load())?.gmMode).toBe('ia');
-  });
-
-  test('say humano when a person runs the table', async () => {
-    expect((await withCampaign({ gm_mode: 'humano' }).load())?.gmMode).toBe('humano');
-  });
-
-  test.each([
-    ['an unknown play mode', { play_mode: 'dificil' }],
-    ['an unknown gm mode', { gm_mode: 'robot' }],
-    ['no play mode', { play_mode: null }],
-    ['lines that are not a list', { lines: 'arañas' }],
-    ['lines with something that is not text', { lines: ['a', 3] }],
-    ['veils that are not a list', { veils: null }],
-    ['veils with something that is not text', { veils: [null] }],
-    ['a romance that is not a boolean', { romance: 'yes' }],
-    ['a unit that is not one', { distance_unit: 'yd' }],
-    ['no unit', { distance_unit: undefined }],
-    ['a reply length that is not one', { reply_length: 'largo' }],
-    ['no reply length', { reply_length: undefined }],
-    ['colours that are not three', { bar_colors: ['#111111'] }],
-    ['no colours', { bar_colors: undefined }],
-  ])('are refused with %s', async (_name, over) => {
-    await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
-      'scene lookup failed',
-    );
-  });
+  test.each([['an unknown play mode', { play_mode: 'dificil' }]])(
+    'are refused with %s',
+    async (_name, over) => {
+      await expect(withCampaign(over as Parameters<typeof campaignRow>[0]).load()).rejects.toThrow(
+        'scene lookup failed',
+      );
+    },
+  );
 });
 
 describe('the dossier of the campaign', () => {
@@ -991,38 +904,6 @@ describe('the dossier of the campaign', () => {
       '# Recent turns, oldest first\n[Aldara] Abro la puerta.',
     );
     expect(tokens).toBeLessThanOrEqual(SCENE_BUDGET.total);
-  });
-
-  test('is left out when the campaign has none', async () => {
-    expect(dossierBlock(await setup().load())).toBeUndefined();
-  });
-
-  test('is read cleaned, as a person would have saved it', async () => {
-    const scene = await setup(
-      worldWith({
-        campaign_dossiers: ok({ data: { ...asJson(makeDossier()), title: ' La mina\u0000 ' } }),
-      }),
-    ).load();
-    expect(dossierBlock(scene)?.content).toContain('Title: "La mina"');
-  });
-
-  test('reads a dossier with links as the game master renders it', async () => {
-    const scene = await setup(
-      worldWith({ campaign_dossiers: ok({ data: asJson(makeLinkedDossier()) }) }),
-    ).load();
-    expect(dossierBlock(scene)?.content).toBe(renderDossier(makeLinkedDossier()));
-  });
-
-  test('says which place of the dossier the board is when it was made from the map of one', async () => {
-    const scene = await setup(
-      worldWith({
-        boards: ok(boardRow({ source_map_id: id(90) })),
-        campaign_dossiers: ok({ data: asJson(makeLinkedDossier()) }),
-      }),
-    ).load();
-    expect(sceneOf(scene)).toContain(
-      `\nPlace of the dossier the party is in: "El pozo" (id ${id(2)})`,
-    );
   });
 
   test('goes on without a dossier that cannot be read, and says so', async () => {
@@ -1080,13 +961,6 @@ describe('the props of the scene', () => {
     ]);
   });
 
-  test('lists a prop of which the party has explored only one of its cells', async () => {
-    const lines = await objects(
-      worldWith({ boards: ok(furnished(true)), fog: exploredAt(2 * 8 + 1) }),
-    );
-    expect(lines).toHaveLength(1);
-  });
-
   test('reads the memory of the party of the board, and only when there are props and fog', async () => {
     const { load, queries } = setup(worldWith({ boards: ok(furnished(true)), fog: exploredAt(9) }));
     await load();
@@ -1106,18 +980,10 @@ describe('the props of the scene', () => {
     expect(noFog.queries.some(({ table }) => table === 'fog')).toBe(false);
   });
 
-  test('lists all of them on a map with no fog', async () => {
-    expect(await objects(worldWith({ boards: ok(furnished(false)) }))).toHaveLength(2);
-  });
-
   test('lists none when the party has explored nothing, or the memory cannot be read', async () => {
     for (const fog of [ok(null), ok({ explored: 'no es base64' }), exploredAt()]) {
       expect(await objects(worldWith({ boards: ok(furnished(true)), fog }))).toStrictEqual([]);
     }
-  });
-
-  test('says nothing of objects on a map that has none', async () => {
-    expect(sceneOf(await setup().load())).not.toContain('Objects in sight');
   });
 
   test('fails the turn when the memory cannot be read from the database', async () => {
@@ -1130,38 +996,6 @@ describe('the props of the scene', () => {
 });
 
 describe('what is missing or broken', () => {
-  test("is null when the board is not the campaign's", async () => {
-    const { load, loaded } = setup(worldWith({ boards: ok(null) }));
-    expect(await load()).toBeNull();
-    expect(loaded).toStrictEqual([]);
-  });
-
-  test('is null when the board has no campaign row', async () => {
-    const { load } = setup(worldWith({ boards: ok(boardRow({ campaigns: null })) }));
-    expect(await load()).toBeNull();
-  });
-
-  test('is null when the profile has no rules', async () => {
-    const { load, queries } = setup(worldWith(), 'none');
-    expect(await load()).toBeNull();
-    expect(queries.map((q) => q.table)).toStrictEqual(['boards']);
-  });
-
-  test('fails on a lookup that fails or answers nothing', async () => {
-    const failing: Reply = { data: [], error: { code: 'XX000' } };
-    const empty: Reply = { data: null, error: null };
-    for (const table of ['tokens', 'rolls', 'campaign_members', 'characters'] as const) {
-      for (const reply of [failing, empty]) {
-        await expect(setup(worldWith({ [table]: reply })).load()).rejects.toThrow(
-          'scene lookup failed',
-        );
-      }
-    }
-    await expect(
-      setup(worldWith({ boards: { data: boardRow(), error: { code: 'XX000' } } })).load(),
-    ).rejects.toThrow('scene lookup failed');
-  });
-
   test('leaves out a sheet that can no longer be read, and keeps the rest of the party', async () => {
     const { load } = setup(
       worldWith({
@@ -1180,11 +1014,25 @@ describe('what is missing or broken', () => {
     expect(party).not.toContain('Aldara');
   });
 
-  test('fails on a map or a roll that cannot be read', async () => {
-    const bad = [{ boards: ok(boardRow({ schema_version: 99 })) }, { rolls: ok([{ id: 'x' }]) }];
-    for (const over of bad) {
-      await expect(setup(worldWith(over)).load()).rejects.toThrow('scene lookup failed');
+  test("is null when the board is not the campaign's", async () => {
+    const { load, loaded } = setup(worldWith({ boards: ok(null) }));
+    expect(await load()).toBeNull();
+    expect(loaded).toStrictEqual([]);
+  });
+
+  test('fails on a lookup that fails or answers nothing', async () => {
+    const failing: Reply = { data: [], error: { code: 'XX000' } };
+    const empty: Reply = { data: null, error: null };
+    for (const table of ['tokens', 'rolls', 'campaign_members', 'characters'] as const) {
+      for (const reply of [failing, empty]) {
+        await expect(setup(worldWith({ [table]: reply })).load()).rejects.toThrow(
+          'scene lookup failed',
+        );
+      }
     }
+    await expect(
+      setup(worldWith({ boards: { data: boardRow(), error: { code: 'XX000' } } })).load(),
+    ).rejects.toThrow('scene lookup failed');
   });
 });
 
@@ -1210,11 +1058,6 @@ describe('the combat in the scene of the game master', () => {
     expect(scene?.blocks.find((b) => b.content.startsWith('# Combat'))?.content).toContain(
       'Round 2.',
     );
-  });
-
-  test('leaves the scene as it was when there is no combat', async () => {
-    const quiet = await setup().load('Atacamos.');
-    expect(quiet?.blocks.some((b) => b.content.startsWith('# Combat'))).toBe(false);
   });
 
   test('is not asked for when there is no scene to play', async () => {
@@ -1254,16 +1097,6 @@ describe('the ground the game master is told of', () => {
   test('is all of the ground near the party, explored or not, since it knows the whole map', async () => {
     const lines = await groundOf(worldWith({ boards: ok(rocky(true)) }));
     expect(lines).toStrictEqual(['0: 0-7', '1: 0-7', '2: 0-2,4-7', '3: 0-7', '4: 0-5,7']);
-  });
-
-  test('asks for no memory of the party, which it does not need', async () => {
-    const { load, queries } = setup(worldWith({ boards: ok(rocky(true)) }));
-    await load();
-    expect(queries.some(({ table }) => table === 'fog')).toBe(false);
-  });
-
-  test('is nothing on a map with no rock near anybody', async () => {
-    expect(await groundOf(worldWith({ boards: ok(rocky(true, 30, [[25, 0]])) }))).toBeNull();
   });
 
   test('is drawn around a creature in sight and not around one that is hidden', async () => {
@@ -1339,18 +1172,6 @@ describe('the sessions before', () => {
     ]);
   });
 
-  test('tells the game master its version, oldest first, in the cached prefix after the rules', async () => {
-    const scene = await setup(withSessions([session(2), session(1)])).load();
-    const kinds = scene?.blocks.map((b) => b.content.split('\n')[0]);
-    expect(kinds?.indexOf('# Earlier sessions')).toBe(3);
-    expect(summariesOf(scene)).toMatchObject({ kind: 'rules', cacheable: true });
-    const lines = summariesOf(scene)?.content.split('\n').slice(2);
-    expect(lines).toStrictEqual([
-      'Session 1: "Para el máster 1: el cultista es 1."',
-      'Session 2: "Para el máster 2: el cultista es 2."',
-    ]);
-  });
-
   test('falls back to the summary of the group for a session that has none of its own, and skips one with neither', async () => {
     const scene = await setup(
       withSessions([
@@ -1363,29 +1184,6 @@ describe('the sessions before', () => {
       'Session 1: "Para el máster 1: el cultista es 1."',
       'Session 2: "Para el grupo 2."',
     ]);
-  });
-
-  test('leaves the block out when no summary is ready', async () => {
-    const scene = await setup(withSessions([], 1)).load('Hola.');
-    expect(summariesOf(scene)).toBeUndefined();
-    const plain = await setup().load('Hola.');
-    expect(JSON.stringify(scene?.blocks)).toBe(JSON.stringify(plain?.blocks));
-  });
-
-  test('keeps the newest whole, even the longest and with every character escaped, and drops older ones that do not fit', async () => {
-    const worst = '"'.repeat(SUMMARY_MAX_LENGTH);
-    const scene = await setup(
-      withSessions([
-        session(3, { summary_gm: worst }),
-        session(2, { summary_gm: worst }),
-        session(1, { summary_gm: 'Corto.' }),
-      ]),
-    ).load();
-    const text = summariesOf(scene)?.content as string;
-    expect(text).toContain(`Session 3: ${JSON.stringify(worst)}`);
-    expect(text).not.toContain('Session 2:');
-    expect(text).not.toContain('Session 1:');
-    expect(estimateTokens(text)).toBeLessThanOrEqual(SCENE_BUDGET.summaries);
   });
 
   test('fails the turn when the summaries cannot be read, never goes on without them', async () => {

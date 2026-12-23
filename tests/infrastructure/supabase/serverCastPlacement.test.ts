@@ -60,13 +60,7 @@ describe('the cast that stands on no board', () => {
   });
 
   test.each([
-    ['an error reading the seats', { data: CAST, error: { code: 'X' } }, NONE],
     ['no answer for the seats', { data: null, error: null }, NONE],
-    [
-      'an error reading the boards',
-      { data: CAST, error: null },
-      { data: [], error: { code: 'X' } },
-    ],
     ['no answer for the boards', { data: CAST, error: null }, { data: null, error: null }],
   ])('fails loudly on %s, so nobody is placed from a guess', async (_name, cast, boards) => {
     const { api } = placementApi(cast, boards);

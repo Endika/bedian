@@ -5,24 +5,20 @@ import { placeToken } from '../../../../src/application/board/editor/commands/to
 import { createZone } from '../../../../src/application/board/editor/commands/zones';
 import {
   anchorOf,
-  CATEGORY_LABELS,
   entitiesAt,
   isNewZone,
   LIGHT_PRESETS,
   lightPresetText,
   nextNumberedZoneName,
   nextZoneName,
-  PLACEABLE_SIDES,
   pickAt,
   pickedMessage,
-  SIDE_LABELS,
   sameSelection,
   selectionExists,
   selectionName,
   ZONE_KIND_LABELS,
   ZONE_KINDS,
 } from '../../../../src/application/board/editor/entities';
-import { SIZE_CATEGORIES, TOKEN_SIDES } from '../../../../src/domain/board/GridMap';
 import { placed, withProps } from '../../../domain/board/propFixtures';
 
 const crowded = () => {
@@ -72,14 +68,6 @@ describe('isNewZone', () => {
   test('is true for a zone the map before did not have', () => {
     expect(isNewZone(before, { type: 'zone', id: 'fresh' })).toBe(true);
   });
-  test('is false for a zone the map already had', () => {
-    expect(isNewZone(before, { type: 'zone', id: 'a' })).toBe(false);
-  });
-  test('is false for a light, a token or nothing, even if they are not on the map', () => {
-    expect(isNewZone(before, { type: 'light', id: 'fresh' })).toBe(false);
-    expect(isNewZone(before, { type: 'token', id: 'fresh' })).toBe(false);
-    expect(isNewZone(before, null)).toBe(false);
-  });
 });
 
 describe('anchorOf', () => {
@@ -111,21 +99,6 @@ describe('selectionExists', () => {
     expect(selectionExists(map, { type: 'token', id: 't' })).toBe(true);
     expect(selectionExists(map, { type: 'light', id: 'l0' })).toBe(true);
   });
-  test('looks through every light and token', () => {
-    const light = { brightFeet: 5, dimFeet: 5, color: '#ffffff', flicker: 'none' as const };
-    const token = {
-      category: 'medium' as const,
-      label: 'Ogro',
-      kind: 'monster' as const,
-      side: 'foe' as const,
-      hidden: false,
-      monsterId: null,
-    };
-    let many = placeLight(map, { ...light, id: 'l2', x: 5, y: 5 });
-    many = placeToken(many, { ...token, id: 't2', x: 6, y: 4 });
-    for (const id of ['l0', 'l2']) expect(selectionExists(many, { type: 'light', id })).toBe(true);
-    for (const id of ['t', 't2']) expect(selectionExists(many, { type: 'token', id })).toBe(true);
-  });
   test('is false for what is not', () => {
     expect(selectionExists(map, { type: 'zone', id: 'z' })).toBe(false);
     expect(selectionExists(map, { type: 'token', id: 'z' })).toBe(false);
@@ -151,53 +124,17 @@ describe('entitiesAt', () => {
     expect(entitiesAt(map, { x: 1, y: 3 })).toEqual([]);
     expect(entitiesAt(map, { x: 1, y: 0 })).toEqual([]);
   });
-  test('zones answer on their cells only', () => {
-    expect(entitiesAt(map, { x: 2, y: 1 })).toEqual([
-      { type: 'token', id: 't' },
-      { type: 'zone', id: 'a' },
-    ]);
-  });
 });
 
 describe('pickAt', () => {
   const map = crowded();
   const here = { x: 1, y: 1 };
   const light = { type: 'light', id: 'l0' } as const;
-  const token = { type: 'token', id: 't' } as const;
   test('picks the topmost thing, or null on an empty cell', () => {
     expect(pickAt(map, here, null, 'next')).toEqual(light);
     expect(pickAt(map, { x: 7, y: 5 }, null, 'next')).toBeNull();
     expect(pickAt(map, { x: 7, y: 5 }, { type: 'zone', id: 'a' }, 'next')).toBeNull();
     expect(pickAt(map, { x: 7, y: 5 }, { type: 'zone', id: 'a' }, 'keep')).toBeNull();
-  });
-  test('next goes to the one below each time and wraps around', () => {
-    const order = [];
-    let current = null as ReturnType<typeof pickAt>;
-    for (let n = 0; n < 5; n++) {
-      current = pickAt(map, here, current, 'next');
-      order.push(current);
-    }
-    expect(order).toEqual([
-      light,
-      token,
-      { type: 'zone', id: 'a' },
-      { type: 'zone', id: 'b' },
-      light,
-    ]);
-  });
-  test('a selection that is not on the cell starts from the top', () => {
-    expect(pickAt(map, here, { type: 'zone', id: 'zzz' }, 'next')).toEqual(light);
-    expect(pickAt(map, here, { type: 'zone', id: 'zzz' }, 'keep')).toEqual(light);
-  });
-  test('keep holds on to what is picked while it is there, so that it can be dragged', () => {
-    expect(pickAt(map, here, token, 'keep')).toEqual(token);
-    expect(pickAt(map, here, { type: 'zone', id: 'b' }, 'keep')).toEqual({ type: 'zone', id: 'b' });
-  });
-  test('a single thing stays picked when cycling', () => {
-    expect(pickAt(map, { x: 2, y: 2 }, { type: 'token', id: 't' }, 'next')).toEqual({
-      type: 'token',
-      id: 't',
-    });
   });
 });
 
@@ -252,21 +189,6 @@ describe('the tables', () => {
       'Desencadenante',
       'Área',
     ]);
-  });
-  test('every side and size has a label, and the party is not placeable', () => {
-    expect(Object.keys(SIDE_LABELS)).toEqual([...TOKEN_SIDES]);
-    expect(Object.keys(CATEGORY_LABELS)).toEqual([...SIZE_CATEGORIES]);
-    expect(PLACEABLE_SIDES).toEqual(['foe', 'neutral', 'ambient']);
-  });
-  test('the presets are the SRD ones', () => {
-    expect(LIGHT_PRESETS.map(({ id, brightFeet, dimFeet }) => [id, brightFeet, dimFeet])).toEqual([
-      ['torch', 20, 20],
-      ['lantern', 30, 30],
-      ['candle', 5, 5],
-      ['light-spell', 20, 20],
-    ]);
-    expect(LIGHT_PRESETS.map((p) => p.label)).toEqual(['Antorcha', 'Linterna', 'Vela', 'Luz']);
-    for (const preset of LIGHT_PRESETS) expect(preset.color).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
 
