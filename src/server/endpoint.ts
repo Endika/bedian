@@ -112,8 +112,8 @@ function handlerFor(
   request: Request,
 ): RequestHandler | null {
   if (typeof handlers === 'function') return handlers;
-  const route = new URL(request.url).pathname.split('/').filter(Boolean).at(-1) ?? '';
-  return Object.hasOwn(handlers, route) ? (handlers[route] as RequestHandler) : null;
+  const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
+  return Object.entries(handlers).find(([route]) => route === last)?.[1] ?? null;
 }
 
 /**
