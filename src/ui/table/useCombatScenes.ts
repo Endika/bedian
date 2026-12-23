@@ -11,7 +11,7 @@ import {
 import { scenesOf } from '../../application/effects/scenes';
 import { type Playable, playAll, soundOf } from '../../application/effects/soundCues';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
-import type { BoardFrame } from '../board/BoardStage';
+import type { BoardFrame } from '../board/boardFrame';
 import { usePrefersReducedMotion } from '../dice/usePrefersReducedMotion';
 import { useServices } from '../services/ServicesProvider';
 import { useEffectSettings } from './useEffectSettings';
