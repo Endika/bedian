@@ -4,7 +4,7 @@ import type { Placed } from '../../../src/application/effects/effectPlan';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
 import type { Services } from '../../../src/application/services';
-import type { BoardFrame } from '../../../src/ui/board/BoardStage';
+import type { BoardFrame } from '../../../src/ui/board/boardFrame';
 import { EffectLayer } from '../../../src/ui/board/EffectLayer';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { attack, effect } from '../../application/effects/lines';

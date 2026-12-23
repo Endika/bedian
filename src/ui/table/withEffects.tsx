@@ -1,4 +1,4 @@
-import type { BoardOverlay } from '../board/BoardStage';
+import type { BoardOverlay } from '../board/boardFrame';
 import { EffectLayer } from '../board/EffectLayer';
 import type { SceneSource } from './useCombatScenes';
 

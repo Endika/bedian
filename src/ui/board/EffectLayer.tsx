@@ -1,7 +1,7 @@
 import type { AttackPlan, Plan } from '../../application/effects/effectPlan';
 import './effects.css';
 import { type SceneSource, useCombatScenes } from '../table/useCombatScenes';
-import type { BoardFrame } from './BoardStage';
+import type { BoardFrame } from './boardFrame';
 import { at, CalmResult, CalmWay, Impact, Shot } from './EffectParts';
 import { AreaCalm, AreaFull, Fall, Heal, Shield } from './EffectScenes';
 
