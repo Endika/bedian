@@ -17,27 +17,11 @@ import {
 import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
 import { type PropProblem, propPlacementProblem, propsOf } from '../../../domain/board/props';
 import { brushCells, eraseAmbience, paintAmbience } from '../ambience/AmbienceLayer';
-import {
-  addZoneCells,
-  type Brush,
-  createZone,
-  deleteLight,
-  deleteProp,
-  deleteToken,
-  deleteZone,
-  moveLight,
-  moveProp,
-  moveToken,
-  nextRotation,
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placementProblem,
-  placeProp,
-  placeToken,
-  removeZoneCells,
-  rotateProp,
-} from './EditorCommand';
+import { deleteLight, moveLight, placeLight } from './commands/lights';
+import { type Brush, paintEdge, paintTerrain } from './commands/paint';
+import { deleteProp, moveProp, nextRotation, placeProp, rotateProp } from './commands/props';
+import { deleteToken, moveToken, placementProblem, placeToken } from './commands/tokens';
+import { addZoneCells, createZone, deleteZone, removeZoneCells } from './commands/zones';
 import {
   CATEGORY_LABELS,
   entitiesAt,

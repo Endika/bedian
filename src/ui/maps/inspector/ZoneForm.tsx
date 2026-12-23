@@ -1,4 +1,4 @@
-import { updateZone } from '../../../application/board/editor/EditorCommand';
+import { updateZone } from '../../../application/board/editor/commands/zones';
 import { ZONE_KIND_LABELS, ZONE_KINDS } from '../../../application/board/editor/entities';
 import { LOAD_ERROR } from '../../../application/compendium/messages';
 import {

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
 import type { ViewAnswer } from '../../../src/application/board/BoardGateway';
-import { paintEdge } from '../../../src/application/board/editor/EditorCommand';
+import { paintEdge } from '../../../src/application/board/editor/commands/paint';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { rememberedBoardKey } from '../../../src/application/board/table/boardChoice';
 import { GM_EMPTY_LEAD, PLAYER_EMPTY } from '../../../src/ui/board/TableBoard';

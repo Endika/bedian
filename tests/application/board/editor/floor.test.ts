@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/EditorCommand';
+import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/commands/paint';
 import {
   connectedFloor,
   fillFloor,

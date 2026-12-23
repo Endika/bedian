@@ -1,4 +1,4 @@
-import { placementProblem, updateToken } from '../../../application/board/editor/EditorCommand';
+import { placementProblem, updateToken } from '../../../application/board/editor/commands/tokens';
 import { CATEGORY_LABELS, SIDE_LABELS } from '../../../application/board/editor/entities';
 import { placementMessage } from '../../../application/board/editor/tools';
 import {

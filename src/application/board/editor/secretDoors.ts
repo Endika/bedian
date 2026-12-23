@@ -1,6 +1,6 @@
 import type { EdgeAddress } from '../../../domain/board/edges';
 import { type GridMap, SECRET_DOOR_DC, SECRET_DOOR_NAME } from '../../../domain/board/GridMap';
-import { createZone, updateZone } from './EditorCommand';
+import { createZone, updateZone } from './commands/zones';
 import { nextNumberedZoneName } from './entities';
 
 /** The cells of the map on either side of an edge: two, or one for an edge on the border. */

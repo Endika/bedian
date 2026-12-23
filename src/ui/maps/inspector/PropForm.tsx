@@ -1,4 +1,4 @@
-import { rotateProp } from '../../../application/board/editor/EditorCommand';
+import { rotateProp } from '../../../application/board/editor/commands/props';
 import { propRulesText, propSizeText } from '../../../application/board/editor/propPicker';
 import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
 import { propsOf, turnedSize } from '../../../domain/board/props';

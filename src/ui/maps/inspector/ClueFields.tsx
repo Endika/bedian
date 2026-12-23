@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CLUE_SENSE_HELP, clueReachText } from '../../../application/board/editor/clueHelp';
-import { setZoneClue } from '../../../application/board/editor/EditorCommand';
+import { setZoneClue } from '../../../application/board/editor/commands/zones';
 import { EDITOR_DISTANCE_UNIT } from '../../../application/board/editor/entities';
 import { CLUE_SENSE_LABELS } from '../../../application/board/secrets/clueWords';
 import { sameClue } from '../../../domain/board/clues';

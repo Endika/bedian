@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Grid } from '../../../application/board/editor/calibration';
+import { asDrawnInEditor, setGrid } from '../../../application/board/editor/commands/map';
 import { describeMap } from '../../../application/board/editor/describeMap';
-import { asDrawnInEditor, setGrid } from '../../../application/board/editor/EditorCommand';
 import {
   canRedo,
   canUndo,

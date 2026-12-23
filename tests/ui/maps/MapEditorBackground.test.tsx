@@ -4,7 +4,8 @@ import type { AssetGateway } from '../../../src/application/assets/AssetGateway'
 import { assetErrorMessage, compressErrorMessage } from '../../../src/application/assets/messages';
 import { STAGE_LABELS } from '../../../src/application/assets/uploadImage';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { paintEdge, setBackground } from '../../../src/application/board/editor/EditorCommand';
+import { setBackground } from '../../../src/application/board/editor/commands/map';
+import { paintEdge } from '../../../src/application/board/editor/commands/paint';
 import type { MapRepository, StoredMap } from '../../../src/application/board/MapRepository';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { BACKGROUND_UNREADABLE_MESSAGE } from '../../../src/ui/maps/useBackgroundImage';

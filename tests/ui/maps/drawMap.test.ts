@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  paintEdge,
-  paintTerrain,
-} from '../../../src/application/board/editor/EditorCommand';
+import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
+import { createZone } from '../../../src/application/board/editor/commands/zones';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { Diagonal, Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import {

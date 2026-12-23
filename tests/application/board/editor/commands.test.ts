@@ -1,46 +1,56 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
 import {
-  addZoneCells,
-  applySrdTrap,
+  deleteLight,
+  moveLight,
+  placeLight,
+  updateLight,
+} from '../../../../src/application/board/editor/commands/lights';
+import {
   asDrawnInEditor,
   clearBackground,
-  createZone,
-  deleteLight,
-  deleteProp,
-  deleteToken,
-  deleteZone,
+  resizeMap,
+  setAmbientLight,
+  setBackground,
+  setGrid,
+  setGridShown,
+  setWallsShown,
+  toggleFog,
+} from '../../../../src/application/board/editor/commands/map';
+import {
   eraseEdge,
-  moveLight,
-  moveProp,
-  moveToken,
-  nextRotation,
   paintDiagonalCells,
   paintEdge,
   paintEdges,
   paintShape,
   paintTerrain,
   paintTerrainCells,
-  placeLight,
-  placementProblem,
+} from '../../../../src/application/board/editor/commands/paint';
+import {
+  deleteProp,
+  moveProp,
+  nextRotation,
   placeProp,
-  placeToken,
-  removeZoneCells,
-  resizeMap,
   rotateProp,
-  setAmbientLight,
-  setBackground,
-  setGrid,
-  setGridShown,
-  setWallsShown,
+} from '../../../../src/application/board/editor/commands/props';
+import {
+  deleteToken,
+  moveToken,
+  placementProblem,
+  placeToken,
+  type TokenDraft,
+  updateToken,
+} from '../../../../src/application/board/editor/commands/tokens';
+import {
+  addZoneCells,
+  applySrdTrap,
+  createZone,
+  deleteZone,
+  removeZoneCells,
   setZoneClue,
   setZoneTrap,
-  type TokenDraft,
-  toggleFog,
-  updateLight,
-  updateToken,
   updateZone,
-} from '../../../../src/application/board/editor/EditorCommand';
+} from '../../../../src/application/board/editor/commands/zones';
 import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import {
   horizontalCount,
