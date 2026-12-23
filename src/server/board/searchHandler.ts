@@ -174,7 +174,7 @@ export function createSearchCore(deps: SearchCoreDeps) {
 
     const others = board.tokens.filter(({ side }) => side !== token.side);
     const hiders = hidingZones(others, board.map.width);
-    const noticed = lookAlong(board, token, [], hiders, skills, {
+    const noticed = lookAlong(board, token, [{ x: token.x, y: token.y }], hiders, skills, {
       vision,
       perception,
       natural: roll.natural,
