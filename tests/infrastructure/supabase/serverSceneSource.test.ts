@@ -586,6 +586,7 @@ describe('who sees what', () => {
     );
     const scene = await load('Miro.');
     expect(scene?.speakerIds).toStrictEqual(['t-goblin']);
+    expect(scene?.hiddenSpeakerIds).toStrictEqual([]);
     expect(allText(scene)).toContain('languages: understands common, cannot speak\n');
   });
 
@@ -623,6 +624,22 @@ describe('who sees what', () => {
       error: 'block 0: speaker is not in the scene',
     });
     expect(validateNarration(speech('t-goblin'), scene?.speakerIds ?? []).ok).toBe(true);
+  });
+
+  test('names the hidden ones that may speak once revealed: those the party would see and that can', async () => {
+    const hidden = (over: Partial<StoredTokenRow>) =>
+      foe({ visible_to_party: true, hidden: true, ...over });
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          foe({ id: 't-seen', visible_to_party: true }),
+          hidden({ id: 't-woman', side: 'neutral' }),
+          hidden({ id: 't-bones', monster_id: 'skeleton' }),
+          hidden({ id: 't-far', visible_to_party: false }),
+        ]),
+      }),
+    );
+    expect((await load('Miro.'))?.hiddenSpeakerIds).toStrictEqual(['t-woman']);
   });
 
   test('writes and lets speak only what the party sees', async () => {

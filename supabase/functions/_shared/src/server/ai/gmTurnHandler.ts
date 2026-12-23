@@ -72,7 +72,7 @@ export type GmTurnContext = {
   stepKey?: string | undefined;
 };
 
-export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds'>;
+export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds' | 'hiddenSpeakerIds'>;
 
 /**
  * Plays the turn of the game master in a scene, as `context.userId`. The caller has already decided
@@ -84,7 +84,16 @@ export function playGmTurn<Tool extends { name: string }>(
   scene: GmTurnScene,
 ): Promise<TurnReply> {
   const { combat } = context;
-  const run = createToolRunner(deps);
+  const speakers = new Set(scene.speakerIds);
+  const play = createToolRunner(deps);
+  const run: ToolRunner = async (table, call) => {
+    const result = await play(table, call);
+    const tokenId = call.args.tokenId as string;
+    if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
+      speakers.add(tokenId);
+    }
+    return result;
+  };
   return playTurn(
     { ...deps, limits: context.limits, tools: combat ? deps.combatTools : deps.tools },
     {
@@ -93,7 +102,7 @@ export function playGmTurn<Tool extends { name: string }>(
       boardId: context.boardId,
       role: 'gm',
       blocks: scene.blocks,
-      validateNarration: (raw) => deps.validateNarration(raw, scene.speakerIds),
+      validateNarration: (raw) => deps.validateNarration(raw, [...speakers]),
       run: combat?.plays ? restrictToCombatant(run, deps.combat, combat) : run,
       earlier: context.earlier,
       stepKey: context.stepKey,
