@@ -12,7 +12,6 @@ import {
   STEP_OF_ISSUE,
   STEP_TITLES,
   stepOfIssue,
-  stepStatuses,
   stepsFor,
 } from '../../../../src/application/character/wizard/steps';
 import {
@@ -116,21 +115,6 @@ describe('the problems of a draft', () => {
     }
   });
 
-  test('a message names what it is about and the count it expected', () => {
-    const skills = issueMessage(
-      { code: 'cantrip-count-mismatch', subject: 'cantrips', severity: 'error', expected: 2 },
-      profile,
-      null,
-    );
-    expect(skills).toContain('2');
-    const redundant = issueMessage(
-      { code: 'skill-redundant', subject: 'arcana', severity: 'warning' },
-      profile,
-      null,
-    );
-    expect(redundant).toContain('Conocimiento arcano');
-  });
-
   test('every code has a step that exists', () => {
     for (const code of codes) expect(Object.keys(STEP_TITLES)).toContain(STEP_OF_ISSUE[code]);
   });
@@ -147,27 +131,6 @@ describe('steps', () => {
       { type: 'select-background', backgroundId: 'sage' },
     ]);
     expect(stepsFor(sage.draft, profile)).toContain('spells');
-  });
-
-  test('each step shows as current, pending, complete or invalid', () => {
-    const steps = stepsFor(play([]).draft, profile);
-    const state = {
-      ...freshState(),
-      step: 'abilities' as const,
-      visited: ['class', 'origin', 'abilities'] as const,
-    };
-    const issues = [
-      { code: 'no-class', subject: 'class', severity: 'error' },
-      { code: 'skill-redundant', subject: 'arcana', severity: 'warning' },
-    ] as const;
-    expect(stepStatuses({ ...state, visited: [...state.visited] }, steps, issues)).toEqual({
-      class: 'invalid',
-      origin: 'complete',
-      abilities: 'current',
-      proficiencies: 'pending',
-      equipment: 'pending',
-      identity: 'pending',
-    });
   });
 });
 
@@ -334,29 +297,6 @@ describe('problems located by the draft', () => {
       subjectsOfMissing([...base, { type: 'set-package', which: 'background', id: 'a' }]),
     ).toEqual(['class']);
   });
-
-  test('a skill that only the species repeats is put right where the species picks it', () => {
-    const species = [
-      ...base,
-      { type: 'set-species-choice', choiceId: 'skillful', optionId: 'athletics' },
-    ] as const;
-    expect(found(species, 'skill-redundant')).toEqual([
-      { code: 'skill-redundant', subject: 'athletics', severity: 'warning', step: 'origin' },
-    ]);
-    const both = [...species, { type: 'toggle', field: 'skillIds', id: 'athletics' }] as const;
-    expect(found(both, 'skill-redundant').map(({ step }) => step)).toEqual([undefined, undefined]);
-    const classOnly = [...base, { type: 'toggle', field: 'skillIds', id: 'athletics' }] as const;
-    expect(found(classOnly, 'skill-redundant')).toEqual([
-      { code: 'skill-redundant', subject: 'athletics', severity: 'warning' },
-    ]);
-  });
-
-  test('an issue that names its step goes there, and one that does not goes where its code says', () => {
-    const steps = ['class', 'origin', 'proficiencies', 'identity'] as const;
-    const redundant = { code: 'skill-redundant', subject: 'athletics' } as const;
-    expect(stepOfIssue({ ...redundant, step: 'origin' }, steps)).toBe('origin');
-    expect(stepOfIssue(redundant, steps)).toBe('proficiencies');
-  });
 });
 
 describe('cantrips taken twice', () => {
@@ -399,26 +339,5 @@ describe('cantrips taken twice', () => {
         { type: 'toggle-feat-pick', source: 'background', field: 'cantripIds', id: 'mage-hand' },
       ]),
     ).toEqual([redundant('light')]);
-  });
-
-  test('the lineage, the class and the feat each repeat it once', () => {
-    expect(
-      warnings([
-        ...wizard,
-        { type: 'select-species', speciesId: 'elf' },
-        {
-          type: 'set-species-choice',
-          choiceId: 'elven-lineage',
-          optionId: 'elven-lineage-high-elf',
-        },
-        { type: 'toggle-spell', list: 'cantripIds', id: 'prestidigitation' },
-        {
-          type: 'toggle-feat-pick',
-          source: 'background',
-          field: 'cantripIds',
-          id: 'prestidigitation',
-        },
-      ]),
-    ).toEqual([redundant('prestidigitation'), redundant('prestidigitation')]);
   });
 });

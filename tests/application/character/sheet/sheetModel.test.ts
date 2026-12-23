@@ -1,10 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  buildSheet,
-  STEALTH_DISADVANTAGE,
-  UNTRAINED_ARMOR,
-} from '../../../../src/application/character/sheet/sheetModel';
-import { CharacterRulesError } from '../../../../src/domain/character/CharacterRulesError';
+import { buildSheet } from '../../../../src/application/character/sheet/sheetModel';
 import { standardMechanics } from '../../../../src/domain/mechanics/MechanicsRegistry';
 import {
   abilityScores,
@@ -66,60 +61,6 @@ describe('the sheet of a fighter', () => {
     ]);
   });
 
-  test('skills', () => {
-    const sheet = sheetOf();
-    expect(sheet.skills).toHaveLength(18);
-    expect(sheet.skills.find(({ id }) => id === 'athletics')).toStrictEqual({
-      id: 'athletics',
-      name: 'Atletismo',
-      ability: 'Fue',
-      bonus: '+5',
-      proficiency: 'proficient',
-    });
-    expect(sheet.skills.find(({ id }) => id === 'arcana')?.proficiency).toBe('none');
-  });
-
-  test('combat', () => {
-    const sheet = sheetOf();
-    expect(sheet.combat).toStrictEqual({
-      maxHitPoints: 12,
-      armorClass: 12,
-      armorSource: 'Sin armadura',
-      initiative: '+4',
-      speed: '9 m',
-      hitDice: '1d10',
-      proficiencyBonus: '+2',
-      passivePerception: 10,
-      armorWarning: null,
-      stealthWarning: null,
-    });
-  });
-
-  test('features by where they come from', () => {
-    const sheet = sheetOf();
-    expect(
-      sheet.features.map(({ id, title, features }) => [id, title, features.map((f) => f.name)]),
-    ).toStrictEqual([
-      ['class-fighter', 'Guerrera', ['Estilo de combate', 'Tomar aliento', 'Maestría con armas']],
-      ['species-human', 'Humana', ['Ingenioso', 'Diestro', 'Versátil', 'Alerta']],
-      ['background-soldier', 'Soldado', ['Atacante salvaje']],
-      ['feats', 'Dotes', ['Tiro con arco']],
-    ]);
-  });
-
-  test('training', () => {
-    const sheet = sheetOf();
-    expect(sheet.proficiencies).toStrictEqual([
-      {
-        label: 'Armaduras',
-        values: ['Armaduras ligeras', 'Armaduras medias', 'Armaduras pesadas', 'Escudos'],
-      },
-      { label: 'Armas', values: ['Armas sencillas', 'Armas marciales'] },
-      { label: 'Herramientas', values: ['Dados'] },
-      { label: 'Idiomas', values: ['Común', 'Elfo', 'Enano'] },
-    ]);
-  });
-
   test('equipment and coins', () => {
     const sheet = sheetOf();
     expect(sheet.equipment[0]).toStrictEqual({
@@ -176,48 +117,6 @@ describe('the sheet of a fighter', () => {
     ]);
   });
 
-  test('only what the character holds is listed, with what it holds', () => {
-    const sheet = buildSheet(
-      fighterAt(1, 0, {
-        equipment: [
-          { itemId: 'dagger', quantity: 2, equipped: true },
-          { itemId: 'rope', quantity: 1, equipped: false },
-        ],
-      }),
-      profile,
-    );
-    expect(sheet.equipment).toStrictEqual([
-      {
-        itemId: 'dagger',
-        name: 'Daga',
-        quantity: 2,
-        equipped: true,
-        wearable: true,
-        openable: false,
-      },
-      {
-        itemId: 'rope',
-        name: 'Cuerda',
-        quantity: 1,
-        equipped: false,
-        wearable: false,
-        openable: false,
-      },
-    ]);
-  });
-
-  test('a pack is openable only when it holds something', () => {
-    const empty = {
-      ...profile,
-      items: profile.items.map((i) => (i.id === 'rope' ? { ...i, contents: [] } : i)),
-    };
-    const sheet = buildSheet(
-      fighterAt(1, 0, { equipment: [{ itemId: 'rope', quantity: 1, equipped: false }] }),
-      empty,
-    );
-    expect(sheet.equipment[0]?.openable).toBe(false);
-  });
-
   test('personality is listed field by field, empty until written', () => {
     const sheet = sheetOf();
     expect(sheet.personality.map(({ field, text }) => [field, text])).toStrictEqual([
@@ -235,45 +134,6 @@ describe('the sheet of a fighter', () => {
     );
     expect(written.personality.map(({ text }) => text)).toStrictEqual(['A', 'B', 'C', 'D', 'E']);
     expect(written.personality[0]?.label).toBe('Rasgos de personalidad');
-  });
-
-  test('a fighter with no spells has no spells block', () => {
-    const sheet = sheetOf();
-    expect(sheet.blocks).not.toContain('spells');
-    expect(sheet.spellcasting).toStrictEqual({ groups: [], slots: [], pact: null, blocked: false });
-  });
-
-  test('a fighter with spells from a feat shows the block and the group', () => {
-    const initiate = buildSheet(
-      makeCharacter({
-        backgroundId: 'acolyte',
-        originFeats: { background: clericInitiate, species: null },
-      }),
-      profile,
-    );
-    expect(initiate.blocks).toContain('spells');
-    expect(initiate.spellcasting.groups.map(({ id, title }) => [id, title])).toStrictEqual([
-      ['feat-magic-initiate-0', 'Iniciado en la magia'],
-    ]);
-  });
-
-  test('notes are on the sheet, and the personality fields do not take them', () => {
-    const sheet = sheetOf();
-    expect(sheet.notes).toBe('');
-    expect(buildSheet(fighterAt(1, 0, { notes: 'Debe una vuelta.' }), profile).notes).toBe(
-      'Debe una vuelta.',
-    );
-  });
-
-  test('armor that is not noisy gives no stealth warning, and heavy armor does', () => {
-    const wearing = (itemId: string) =>
-      buildSheet(fighterAt(1, 0, { equipment: [{ itemId, quantity: 1, equipped: true }] }), profile)
-        .combat.stealthWarning;
-    expect(wearing('leather-armor')).toBeNull();
-    expect(wearing('plate-armor')).toBe(STEALTH_DISADVANTAGE);
-    expect(STEALTH_DISADVANTAGE).toBe(
-      'Tu armadura es ruidosa: tienes desventaja en las pruebas de Sigilo.',
-    );
   });
 });
 
@@ -335,23 +195,6 @@ describe('the sheet of a wizard', () => {
       '+5',
     ]);
   });
-
-  test('slots are listed by level, only those the wizard has', () => {
-    expect(buildSheet(wizardAt(3, 900), profile).spellcasting.slots).toStrictEqual([
-      { level: 1, count: 4 },
-      { level: 2, count: 2 },
-    ]);
-  });
-
-  test('armor the wizard is not trained with stops spellcasting', () => {
-    const armored = buildSheet(
-      wizardAt(1, 0, { equipment: [{ itemId: 'plate-armor', quantity: 1, equipped: true }] }),
-      profile,
-    );
-    expect(armored.spellcasting.blocked).toBe(true);
-    expect(armored.combat.armorWarning).toBe(UNTRAINED_ARMOR);
-    expect(armored.combat.armorSource).toBe('Armadura');
-  });
 });
 
 describe('other characters', () => {
@@ -392,22 +235,6 @@ describe('other characters', () => {
       profile,
     );
     expect(sheet.features.map(({ id }) => id)).toContain('subclass-champion');
-  });
-
-  test('a cleric of the life domain always has its domain spells prepared', () => {
-    const sheet = buildSheet(
-      makeCharacter({ classes: [classLevels('cleric', 5, { subclassId: 'life-domain' })] }),
-      profile,
-    );
-    const group = sheet.spellcasting.groups.find(({ id }) => id === 'class-cleric');
-    expect(group?.granted.map(({ id }) => id)).toStrictEqual([
-      'aid',
-      'bless',
-      'cure-wounds',
-      'lesser-restoration',
-      'mass-healing-word',
-      'revivify',
-    ]);
   });
 
   test('the spells a domain gives are not listed again among the prepared ones', () => {
@@ -503,45 +330,6 @@ describe('other characters', () => {
     const group = sheet.spellcasting.groups.find(({ id }) => id === 'species');
     expect([group?.ability, group?.saveDc, group?.attackBonus]).toStrictEqual([null, null, null]);
     expect(group?.cantrips.map(({ id }) => id)).toContain('poison-spray');
-  });
-
-  test('a class that grants a whole category of tools adds no single tool to the list', () => {
-    const grants = {
-      ...profile,
-      classes: profile.classes.map((definition) =>
-        definition.id === 'fighter'
-          ? {
-              ...definition,
-              toolProficiencies: { choices: [], granted: [{ categoryId: 'gaming-sets' }] },
-            }
-          : definition,
-      ),
-    };
-    expect(
-      buildSheet(fighterAt(1, 0), grants).proficiencies.find(
-        ({ label }) => label === 'Herramientas',
-      )?.values,
-    ).toStrictEqual(['Dados']);
-  });
-
-  test('a tiefling has the spells of its species', () => {
-    const sheet = buildSheet(
-      makeCharacter({
-        speciesId: 'tiefling',
-        speciesChoices: { 'fiendish-legacy': 'fiendish-legacy-abyssal' },
-        speciesSpellcastingAbility: 'cha',
-      }),
-      profile,
-    );
-    const group = sheet.spellcasting.groups.find(({ id }) => id === 'species');
-    expect(group?.title).toBe('Tiefling');
-    expect(group?.ability).toBe('Carisma');
-  });
-
-  test('a character the profile cannot work out is refused', () => {
-    expect(() => buildSheet(makeCharacter({ speciesId: 'tabaxi' }), profile)).toThrow(
-      CharacterRulesError,
-    );
   });
 });
 

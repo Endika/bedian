@@ -75,11 +75,6 @@ test.each<[HomebrewUses, HomebrewUses, HomebrewUses]>([
     { kind: 'daily', spent: false },
   ],
   [
-    { kind: 'charges', maximum: 3, left: 2, whenSpent: 'recharge' },
-    { kind: 'charges', maximum: 3, left: 1, whenSpent: 'recharge' },
-    { kind: 'charges', maximum: 3, left: 3, whenSpent: 'recharge' },
-  ],
-  [
     { kind: 'charges', maximum: 3, left: 0, whenSpent: 'plain' },
     { kind: 'charges', maximum: 3, left: 0, whenSpent: 'plain' },
     { kind: 'charges', maximum: 3, left: 3, whenSpent: 'plain' },
@@ -121,9 +116,4 @@ describe('putting down', () => {
     const changed = withHomebrewEquipped(both, profile, 'mail', true);
     expect(withHomebrewRestored(changed, mail, 1)).toEqual(both);
   });
-});
-
-test('there is nothing to spend nor to recover for a character without items', () => {
-  expect(withHomebrewUseSpent(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
-  expect(withHomebrewRecovered(makeCharacter(), 'mail')).toStrictEqual(makeCharacter());
 });

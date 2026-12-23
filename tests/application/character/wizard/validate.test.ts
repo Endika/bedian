@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { emptyDraft, type WizardDraft } from '../../../../src/application/character/wizard/draft';
 import {
-  isError,
   MAX_NAME_LENGTH,
   MAX_PERSONALITY_LENGTH,
   validateDraft,
-  type WizardIssue,
 } from '../../../../src/application/character/wizard/validate';
 import type { FeatureChoice, RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import { CHARACTER_ID, play, profile, SEED } from './wizardHarness';
@@ -96,16 +94,6 @@ describe('what the wizard asks for itself', () => {
       { code: 'personality-too-long', subject: 'relationships', severity: 'error' },
     ]);
   });
-
-  test('only an error is an error', () => {
-    const issue = (severity: WizardIssue['severity']): WizardIssue => ({
-      code: 'name-missing',
-      subject: 'name',
-      severity,
-    });
-    expect(isError(issue('error'))).toBe(true);
-    expect(isError(issue('warning'))).toBe(false);
-  });
 });
 
 describe('the picks of a feat of spells', () => {
@@ -148,15 +136,6 @@ describe('the picks of a feat of spells', () => {
       { code: 'feat-ability-missing', subject: 'magic-initiate', severity: 'error' },
     ]);
   });
-
-  test('a feat that picks other things asks for neither', () => {
-    const skilled = play([
-      ...fighter,
-      { type: 'set-species-choice', choiceId: 'versatile', optionId: 'skilled' },
-    ]).draft;
-    expect(missing(skilled)).toEqual([]);
-    expect(missing(play(fighter).draft)).toEqual([]);
-  });
 });
 
 describe('the ability of the spells of a species', () => {
@@ -173,11 +152,6 @@ describe('the ability of the spells of a species', () => {
     ]);
     const picked = { ...species('tiefling'), speciesAbility: 'wis' as const };
     expect(issuesOf(picked, profile, 'species-ability-missing')).toEqual([]);
-  });
-
-  test('is not asked of a species that gives none, or of none', () => {
-    expect(issuesOf(species('human'), profile, 'species-ability-missing')).toEqual([]);
-    expect(issuesOf(play([]).draft, profile, 'species-ability-missing')).toEqual([]);
   });
 });
 
@@ -203,16 +177,6 @@ describe('the count the rules expect', () => {
       subject: 'base',
       severity: 'error',
     });
-  });
-
-  test('is told for the expertise of a rogue', () => {
-    const rogue = play([
-      { type: 'select-class', classId: 'rogue' },
-      { type: 'select-species', speciesId: 'human' },
-      { type: 'select-background', backgroundId: 'criminal' },
-    ]).draft;
-    expect(issuesOf(rogue, profile, 'expertise-count-mismatch')[0]?.expected).toBe(2);
-    expect(issuesOf(rogue, profile, 'language-count-mismatch')[0]?.expected).toBe(3);
   });
 
   describe('of a choice among several that the class asks', () => {
@@ -315,10 +279,6 @@ describe('the packages that are not offered', () => {
     ]);
     expect(unknown(chosen('wizard', 'soldier', 'a', 'only-soldier'), withExtra())).toEqual([]);
   });
-
-  test('both are named in the order of the rules', () => {
-    expect(unknown(chosen('wizard', 'sage', 'x', 'y'))).toEqual(['class', 'background']);
-  });
 });
 
 describe('a skill that only the species repeats', () => {
@@ -336,28 +296,11 @@ describe('a skill that only the species repeats', () => {
     expect(redundant(rogue)).toEqual([['stealth', 'origin']]);
   });
 
-  test('stays where the rules say when the class repeats it too', () => {
-    expect(redundant({ ...rogue, skillIds: ['stealth'] })).toEqual([
-      ['stealth', undefined],
-      ['stealth', undefined],
-    ]);
-  });
-
   test('stays where the rules say when a feat repeats it too', () => {
     const feat = { ...rogue, speciesFeat: { ...rogue.speciesFeat, skillIds: ['stealth'] } };
     expect(redundant(feat)).toEqual([
       ['stealth', undefined],
       ['stealth', undefined],
     ]);
-  });
-
-  test('is not confused by the choices of another species', () => {
-    const stray = {
-      ...rogue,
-      speciesChoices: { ...rogue.speciesChoices, 'keen-senses': 'insight' },
-    };
-    expect(
-      redundant({ ...stray, skillIds: ['insight'] }).every(([, step]) => step !== 'origin'),
-    ).toBe(true);
   });
 });

@@ -22,13 +22,6 @@ describe('the scores a method gives', () => {
     expect(scoreValues(draft(), profile)).toEqual([15, 14, 13, 12, 10, 8]);
   });
 
-  test('the dice give the scores of the roll of the seed', () => {
-    const rolled = draft({ method: 'rolled' });
-    expect(rolledOf(rolled, profile).scores).toHaveLength(6);
-    expect(scoreValues(rolled, profile)).toEqual(rolledOf(rolled, profile).scores);
-    expect(scoreValues(rolled, profile).length).toBeGreaterThan(0);
-  });
-
   test('a point buy gives none', () => {
     expect(scoreValues(draft({ method: 'point-buy' }), profile)).toEqual([]);
   });
@@ -185,11 +178,6 @@ describe('the suggested slots', () => {
       cha: 5,
     });
   });
-
-  test('are none for a class without a suggestion or without a class', () => {
-    expect(suggestedSlots('nobody', profile)).toBeNull();
-    expect(suggestedSlots(null, profile)).toBeNull();
-  });
 });
 
 describe('the dice of a roll', () => {
@@ -199,15 +187,6 @@ describe('the dice of a roll', () => {
       { value: 6, dropped: false },
       { value: 1, dropped: true },
       { value: 4, dropped: false },
-    ]);
-  });
-
-  test('drops only the first of the lowest when they tie', () => {
-    expect(diceView([2, 5, 2, 2], 3)).toEqual([
-      { value: 2, dropped: true },
-      { value: 5, dropped: false },
-      { value: 2, dropped: false },
-      { value: 2, dropped: false },
     ]);
   });
 

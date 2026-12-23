@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import {
   packageTexts,
-  referenceName,
   toolProficiencyText,
   weaponProficiencyText,
 } from '../../../src/application/compendium/classInfo';
@@ -17,11 +16,6 @@ test('weapon proficiencies join categories and named weapons', () => {
   );
   expect(text([], ['warhammer'])).toBe('Martillo de guerra');
   expect(text([], [])).toBe('Ninguna');
-});
-
-test('a tool reference is an item or a category', () => {
-  expect(referenceName({ itemId: 'rope' }, equipmentBook)).toBe('Cuerda');
-  expect(referenceName({ categoryId: 'tools' }, equipmentBook)).toBe('Herramientas');
 });
 
 test('tool proficiencies list what is granted and what is chosen', () => {

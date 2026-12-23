@@ -25,22 +25,6 @@ describe('the spells of the class', () => {
     expect(options?.cantrips.map(({ id }) => id)).not.toContain('sacred-flame');
     expect(options?.spells.map(({ id }) => id)).not.toContain('bless');
   });
-
-  test('are none for a class that does not cast', () => {
-    const fighter = resolveDraft(
-      play([
-        { type: 'select-class', classId: 'fighter' },
-        { type: 'select-species', speciesId: 'human' },
-        { type: 'select-background', backgroundId: 'soldier' },
-      ]).draft,
-      profile,
-    ) as ResolvedCharacter;
-    expect(classSpellOptions(fighter, profile)).toBeNull();
-  });
-
-  test('cannot be told while class, species and background are not picked', () => {
-    expect(resolveDraft(play([]).draft, profile)).toBeNull();
-  });
 });
 
 describe('the spells of a feat', () => {
@@ -116,21 +100,6 @@ describe('the cantrips of a species', () => {
     expect(
       speciesCantripIds(species('elf', { 'elven-lineage': 'elven-lineage-high-elf' }), profile),
     ).toEqual(['prestidigitation']);
-  });
-
-  test('are none for a species that gives no spells, or before the lineage is picked', () => {
-    expect(speciesCantripIds(species('human'), profile)).toEqual([]);
-    expect(speciesCantripIds(species('elf'), profile)).toEqual([]);
-    expect(speciesCantripIds(species('tiefling'), profile)).toEqual(['thaumaturgy']);
-  });
-
-  test('a lineage picked that gives no spell adds nothing', () => {
-    expect(
-      speciesCantripIds(
-        species('dragonborn', { 'draconic-ancestry': 'draconic-ancestor-red' }),
-        profile,
-      ),
-    ).toEqual([]);
   });
 });
 

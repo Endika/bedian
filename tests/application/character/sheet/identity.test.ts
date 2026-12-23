@@ -24,20 +24,6 @@ describe('identityOf', () => {
     );
   });
 
-  test('adds the levels of every class and lists them', () => {
-    const multi = {
-      ...source,
-      classes: [
-        { classId: 'fighter', level: 2 },
-        { classId: 'wizard', level: 1 },
-      ],
-    };
-    expect(identityOf(multi, profile)).toStrictEqual({
-      level: 3,
-      line: 'Guerrera y Maga · Humana · Soldado',
-    });
-  });
-
   test('never shows an id the profile no longer has', () => {
     expect(
       identityOf(

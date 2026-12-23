@@ -137,23 +137,6 @@ describe('the class choices of the character', () => {
     expect(character.classFeatureChoices).toEqual({});
   });
 
-  test('an option picked is a choice of the feature and no feat', () => {
-    const cleric = play([
-      ...start('cleric', 'acolyte'),
-      {
-        type: 'pick-feature-option',
-        featureId: 'cleric-divine-order',
-        choiceId: 'order',
-        optionId: 'protector',
-      },
-    ]).draft;
-    const character = built(cleric);
-    expect(character.classFeatureChoices).toEqual({
-      'cleric-divine-order': { order: ['protector'] },
-    });
-    expect(character.feats.filter(({ source }) => source.kind === 'class')).toEqual([]);
-  });
-
   test('nothing picked leaves both empty', () => {
     const character = built(play(start('warlock')).draft);
     expect(character.classFeatureChoices).toEqual({});

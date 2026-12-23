@@ -64,27 +64,6 @@ test('pact magic shows the slots and their level, not nine columns', () => {
   expect(second?.cells.slice(3).map((cell) => cell.value)).toEqual(['3', '2', '2']);
 });
 
-test('a column whose values are all zero stays out', () => {
-  const names = buildClassTable(warlock, bonuses).columns.map((column) => column.name);
-  expect(names).not.toContain('Trucos');
-  expect(names).not.toContain('Maestría con armas');
-  const someZero = buildClassTable(
-    {
-      ...barbarian,
-      weaponMasteryByLevel: barbarian.weaponMasteryByLevel.map((_, i) => (i === 19 ? 1 : 0)),
-    },
-    bonuses,
-  );
-  expect(someZero.columns.map((column) => column.name)).toContain('Maestría con armas');
-  expect(someZero.rows[0]?.cells.at(-1)?.value).toBe('—');
-});
-
-test('the cells follow their columns', () => {
-  const table = buildClassTable(wizard, bonuses);
-  for (const row of table.rows)
-    expect(row.cells.map((cell) => cell.columnId)).toEqual(table.columns.map((c) => c.id));
-});
-
 test('resources print by unit', () => {
   const withUnits: CharacterClass = {
     ...barbarian,

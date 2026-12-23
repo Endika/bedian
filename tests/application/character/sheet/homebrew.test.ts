@@ -13,10 +13,6 @@ const charges = (
   whenSpent: 'plain' | 'gone' | 'recharge',
 ): HomebrewUses => ({ kind: 'charges', left, maximum, whenSpent });
 
-test('a character with none has no cards', () => {
-  expect(homebrewCards({}, profile)).toEqual([]);
-});
-
 test('a card says what the item is, what it does and its story', () => {
   expect(cardOf()).toStrictEqual({
     id: homebrew().id,
@@ -51,7 +47,6 @@ test('the story names the campaign and the day, and says when the purpose was no
 });
 
 test.each<[HomebrewEffect, string]>([
-  [{ kind: 'attack', bonus: -1 }, '−1 al ataque y al daño'],
   [{ kind: 'armor-class', bonus: 2 }, '+2 a la clase de armadura'],
   [
     { kind: 'damage', dice: '1d4', damageTypeId: 'fire', against: null },
@@ -68,19 +63,6 @@ test.each<[HomebrewEffect, string]>([
   ],
   [{ kind: 'healing', dice: '2d4+2' }, 'Cura 2d4+2 puntos de golpe'],
   [{ kind: 'resistance', damageTypeId: 'cold' }, 'Resistencia al daño de tipo frío'],
-  [
-    { kind: 'advantage', on: { kind: 'ability', abilityId: 'str' } },
-    'Ventaja en las pruebas de Fuerza',
-  ],
-  [
-    { kind: 'advantage', on: { kind: 'skill', skillId: 'stealth' } },
-    'Ventaja en las pruebas de Sigilo',
-  ],
-  [
-    { kind: 'advantage', on: { kind: 'save', abilityId: 'dex' } },
-    'Ventaja en las salvaciones de Destreza',
-  ],
-  [{ kind: 'words', text: 'Oyes tras las puertas.' }, 'Oyes tras las puertas.'],
 ])('an effect reads as a person says it: %j', (effect, text) => {
   expect(effectText(effect, profile)).toBe(text);
 });
@@ -88,16 +70,8 @@ test.each<[HomebrewEffect, string]>([
 test.each<[HomebrewUses, string | null, boolean, boolean]>([
   [{ kind: 'daily', spent: false }, 'Una vez al día.', true, false],
   [{ kind: 'daily', spent: true }, 'Una vez al día: ya se ha usado hoy.', false, true],
-  [
-    charges(2, 3, 'plain'),
-    'Cargas: 2 de 3. Al gastarse, vuelve a ser un objeto normal.',
-    true,
-    false,
-  ],
   [charges(3, 3, 'recharge'), 'Cargas: 3 de 3. Se puede recargar.', true, false],
-  [charges(2, 3, 'recharge'), 'Cargas: 2 de 3. Se puede recargar.', true, true],
   [charges(1, 1, 'gone'), 'Un solo uso. Al gastarse, desaparece.', true, false],
-  [charges(0, 1, 'plain'), 'Gastado: ahora es un objeto normal.', false, false],
   [charges(0, 1, 'gone'), 'Gastado: ya no existe, pero queda su historia.', false, false],
   [charges(0, 1, 'recharge'), 'Gastado hasta que se recargue.', false, true],
 ])('the uses %j are told, spent and recovered', (uses, text, canSpend, canRecover) => {

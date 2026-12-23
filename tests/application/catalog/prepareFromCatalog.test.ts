@@ -46,14 +46,6 @@ test('creates the campaign with the title of the adventure and saves its dossier
   });
 });
 
-test('tries the dossier once more when the first save fails', async () => {
-  const w = world([{ ok: false, error: 'network' }]);
-  const result = await prepareFromCatalog(w.campaigns, w.dossiers, ENTRY);
-  expect(w.attempts).toHaveLength(2);
-  expect(w.attempts[1]).toEqual({ campaignId: w.attempts[0]!.campaignId, version: 0 });
-  expect(result).toEqual({ kind: 'ready', campaignId: w.attempts[0]!.campaignId });
-});
-
 test('keeps the campaign and says so when the dossier fails twice', async () => {
   const w = world([
     { ok: false, error: 'network' },

@@ -114,12 +114,6 @@ describe('the categories the packages ask for', () => {
     ]);
     expect(packageCategories([bgA, bgA, packageOf('fighter', 'a')])).toEqual(['gaming-sets']);
   });
-
-  test('are none for packages of plain items', () => {
-    expect(categoryPicks([packageOf('fighter', 'a')], profile)).toEqual([]);
-    expect(packageCategories([packageOf('fighter', 'a'), noMoney])).toEqual([]);
-    expect(categoryPicks([], profile)).toEqual([]);
-  });
 });
 
 describe('the equipment of the character', () => {

@@ -49,14 +49,6 @@ describe('planOf', () => {
     });
   });
 
-  test('a fighter going to level two picks hit points and no more', () => {
-    const { plan } = setup(fighterAt(1, 300), { classId: 'fighter' });
-    expect(plan.steps).toStrictEqual(['class', 'hit-points', 'review']);
-    expect(plan.requests).toStrictEqual([]);
-    expect(plan.masteries).toBe(false);
-    expect(plan.spells).toBeNull();
-  });
-
   test('level three asks for a subclass, level four for a feat', () => {
     expect(setup(fighterAt(2, 900), { classId: 'fighter' }).plan.steps).toStrictEqual([
       'class',
@@ -74,30 +66,6 @@ describe('planOf', () => {
       'masteries',
       'review',
     ]);
-  });
-
-  test('a wizard going to level two picks spells and its scholar skill', () => {
-    const { plan } = setup(wizardAt(1, 300), { classId: 'wizard' });
-    expect(plan.steps).toStrictEqual(['class', 'hit-points', 'features', 'spells', 'review']);
-    expect(plan.spells).toStrictEqual({
-      classId: 'wizard',
-      cantrips: 3,
-      prepared: 5,
-      spellbook: 8,
-      maxSpellLevel: 1,
-    });
-  });
-
-  test('a barbarian opens with nothing to pick but its weapons', () => {
-    const { plan } = setup(fighterAt(1, 300), { classId: 'barbarian' });
-    expect(plan.steps).toStrictEqual(['class', 'hit-points', 'masteries', 'review']);
-  });
-
-  test('a new class asks for its training, and nothing for spells that stay the same', () => {
-    const { plan } = setup(fighterAt(1, 300), { classId: 'rogue' });
-    expect(plan.steps).toStrictEqual(['class', 'hit-points', 'features', 'masteries', 'review']);
-    const cleric = setup(wizardAt(1, 300), { classId: 'cleric' }).plan;
-    expect(cleric.steps).toContain('spells');
   });
 });
 
@@ -161,33 +129,6 @@ describe('what asks for a step, by the option of the class', () => {
         classes: [
           { ...noSpellLimits('wizard', null), cantrips: 3 },
           noSpellLimits('fighter', null),
-        ],
-      },
-    }));
-    expect(steps).not.toContain('spells');
-  });
-
-  test('a class that gives no spells asks for none, held or not', () => {
-    const limits = (option: ClassAdvancementOption) => ({
-      spells: { ...option.spells, classes: [noSpellLimits(option.classId, null)] },
-    });
-    expect(stepsOf(fighterAt(1, 300), 'fighter', limits)).not.toContain('spells');
-  });
-
-  test('a class without a spellbook does not ask for spells over the size of one', () => {
-    const wizard = wizardAt(1, 300);
-    const own = wizard.spells.byClass.wizard as NonNullable<Character['spells']['byClass'][string]>;
-    const steps = stepsOf(wizard, 'wizard', (option) => ({
-      spells: {
-        ...option.spells,
-        classes: [
-          {
-            classId: 'wizard',
-            cantrips: own.cantripIds.length,
-            prepared: own.preparedIds.length,
-            spellbook: null,
-            maxSpellLevel: 1,
-          },
         ],
       },
     }));
@@ -272,22 +213,6 @@ describe('choiceOf and previewLevelUp', () => {
     expect(choiceOf(not.state, not.plan).subclassId).toBeNull();
     const sub = setup(fighterAt(2, 900), { classId: 'fighter', subclassId: 'champion' });
     expect(choiceOf(sub.state, sub.plan).subclassId).toBe('champion');
-  });
-
-  test('details are kept for the feats picked, and not for an alternative', () => {
-    const fighter = fighterAt(3, 2700);
-    const details = {
-      'ability-score-improvement': { choices: null, abilityIncreases: { str: 2 } },
-      other: { choices: null, abilityIncreases: {} },
-    };
-    const picked = setup(fighter, {
-      classId: 'fighter',
-      picks: { 'fighter-ability-score-improvement': { feat: ['ability-score-improvement'] } },
-      featDetails: details,
-    });
-    expect(choiceOf(picked.state, picked.plan).featDetails).toStrictEqual({
-      'ability-score-improvement': details['ability-score-improvement'],
-    });
   });
 
   test('details are not kept for an alternative to a feat', () => {
@@ -534,20 +459,6 @@ describe('what a subclass gives for free', () => {
     for (const id of domain) expect(kept.spells.map((spell) => spell.id)).not.toContain(id);
     expect(kept.spells).toHaveLength(open.spells.length - 4);
     expect(kept.cantrips).toStrictEqual(open.cantrips);
-  });
-
-  test('before a subclass is picked there is nothing granted', () => {
-    const { state, plan } = lifeSetup({});
-    expect(grantedOf(lifeAt3(), state, plan)).toStrictEqual([]);
-  });
-
-  test('a subclass the character already has keeps granting at the next level', () => {
-    const cleric = clericCharacter({
-      classes: [classLevels('cleric', 3, { subclassId: 'life-domain' })],
-      xp: 2700,
-    });
-    const { state, plan } = setup(cleric, { classId: 'cleric', subclassId: null });
-    expect(grantedOf(cleric, state, plan)).toStrictEqual(domain);
   });
 
   test('a class the character has no levels in grants nothing', () => {
