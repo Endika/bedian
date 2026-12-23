@@ -33,7 +33,6 @@ import {
   isObject,
   list,
   literal,
-  mapped,
   nullable,
   optional,
   type Parser,
@@ -263,12 +262,8 @@ const grantedSpell = shape({ level: finite, spellId: string });
 type Reader<T> = (name: string, data: unknown) => T;
 
 function check(name: string, entry: string | number, parse: Parser<unknown>, value: unknown) {
-  if (
-    readOrNull(
-      mapped(parse, () => true),
-      value,
-    ) === null
-  ) {
+  // In a list, as null is what some entries hold and what a mismatch reads as.
+  if (readOrNull(list(parse), [value]) === null) {
     throw new Error(`Fix table "${name}" has a malformed entry ${JSON.stringify(entry)}`);
   }
 }
