@@ -25,18 +25,18 @@ export const readSenses = (
 ): Promise<[ReadonlyMap<string, number>, StoredMark[]] | null> =>
   Promise.all([skills.of(board.profileId, token), store.marksOf(board.id)]).catch(() => null);
 
-/** What `token` makes of the zones of the map and of `hiders` from where it stands and along `cells`. */
+/** What `token` makes of the zones of the map and of `hiders` along the cells of `path`, the first of them where it stands. */
 export const lookAlong = (
   board: LoadedBoard,
   token: BoardToken,
-  cells: readonly Cell[],
+  path: readonly Cell[],
   hiders: readonly Zone[],
   skillBonuses: ReadonlyMap<string, number>,
   rules: Parameters<typeof noticeAlong>[3],
 ): ZoneNotice[] =>
   noticeAlong(
     { ...board.map, tokens: board.tokens.map(toMapToken), zones: [...board.map.zones, ...hiders] },
-    [{ x: token.x, y: token.y }, ...cells],
+    path,
     {
       size: token.size,
       senses: { darkvisionFeet: token.darkvisionFeet },
@@ -69,7 +69,8 @@ export function createNoticing(
     if (senses === null) return null;
     const [skills, stored] = senses;
     const hiders = hidingZones(board.tokens, board.map.width);
-    const noticed = lookAlong(board, token, cells, hiders, skills, { vision, perception });
+    const path = [{ x: token.x, y: token.y }, ...cells];
+    const noticed = lookAlong(board, token, path, hiders, skills, { vision, perception });
     return { noticed, marks: betterMarks(noticed, stored, token.id, hiders) };
   };
 }
