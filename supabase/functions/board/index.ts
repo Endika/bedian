@@ -3,7 +3,7 @@ import { observing } from '../_runtime/observing.ts';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
-import { composeTraps } from '../_shared/src/composition/composeGm.ts';
+import { composeTraps } from '../_shared/src/composition/boardTraps.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { COVER_PORTRAITS } from '../_shared/src/content/people/coverPortraits.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';

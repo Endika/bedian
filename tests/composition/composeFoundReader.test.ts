@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { packMap } from '../../src/application/board/mapCodec';
-import { composeFoundReader, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeFoundReader } from '../../src/composition/boardTraps';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import type { Zone } from '../../src/domain/board/GridMap';
 import { openMap } from '../domain/board/moveFixtures';
 

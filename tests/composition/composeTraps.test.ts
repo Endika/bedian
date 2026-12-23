@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { composeTraps } from '../../src/composition/composeGm';
+import { composeTraps } from '../../src/composition/boardTraps';
 import type { ServerTrapApi } from '../../src/infrastructure/supabase/serverTrapStates';
 import type { EffectDeps } from '../../src/server/combat/effectHandler';
 
