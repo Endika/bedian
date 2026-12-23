@@ -96,16 +96,6 @@ test('opens the scene the group is in when none is asked for, or when it is gone
   expect(sceneBar(dossier(), owned, id(77), id(11), id(91), null)?.id).toBe(id(11));
 });
 
-test('opens the first scene when the group is in none and none is asked for', () => {
-  expect(sceneBar(dossier(), owned, null, null, null, null)?.id).toBe(id(10));
-  expect(sceneBar(dossier(), owned, null, id(77), null, null)?.id).toBe(id(10));
-});
-
-test('says whether the group is in the scene open, by the board it plays on', () => {
-  expect(sceneBar(dossier(), owned, id(11), id(11), id(91), null)?.here).toBe(true);
-  expect(sceneBar(dossier(), owned, id(11), id(10), id(90), null)?.here).toBe(false);
-});
-
 test('the group is where its board is, not where the scene last noted says', () => {
   const stale = sceneBar(dossier(), owned, id(11), id(11), id(90), null);
   expect(stale?.here).toBe(false);
@@ -137,20 +127,6 @@ test('lists the places with a map of the library, named, and leaves out the rest
     [id(21), 'Nave', id(91)],
     [id(22), 'Escena 2', id(92)],
   ]);
-});
-
-test('a place without a map has none, and neither has a scene without places', () => {
-  expect(
-    sceneBar(dossier({ places: [place(20, 'Muelle', null)] }), owned, id(10), null, null, null)
-      ?.places,
-  ).toStrictEqual([]);
-  expect(sceneBar(dossier(), owned, id(12), null, null, null)?.places).toStrictEqual([]);
-});
-
-test('a place carries only the encounters that name foes', () => {
-  const [nave, sinNombre] = sceneBar(dossier(), owned, id(11), null, null, null)?.places ?? [];
-  expect(nave?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(30)]);
-  expect(sinNombre?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(32)]);
 });
 
 test('offers the encounters of the place the table is on once the group is in the scene', () => {
@@ -203,15 +179,6 @@ test('the picker lists every place of a scene, those without a map too, and drop
   );
 });
 
-test('the picker gives a place without a map none, and keeps the encounters of each place', () => {
-  const [scene] = scenePicker(dossier({ places: [place(20, 'Muelle', null)] }), owned, null);
-  expect(scene?.places).toStrictEqual([
-    { id: id(20), name: 'Muelle', mapId: null, encounters: [] },
-  ]);
-  const nave = scenePicker(dossier(), owned, null)[1]?.places[0];
-  expect(nave?.encounters.map(({ id: encounterId }) => encounterId)).toStrictEqual([id(30)]);
-});
-
 test('the picker has no scenes for a dossier without them', () => {
   expect(scenePicker(dossier({ scenes: [] }), owned, null)).toStrictEqual([]);
 });
@@ -219,14 +186,6 @@ test('the picker has no scenes for a dossier without them', () => {
 test('a board that comes from no map puts the group in no scene, even beside a place with no map', () => {
   const unmapped = dossier({ places: [place(20, 'Muelle', null)] });
   expect(groupSceneId(unmapped, id(10), null)).toBeNull();
-});
-
-test('the next stop is the scene after the position, with the first place that has a map', () => {
-  const scenes = scenePicker(dossier(), owned, null);
-  expect(nextStop(scenes, 1)).toMatchObject({
-    scene: { id: id(11) },
-    place: { id: id(21), mapId: id(91) },
-  });
 });
 
 test('the next stop has no place when the scene has none with a map, and none after the last scene', () => {

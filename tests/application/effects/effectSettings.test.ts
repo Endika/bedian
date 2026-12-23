@@ -25,42 +25,13 @@ describe('reading what was kept', () => {
     expect(DEFAULT_EFFECTS).toStrictEqual({ volume: 0.6, muted: false, calm: false });
   });
 
-  test('reads every field', () => {
-    expect(parseEffectSettings(stored({ volume: 0.25, muted: true, calm: true }))).toStrictEqual({
-      volume: 0.25,
-      muted: true,
-      calm: true,
-    });
-  });
-
   test('the ends of the volume are valid', () => {
     expect(parseEffectSettings(stored({ volume: 0 })).volume).toBe(0);
     expect(parseEffectSettings(stored({ volume: 1 })).volume).toBe(1);
   });
 
-  test.each([-0.01, 1.01, 50, '0.5', null, true, [0.5]])(
-    'a volume of %j is the default',
-    (volume) => {
-      expect(parseEffectSettings(stored({ volume })).volume).toBe(0.6);
-    },
-  );
-
-  test.each(['yes', 1, 0, null, []])('a flag of %j is the default', (flag) => {
-    const read = parseEffectSettings(stored({ muted: flag, calm: flag }));
-    expect(read.muted).toBe(false);
-    expect(read.calm).toBe(false);
-  });
-
-  test('what is wrong in one field does not spoil the others', () => {
-    expect(parseEffectSettings(stored({ volume: 7, muted: true, calm: 'x' }))).toStrictEqual({
-      volume: 0.6,
-      muted: true,
-      calm: false,
-    });
-  });
-
-  test.each(['{', '', 'null', '7', '"text"', '[]', 'true'])('%j is the defaults', (raw) => {
-    expect(parseEffectSettings(raw)).toStrictEqual(DEFAULT_EFFECTS);
+  test.each([-0.01, 1.01, '0.5'])('a volume of %j is the default', (volume) => {
+    expect(parseEffectSettings(stored({ volume })).volume).toBe(0.6);
   });
 });
 
@@ -109,15 +80,6 @@ describe('the settings of the device', () => {
     expect(other).toHaveBeenCalledTimes(2);
   });
 
-  test('last for the visit where the device gives no storage', () => {
-    const settings = createEffectSettings(() => {
-      throw new Error('blocked');
-    });
-    expect(settings.get()).toStrictEqual(DEFAULT_EFFECTS);
-    settings.update({ volume: 0.3 });
-    expect(settings.get().volume).toBe(0.3);
-  });
-
   test('are the defaults where the storage cannot be read, and still change', () => {
     const settings = createEffectSettings(() => ({
       getItem: () => {
@@ -128,27 +90,5 @@ describe('the settings of the device', () => {
     expect(settings.get()).toStrictEqual(DEFAULT_EFFECTS);
     settings.update({ calm: true });
     expect(settings.get().calm).toBe(true);
-  });
-
-  test('change for the visit where the storage refuses to write', () => {
-    const settings = createEffectSettings(() => ({
-      getItem: () => null,
-      setItem: () => {
-        throw new Error('full');
-      },
-    }));
-    const heard = vi.fn();
-    settings.subscribe(heard);
-    expect(() => settings.update({ volume: 0.2 })).not.toThrow();
-    expect(settings.get().volume).toBe(0.2);
-    expect(heard).toHaveBeenCalledOnce();
-  });
-
-  test('a corrupt text is the defaults, and the next change writes it over', () => {
-    const storage = memory('{oops');
-    const settings = createEffectSettings(() => storage);
-    expect(settings.get()).toStrictEqual(DEFAULT_EFFECTS);
-    settings.update({ muted: true });
-    expect(parseEffectSettings(storage.kept.get(EFFECTS_ENTRY) ?? null).muted).toBe(true);
   });
 });

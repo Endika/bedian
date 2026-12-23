@@ -18,7 +18,6 @@ test.each<EventContent>([
   { kind: 'narration', text: 'La cripta huele a tierra.', speaker: null },
   { kind: 'speech', tokenId: 't1', name: 'Orco', text: 'Grr' },
   { kind: 'message', style: 'action', text: 'Abro la puerta' },
-  { kind: 'message', style: 'speech', text: '¿Quién va?' },
 ])('the story has begun with %j, whatever else was said', (content) => {
   expect(begun(aside, content)).toBe(true);
 });

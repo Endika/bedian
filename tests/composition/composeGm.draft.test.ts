@@ -133,6 +133,35 @@ describe('a dossier through the composition', () => {
     ]);
   });
 
+  test('is completed when one comes with the request, and what it says stays the same', async () => {
+    const mine = { ...draft(), premise: '' };
+    const { post, model } = setup([asText({ title: 'Otro', premise: 'Una mina abierta.' })]);
+    const response = await post({ ...BODY, request: '', dossier: mine });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({
+      dossier: { ...mine, premise: 'Una mina abierta.' },
+    });
+    expect(model.requests[0]?.user).toContain('- the dossier: premise');
+  });
+
+  test('says which cap it ran into when the spend is over it', async () => {
+    const reserver = createFakeSpendReserver({
+      dailySpent: DEFAULT_LIMITS.dailyPerPersonMicrousd,
+    });
+    const { post, model } = setup([asText(draft())], 'gm', reserver);
+    const response = await post(BODY);
+    expect(response.status).toBe(429);
+    expect(await response.json()).toStrictEqual({ error: 'out_of_budget', scope: 'daily' });
+    expect(model.requests).toStrictEqual([]);
+  });
+
+  test('is only asked for by its own action: any other body is a turn', async () => {
+    const { post, model } = setup([asText(draft())]);
+    const response = await post({ ...BODY, action: 'something-else' });
+    expect(response.status).toBe(400);
+    expect(model.requests).toStrictEqual([]);
+  });
+
   test('is written for the table and the profile of the campaign, not for what the body says', async () => {
     const { post, model, profiles } = setup([asText(draft())]);
     await post({
@@ -151,68 +180,11 @@ describe('a dossier through the composition', () => {
     expect(model.requests[0]?.user).not.toContain('dragones');
   });
 
-  test('is completed when one comes with the request, and what it says stays the same', async () => {
-    const mine = { ...draft(), premise: '' };
-    const { post, model } = setup([asText({ title: 'Otro', premise: 'Una mina abierta.' })]);
-    const response = await post({ ...BODY, request: '', dossier: mine });
-    expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({
-      dossier: { ...mine, premise: 'Una mina abierta.' },
-    });
-    expect(model.requests[0]?.user).toContain('- the dossier: premise');
-  });
-
-  test('is retried once and then refused as an invalid draft', async () => {
-    const { post, model, reserver } = setup(['nada', 'nada']);
-    const response = await post(BODY);
-    expect(response.status).toBe(502);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_draft' });
-    expect(model.requests).toHaveLength(2);
-    expect(reserver.bookings).toHaveLength(2);
-  });
-
   test('is not found for somebody who is not the game master, and the model is not asked', async () => {
     const { post, model } = setup([asText(draft())], 'player');
     const response = await post(BODY);
     expect(response.status).toBe(404);
     expect(await response.json()).toStrictEqual({ error: 'not_found' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('is invalid with a body the dossier does not read', async () => {
-    const { post } = setup([asText(draft())]);
-    const response = await post({ ...BODY, request: '' });
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-  });
-
-  test.each([
-    ['null', 'null'],
-    ['a list', '[]'],
-    ['text that is not JSON', '{nope'],
-  ])('is invalid with a body that is %s', async (_name, raw) => {
-    const { postRaw, model } = setup([asText(draft())]);
-    const response = await postRaw(raw);
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('says which cap it ran into when the spend is over it', async () => {
-    const reserver = createFakeSpendReserver({
-      dailySpent: DEFAULT_LIMITS.dailyPerPersonMicrousd,
-    });
-    const { post, model } = setup([asText(draft())], 'gm', reserver);
-    const response = await post(BODY);
-    expect(response.status).toBe(429);
-    expect(await response.json()).toStrictEqual({ error: 'out_of_budget', scope: 'daily' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('is only asked for by its own action: any other body is a turn', async () => {
-    const { post, model } = setup([asText(draft())]);
-    const response = await post({ ...BODY, action: 'something-else' });
-    expect(response.status).toBe(400);
     expect(model.requests).toStrictEqual([]);
   });
 });

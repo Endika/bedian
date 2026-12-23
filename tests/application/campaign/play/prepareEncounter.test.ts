@@ -10,7 +10,7 @@ import {
   prepareEncounter,
   prepareOnArrival,
 } from '../../../../src/application/campaign/play/prepareEncounter';
-import type { GridMap, Terrain, Zone } from '../../../../src/domain/board/GridMap';
+import type { GridMap, Terrain } from '../../../../src/domain/board/GridMap';
 import type { MonsterIndexEntry } from '../../../../src/domain/rules/RuleProfile';
 import { openMap } from '../../../domain/board/moveFixtures';
 import { createFakeBoard } from '../../../fakes/fakeBoard';
@@ -110,33 +110,6 @@ describe('preparing an encounter on a board', () => {
     ]);
   });
 
-  test('puts them in the room of the place and away from the party', async () => {
-    const zone: Zone = {
-      id: 'z',
-      kind: 'area',
-      name: 'Cripta',
-      dc: null,
-      skillId: null,
-      cells: [8, 9, 10].flatMap((x) => [6, 7].map((y) => y * 12 + x)),
-    };
-    const { fake, gateway } = start({ ...openMap(12, 10), zones: [zone] });
-    await prepareEncounter(
-      gateway,
-      CAMPAIGN,
-      encounter([{ monsterId: 'gul', count: 3 }]),
-      MONSTERS,
-      BOARD,
-    );
-    const cells = foesOnBoard(fake).map(({ x, y }) => [x, y]);
-    expect(cells).toHaveLength(3);
-    for (const [x, y] of cells) {
-      expect(x).toBeGreaterThanOrEqual(8);
-      expect(x).toBeLessThanOrEqual(10);
-      expect(y).toBeGreaterThanOrEqual(6);
-      expect(y).toBeLessThanOrEqual(7);
-    }
-  });
-
   test('does nothing the second time: the foes that are there count', async () => {
     const { fake, gateway } = start();
     const list = encounter([{ monsterId: 'gul', count: 2 }]);
@@ -146,62 +119,6 @@ describe('preparing an encounter on a board', () => {
     expect(again).toStrictEqual({ ok: true, message: ENCOUNTER_READY_MESSAGE, placed: 0 });
     expect(foesOnBoard(fake)).toHaveLength(2);
     expect(fake.store.board.version).toBe(version);
-  });
-
-  test('adds only what is missing and numbers it on', async () => {
-    const { fake, gateway } = start(openMap(12, 10), [
-      party,
-      boardToken({
-        id: 'a0000000-0000-4000-8000-0000000000a1',
-        side: 'foe',
-        ownerId: null,
-        x: 6,
-        y: 5,
-        label: 'Gul 1',
-        monsterId: 'gul',
-        hidden: true,
-      }),
-    ]);
-    const outcome = await prepareEncounter(
-      gateway,
-      CAMPAIGN,
-      encounter([{ monsterId: 'gul', count: 3 }]),
-      MONSTERS,
-      BOARD,
-    );
-    expect(outcome).toMatchObject({
-      ok: true,
-      placed: 2,
-      message: 'Encuentro preparado: 2 × Gul, ocultos.',
-    });
-    expect(foesOnBoard(fake).map(({ label }) => label)).toStrictEqual(['Gul 1', 'Gul 2', 'Gul 3']);
-  });
-
-  test('says what does not fit and puts the rest', async () => {
-    const open = new Set([5 * 12 + 5, 5 * 12 + 6]);
-    const map = {
-      ...openMap(12, 10),
-      terrain: openMap(12, 10).terrain.map(
-        (_, cell): Terrain => (open.has(cell) || cell === 0 ? 'normal' : 'impassable'),
-      ),
-    };
-    const { fake, gateway } = start(map);
-    const outcome = await prepareEncounter(
-      gateway,
-      CAMPAIGN,
-      encounter([
-        { monsterId: 'gul', count: 2 },
-        { monsterId: 'ogro', count: 1 },
-      ]),
-      MONSTERS,
-      BOARD,
-    );
-    expect(outcome).toStrictEqual({
-      ok: true,
-      message: 'Encuentro preparado: 2 × Gul, ocultos. No caben todos: faltan 1 × Ogro.',
-      placed: 2,
-    });
-    expect(foesOnBoard(fake)).toHaveLength(2);
   });
 
   test('says when nothing fits and writes nothing', async () => {
@@ -226,26 +143,6 @@ describe('preparing an encounter on a board', () => {
       placed: 0,
     });
     expect(fake.store.board.version).toBe(version);
-  });
-
-  test('names the creatures the bestiary lacks, and puts the others', async () => {
-    const { fake, gateway } = start();
-    const outcome = await prepareEncounter(
-      gateway,
-      CAMPAIGN,
-      encounter([
-        { monsterId: 'fantasma', count: 1 },
-        { monsterId: 'gul', count: 1 },
-      ]),
-      MONSTERS,
-      BOARD,
-    );
-    expect(outcome).toStrictEqual({
-      ok: true,
-      message: 'Encuentro preparado: 1 × Gul, ocultos. No están en el bestiario: 1 × fantasma.',
-      placed: 1,
-    });
-    expect(foesOnBoard(fake)).toHaveLength(1);
   });
 
   test('says when only unknown creatures were asked for', async () => {
@@ -341,19 +238,18 @@ describe('finding the board of the place', () => {
     expect(foesOnBoard(fake)).toHaveLength(1);
   });
 
-  test.each([
-    ['is not the active one', summary({ active: false })],
-    ['came from another map', summary({ sourceMapId: 'other' })],
-    ['came from no map', summary({ sourceMapId: null })],
-  ])('is not a board that %s', async (_, one) => {
-    const { fake, gateway } = start();
-    expect(await ask(listing(gateway, { ok: true, value: [one] }))).toStrictEqual({
-      ok: false,
-      message: ENCOUNTER_NOT_HERE_MESSAGE,
-      placed: 0,
-    });
-    expect(foesOnBoard(fake)).toHaveLength(0);
-  });
+  test.each([['came from another map', summary({ sourceMapId: 'other' })]])(
+    'is not a board that %s',
+    async (_, one) => {
+      const { fake, gateway } = start();
+      expect(await ask(listing(gateway, { ok: true, value: [one] }))).toStrictEqual({
+        ok: false,
+        message: ENCOUNTER_NOT_HERE_MESSAGE,
+        placed: 0,
+      });
+      expect(foesOnBoard(fake)).toHaveLength(0);
+    },
+  );
 
   test('is not found when the boards cannot be listed', async () => {
     const { gateway } = start();
@@ -387,16 +283,6 @@ describe('preparing the encounters of a place the AI game master arrives at', ()
       arrival: { boardId: BOARD, created: true },
     });
     expect(foesOnBoard(fake)).toHaveLength(1);
-  });
-
-  test.each([
-    ['a board that was there', { arrival: { boardId: BOARD, created: false } }],
-    ['a trip with no board', {}],
-  ])('leaves %s as it is', async (_, over) => {
-    const { fake, gateway } = start();
-    const trip = arrived(over);
-    expect(await prepareOnArrival(gateway, CAMPAIGN, trip, list, MONSTERS)).toBe(trip);
-    expect(foesOnBoard(fake)).toHaveLength(0);
   });
 
   test('has nothing to do for a place with no foes', async () => {

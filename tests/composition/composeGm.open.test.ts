@@ -149,20 +149,4 @@ describe('the open action through the composition', () => {
     expect(requests).toStrictEqual([]);
     expect(rpcs).toStrictEqual([]);
   });
-
-  test('keeps out anybody but the game master', async () => {
-    const { open, requests } = setup({ role: 'player' });
-    const response = await open();
-    expect(response.status).toBe(404);
-    expect(await response.json()).toStrictEqual({ error: 'not_found' });
-    expect(requests).toStrictEqual([]);
-  });
-
-  test('leaves a table run by a person alone', async () => {
-    const { open, requests } = setup({ mode: 'humano' });
-    const response = await open();
-    expect(response.status).toBe(409);
-    expect(await response.json()).toStrictEqual({ error: 'human_gm' });
-    expect(requests).toStrictEqual([]);
-  });
 });

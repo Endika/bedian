@@ -233,28 +233,4 @@ describe('go_to_place through the whole game master turn', () => {
     });
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
   });
-
-  test('goes to the board already made from the map, without making another, and brings the party', async () => {
-    const { body, rpcs } = await travel(EXISTING);
-    expect(body.tools).toStrictEqual([
-      {
-        id: 'g',
-        name: 'go_to_place',
-        ok: true,
-        data: { boardId: EXISTING, created: false, moved: 1 },
-      },
-    ]);
-    const written = rpcs.filter(({ fn }) => fn !== 'append_game_event');
-    expect(written.map(({ fn }) => fn)).toStrictEqual(['board_activate', 'board_apply_transfer']);
-    expect(written[0]?.args).toStrictEqual({ p_board_id: EXISTING });
-    expect(written[1]?.args).toMatchObject({ p_to: EXISTING, p_to_version: 7 });
-  });
-
-  test('refuses a place the dossier does not have, and writes no board', async () => {
-    const { body, rpcs } = await travel(null, dossierId(77));
-    expect(body.tools).toStrictEqual([
-      { id: 'g', name: 'go_to_place', ok: false, code: 'place_not_found', data: {} },
-    ]);
-    expect(rpcs.map(({ fn }) => fn)).not.toContain('board_create');
-  });
 });

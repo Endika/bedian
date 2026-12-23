@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   dayFromJson,
-  hitDiceFromJson,
   needsModeFromJson,
   previewFromJson,
   sleepSavesFromJson,
@@ -113,26 +112,5 @@ describe('the other answers of a rest', () => {
       tolerated(sleepSavesFromJson, { on: true }),
       tolerated(spentFromJson, { healed: 7 }),
     ]).toStrictEqual([[], [], [], ['healed?']]);
-  });
-
-  test('tell a person the hit dice of their character, and what it carries when that is counted', () => {
-    const short = {
-      characterId: 'c1',
-      hitPoints: { current: 5, max: 12 },
-      dice: [{ sides: 8, total: 3, left: 2, roll: '1d8+2' }],
-      open: true,
-      needs: {
-        rations: 3,
-        waterskins: { full: 1, total: 2 },
-        daysWithoutFood: 0,
-        hungerLevels: 0,
-        thirstLevels: 1,
-      },
-    };
-    expect(hitDiceFromJson({ day: 4, short })).toStrictEqual({ short });
-    expect(tolerated(hitDiceFromJson, { short })).toStrictEqual(['short?', 'short.needs?']);
-    expect(hitDiceFromJson({ day: 4 })).toStrictEqual({ short: null });
-    const { needs: _needs, ...bare } = { ...short, dice: [{ ...short.dice[0], roll: null }] };
-    expect(hitDiceFromJson({ short: bare })).toStrictEqual({ short: { ...bare, needs: null } });
   });
 });

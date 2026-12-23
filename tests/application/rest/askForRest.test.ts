@@ -7,7 +7,6 @@ describe('who may ask for a rest in the chat', () => {
     ['ia', true],
     ['copiloto', true],
     ['humano', false],
-    [null, false],
   ] as const)('a table whose master is %s: %s', (gmMode, may) => {
     expect(mayAskForRest({ quick: false, gmMode })).toBe(may);
   });

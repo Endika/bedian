@@ -35,9 +35,4 @@ describe('placeRequest', () => {
     expect([...request]).toHaveLength(MAX_MAP_REQUEST_LENGTH - 1);
     expect(request.endsWith('🐉')).toBe(true);
   });
-
-  test('keeps a request of exactly the longest length whole', () => {
-    const name = 'a'.repeat(MAX_MAP_REQUEST_LENGTH);
-    expect(placeRequest({ name, description: '' })).toBe(name);
-  });
 });

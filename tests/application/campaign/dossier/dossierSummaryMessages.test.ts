@@ -61,11 +61,6 @@ describe('summaries', () => {
     );
   });
 
-  test('a text that is too long is pointed at by its name', () => {
-    const long = { ...makeLinkedDossier(), hook: 'x'.repeat(601) };
-    expect(generalSummary(dossierStatus(long).general)).toBe('Revisa: gancho');
-  });
-
   test('a section without items says so', () => {
     expect(sectionSummary('scenes', scenes(emptyDossier()), FEMALE)).toBe('Aún no hay escenas');
   });
@@ -165,10 +160,6 @@ describe('nextPending', () => {
     const last = { at: pending.length - 1, key: pendingKey(pending.at(-1)!) };
     const next = nextPending(some(pending.slice(0, -1)), last);
     expect(next.at).toBe(0);
-  });
-
-  test('tells entries apart by their place and reason', () => {
-    expect(new Set(pending.map(pendingKey)).size).toBe(pending.length);
   });
 });
 

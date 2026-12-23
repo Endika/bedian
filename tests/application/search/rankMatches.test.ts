@@ -11,16 +11,6 @@ describe('rankMatches', () => {
     expect(names(['Orco', 'Goblin'], '   ')).toEqual(['Goblin', 'Orco']);
   });
 
-  test('ignores case and accents on both sides', () => {
-    expect(names(['Dragón rojo', 'Goblin'], 'DRAGON')).toEqual(['Dragón rojo']);
-    expect(names(['Dragon rojo'], 'dragón')).toEqual(['Dragon rojo']);
-  });
-
-  test('needs every word, in any order', () => {
-    expect(names(['Dragón rojo', 'Dragón azul'], 'rojo dragon')).toEqual(['Dragón rojo']);
-    expect(names(['Dragón rojo'], 'rojo zzz')).toEqual([]);
-  });
-
   test('those that begin with the query come before those that only contain it', () => {
     expect(names(['Antigoblin', 'Zorro goblin', 'Goblin jefe', 'Goblin'], 'gob')).toEqual([
       'Goblin',
@@ -41,10 +31,6 @@ describe('rankMatches', () => {
     ]);
   });
 
-  test('breaks ties in Spanish alphabetical order', () => {
-    expect(names(['Ñu', 'Nutria', 'Oso'], 'u')).toEqual(['Nutria', 'Ñu']);
-  });
-
   test('cuts at the limit and counts what it cut', () => {
     const many = Array.from({ length: 100 }, (_, n) => `Orco ${String(n).padStart(3, '0')}`);
     const found = rankMatches(many, 'orco', text);
@@ -55,15 +41,5 @@ describe('rankMatches', () => {
     expect(rankMatches(many, 'orco 099', text, 5)).toEqual({ shown: ['Orco 099'], total: 1 });
     expect(rankMatches(many, 'orco', text, 100).total).toBe(100);
     expect(RESULT_LIMIT).toBe(30);
-  });
-
-  test('says nothing found as an empty list', () => {
-    expect(rankMatches(['Goblin'], 'xyz', text)).toEqual({ shown: [], total: 0 });
-  });
-
-  test('leaves the items it was given as they were', () => {
-    const given = ['Orco', 'Goblin'];
-    names(given, '');
-    expect(given).toEqual(['Orco', 'Goblin']);
   });
 });

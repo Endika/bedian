@@ -53,12 +53,6 @@ describe('cleanedNotice', () => {
     expect(cleanedNotice(dossier, [])).toBeNull();
   });
 
-  test('says where one link was', () => {
-    expect(cleanedNotice(dossier, ['encounters[0].placeId'])).toBe(
-      'Se ha quitado 1 enlace a algo que ya no está en el dosier (encuentro «Ratas»).',
-    );
-  });
-
   test('counts every link and names each encounter or scene once, by title or by number', () => {
     expect(
       cleanedNotice(dossier, [

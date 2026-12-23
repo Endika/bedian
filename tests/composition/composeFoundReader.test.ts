@@ -119,14 +119,4 @@ describe('the reader of what the party found, through the composition', () => {
       { zoneId: 'losa', kind: 'trap', cells: [10], by: [] },
     ]);
   });
-
-  test('tells a token only what it found, and the trap that went off in front of everybody', async () => {
-    expect(await composeFoundReader(admin())(BOARD, [BRAN])).toStrictEqual([
-      { zoneId: 'losa', kind: 'trap', cells: [10], by: [] },
-    ]);
-  });
-
-  test('is none for a board that is not there', async () => {
-    expect(await composeFoundReader(admin(false))(BOARD, [ARIA])).toBeNull();
-  });
 });

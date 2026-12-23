@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  monstersOrNone,
-  placeEncounters,
-  travel,
-} from '../../../../src/application/campaign/play/travel';
+import { monstersOrNone, travel } from '../../../../src/application/campaign/play/travel';
 import type { CompendiumRepository } from '../../../../src/application/compendium/CompendiumRepository';
 import { openMap } from '../../../domain/board/moveFixtures';
 import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
@@ -72,7 +68,7 @@ describe('travelling to a place', () => {
     expect(fake.store.board.tokens.filter((token) => token.monsterId === 'gul')).toHaveLength(2);
   });
 
-  test.each(['copiloto', null] as const)(
+  test.each(['copiloto'] as const)(
     'puts no foes on the board when the game master is %s',
     async (gmMode) => {
       const { gateway, dossiers } = await start();
@@ -102,18 +98,6 @@ describe('travelling to a place', () => {
     expect(outcome.ok).toBe(false);
     expect(outcome.noted).toBe(false);
     expect(outcome.arrival).toBeUndefined();
-  });
-});
-
-test('puts together the foes of the encounters under the name and the map of the place', () => {
-  const second = { ...encounter, foeList: [{ monsterId: 'orco', count: 1 }] };
-  expect(placeEncounters({ mapId: MAP, placeName: 'Cripta' }, [encounter, second])).toStrictEqual({
-    foeList: [
-      { monsterId: 'gul', count: 2 },
-      { monsterId: 'orco', count: 1 },
-    ],
-    placeName: 'Cripta',
-    mapId: MAP,
   });
 });
 

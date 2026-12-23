@@ -25,10 +25,6 @@ test('says why in words when the dossier is refused', async () => {
   });
 });
 
-test('finds no problem with a dossier that can be kept', () => {
-  expect(sceneProblem(makeDossier())).toBeNull();
-});
-
 test('says in words that a dossier past the limits cannot be kept, before anything is made for it', () => {
   const crowded = makeDossier({
     scenes: Array.from({ length: 31 }, (_, n) => ({

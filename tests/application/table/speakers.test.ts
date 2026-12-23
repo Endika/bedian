@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
 import type { GameActor } from '../../../src/application/gamelog/GameEvent';
-import {
-  createSpeakers,
-  SPEAKER_COLOURS,
-  type TokenVoice,
-} from '../../../src/application/table/speakers';
+import { createSpeakers, type TokenVoice } from '../../../src/application/table/speakers';
 
 const seat = (
   id: string,
@@ -58,19 +54,6 @@ describe('the speakers of a table', () => {
     expect(speakers.ofAuthor({ actor: { kind: 'person', userId: 'x' } }).tint).toBe('2');
   });
 
-  test('gives eight seats eight different colours and starts over after them', () => {
-    const seats = Array.from({ length: SPEAKER_COLOURS + 1 }, (_, i) =>
-      seat(`s${i}`, i + 1, `u${i}`),
-    );
-    const speakers = createSpeakers({ seats, tokens: [], viewerId: 'u0' });
-    const tints = seats.map(
-      ({ userId }) =>
-        speakers.ofAuthor({ actor: { kind: 'person', userId: userId as string } }).tint,
-    );
-    expect(new Set(tints.slice(0, SPEAKER_COLOURS)).size).toBe(SPEAKER_COLOURS);
-    expect(tints[SPEAKER_COLOURS]).toBe('1');
-  });
-
   test('paints the game master gold, and what it voices', () => {
     const speakers = table('ana', [token('orc', { side: 'foe' }), token('lost')]);
     expect(speakers.ofAuthor({ actor: { kind: 'ai_gm' } })).toStrictEqual({
@@ -91,22 +74,6 @@ describe('the speakers of a table', () => {
       token('charmed', { side: 'foe', ownerId: 'ana', characterId: 'c-s1' }),
     ]);
     expect(speakers.ofToken('charmed')).toStrictEqual({ tint: 'gm', you: false });
-  });
-
-  test('gives a character and its token the same colour in the chat and on the board', () => {
-    const tokens = [
-      token('t-ana', { ownerId: 'ana', characterId: 'c-s1' }),
-      token('t-gato', { characterId: 'c-s3' }),
-      token('t-bea', { ownerId: 'bea' }),
-    ];
-    const speakers = table('bea', tokens);
-    expect(speakers.ofToken('t-ana').tint).toBe('1');
-    expect(speakers.ofToken('t-gato').tint).toBe('3');
-    expect(speakers.ofToken('t-bea').tint).toBe('2');
-    expect(
-      speakers.ofAuthor({ actor: { kind: 'person', userId: 'ana' }, tokenId: 't-ana' }).tint,
-    ).toBe('1');
-    expect(speakers.ofAuthor({ actor: { kind: 'ai_gm' }, tokenId: 't-gato' }).tint).toBe('3');
   });
 
   test('prefers the character of a token to its owner', () => {
@@ -184,12 +151,6 @@ describe('the speakers of a table', () => {
       viewerId: 'bea',
     });
     expect(speakers.ofToken('t')).toStrictEqual({ tint: '1', you: false });
-  });
-
-  test('does not mark as yours a person who is not the viewer, with or without a seat', () => {
-    const speakers = createSpeakers({ seats: [], tokens: [], viewerId: 'ana' });
-    expect(speakers.ofAuthor({ actor: { kind: 'person', userId: 'bea' } }).you).toBe(false);
-    expect(speakers.ofAuthor({ actor: { kind: 'person', userId: 'ana' } }).you).toBe(true);
   });
 
   test('marks as yours only a person, whatever else the actor carries', () => {

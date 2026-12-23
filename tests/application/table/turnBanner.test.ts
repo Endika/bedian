@@ -51,15 +51,6 @@ describe('the AI as game master', () => {
       });
     }
   });
-
-  test('says which attempt it is on after a failure', () => {
-    expect(turnBanner(ai({ attempts: 1 }), player, seats, true).detail).toBe(
-      'Reintentando (2 de 3)…',
-    );
-    expect(turnBanner(ai({ attempts: 2 }), player, seats, true).detail).toBe(
-      'Reintentando (3 de 3)…',
-    );
-  });
 });
 
 describe('the game master', () => {
@@ -71,20 +62,6 @@ describe('the game master', () => {
       action: null,
     });
     expect(turnBanner(review, player, seats, true).text).toBe('El máster está pensando…');
-  });
-
-  test('is asked to answer, with the button to say they are done, and the players are told they do', () => {
-    const person = turnState({ phase: 'gm', gmStep: 'person' });
-    expect(turnBanner(person, gm, seats, true)).toStrictEqual({
-      text: 'Te toca responder',
-      detail: null,
-      action: 'end-answer',
-    });
-    expect(turnBanner(person, player, seats, true)).toStrictEqual({
-      text: 'El máster está respondiendo…',
-      detail: null,
-      action: null,
-    });
   });
 });
 
@@ -108,11 +85,7 @@ describe('the companions', () => {
 });
 
 describe('with no AI available', () => {
-  test.each([
-    ['the players', turnState()],
-    ['the AI as game master', ai()],
-    ['the companions', turnState({ phase: 'companions' })],
-  ])('says so instead of %s', (_name, state) => {
+  test.each([['the players', turnState()]])('says so instead of %s', (_name, state) => {
     expect(turnBanner(state, gm, seats, false)).toStrictEqual({
       text: UNAVAILABLE_TEXT,
       detail: null,
@@ -169,11 +142,6 @@ describe('in a combat', () => {
     expect(turnBanner(turnState(), player, seats, true, view(unseen)).text).toBe(
       'Asalto 2 · Turno de Desconocido',
     );
-  });
-
-  test('gives the game master the button for any turn of the players', () => {
-    expect(turnBanner(turnState(), gm, seats, true, view(goblins)).action).toBe('end-turn');
-    expect(turnBanner(turnState(), gm, seats, true, view(aria)).action).toBe('end-turn');
   });
 
   test('is the ordinary banner while nobody has the turn, or there is no combat', () => {

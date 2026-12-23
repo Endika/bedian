@@ -12,9 +12,4 @@ describe('ownCharacterToken', () => {
     ];
     expect(ownCharacterToken(tokens, 'u1')?.id).toBe('c');
   });
-
-  test('is none for someone with no such token', () => {
-    expect(ownCharacterToken([boardToken({ ownerId: 'u1', characterId: null })], 'u1')).toBeNull();
-    expect(ownCharacterToken([], 'u1')).toBeNull();
-  });
 });

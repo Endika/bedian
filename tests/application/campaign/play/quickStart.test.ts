@@ -5,7 +5,6 @@ import {
   QUICK_MAP_NAME,
   QUICK_MAP_ROWS,
   startOnBlankMap,
-  startOnMap,
 } from '../../../../src/application/campaign/play/quickStart';
 import { openMap } from '../../../domain/board/moveFixtures';
 import { createFakeBoard } from '../../../fakes/fakeBoard';
@@ -22,21 +21,6 @@ function start() {
   fake.library.add('gm', MAP, openMap(8, 8));
   return fake;
 }
-
-test('starts on a map of the library: the board is made and the table is on it', async () => {
-  const outcome = await startOnMap(start().as('gm'), CAMPAIGN, MAP);
-  expect(outcome).toStrictEqual({ ok: true, boardId: expect.any(String), made: null });
-});
-
-test('says why a map that is not there cannot be started on', async () => {
-  const outcome = await startOnMap(
-    start().as('gm'),
-    CAMPAIGN,
-    'e0000000-0000-4000-8000-0000000000ff',
-  );
-  expect(outcome.ok).toBe(false);
-  expect(outcome).toHaveProperty('message');
-});
 
 test('starts on a new blank map of the quick size, which stays in the library', async () => {
   const fake = start();

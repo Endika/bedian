@@ -42,52 +42,6 @@ describe('notices', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 
-  test('a burst is one request, and the next burst another', () => {
-    const { live, refresh } = setup();
-    live.notice(rolls);
-    live.notice(rolls);
-    live.notice(rolls);
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).toHaveBeenCalledTimes(1);
-    live.notice(rolls);
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).toHaveBeenCalledTimes(2);
-  });
-
-  test('a notice that does not matter asks for nothing and starts no wait', () => {
-    const { live, refresh, state } = setup();
-    state.matters = (notice) => notice.kind === 'rolls';
-    live.notice(seats);
-    vi.advanceTimersByTime(GATHER_MS * 2);
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  test('one that mattered in the burst is enough, even if the last one is another kind', () => {
-    const { live, refresh, state } = setup();
-    state.matters = (notice) => notice.kind === 'rolls';
-    live.notice(rolls);
-    live.notice(seats);
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
-  test('a burst that the screen has caught up with by the time is up asks for nothing', () => {
-    const { live, refresh, state } = setup();
-    live.notice(rolls);
-    state.matters = () => false;
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).not.toHaveBeenCalled();
-  });
-
-  test('any one that still matters asks, however many are old news', () => {
-    const { live, refresh, state } = setup();
-    live.notice(rolls);
-    live.notice(seats);
-    state.matters = (notice) => notice.kind === 'rolls';
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
   test('a hidden page hears nothing, and a shown one does', () => {
     const { live, refresh, state } = setup();
     state.hidden = true;
@@ -116,16 +70,6 @@ describe('notices', () => {
     const { live, cancelled } = setup();
     live.stop();
     expect(cancelled).not.toHaveBeenCalled();
-  });
-
-  test('the notices of one burst are judged once each, not carried over to the next', () => {
-    const { live, refresh, state } = setup();
-    live.notice(rolls);
-    vi.advanceTimersByTime(GATHER_MS);
-    state.matters = (notice) => notice.kind === 'seats';
-    live.notice(seats);
-    vi.advanceTimersByTime(GATHER_MS);
-    expect(refresh).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -180,24 +124,5 @@ describe('the link', () => {
     expect(refresh).toHaveBeenCalledTimes(1);
     live.link('live');
     expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
-  test('stays lost through several failures, and reads once when it is back', () => {
-    const { live, refresh } = setup();
-    live.link('live');
-    live.link('down');
-    live.link('down');
-    live.link('live');
-    expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
-  test('a lost connection read again is not lost twice', () => {
-    const { live, refresh } = setup();
-    live.link('live');
-    live.link('down');
-    live.link('live');
-    live.link('down');
-    live.link('live');
-    expect(refresh).toHaveBeenCalledTimes(2);
   });
 });

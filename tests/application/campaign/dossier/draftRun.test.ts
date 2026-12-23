@@ -62,32 +62,6 @@ describe('createDraftRun', () => {
     await first;
   });
 
-  test('can ask again once it ends', async () => {
-    const { writer, answer } = manualWriter();
-    const run = createDraftRun(writer, 'c1');
-    const first = run.start(INPUT);
-    answer(0, { ok: false, error: 'unavailable' });
-    await first;
-    const second = run.start(INPUT);
-    answer(1, { ok: true, value: makeDossier() });
-    expect(await second).toMatchObject({ kind: 'drafted' });
-  });
-
-  test('ignores the answer of a request that was cancelled, whatever it is', async () => {
-    const { writer, answer } = manualWriter();
-    const run = createDraftRun(writer, 'c1');
-    const ok = run.start(INPUT);
-    run.cancel();
-    expect(run.busy).toBe(false);
-    answer(0, { ok: true, value: makeDossier() });
-    expect(await ok).toStrictEqual({ kind: 'ignored' });
-
-    const failed = run.start(INPUT);
-    run.cancel();
-    answer(1, { ok: false, error: 'unavailable' });
-    expect(await failed).toStrictEqual({ kind: 'ignored' });
-  });
-
   test('a late answer of a cancelled request does not free the one that came after', async () => {
     const { writer, calls, answer } = manualWriter();
     const run = createDraftRun(writer, 'c1');

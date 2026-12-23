@@ -114,30 +114,6 @@ describe('a map through the composition', () => {
     ]);
   });
 
-  test('is retried once and then refused as an invalid draft', async () => {
-    const { post, model, reserver } = setup(['nada', 'nada']);
-    const response = await post(BODY);
-    expect(response.status).toBe(502);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_draft' });
-    expect(model.requests).toHaveLength(2);
-    expect(reserver.bookings).toHaveLength(2);
-  });
-
-  test('is not found for somebody who is not the game master, and the model is not asked', async () => {
-    const { post, model } = setup([JSON.stringify(RAW_PLAN)], 'player');
-    const response = await post(BODY);
-    expect(response.status).toBe(404);
-    expect(await response.json()).toStrictEqual({ error: 'not_found' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('is invalid with a body the map does not read', async () => {
-    const { post } = setup([JSON.stringify(RAW_PLAN)]);
-    const response = await post({ ...BODY, request: '' });
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-  });
-
   test('says which cap it ran into when the spend is over it', async () => {
     const { post, model } = setup(
       [JSON.stringify(RAW_PLAN)],

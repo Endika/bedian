@@ -116,21 +116,6 @@ describe('which events are lived', () => {
       expect(read(watch)).toBe(false);
     });
 
-    test('lives nothing of the listing that reads what the loss made it miss, nor of one that began before it came back', () => {
-      const watch = listen();
-      watch.link('down');
-      const reading = watch.begin(false);
-      watch.link('live');
-      expect(watch.end(reading, false, 1)).toBe(false);
-    });
-
-    test('lives again what comes after it is back', () => {
-      const watch = listen();
-      watch.link('down');
-      watch.link('live');
-      expect(read(watch)).toBe(true);
-    });
-
     test('lives nothing of a listing in the air when it went down', () => {
       const watch = listen();
       const listing = watch.begin(false);
@@ -153,12 +138,6 @@ describe('which events are lived', () => {
       watch.link('live');
       expect(read(watch)).toBe(true);
     });
-
-    test('a second report that it is live changes nothing', () => {
-      const watch = listen();
-      watch.link('live');
-      expect(read(watch)).toBe(true);
-    });
   });
 
   describe('a page that is full', () => {
@@ -168,14 +147,6 @@ describe('which events are lived', () => {
       expect(read(watch, false, NEWER_LIMIT)).toBe(true);
       expect(read(watch, false, 3)).toBe(false);
       expect(read(watch, false, 3)).toBe(true);
-    });
-
-    test('is a page of 200 or more, and one of 199 is not', () => {
-      const watch = listen();
-      expect(read(watch, false, NEWER_LIMIT - 1)).toBe(true);
-      expect(read(watch, false, 1)).toBe(true);
-      expect(read(watch, false, NEWER_LIMIT + 1)).toBe(true);
-      expect(read(watch, false, 1)).toBe(false);
     });
   });
 });

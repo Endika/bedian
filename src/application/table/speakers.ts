@@ -2,7 +2,7 @@ import type { Seat } from '../campaign/CampaignSeats';
 import type { GameActor } from '../gamelog/GameEvent';
 
 /** How many speaker colours the palette has; a table has at most as many seats. */
-export const SPEAKER_COLOURS = 8;
+const SPEAKER_COLOURS = 8;
 
 /** The colour of a speaker: the game master's gold, a neutral grey, or one of the palette by number. */
 export type Tint = 'gm' | 'neutral' | `${number}`;

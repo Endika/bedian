@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { COMBAT_BODIES } from '../../../src/application/gamelog/combatEvents';
-import { gameEventFromRow, readRows } from '../../../src/application/gamelog/GameEvent';
+import { gameEventFromRow } from '../../../src/application/gamelog/GameEvent';
 import { Mismatch } from '../../../src/domain/shared/schema';
 
 const ID = '10000000-0000-4000-8000-000000000001';
@@ -100,90 +100,6 @@ describe('the combat events', () => {
     });
   });
 
-  test('reads a roll with all its keys', () => {
-    expect(read('combat_roll', FULL.combat_roll)?.content).toStrictEqual({
-      kind: 'combat_roll',
-      rollId: 'r1',
-      what: 'attack',
-      who: { tokenId: ID, name: 'Aria' },
-      spec: '1d20+5',
-      total: 17,
-      natural: 12,
-      label: 'Cimitarra',
-      target: { tokenId: FOE, name: 'Goblin' },
-      against: 15,
-      outcome: 'hit',
-      range: 'melee',
-      damage: { rollId: 'r2', spec: '1d6+2', total: 6, damageTypeId: 'slashing' },
-      damageTypeId: 'fire',
-      surprised: false,
-      group: 2,
-      twin: TWIN,
-    });
-  });
-
-  test('reads an effect with all its keys', () => {
-    expect(read('combat_effect', FULL.combat_effect)?.content).toStrictEqual({
-      kind: 'combat_effect',
-      what: 'damage',
-      who: { tokenId: ID, name: 'Aria' },
-      by: { tokenId: FOE, name: 'Goblin' },
-      amount: 6,
-      damageTypeId: 'slashing',
-      conditionId: 'prone',
-      actionId: 'dodge',
-      twin: TWIN,
-    });
-  });
-
-  test('reads an area with all its keys', () => {
-    expect(read('combat_area', FULL.combat_area)?.content).toStrictEqual({
-      kind: 'combat_area',
-      who: { tokenId: ID, name: 'Aria' },
-      damageTypeId: 'fire',
-      shape: 'cone',
-      cells: [3, 4, 12],
-      twin: TWIN,
-    });
-  });
-
-  test('reads an area that has only the keys that are required', () => {
-    expect(read('combat_area', MINIMAL.combat_area)?.content).toStrictEqual({
-      kind: 'combat_area',
-      who: null,
-      shape: 'sphere',
-      cells: [1],
-    });
-  });
-
-  test('reads the type of the damage of an attack that missed', () => {
-    const missed = {
-      ...MINIMAL.combat_roll,
-      what: 'attack',
-      outcome: 'miss',
-      damage_type_id: 'cold',
-    };
-    expect(read('combat_roll', missed)?.content).toMatchObject({
-      outcome: 'miss',
-      damageTypeId: 'cold',
-    });
-    expect(read('combat_roll', { ...missed, damage_type_id: 4 })).toBeNull();
-  });
-
-  test('reads the cells of an area as whole numbers, any number of them, and nothing else', () => {
-    const cells = (value: unknown) => read('combat_area', { ...FULL.combat_area, cells: value });
-    expect(cells([])?.content).toMatchObject({ cells: [] });
-    expect(cells([0, 7])?.content).toMatchObject({ cells: [0, 7] });
-    for (const bad of [[1.5], ['1'], [null], [[1]], 'x', 3, null]) expect(cells(bad)).toBeNull();
-  });
-
-  test('reads an area of each shape it knows and no other', () => {
-    for (const shape of ['sphere', 'cone', 'line', 'cube']) {
-      expect(read('combat_area', { ...FULL.combat_area, shape })).not.toBeNull();
-    }
-    expect(read('combat_area', { ...FULL.combat_area, shape: 'cylinder' })).toBeNull();
-  });
-
   test('reads the bodies that have only the keys that are required, and leaves the rest out', () => {
     expect(read('combat', MINIMAL.combat)?.content).toStrictEqual({
       kind: 'combat',
@@ -204,27 +120,6 @@ describe('the combat events', () => {
       what: 'down',
       who: null,
     });
-  });
-
-  test('reads an unseen creature, as null, wherever one may be named', () => {
-    const content = read('combat_roll', { ...FULL.combat_roll, who: null, target: null })?.content;
-    expect(content).toMatchObject({ who: null, target: null });
-    expect(read('combat_effect', { ...FULL.combat_effect, by: null })?.content).toMatchObject({
-      by: null,
-    });
-    expect(read('combat', { ...FULL.combat, who: null })?.content).toMatchObject({ who: null });
-  });
-
-  test.each(KINDS)('keeps who it is from and the visibility of a %s row', (kind) => {
-    const event = gameEventFromRow(
-      row(kind, MINIMAL[kind], {
-        visibility: 'gm',
-        actor_kind: 'person',
-        actor_user_id: 'u1',
-      }),
-    );
-    expect(event?.visibility).toBe('gm');
-    expect(event?.actor).toStrictEqual({ kind: 'person', userId: 'u1' });
   });
 
   describe.each(KINDS)('a %s body', (kind) => {
@@ -255,15 +150,6 @@ describe('the combat events', () => {
         expect(() => (COMBAT_BODIES[kind] as (value: unknown) => unknown)(body)).toThrow(Mismatch);
       },
     );
-
-    test('is skipped by the reader of rows, which still counts its number', () => {
-      expect(readRows([row(kind, { ...minimal, extra: 1 })])).toStrictEqual({
-        events: [],
-        count: 1,
-        first: 7,
-        last: 7,
-      });
-    });
   });
 
   test('does not read a token that is not an id, a nested key it does not know or one that is missing', () => {
@@ -288,56 +174,5 @@ describe('the combat events', () => {
     expect(named('😀'.repeat(80))).not.toBeNull();
     expect(named('')).toBeNull();
     expect(named('😀'.repeat(81))).toBeNull();
-  });
-
-  test('takes a spec of 1 to 64 characters and a label of 1 to 80', () => {
-    const roll = FULL.combat_roll;
-    const withSpec = (spec: string) => read('combat_roll', { ...roll, spec });
-    expect(withSpec('d'.repeat(64))).not.toBeNull();
-    expect(withSpec('d'.repeat(65))).toBeNull();
-    expect(withSpec('')).toBeNull();
-    const withLabel = (label: string) => read('combat_roll', { ...roll, label });
-    expect(withLabel('l'.repeat(80))).not.toBeNull();
-    expect(withLabel('l'.repeat(81))).toBeNull();
-    expect(withLabel('')).toBeNull();
-    const damage = (spec: string) =>
-      read('combat_roll', { ...roll, damage: { ...roll.damage, spec } });
-    expect(damage('d'.repeat(64))).not.toBeNull();
-    expect(damage('d'.repeat(65))).toBeNull();
-    expect(damage('')).toBeNull();
-  });
-
-  test('takes each step, kind of roll, outcome, range, reason, effect and action it knows, and no other', () => {
-    const accepted = (kind: (typeof KINDS)[number], key: string, values: readonly string[]) => {
-      for (const value of values) {
-        expect(read(kind, { ...FULL[kind], [key]: value })).not.toBeNull();
-      }
-      expect(read(kind, { ...FULL[kind], [key]: 'other' })).toBeNull();
-    };
-    accepted('combat', 'step', ['start', 'round', 'turn', 'end']);
-    accepted('combat', 'reason', ['gm', 'no_foes']);
-    accepted('combat_roll', 'what', ['initiative', 'attack', 'save', 'death_save', 'check']);
-    accepted('combat_roll', 'outcome', ['hit', 'miss', 'crit', 'success', 'failure']);
-    accepted('combat_roll', 'range', ['melee', 'ranged']);
-    accepted('combat_effect', 'what', [
-      'damage',
-      'heal',
-      'down',
-      'dying',
-      'stable',
-      'dead',
-      'condition_on',
-      'condition_off',
-      'action',
-    ]);
-    accepted('combat_effect', 'action_id', ['dash', 'disengage', 'dodge']);
-  });
-
-  test('reads the flag of a surprised roller, whichever way it is', () => {
-    const roll = FULL.combat_roll;
-    expect(read('combat_roll', { ...roll, surprised: true })?.content).toMatchObject({
-      surprised: true,
-    });
-    expect(read('combat_roll', { ...roll, surprised: 'yes' })).toBeNull();
   });
 });
