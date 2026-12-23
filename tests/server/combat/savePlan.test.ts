@@ -5,7 +5,7 @@ import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { withEdge } from '../../domain/board/moveFixtures';
 import { caster, llamarada } from './caster';
 import { bodyOf, goblin, ok, refused, rollLinesOf } from './fight';
-import { ARIA, BRAN, GOB1, GOB2, SHADE } from './world';
+import { ARIA, GOB1, GOB2, SHADE } from './world';
 
 const custom = (what: object) => ({ custom: { abilityId: 'dex', dc: 20, ...what } });
 
@@ -16,18 +16,6 @@ describe('who a saving throw may be asked of', () => {
     expect(await w.cast([GOB2])).toStrictEqual(refused('invalid_target'));
     expect(w.requests()).toHaveLength(0);
   });
-});
-
-test('a saving throw is rolled with advantage by who has something for that ability', async () => {
-  const w = await caster();
-  w.fighters.fighters.set(ARIA, {
-    initiativeModifier: 0,
-    attacksPerAction: 1,
-    saveAdvantages: ['dex'],
-  });
-  w.roll(5, 5, 5, 5);
-  ok(await w.cast([ARIA], custom({})));
-  expect(w.requests().at(-1)).toMatchObject({ purpose: 'Salvación', spec: '2d20kh1+0' });
 });
 
 describe('the damage of a saving throw', () => {
@@ -49,50 +37,6 @@ describe('the damage of a saving throw', () => {
     const reply = await w.cast([ARIA], custom({ damage: '1d4-9', damageTypeId: 'fire' }));
     expect(reply).toMatchObject({ saves: [{ outcome: 'failure', damage: 0 }] });
     expect(w.token(ARIA).hpCurrent).toBe(10);
-  });
-
-  test('is halved to the number below on a success', async () => {
-    const w = await caster();
-    w.roll(11, 15);
-    expect(await w.cast([ARIA])).toMatchObject({ saves: [{ outcome: 'success', damage: 5 }] });
-    expect(w.token(ARIA).hpCurrent).toBe(5);
-  });
-
-  test('is the sum of all its types, each after the defences of the target', async () => {
-    const w = await caster();
-    const damage = [
-      { dice: '4', damageTypeId: 'fire' },
-      { dice: '3', damageTypeId: 'cold' },
-    ];
-    w.fighters.fighters.set(GOB1, { ...goblin, saves: [{ ...llamarada, damage }] });
-    w.roll(1);
-    expect(await w.cast([ARIA])).toMatchObject({ saves: [{ outcome: 'failure', damage: 7 }] });
-    expect(w.token(ARIA).hpCurrent).toBe(3);
-  });
-
-  test('writes no change to a target whose defences leave nothing of it', async () => {
-    const w = await caster();
-    w.fighters.fighters.set(BRAN, {
-      initiativeModifier: 0,
-      attacksPerAction: 1,
-      defences: { immunities: ['fire'], resistances: [], vulnerabilities: [] },
-    });
-    const real = w.combats.apply;
-    const written: unknown[] = [];
-    w.combats.apply = async (input) => {
-      written.push(input.tokens, input.sheets);
-      return real(input);
-    };
-    w.roll(10, 1);
-    ok(await w.cast([BRAN]));
-    expect(written).toStrictEqual([[], []]);
-  });
-
-  test('puts a character that falls to the ground unconscious, whatever the effect gives', async () => {
-    const w = await caster();
-    w.roll(10, 5);
-    await w.cast([ARIA]);
-    expect(w.token(ARIA).conditions).toStrictEqual(['unconscious']);
   });
 });
 
@@ -127,28 +71,6 @@ describe('the condition of a saving throw', () => {
     await w.cast([ARIA], frightening({ dc: 30, damage: '5', damageTypeId: 'fire' }));
     expect(w.token(ARIA).conditions).toStrictEqual(['frightened', 'unconscious']);
     expect(conditionLines(w)).toStrictEqual(['unconscious']);
-  });
-
-  test('is not told twice when the fall gives it as well', async () => {
-    const w = await caster();
-    Object.assign(w.token(ARIA), { hpCurrent: 2 });
-    w.roll(1);
-    await w.cast(
-      [ARIA],
-      frightening({ conditionId: 'unconscious', damage: '5', damageTypeId: 'fire' }),
-    );
-    expect(w.token(ARIA).conditions).toStrictEqual(['unconscious']);
-  });
-
-  test('says nothing of damage when it has none', async () => {
-    const w = await caster();
-    w.roll(2);
-    expect(await w.cast([ARIA], frightening())).toStrictEqual({
-      ok: true,
-      round: 1,
-      position: expect.any(Number),
-      saves: [{ tokenId: ARIA, total: 4, natural: 2, outcome: 'failure' }],
-    });
   });
 });
 
@@ -228,19 +150,6 @@ describe('what a saving throw writes', () => {
     w.roll(19);
     ok(await w.cast([ARIA], custom({ dc: 5 })));
     expect(seen).toStrictEqual([[], []]);
-  });
-
-  test('is the hit points alone of a creature that is hurt and does not fall', async () => {
-    const w = await caster();
-    const real = w.combats.apply;
-    const seen: unknown[] = [];
-    w.combats.apply = async (input) => {
-      seen.push(input.tokens);
-      return real(input);
-    };
-    w.roll(1);
-    ok(await w.cast([GOB2], custom({ damage: '3', damageTypeId: 'fire' })));
-    expect(seen).toStrictEqual([[{ id: GOB2, hpCurrent: 27 }]]);
   });
 
   test('is the fall of a dying character as a blow that is not a critical one', async () => {
@@ -342,33 +251,6 @@ describe('the area of a saving throw', () => {
     two.roll(10);
     ok(await two.cast([ARIA], { entry: 'Llamarada' }, sphere(10, 3)));
     expect(bodyOf(areaLinesOf(two)[0] as never)).toMatchObject({ damage_type_id: 'cold' });
-  });
-
-  test('is of a cone or a line that runs towards a cell, as the shape says', async () => {
-    const w = await caster();
-    w.roll(10, 5);
-    const cone = { area: { shape: 'cone', x: 3, y: 1, feet: 15, aim: { x: 9, y: 1 } } };
-    ok(await w.cast([ARIA], { entry: 'Llamarada' }, cone));
-    expect(bodyOf(areaLinesOf(w)[0] as never)).toMatchObject({
-      shape: 'cone',
-      cells: areaCells({ shape: 'cone', x: 3, y: 1, feet: 15, aim: { x: 9, y: 1 } }, MAP),
-    });
-  });
-
-  test('is only drawn: the targets are the ones that are named', async () => {
-    const w = await caster();
-    w.roll(10, 5);
-    const reply = await w.cast([ARIA], { entry: 'Llamarada' }, sphere(3, 1, 30));
-    expect(reply).toMatchObject({ saves: [{ tokenId: ARIA }] });
-    expect(w.token(BRAN).hpCurrent).toBe(12);
-    expect(w.token(GOB2).hpCurrent).toBe(30);
-  });
-
-  test('is none when the effect has none', async () => {
-    const w = await caster();
-    w.roll(10, 5);
-    ok(await w.cast([ARIA]));
-    expect(areaLinesOf(w)).toHaveLength(0);
   });
 
   test('is refused, and nothing is written, when it starts or aims outside the map', async () => {

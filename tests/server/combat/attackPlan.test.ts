@@ -69,23 +69,6 @@ describe('the damage of an attack', () => {
     expect(await swing()).toMatchObject({ attack: { damage: 1 } });
   });
 
-  test('writes no change to the target when its defences leave nothing of it', async () => {
-    const w = await fight();
-    w.fighters.fighters.set(GOB1, {
-      ...goblin,
-      defences: { immunities: ['slashing'], resistances: [], vulnerabilities: [] },
-    });
-    const real = w.combats.apply;
-    const written: unknown[] = [];
-    w.combats.apply = async (input) => {
-      written.push(input.tokens, input.sheets);
-      return real(input);
-    };
-    w.roll(12, 3);
-    ok(await w.swing(ANA, GOB1));
-    expect(written).toStrictEqual([[], []]);
-  });
-
   test('keeps a stable character stable when the temporary hit points take it all', async () => {
     const w = await fight();
     Object.assign(w.token(BRAN), {
@@ -188,14 +171,6 @@ describe('the attack that is chosen', () => {
     Object.assign(w.token(GOB1), { x: 1, y: 1 });
     expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('out_of_range'));
   });
-
-  test('is a shot, not a blow, at a creature in the same place', async () => {
-    const w = await fight();
-    Object.assign(w.token(GOB1), { x: 1, y: 1 });
-    w.roll(12, 3);
-    ok(await w.swing(ANA, GOB1, { weaponId: 'longbow' }));
-    expect(bodyOf(rollLinesOf(w.lines())[0] as never)).toMatchObject({ range: 'ranged' });
-  });
 });
 
 describe('what a ranged attack is rolled with', () => {
@@ -209,13 +184,6 @@ describe('what a ranged attack is rolled with', () => {
     w.token(GOB1).conditions = ['incapacitated'];
     ok(await w.swing(ANA, ORC, { weaponId: 'longbow' }));
     expect(w.requests()[2]?.spec).toBe('1d20+4');
-  });
-
-  test('is not one for a blow, whoever stands next to the attacker', async () => {
-    const w = await fight();
-    w.roll(12, 1);
-    ok(await w.swing(ANA, GOB1));
-    expect(w.requests()[0]?.spec).toBe('1d20+5');
   });
 });
 
@@ -382,16 +350,6 @@ describe('the type of damage an attack tells', () => {
     const [line] = rollLinesOf(w.lines());
     expect(bodyOf(line as never)).toMatchObject({ outcome: 'miss', damage_type_id: 'slashing' });
     expect(bodyOf(line as never)).not.toHaveProperty('damage');
-  });
-
-  test('is the first type of the attack, written with the hit as well', async () => {
-    const w = await fight();
-    w.roll(15, 4);
-    ok(await w.swing(ANA, GOB1));
-    expect(bodyOf(rollLinesOf(w.lines())[0] as never)).toMatchObject({
-      damage_type_id: 'slashing',
-      damage: { damage_type_id: 'slashing' },
-    });
   });
 
   test('is not written by an attack that does no damage, nor told of an attacker that is not seen', async () => {

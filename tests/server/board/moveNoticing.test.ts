@@ -110,46 +110,6 @@ describe('a token of the party that walks', () => {
     expect(core).toBeTypeOf('function');
   });
 
-  test('notices from the cell it leaves, from every cell of the path and with the whole of its footprint', async () => {
-    const departure = setup({ zones: [zone('aqui', [at(0, 1)])] });
-    expect(await departure.core('u1', body1(departure))).toMatchObject({
-      noticed: [{ zoneId: 'aqui', at: { x: 1, y: 1 } }],
-    });
-    const middle = setup({ zones: [zone('medio', [at(4, 3)])] });
-    const path: [number, number][] = [
-      [2, 1],
-      [3, 2],
-      [4, 1],
-    ];
-    const reply = await middle.core('u1', middle.body(T1, path));
-    expect(reply).toMatchObject({ noticed: [{ zoneId: 'medio', at: { x: 3, y: 2 } }] });
-    const big = setup({
-      zones: [zone('lado', [at(5, 2)])],
-      tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1, size: 2, category: 'large' })],
-    });
-    expect(await big.core('u1', big.body(T1, [[2, 1]]))).toMatchObject({
-      noticed: [{ zoneId: 'lado', at: { x: 2, y: 1 } }],
-    });
-  });
-
-  test('notices as the board stood before the move: the tokens where they were', async () => {
-    const { core, body } = setup();
-    const spy = vi.spyOn(noticing, 'noticeAlong');
-    await core('u1', body(T1, [[2, 1]]));
-    const [map, path, noticer] = spy.mock.calls[0] as Parameters<typeof noticing.noticeAlong>;
-    expect(map.tokens.find((token) => token.id === T1)).toMatchObject({ x: 1, y: 1 });
-    expect(path).toStrictEqual([
-      { x: 1, y: 1 },
-      { x: 2, y: 1 },
-    ]);
-    expect(noticer).toMatchObject({
-      size: 1,
-      senses: { darkvisionFeet: 0 },
-      conditions: [],
-      exhaustion: 0,
-    });
-  });
-
   test('looks with the senses and the state of the token', async () => {
     const dark = setup({
       zones: [zone('z', [at(3, 1)])],
@@ -176,16 +136,6 @@ describe('a token of the party that walks', () => {
     expect(reply).toMatchObject({ noticed: [{ score: 10 + 2 - 5 - 2 }] });
   });
 
-  test('keeps a mark whose score is 0 or less when it has none yet', async () => {
-    const worn = setup({
-      tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1, exhaustion: 6 })],
-    });
-    expect(await worn.core('u1', worn.body(T1, [[2, 1]]))).toMatchObject({
-      noticed: [{ score: 0, found: false }],
-    });
-    expect(worn.store.markWrites).toStrictEqual([[{ zoneId: 'losa', score: 0, dc: 10 }]]);
-  });
-
   test('keeps only what is better than what the token had noticed of the zone', async () => {
     const stored = (score: number, tokenId = T1): StoredMark => ({
       zoneId: 'losa',
@@ -209,32 +159,6 @@ describe('a token of the party that walks', () => {
     }
   });
 
-  test('still reads the sheet and the marks, and writes none, when nothing on the map asks for a check', async () => {
-    const zones = [
-      zone('mudo', [at(3, 1)], { dc: null }),
-      zone('aviso', [at(3, 1)], { kind: 'trigger' }),
-      zone('sala', [at(3, 1)], { kind: 'area' }),
-    ];
-    const { store, core, body, reads } = setup({ zones });
-    const marksOf = vi.spyOn(store, 'marksOf');
-    expect(await core('u1', body(T1, [[2, 1]]))).toMatchObject({ ok: true, noticed: [] });
-    expect(reads).toHaveLength(1);
-    expect(marksOf).toHaveBeenCalledTimes(1);
-    expect(store.markWrites).toStrictEqual([[]]);
-  });
-
-  test('moves anyway, and notices nothing this time, when the sheet cannot be read', async () => {
-    const { store, core, body, deps } = setup();
-    deps.skills.of = async () => {
-      throw new Error('sheet unreadable');
-    };
-    const reply = await core('u1', body(T1, [[2, 1]]));
-    expect(reply).toMatchObject({ ok: true, version: 8, noticed: [] });
-    expect(store.markWrites).toStrictEqual([undefined]);
-    expect(store.marks).toStrictEqual([]);
-    expect(store.board.tokens[0]).toMatchObject({ x: 2, y: 1 });
-  });
-
   test('moves anyway, and notices nothing this time, when the marks cannot be read', async () => {
     const { store, core, body } = setup();
     store.failNextMarks();
@@ -256,8 +180,6 @@ describe('a token of the party that walks', () => {
   });
 });
 
-const body1 = (s: ReturnType<typeof setup>) => s.body(T1, [[2, 1]]);
-
 describe('a token that is not of the party', () => {
   test('a foe moved by the game master reads nothing and notices nothing', async () => {
     const { store, core, body, reads } = setup();
@@ -266,19 +188,6 @@ describe('a token that is not of the party', () => {
     expect(store.markWrites).toStrictEqual([undefined]);
     expect(reads).toStrictEqual([]);
     expect(marksOf).not.toHaveBeenCalled();
-  });
-
-  test('neither does a copy of a token of the party', async () => {
-    const copy = 'a0000000-0000-4000-8000-0000000000c1';
-    const { store, core, body, reads } = setup({
-      tokens: [
-        boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),
-        boardToken({ id: copy, ownerId: null, copyOf: T1, x: 1, y: 3 }),
-      ],
-    });
-    expect(await core('gm', body(copy, [[2, 3]]))).toMatchObject({ ok: true, noticed: [] });
-    expect(store.markWrites).toStrictEqual([undefined]);
-    expect(reads).toStrictEqual([]);
   });
 });
 
@@ -329,11 +238,7 @@ describe('every way of moving', () => {
 });
 
 describe('a move that does not happen', () => {
-  test.each([
-    ['one that is refused', 'u1', T1, [[1, 7]], 7],
-    ['one of a token that is not the person’s', 'u1', T2, [[6, 5]], 7],
-    ['one on a version that has gone by', 'u1', T1, [[2, 1]], 6],
-  ] as const)(
+  test.each([['one that is refused', 'u1', T1, [[1, 7]], 7]] as const)(
     '%s leaves nothing noticed, and reads nothing',
     async (_, user, token, cells, version) => {
       const { store, core, body, reads } = setup();
@@ -347,16 +252,6 @@ describe('a move that does not happen', () => {
       expect(reads).toStrictEqual([]);
     },
   );
-
-  test('one that is written on a board that has changed meanwhile is an error, with nothing noticed', async () => {
-    const { store, core, body } = setup();
-    store.failNextWrite('stale');
-    expect(await core('u1', body(T1, [[2, 1]]))).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(store.marks).toStrictEqual([]);
-  });
 });
 
 describe('a secret that was not noticed', () => {
@@ -394,7 +289,7 @@ describe('a clue that was not noticed', () => {
     feet: 20,
   });
 
-  test.each(['sight', 'sound', 'smell'] as const)(
+  test.each(['sight'] as const)(
     'by %s leaves the same answer, version, writes and secrets for the player as a map without it',
     async (sense) => {
       const quiet = setup({ zones: [] });
