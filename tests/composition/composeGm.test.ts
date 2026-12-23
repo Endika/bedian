@@ -151,6 +151,7 @@ describe('the composed gm handler', () => {
       proposalId,
     });
     expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toMatchObject({
       tools: [{ id: 'm1', name: 'move_token', ok: false, code: 'board_not_found' }],
     });
