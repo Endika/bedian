@@ -1,7 +1,7 @@
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardRole } from '../board/playerView';
 import type { EventActor } from '../gamelog/ports';
-import type { CombatRoll, CombatRollFailure } from './combatRoller';
+import type { CombatRollFailure, RollDice } from './combatRoller';
 import type { CombatEvent, Fighters, SheetChange, SpentChange, TokenChange } from './ports';
 import type { State } from './turnFlow';
 import type { Member } from './turnOrder';
@@ -46,11 +46,7 @@ export type ActContext = {
   policy: CombatPolicy;
   fighters: Fighters;
   /** Rolls as the owner of the campaign, under the next key of the action. */
-  roll(request: {
-    spec: string;
-    purpose: string;
-    visibility: 'public' | 'gm';
-  }): Promise<{ ok: true; roll: CombatRoll } | { ok: false; error: CombatRollFailure }>;
+  roll: RollDice;
   /** The next id of the action: the same every time the action is made. */
   nextId(): Promise<string>;
 };

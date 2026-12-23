@@ -1,6 +1,7 @@
 import type { AreaShape } from '../../domain/board/areaCells';
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken';
 import type { EventActor } from '../gamelog/ports';
+import type { Hurt } from './damage';
 import type { CombatEvent } from './ports';
 
 /** Who a line names: the token and its name as the viewer is told it, or null for a creature the viewer cannot see. */
@@ -211,6 +212,20 @@ export function effectLines(
     }),
     nextId,
   );
+}
+
+/** How a creature is left by the damage it took: what it falls to, and whether it faints. */
+export async function fallLines(
+  actor: EventActor,
+  { fell, fainted }: Pick<Hurt, 'fell' | 'fainted'>,
+  token: BoardToken,
+  by: BoardToken | null,
+  nextId: () => Promise<string>,
+): Promise<CombatEvent[]> {
+  const events = fell ? await effectLines(actor, { what: fell }, token, by, nextId) : [];
+  if (!fainted) return events;
+  const unconscious = { what: 'condition_on', conditionId: 'unconscious' } as const;
+  return [...events, ...(await effectLines(actor, unconscious, token, by, nextId))];
 }
 
 export type AttackFacts = {

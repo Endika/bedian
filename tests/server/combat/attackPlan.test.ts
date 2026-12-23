@@ -347,6 +347,16 @@ describe('who an attack is told about to the rules', () => {
   });
 });
 
+test('a player who hits a copy of one of the party is told neither the result nor the armour class', async () => {
+  const w = await fight();
+  Object.assign(w.token(GOB2), { copyOf: BRAN, side: 'party', hpCurrent: null, x: 2, y: 2 });
+  w.fighters.fighters.set(BRAN, { ...aria, armorClass: 15 });
+  w.roll(19);
+  const reply = await w.swing(ANA, GOB2);
+  expect(reply).toMatchObject({ attack: { outcome: null } });
+  expect(reply).not.toHaveProperty('attack.against');
+});
+
 describe('a request that finds the board moved and then the key used', () => {
   test('is said to be replayed, though the first try was the one that was stale', async () => {
     const w = await fight();
