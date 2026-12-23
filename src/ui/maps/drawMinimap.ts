@@ -2,9 +2,11 @@ import type { MinimapFrame, Rect } from '../../application/board/editor/minimap'
 import { type FogShade, isClearCell } from '../../application/board/table/fogShade';
 import type { Edge, GridMap, Material, Terrain } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
-import { SIDE_COLOURS, withAlpha, ZONE_COLOURS } from './drawEntities';
+import type { DrawContext, Palette } from './drawContext';
+import { withAlpha } from './drawContext';
 import { drawHardFog, hiddenRects, paintFog } from './drawFog';
-import type { DrawContext, Palette } from './drawMap';
+import { SIDE_COLOURS } from './drawTokens';
+import { ZONE_COLOURS } from './drawZones';
 import { tonesOf } from './floorTextures';
 import { isDark } from './palette';
 

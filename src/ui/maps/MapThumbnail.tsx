@@ -3,7 +3,7 @@ import { minimapFrame } from '../../application/board/editor/minimap';
 import type { Size } from '../../application/board/editor/viewport';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
-import type { DrawContext } from './drawMap';
+import type { DrawContext } from './drawContext';
 import { drawMinimap } from './drawMinimap';
 import { readPalette } from './palette';
 import { useNearViewport } from './useNearViewport';

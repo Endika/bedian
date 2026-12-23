@@ -23,14 +23,14 @@ import { arrowPan } from '../../application/board/table/arrowPan';
 import type { FogShade } from '../../application/board/table/fogShade';
 import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
-import type { Portraits } from './drawEntities';
 import {
   type BackgroundLayer,
   backingRatio,
   type DrawContext,
   type Palette,
   type Textures,
-} from './drawMap';
+} from './drawContext';
+import type { Portraits } from './drawTokens';
 import { isDark, readPalette } from './palette';
 import { createRenderer } from './renderer';
 import { browserSurface, makeTextures } from './textures';

@@ -1,5 +1,5 @@
 import type { AmbienceLayer, GridMap } from '../../domain/board/GridMap';
-import type { DrawContext, Frame } from './drawMap';
+import type { DrawContext, Frame } from './drawContext';
 import { type CellRect, cellRects } from './glowReach';
 
 const TAU = Math.PI * 2;

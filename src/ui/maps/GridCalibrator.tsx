@@ -27,7 +27,7 @@ import {
 import { type Size, wheelFactor, ZOOM_STEP } from '../../application/board/editor/viewport';
 import { MAX_CELL_PX, MIN_CELL_PX } from '../../domain/board/GridMap';
 import { drawCalibrator } from './drawCalibrator';
-import { type BackgroundLayer, backingRatio, type DrawContext, type Palette } from './drawMap';
+import { type BackgroundLayer, backingRatio, type DrawContext, type Palette } from './drawContext';
 import { EditorIcon } from './icons';
 import { readPalette } from './palette';
 import { useThemeVersion } from './useThemeVersion';

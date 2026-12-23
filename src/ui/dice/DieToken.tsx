@@ -1,6 +1,6 @@
 import type { Ref } from 'preact';
 import type { RollerPiece } from '../../application/dice/rollerToken';
-import { SIDE_COLOURS } from '../maps/drawEntities';
+import { SIDE_COLOURS } from '../maps/drawTokens';
 import { cssColour } from '../maps/palette';
 
 type Props = {

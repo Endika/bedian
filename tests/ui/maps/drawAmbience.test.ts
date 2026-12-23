@@ -7,7 +7,7 @@ import {
   drawAmbienceGuide,
   hash,
 } from '../../../src/ui/maps/drawAmbience';
-import type { Frame } from '../../../src/ui/maps/drawMap';
+import type { Frame } from '../../../src/ui/maps/drawContext';
 import { type Call, recordingContext } from './fakeContext';
 
 const frameOf = (map: GridMap, over: Partial<Frame> = {}): Frame => ({

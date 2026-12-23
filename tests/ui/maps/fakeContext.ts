@@ -1,4 +1,4 @@
-import type { DrawContext } from '../../../src/ui/maps/drawMap';
+import type { DrawContext } from '../../../src/ui/maps/drawContext';
 
 export type Call = {
   name: string;

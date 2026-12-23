@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import type { GridMap } from '../../../src/domain/board/GridMap';
-import type { Frame } from '../../../src/ui/maps/drawMap';
+import type { Frame } from '../../../src/ui/maps/drawContext';
 import {
   drawProps,
   makePropArt,

@@ -5,8 +5,8 @@ import type { Cell, EdgeAddress } from '../../domain/board/edges';
 import type { GridMap, Light, MapToken, PlacedProp, Zone } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { propBox, propsOf } from '../../domain/board/props';
-import { circle, drawZoneLabel, labelSpots, outlinePath } from './drawEntities';
-import { type DrawContext, type Frame, type Palette, wallWidth } from './drawMap';
+import { circle, type DrawContext, type Frame, type Palette, wallWidth } from './drawContext';
+import { drawZoneLabel, labelSpots, outlinePath } from './drawZones';
 
 const HANDLE = 7;
 /** The cursor is two rings, so that it shows on the ground and on every terrain: accent outside, paper inside. */

@@ -1,6 +1,6 @@
 import { propIconSvg } from '../../content/props';
 import { propById } from '../../domain/board/propCatalog';
-import type { DrawContext, Palette, Textures } from './drawMap';
+import type { DrawContext, Palette, Textures } from './drawContext';
 import { makePropArt } from './drawProps';
 import { makeFloor } from './floorTextures';
 import { isDark } from './palette';

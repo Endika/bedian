@@ -1,5 +1,5 @@
 import type { Material } from '../../domain/board/GridMap';
-import type { DrawContext, Paint } from './drawMap';
+import type { DrawContext, Paint } from './drawContext';
 import { blot, channelsOf, type MakeSurface, sequence, wrapped } from './tileKit';
 
 /** The pixels of the tile of every material: two cells at the 32 px a cell the textures are drawn at. */

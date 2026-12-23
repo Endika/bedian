@@ -11,28 +11,12 @@ import { type FogShade, isClearCell } from '../../application/board/table/fogSha
 import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightCell } from '../../domain/board/lights';
 import { drawAmbience, drawAmbienceGuide } from './drawAmbience';
-import {
-  drawGlows,
-  drawLightGlyphs,
-  drawLightRings,
-  drawTokens,
-  GLOW_CAP,
-  type Portraits,
-  portraitsFrom,
-} from './drawEntities';
+import type { BackgroundLayer, DrawContext, Frame, Palette, Textures } from './drawContext';
 import { drawHardFog, drawSoftFog, hiddenRects, paintFog, SOFT_SCALE, softenFog } from './drawFog';
-import {
-  type BackgroundLayer,
-  type DrawContext,
-  drawMemoryTrace,
-  drawStill,
-  type Frame,
-  isGridDrawn,
-  isWallsDrawn,
-  type Palette,
-  type Textures,
-} from './drawMap';
+import { drawGlows, drawLightGlyphs, drawLightRings, GLOW_CAP } from './drawLights';
+import { drawMemoryTrace, drawStill, isGridDrawn, isWallsDrawn } from './drawMap';
 import { drawOverlay, type Overlay } from './drawOverlay';
+import { drawTokens, type Portraits, portraitsFrom } from './drawTokens';
 import { type CellRect, createGlowReach } from './glowReach';
 import type { MakeSurface, Surface } from './textures';
 

@@ -1,5 +1,5 @@
 import type { FogShade } from '../../application/board/table/fogShade';
-import type { DrawContext, Palette } from './drawMap';
+import type { DrawContext, Palette } from './drawContext';
 import { type CellRect, cellRects } from './glowReach';
 
 /** Pixels per cell of the softened fog: enough for the second smoothing to round the corners of the first. */

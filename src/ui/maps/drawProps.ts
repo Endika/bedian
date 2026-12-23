@@ -1,7 +1,7 @@
 import type { GridMap } from '../../domain/board/GridMap';
 import { propById } from '../../domain/board/propCatalog';
 import { propBox } from '../../domain/board/props';
-import type { DrawContext, Frame } from './drawMap';
+import type { DrawContext, Frame } from './drawContext';
 import type { Drawing, Shape } from './propDrawing';
 
 /** A drawing with its paths made. */
