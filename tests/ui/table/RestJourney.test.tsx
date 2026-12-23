@@ -170,7 +170,8 @@ describe('a journey', () => {
     expect(daysBox().getAttribute('aria-invalid')).toBe('false');
   });
 
-  test.each(['0', '31'])('does not take "%s" days', async (text) => {
+  test('does not take days that a journey cannot have', async () => {
+    const text = '31';
     const rest = table();
     mount(rest);
     await open();

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'preact/hooks';
 import { dayLabel, REST_TITLE } from '../../application/rest/restTexts';
-import { RestDialog } from './RestDialog';
+import { RestDialog } from './rest/RestDialog';
 import { useDay } from './useDay';
 
 /**
