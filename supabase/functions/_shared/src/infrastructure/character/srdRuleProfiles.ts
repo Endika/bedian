@@ -1,6 +1,6 @@
 // Generated from src/infrastructure/character/srdRuleProfiles.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { ProfileSource } from '../../application/character/wizard/ProfileSource.ts';
-import type { RuleProfiles } from '../supabase/serverSceneSource.ts';
+import type { RuleProfiles } from '../supabase/ruleProfiles.ts';
 
 export const SRD_PROFILE_ID = 'srd-5.2';
 

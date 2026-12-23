@@ -1,5 +1,5 @@
 import type { ConditionCatalog } from '../../server/board/ports';
-import type { RuleProfiles } from './serverSceneSource';
+import type { RuleProfiles } from './ruleProfiles';
 
 /** The conditions of the rule profiles the server knows; exhaustion is left out, as a token counts its levels apart. */
 export const createServerConditions = (profiles: RuleProfiles): ConditionCatalog => ({

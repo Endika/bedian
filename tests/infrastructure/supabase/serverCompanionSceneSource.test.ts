@@ -9,11 +9,9 @@ import { toColumns } from '../../../src/application/character/characterDto';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../../src/domain/board/GridMap';
-import {
-  createServerCompanionSceneSource,
-  type RuleProfiles,
-  type ServerSceneApi,
-} from '../../../src/infrastructure/supabase/serverSceneSource';
+import type { RuleProfiles } from '../../../src/infrastructure/supabase/ruleProfiles';
+import type { ServerSceneApi } from '../../../src/infrastructure/supabase/sceneTables';
+import { createServerCompanionSceneSource } from '../../../src/infrastructure/supabase/serverSceneSource';
 import { type TokenRow, toTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { createFoundReader, type FoundReader } from '../../../src/server/board/aiFound';
 import { createPlaceHandler } from '../../../src/server/board/placeHandler';
@@ -148,7 +146,7 @@ function setup(
     },
   } as unknown as ServerSceneApi;
   const profiles: RuleProfiles = { load: async () => (hasRules ? full : null) };
-  const source = createServerCompanionSceneSource(api, profiles, combat, found, rests);
+  const source = createServerCompanionSceneSource({ api, profiles, combat, found, rests });
   const load = (
     companionId = BRUNILDA,
     input: string | null = null,
@@ -570,6 +568,13 @@ describe('the ground a companion is told of', () => {
     expect(
       await groundOf(withMap(rock(true), { fog: ok({ explored: 'no es base64' }) })),
     ).toBeNull();
+  });
+
+  test('reads the memory of the party once, though the props ask for it too', async () => {
+    const props = [{ id: 'p', propId: 'table', x: 1, y: 1, rotation: 0 as const }];
+    const { load, queries } = setup(withMap({ ...rock(true), props }, { fog: explored(5) }));
+    await load();
+    expect(queries.filter(({ table }) => table === 'fog')).toHaveLength(1);
   });
 
   test('is all of it on a map with no fog, and then it asks for no memory', async () => {

@@ -21,10 +21,10 @@ import { createSrdTableProfileSource } from '../../infrastructure/character/srdP
 import { createSrdRuleProfiles } from '../../infrastructure/character/srdRuleProfiles';
 import { createSrdCreatureSource } from '../../infrastructure/compendium/srdCreatureSource';
 import { composeRestStore } from '../../infrastructure/supabase/restSetup';
+import type { ServerSceneApi } from '../../infrastructure/supabase/sceneTables';
 import {
   createServerCompanionSceneSource,
   createServerSceneSource,
-  type ServerSceneApi,
 } from '../../infrastructure/supabase/serverSceneSource';
 import { DRAFT_MAX_OUTPUT_TOKENS } from '../../server/ai/dossierHandler';
 import { GM_MAX_OUTPUT_TOKENS } from '../../server/ai/gmTurnHandler';
@@ -123,9 +123,13 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     noSession,
   ) as GmCompositionDeps['admin'];
   const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
-  const combatReader = composeCombatReader(admin, profiles);
-  const foundReader = composeFoundReader(admin);
-  const rests = composeRestStore(admin, profiles);
+  const sceneReaders = {
+    api: admin as unknown as ServerSceneApi,
+    profiles,
+    combat: composeCombatReader(admin, profiles),
+    found: composeFoundReader(admin),
+    rests: composeRestStore(admin, profiles),
+  };
   const ambientScripts = await loadAmbientScripts();
   const handle = composeGm({
     admin,
@@ -139,21 +143,8 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource(
-      admin as unknown as ServerSceneApi,
-      profiles,
-      ambientScripts,
-      combatReader,
-      foundReader,
-      rests,
-    ),
-    companionScenes: createServerCompanionSceneSource(
-      admin as unknown as ServerSceneApi,
-      profiles,
-      combatReader,
-      foundReader,
-      rests,
-    ),
+    scenes: createServerSceneSource({ ...sceneReaders, ambientScripts }),
+    companionScenes: createServerCompanionSceneSource(sceneReaders),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,

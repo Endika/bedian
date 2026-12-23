@@ -3,7 +3,7 @@ import type { Character } from '../../domain/character/Character';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { PartyVitals } from '../../server/board/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
-import type { RuleProfiles } from './serverSceneSource';
+import type { RuleProfiles } from './ruleProfiles';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 

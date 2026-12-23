@@ -1,4 +1,4 @@
-import type { RestReader } from '../../src/infrastructure/supabase/serverSceneSource';
+import type { RestReader } from '../../src/infrastructure/supabase/readScene';
 
 /** What a scene reads of the days of a table: the day it is on and who is in the short rest that is open. */
 export function createFakeRests(day = 4, window: readonly string[] = []) {

@@ -21,8 +21,8 @@ import type {
   FightTable,
 } from '../../server/combat/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
+import type { RuleProfiles } from './ruleProfiles';
 import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables';
-import type { RuleProfiles } from './serverSceneSource';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
