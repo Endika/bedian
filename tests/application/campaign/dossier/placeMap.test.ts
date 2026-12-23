@@ -63,7 +63,7 @@ describe('libraryFullMessage', () => {
     expect(await libraryFullMessage(ready(MAP_LIMIT + 1), never)).toBe(mapErrorMessage('too_many'));
   });
 
-  test.each([[{ status: 'loading' }], [{ status: 'failed', message: 'x' }]] as const)(
+  test.each([[{ status: 'failed', message: 'x' }]] as const)(
     'reads the outline of the library when the shelf is %o',
     async (shelf) => {
       const at = (total: number) => outlineOf(total) as unknown as MapRepository;

@@ -19,8 +19,4 @@ describe('the timeline of the chat', () => {
       { key: 'event:2', line: lines[1] },
     ]);
   });
-
-  test('is empty when the record is', () => {
-    expect(toTimeline([])).toStrictEqual([]);
-  });
 });

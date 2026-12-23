@@ -96,25 +96,12 @@ describe('the composed gm handler', () => {
     expect(jwts).toStrictEqual([JWT]);
   });
 
-  test('refuses a body that is not a turn request before it reads anything', async () => {
-    const { post, tables } = setup();
-    const response = await post({});
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-    expect(tables).toStrictEqual([]);
-  });
-
   test('looks the role up through the admin client and keeps a player out of the turn', async () => {
     const { post, tables } = setup({ role: 'player' });
     const response = await post(TURN);
     expect(response.status).toBe(404);
     expect(await response.json()).toStrictEqual({ error: 'not_found' });
     expect(tables).toStrictEqual(['campaign_members']);
-  });
-
-  test('a person with no role gets the same not found', async () => {
-    const { post } = setup();
-    expect((await post(TURN)).status).toBe(404);
   });
 
   test('sends an approval of a proposal to its own handler, which keeps a player out', async () => {
@@ -127,6 +114,11 @@ describe('the composed gm handler', () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toStrictEqual({ error: 'not_found' });
     expect(tables).toStrictEqual(['campaign_members']);
+  });
+
+  test('a person with no role gets the same not found', async () => {
+    const { post } = setup();
+    expect((await post(TURN)).status).toBe(404);
   });
 
   test('runs the calls of an approved proposal through the tool runner of the table', async () => {

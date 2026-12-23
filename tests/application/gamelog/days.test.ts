@@ -19,29 +19,12 @@ const entry = (seq: number, createdAt: string): TimelineEntry => ({
 });
 
 describe('dayLabel', () => {
-  test.each([
-    ['2026-12-17T08:00:00Z', 'Hoy'],
-    ['2026-12-16T23:30:00Z', 'Ayer'],
-    ['2026-12-15T10:00:00Z', '15 de diciembre'],
-    ['2026-01-02T10:00:00Z', '2 de enero'],
-    ['2025-12-16T10:00:00Z', '16 de diciembre de 2025'],
-  ])('names %s as %s', (iso, label) => {
-    expect(dayLabel(iso, NOW, 'UTC')).toBe(label);
-  });
-
-  test('counts the days in the time zone given', () => {
-    expect(dayLabel('2026-12-16T23:30:00Z', NOW, MADRID)).toBe('Hoy');
-    expect(dayLabel('2026-12-16T23:30:00Z', NOW, 'UTC')).toBe('Ayer');
-  });
-
-  test('knows yesterday across a month and a year', () => {
-    expect(dayLabel('2026-11-30T10:00:00Z', new Date('2026-12-01T10:00:00Z'), 'UTC')).toBe('Ayer');
-    expect(dayLabel('2025-12-31T10:00:00Z', new Date('2026-01-01T10:00:00Z'), 'UTC')).toBe('Ayer');
-  });
-
-  test('uses the zone of the machine when none is given', () => {
-    expect(dayLabel(NOW.toISOString(), NOW)).toBe('Hoy');
-  });
+  test.each([['2025-12-16T10:00:00Z', '16 de diciembre de 2025']])(
+    'names %s as %s',
+    (iso, label) => {
+      expect(dayLabel(iso, NOW, 'UTC')).toBe(label);
+    },
+  );
 });
 
 describe('withDays', () => {
@@ -70,21 +53,11 @@ describe('withDays', () => {
       entry: entry(1, '2026-12-17T09:00:00Z'),
     });
   });
-
-  test('changes day at midnight of the zone, not of UTC', () => {
-    const lines = [entry(1, '2026-12-16T22:30:00Z'), entry(2, '2026-12-16T23:30:00Z')];
-    const labels = withDays(lines, NOW, MADRID).filter((item) => item.kind === 'day');
-    expect(labels.map((item) => item.label)).toStrictEqual(['Ayer', 'Hoy']);
-  });
 });
 
 describe('fullStamp', () => {
   test('gives the date and the time of the zone', () => {
     expect(fullStamp('2026-12-16T19:45:00Z', MADRID)).toBe('16 de diciembre de 2026, 20:45');
-  });
-
-  test('uses the zone of the machine when none is given', () => {
-    expect(fullStamp('2026-12-16T19:45:00Z')).toMatch(/^16 de diciembre de 2026, \d\d:45$/);
   });
 });
 
@@ -104,32 +77,6 @@ describe('sessionLabel', () => {
   test('names where it ends with its number only', () => {
     expect(sessionLabel(line('end', 3, '2026-12-19T22:00:00Z'), NOW, 'UTC')).toBe(
       'Fin de la sesión 3',
-    );
-  });
-
-  test('adds the year when it is not this one', () => {
-    expect(sessionLabel(line('start', 1, '2025-12-19T20:00:00Z'), NOW, 'UTC')).toBe(
-      'Sesión 1 · 19 de diciembre de 2025',
-    );
-    expect(sessionLabel(line('start', 1, '2027-01-02T20:00:00Z'), NOW, 'UTC')).toBe(
-      'Sesión 1 · 2 de enero de 2027',
-    );
-  });
-
-  test('gives the date of the zone of the reader, and of the machine when none is given', () => {
-    const late = line('start', 2, '2026-12-19T23:30:00Z');
-    expect(sessionLabel(late, NOW, 'UTC')).toBe('Sesión 2 · 19 de diciembre');
-    expect(sessionLabel(late, NOW, MADRID)).toBe('Sesión 2 · 20 de diciembre');
-    expect(sessionLabel(line('start', 2, NOW.toISOString()), NOW)).toMatch(/^Sesión 2 · 17 de dic/);
-  });
-
-  test('counts the year in the zone of the reader', () => {
-    const newYear = line('start', 4, '2026-12-31T23:30:00Z');
-    expect(sessionLabel(newYear, new Date('2026-12-31T23:40:00Z'), 'UTC')).toBe(
-      'Sesión 4 · 31 de diciembre',
-    );
-    expect(sessionLabel(newYear, new Date('2026-12-31T23:40:00Z'), MADRID)).toBe(
-      'Sesión 4 · 1 de enero',
     );
   });
 

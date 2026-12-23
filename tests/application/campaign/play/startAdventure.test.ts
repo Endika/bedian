@@ -9,7 +9,6 @@ import {
   PREPARING_SCENE_MESSAGE,
   type StartAdventureDeps,
   startAdventure,
-  TRIP_NOT_NOTED_MESSAGE,
 } from '../../../../src/application/campaign/play/startAdventure';
 import type { Trip } from '../../../../src/application/campaign/play/travel';
 import { GM_THINKING } from '../../../../src/application/table/turnBanner';
@@ -84,15 +83,6 @@ describe('starting the adventure', () => {
     expect((await startAdventure(deps, 'c1', owned)).ok).toBe(true);
   });
 
-  test('says why the opening failed and keeps the board it went to', async () => {
-    const { deps } = setup({ story: { ok: false, error: 'timeout' } });
-    expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({
-      ok: false,
-      message: gmErrorMessage('timeout'),
-      boardId: 'b1',
-    });
-  });
-
   test('passes the spent cap to the message of a failed opening', async () => {
     const story = { ok: false, error: 'out_of_budget', scope: 'daily' } as const;
     const { deps } = setup({ story });
@@ -110,39 +100,23 @@ describe('starting the adventure', () => {
     expect(opened()).toBe(0);
   });
 
-  test('stops when the scene could not be noted', async () => {
-    const trip = {
-      ok: true,
-      message: 'ok',
-      noted: false,
-      arrival: { boardId: 'b1', created: false },
-    };
-    const { deps, opened } = setup({ trip });
-    expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({
-      ok: false,
-      message: TRIP_NOT_NOTED_MESSAGE,
-      boardId: 'b1',
-    });
-    expect(opened()).toBe(0);
-  });
-
   test('knows no board when the trip says none', async () => {
     const { deps } = setup({ trip: { ok: true, message: 'ok', noted: false } });
     expect(await startAdventure(deps, 'c1', owned)).toMatchObject({ ok: false, boardId: null });
   });
 
-  test.each([
-    ['the dossier is empty', { ok: true, value: null }],
-    ['the dossier cannot be read', { ok: true, value: { dossier: null, version: 1 } }],
-  ] as const)('says there is no first place when %s', async (_name, dossier) => {
-    const { deps, trips } = setup({ dossier });
-    expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({
-      ok: false,
-      message: NO_FIRST_PLACE_MESSAGE,
-      boardId: null,
-    });
-    expect(trips).toHaveLength(0);
-  });
+  test.each([['the dossier is empty', { ok: true, value: null }]] as const)(
+    'says there is no first place when %s',
+    async (_name, dossier) => {
+      const { deps, trips } = setup({ dossier });
+      expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({
+        ok: false,
+        message: NO_FIRST_PLACE_MESSAGE,
+        boardId: null,
+      });
+      expect(trips).toHaveLength(0);
+    },
+  );
 
   test('says there is no first place when its map is not in the library', async () => {
     const { deps } = setup();

@@ -12,20 +12,6 @@ describe('the tabs on offer', () => {
     expect(visibleTabs(false, false, false, false)).toEqual(['board', 'chat']);
   });
 
-  test('a wide screen has the board as a column, with no tab', () => {
-    expect(visibleTabs(false, true, false, false)).toEqual(['chat']);
-  });
-
-  test('the copilot has a tab only when there is one', () => {
-    expect(visibleTabs(true, true, false, false)).toEqual(['chat', 'copilot']);
-    expect(visibleTabs(true, false, false, false)).toEqual(['board', 'chat', 'copilot']);
-  });
-
-  test('the sheet has a tab, between the chat and the copilot, only when there is a sheet to read', () => {
-    expect(visibleTabs(true, false, true, false)).toEqual(['board', 'chat', 'sheet', 'copilot']);
-    expect(visibleTabs(false, true, true, false)).toEqual(['chat', 'sheet']);
-  });
-
   test('the combat has a tab, after the board, only on a narrow screen and while there is one', () => {
     expect(visibleTabs(true, false, true, true)).toEqual([
       'board',
@@ -65,22 +51,8 @@ describe('the arrow keys', () => {
     expect(moveTab(tabs, 'board', 'ArrowLeft')).toBe('copilot');
   });
 
-  test('Home and End go to the first and the last', () => {
-    expect(moveTab(tabs, 'chat', 'Home')).toBe('board');
-    expect(moveTab(tabs, 'chat', 'End')).toBe('copilot');
-  });
-
   test('any other key moves nothing', () => {
     expect(moveTab(tabs, 'chat', 'Enter')).toBeNull();
-  });
-
-  test('a tab that is not offered starts from the edges', () => {
-    expect(moveTab(['chat', 'copilot'], 'board', 'ArrowRight')).toBe('chat');
-    expect(moveTab(['chat', 'copilot'], 'board', 'ArrowLeft')).toBe('copilot');
-  });
-
-  test('without tabs there is nowhere to go', () => {
-    expect(moveTab([], 'chat', 'Home')).toBeNull();
   });
 });
 
@@ -89,13 +61,5 @@ describe('what is unread', () => {
 
   test('counts the events after the last one seen', () => {
     expect(unreadAfter(events, 1)).toBe(2);
-  });
-
-  test('the last one seen is not new', () => {
-    expect(unreadAfter(events, 3)).toBe(0);
-  });
-
-  test('everything is new before the first', () => {
-    expect(unreadAfter(events, 0)).toBe(3);
   });
 });

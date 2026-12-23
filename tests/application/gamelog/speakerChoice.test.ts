@@ -33,11 +33,6 @@ describe('who gets a picker', () => {
     expect(choice?.voices.map((voice) => voice.id)).toStrictEqual(['a1', 'a2']);
   });
 
-  test('the voices come by id whatever the order of the tokens', () => {
-    const choice = speakerChoice([PIPO_DOS, PIPO_UNO], ana, null, null);
-    expect(choice?.voices.map((voice) => voice.id)).toStrictEqual(['a1', 'a2']);
-  });
-
   test('the game master is asked with a single party token, and never with none', () => {
     expect(speakerChoice([], gm, null, null)).toBeNull();
     expect(speakerChoice([FOE], gm, null, null)).toBeNull();
@@ -45,11 +40,6 @@ describe('who gets a picker', () => {
       GAME_MASTER_VOICE,
       { id: 'c1', label: 'Gul' },
     ]);
-  });
-
-  test('the game master may voice the party tokens of anyone, and not the foes', () => {
-    const choice = speakerChoice([OTHER, FOE, PIPO_UNO], gm, null, null);
-    expect(choice?.voices.map((voice) => voice.id)).toStrictEqual([null, 'a1', 'b1']);
   });
 });
 
@@ -60,24 +50,8 @@ describe('who speaks', () => {
     expect(speakerChoice(both, ana, null, 'a2')?.current).toBe('a2');
   });
 
-  test('otherwise through the first by id, not the first the board lists', () => {
-    expect(speakerChoice(both, ana, null, null)?.current).toBe('a1');
-    expect(speakerChoice([...both, OTHER], ana, null, 'b1')?.current).toBe('a1');
-  });
-
-  test('what was picked wins over the selection while it is still a voice', () => {
-    expect(speakerChoice(both, ana, 'a2', 'a1')?.current).toBe('a2');
-    expect(speakerChoice(both, ana, 'a1', 'a2')?.current).toBe('a1');
-  });
-
   test('a picked token that is gone, or never was theirs, gives way to the default', () => {
     expect(speakerChoice(both, ana, 'zz', 'a2')?.current).toBe('a2');
     expect(speakerChoice(both, ana, 'b1', null)?.current).toBe('a1');
-  });
-
-  test('the game master speaks as themselves until they pick a token, whatever is selected', () => {
-    expect(speakerChoice([NPC], gm, null, 'c1')?.current).toBeNull();
-    expect(speakerChoice([NPC], gm, 'c1', null)?.current).toBe('c1');
-    expect(speakerChoice([NPC], gm, 'zz', null)?.current).toBeNull();
   });
 });

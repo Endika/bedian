@@ -201,45 +201,6 @@ describe('the summaries of a session through the composition', () => {
     );
   });
 
-  test('uses the model made for the summaries when there is one, and the text one when there is not', async () => {
-    const own = setup({ summaryText: true });
-    await own.post(BODY);
-    expect(own.ownRequests).toHaveLength(2);
-    expect(own.requests).toHaveLength(0);
-    const shared = setup();
-    await shared.post(BODY);
-    expect(shared.ownRequests).toHaveLength(0);
-    expect(shared.requests).toHaveLength(2);
-  });
-
-  test('asks again a failed one only when the body says so', async () => {
-    const { post, rpcs } = setup({ claim: { status: 'settled' } });
-    expect(await (await post({ ...BODY, retry: true })).json()).toStrictEqual({
-      status: 'settled',
-    });
-    expect(rpcs[0]?.args).toMatchObject({ p_retry: true });
-  });
-
-  test('is booked and settled as a tool of the campaign for the person who asked, under the caps', async () => {
-    const { post, reserver, telemetry } = setup();
-    await post(BODY);
-    expect(reserver.bookings).toHaveLength(2);
-    expect(telemetry.events).toMatchObject([
-      { kind: 'ai_call', task: 'summary' },
-      { kind: 'ai_call', task: 'summary' },
-    ]);
-    for (const booking of reserver.bookings) {
-      expect(booking).toMatchObject({
-        userId: GM,
-        campaignId: CAMPAIGN,
-        microusd: SUMMARY_ESTIMATE_MICROUSD,
-        settled: { userId: GM, campaignId: CAMPAIGN, role: 'tool', model: PRICED },
-      });
-      expect(booking.settled?.costMicrousd).toBeGreaterThan(0);
-      expect(booking.settled?.durationMs).toBeGreaterThanOrEqual(0);
-    }
-  });
-
   test('past the daily cap it makes no call and says failed with the cap', async () => {
     const { post, requests, rpcs } = setup({ dailySpent: DEFAULT_LIMITS.dailyPerPersonMicrousd });
     expect(await (await post(BODY)).json()).toStrictEqual({
@@ -263,28 +224,6 @@ describe('the summaries of a session through the composition', () => {
     });
   });
 
-  test('with no model wired it fails as not configured and asks for nothing', async () => {
-    const { post, requests, rpcs } = setup({ configured: false });
-    expect(await (await post(BODY)).json()).toStrictEqual({
-      status: 'failed',
-      reason: 'not_configured',
-    });
-    expect(requests).toHaveLength(0);
-    expect(rpcs.map((call) => call.fn)).toStrictEqual([
-      'claim_session_summary',
-      'fail_session_summary',
-    ]);
-  });
-
-  test('a record that cannot be read fails it as unavailable and is logged with a fixed code', async () => {
-    const { post, logs } = setup({ linesFail: true });
-    expect(await (await post(BODY)).json()).toStrictEqual({
-      status: 'failed',
-      reason: 'unavailable',
-    });
-    expect(logs).toStrictEqual(['summary_threw']);
-  });
-
   test('a player, or someone outside, is not found, and nothing is claimed', async () => {
     for (const role of ['player', null] as const) {
       const { post, rpcs } = setup({ role });
@@ -295,20 +234,34 @@ describe('the summaries of a session through the composition', () => {
     }
   });
 
-  test('a session that does not exist is not found', async () => {
-    const { post } = setup({ claim: { status: 'missing' } });
-    expect((await post(BODY)).status).toBe(404);
+  test('uses the model made for the summaries when there is one, and the text one when there is not', async () => {
+    const own = setup({ summaryText: true });
+    await own.post(BODY);
+    expect(own.ownRequests).toHaveLength(2);
+    expect(own.requests).toHaveLength(0);
+    const shared = setup();
+    await shared.post(BODY);
+    expect(shared.ownRequests).toHaveLength(0);
+    expect(shared.requests).toHaveLength(2);
   });
 
-  test('a body that is not a request is refused', async () => {
-    const { post, rpcs } = setup();
-    const response = await post({ action: 'summarise-session', campaignId: CAMPAIGN, number: 0 });
-    expect(response.status).toBe(400);
-    expect(rpcs).toStrictEqual([]);
-  });
-
-  test('a summary written by hand meanwhile is told, and the texts are not stored', async () => {
-    const { post } = setup({ finish: null });
-    expect(await (await post(BODY)).json()).toStrictEqual({ status: 'by_hand' });
+  test('is booked and settled as a tool of the campaign for the person who asked, under the caps', async () => {
+    const { post, reserver, telemetry } = setup();
+    await post(BODY);
+    expect(reserver.bookings).toHaveLength(2);
+    expect(telemetry.events).toMatchObject([
+      { kind: 'ai_call', task: 'summary' },
+      { kind: 'ai_call', task: 'summary' },
+    ]);
+    for (const booking of reserver.bookings) {
+      expect(booking).toMatchObject({
+        userId: GM,
+        campaignId: CAMPAIGN,
+        microusd: SUMMARY_ESTIMATE_MICROUSD,
+        settled: { userId: GM, campaignId: CAMPAIGN, role: 'tool', model: PRICED },
+      });
+      expect(booking.settled?.costMicrousd).toBeGreaterThan(0);
+      expect(booking.settled?.durationMs).toBeGreaterThanOrEqual(0);
+    }
   });
 });

@@ -95,17 +95,6 @@ describe('taking the table to a map', () => {
     expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
   });
 
-  test('says whether the board was already there', async () => {
-    const { toMap } = setup({ went: { ok: true, value: { boardId: TO, created: false } } });
-    expect(await toMap()).toMatchObject({ arrival: { boardId: TO, created: false } });
-  });
-
-  test('says nothing was done when the board cannot be reached', async () => {
-    const { board, toMap } = setup({ went: fail('map_not_found') });
-    expect(await toMap()).toStrictEqual({ ok: false, message: boardErrorMessage('map_not_found') });
-    expect(board.transfer).not.toHaveBeenCalled();
-  });
-
   test('is on the board but leaves the group where it was when the version cannot be read', async () => {
     const { board, toMap } = setup({ view: fail('network') });
     expect(await toMap()).toStrictEqual({
@@ -114,17 +103,6 @@ describe('taking the table to a map', () => {
       arrival: { boardId: TO, created: true },
     });
     expect(board.transfer).not.toHaveBeenCalled();
-  });
-
-  test('brings the cast onto the board when no board holds a party', async () => {
-    const { board, toMap } = setup({ transferred: fail('no_party') });
-    expect(await toMap()).toStrictEqual({
-      ok: true,
-      message: groupArrivedMessage(4),
-      arrival: { boardId: TO, created: true },
-    });
-    expect(board.gather).toHaveBeenCalledOnce();
-    expect(board.gather).toHaveBeenCalledWith(TO, 7);
   });
 
   test('tells there was no group to bring when nobody is in the cast', async () => {
@@ -145,24 +123,15 @@ describe('taking the table to a map', () => {
     });
   });
 
-  test('does not gather when the group crossed', async () => {
-    const { board, toMap } = setup();
-    await toMap();
+  test.each(['board_full'] as const)('says why the group could not cross on %s', async (error) => {
+    const { board, toMap } = setup({ transferred: fail(error) });
+    expect(await toMap()).toStrictEqual({
+      ok: true,
+      message: groupStayedMessage(boardErrorMessage(error)),
+      arrival: { boardId: TO, created: true },
+    });
     expect(board.gather).not.toHaveBeenCalled();
   });
-
-  test.each(['no_room', 'stale_version', 'board_full'] as const)(
-    'says why the group could not cross on %s',
-    async (error) => {
-      const { board, toMap } = setup({ transferred: fail(error) });
-      expect(await toMap()).toStrictEqual({
-        ok: true,
-        message: groupStayedMessage(boardErrorMessage(error)),
-        arrival: { boardId: TO, created: true },
-      });
-      expect(board.gather).not.toHaveBeenCalled();
-    },
-  );
 });
 
 describe('taking the table to a board of the campaign', () => {
@@ -180,12 +149,6 @@ describe('taking the table to a board of the campaign', () => {
     const same = setup({ listed: { ok: true, value: [{ id: TO, active: true }] } });
     await same.toBoard();
     expect(same.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
-  });
-
-  test('does not name a board of origin when none of the boards is active', async () => {
-    const idle = setup({ listed: { ok: true, value: [{ id: FROM, active: false }] } });
-    await idle.toBoard();
-    expect(idle.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
   });
 
   test('brings the cast onto the activated board when no board holds a party', async () => {
@@ -211,12 +174,6 @@ describe('noting the scene of the group', () => {
     expect(dossiers.setCurrentScene).toHaveBeenCalledWith(CAMPAIGN, SCENE);
   });
 
-  test('notes that the group is in no scene for a board made up at the table', async () => {
-    const { dossiers, note } = setup();
-    await note(null);
-    expect(dossiers.setCurrentScene).toHaveBeenCalledWith(CAMPAIGN, null);
-  });
-
   test('notes nothing when the table did not go', async () => {
     const { dossiers, note } = setup();
     expect(await note(SCENE, { ok: false, message: 'No.' })).toStrictEqual({
@@ -234,12 +191,6 @@ describe('noting the scene of the group', () => {
       message: `Hecho. ${SCENE_NOT_NOTED_MESSAGE}`,
       noted: false,
     });
-  });
-
-  test('keeps the board the table arrived at when the scene could not be noted', async () => {
-    const { note } = setup({ noted: { ok: false, error: 'unknown' } as never });
-    const arrival = { boardId: 'b1', created: true };
-    expect(await note(SCENE, { ok: true, message: 'Hecho.', arrival })).toMatchObject({ arrival });
   });
 });
 

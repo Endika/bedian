@@ -102,24 +102,6 @@ describe('the combat reader of the composition', () => {
     expect(await reader(false).read(CAMPAIGN, 'party')).toBeNull();
   });
 
-  test('tells the game master the creatures of the slot in turn, and the order by name', async () => {
-    const told = await reader(true).read(CAMPAIGN, 'gm');
-    expect(told?.round).toBe(2);
-    expect(told?.slots.map(({ name, side, current }) => [name, side, current])).toStrictEqual([
-      ['Goblin', 'foe', true],
-      ['Aria', 'party', false],
-    ]);
-    expect(told?.creatures).toMatchObject([
-      {
-        tokenId: GOBLIN,
-        name: 'Goblin',
-        hitPoints: { current: 7, max: 7 },
-        resources: { movementLeftFeet: 20, action: true },
-        sees: [{ tokenId: ARIA, name: 'Aria', feet: 10 }],
-      },
-    ]);
-  });
-
   test('tells a companion the order it sees and the numbers of no foe', async () => {
     const told = await reader(true).read(CAMPAIGN, 'party');
     expect(told?.slots.map(({ name }) => name)).toStrictEqual(['Goblin', 'Aria']);

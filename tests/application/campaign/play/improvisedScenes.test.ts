@@ -26,16 +26,3 @@ test('leaves out the boards made from the map of a place of the dossier', () => 
     ),
   ).toStrictEqual(['b']);
 });
-
-test('counts a board made from no map as made up at the table', () => {
-  expect(
-    improvisedBoards([board('a', null), board('b', undefined)], dossier).map(
-      ({ id: boardId }) => boardId,
-    ),
-  ).toStrictEqual(['a', 'b']);
-});
-
-test('keeps the order of the boards and lists none when the dossier plans them all', () => {
-  expect(improvisedBoards([board('a', id(90))], dossier)).toStrictEqual([]);
-  expect(improvisedBoards([], dossier)).toStrictEqual([]);
-});

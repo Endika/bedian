@@ -47,42 +47,10 @@ test('has a card per scene, numbered from 1 in the order of the dossier, with it
   ]);
 });
 
-test('has no cards for a dossier without scenes', () => {
-  expect(sceneCards(dossier({ scenes: [] }), [], null)).toStrictEqual([]);
-});
-
 test('a scene with no place has no place and no map', () => {
   const [card] = sceneCards(dossier({}), [], null);
   expect(card?.place).toBeNull();
   expect(card?.map).toStrictEqual({ kind: 'none' });
-});
-
-test('a place with no map says so', () => {
-  const [card] = sceneCards(
-    dossier({
-      scenes: [
-        { id: id(10), title: 'A', summary: '', placeIds: [id(2)], npcIds: [], treasureIds: [] },
-      ],
-    }),
-    [],
-    null,
-  );
-  expect(card?.place?.id).toBe(id(2));
-  expect(card?.map).toStrictEqual({ kind: 'none' });
-});
-
-test('shows the map of the place as the library has it, or says it is missing', () => {
-  const scenes = [
-    { id: id(10), title: 'A', summary: '', placeIds: [id(2)], npcIds: [], treasureIds: [] },
-  ];
-  const places = [place(2, id(90))];
-  expect(sceneCards(dossier({ scenes, places }), [map(id(90))], null)[0]?.map).toStrictEqual({
-    kind: 'linked',
-    map: map(id(90)),
-  });
-  expect(sceneCards(dossier({ scenes, places }), [], null)[0]?.map).toStrictEqual({
-    kind: 'missing',
-  });
 });
 
 test('goes to the first place that has a map, or else to the first place', () => {

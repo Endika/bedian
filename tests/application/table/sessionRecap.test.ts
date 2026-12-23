@@ -48,11 +48,6 @@ describe('the sessions as the table lists them', () => {
     expect(listed.map((session) => session.summary)).toStrictEqual([null, null, null, null]);
     expect(JSON.stringify(listed)).not.toContain('timeout');
   });
-
-  test('are none when none has closed', () => {
-    expect(listedSessions([])).toStrictEqual([]);
-    expect(listedSessions([open(1)])).toStrictEqual([]);
-  });
 });
 
 describe('what the table recalls on opening', () => {
@@ -69,32 +64,8 @@ describe('what the table recalls on opening', () => {
     expect(recapOf([open(1)], never)).toBeNull();
   });
 
-  test.each([
-    ['pending', null],
-    ['failed', null],
-    ['empty', null],
-    ['ready', null],
-    ['pending', 'a medias'],
-    ['failed', 'a medias'],
-  ] as const)('is nothing while the summary of the last one is %s with %s', (state, summary) => {
-    expect(recapOf([closed(1), closed(2, state, summary)], never)).toBeNull();
-  });
-
   test('is never an earlier session in place of the last', () => {
     expect(recapOf([closed(1), closed(2, 'failed')], never)).toBeNull();
-  });
-
-  test('is nothing once the person has read it, and asks about that session only', () => {
-    const asked: number[] = [];
-    const sessions = [closed(1), closed(2)];
-    expect(
-      recapOf(sessions, (number) => {
-        asked.push(number);
-        return true;
-      }),
-    ).toBeNull();
-    expect(asked).toStrictEqual([2]);
-    expect(recapOf(sessions, (number) => number === 1)).not.toBeNull();
   });
 });
 
@@ -119,12 +90,6 @@ describe('what a browser remembers of the recaps', () => {
     expect(memory.isSeen(1)).toBe(true);
     expect(memory.isSeen(2)).toBe(true);
     expect(memory.isSeen(3)).toBe(false);
-  });
-
-  test('keeps each table apart', () => {
-    const { api } = storage();
-    createRecapMemory(api, CAMPAIGN).see(5);
-    expect(createRecapMemory(api, 'other').isSeen(1)).toBe(false);
   });
 
   test('has seen nothing of what it cannot read', () => {

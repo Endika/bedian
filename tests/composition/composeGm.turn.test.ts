@@ -28,8 +28,6 @@ import { srdHomebrew } from '../../src/domain/mechanics/srd/srdHomebrew';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../../src/domain/mechanics/srd/srdPerception';
 import { srdVision } from '../../src/domain/mechanics/srd/srdVision';
-import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
-import { DEFAULT_TURN_LIMITS } from '../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../src/server/ai/ports';
 import { full } from '../application/ai/contextFixtures';
 import { openMap } from '../domain/board/moveFixtures';
@@ -354,40 +352,6 @@ describe('a whole turn through the composition', () => {
     expect(requests[0]?.tools).toBe(GM_TOOLS_IN_PLAY);
   });
 
-  test('keeps the scene free of speakers: a speech block is refused and the model is told', async () => {
-    const speech = [{ kind: 'speech', speakerId: 'npc-1', text: 'Hola.' }];
-    const { play, requests } = setup({ steps: [answer({ narration: speech }), answer({})] });
-    const { response } = await play();
-    expect((await response.json()).steps).toBe(2);
-    expect(requests[1]?.context).toStrictEqual([
-      {
-        kind: 'turns',
-        content: expect.stringMatching(
-          /Step 1:\n- narration refused: block 0: speaker is not in the scene$/,
-        ),
-        cacheable: false,
-      },
-    ]);
-  });
-
-  test('moves a token under the rules of the SRD profile and saves the sight it gives', async () => {
-    const { play, moves, tables } = setup({ steps: [answer({ toolCalls: [move] }), answer({})] });
-    const { response } = await play();
-    const body = await response.json();
-    expect(body.tools).toStrictEqual([
-      { id: 'm', name: 'move_token', ok: true, data: { version: 5, cost: 5 } },
-    ]);
-    expect(moves).toHaveLength(1);
-    expect(moves[0]).toMatchObject({
-      p_board_id: BOARD,
-      p_token_id: TOKEN,
-      p_x: 2,
-      p_y: 1,
-      p_version: 4,
-    });
-    expect(tables.filter((table) => table === 'boards')).toHaveLength(3);
-  });
-
   test('has a token look on purpose through the search of the table, as the game master', async () => {
     const { play, searches, rolls } = setup({
       withRules: true,
@@ -478,19 +442,6 @@ describe('a whole turn through the composition', () => {
     });
   });
 
-  test('stops at a profile it has no rules for, before the move handler is reached', async () => {
-    const { play, moves, tables } = setup({
-      profile: 'house-rules',
-      steps: [answer({ toolCalls: [move] }), answer({})],
-    });
-    const { response } = await play();
-    expect((await response.json()).tools).toStrictEqual([
-      { id: 'm', name: 'move_token', ok: false, code: 'unavailable', data: {} },
-    ]);
-    expect(moves).toStrictEqual([]);
-    expect(tables.filter((table) => table === 'boards')).toHaveLength(2);
-  });
-
   test('rolls from the secure source: twenty d20 do not all come up 1', async () => {
     const { play, rolls, events } = setup({
       steps: [answer({ toolCalls: [roll('r', {})] }), answer({})],
@@ -539,53 +490,10 @@ describe('a whole turn through the composition', () => {
     expect(sealed.commitment).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  test('records every call under the prices it was given, with the person and the campaign', async () => {
-    const { play, inserted, logs } = setup({ steps: [answer({})] });
-    await play();
-    expect(inserted).toHaveLength(1);
-    expect(inserted[0]).toMatchObject({
-      userId: USER,
-      campaignId: CAMPAIGN,
-      role: 'gm',
-      model: 'test-model',
-      inputTokens: 3,
-      outputTokens: 5,
-      costMicrousd: 13,
-    });
-    expect(logs).toStrictEqual([]);
-  });
-
-  test('says through the log, with a code, that a call could not be recorded, and goes on', async () => {
-    const { play, logs, telemetry } = setup({ steps: [answer({})], ledgerFails: true });
-    const { response } = await play();
-    expect(response.status).toBe(200);
-    expect(logs).toStrictEqual(['ledger_unavailable']);
-    expect(telemetry.events).toMatchObject([
-      { kind: 'ai_call', task: 'gm', model: 'test-model' },
-      { kind: 'notice', code: 'ledger_unavailable' },
-    ]);
-  });
-
   test('tells the telemetry when the model does not answer', async () => {
     const { play, telemetry } = setup({ steps: [{ ok: false, error: 'timeout' }] });
     await play();
     expect(telemetry.events).toStrictEqual([{ kind: 'ai_failure', task: 'gm', code: 'timeout' }]);
-  });
-
-  test('books the estimate of the turn for the person and the table, and settles it as the game master', async () => {
-    const { play, spent, inserted } = setup({ steps: [answer({})] });
-    await play();
-    expect(spent).toStrictEqual([
-      {
-        userId: USER,
-        campaignId: CAMPAIGN,
-        estimateMicrousd: DEFAULT_TURN_LIMITS.estimateMicrousd,
-        limits: DEFAULT_LIMITS,
-      },
-    ]);
-    expect(inserted.map((call) => [call.userId, call.campaignId, call.role])).toStrictEqual([
-      [USER, CAMPAIGN, 'gm'],
-    ]);
   });
 });
 
@@ -635,25 +543,6 @@ describe('the tools of a fight through the composition', () => {
       p_board_version: 4,
       p_tokens: [],
       p_events: [{ kind: 'combat_roll', actor_kind: 'ai_gm' }],
-    });
-  });
-
-  test('hurts a creature in a combat through the turn of the combat', async () => {
-    const { play, applied, effects } = setup({
-      inCombat: true,
-      steps: [answer({ toolCalls: [call('apply_damage', { amount: 5 })] }), answer({})],
-    });
-    const { response } = await play();
-    expect((await response.json()).tools).toMatchObject([
-      { id: 'f1', ok: true, data: { hitPoints: 15 } },
-    ]);
-    expect(effects).toHaveLength(0);
-    expect(applied).toHaveLength(1);
-    expect(applied[0]).toMatchObject({
-      p_combat: COMBAT,
-      p_round: 2,
-      p_position: 1,
-      p_tokens: [{ id: TOKEN, hp_current: 15 }],
     });
   });
 

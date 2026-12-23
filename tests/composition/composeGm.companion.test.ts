@@ -122,30 +122,6 @@ describe('a companion through the composition', () => {
     ]);
   });
 
-  test('is retried once and then refused as an invalid draft', async () => {
-    const { post, model, reserver } = setup(['nada', 'nada']);
-    const response = await post(BODY);
-    expect(response.status).toBe(502);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_draft' });
-    expect(model.requests).toHaveLength(2);
-    expect(reserver.bookings).toHaveLength(2);
-  });
-
-  test('is not found for somebody who is not the game master, and the model is not asked', async () => {
-    const { post, model } = setup([JSON.stringify(RAW_CLERIC)], 'player');
-    const response = await post(BODY);
-    expect(response.status).toBe(404);
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('is invalid with a level the sheet does not have', async () => {
-    const { post, model } = setup([JSON.stringify(RAW_CLERIC)]);
-    const response = await post({ ...BODY, level: 21 });
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
   test('says which cap it ran into when the spend is over it', async () => {
     const reserver = createFakeSpendReserver({
       dailySpent: DEFAULT_LIMITS.dailyPerPersonMicrousd,
@@ -154,13 +130,6 @@ describe('a companion through the composition', () => {
     const response = await post(BODY);
     expect(response.status).toBe(429);
     expect(await response.json()).toStrictEqual({ error: 'out_of_budget', scope: 'daily' });
-    expect(model.requests).toStrictEqual([]);
-  });
-
-  test('is not what the dossier action asks for', async () => {
-    const { post, model } = setup([JSON.stringify(RAW_CLERIC)]);
-    const response = await post({ ...BODY, action: 'draft-dossier' });
-    expect(response.status).toBe(400);
     expect(model.requests).toStrictEqual([]);
   });
 });

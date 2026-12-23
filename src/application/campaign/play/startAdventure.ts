@@ -11,7 +11,7 @@ import type { Trip } from './travel';
 export const PREPARING_SCENE_MESSAGE = 'Preparando la escena…';
 export const NO_FIRST_PLACE_MESSAGE =
   'La aventura aún no tiene un primer lugar con mapa. Dibújalo en «Gestionar la partida» y vuelve.';
-export const TRIP_NOT_NOTED_MESSAGE =
+const TRIP_NOT_NOTED_MESSAGE =
   'La mesa no ha podido apuntar el comienzo de la aventura. Inténtalo de nuevo.';
 
 export type StartAdventureDeps = {

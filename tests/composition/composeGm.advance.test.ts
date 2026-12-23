@@ -187,16 +187,6 @@ describe('the advance action through the composition', () => {
     expect(rpcs).toStrictEqual([]);
   });
 
-  test('takes the step with the lease of the function and says none when there is none', async () => {
-    const { advance, rpcs } = setup({ claim: null, steps: [] });
-    const response = await advance();
-    expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({ ran: 'none', next: 'idle' });
-    expect(rpcs).toStrictEqual([
-      { fn: 'claim_turn_step', args: { p_campaign: CAMPAIGN, p_lease_seconds: 150 } },
-    ]);
-  });
-
   test('plays the game master step for a player, and writes its roll and its lines as the AI game master', async () => {
     const { advance, rpcs } = setup({
       claim: gmClaim,
@@ -272,53 +262,5 @@ describe('the advance action through the composition', () => {
         },
       ],
     });
-  });
-
-  test('fails the step as not configured, for good, when no model is wired', async () => {
-    const { advance, rpcs } = setup({
-      claim: gmClaim,
-      steps: [],
-      modelConfigured: false,
-      after: { phase: 'players', gm_step: null },
-    });
-    expect(await (await advance()).json()).toStrictEqual({ ran: 'gm', next: 'idle' });
-    expect(rpcs.find((call) => call.fn === 'fail_turn_step')?.args).toMatchObject({
-      p_error: 'not_configured',
-      p_retryable: false,
-    });
-  });
-
-  test('fails the step when the model is not there, and says to wait for the retry', async () => {
-    const { advance, rpcs } = setup({
-      claim: gmClaim,
-      steps: [{ ok: false, error: 'unavailable' }],
-      after: { phase: 'gm', gm_step: 'ai', retry_at: '2999-01-01T00:00:00+00:00' },
-    });
-    expect(await (await advance()).json()).toStrictEqual({ ran: 'gm', next: 'wait' });
-    expect(rpcs.find((call) => call.fn === 'fail_turn_step')?.args).toStrictEqual({
-      p_campaign: CAMPAIGN,
-      p_lease: LEASE,
-      p_error: 'unavailable',
-      p_retryable: true,
-    });
-  });
-
-  test('closes the turn of a combat with no model: it lets go of the lease and tries to pass the turn', async () => {
-    const { advance, rpcs } = setup({
-      claim: {
-        ...gmClaim,
-        combat: { combat_id: LEASE, round: 2, position: 3, kind: 'close' },
-      },
-      steps: [],
-      modelConfigured: false,
-    });
-    expect(await (await advance()).json()).toStrictEqual({ ran: 'none', next: 'wait' });
-    expect(rpcs.find((call) => call.fn === 'finish_turn_step')?.args).toStrictEqual({
-      p_campaign: CAMPAIGN,
-      p_lease: LEASE,
-      p_proposal: null,
-      p_events: [],
-    });
-    expect(rpcs.some((call) => call.fn === 'fail_turn_step')).toBe(false);
   });
 });

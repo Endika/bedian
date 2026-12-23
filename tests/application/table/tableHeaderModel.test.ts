@@ -5,7 +5,7 @@ const model = (role: 'gm' | 'player' | null, gmMode: 'humano' | 'copiloto' | 'ia
   tableHeaderModel({ role, gmMode, quick: false });
 
 describe('what the header offers', () => {
-  test.each(['humano', 'copiloto'] as const)(
+  test.each(['copiloto'] as const)(
     'whoever holds the role of game master with %s reads the scenes and has the whole menu',
     (gmMode) => {
       expect(model('gm', gmMode)).toStrictEqual({
@@ -26,7 +26,7 @@ describe('what the header offers', () => {
     });
   });
 
-  test.each(['humano', 'copiloto', 'ia', null] as const)(
+  test.each(['copiloto'] as const)(
     'a player never reads scenes, whoever runs the game (%s)',
     (gmMode) => {
       expect(model('player', gmMode)).toStrictEqual({

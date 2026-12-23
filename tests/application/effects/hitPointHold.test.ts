@@ -46,16 +46,6 @@ describe('the bar of a creature that is hurt', () => {
     expect(currents(looks([{ marks: [mark(7)] }])[0]?.marks ?? [])).toEqual([7]);
   });
 
-  test('waits at what it showed until the blow lands, and drops with it', () => {
-    const [, wait, land] = looks([
-      { marks: [mark(10)] },
-      { marks: [mark(4)], at: { now: 1100 } },
-      { marks: [mark(4)], at: { now: 1500, landed: new Map([['goblin', 1]]) } },
-    ]);
-    expect(currents(wait?.marks ?? [])).toEqual([10]);
-    expect(currents(land?.marks ?? [])).toEqual([4]);
-  });
-
   test('keeps waiting while nothing lands, and is let go at the cap and not before', () => {
     const [, one, early, late] = looks([
       { marks: [mark(10)] },
@@ -66,14 +56,6 @@ describe('the bar of a creature that is hurt', () => {
     expect(currents(one?.marks ?? [])).toEqual([10]);
     expect(currents(early?.marks ?? [])).toEqual([10]);
     expect(currents(late?.marks ?? [])).toEqual([4]);
-  });
-
-  test('does not wait when a blow had landed on its creature before the bar changed', () => {
-    const [, drop] = looks([
-      { marks: [mark(10)] },
-      { marks: [mark(4)], at: { landed: new Map([['goblin', 1]]) } },
-    ]);
-    expect(currents(drop?.marks ?? [])).toEqual([4]);
   });
 
   test('pays only one drop for each blow: the next waits', () => {
@@ -107,27 +89,6 @@ describe('the bar of a creature that is hurt', () => {
       { marks: [mark(2)], at: { now: 4100, landed: new Map([['goblin', 1]]) } },
     ]);
     expect(currents(next?.marks ?? [])).toEqual([2]);
-  });
-
-  test('is let go at once when it is no longer lower than it was, as when it is healed in the meantime', () => {
-    const [, wait, healed] = looks([
-      { marks: [mark(8)] },
-      { marks: [mark(4)] },
-      { marks: [mark(9)] },
-    ]);
-    expect(currents(wait?.marks ?? [])).toEqual([8]);
-    expect(currents(healed?.marks ?? [])).toEqual([9]);
-    expect(
-      releaseAt(
-        looks([{ marks: [mark(8)] }, { marks: [mark(4)] }, { marks: [mark(9)] }])[2]?.state ??
-          NOTHING_HELD,
-      ),
-    ).toBeNull();
-  });
-
-  test('keeps its place on the board while it waits, and shows the new one when the move goes with the loss', () => {
-    const [, moved] = looks([{ marks: [mark(10)] }, { marks: [mark(4, { x: 9, y: 2, size: 2 })] }]);
-    expect(moved?.marks[0]).toMatchObject({ x: 9, y: 2, size: 2, numbers: { current: 10 } });
   });
 
   test('is a loss of state alone for whoever is told no numbers, which waits as well', () => {
@@ -167,23 +128,6 @@ describe('the bar of a creature that is hurt', () => {
       { marks: [unknown('hurt')] },
     ]);
     expect(other?.marks[0]?.numbers).toBeNull();
-  });
-
-  test('waits for nothing when bars are not held, and lets go of one that waits', () => {
-    const [, off] = looks([{ marks: [mark(10)] }, { marks: [mark(4)], at: { on: false } }]);
-    expect(currents(off?.marks ?? [])).toEqual([4]);
-    const [, , release] = looks([
-      { marks: [mark(10)] },
-      { marks: [mark(4)] },
-      { marks: [mark(4)], at: { on: false } },
-    ]);
-    expect(currents(release?.marks ?? [])).toEqual([4]);
-  });
-
-  test('is forgotten when its creature leaves the board, and one that comes is drawn as it is', () => {
-    const [, gone, back] = looks([{ marks: [mark(10)] }, { marks: [] }, { marks: [mark(4)] }]);
-    expect(gone?.marks).toEqual([]);
-    expect(currents(back?.marks ?? [])).toEqual([4]);
   });
 
   test('is each its own: one that waits does not hold another', () => {

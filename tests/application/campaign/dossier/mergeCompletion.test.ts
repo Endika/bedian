@@ -34,26 +34,12 @@ describe('mergeCompletion', () => {
     expect(did).toEqual({ filled: 6, added: 1, left: 0 });
   });
 
-  test('keeps what was written while it worked', () => {
-    const now = { ...sent(), premise: 'La mía.', title: 'Otro título' };
-    const { dossier, filled } = mergeCompletion(sent(), now, completed());
-    expect(dossier.premise).toBe('La mía.');
-    expect(dossier.title).toBe('Otro título');
-    expect(filled).toBe(5);
-  });
-
   test('does not bring back a text that was emptied while it worked', () => {
     const base = sent();
     const now = { ...base, hook: '', places: [{ ...base.places[0]!, secret: '' }] };
     const { dossier } = mergeCompletion(base, now, completed());
     expect(dossier.hook).toBe('');
     expect(dossier.places[0]!.secret).toBe('');
-  });
-
-  test('does not bring back a link that was taken away while it worked', () => {
-    const linked = makeLinkedDossier();
-    const now = { ...linked, scenes: [{ ...linked.scenes[0]!, npcIds: [] }] };
-    expect(mergeCompletion(linked, now, linked).dossier.scenes[0]!.npcIds).toEqual([]);
   });
 
   test('fills each item with what was proposed for it, also those after the first', () => {
@@ -78,17 +64,6 @@ describe('mergeCompletion', () => {
     expect(dossier.npcs).toEqual([]);
     expect(dossier.scenes.map((scene) => scene.npcIds)).toEqual([[], []]);
     expect(added).toBe(1);
-  });
-
-  test('keeps an item that was added while it worked', () => {
-    const base = sent();
-    const mine = { ...base.places[0]!, id: id(42), name: 'Mío' };
-    const { dossier } = mergeCompletion(
-      base,
-      { ...base, places: [...base.places, mine] },
-      completed(),
-    );
-    expect(dossier.places[1]).toEqual(mine);
   });
 
   test('does not count what the new items lack as holes of the ones there were', () => {

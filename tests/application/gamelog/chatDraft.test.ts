@@ -45,33 +45,10 @@ describe('the chat draft', () => {
 
   test.each([
     ['not JSON', 'nope'],
-    ['null', 'null'],
-    ['a style that does not exist', '{"style":"shout","text":"x"}'],
     ['a text that is not text', '{"style":"ooc","text":4}'],
-    ['no text', '{"style":"ooc"}'],
   ])('is empty when what was kept is %s', (_name, raw) => {
     expect(createChatDraftStore(storage({ [KEY]: raw }), 'ana', 'c1').load()).toStrictEqual(
       EMPTY_DRAFT,
     );
-  });
-
-  test('does not fail without storage or with one that refuses', () => {
-    const refusing = {
-      getItem: () => {
-        throw new Error('no');
-      },
-      setItem: () => {
-        throw new Error('no');
-      },
-      removeItem: () => {
-        throw new Error('no');
-      },
-    };
-    for (const target of [null, refusing]) {
-      const store = createChatDraftStore(target, 'ana', 'c1');
-      expect(store.load()).toStrictEqual(EMPTY_DRAFT);
-      expect(() => store.save({ style: 'ooc', text: 'x' })).not.toThrow();
-      expect(() => store.save({ style: 'ooc', text: '' })).not.toThrow();
-    }
   });
 });

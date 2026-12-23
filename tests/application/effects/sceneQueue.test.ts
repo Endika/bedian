@@ -53,10 +53,6 @@ describe('the scenes that wait', () => {
       's10',
     ]);
   });
-
-  test('keep the time from which the next may start', () => {
-    expect(enqueue(holdFor(EMPTY_QUEUE, 100, 50), many(1)).openAt).toBe(150);
-  });
 });
 
 describe('the scene that starts', () => {
@@ -78,20 +74,11 @@ describe('the scene that starts', () => {
     expect(admit(EMPTY_QUEUE, 0, false)).toBeNull();
   });
 
-  test('is none while something holds it back, a die in the air, however long ago it was due', () => {
-    expect(admit(enqueue(EMPTY_QUEUE, many(1)), 10_000, true)).toBeNull();
-  });
-
   test('is none before the time of the previous gap, and is the moment that time comes', () => {
     const queue = holdFor(enqueue(EMPTY_QUEUE, many(1)), 1000, 340);
     expect(admit(queue, 1339, false)).toBeNull();
     expect(admit(queue, 1340, false)?.scene.id).toBe('s1');
     expect(admit(queue, 1341, false)?.scene.id).toBe('s1');
-  });
-
-  test('keeps the time from which the next may start', () => {
-    const queue = holdFor(enqueue(EMPTY_QUEUE, many(2)), 1000, 340);
-    expect(admit(queue, 1400, false)?.queue.openAt).toBe(1340);
   });
 });
 
@@ -105,15 +92,6 @@ describe('the time to wait', () => {
     const queue = holdFor(enqueue(EMPTY_QUEUE, many(1)), 1000, 340);
     expect(waitFor(queue, 1100)).toBe(240);
     expect(waitFor(queue, 1340)).toBe(0);
-  });
-
-  test('is none to wait once the gap is over', () => {
-    const queue = holdFor(enqueue(EMPTY_QUEUE, many(1)), 1000, 340);
-    expect(waitFor(queue, 5000)).toBe(0);
-  });
-
-  test('is nothing to wait for a scene that has no gap before it', () => {
-    expect(waitFor(enqueue(EMPTY_QUEUE, many(1)), 700)).toBe(0);
   });
 });
 

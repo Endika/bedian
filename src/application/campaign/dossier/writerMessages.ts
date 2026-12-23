@@ -50,7 +50,7 @@ export const mapWriterErrorMessage = messages({
 /** The line that says the writer is working, and then, every few seconds, a flourish of its own. */
 export const WORKING_MESSAGE = 'El máster está preparando la aventura…';
 
-export const WORKING_FLOURISHES: readonly string[] = [
+const WORKING_FLOURISHES: readonly string[] = [
   'Desplegando mapas y afilando los dados…',
   'Pactando con el tabernero quién sabe demasiado…',
   'Escondiendo un secreto donde nadie mire…',

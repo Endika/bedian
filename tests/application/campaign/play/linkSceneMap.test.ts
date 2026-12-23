@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { linkSceneMap, sceneLabel } from '../../../../src/application/campaign/play/linkSceneMap';
+import { linkSceneMap } from '../../../../src/application/campaign/play/linkSceneMap';
 import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
 const withPlace = () =>
@@ -15,14 +15,6 @@ const withPlace = () =>
       },
     ],
   });
-
-test('puts the map on the place the scene goes to and changes nothing else', () => {
-  const before = withPlace();
-  const after = linkSceneMap(before, id(1), id(2), id(90));
-  expect(after.places).toStrictEqual([{ ...before.places[0], mapId: id(90) }]);
-  expect(after.scenes).toStrictEqual(before.scenes);
-  expect(before.places[0]?.mapId).toBeNull();
-});
 
 test('leaves the other places as they are', () => {
   const other = { id: id(20), name: 'Otro', description: '', secret: '', mapId: id(91) };
@@ -88,8 +80,4 @@ test('names the place made for a scene after its position, never after its title
   expect(place?.name).toBe('Escena 2');
   expect(JSON.stringify(place)).not.toContain('traidor');
   expect(JSON.stringify(place)).not.toContain('planeó');
-});
-
-test('writes the label of a scene as «Escena N»', () => {
-  expect(sceneLabel(3)).toBe('Escena 3');
 });

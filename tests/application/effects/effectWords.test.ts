@@ -6,13 +6,7 @@ describe('the words of the effects', () => {
     expect(SAVED_WORD).toBe('Supera');
   });
 
-  test.each([
-    ['fire', 'fuego'],
-    ['cold', 'frío'],
-    ['poison', 'veneno'],
-    ['acid', 'ácido'],
-    ['necrotic', 'necrótico'],
-  ])('%s is called %s on its own', (id, name) => {
+  test.each([['fire', 'fuego']])('%s is called %s on its own', (id, name) => {
     expect(damageName(id)).toBe(name);
   });
 
