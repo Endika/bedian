@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.283.0](https://github.com/Endika/bedian/compare/v0.282.0...v0.283.0) (2026-12-23)
+
+
+### Features
+
+* **campaign:** make a homebrew item from a treasure of the dossier ([c5feebc](https://github.com/Endika/bedian/commit/c5feebc7fddf2846ffd4ad631cf3c00fa09cee85))
+
+
+### Bug Fixes
+
+* **board:** draw the mist as one haze instead of overlapping discs ([3a980bb](https://github.com/Endika/bedian/commit/3a980bb4895518750b59a49b87e03bc6b3d62e51))
+* **board:** keep the mist and the dust in sight on a slow device ([a2165c2](https://github.com/Endika/bedian/commit/a2165c29d697001f40a2669951566bdb59998955))
+
 ## [0.282.0](https://github.com/Endika/bedian/compare/v0.281.0...v0.282.0) (2026-12-23)
 
 
