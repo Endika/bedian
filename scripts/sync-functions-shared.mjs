@@ -133,6 +133,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/character/srdRuleProfiles.ts',
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
+  'src/infrastructure/telemetry/posthogCapture.ts',
   'src/infrastructure/telemetry/posthogTelemetry.ts',
   'src/infrastructure/supabase/characterSheet.ts',
   'src/infrastructure/supabase/serverAiLedger.ts',

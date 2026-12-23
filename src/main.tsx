@@ -1,5 +1,6 @@
 import { render } from 'preact';
 import { createServices } from './bootstrap/container';
+import { reportCrashes } from './bootstrap/crashes';
 import { App } from './ui/App';
 import { ServicesProvider } from './ui/services/ServicesProvider';
 import './ui/theme/fonts.css';
@@ -11,6 +12,7 @@ import { DEFAULT_BRIDGE_URL } from './infrastructure/ai/bridgeProtocol';
 import { staleChunkReload } from './ui/staleChunk';
 
 staleChunkReload.listen(window);
+reportCrashes(window, import.meta.env.VITE_POSTHOG_KEY, __APP_VERSION__);
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
 applyThemeChoice(document.documentElement, readThemeChoice(browserStorage()));
