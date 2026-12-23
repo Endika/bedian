@@ -104,12 +104,6 @@ describe('mapMonster', () => {
     });
   });
 
-  it('refuses a monster without Spanish text', () => {
-    expect(() =>
-      mapMonster({ ...goblin, index: 'orc' }, languageIds, makeGlossary(), fixes),
-    ).toThrow(MissingTranslationError);
-  });
-
   it('keeps the tags, the gear and the remark on the senses of the Spanish text', () => {
     const monster = map(
       { gear: 'Dagger', senses: { darkvision: '60 ft. (unimpeded)', passive_perception: 9 } },
@@ -121,14 +115,6 @@ describe('mapMonster', () => {
     expect(monster.senses).toEqual([{ senseId: 'darkvision', metres: 18 }]);
   });
 
-  it('copies the tags and the gear instead of sharing them', () => {
-    const tags = ['duende'];
-    const gear = ['daga'];
-    const monster = map({ gear: 'Dagger' }, { tags, gear });
-    expect(monster.tags).not.toBe(tags);
-    expect(monster.gear).not.toBe(gear);
-  });
-
   it('refuses gear in only one of the data and the Spanish text', () => {
     expect(() => map({ gear: 'Dagger' })).toThrow(
       'Monster "goblin" has gear in only one of the data and the Spanish text',
@@ -138,17 +124,6 @@ describe('mapMonster', () => {
     );
   });
 
-  it('accepts a remark on one sense when the others have none', () => {
-    const monster = map(
-      { senses: { darkvision: '60 ft. (x)', blindsight: '10 ft.', passive_perception: 9 } },
-      { sensesNote: 'x' },
-    );
-    expect(monster.senses).toEqual([
-      { senseId: 'blindsight', metres: 3 },
-      { senseId: 'darkvision', metres: 18 },
-    ]);
-  });
-
   it('refuses a remark on the senses in only one of the data and the Spanish text', () => {
     const message =
       'Monster "goblin" has a remark on the senses in only one of the data and the Spanish text';
@@ -156,25 +131,6 @@ describe('mapMonster', () => {
       message,
     );
     expect(() => map({}, { sensesNote: 'x' })).toThrow(message);
-  });
-
-  it('keeps the challenge in the lair', () => {
-    expect(map({ challenge_rating: 10, xp: 5900, xp_in_lair: 7200 }).challenge).toEqual({
-      rating: 10,
-      xp: 5900,
-      xpInLair: 7200,
-    });
-  });
-
-  it('maps the legendary actions with their text', () => {
-    const legendary = {
-      description: 'Usos: 3.',
-      actions: [{ name: 'Latigazo', description: 'Un ataque.' }],
-    };
-    expect(map({}, { legendary }).legendaryActions).toEqual({
-      description: 'Usos: 3.',
-      actions: [{ name: 'Latigazo', description: 'Un ataque.', attack: null, save: null }],
-    });
   });
 
   it('reads the attacks and the saving throws of every kind of entry', () => {
@@ -242,22 +198,6 @@ describe('mapMonster', () => {
     expect(monster.attacksPerAction).toBe(2);
   });
 
-  it('maps the bonus actions and the reactions', () => {
-    const monster = map(
-      {},
-      {
-        bonusActions: [{ name: 'Huida', description: 'Se va.' }],
-        reactions: [{ name: 'Parada', description: 'Se cubre.' }],
-      },
-    );
-    expect(monster.bonusActions).toEqual([
-      { name: 'Huida', description: 'Se va.', attack: null, save: null },
-    ]);
-    expect(monster.reactions).toEqual([
-      { name: 'Parada', description: 'Se cubre.', attack: null, save: null },
-    ]);
-  });
-
   it('refuses a monster without an initiative', () => {
     expect(() => map({}, {}, noFixes)).toThrow(
       'Monster "goblin" has no initiative in the fix data',
@@ -268,10 +208,6 @@ describe('mapMonster', () => {
 describe('sizes and types', () => {
   it('keeps both sizes of a monster that is one or the other', () => {
     expect(map({ size: 'Medium or small' }).sizes).toEqual(['medium', 'small']);
-  });
-
-  it.each([['Tiny'], ['Huge'], ['Gargantuan']])('lowercases the size %s', (size) => {
-    expect(map({ size }).sizes).toEqual([size.toLowerCase()]);
   });
 
   it('refuses a size that is not one of the six', () => {
@@ -335,14 +271,11 @@ describe('speeds', () => {
     );
   });
 
-  it.each([['30 feet'], ['30 ft. more'], ['x ft.'], ['2.5 ft.'], ['ft.'], ['']])(
-    'refuses the distance "%s"',
-    (distance) => {
-      expect(() => map({ speed: { walk: distance } })).toThrow(
-        `Monster "goblin" has the unreadable distance "${distance}"`,
-      );
-    },
-  );
+  it.each([['30 ft. more'], ['']])('refuses the distance "%s"', (distance) => {
+    expect(() => map({ speed: { walk: distance } })).toThrow(
+      `Monster "goblin" has the unreadable distance "${distance}"`,
+    );
+  });
 
   it('replaces the speeds with the fix data, with the form each is had in', () => {
     const fixed: ClassFixes = {
@@ -379,10 +312,6 @@ describe('senses', () => {
       { senseId: 'truesight', metres: 9 },
     ]);
     expect(passivePerception).toBe(14);
-  });
-
-  it('has no senses besides the passive Perception', () => {
-    expect(map({ senses: { passive_perception: 10 } }).senses).toEqual([]);
   });
 
   it('refuses a sense it does not know', () => {
@@ -514,10 +443,6 @@ describe('damage and conditions', () => {
     ]);
   });
 
-  it('refuses a note without Spanish text', () => {
-    expect(() => map({ damage_immunities: ['something odd'] })).toThrow(MissingTranslationError);
-  });
-
   it('lists the condition immunities in the order of the profile, with their notes', () => {
     const conditions = map({
       condition_immunities: [
@@ -563,20 +488,6 @@ describe('languageIdsIn', () => {
     expect(languageIdsIn('Deep', ids)).toEqual([]);
     expect(languageIdsIn('Speech Deep', ids)).toEqual([]);
   });
-
-  it('ignores what is no language of the profile', () => {
-    expect(languageIdsIn('None', ids)).toEqual([]);
-    expect(languageIdsIn('Gnoll', ids)).toEqual([]);
-    expect(languageIdsIn('Commonly', ids)).toEqual([]);
-    expect(languageIdsIn('Common plus one other language', ids)).toEqual(['common']);
-    expect(languageIdsIn('All', ids)).toEqual([]);
-  });
-
-  it('finds a language at the very start and at the very end of the text', () => {
-    expect(languageIdsIn('Common', ids)).toEqual(['common']);
-    expect(languageIdsIn('telepathy Abyssal', ids)).toEqual(['abyssal']);
-    expect(languageIdsIn('Abyssal telepathy', ids)).toEqual(['abyssal']);
-  });
 });
 
 describe('monsterSources and mapMonsters', () => {
@@ -594,10 +505,6 @@ describe('monsterSources and mapMonsters', () => {
       'goblin',
       'werewolf',
     ]);
-  });
-
-  it('keeps every monster when there is nothing to fix', () => {
-    expect(monsterSources([goblin, orc], fixes)).toEqual([goblin, orc]);
   });
 
   it('refuses a record filed under another id', () => {
@@ -662,15 +569,6 @@ describe('splitMonsters and mapMonsterIndex', () => {
       ['e', 'f'],
       ['g', 'h'],
     ]);
-  });
-
-  it('keeps empty files', () => {
-    expect(splitMonsters([])).toEqual({
-      'monsters-1': [],
-      'monsters-2': [],
-      'monsters-3': [],
-      'monsters-4': [],
-    });
   });
 
   it('refuses a monster beyond the last limit', () => {

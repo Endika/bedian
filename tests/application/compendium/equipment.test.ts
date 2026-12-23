@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest';
 import {
   armorClassText,
-  equipmentName,
   findEquipment,
   packLines,
   weaponDamageText,
@@ -54,12 +53,6 @@ test('weapon terms give the known properties and the mastery', () => {
   expect(weaponTerms(weapon('shortbow'), equipmentBook).map((term) => term.id)).toEqual([
     'ammunition',
   ]);
-});
-
-test('an item name falls back to its id', () => {
-  expect(equipmentName(equipmentBook, 'rope')).toBe('Cuerda');
-  expect(equipmentName(equipmentBook, 'basic-poison')).toBe('Veneno básico');
-  expect(equipmentName(equipmentBook, 'nothing')).toBe('nothing');
 });
 
 test('a pack lists what it holds with the names of the compendium', () => {

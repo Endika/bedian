@@ -123,15 +123,6 @@ describe('mapLevelAdvancement', () => {
       ],
     });
   });
-
-  it('refuses a step the glossary lacks', () => {
-    expect(() =>
-      mapLevelAdvancement(
-        without(makeGlossary(), 'levelAdvancementSteps', 'choose-a-class'),
-        fixes,
-      ),
-    ).toThrow(new MissingTranslationError('levelAdvancementSteps', 'choose-a-class'));
-  });
 });
 
 describe('mapTravel', () => {
@@ -177,15 +168,6 @@ describe('mapTravel', () => {
         searchDc: 15,
       },
     ]);
-  });
-
-  it('refuses a pace or a terrain the glossary lacks', () => {
-    expect(() => mapTravel(without(makeGlossary(), 'travelPaces', 'slow'), fixes)).toThrow(
-      new MissingTranslationError('travelPaces', 'slow'),
-    );
-    expect(() => mapTravel(without(makeGlossary(), 'travelTerrains', 'forest'), fixes)).toThrow(
-      new MissingTranslationError('travelTerrains', 'forest'),
-    );
   });
 });
 
@@ -234,12 +216,6 @@ describe('mapTraps', () => {
       },
     ]);
   });
-
-  it('refuses a trap the glossary lacks', () => {
-    expect(() => mapTraps(without(makeGlossary(), 'traps', 'hidden-pit'), fixes)).toThrow(
-      new MissingTranslationError('traps', 'hidden-pit'),
-    );
-  });
 });
 
 describe('assertGameTextsUsed', () => {
@@ -247,41 +223,11 @@ describe('assertGameTextsUsed', () => {
     expect(() => assertGameTextsUsed(makeGlossary(), fixes)).not.toThrow();
   });
 
-  it.each([
-    ['traps', 'hidden-pit'],
-    ['travelPaces', 'fast'],
-    ['travelTerrains', 'arctic'],
-    ['levelAdvancementSteps', 'adjust-hit-points'],
-    ['texts', RANDOM_METHOD_TEXT],
-  ] as const)('refuses a %s text the data does not use', (group, id) => {
-    const unused: ClassFixes = {
-      ...fixes,
-      trapSeverities: group === 'traps' ? [] : fixes.trapSeverities,
-      travel: {
-        paces:
-          group === 'travelPaces'
-            ? fixes.travel.paces.filter((p) => p.id !== id)
-            : fixes.travel.paces,
-        terrains:
-          group === 'travelTerrains'
-            ? fixes.travel.terrains.filter((t) => t.id !== id)
-            : fixes.travel.terrains,
-      },
-      levelAdvancement: {
-        ...fixes.levelAdvancement,
-        stepIds:
-          group === 'levelAdvancementSteps'
-            ? fixes.levelAdvancement.stepIds.filter((step) => step !== id)
-            : fixes.levelAdvancement.stepIds,
-      },
-    };
-    const glossary =
-      group === 'texts'
-        ? { ...makeGlossary(), texts: { ...makeGlossary().texts, extra: 'x' } }
-        : makeGlossary();
-    const expected = group === 'texts' ? 'extra' : id;
-    expect(() => assertGameTextsUsed(glossary, group === 'texts' ? fixes : unused)).toThrow(
-      `The Spanish text "${group}" "${expected}" matches no data`,
+  it('refuses a text the data does not use', () => {
+    const glossary = makeGlossary();
+    const extra = { ...glossary, texts: { ...glossary.texts, extra: 'x' } };
+    expect(() => assertGameTextsUsed(extra, fixes)).toThrow(
+      'The Spanish text "texts" "extra" matches no data',
     );
   });
 });

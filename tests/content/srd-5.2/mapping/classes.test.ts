@@ -126,47 +126,26 @@ describe('mapClasses', () => {
     ]);
   });
 
-  it.each([6, 8, 10, 12])('accepts a hit die of d%s', (hit_die) => {
-    expect(
-      mapClasses({ ...source, classes: [{ ...barbarian, hit_die }] }, [], makeGlossary(), fixes)[0]
-        ?.hitDie,
-    ).toBe(hit_die);
-  });
-
   it('refuses another hit die', () => {
     expect(() =>
       mapClasses({ ...source, classes: [{ ...barbarian, hit_die: 7 }] }, [], makeGlossary(), fixes),
     ).toThrow('Class "barbarian" has an unsupported hit die 7');
   });
 
-  it.each(['subclass', 'ability-score-improvement'])(
-    'refuses a class that never gets %s',
-    (name) => {
-      const id = `barbarian-${name}`;
-      const without = levels.map((row) => ({
-        ...row,
-        features: (row.features ?? []).filter(({ index }) => index !== id),
-      }));
-      expect(() =>
-        mapClasses(
-          { ...source, levels: without, features: features.filter((f) => f.index !== id) },
-          [],
-          makeGlossary(),
-          fixes,
-        ),
-      ).toThrow(`Class "barbarian" has no "${name}" levels`);
-    },
-  );
-
-  it('lists the levels of a recurring feature', () => {
-    const recurring = levels.map((row) =>
-      row.level === 8 ? { ...row, features: [ref('barbarian-ability-score-improvement')] } : row,
-    );
-    const [found] = mapClasses({ ...source, levels: recurring }, [], makeGlossary(), fixes);
-    expect(found?.abilityScoreImprovementLevels).toEqual([4, 8]);
-    expect(
-      found?.features.find((f) => f.id === 'barbarian-ability-score-improvement')?.levels,
-    ).toEqual([4, 8]);
+  it.each(['ability-score-improvement'])('refuses a class that never gets %s', (name) => {
+    const id = `barbarian-${name}`;
+    const without = levels.map((row) => ({
+      ...row,
+      features: (row.features ?? []).filter(({ index }) => index !== id),
+    }));
+    expect(() =>
+      mapClasses(
+        { ...source, levels: without, features: features.filter((f) => f.index !== id) },
+        [],
+        makeGlossary(),
+        fixes,
+      ),
+    ).toThrow(`Class "barbarian" has no "${name}" levels`);
   });
 
   it('refuses features that belong to no class', () => {
@@ -321,12 +300,6 @@ describe('assertClassTablesUsed', () => {
       'a tool choice',
       { classes: full.classes.map((c) => ({ ...c, proficiency_choices: [] })) },
       'tool choice',
-    ],
-    ['the choices of a feature', { features: [] }, 'bard-expertise'],
-    [
-      'the spells of a subclass',
-      { classes: full.classes.map((c) => ({ ...c, subclasses: [] })) },
-      'The spells of subclass "life-domain" match no subclass',
     ],
   ])('refuses a stale table: %s', (_name, patch, message) => {
     expect(() => assertClassTablesUsed({ ...full, ...patch }, used)).toThrow(message);

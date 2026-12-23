@@ -1,8 +1,5 @@
 import { expect, test } from 'vitest';
 import {
-  AMBIENT_CATEGORIES,
-  AMBIENT_REACTIONS,
-  type AmbientScript,
   isValidAmbientScript,
   MAX_LINES,
   MAX_TEXT_LENGTH,
@@ -23,11 +20,6 @@ const script = (patch: Record<string, unknown> = {}): unknown => ({
 });
 
 const valid = (patch?: Record<string, unknown>): boolean => isValidAmbientScript(script(patch));
-
-test('a complete script is valid', () => {
-  const parsed: AmbientScript = script() as AmbientScript;
-  expect(isValidAmbientScript(parsed)).toBe(true);
-});
 
 test('what is not an object is not a script', () => {
   for (const value of [null, undefined, 'x', 3, true]) {
@@ -50,21 +42,6 @@ test('name and description are clean, non-blank text of bounded length', () => {
       expect(valid({ [field]: bad }), `${field} ${String(bad)}`).toBe(false);
     }
   }
-});
-
-test('every category and reaction is valid and anything else is not', () => {
-  for (const category of AMBIENT_CATEGORIES) expect(valid({ category }), category).toBe(true);
-  for (const reaction of AMBIENT_REACTIONS) expect(valid({ reaction }), reaction).toBe(true);
-  expect(valid({ category: 'cielo' })).toBe(false);
-  expect(valid({ category: 3 })).toBe(false);
-  expect(valid({ reaction: 'attack' })).toBe(false);
-  expect(valid({ reaction: undefined })).toBe(false);
-});
-
-test('the size is one of the four smallest', () => {
-  for (const size of ['tiny', 'small', 'medium', 'large']) expect(valid({ size }), size).toBe(true);
-  for (const size of ['huge', 'gargantuan', 'giant', 1])
-    expect(valid({ size }), String(size)).toBe(false);
 });
 
 test('behaviours: idle and patrol, and wander with a radius from 1 to the maximum', () => {

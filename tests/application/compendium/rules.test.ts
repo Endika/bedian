@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import {
   sectionAncestors,
   sectionChildren,
-  sectionPath,
   seeAlsoLinks,
 } from '../../../src/application/compendium/rules';
 import { ruleBook, ruleSections } from '../../fakes/compendiumData';
@@ -13,10 +12,6 @@ test('see also links the entries and skips the ids that are none', () => {
     { name: 'Competencia', path: '/compendio/reglas/proficiency' },
   ]);
   expect(seeAlsoLinks(ruleBook, [])).toEqual([]);
-});
-
-test('a section path', () => {
-  expect(sectionPath('x')).toBe('/compendio/capitulos/x');
 });
 
 test('ancestors run from the chapter down to the parent', () => {

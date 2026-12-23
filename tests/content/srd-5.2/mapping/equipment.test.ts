@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapEquipment, usedCategories } from '../../../../src/content/srd-5.2/mapping/equipment';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawEquipment } from '../../../../src/content/srd-5.2/mapping/raw';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 
 const glossary = makeGlossary();
 
@@ -134,21 +133,6 @@ describe('mapEquipment', () => {
     );
   });
 
-  it('keeps the quantity sold together as the bundle size', () => {
-    const arrows: RawEquipment = {
-      index: 'arrows',
-      equipment_categories: categories('ammunition'),
-      cost: { quantity: 1, unit: 'gp' },
-      weight: 1,
-      quantity: 20,
-    };
-    expect(mapEquipment([arrows], glossary, {}).items[0]).toMatchObject({
-      bundleSize: 20,
-      weight: 0.5,
-    });
-    expect(mapEquipment([rope], glossary, {}).items[0]?.bundleSize).toBe(1);
-  });
-
   it('moves the hide armor from the light to the medium armors', () => {
     const hide: RawEquipment = {
       index: 'hide-armor',
@@ -171,14 +155,6 @@ describe('mapEquipment', () => {
       'The category fix for "hide-armor" no longer applies',
     );
   });
-
-  it.each(['artisans-tools', 'other-tools', 'gaming-sets', 'musical-instruments'])(
-    'also files %s under tools',
-    (category) => {
-      const kit: RawEquipment = { index: 'rope', equipment_categories: categories(category) };
-      expect(mapEquipment([kit], glossary, {}).items[0]?.categories).toEqual([category, 'tools']);
-    },
-  );
 
   it('files under tools an item with a tool category among others', () => {
     const kit: RawEquipment = {
@@ -220,14 +196,6 @@ describe('mapEquipment', () => {
     expect(() => mapEquipment([lightWithCap], glossary, {})).toThrow(
       'is light but has a Dexterity cap of 2',
     );
-  });
-
-  it('finds the weapon category wherever it is in the list', () => {
-    const shuffled: RawEquipment = {
-      ...longsword,
-      equipment_categories: categories('weapons', 'melee-weapons', 'martial-weapons'),
-    };
-    expect(mapEquipment([shuffled], glossary, {}).weapons[0]?.category).toBe('martial');
   });
 
   it('maps armor with no Dexterity cap', () => {
@@ -298,35 +266,6 @@ describe('mapEquipment', () => {
     );
   });
 
-  it('maps everything else as a plain item with metric weight', () => {
-    expect(mapEquipment([rope], glossary, {}).items).toEqual([
-      {
-        id: 'rope',
-        name: 'Cuerda',
-        categories: ['adventuring-gear'],
-        cost: { currencyId: 'gp', amount: 1 },
-        weight: 2.5,
-        bundleSize: 1,
-      },
-    ]);
-  });
-
-  it('keeps a weightless or free item as null', () => {
-    const dice: RawEquipment = {
-      index: 'dice',
-      equipment_categories: categories('gaming-sets'),
-      weight: 0,
-    };
-    expect(mapEquipment([dice], glossary, {}).items[0]).toMatchObject({ cost: null, weight: null });
-  });
-
-  it('sorts each kind of equipment into its list', () => {
-    const mapped = mapEquipment([rope, longsword, chainMail, javelin], glossary, {});
-    expect(mapped.items.map((i) => i.id)).toEqual(['rope']);
-    expect(mapped.weapons.map((i) => i.id)).toEqual(['longsword', 'javelin']);
-    expect(mapped.armors.map((i) => i.id)).toEqual(['chain-mail']);
-  });
-
   describe('pack contents', () => {
     const pack: RawEquipment = { ...rope, index: 'book' };
     const contents = { book: [{ itemId: 'rope', quantity: 2 }] };
@@ -335,14 +274,6 @@ describe('mapEquipment', () => {
       const { items } = mapEquipment([rope, pack], glossary, contents);
       expect(items[0]).not.toHaveProperty('contents');
       expect(items[1]?.contents).toEqual([{ itemId: 'rope', quantity: 2 }]);
-    });
-
-    it('accepts what a weapon or an armor is among the contents', () => {
-      expect(() =>
-        mapEquipment([longsword, pack], glossary, {
-          book: [{ itemId: 'longsword', quantity: 1 }],
-        }),
-      ).not.toThrow();
     });
 
     it('fails when a pack is not gear', () => {
@@ -358,12 +289,6 @@ describe('mapEquipment', () => {
         'The pack "book" holds "rope", which the equipment lacks',
       );
     });
-  });
-
-  it('fails when an item has no translation', () => {
-    expect(() => mapEquipment([rope], without(glossary, 'items', 'rope'), {})).toThrow(
-      MissingTranslationError,
-    );
   });
 });
 

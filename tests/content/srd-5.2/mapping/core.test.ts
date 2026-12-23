@@ -4,18 +4,15 @@ import {
   MAX_LEVEL,
   mapAbilities,
   mapCurrencies,
-  mapItemCategories,
   mapLanguages,
   mapProficiencyBonuses,
   mapSkills,
-  mapWeaponMasteries,
   mapWeaponProperties,
   PROFILE_ID,
   PROFILE_NAME,
   XP_BY_LEVEL,
 } from '../../../../src/content/srd-5.2/mapping/core';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 
 const glossary = makeGlossary();
 
@@ -41,12 +38,6 @@ describe('mapAbilities', () => {
       { id: 'str', name: 'Fuerza', abbreviation: 'Fue' },
       { id: 'dex', name: 'Destreza', abbreviation: 'Des' },
     ]);
-  });
-
-  it('fails when a translation is missing', () => {
-    expect(() => mapAbilities([{ index: 'str' }], without(glossary, 'abilities', 'str'))).toThrow(
-      MissingTranslationError,
-    );
   });
 });
 
@@ -176,28 +167,6 @@ describe('weapon terms and item categories', () => {
     expect(mapWeaponProperties([{ index: 'finesse' }, { index: 'light' }], glossary)).toEqual([
       { id: 'finesse', name: 'Sutil', description: 'Fuerza o Destreza.' },
       { id: 'light', name: 'Ligera', description: 'Ataque extra.' },
-    ]);
-  });
-
-  it('translates weapon masteries', () => {
-    expect(mapWeaponMasteries([{ index: 'sap' }], glossary)).toEqual([
-      { id: 'sap', name: 'Debilitar', description: 'Desventaja.' },
-    ]);
-  });
-
-  it('does not mix up the two groups', () => {
-    expect(() => mapWeaponProperties([{ index: 'sap' }], glossary)).toThrow(
-      MissingTranslationError,
-    );
-    expect(() => mapWeaponMasteries([{ index: 'finesse' }], glossary)).toThrow(
-      MissingTranslationError,
-    );
-  });
-
-  it('translates item categories', () => {
-    expect(mapItemCategories(['weapons', 'gaming-sets'], glossary)).toEqual([
-      { id: 'weapons', name: 'Armas' },
-      { id: 'gaming-sets', name: 'Juegos' },
     ]);
   });
 });

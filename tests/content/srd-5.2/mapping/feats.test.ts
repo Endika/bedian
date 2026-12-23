@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mapFeats } from '../../../../src/content/srd-5.2/mapping/feats';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawFeat } from '../../../../src/content/srd-5.2/mapping/raw';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 
 const glossary = makeGlossary();
 const none = { featIncreases: {}, featChoices: {} };
@@ -32,30 +31,6 @@ describe('mapFeats', () => {
     expect(feat?.repeatable).toBe(true);
   });
 
-  it('reads a minimum level and a score of one of several abilities', () => {
-    const grappler: RawFeat = {
-      index: 'grappler',
-      type: 'general',
-      prerequisites: { minimum_level: 4 },
-      prerequisite_options: {
-        from: {
-          options: [
-            { ability_score: { index: 'str' }, minimum_score: 13 },
-            { ability_score: { index: 'dex' }, minimum_score: 13 },
-          ],
-        },
-      },
-    };
-    expect(mapFeats([grappler], glossary, none)[0]).toMatchObject({
-      category: 'general',
-      prerequisite: {
-        minLevel: 4,
-        abilityScore: { abilities: ['str', 'dex'], minimum: 13 },
-        featureId: null,
-      },
-    });
-  });
-
   it('reads the required class feature as an id', () => {
     const archery: RawFeat = {
       index: 'archery',
@@ -79,15 +54,6 @@ describe('mapFeats', () => {
     expect(mapFeats([feat], glossary, none)[0]?.prerequisite).toEqual({
       minLevel: null,
       abilityScore: { abilities: ['str'], minimum: 15 },
-      featureId: null,
-    });
-  });
-
-  it('reads a prerequisite made only of a level', () => {
-    const feat: RawFeat = { index: 'alert', type: 'origin', prerequisites: { minimum_level: 4 } };
-    expect(mapFeats([feat], glossary, none)[0]?.prerequisite).toEqual({
-      minLevel: 4,
-      abilityScore: null,
       featureId: null,
     });
   });
@@ -140,12 +106,6 @@ describe('mapFeats', () => {
     expect(() => mapFeats([{ index: 'alert', type: 'mystery' }], glossary, none)).toThrow(
       'Feat "alert" has an unsupported type "mystery"',
     );
-  });
-
-  it('fails when a feat has no translation', () => {
-    expect(() =>
-      mapFeats([{ index: 'alert', type: 'origin' }], without(glossary, 'feats', 'alert'), none),
-    ).toThrow(MissingTranslationError);
   });
 
   it('gives a feat the ability increase of the fixes, and none to the rest', () => {

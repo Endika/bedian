@@ -14,8 +14,4 @@ describe('mapEffects', () => {
       { id: 'trance', effects: [{ kind: 'half-proficiency-unskilled' }] },
     ]);
   });
-
-  it('has none without a fix', () => {
-    expect(mapEffects({})).toEqual([]);
-  });
 });

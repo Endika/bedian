@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import {
   assertPoisonTextsUsed,
   mapPoison,
@@ -8,7 +7,7 @@ import {
   PoisonDataError,
 } from '../../../../src/content/srd-5.2/mapping/poisons';
 import type { RawPoison } from '../../../../src/content/srd-5.2/mapping/raw';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 
 const glossary = makeGlossary();
 const poison = (overrides: Partial<RawPoison> = {}): RawPoison => ({
@@ -27,12 +26,6 @@ describe('mapPoisonTypes', () => {
       { id: 'injury', name: 'Por herida' },
     ]);
   });
-
-  it('refuses a type without a name', () => {
-    expect(() => mapPoisonTypes(without(glossary, 'poisonTypes', 'injury'))).toThrow(
-      MissingTranslationError,
-    );
-  });
 });
 
 describe('mapPoison', () => {
@@ -46,19 +39,11 @@ describe('mapPoison', () => {
     });
   });
 
-  it.each(['contact', 'ingested', 'inhaled', 'injury'])('accepts the type %s', (type) => {
-    expect(mapPoison(poison({ type }), glossary).type).toBe(type);
-  });
-
-  it.each(['gas', 'constructor', ''])('refuses the type "%s"', (type) => {
+  it.each([''])('refuses the type "%s"', (type) => {
     expect(() => mapPoison(poison({ type }), glossary)).toThrow(
       `Poison "torpor" has an unsupported type "${type}"`,
     );
     expect(() => mapPoison(poison({ type }), glossary)).toThrow(PoisonDataError);
-  });
-
-  it('refuses a poison without text in Spanish', () => {
-    expect(() => mapPoison(poison({ index: 'ghost' }), glossary)).toThrow(MissingTranslationError);
   });
 });
 

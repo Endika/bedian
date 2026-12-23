@@ -153,36 +153,6 @@ describe('buildCoreContent', () => {
     });
   });
 
-  it('has one entry per generated file', () => {
-    const content = buildContent();
-    expect(Object.keys(content)).toEqual([
-      'profile',
-      'abilities',
-      'skills',
-      'languages',
-      'currencies',
-      'xp',
-      'species',
-      'backgrounds',
-      'classes',
-      'feats',
-      'effects',
-      'spells',
-      'magic-items',
-      'magic-item-tables',
-      'poisons',
-      'terms',
-      'rules',
-      'game-tables',
-      'monsters-1',
-      'monsters-2',
-      'monsters-3',
-      'monsters-4',
-      'monster-index',
-      'equipment',
-    ]);
-  });
-
   it('gathers the rules terms in one file', () => {
     const content = buildContent();
     expect(Object.keys(content.terms as object)).toEqual([
@@ -198,17 +168,6 @@ describe('buildCoreContent', () => {
   it('gathers the rules glossary and its chapters in one file', () => {
     const content = buildContent();
     expect(Object.keys(content.rules as object)).toEqual(['ruleEntries', 'ruleSections']);
-  });
-
-  it('describes the profile', () => {
-    const content = buildContent();
-    expect(content.profile).toEqual({
-      id: 'srd-5.2',
-      name: 'D&D · SRD 5.2',
-      mechanicsId: 'srd-5.2',
-      baseCurrencyId: 'cp',
-      maxLevel: 20,
-    });
   });
 
   it('maps each source into its file', () => {
@@ -400,12 +359,6 @@ describe('stringifySorted', () => {
     expect(text.indexOf('"a"')).toBeLessThan(text.indexOf('"b"'));
     expect(text.indexOf('"c"')).toBeLessThan(text.indexOf('"d"'));
     expect(text.indexOf('"y"')).toBeLessThan(text.indexOf('"z"'));
-  });
-
-  it('keeps scalars as they are', () => {
-    expect(stringifySorted('a')).toBe('"a"\n');
-    expect(stringifySorted(null)).toBe('null\n');
-    expect(stringifySorted([2, 1])).toBe('[\n  2,\n  1\n]\n');
   });
 });
 

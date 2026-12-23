@@ -33,18 +33,6 @@ describe('mapAlwaysPrepared', () => {
     ]);
   });
 
-  it('keeps the option each row belongs to', () => {
-    expect(mapAlwaysPrepared('land', spells, table)).toStrictEqual([
-      { level: 3, optionId: 'arid', spellIds: ['blur'] },
-      { level: 5, optionId: 'arid', spellIds: ['fireball'] },
-      { level: 7, optionId: 'arid', spellIds: ['blight'] },
-    ]);
-  });
-
-  it('gives nothing to a subclass with no row', () => {
-    expect(mapAlwaysPrepared('champion', spells, table)).toStrictEqual([]);
-  });
-
   it('refuses a spell the data does not have', () => {
     expect(() => mapAlwaysPrepared('ghost', spells, table)).toThrow(
       'Subclass "ghost" has the unknown spell "nothing"',

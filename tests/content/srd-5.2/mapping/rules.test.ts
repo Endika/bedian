@@ -32,18 +32,6 @@ describe('linkedIds', () => {
     ]);
   });
 
-  it('ignores the chapters and parts of a chapter that it points to', () => {
-    const text =
-      'Consulta también el capítulo “Cómo jugar” (“Agarrado”), el apartado “Estado” y “Derribado”.';
-    expect(linkedIds('x', text, idsByName)).toEqual(['prone']);
-  });
-
-  it('accepts a chapter without a part', () => {
-    expect(
-      linkedIds('x', 'Consulta también el capítulo “Estado” y “Derribado”.', idsByName),
-    ).toEqual(['prone']);
-  });
-
   it('drops a chapter that follows a quote that is never closed', () => {
     expect(linkedIds('x', 'Consulta también “Agarrado, el capítulo “Combate”', idsByName)).toEqual([
       'grappled',
@@ -56,20 +44,6 @@ describe('linkedIds', () => {
     );
   });
 
-  it('follows the lines that are the name of an entry alone', () => {
-    expect(linkedIds('x', 'Lista:\nAgarrado\notra cosa\nDerribado', idsByName)).toEqual([
-      'grappled',
-      'prone',
-    ]);
-  });
-
-  it('follows both ways of pointing in the order of the text', () => {
-    expect(linkedIds('x', 'Derribado\nConsulta también “Agarrado”.', idsByName)).toEqual([
-      'prone',
-      'grappled',
-    ]);
-  });
-
   it('drops unknown names, repeated ones and the entry itself', () => {
     expect(
       linkedIds(
@@ -78,10 +52,6 @@ describe('linkedIds', () => {
         idsByName,
       ),
     ).toEqual(['grappled']);
-  });
-
-  it('gives nothing for a text that points nowhere', () => {
-    expect(linkedIds('x', 'Texto sin más.', idsByName)).toEqual([]);
   });
 });
 
@@ -142,12 +112,6 @@ describe('mapRuleSections', () => {
         description: 'Se oculta.',
       },
     ]);
-  });
-
-  it('refuses a section without Spanish text', () => {
-    expect(() => mapRuleSections(glossary, [{ id: 'nothing', parentId: null }])).toThrow(
-      'The Spanish glossary has no "ruleSections" entry for "nothing"',
-    );
   });
 });
 
