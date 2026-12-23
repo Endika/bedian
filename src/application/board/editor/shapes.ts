@@ -11,7 +11,7 @@ import {
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import type { Diagonal, GridMap } from '../../../domain/board/GridMap';
 import { clamp } from '../../../domain/shared/clamp';
-import { paintDiagonalCells, paintShape, paintTerrainCells } from './EditorCommand';
+import { paintDiagonalCells, paintShape, paintTerrainCells } from './commands/paint';
 import type { Layout, Point } from './snapToEdge';
 
 /** What the shape tool draws: a straight line of edges, a ring of them, a stretch of a ring, a solid disc of cells, or a run of cells crossed by a diagonal wall. */

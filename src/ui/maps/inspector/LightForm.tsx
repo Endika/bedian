@@ -1,4 +1,4 @@
-import { updateLight } from '../../../application/board/editor/EditorCommand';
+import { updateLight } from '../../../application/board/editor/commands/lights';
 import {
   EDITOR_DISTANCE_UNIT,
   FLICKER_LABELS,

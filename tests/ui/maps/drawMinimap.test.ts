@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placeToken,
-} from '../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../src/application/board/editor/commands/zones';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { drawMinimap } from '../../../src/ui/maps/drawMinimap';

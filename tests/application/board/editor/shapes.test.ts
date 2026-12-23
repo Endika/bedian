@@ -4,7 +4,7 @@ import {
   paintEdges,
   paintShape,
   paintTerrainCells,
-} from '../../../../src/application/board/editor/EditorCommand';
+} from '../../../../src/application/board/editor/commands/paint';
 import {
   centreAt,
   cornerAt,

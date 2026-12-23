@@ -1,11 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import {
-  paintEdge,
-  paintTerrain,
-  resizeMap,
-  toggleFog,
-} from '../../../../src/application/board/editor/EditorCommand';
+import { resizeMap, toggleFog } from '../../../../src/application/board/editor/commands/map';
+import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/commands/paint';
 import {
   canRedo,
   canUndo,

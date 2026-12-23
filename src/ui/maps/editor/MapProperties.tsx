@@ -9,7 +9,7 @@ import {
   setGridShown,
   setWallsShown,
   toggleFog,
-} from '../../../application/board/editor/EditorCommand';
+} from '../../../application/board/editor/commands/map';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { FloatingPanel } from '../FloatingPanel';
 import { AmbientLightPicker } from '../tools/AmbientLightPicker';

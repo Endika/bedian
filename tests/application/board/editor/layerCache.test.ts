@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placeToken,
-  updateZone,
-} from '../../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../../src/application/board/editor/commands/lights';
+import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../../src/application/board/editor/commands/tokens';
+import { createZone, updateZone } from '../../../../src/application/board/editor/commands/zones';
 import {
   CACHE_BUDGET,
   CACHE_MAX_SIDE,

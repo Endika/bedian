@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  placeProp,
-  placeToken,
-} from '../../../../src/application/board/editor/EditorCommand';
+import { placeProp } from '../../../../src/application/board/editor/commands/props';
+import { placeToken } from '../../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../../src/application/board/editor/commands/zones';
 import type { Selection } from '../../../../src/application/board/editor/entities';
 import type { Point } from '../../../../src/application/board/editor/snapToEdge';
 import {

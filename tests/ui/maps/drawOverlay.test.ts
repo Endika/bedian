@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  placeLight,
-  placeToken,
-} from '../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { placeToken } from '../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../src/application/board/editor/commands/zones';
 import type { ToolId } from '../../../src/application/board/editor/tools';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';

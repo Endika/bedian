@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  placeLight,
-  placeProp,
-  placeToken,
-} from '../../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../../src/application/board/editor/commands/lights';
+import { placeProp } from '../../../../src/application/board/editor/commands/props';
+import { placeToken } from '../../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../../src/application/board/editor/commands/zones';
 import {
   applyToolAt,
   DEFAULT_SETTINGS,

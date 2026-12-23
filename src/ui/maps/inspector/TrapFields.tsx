@@ -1,4 +1,4 @@
-import { applySrdTrap, setZoneTrap } from '../../../application/board/editor/EditorCommand';
+import { applySrdTrap, setZoneTrap } from '../../../application/board/editor/commands/zones';
 import {
   CUSTOM_TRAP_CHOICE,
   DEFAULT_TRAP,

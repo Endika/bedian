@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { nextRotation } from '../../../application/board/editor/EditorCommand';
+import { nextRotation } from '../../../application/board/editor/commands/props';
 import {
   PROP_TAG_LABELS,
   propSizeText,

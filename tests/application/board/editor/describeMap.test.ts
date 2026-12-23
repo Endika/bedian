@@ -1,15 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
+import { placeLight } from '../../../../src/application/board/editor/commands/lights';
+import { setBackground, toggleFog } from '../../../../src/application/board/editor/commands/map';
+import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../../src/application/board/editor/commands/zones';
 import { describeCell, describeMap } from '../../../../src/application/board/editor/describeMap';
-import {
-  createZone,
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placeToken,
-  setBackground,
-  toggleFog,
-} from '../../../../src/application/board/editor/EditorCommand';
 import { setFloor } from '../../../../src/application/board/editor/floor';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
 import type { Diagonal, GridMap } from '../../../../src/domain/board/GridMap';

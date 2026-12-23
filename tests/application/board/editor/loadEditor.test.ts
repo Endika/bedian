@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
+import { paintTerrain } from '../../../../src/application/board/editor/commands/paint';
 import {
   createDraftStore,
   type DraftStorage,
   NEVER_SAVED,
 } from '../../../../src/application/board/editor/draftStore';
-import { paintTerrain } from '../../../../src/application/board/editor/EditorCommand';
 import { loadEditor } from '../../../../src/application/board/editor/loadEditor';
 import { mapErrorMessage } from '../../../../src/application/board/messages';
 import { createFakeMapStore } from '../../../fakes/fakeMaps';

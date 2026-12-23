@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import {
-  createZone,
-  paintEdge,
-  placeLight,
-  placeToken,
-} from '../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { paintEdge } from '../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../src/application/board/editor/commands/tokens';
+import { createZone } from '../../../src/application/board/editor/commands/zones';
 import type { Selection } from '../../../src/application/board/editor/entities';
 import { visibleWindow } from '../../../src/application/board/editor/viewport';
 import { flicker, seedOf } from '../../../src/application/board/flicker';

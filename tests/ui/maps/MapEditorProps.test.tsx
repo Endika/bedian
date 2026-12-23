@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
+import { placeProp } from '../../../src/application/board/editor/commands/props';
 import { draftKey } from '../../../src/application/board/editor/draftStore';
-import { placeProp } from '../../../src/application/board/editor/EditorCommand';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeMapStore } from '../../fakes/fakeMaps';

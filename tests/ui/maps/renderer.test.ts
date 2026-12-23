@@ -1,11 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import {
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placeToken,
-} from '../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../src/application/board/editor/commands/tokens';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import { verticalIndex } from '../../../src/domain/board/edges';

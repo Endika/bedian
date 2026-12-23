@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/preact';
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { createZone, placeLight } from '../../../src/application/board/editor/EditorCommand';
+import { placeLight } from '../../../src/application/board/editor/commands/lights';
+import { createZone } from '../../../src/application/board/editor/commands/zones';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { FIRST_VIEW, MapCanvas, type MapCanvasProps } from '../../../src/ui/maps/MapCanvas';

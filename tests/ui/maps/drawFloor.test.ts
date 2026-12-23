@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
-import { paintEdge, paintTerrain } from '../../../src/application/board/editor/EditorCommand';
+import { paintEdge, paintTerrain } from '../../../src/application/board/editor/commands/paint';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import type { Frame, Palette } from '../../../src/ui/maps/drawContext';

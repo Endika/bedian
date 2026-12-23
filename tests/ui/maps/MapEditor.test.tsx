@@ -2,12 +2,12 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
+import { placeToken } from '../../../src/application/board/editor/commands/tokens';
 import {
   createDraftStore,
   draftKey,
   NEVER_SAVED,
 } from '../../../src/application/board/editor/draftStore';
-import { placeToken } from '../../../src/application/board/editor/EditorCommand';
 import type { MapRepository } from '../../../src/application/board/MapRepository';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../../../src/application/board/messages';
 import type { GridMap } from '../../../src/domain/board/GridMap';

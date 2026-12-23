@@ -1,13 +1,12 @@
 import { blankMap } from '../../../../src/application/board/editor/blankMap';
+import { placeLight } from '../../../../src/application/board/editor/commands/lights';
+import { paintEdge, paintTerrain } from '../../../../src/application/board/editor/commands/paint';
+import { placeToken } from '../../../../src/application/board/editor/commands/tokens';
 import {
   addZoneCells,
   createZone,
-  paintEdge,
-  paintTerrain,
-  placeLight,
-  placeToken,
   updateZone,
-} from '../../../../src/application/board/editor/EditorCommand';
+} from '../../../../src/application/board/editor/commands/zones';
 import { LIGHT_PRESETS } from '../../../../src/application/board/editor/entities';
 import { horizontalIndex, verticalIndex } from '../../../../src/domain/board/edges';
 import type { GridMap } from '../../../../src/domain/board/GridMap';
