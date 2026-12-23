@@ -48,6 +48,7 @@ export function makeServerCompanionFixture(
     const handle = createEndpoint({
       allowedOrigin: 'https://app.example',
       maxBodyBytes: MAX_BODY_BYTES,
+      onFault: () => {},
       authenticate: async () => userId,
       handlers: createCompanionDraftHandler({
         roles: { roleOf: async (campaignId, user) => campaigns.roleOf(campaignId, user) ?? null },

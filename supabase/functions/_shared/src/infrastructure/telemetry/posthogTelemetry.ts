@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/telemetry/posthogTelemetry.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { Telemetry } from '../../server/telemetry/Telemetry.ts';
+import { silentTelemetry, type Telemetry } from '../../server/telemetry/Telemetry.ts';
 
 const CAPTURE_URL = 'https://eu.i.posthog.com/i/v0/e/';
 
@@ -7,15 +7,18 @@ const CAPTURE_URL = 'https://eu.i.posthog.com/i/v0/e/';
 const APP = 'bedian';
 
 type Options = {
-  /** The key of the project, which can only send events. */
-  key: string;
+  /** The key of the project, which can only send events. Without it nothing is measured. */
+  key: string | undefined;
+  /** The function that reports. */
+  source: string;
   send: typeof fetch;
   /** Keeps the function alive until the event is sent, after it has answered. */
   waitUntil(sending: Promise<unknown>): void;
 };
 
 /** Sends each event to PostHog, in the European Union, with no person behind it. */
-export function createPosthogTelemetry({ key, send, waitUntil }: Options): Telemetry {
+export function createPosthogTelemetry({ key, source, send, waitUntil }: Options): Telemetry {
+  if (!key) return silentTelemetry;
   const capture = async (event: string, properties: object) => {
     try {
       await send(CAPTURE_URL, {
@@ -28,6 +31,7 @@ export function createPosthogTelemetry({ key, send, waitUntil }: Options): Telem
           properties: {
             ...properties,
             app: APP,
+            source,
             $process_person_profile: false,
             $geoip_disable: true,
           },

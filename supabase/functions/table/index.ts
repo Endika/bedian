@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import {
   createServerGameEventStore,
   type ServerGameLogApi,
@@ -24,9 +25,12 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession);
 
+const { onFault } = observing('table');
+
 Deno.serve(
   createEndpoint({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     // A message is at most 2 000 characters, which is under 8 KiB of UTF-8 with the rest of the body.
     maxBodyBytes: 12_288,
     authenticate: (jwt) =>

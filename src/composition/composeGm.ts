@@ -615,6 +615,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     allowedOrigin: deps.allowedOrigin,
     maxBodyBytes: MAX_BODY_BYTES,
     headers: { 'Cache-Control': 'no-store' },
+    onFault: log,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
     handlers: (userId, body) => {
       const action = isRecord(body) ? body.action : undefined;

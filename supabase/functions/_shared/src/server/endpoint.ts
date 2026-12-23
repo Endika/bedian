@@ -106,15 +106,17 @@ type Endpoint<Route extends string> = {
   handlers: Readonly<Record<Route, RequestHandler>> | RequestHandler;
   /** Headers of every answer, for the functions whose answers must not be cached. */
   headers?: Record<string, string>;
+  /** Told the route and the code of each fault of the server, never what was asked. The model tells its own. */
+  onFault(code: string): void;
 };
 
 function handlerFor(
   handlers: Readonly<Record<string, RequestHandler>> | RequestHandler,
   request: Request,
-): RequestHandler | null {
-  if (typeof handlers === 'function') return handlers;
+): readonly [route: string, handle: RequestHandler] | null {
+  if (typeof handlers === 'function') return ['request', handlers];
   const last = new URL(request.url).pathname.split('/').filter(Boolean).at(-1);
-  return Object.entries(handlers).find(([route]) => route === last)?.[1] ?? null;
+  return Object.entries(handlers).find(([route]) => route === last) ?? null;
 }
 
 /**
@@ -129,8 +131,9 @@ export function createEndpoint<Route extends string>(endpoint: Endpoint<Route>) 
   return async (request: Request): Promise<Response> => {
     if (request.method === 'OPTIONS') return preflight();
     if (request.method !== 'POST') return refuse({ error: 'method_not_allowed' });
-    const handle = handlerFor(endpoint.handlers, request);
-    if (!handle) return refuse({ error: 'not_found' });
+    const found = handlerFor(endpoint.handlers, request);
+    if (!found) return refuse({ error: 'not_found' });
+    const [route, handle] = found;
     try {
       const jwt = bearerJwt(request);
       const userId = jwt ? await endpoint.authenticate(jwt) : null;
@@ -138,10 +141,14 @@ export function createEndpoint<Route extends string>(endpoint: Endpoint<Route>) 
       const text = await readLimited(request, endpoint.maxBodyBytes);
       if (text === null) return refuse({ error: 'payload_too_large' });
       const reply = await handle(userId, parseJson(text));
-      if (!reply.ok) return refuse(reply);
+      if (!reply.ok) {
+        if (STATUS_OF[reply.error] === 500) endpoint.onFault(`${route}_${reply.error}`);
+        return refuse(reply);
+      }
       const { ok: _ok, ...answer } = reply;
       return json(200, answer);
-    } catch {
+    } catch (error) {
+      endpoint.onFault(`${route}_threw: ${error instanceof Error ? error.name : typeof error}`);
       return refuse({ error: 'unavailable' });
     }
   };

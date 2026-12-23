@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { observing } from '../_runtime/observing.ts';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
@@ -192,9 +193,12 @@ const boardMaking = {
   newId: () => crypto.randomUUID(),
 };
 
+const { onFault } = observing('board');
+
 Deno.serve(
   createEndpoint<BoardRoute>({
     allowedOrigin: env.allowedOrigin,
+    onFault,
     maxBodyBytes: 16_384,
     authenticate: (jwt) =>
       createAuthenticator(

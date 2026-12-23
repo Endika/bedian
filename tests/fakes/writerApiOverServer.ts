@@ -83,6 +83,7 @@ export function makeServerWriterFixture(
     const handle = createEndpoint({
       allowedOrigin: 'https://app.example',
       maxBodyBytes: MAX_BODY_BYTES,
+      onFault: () => {},
       authenticate: async () => userId,
       handlers: (user, body) => (isMapRequest(body) ? maps(user, body) : dossiers(user, body)),
     });

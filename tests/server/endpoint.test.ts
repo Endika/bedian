@@ -9,6 +9,7 @@ function setup(
   { user = 'ana' as string | null, single = false, headers = {} } = {},
 ) {
   const seen: unknown[] = [];
+  const faults: string[] = [];
   const recorded =
     (route: string): RequestHandler =>
     (userId, body) => {
@@ -23,6 +24,7 @@ function setup(
     },
     maxBodyBytes: LIMIT,
     headers,
+    onFault: (code) => faults.push(code),
     handlers: single
       ? recorded('single')
       : { open: recorded('open'), 'shut-all': recorded('shut-all') },
@@ -36,7 +38,7 @@ function setup(
         ...init,
       }),
     );
-  return { call, seen };
+  return { call, seen, faults };
 }
 
 const refusal = async (asked: Promise<Response>) => {
@@ -125,6 +127,27 @@ describe('an endpoint', () => {
     expect(await refusal(broken.call())).toStrictEqual(unavailable);
     const headers = { Authorization: 'Bearer x.y.z' };
     expect(await refusal(setup().call('open', { headers }))).toStrictEqual(unavailable);
+    expect(broken.faults).toStrictEqual(['open_threw: Error']);
+  });
+
+  test('tells the faults of the server by route and code, and not what a person did wrong', async () => {
+    const down = setup(async () => ({ ok: false, error: 'unavailable' }));
+    await down.call('shut-all');
+    expect(down.faults).toStrictEqual(['shut-all_unavailable']);
+    const odd = setup(
+      async () => {
+        throw 'no reason';
+      },
+      { single: true },
+    );
+    await odd.call('anything');
+    expect(odd.faults).toStrictEqual(['request_threw: string']);
+    const refused = setup(async () => ({ ok: false, error: 'rate_limited' }));
+    await refused.call();
+    expect(refused.faults).toStrictEqual([]);
+    const model = setup(async () => ({ ok: false, error: 'timeout' }));
+    await model.call();
+    expect(model.faults).toStrictEqual([]);
   });
 });
 
