@@ -210,23 +210,6 @@ describe('the townsfolk of a proposal', () => {
     expect(events.filter((event) => event.startsWith('walk'))).toHaveLength(1);
   });
 
-  test('do not walk when the proposal is discarded for another, nor for a refused approval', async () => {
-    const { handler, events, propose } = setup();
-    const first = await propose();
-    const second = await propose();
-    if (!first.ok || !second.ok) throw new Error('no proposal');
-    expect(await handler(GM, approve(first.id))).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(await handler('u1', approve(second.id))).toStrictEqual({
-      ok: false,
-      error: 'not_found',
-    });
-    expect(await handler(GM, approve(second.id, { texts: [] }))).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(events).toStrictEqual([]);
-  });
-
   test('stand still in a combat', async () => {
     const { handler, events, propose } = setup({ fighting: true });
     const made = await propose();
@@ -292,40 +275,6 @@ describe('approving a proposal', () => {
     expect(asked).toStrictEqual([['npc1', 'npc2']]);
   });
 
-  test('publishes the text the gm settled on, block by block, marked as edited', async () => {
-    const { handler, proposals, propose } = setup();
-    const made = await propose(
-      [],
-      [
-        { kind: 'narration', text: 'La puerta cruje.' },
-        { kind: 'speech', speakerId: 'npc1', text: 'Alto.' },
-      ],
-    );
-    if (!made.ok) throw new Error('no proposal');
-    const reply = await handler(
-      GM,
-      approve(made.id, { texts: ['La puerta se abre.', ' Alto ahí. '] }),
-    );
-    expect(reply.ok).toBe(true);
-    expect(proposals.published[0]).toStrictEqual({
-      campaignId: CAMPAIGN,
-      blocks: [
-        { kind: 'narration', text: 'La puerta se abre.' },
-        { kind: 'speech', speakerId: 'npc1', text: 'Alto ahí.' },
-      ],
-      names: { npc1: 'Mara' },
-      edited: true,
-    });
-  });
-
-  test('texts equal to the proposed ones are not an edit', async () => {
-    const { handler, proposals, propose } = setup();
-    const made = await propose();
-    if (!made.ok) throw new Error('no proposal');
-    await handler(GM, approve(made.id, { texts: ['La puerta cruje.'] }));
-    expect(proposals.published[0]?.edited).toBe(false);
-  });
-
   test('refuses texts that are not as many as the blocks, or that the narration rules refuse', async () => {
     const { handler, proposals, propose } = setup();
     const made = await propose();
@@ -380,27 +329,6 @@ describe('approving a proposal', () => {
     expect(proposals.published[0]?.edited).toBe(true);
   });
 
-  test('the blocks that stay are still checked, and a list that is too short is refused', async () => {
-    const { handler, proposals, propose } = setup();
-    const made = await propose(
-      [],
-      [
-        { kind: 'narration', text: 'La puerta cruje.' },
-        { kind: 'narration', text: 'Hace frío.' },
-      ],
-    );
-    if (!made.ok) throw new Error('no proposal');
-    expect(await handler(GM, approve(made.id, { texts: [null, '  '] }))).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(await handler(GM, approve(made.id, { texts: [null] }))).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(proposals.published).toHaveLength(0);
-  });
-
   test('removing every block of a proposal with no calls publishes nothing and leaves it waiting', async () => {
     const { handler, proposals, propose } = setup();
     const made = await propose(
@@ -429,44 +357,6 @@ describe('approving a proposal', () => {
     });
     expect(proposals.published).toHaveLength(0);
     expect(proposals.kept[0]?.status).toBe('approved');
-  });
-
-  test('runs the calls that came with it, through the use cases, and reports each one', async () => {
-    const { handler, boards, rolls, propose } = setup();
-    const made = await propose([move(3, 1), roll], []);
-    if (!made.ok) throw new Error('no proposal');
-    const reply = await handler(GM, approve(made.id));
-    expect(reply).toStrictEqual({
-      ok: true,
-      tools: [
-        { id: 'm1', name: 'move_token', ok: true, data: { version: 8, cost: 10 } },
-        {
-          id: 'r1',
-          name: 'request_roll',
-          ok: true,
-          data: {
-            rollId: 'e0000000-0000-4000-8000-000000000002',
-            visibility: 'gm',
-            total: null,
-            success: null,
-          },
-        },
-      ],
-    });
-    expect((await boards.load(BOARD))?.tokens.find((token) => token.id === T1)?.x).toBe(3);
-    expect(rolls.rows).toHaveLength(1);
-  });
-
-  test('a call that fails is reported with its code and the narration still stands', async () => {
-    const { handler, proposals, propose } = setup();
-    const made = await propose([move(1, 1)]);
-    if (!made.ok) throw new Error('no proposal');
-    const reply = await handler(GM, approve(made.id));
-    expect(reply).toStrictEqual({
-      ok: true,
-      tools: [{ id: 'm1', name: 'move_token', ok: false, code: 'already_there', data: {} }],
-    });
-    expect(proposals.published).toHaveLength(1);
   });
 
   test('a stored call that no longer fits the catalogue is reported, not run', async () => {

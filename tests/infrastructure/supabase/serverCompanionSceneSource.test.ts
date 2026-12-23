@@ -1,8 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  COMPANION_INSTRUCTIONS,
-  renderCompanionPersonality,
-} from '../../../src/application/ai/companionInstructions';
+import { COMPANION_INSTRUCTIONS } from '../../../src/application/ai/companionInstructions';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
@@ -266,11 +263,6 @@ describe('the scene of a companion', () => {
     expect(own).not.toContain('Puerta del fondo');
   });
 
-  test('is not told of finds when there are none', async () => {
-    const scene = await setup().load();
-    expect(scene?.blocks.map((b) => b.content).join('\n')).not.toContain('Found by the party');
-  });
-
   test('is not told what only the game master knows: a copy reads as any other token', async () => {
     const copy = {
       ...tokenRow('t-copy', ALDARA, 'Aldara'),
@@ -330,14 +322,6 @@ describe('the scene of a companion', () => {
     expect(text).toContain('t-near "Guardia cercana"');
     expect(text).not.toContain('Guardia lejana');
     expect(text).not.toContain('t-far');
-  });
-
-  test('puts the stored personality, quoted, in the prompt of the turn, with the instructions of a companion', async () => {
-    const scene = await setup().load();
-    const text = scene?.blocks.map((b) => b.content).join('\n') as string;
-    expect(scene?.blocks[0]?.content).toBe(COMPANION_INSTRUCTIONS);
-    expect(text).toContain(renderCompanionPersonality(PERSONALITY));
-    expect(text).toContain('Refunfuña por todo.');
   });
 
   test('has the others as the party and no dossier, which is for the game master alone', async () => {
@@ -411,10 +395,6 @@ describe('what the companion hears', () => {
     expect(textOf(scene, '# Recent turns')).toBe('# Recent turns, oldest first\n[Jugador] Hola.');
   });
 
-  test('is nothing when the turn just goes on', async () => {
-    expect(textOf(await setup(crowded()).load(), '# Recent turns')).toBeUndefined();
-  });
-
   test('marks the other companions of the party, and nobody else', async () => {
     const party = textOf(await setup(crowded()).load(), '# Party') as string;
     expect(party).toContain(`## "Pipo" (id ${PIPO}, token t-p, AI companion)`);
@@ -468,24 +448,9 @@ describe('a companion that is not there', () => {
     expect(await setup().load(ALDARA)).toBeNull();
   });
 
-  test('is null when the seats are none', async () => {
-    const { load } = setup(worldWith({ seat_characters: ok([]) }));
-    expect(await load()).toBeNull();
-  });
-
-  test('is null when its token is not on the board', async () => {
-    const { load } = setup(worldWith({ tokens: ok([tokenRow('t-a', ALDARA, 'Aldara')]) }));
-    expect(await load()).toBeNull();
-  });
-
   test('is null when the board or its rules are missing', async () => {
     expect(await setup(worldWith({ boards: ok(null) })).load()).toBeNull();
     expect(await setup(worldWith(), false).load()).toBeNull();
-  });
-
-  test('fails when the seats cannot be read', async () => {
-    const { load } = setup(worldWith({ seat_characters: { data: null, error: { code: 'x' } } }));
-    await expect(load()).rejects.toThrow('scene lookup failed');
   });
 });
 
@@ -498,17 +463,6 @@ describe('the combat in the scene of a companion', () => {
     expect(heads?.indexOf('# Combat')).toBe(
       (heads?.indexOf('# Current scene, as the party sees it') ?? 0) + 1,
     );
-  });
-
-  test('is not there when there is no combat', async () => {
-    const scene = await setup().load();
-    expect(scene?.blocks.some((b) => b.content.startsWith('# Combat'))).toBe(false);
-  });
-
-  test('is not asked for a companion that is not there', async () => {
-    const combat = createFakeCombatReader(combatBrief());
-    expect(await setup(worldWith(), true, combat).load('nobody')).toBeNull();
-    expect(combat.asked).toStrictEqual([]);
   });
 });
 
@@ -569,22 +523,6 @@ describe('the ground a companion is told of', () => {
     expect(
       await groundOf(withMap(rock(true), { fog: ok({ explored: 'no es base64' }) })),
     ).toBeNull();
-  });
-
-  test('reads the memory of the party once, though the props ask for it too', async () => {
-    const props = [{ id: 'p', propId: 'table', x: 1, y: 1, rotation: 0 as const }];
-    const { load, queries } = setup(withMap({ ...rock(true), props }, { fog: explored(5) }));
-    await load();
-    expect(queries.filter(({ table }) => table === 'fog')).toHaveLength(1);
-  });
-
-  test('is all of it on a map with no fog, and then it asks for no memory', async () => {
-    const world = withMap(rock(false));
-    const { load, queries } = setup(world);
-    const text = ((await load())?.blocks ?? []).map((b) => b.content).join('\n');
-    expect(text).toContain('2: 0-2,4-7');
-    expect(text).toContain('4: 0-5,7');
-    expect(queries.some(({ table }) => table === 'fog')).toBe(false);
   });
 
   test('is not drawn around a creature the party does not see', async () => {

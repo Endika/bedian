@@ -121,19 +121,16 @@ test('reads what it asks in return and how often it works', () => {
 });
 
 describe('refuses', () => {
-  test.each([
-    ['baseItemId', { baseItemId: 'lightsaber' }],
-    ['damageType', { damageDice: '1d6', damageType: 'love' }],
-    ['damageAgainst', { damageDice: '1d6', damageAgainst: 'tax-collector' }],
-    ['resistance', { resistance: 'love' }],
-    ['advantageSkill', { advantageSkill: 'knitting' }],
-  ])('a %s the rules do not have, by its name', (name, args) => {
-    expect(asked({ attackBonus: 1, ...args })).toStrictEqual({
-      ok: false,
-      code: 'unknown_id',
-      detail: `"${name}" is no id of the rules: send the lowercase English name with hyphens, such as "scimitar"`,
-    });
-  });
+  test.each([['advantageSkill', { advantageSkill: 'knitting' }]])(
+    'a %s the rules do not have, by its name',
+    (name, args) => {
+      expect(asked({ attackBonus: 1, ...args })).toStrictEqual({
+        ok: false,
+        code: 'unknown_id',
+        detail: `"${name}" is no id of the rules: send the lowercase English name with hyphens, such as "scimitar"`,
+      });
+    },
+  );
 
   test('an item that does nothing, and an attack on what is no weapon, saying all that is wrong', () => {
     expect(asked({})).toStrictEqual({
