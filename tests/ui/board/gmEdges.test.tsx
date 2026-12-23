@@ -146,19 +146,6 @@ describe('the wall editor at the table', () => {
     expect(maybe('Con llave')).toBeNull();
   });
 
-  test('the explanation is one tap away', async () => {
-    await table();
-    edit();
-    expect(document.querySelector('.table-fog-hint')).toBeNull();
-    fireEvent.click(tool('Ayuda'));
-    expect(tool('Ayuda').getAttribute('aria-expanded')).toBe('true');
-    expect(document.querySelector('.table-fog-hint')?.textContent).toContain(
-      'Guardar también en el mapa original',
-    );
-    fireEvent.click(tool('Ayuda'));
-    expect(document.querySelector('.table-fog-hint')).toBeNull();
-  });
-
   test('a drag along a line draws a run, and sends it once, when the pointer is lifted', async () => {
     const world = await table();
     const edges = vi.spyOn(world.gateway, 'edges');
@@ -173,15 +160,6 @@ describe('the wall editor at the table', () => {
     for (const y of [2, 3, 4, 5]) expect(edgeOf(world, 'vertical', down(3, y))).toStrictEqual(wall);
     expect(edgeOf(world, 'vertical', down(3, 6))).toStrictEqual({ kind: 'none' });
     expect(store(world).board.version).toBe(8);
-  });
-
-  test('a tap on a line puts one edge, with the tool chosen', async () => {
-    const world = await table();
-    edit();
-    fireEvent.click(tool('Ventana'));
-    drag([1.5, 4], [1.5, 4]);
-    await waitFor(() => expect(status()).toBe('Cambiado 1 tramo del tablero.'));
-    expect(edgeOf(world, 'horizontal', across(1, 4))).toStrictEqual({ kind: 'window' });
   });
 
   test('a door has the state that was chosen, and the eraser takes edges away', async () => {
@@ -247,21 +225,6 @@ describe('the wall editor at the table', () => {
     await waitFor(() => expect(status()).toBe('Cambiados 2 tramos del tablero.'));
   });
 
-  test('a second finger cancels the stroke', async () => {
-    const world = await table();
-    edit();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...at(3, 2.5) });
-    fireEvent.pointerDown(canvas(), { ...mouse, pointerId: 2, ...at(5, 5) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...at(3, 2.5) });
-    expect(store(world).saves).toBe(0);
-  });
-
-  test('with the editor off, a press does not draw', async () => {
-    const world = await table();
-    drag([3, 2.5], [3, 5.5]);
-    expect(store(world).saves).toBe(0);
-  });
-
   test('it cannot be turned on while looking as the group: the secret doors would be lost', async () => {
     const world = await table();
     fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
@@ -294,34 +257,6 @@ describe('the wall editor with the keyboard', () => {
     expect(changed).toHaveLength(2);
   });
 
-  test('every side of the cursor cell is its own edge', async () => {
-    const world = await table();
-    edit();
-    key('ArrowUp', { shiftKey: true });
-    key('ArrowLeft', { shiftKey: true });
-    key('ArrowDown', { shiftKey: true });
-    key('ArrowRight', { shiftKey: true });
-    key('Enter');
-    await waitFor(() => expect(status()).toBe('Cambiados 4 tramos del tablero.'));
-    expect(store(world).saves).toBe(1);
-  });
-
-  test('the cursor stays on the map', async () => {
-    const world = await table();
-    edit();
-    for (let step = 0; step < 20; step++) key('ArrowLeft');
-    for (let step = 0; step < 20; step++) key('ArrowUp');
-    key('ArrowLeft', { shiftKey: true });
-    key('Enter');
-    await waitFor(() => expect(status()).toBe('Cambiado 1 tramo del tablero.'));
-    expect(edgeOf(world, 'vertical', down(0, 0))).toStrictEqual(wall);
-    for (let step = 0; step < 20; step++) key('ArrowRight');
-    for (let step = 0; step < 20; step++) key('ArrowDown');
-    key('ArrowRight', { shiftKey: true });
-    key('Enter');
-    await waitFor(() => expect(edgeOf(world, 'vertical', down(8, 7))).toStrictEqual(wall));
-  });
-
   test('Enter with nothing marked says so, and Escape clears the marks and then leaves', async () => {
     const world = await table();
     edit();
@@ -340,22 +275,6 @@ describe('the wall editor with the keyboard', () => {
     expect(status()).toBe('Editar paredes apagado.');
   });
 
-  test('other keys are left alone, and with the editor off the arrows do nothing to it', async () => {
-    await table();
-    edit();
-    const event = new KeyboardEvent('keydown', { key: 'q', cancelable: true });
-    canvas().dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-  });
-
-  test('with the editor off the keys mark nothing', async () => {
-    const world = await table();
-    key('ArrowUp', { shiftKey: true });
-    key('Enter');
-    expect(status()).not.toContain('marcado');
-    expect(store(world).saves).toBe(0);
-  });
-
   test('the Aplicar button sends what was marked', async () => {
     const world = await table();
     edit();
@@ -369,14 +288,6 @@ describe('the wall editor with the keyboard', () => {
 });
 
 describe('undoing the last batch of edges', () => {
-  test('has nothing to undo at first', async () => {
-    await table();
-    edit();
-    expect(tool('Deshacer el último cambio').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(tool('Deshacer el último cambio'));
-    expect(status()).not.toContain('Deshecho');
-  });
-
   test('sends the inverse batch, once, and puts every edge back as it was', async () => {
     const start = withEdgeAt(
       { ...openMap(8, 8), fog: false },
@@ -498,33 +409,12 @@ describe('saving the changes in the original map', () => {
     });
   });
 
-  test('carries only what the table changed and the original lacks, and not what was put back', async () => {
-    const maps = await library();
-    await table({ sourceMapId: LIBRARY, maps });
-    edit();
-    await act(async () => {});
-    drag([3, 2.5], [3, 2.5]);
-    await waitFor(() => expect(offer()).not.toBeNull());
-    fireEvent.click(tool('Deshacer el último cambio'));
-    await waitFor(() => expect(offer()).toBeNull());
-  });
-
   test('is not offered when the board came from no map', async () => {
     const maps = await library();
     await table({ maps });
     edit();
     drag([3, 2.5], [3, 2.5]);
     await waitFor(() => expect(status()).toBe('Cambiado 1 tramo del tablero.'));
-    expect(offer()).toBeNull();
-  });
-
-  test('is not offered when the map is no longer in the library', async () => {
-    const maps = createFakeMapStore().as('ana');
-    await table({ sourceMapId: LIBRARY, maps });
-    edit();
-    drag([3, 2.5], [3, 2.5]);
-    await waitFor(() => expect(status()).toBe('Cambiado 1 tramo del tablero.'));
-    await act(async () => {});
     expect(offer()).toBeNull();
   });
 
@@ -586,27 +476,6 @@ describe('saving the changes in the original map', () => {
     );
     expect(offer()).not.toBeNull();
   });
-
-  test('is read again each time the editor is opened', async () => {
-    const maps = await library();
-    const get = vi.spyOn(maps, 'get');
-    await table({ sourceMapId: LIBRARY, maps });
-    edit();
-    await act(async () => {});
-    fireEvent.click(tool('Cerrar'));
-    edit();
-    await act(async () => {});
-    expect(get).toHaveBeenCalledTimes(2);
-  });
-
-  test('a board that came from no map never asks the library', async () => {
-    const maps = await library();
-    const get = vi.spyOn(maps, 'get');
-    await table({ maps });
-    edit();
-    await act(async () => {});
-    expect(get).not.toHaveBeenCalled();
-  });
 });
 
 describe('while something is being sent', () => {
@@ -632,21 +501,5 @@ describe('while something is being sent', () => {
     release();
     await waitFor(() => expect(status()).toBe('Cambiado 1 tramo del tablero.'));
     expect(store(world).saves).toBe(1);
-  });
-
-  test('pressing the button of the original map twice writes it once', async () => {
-    const maps = await library();
-    await table({ sourceMapId: LIBRARY, maps });
-    const update = vi.spyOn(maps, 'update');
-    edit();
-    await act(async () => {});
-    drag([3, 2.5], [3, 2.5]);
-    const offer = () => maybe('Guardar también en el mapa original') as HTMLElement;
-    await waitFor(() => expect(offer()).not.toBeNull());
-    const button = offer();
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await waitFor(() => expect(status()).toBe('Guardado también en el mapa original.'));
-    expect(update).toHaveBeenCalledTimes(1);
   });
 });

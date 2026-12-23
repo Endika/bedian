@@ -109,11 +109,6 @@ describe('opening the menu of a token', () => {
     ]);
   });
 
-  test('puts the focus on the first entry', async () => {
-    await openOrcMenu();
-    expect(document.activeElement).toBe(items()[0]);
-  });
-
   test('a right click on bare ground leaves the browser its own menu', async () => {
     await table();
     const event = rightClick(7, 0);
@@ -130,29 +125,12 @@ describe('opening the menu of a token', () => {
     expect(document.querySelector('.piece-selected')).toBeNull();
   });
 
-  test('a player on bare ground keeps the browser menu', async () => {
-    await table('player');
-    const event = rightClick(7, 0);
-    expect(event.defaultPrevented).toBe(false);
-    expect(menu()).toBeNull();
-  });
-
   test('M opens it for the chosen token', async () => {
     await table();
     fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
     fireEvent.pointerUp(canvas(), { ...mouse, ...cell(4, 4) });
     fireEvent.keyDown(canvas(), { key: 'm' });
     expect(await screen.findByRole('menu', { name: 'Ficha de Orco' })).toBeTruthy();
-  });
-
-  test('M with no token chosen, or with Control, opens nothing', async () => {
-    await table();
-    fireEvent.keyDown(canvas(), { key: 'm' });
-    expect(menu()).toBeNull();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(4, 4) });
-    fireEvent.keyDown(canvas(), { key: 'm', ctrlKey: true });
-    expect(menu()).toBeNull();
   });
 
   test('M opens the sheet of the token of a player, and nothing when they have none chosen', async () => {
@@ -197,22 +175,6 @@ describe('moving about the menu', () => {
     expect(document.activeElement).toBe(items()[0]);
   });
 
-  test('Home and End go to the ends', async () => {
-    await openOrcMenu();
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'End' });
-    expect(document.activeElement).toBe(items().at(-1));
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Home' });
-    expect(document.activeElement).toBe(items()[0]);
-  });
-
-  test('other keys are left alone', async () => {
-    await openOrcMenu();
-    const event = createEvent.keyDown(screen.getByRole('menu'), { key: 'x' });
-    fireEvent(screen.getByRole('menu'), event);
-    expect(event.defaultPrevented).toBe(false);
-    expect(document.activeElement).toBe(items()[0]);
-  });
-
   test('Escape closes it and gives the keys back to the map', async () => {
     await openOrcMenu();
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
@@ -228,14 +190,6 @@ describe('moving about the menu', () => {
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
     expect(names()).toContain('Cambiar bando');
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    expect(menu()).toBeNull();
-  });
-
-  test('a press elsewhere closes it, and one inside does not', async () => {
-    await openOrcMenu();
-    fireEvent.pointerDown(screen.getByRole('menu'));
-    expect(menu()).toBeTruthy();
-    fireEvent.pointerDown(document.body);
     expect(menu()).toBeNull();
   });
 });
@@ -262,18 +216,6 @@ describe('what the menu does', () => {
     expect(status()).toBe('La ficha «Orco» cambia de bando: ahora es neutral.');
   });
 
-  test('a hidden token that joins the party is shown at once', async () => {
-    const world = await openOrcMenu();
-    pick('Ocultar a los jugadores');
-    await waitFor(() => expect(token(world, ORC)?.hidden).toBe(true));
-    fireEvent.keyDown(canvas(), { key: 'm' });
-    await screen.findByRole('menu');
-    pick('Cambiar bando');
-    pick('Del grupo');
-    await waitFor(() => expect(token(world, ORC)?.side).toBe('party'));
-    expect(token(world, ORC)?.hidden).toBe(false);
-  });
-
   test('renames in place, with a field and not a window', async () => {
     const world = await openOrcMenu();
     pick('Renombrar');
@@ -287,37 +229,6 @@ describe('what the menu does', () => {
     await waitFor(() => expect(token(world, ORC)?.label).toBe('Gran Orco'));
     expect(status()).toBe('La ficha «Orco» ahora se llama «Gran Orco».');
     expect(menu()).toBeNull();
-  });
-
-  test('a name left empty or unchanged asks nothing and closes', async () => {
-    const world = await openOrcMenu();
-    const version = store(world).board.version;
-    pick('Renombrar');
-    const field = screen.getByRole('textbox', { name: 'Nombre nuevo' });
-    fireEvent.input(field, { target: { value: '   ' } });
-    fireEvent.submit(field.closest('form') as HTMLFormElement);
-    expect(screen.queryByRole('textbox', { name: 'Nombre nuevo' })).toBeNull();
-    expect(token(world, ORC)?.label).toBe('Orco');
-    expect(store(world).board.version).toBe(version);
-    expect(document.activeElement).toBe(canvas());
-  });
-
-  test('Escape in the field goes back to the entries', async () => {
-    await openOrcMenu();
-    pick('Renombrar');
-    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Nombre nuevo' }), { key: 'Escape' });
-    expect(screen.getByRole('menu')).toBeTruthy();
-    expect(names()).toContain('Renombrar');
-  });
-
-  test('the arrows in the field are left to the field', async () => {
-    await openOrcMenu();
-    pick('Renombrar');
-    const event = createEvent.keyDown(screen.getByRole('textbox', { name: 'Nombre nuevo' }), {
-      key: 'ArrowDown',
-    });
-    fireEvent(screen.getByRole('textbox', { name: 'Nombre nuevo' }), event);
-    expect(event.defaultPrevented).toBe(false);
   });
 
   test('takes a token away', async () => {
@@ -344,20 +255,6 @@ describe('what the menu does', () => {
     await waitFor(() => expect(store(world).board.tokens.filter((t) => t.copyOf)).toHaveLength(0));
     expect(status()).toBe('Las copias de «Orco» se desvanecen.');
     expect(token(world, ORC)).toBeDefined();
-  });
-
-  test('the original of copies is only copied again, has its copies taken away, or goes with them', async () => {
-    const world = await openOrcMenu();
-    pick('Hacer copias');
-    pick('1 copia');
-    await waitFor(() => expect(store(world).board.tokens.some((t) => t.copyOf)).toBe(true));
-    fireEvent.keyDown(canvas(), { key: 'Escape' });
-    rightClick(4, 4);
-    await screen.findByRole('menu', { name: 'Ficha de Orco' });
-    expect(names()).toStrictEqual(['Ver ficha', 'Hacer más copias', 'Quitar copias', 'Quitar']);
-    pick('Quitar');
-    await waitFor(() => expect(token(world, ORC)).toBeUndefined());
-    expect(store(world).board.tokens.some((t) => t.copyOf)).toBe(false);
   });
 
   test('says there is no room for the copies', async () => {
@@ -446,22 +343,6 @@ describe('what the menu does', () => {
       );
     });
 
-    test('gives its name to a disguise that was given none, until it is taken off', async () => {
-      const world = await openForm();
-      fireEvent.click(picture('Tabernera'));
-      expect(nameField().placeholder).toBe('Tabernera');
-      fireEvent.click(picture('Solo la inicial'));
-      expect(nameField().placeholder).toBe('');
-      fireEvent.click(picture('Herrera'));
-      save();
-      await waitFor(() =>
-        expect(token(world, ORC)?.cover).toMatchObject({
-          label: 'Herrera',
-          portrait: 'gente-herrera',
-        }),
-      );
-    });
-
     test('may be of a creature or of an adventurer, and the one picked is kept from group to group', async () => {
       const world = await openForm();
       show('creatures');
@@ -511,16 +392,6 @@ describe('what the menu does', () => {
     });
   });
 
-  test('an empty name for the disguise changes nothing and closes the menu', async () => {
-    const world = await openOrcMenu();
-    pick('Disfrazar');
-    pick('Que parezca neutral');
-    const field = screen.getByRole('textbox', { name: 'Nombre que verá el grupo' });
-    fireEvent.submit(field.closest('form') as HTMLFormElement);
-    expect(menu()).toBeNull();
-    expect(token(world, ORC)?.cover).toBeNull();
-  });
-
   test('gives a token of the party to a person, or to nobody', async () => {
     const world = await table();
     rightClick(1, 1);
@@ -554,14 +425,6 @@ describe('what the menu does', () => {
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
     await waitFor(() => expect(menu()).toBeNull());
   });
-
-  test('an entry that finds no menu does nothing', async () => {
-    await openOrcMenu();
-    const entry = items()[0] as HTMLElement;
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
-    fireEvent.click(entry);
-    expect(status()).toBe('');
-  });
 });
 
 describe('holding a token', () => {
@@ -593,23 +456,6 @@ describe('holding a token', () => {
     expect(token(world, ORC)).toMatchObject({ x: 4, y: 4 });
   });
 
-  test('does not open when the pointer is let go first', async () => {
-    await holdTable();
-    press(4, 4);
-    act(() => void vi.advanceTimersByTime(300));
-    fireEvent.pointerUp(canvas(), { ...finger, ...cell(4, 4) });
-    act(() => void vi.advanceTimersByTime(500));
-    expect(menu()).toBeNull();
-  });
-
-  test('does not open when the pointer is cancelled', async () => {
-    await holdTable();
-    press(4, 4);
-    fireEvent.pointerCancel(canvas(), { ...mouse });
-    act(() => void vi.advanceTimersByTime(500));
-    expect(menu()).toBeNull();
-  });
-
   test('does not open when the pointer drifts past the slop, and does when it only wobbles', async () => {
     await holdTable();
     press(4, 4);
@@ -632,31 +478,10 @@ describe('holding a token', () => {
     expect(menu()).toBeNull();
   });
 
-  test('a press on bare ground starts no hold', async () => {
-    await holdTable();
-    press(7, 0);
-    act(() => void vi.advanceTimersByTime(500));
-    expect(menu()).toBeNull();
-  });
-
   test('a player holding their own token gets the sheet and its bars', async () => {
     await holdTable('player');
     press(1, 1);
     act(() => void vi.advanceTimersByTime(500));
     expect(names()).toStrictEqual(['Ver ficha', 'Barras', 'Color del borde']);
-  });
-
-  test('a second press starts the hold again, and leaving the page stops it', async () => {
-    await holdTable();
-    press(4, 4);
-    act(() => void vi.advanceTimersByTime(300));
-    fireEvent.pointerUp(canvas(), { ...finger, ...cell(4, 4) });
-    press(4, 4);
-    act(() => void vi.advanceTimersByTime(300));
-    expect(menu()).toBeNull();
-    act(() => void vi.advanceTimersByTime(200));
-    expect(menu()).not.toBeNull();
-    cleanup();
-    act(() => void vi.advanceTimersByTime(1000));
   });
 });

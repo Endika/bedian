@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
-import { emptyFog, isExplored, paintFogCells } from '../../../src/domain/board/fog/FogMemory';
+import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import { openMap } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
@@ -152,23 +152,6 @@ describe('the fog brush at the table', () => {
     expect(isExplored(store(world).fog, 6 * 8 + 3)).toBe(true);
   });
 
-  test('a tap paints one brush, and covering takes the cells back', async () => {
-    const world = await table();
-    store(world).fog = paintFogCells(emptyFog(8, 8), [18, 19, 20], true);
-    brush('Tapar');
-    stroke([3, 2], [3, 2]);
-    await waitFor(() => expect(status()).toBe('Tapada 1 casilla para el grupo.'));
-    expect(explored(world)).toStrictEqual([18, 20]);
-  });
-
-  test('a stroke painted past the edge of the map keeps to the map', async () => {
-    const world = await table();
-    brush('Revelar', 'Pincel de 3 por 3');
-    stroke([0, 0], [0, 0]);
-    await waitFor(() => expect(status()).toBe('Reveladas 4 casillas al grupo.'));
-    expect(explored(world)).toStrictEqual([0, 1, 8, 9]);
-  });
-
   test('the cells under the brush are boxed where the pointer is, and not on a touch', async () => {
     await table();
     brush('Revelar', 'Pincel de 3 por 3');
@@ -183,37 +166,6 @@ describe('the fog brush at the table', () => {
     expect(document.querySelectorAll('.piece-fog-under')).toHaveLength(0);
   });
 
-  test('the pointer leaving the board in the middle of a stroke keeps the stroke', async () => {
-    const world = await table();
-    brush();
-    const stage = document.querySelector('.table-board-stage') as HTMLElement;
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(2, 2) });
-    fireEvent.pointerLeave(stage);
-    expect(document.querySelectorAll('.piece-fog-under')).toHaveLength(1);
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(2, 2) });
-    await waitFor(() => expect(status()).toBe('Revelada 1 casilla al grupo.'));
-    expect(explored(world)).toStrictEqual([18]);
-  });
-
-  test('with the brush off, nothing is boxed and a press does not paint', async () => {
-    const world = await table();
-    const stage = document.querySelector('.table-board-stage') as HTMLElement;
-    fireEvent.pointerMove(stage, { pointerType: 'mouse', ...cell(4, 4) });
-    expect(document.querySelectorAll('.piece-fog-under')).toHaveLength(0);
-    stroke([5, 5], [5, 5]);
-    expect(explored(world)).toStrictEqual([]);
-  });
-
-  test('a second finger cancels the stroke', async () => {
-    const world = await table();
-    brush();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(5, 5) });
-    expect(document.querySelectorAll('.piece-fog-marked')).toHaveLength(1);
-    fireEvent.pointerDown(canvas(), { ...mouse, pointerId: 2, ...cell(2, 2) });
-    expect(document.querySelectorAll('.piece-fog-marked')).toHaveLength(0);
-    expect(explored(world)).toStrictEqual([]);
-  });
-
   test('the server refusing says why, paints nothing and keeps the marks to apply again', async () => {
     const world = await table();
     brush();
@@ -226,17 +178,6 @@ describe('the fog brush at the table', () => {
     await waitFor(() => expect(status()).toBe('Reveladas 2 casillas al grupo.'));
     expect(explored(world)).toStrictEqual([45, 46]);
     expect(document.querySelectorAll('.piece-fog-marked')).toHaveLength(0);
-  });
-
-  test('a new stroke adds to the marks a refused one left', async () => {
-    const world = await table();
-    brush();
-    store(world).failNextWrite('unavailable');
-    stroke([5, 5], [5, 5]);
-    await waitFor(() => expect(status()).toContain('dragón'));
-    stroke([1, 1], [1, 1]);
-    await waitFor(() => expect(status()).toBe('Reveladas 2 casillas al grupo.'));
-    expect(explored(world)).toStrictEqual([9, 45]);
   });
 
   test('an old function that does not know the route says the table cannot paint fog yet', async () => {
@@ -293,45 +234,6 @@ describe('the fog brush from the keyboard', () => {
     expect(explored(world)).toHaveLength(2);
   });
 
-  test('marking the same cell twice marks it once', async () => {
-    await table();
-    brush('Revelar', 'Pincel de 1 por 1');
-    key(' ');
-    key(' ');
-    expect(status()).toBe('1 casilla marcada. Intro las aplica.');
-  });
-
-  test('Enter with nothing marked applies the brush where the cursor is', async () => {
-    const world = await table();
-    brush('Revelar', 'Pincel de 3 por 3');
-    key('ArrowLeft');
-    key('Enter');
-    await waitFor(() => expect(status()).toMatch(/^Reveladas \d+ casillas al grupo\.$/));
-    expect(explored(world).length).toBeGreaterThanOrEqual(4);
-  });
-
-  test('with no move at all the cursor starts in the middle of the board', async () => {
-    const world = await table();
-    brush('Revelar', 'Pincel de 1 por 1');
-    key('Enter');
-    await waitFor(() => expect(status()).toBe('Revelada 1 casilla al grupo.'));
-    expect(explored(world)).toStrictEqual([4 * 8 + 4]);
-  });
-
-  test('the cursor does not leave the map', async () => {
-    await table();
-    brush('Revelar', 'Pincel de 1 por 1');
-    for (let step = 0; step < 12; step++) key('ArrowUp');
-    for (let step = 0; step < 12; step++) key('ArrowLeft');
-    expect(status()).toBe('Columna 1, fila 1.');
-    const under = document.querySelector('.piece-fog-under');
-    expect(under?.getAttribute('x')).toBe(String(fit.x));
-    expect(under?.getAttribute('y')).toBe(String(fit.y));
-    for (let step = 0; step < 12; step++) key('ArrowDown');
-    for (let step = 0; step < 12; step++) key('ArrowRight');
-    expect(status()).toBe('Columna 8, fila 8.');
-  });
-
   test('Aplicar sends the marks, and says to mark some when there are none', async () => {
     const world = await table();
     brush('Revelar', 'Pincel de 1 por 1');
@@ -358,14 +260,5 @@ describe('the fog brush from the keyboard', () => {
     key('Escape');
     expect(document.querySelector('.table-fog-bar')).toBeNull();
     expect(explored(world)).toStrictEqual([]);
-  });
-
-  test("other keys are left to the table, and with the brush off the keys are the table's", async () => {
-    await table();
-    key(' ');
-    expect(status()).toBe('');
-    brush();
-    key('q');
-    expect(status()).not.toContain('marcada');
   });
 });

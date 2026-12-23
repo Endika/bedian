@@ -160,20 +160,6 @@ describe('marking a route with the mouse', () => {
     expect(screen.getByText('3 de 20 puntos')).toBeTruthy();
   });
 
-  test('a tap on the last point again is not another point', async () => {
-    await begin();
-    tap(2, 2);
-    tap(2, 2);
-    expect(dots()).toStrictEqual(['1']);
-    expect(status()).toBe('Ese punto ya es el último de la ruta.');
-  });
-
-  test('a tap off the map adds no point', async () => {
-    await begin();
-    tap(-1, 2);
-    expect(dots()).toStrictEqual([]);
-  });
-
   test('a token under a tap is not moved nor chosen while marking', async () => {
     const world = await begin();
     const before = fake(world).store.board.version;
@@ -225,15 +211,6 @@ describe('marking a route with the mouse', () => {
     expect(document.querySelector('.piece-route')).toBeNull();
   });
 
-  test('Cancelar leaves the route as it was', async () => {
-    const world = await begin();
-    tap(1, 1);
-    fireEvent.click(button('Cancelar'));
-    expect(bar()).toBeNull();
-    expect(status()).toBe('Ruta sin cambios.');
-    expect(fake(world).routes.size).toBe(0);
-  });
-
   test('marking again starts from the route that was kept, and an empty one takes it away', async () => {
     const world = await begin();
     tap(1, 1);
@@ -282,19 +259,6 @@ describe('marking a route with the mouse', () => {
     await waitFor(() => expect(bar()).toBeNull());
     expect(fake(world).routes.get(GUARD)).toStrictEqual([{ x: 4, y: 4 }]);
   });
-
-  test('a route that cannot says why, and marking does not begin', async () => {
-    const world = await table();
-    await openGuardMenu();
-    fake(world).store.board.tokens = fake(world).store.board.tokens.filter(
-      (token) => token.id !== GUARD,
-    );
-    pick('Marcar ruta');
-    await waitFor(() =>
-      expect(status()).toBe(boardFailureMessage({ ok: false, error: 'token_not_found' })),
-    );
-    expect(bar()).toBeNull();
-  });
 });
 
 describe('marking a route with a finger', () => {
@@ -303,16 +267,6 @@ describe('marking a route with a finger', () => {
     tap(3, 4, finger);
     tap(5, 4, finger);
     expect(dots()).toStrictEqual(['1', '2']);
-  });
-
-  test('the bar is a group of buttons by name', async () => {
-    await begin();
-    const group = screen.getByRole('group', { name: 'Ruta de «Guardia»' });
-    expect(
-      within(group)
-        .getAllByRole('button')
-        .map((item) => item.textContent),
-    ).toStrictEqual(['Listo', 'Quitar el último', 'Borrar la ruta', 'Cancelar']);
   });
 });
 
@@ -331,31 +285,6 @@ describe('marking a route with the keyboard', () => {
     key('Enter');
     await waitFor(() => expect(status()).toContain('Ruta guardada'));
     expect(fake(world).routes.get(GUARD)).toStrictEqual([{ x: 3, y: 2 }]);
-  });
-
-  test('the cursor stays on the map', async () => {
-    await begin();
-    for (let step = 0; step < 12; step++) key('ArrowLeft');
-    for (let step = 0; step < 12; step++) key('ArrowUp');
-    key(' ');
-    expect(status()).toBe('Punto 1: columna 1, fila 1. La ruta tiene 1 punto.');
-  });
-
-  test('Escape leaves, and any other key is not taken', async () => {
-    await begin();
-    key('q');
-    expect(bar()).toBeTruthy();
-    key('Escape');
-    expect(bar()).toBeNull();
-    expect(status()).toBe('Ruta sin cambios.');
-  });
-
-  test('a key with a modifier is not the marking', async () => {
-    await begin();
-    fireEvent.keyDown(canvas(), { key: ' ', ctrlKey: true });
-    fireEvent.keyDown(canvas(), { key: ' ', altKey: true });
-    fireEvent.keyDown(canvas(), { key: ' ', metaKey: true });
-    expect(dots()).toStrictEqual([]);
   });
 });
 

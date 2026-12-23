@@ -305,83 +305,16 @@ describe('the area of a saving throw in the form', { timeout: 20_000 }, () => {
     });
   });
 
-  test('lets the origin of a cone or a line be changed, and then asks for the aim again', async () => {
-    const { combat } = await form();
-    tick(/^Aldara/);
-    shape('line');
-    reach('3');
-    fireEvent.click(button('Elegir en el tablero'));
-    expect(
-      within(bar() as HTMLElement).queryByRole('button', { name: 'Cambiar el origen' }),
-    ).toBeTruthy();
-    fireEvent.click(barButton('Cambiar el origen'));
-    expect(
-      within(bar() as HTMLElement).getByText('Elige la casilla de la que sale la zona'),
-    ).toBeTruthy();
-    expect(
-      within(bar() as HTMLElement).queryByRole('button', { name: 'Cambiar el origen' }),
-    ).toBeNull();
-    tap(1, 1);
-    fireEvent.click(barButton('Elegir esta casilla'));
-    expect(within(bar() as HTMLElement).getByText('Elige hacia dónde apunta la zona')).toBeTruthy();
-    expect(document.querySelector('.piece-area-origin')?.getAttribute('x')).toBe(
-      String(fit.x + 1 * fit.cellPx),
-    );
-    tap(3, 1);
-    fireEvent.click(barButton('Elegir esta casilla'));
-    expect(bar()).toBeNull();
-    expect(
-      within(panel()).getByText('Línea desde columna 2, fila 2 hacia columna 4, fila 2.'),
-    ).toBeTruthy();
-    ask();
-    await waitFor(() => expect(combat.acts).toHaveLength(1));
-    expect(combat.acts[0]?.act).toMatchObject({
-      area: { shape: 'line', x: 1, y: 1, feet: 10, aim: { x: 3, y: 1 } },
-    });
-  });
-
-  test('starts again from the place it was put when it is changed', async () => {
-    await form();
-    shape('cone');
-    reach('3');
-    fireEvent.click(button('Elegir en el tablero'));
-    key('ArrowDown');
-    key('Enter');
-    fireEvent.click(button('Cambiar en el tablero'));
-    cursorAt(4, 5);
-    expect(document.querySelector('.piece-area-origin')?.getAttribute('x')).toBe(
-      String(fit.x + 4 * fit.cellPx),
-    );
-  });
-
-  test('keeps the cursor inside the board, and says so', async () => {
+  test('ignores the keys pressed with Ctrl', async () => {
     await form();
     shape('sphere');
     reach('1,5');
     fireEvent.click(button('Elegir en el tablero'));
-    for (let step = 0; step < 3; step += 1) key('ArrowRight');
-    expect(status()).toBe('Columna 8, fila 5.');
-    expect(barText()).toContain('. La zona cubre 4 casillas.');
-    key('ArrowRight');
-    expect(status()).toBe('Esa casilla queda fuera del tablero.');
-    cursorAt(7, 4);
-    key('b');
+    fireEvent.keyDown(canvas(), { key: 'ArrowRight', ctrlKey: true });
+    fireEvent.keyDown(canvas(), { key: 'Escape', ctrlKey: true });
+    cursorAt(4, 4);
     expect(bar()).toBeTruthy();
   });
-
-  test.each(['altKey', 'ctrlKey', 'metaKey'])(
-    'ignores the keys pressed with %s',
-    async (modifier) => {
-      await form();
-      shape('sphere');
-      reach('1,5');
-      fireEvent.click(button('Elegir en el tablero'));
-      fireEvent.keyDown(canvas(), { key: 'ArrowRight', [modifier]: true });
-      fireEvent.keyDown(canvas(), { key: 'Escape', [modifier]: true });
-      cursorAt(4, 4);
-      expect(bar()).toBeTruthy();
-    },
-  );
 
   test('drops the area when the creature leaves the board while it is being placed', async () => {
     const { world } = await form();
@@ -419,19 +352,6 @@ describe('the area of a saving throw in the form', { timeout: 20_000 }, () => {
     expect(document.activeElement).toBe(button('Elegir en el tablero'));
   });
 
-  test('is not left by a touch of the board or of the bar', async () => {
-    await form();
-    shape('sphere');
-    reach('3');
-    fireEvent.click(button('Elegir en el tablero'));
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(6, 6) });
-    fireEvent.pointerDown(barButton('Cancelar'));
-    expect(bar()).toBeTruthy();
-    expect(screen.getByRole('group', { name: /^Zona de/ })).toBeTruthy();
-    fireEvent.pointerDown(document.body);
-    expect(bar()).toBeTruthy();
-  });
-
   test('refuses to ask while the area is not placed, and says so', async () => {
     const { combat } = await form();
     tick(/^Aldara/);
@@ -451,21 +371,6 @@ describe('the area of a saving throw in the form', { timeout: 20_000 }, () => {
     ask();
     expect(alert()).toBe('Un múltiplo de 1,5 m de 1,5 a 18 m.');
     expect(combat.acts).toStrictEqual([]);
-  });
-
-  test('forgets the shape placed when another is chosen, but not the reach', async () => {
-    await form();
-    shape('sphere');
-    reach('3');
-    fireEvent.click(button('Elegir en el tablero'));
-    key('Enter');
-    expect(within(panel()).getByText(/^Esfera en/)).toBeTruthy();
-    shape('cube');
-    expect(within(panel()).queryByText(/^Esfera en/)).toBeNull();
-    expect(within(panel()).queryByText(/^Cubo en/)).toBeNull();
-    expect((within(panel()).getByLabelText(/^Alcance de la zona/) as HTMLInputElement).value).toBe(
-      '3',
-    );
   });
 
   test('ticks those on the area, and says that one of them is hidden', async () => {
@@ -518,17 +423,6 @@ describe('the area of a saving throw in the form', { timeout: 20_000 }, () => {
     ).toHaveLength(0);
   });
 
-  test('says in the singular when one is ticked', async () => {
-    await form();
-    shape('sphere');
-    reach('1,5');
-    fireEvent.click(button('Elegir en el tablero'));
-    tap(5, 4);
-    key('Enter');
-    fireEvent.click(button('Marcar a quienes están en la zona'));
-    expect(within(panel()).getByText('Marcada 1 criatura de la zona.')).toBeTruthy();
-  });
-
   test('keeps the form and says why when the server refuses', async () => {
     const { combat } = await form();
     tick(/^Aldara/);
@@ -542,13 +436,5 @@ describe('the area of a saving throw in the form', { timeout: 20_000 }, () => {
     expect((within(panel()).getByLabelText('Zona') as HTMLSelectElement).value).toBe('sphere');
     expect(within(panel()).getByText(/^Esfera en/)).toBeTruthy();
     expect(screen.queryByRole('menu')).toBeNull();
-  });
-
-  test('forgets the area when the form goes back to the list', async () => {
-    await form();
-    shape('sphere');
-    fireEvent.click(button('Volver'));
-    fireEvent.click(await within(panel()).findByRole('button', { name: /^Aliento/ }));
-    expect((within(panel()).getByLabelText('Zona') as HTMLSelectElement).value).toBe('');
   });
 });

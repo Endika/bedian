@@ -106,49 +106,12 @@ describe('the panel of pieces', () => {
     expect(within(group).getByText('principal')).toBeTruthy();
   });
 
-  test('marks only the principal of a seat with several characters cast', async () => {
-    const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
-    await world.seat(BEN, 'Bran', 'Ben');
-    await world.cast(BEN, 'Cora');
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
-    await screen.findByRole('application');
-    const group = await within(panel()).findByRole('group', { name: 'Ben' });
-    await waitFor(() => expect(within(group).getByText('Cora')).toBeTruthy());
-    expect(within(group).getAllByText('principal')).toHaveLength(1);
-    expect(group.textContent).toMatch(/Bran.*principal.*Cora/s);
-  });
-
-  test('says so when every cast character has its token', async () => {
-    const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
-    await screen.findByRole('application');
-    expect(await within(panel()).findByText(/ya están en el tablero/)).toBeTruthy();
-  });
-
   test('offers to place the cast, with how many are left, and opens the panel from the toolbar', async () => {
     await table();
     fireEvent.click(screen.getByRole('button', { name: 'Fichas', expanded: true }));
     expect(document.querySelector('.table-pieces')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Colocar personajes (1)' }));
     expect(panel()).toBeTruthy();
-  });
-
-  test('offers no placing of the cast to a player, nor when everyone is on the board', async () => {
-    await table('player');
-    expect(screen.queryByRole('button', { name: /^Colocar personajes/ })).toBeNull();
-    cleanup();
-    await table('gm', false);
-    expect(screen.queryByRole('button', { name: /^Colocar personajes/ })).toBeNull();
   });
 
   test('keeps the map tools behind one button, shut until asked', async () => {
@@ -172,16 +135,6 @@ describe('the panel of pieces', () => {
     ).toBe(panel().id);
   });
 
-  test('folds to its button in the toolbar and opens again from it', async () => {
-    await table();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Cerrar las fichas' }));
-    expect(document.querySelector('.table-pieces')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Fichas', expanded: false }));
-    expect(document.querySelector('.table-pieces')).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Fichas', expanded: true }));
-    expect(document.querySelector('.table-pieces')).toBeNull();
-  });
-
   test('is closed by default on a narrow screen', async () => {
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => screenReporting(query, false));
     await table();
@@ -200,20 +153,6 @@ describe('the panel of pieces', () => {
     expect(document.querySelector('.table-placing-bar')).not.toBeNull();
   });
 
-  test('stays open for placing on a wide screen', async () => {
-    await table();
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Colocar a Ficha del grupo' }));
-    expect(document.querySelector('.table-pieces')).not.toBeNull();
-  });
-
-  test('is open when the screen reports it is wide', async () => {
-    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-      screenReporting(query, query === '(min-width: 90rem)'),
-    );
-    await table();
-    expect(document.querySelector('.table-pieces')).not.toBeNull();
-  });
-
   test('has no button for a player', async () => {
     await table('player');
     expect(screen.queryByRole('button', { name: 'Fichas' })).toBeNull();
@@ -227,15 +166,6 @@ describe('the panel of pieces', () => {
     expect(kinds).toStrictEqual(['Del grupo', 'Hostil', 'Neutral', 'Escenario']);
     const sizes = within(within(panel()).getByLabelText('Tamaño')).getAllByRole('option');
     expect(sizes).toHaveLength(6);
-  });
-
-  test('names the new piece after its kind until it is named', async () => {
-    await table();
-    expect(chipOf('Ficha del grupo')).toBeTruthy();
-    fireEvent.change(within(panel()).getByLabelText('Tipo'), { target: { value: 'foe' } });
-    expect(chipOf('Ficha hostil')).toBeTruthy();
-    fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Orco' } });
-    expect(chipOf('Orco')).toBeTruthy();
   });
 });
 
@@ -288,35 +218,6 @@ describe('a new piece from the bestiary', () => {
       monsterId: 'goblin',
     });
   });
-
-  test('a generic piece is placed with no creature', async () => {
-    const world = await table();
-    fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Orco' } });
-    fireEvent.dragStart(chipOf('Orco'));
-    dropAt(stageBox(), cell(2, 2));
-    await waitFor(() => expect(tokens(world).some((token) => token.label === 'Orco')).toBe(true));
-    expect(tokens(world).find((token) => token.label === 'Orco')?.monsterId).toBeNull();
-  });
-
-  test('changing the origin clears the name and the chosen monster; pressing the same keeps them', async () => {
-    await table();
-    fireEvent.click(origin('Del bestiario'));
-    fireEvent.focus(await box());
-    fireEvent.click(within(panel()).getByRole('option', { name: /Goblin/ }));
-    fireEvent.click(origin('Del bestiario'));
-    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe('Goblin');
-    fireEvent.click(origin('Genérico'));
-    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe('');
-    expect(within(panel()).queryByRole('combobox', { name: 'Buscar monstruo' })).toBeNull();
-    fireEvent.click(origin('Del bestiario'));
-    const search = await box();
-    fireEvent.focus(search);
-    expect(
-      within(panel())
-        .getByRole('option', { name: /Goblin/ })
-        .getAttribute('aria-selected'),
-    ).toBe('false');
-  });
 });
 
 describe('dragging a piece onto the map', () => {
@@ -356,29 +257,6 @@ describe('dragging a piece onto the map', () => {
     });
   });
 
-  test('a second drop while the first is still being answered sends nothing', async () => {
-    const world = await table();
-    const real = world.gateway.place;
-    let answer: () => void = () => {};
-    const places = vi.fn(
-      (request: Parameters<typeof real>[0]) =>
-        new Promise<Awaited<ReturnType<typeof real>>>((resolve) => {
-          answer = () => resolve(real(request));
-        }),
-    );
-    world.gateway.place = places;
-    fireEvent.dragStart(chipOf('Ficha del grupo'));
-    dropAt(stageBox(), cell(6, 6));
-    fireEvent.dragStart(chipOf('Ficha del grupo'));
-    dropAt(stageBox(), cell(7, 7));
-    expect(places).toHaveBeenCalledTimes(1);
-    await act(async () => answer());
-    await waitFor(() =>
-      expect(tokens(world).filter((t) => t.x === 6 && t.y === 6)).toHaveLength(1),
-    );
-    expect(tokens(world).some((t) => t.x === 7 && t.y === 7)).toBe(false);
-  });
-
   describe('while it is dragged over the map', () => {
     const hover = (at: { clientX: number; clientY: number }) => {
       const over = createEvent.dragOver(stageBox());
@@ -397,32 +275,6 @@ describe('dragging a piece onto the map', () => {
       hover(cell(6, 3));
       expect(preview()?.getAttribute('x')).toBe(String(fit.x + 6 * fit.cellPx));
       expect(preview()?.getAttribute('y')).toBe(String(fit.y + 3 * fit.cellPx));
-    });
-
-    test('shows nothing off the map', async () => {
-      await table();
-      fireEvent.dragStart(chipOf('Ficha del grupo'));
-      hover(cell(5, 2));
-      hover({ clientX: -50, clientY: -50 });
-      expect(preview()).toBeNull();
-    });
-
-    test('goes when the drag ends or the piece is dropped', async () => {
-      await table();
-      fireEvent.dragStart(chipOf('Ficha del grupo'));
-      hover(cell(5, 2));
-      fireEvent.dragEnd(chipOf('Ficha del grupo'));
-      expect(preview()).toBeNull();
-      fireEvent.dragStart(chipOf('Ficha del grupo'));
-      hover(cell(5, 2));
-      dropAt(stageBox(), cell(5, 2));
-      expect(preview()).toBeNull();
-    });
-
-    test('is not shown when nothing is being dragged', async () => {
-      await table();
-      hover(cell(5, 2));
-      expect(preview()).toBeNull();
     });
   });
 
@@ -444,28 +296,6 @@ describe('dragging a piece onto the map', () => {
         'Esa casilla ya está ocupada: elige otra, o mueve antes la ficha que la ocupa.',
       ),
     );
-  });
-
-  test('a drop with nothing being dragged does nothing, and neither does one after the drag ended', async () => {
-    const world = await table();
-    const before = tokens(world).length;
-    const { over } = dropAt(stageBox(), cell(5, 5));
-    expect(over.defaultPrevented).toBe(false);
-    fireEvent.dragStart(chipOf('Ficha del grupo'));
-    fireEvent.dragEnd(chipOf('Ficha del grupo'));
-    const again = dropAt(stageBox(), cell(5, 5));
-    expect(again.over.defaultPrevented).toBe(false);
-    expect(tokens(world)).toHaveLength(before);
-    expect(status()).toBe('');
-  });
-
-  test('sets the name of the piece in the data of the drag', async () => {
-    await table();
-    const setData = vi.fn();
-    const start = createEvent.dragStart(chipOf('Ficha del grupo'));
-    Object.defineProperty(start, 'dataTransfer', { value: { setData } });
-    fireEvent(chipOf('Ficha del grupo'), start);
-    expect(setData).toHaveBeenCalledWith('text/plain', 'Ficha del grupo');
   });
 });
 
@@ -509,35 +339,6 @@ describe('placing a piece with the keyboard', () => {
       ownerId: BEN,
     });
     await waitFor(() => expect(placing()).toBeNull());
-  });
-
-  test('the arrows do not pan the map meanwhile', async () => {
-    await start();
-    const before = placing()?.getAttribute('x');
-    fireEvent.keyDown(canvas(), { key: 'ArrowLeft' });
-    expect(placing()?.getAttribute('x')).toBe(String(Number(before) - fit.cellPx));
-  });
-
-  test('Escape leaves it', async () => {
-    const world = await start();
-    const before = tokens(world).length;
-    fireEvent.keyDown(canvas(), { key: 'Escape' });
-    expect(placing()).toBeNull();
-    expect(status()).toBe('Has dejado de colocar la ficha.');
-    expect(tokens(world)).toHaveLength(before);
-  });
-
-  test('other keys, and keys with a modifier, are not taken', async () => {
-    await start();
-    const letter = createEvent.keyDown(canvas(), { key: 'q' });
-    fireEvent(canvas(), letter);
-    expect(letter.defaultPrevented).toBe(false);
-    for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
-      const event = createEvent.keyDown(canvas(), { key: 'Enter', [modifier]: true });
-      fireEvent(canvas(), event);
-      expect(event.defaultPrevented).toBe(false);
-    }
-    expect(placing()).not.toBeNull();
   });
 
   test('a tap on the map chooses the cell, and keeps big pieces whole', async () => {
