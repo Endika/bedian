@@ -40,6 +40,14 @@ describe('what counts as saying it again', () => {
     expect(repeats('galería larga hornacinas nuevas extrañas', GALLERY)).toBe(false);
   });
 
+  test('the answer to what a player does is new, though it takes up every word of theirs', () => {
+    const player = 'Bajamos por la losa a la cripta, al osario, con una vela encendida cada uno.';
+    const answer =
+      'Odila os entrega una vela encendida a cada uno y os guía en silencio hasta la losa y la escalera que baja a la cripta. Abajo os recibe el osario, una sala baja y abovedada con nichos en las paredes y candelabros de hierro vacíos.';
+    expect(repeats(answer, player)).toBe(false);
+    expect(repeats(player, `${player} ${answer}`)).toBe(true);
+  });
+
   test('a short line is never judged, even equal to the other', () => {
     expect(repeats('¿Qué haces ahora?', '¿Qué haces ahora?')).toBe(false);
     expect(repeats('uno dos tres cuatro', 'uno dos tres cuatro')).toBe(false);
