@@ -64,11 +64,14 @@ function slashedEye(ctx: DrawContext, cx: number, cy: number, r: number) {
   ctx.stroke();
 }
 
-/** The ring of the side, the same width at every size and zoom: it is a rim, not a target. */
+/** The ring of the side, the same width at every size: it is a rim, not a target. */
 const RING = 3;
 
 /** The edge outside the ring, light by night, that keeps the token 3:1 off the ground. */
 const RIM = 1.5;
+
+/** Below this cell the edges shrink with it, so that a big map seen whole keeps a face inside the ring. */
+const FULL_EDGES_CELL = 24;
 
 /** The initial is never bigger than this share of a cell: about 28 px at 100 %. */
 const INITIAL_MAX = 0.875;
@@ -140,7 +143,10 @@ function drawToken(
   const cx = left + span / 2;
   const cy = top + span / 2;
   const big = token.size > 1;
-  const radius = big ? (span / 2) * BIG_SHARE : span / 2 - TOKEN_INSET;
+  const shrink = Math.min(1, cellPx / FULL_EDGES_CELL);
+  const ring = RING * shrink;
+  const rim = RIM * shrink;
+  const radius = big ? (span / 2) * BIG_SHARE : span / 2 - TOKEN_INSET * shrink;
   const badge = Math.max(4, Math.min(cellPx * 0.17, 8));
   const side = palette[SIDE_COLOURS[token.side]];
 
@@ -156,7 +162,7 @@ function drawToken(
   ctx.fill();
   ctx.restore();
 
-  const face = radius - RIM - RING;
+  const face = radius - rim - ring;
   if (portrait) {
     ctx.save();
     circle(ctx, cx, cy, face);
@@ -172,14 +178,14 @@ function drawToken(
   }
 
   ctx.setLineDash(token.side === 'ambient' ? BORDER_DASH : []);
-  circle(ctx, cx, cy, radius - RIM - RING / 2);
+  circle(ctx, cx, cy, radius - rim - ring / 2);
   ctx.strokeStyle = token.borderColor ?? side;
-  ctx.lineWidth = RING;
+  ctx.lineWidth = ring;
   ctx.stroke();
   ctx.setLineDash([]);
-  circle(ctx, cx, cy, radius - RIM / 2);
+  circle(ctx, cx, cy, radius - rim / 2);
   ctx.strokeStyle = palette.tokenEdge;
-  ctx.lineWidth = RIM;
+  ctx.lineWidth = rim;
   ctx.stroke();
 
   const marker = onRing(cx, cy, radius, -Math.PI / 4);
