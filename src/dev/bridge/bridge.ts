@@ -29,6 +29,7 @@ import {
 import { DRAFT_MAX_OUTPUT_TOKENS } from '../../server/ai/dossierHandler';
 import { GM_MAX_OUTPUT_TOKENS } from '../../server/ai/gmTurnHandler';
 import type { AuthApi } from '../../server/auth';
+import { silentTelemetry } from '../../server/telemetry/Telemetry';
 import { type BridgeEnv, readBridgeEnv } from './bridgeEnv';
 import { createBridgeGuard, DEV_ORIGINS } from './bridgeGuard';
 import { type CallRecorder, createCallRecorder } from './callRecorder';
@@ -156,6 +157,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),
     log: deps.log,
+    telemetry: silentTelemetry,
     authApiFor: (jwt) =>
       (
         deps.createClient(env.url, env.anonKey, {

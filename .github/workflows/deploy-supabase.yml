@@ -50,6 +50,11 @@ jobs:
       - name: Apply the pending migrations
         if: github.event_name != 'pull_request'
         run: for try in 1 2 3; do supabase db push --remote --yes && exit 0; sleep $((try * 20)); done; exit 1
+      - name: Give the functions the key of the telemetry
+        if: github.event_name != 'pull_request' && vars.POSTHOG_KEY != ''
+        env:
+          POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
+        run: supabase secrets set --project-ref "$PROJECT_REF" "POSTHOG_KEY=$POSTHOG_KEY"
       - name: Deploy the functions
         if: github.event_name != 'pull_request' && hashFiles('supabase/functions/*/index.ts') != ''
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes

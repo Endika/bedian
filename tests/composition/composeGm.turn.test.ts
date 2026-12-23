@@ -35,6 +35,7 @@ import { full } from '../application/ai/contextFixtures';
 import { openMap } from '../domain/board/moveFixtures';
 import { makeCharacter } from '../domain/character/characterFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
 const USER = 'd0000000-0000-4000-8000-000000000001';
@@ -294,6 +295,7 @@ function setup(options: {
       return base.settle(id, call);
     },
   };
+  const telemetry = createFakeTelemetry();
   const deps: GmCompositionDeps = {
     admin: world.admin,
     gm,
@@ -305,6 +307,7 @@ function setup(options: {
     reserver,
     prices: PRICES,
     log: (code) => logs.push(code),
+    telemetry,
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
@@ -323,7 +326,7 @@ function setup(options: {
     );
     return { response, before, after: Date.now() };
   };
-  return { ...world, deps, requests, spent, inserted, logs, play };
+  return { ...world, deps, requests, spent, inserted, logs, telemetry, play };
 }
 
 const move = { id: 'm', name: 'move_token', arguments: { tokenId: TOKEN, x: 2, y: 1 } };
@@ -553,10 +556,20 @@ describe('a whole turn through the composition', () => {
   });
 
   test('says through the log, with a code, that a call could not be recorded, and goes on', async () => {
-    const { play, logs } = setup({ steps: [answer({})], ledgerFails: true });
+    const { play, logs, telemetry } = setup({ steps: [answer({})], ledgerFails: true });
     const { response } = await play();
     expect(response.status).toBe(200);
     expect(logs).toStrictEqual(['ledger_unavailable']);
+    expect(telemetry.events).toMatchObject([
+      { kind: 'ai_call', task: 'gm', model: 'test-model' },
+      { kind: 'notice', code: 'ledger_unavailable' },
+    ]);
+  });
+
+  test('tells the telemetry when the model does not answer', async () => {
+    const { play, telemetry } = setup({ steps: [{ ok: false, error: 'timeout' }] });
+    await play();
+    expect(telemetry.events).toStrictEqual([{ kind: 'ai_failure', task: 'gm', code: 'timeout' }]);
   });
 
   test('books the estimate of the turn for the person and the table, and settles it as the game master', async () => {

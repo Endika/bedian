@@ -5,6 +5,7 @@ import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { asText, CREATURES, draft } from '../application/ai/dossierFixtures';
 import { asJson } from '../domain/campaign/dossier/dossierFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { createScriptedTextModel, SCRIPTED_USAGE, type TextStep } from '../fakes/scriptedTextModel';
 
 const JWT = 'aaa.bbb.ccc';
@@ -44,6 +45,7 @@ function setup(
       error: null,
     }),
   };
+  const telemetry = createFakeTelemetry();
   const deps: GmCompositionDeps = {
     admin: { from: () => chain } as unknown as GmCompositionDeps['admin'],
     gm: {
@@ -69,6 +71,7 @@ function setup(
     reserver,
     prices: PRICES,
     log: () => {},
+    telemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
     }),
@@ -87,7 +90,7 @@ function setup(
       }),
     );
   const post = (body: unknown) => postRaw(JSON.stringify(body));
-  return { post, postRaw, model, reserver, profiles };
+  return { post, postRaw, model, reserver, profiles, telemetry };
 }
 
 const PRICED = 'eu.anthropic.claude-sonnet-4-6';
@@ -100,7 +103,7 @@ describe('a dossier through the composition', () => {
         item.id = `${section}-${index}`;
       });
     }
-    const { post, model, reserver, profiles } = setup([asText(json)]);
+    const { post, model, reserver, profiles, telemetry } = setup([asText(json)]);
     const response = await post(BODY);
     expect(response.status).toBe(200);
     const { dossier } = await response.json();
@@ -121,6 +124,13 @@ describe('a dossier through the composition', () => {
       campaignId: CAMPAIGN,
       settled: { userId: 'user-1', campaignId: CAMPAIGN, role: 'tool' },
     });
+    expect(telemetry.events).toMatchObject([
+      {
+        kind: 'ai_call',
+        task: 'dossier',
+        costMicrousd: reserver.bookings[0]?.settled?.costMicrousd,
+      },
+    ]);
   });
 
   test('is written for the table and the profile of the campaign, not for what the body says', async () => {
