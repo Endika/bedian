@@ -7,19 +7,19 @@ import type {
 import { DRAFT_MAP_ACTION } from '../../domain/board/plan/mapRequest';
 import { DRAFT_ACTION } from '../../domain/campaign/dossier/draftRequest';
 import { compactDossier, parseDossier } from '../../domain/campaign/dossier/parseDossier';
-import { mapFunctionFailure } from './functionErrors';
+import { codesOf, mapFunctionFailure } from './functionErrors';
 import type { SupabaseGmApi } from './supabaseGm';
 
-const CODES = [
-  'invalid_request',
-  'not_found',
-  'out_of_budget',
-  'unavailable',
-  'invalid_reply',
-  'timeout',
-  'invalid_draft',
-  'bridge_down',
-] as const satisfies readonly WriterError[];
+const CODES = codesOf<Exclude<WriterError, 'not_configured'>>({
+  invalid_request: true,
+  not_found: true,
+  out_of_budget: true,
+  unavailable: true,
+  invalid_reply: true,
+  timeout: true,
+  invalid_draft: true,
+  bridge_down: true,
+});
 
 /** Asks the `gm` function and reads its answer; an answer that does not read is `unknown`. */
 async function ask<T>(

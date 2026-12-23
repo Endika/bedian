@@ -15,7 +15,7 @@ import {
   shape,
   string,
 } from '../../domain/shared/schema';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -29,15 +29,15 @@ export type SupabaseAssetsApi = {
   rpc(fn: 'export_assets'): Reply<unknown>;
 };
 
-const CODES: readonly AssetError[] = [
-  'invalid_request',
-  'unsupported_type',
-  'too_large',
-  'quota_exceeded',
-  'not_found',
-  'not_uploaded',
-  'rejected',
-];
+const CODES = codesOf<AssetError>({
+  invalid_request: true,
+  unsupported_type: true,
+  too_large: true,
+  quota_exceeded: true,
+  not_found: true,
+  not_uploaded: true,
+  rejected: true,
+});
 
 const kind = literal<'image' | 'portrait'>('image', 'portrait');
 const stored = shape({ id: string, kind, bytes: integer, width: integer, height: integer });

@@ -12,7 +12,7 @@ import {
   viewFromJson,
 } from '../../application/combat/combatAnswers';
 import type { CombatRoute } from '../../application/shared/functionRoutes';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -20,33 +20,33 @@ export type SupabaseCombatApi = {
   functions: { invoke(name: `combat/${CombatRoute}`, options: { body: object }): Reply<unknown> };
 };
 
-const CODES = [
-  'invalid_request',
-  'campaign_not_found',
-  'forbidden',
-  'player_not_found',
-  'not_your_turn',
-  'board_not_found',
-  'token_not_found',
-  'no_combat',
-  'combat_running',
-  'not_active_board',
-  'conflict',
-  'cannot_act',
-  'unknown_attack',
-  'target_not_found',
-  'invalid_target',
-  'out_of_range',
-  'no_line_of_sight',
-  'nothing_left',
-  'not_prone',
-  'turn_moved',
-  'token_down',
-  'no_foes',
-  'too_many_groups',
-  'rate_limited',
-  'unavailable',
-] as const satisfies readonly CombatError[];
+const CODES = codesOf<CombatError>({
+  invalid_request: true,
+  campaign_not_found: true,
+  forbidden: true,
+  player_not_found: true,
+  not_your_turn: true,
+  board_not_found: true,
+  token_not_found: true,
+  no_combat: true,
+  combat_running: true,
+  not_active_board: true,
+  conflict: true,
+  cannot_act: true,
+  unknown_attack: true,
+  target_not_found: true,
+  invalid_target: true,
+  out_of_range: true,
+  no_line_of_sight: true,
+  nothing_left: true,
+  not_prone: true,
+  turn_moved: true,
+  token_down: true,
+  no_foes: true,
+  too_many_groups: true,
+  rate_limited: true,
+  unavailable: true,
+});
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 

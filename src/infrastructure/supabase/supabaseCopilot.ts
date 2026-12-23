@@ -15,7 +15,7 @@ import {
   shape,
   string,
 } from '../../domain/shared/schema';
-import { mapFunctionFailure } from './functionErrors';
+import { codesOf, mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -34,16 +34,16 @@ export type SupabaseCopilotApi = {
   };
 };
 
-const CODES = [
-  'invalid_request',
-  'not_found',
-  'human_gm',
-  'out_of_budget',
-  'unavailable',
-  'invalid_reply',
-  'timeout',
-  'bridge_down',
-] as const satisfies readonly CopilotError[];
+const CODES = codesOf<Exclude<CopilotError, 'already_begun' | 'not_configured'>>({
+  invalid_request: true,
+  not_found: true,
+  human_gm: true,
+  out_of_budget: true,
+  unavailable: true,
+  invalid_reply: true,
+  timeout: true,
+  bridge_down: true,
+});
 
 const isRows = (data: unknown): data is object[] =>
   Array.isArray(data) && data.every((row) => typeof row === 'object' && row !== null);

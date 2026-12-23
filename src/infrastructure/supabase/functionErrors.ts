@@ -10,6 +10,11 @@ const GATEWAY_DOWN: readonly number[] = [502, 503, 504];
 
 const SCOPES: readonly BudgetScope[] = ['daily', 'monthly'];
 
+/** The codes that a function may answer with, one by one, so that the compiler asks for any that is missing. */
+export const codesOf = <E extends string>(
+  codes: Readonly<Record<Exclude<E, 'network' | 'unknown'>, true>>,
+): readonly E[] => Object.keys(codes) as E[];
+
 /**
  * Reads the short code an Edge Function answers with. A code that is not in `codes`, or any code
  * when there are none, is `unknown`, unless a gateway that has no function behind it answered, which is

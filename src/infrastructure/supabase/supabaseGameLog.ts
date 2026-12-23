@@ -13,7 +13,7 @@ import type {
   GameLogResult,
 } from '../../application/gamelog/GameLogGateway';
 import { isObject } from '../../domain/shared/schema';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -34,14 +34,14 @@ export type SupabaseGameLogApi = {
   from(table: 'game_events'): { select(columns: typeof EVENT_COLUMNS): Rows };
 };
 
-const CODES: readonly GameLogError[] = [
-  'invalid_request',
-  'not_member',
-  'forbidden',
-  'rate_limited',
-  'daily_limit',
-  'campaign_full',
-];
+const CODES = codesOf<Exclude<GameLogError, 'not_ready'>>({
+  invalid_request: true,
+  not_member: true,
+  forbidden: true,
+  rate_limited: true,
+  daily_limit: true,
+  campaign_full: true,
+});
 
 type Failure = { ok: false; error: GameLogError };
 
