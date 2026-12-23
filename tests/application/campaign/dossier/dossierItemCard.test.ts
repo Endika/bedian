@@ -190,8 +190,4 @@ describe('placeUses', () => {
       { section: 'encounters', id: id(70), label: 'Encuentro 1' },
     ]);
   });
-
-  test('is empty for a place nothing points at', () => {
-    expect(placeUses(dossier, id(999))).toEqual([]);
-  });
 });

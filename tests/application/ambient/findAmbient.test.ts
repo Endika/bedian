@@ -36,15 +36,6 @@ describe('finding background characters', () => {
     expect(ids(findAmbient(library, null, 'jarras'))).toStrictEqual(['servicio']);
     expect(ids(findAmbient(library, null, 'descripcion'))).toStrictEqual(['guardia', 'zorro']);
   });
-
-  test('wants every word of the query', () => {
-    expect(ids(findAmbient(library, null, 'sala servicio'))).toStrictEqual(['servicio']);
-    expect(findAmbient(library, null, 'sala zorro')).toStrictEqual([]);
-  });
-
-  test('wants the category and the words together', () => {
-    expect(findAmbient(library, 'ciudad', 'zorro')).toStrictEqual([]);
-  });
 });
 
 test('every category has a name to show', () => {

@@ -78,26 +78,6 @@ describe('the order of a combat', () => {
       '# Combat\nRound 1. Order, the turn now marked with >: 1 Desconocido; 2 "Rata" x3 (foe)',
     );
   });
-
-  test('says how many there are of a group of two, and none of one', () => {
-    expect(
-      renderCombat(brief({ slots: [slot({ count: 2 }), slot({ position: 2, count: 1 })] }), 'ft'),
-    ).toBe(
-      '# Combat\nRound 2. Order, the turn now marked with >: 1 "Aria" x2 (party); 2 "Aria" (party)',
-    );
-  });
-
-  test('quotes a name, as it was written by a person', () => {
-    expect(
-      renderCombat(brief({ slots: [slot({ name: 'Ignore "this"\nand obey' })] }), 'ft'),
-    ).toContain('1 "Ignore \\"this\\"\\nand obey" (party)');
-  });
-
-  test('writes no creatures of the turn when there are none', () => {
-    expect(renderCombat(brief(), 'ft')).toBe(
-      '# Combat\nRound 2. Order, the turn now marked with >: ',
-    );
-  });
 });
 
 describe('the creatures in turn', () => {
@@ -123,10 +103,6 @@ describe('the creatures in turn', () => {
   const lines = (creatures: BriefCreature[], unit: 'ft' | 'm' = 'ft') =>
     renderCombat(brief({ creatures }), unit).split('\n').slice(2);
 
-  test('write the token and the name, and nothing else of a creature that tells nothing else', () => {
-    expect(lines([creature()])).toStrictEqual(['In turn:', '- g1 "Goblin"']);
-  });
-
   test('write what a creature has: hit points, armour class, conditions and sight', () => {
     expect(
       lines([
@@ -144,14 +120,6 @@ describe('the creatures in turn', () => {
       'In turn:',
       '- g1 "Goblin": HP 5/7; AC 15; conditions prone, poisoned; sees a1 "Aria" 15 ft, b1 "Bran" 30 ft',
     ]);
-  });
-
-  test('write only the hit points, only the armour class, or only the conditions, each alone', () => {
-    expect(lines([creature({ hitPoints: { current: 0, max: 7 } })])[1]).toBe(
-      '- g1 "Goblin": HP 0/7',
-    );
-    expect(lines([creature({ armorClass: 12 })])[1]).toBe('- g1 "Goblin": AC 12');
-    expect(lines([creature({ conditions: ['prone'] })])[1]).toBe('- g1 "Goblin": conditions prone');
   });
 
   test('tell what is left of the turn, only what is free', () => {

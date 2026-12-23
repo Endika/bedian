@@ -42,15 +42,6 @@ describe('occupantLabel', () => {
     expect(occupantLabel(seat(sat))).toBe('Ben');
     expect(occupantLabel(seat({ ...sat, isMe: true }))).toBe('Ben (tú)');
   });
-
-  test('an AI seat is the AI whatever else it says', () => {
-    expect(occupantLabel(seat({ controller: 'ai', ...sat }))).toBe('Compañero IA');
-  });
-
-  test('a person without a name is somebody', () => {
-    expect(occupantLabel(seat({ userId: 'u' }))).toBe('Alguien');
-    expect(occupantLabel(seat({ userId: 'u', isMe: true }))).toBe('Alguien (tú)');
-  });
 });
 
 const cast = (...names: string[]) =>

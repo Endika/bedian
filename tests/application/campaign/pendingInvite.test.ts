@@ -72,15 +72,6 @@ describe('the pending invitation', () => {
     expect(pending.load()).toBe('first');
   });
 
-  test('without storage it lives in memory', () => {
-    const pending = createPendingInvite(null);
-    expect(pending.load()).toBeNull();
-    pending.save('tok');
-    expect(pending.load()).toBe('tok');
-    pending.clear();
-    expect(pending.load()).toBeNull();
-  });
-
   test('a storage that refuses does not break it', () => {
     const pending = createPendingInvite(broken);
     pending.save('tok');

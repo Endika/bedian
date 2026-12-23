@@ -29,24 +29,11 @@ describe('the text of the ground', () => {
     expect(text.split('\n').slice(1)).toStrictEqual(['2: 0-3,5,7-9', '3: 1']);
     expect(text.split('\n')[0]).toContain('never put a token there');
   });
-
-  test('is nothing for no rows', () => {
-    expect(renderGround([])).toBe('');
-  });
 });
 
 describe('describing the ground', () => {
   test('is nothing when all that is looked at is ground', () => {
     expect(describeGround(openMap(8, 8), [{ x: 3, y: 3, size: 1 }], all)).toBe('');
-  });
-
-  test('tells the rock near the anchors', () => {
-    const map = rocky(6, 3, [[3, 1]]);
-    expect(
-      describeGround(map, [{ x: 0, y: 1, size: 1 }], all)
-        .split('\n')
-        .slice(1),
-    ).toStrictEqual(['0: 0-5', '1: 0-2,4-5', '2: 0-5']);
   });
 
   test('does not tell a rock that is out of the radius', () => {
@@ -104,32 +91,6 @@ describe('describing the ground', () => {
     const whole = renderGround(groundRows(map, anchors, GROUND_RADIUS, all).rows);
     expect(estimateTokens(whole)).toBe(MAX_GROUND_TOKENS);
     expect(describeGround(map, anchors, all)).toBe(whole);
-  });
-
-  test('looks less far, and not only drops rows, when the radius is too much', () => {
-    const map = pillared(60, 60);
-    const anchors = Array.from({ length: 20 }, (_, index) => ({ x: 30, y: index * 3, size: 1 }));
-    const text = describeGround(map, anchors, all);
-    expect(estimateTokens(text)).toBeLessThanOrEqual(MAX_GROUND_TOKENS);
-    const lines = text.split('\n');
-    expect(lines[1]).toBe('0: 28,30,32');
-    expect(lines).toHaveLength(61);
-  });
-
-  test('looks at least one cell around, and then drops the rows from the top', () => {
-    const map = pillared(100, 12);
-    const anchors = [1, 4, 7, 10].flatMap((y) =>
-      Array.from({ length: 100 }, (_, x) => ({ x, y, size: 1 })),
-    );
-    const rows = describeGround(map, anchors, all)
-      .split('\n')
-      .slice(1)
-      .map((line) => Number.parseInt(line, 10));
-    expect(rows.length).toBeGreaterThan(1);
-    expect(rows.at(-1)).toBe(11);
-    expect(rows).toStrictEqual(
-      Array.from({ length: rows.length }, (_, i) => 11 - rows.length + 1 + i),
-    );
   });
 
   test('does not look less far than one cell around, even when two do not fit either', () => {

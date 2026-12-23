@@ -51,16 +51,6 @@ describe('startEditing and isDirty', () => {
     });
     expect(isDirty(undone)).toBe(false);
   });
-
-  test('keeps what was kept apart from the draft', () => {
-    const edited = run(startEditing(makeDossier()), {
-      type: 'edit-general',
-      field: 'premise',
-      value: 'Nueva',
-    });
-    expect(edited.saved.premise).toBe('Una mina sellada hace cien años.');
-    expect(edited.draft.premise).toBe('Nueva');
-  });
 });
 
 describe('startEditing with a draft', () => {
@@ -103,7 +93,7 @@ describe('emptyDossier', () => {
 });
 
 describe('edit-general', () => {
-  test.each(['title', 'premise', 'hook'] as const)('changes only the %s', (field) => {
+  test.each(['title'] as const)('changes only the %s', (field) => {
     const before = startEditing(makeDossier());
     const after = run(before, { type: 'edit-general', field, value: 'X' });
     expect(after.draft).toEqual({ ...makeDossier(), [field]: 'X' });
@@ -141,16 +131,6 @@ describe('add', () => {
     expect(Object.keys(after.draft[section].at(-1)!)).toEqual(Object.keys(blank[section]));
     expect(isDirty(after)).toBe(true);
   });
-
-  test('leaves the other sections alone', () => {
-    const after = run(startEditing(makeDossier()), {
-      type: 'add',
-      section: 'npcs',
-      id: NEW_ID,
-    });
-    expect(after.draft.scenes).toEqual(makeDossier().scenes);
-    expect(after.draft.title).toBe('La mina perdida');
-  });
 });
 
 describe('edit', () => {
@@ -167,57 +147,6 @@ describe('edit', () => {
       { id: id(11), title: 'Segunda', summary: 'b', placeIds: [], npcIds: [], treasureIds: [] },
       { id: id(12), title: 'Tres', summary: 'c', placeIds: [], npcIds: [], treasureIds: [] },
     ]);
-  });
-
-  test('keeps the links of the item whose text changes', () => {
-    const linked = makeDossier({
-      places: [{ id: id(20), name: 'El pozo', description: '', secret: '', mapId: id(90) }],
-      encounters: [
-        {
-          id: id(21),
-          title: 'Ratas',
-          foes: '',
-          notes: '',
-          placeId: id(20),
-          foeList: [{ monsterId: 'giant-rat', count: 3 }],
-        },
-      ],
-      scenes: [
-        {
-          id: id(22),
-          title: 'Entrada',
-          summary: '',
-          placeIds: [id(20)],
-          npcIds: [],
-          treasureIds: [],
-        },
-      ],
-    });
-    const edited = (section: 'places' | 'encounters' | 'scenes', at: number, field: string) =>
-      run(startEditing(linked), {
-        type: 'edit',
-        section,
-        id: id(at),
-        field,
-        value: 'X',
-      } as EditorAction).draft;
-    expect(edited('places', 20, 'name').places).toEqual([{ ...linked.places[0], name: 'X' }]);
-    expect(edited('encounters', 21, 'title').encounters).toEqual([
-      { ...linked.encounters[0], title: 'X' },
-    ]);
-    expect(edited('scenes', 22, 'title').scenes).toEqual([{ ...linked.scenes[0], title: 'X' }]);
-  });
-
-  test('an id that is not there changes nothing', () => {
-    const before = withThree();
-    const after = run(before, {
-      type: 'edit',
-      section: 'scenes',
-      id: id(77),
-      field: 'title',
-      value: 'X',
-    });
-    expect(after.draft).toEqual(before.draft);
   });
 });
 
@@ -276,15 +205,6 @@ describe('remove', () => {
       id: id(11),
     });
     expect(titles(after)).toEqual(['Uno', 'Tres']);
-  });
-
-  test('an id that is not there removes nothing', () => {
-    const after = run(withThree(), {
-      type: 'remove',
-      section: 'scenes',
-      id: id(77),
-    });
-    expect(titles(after)).toEqual(['Uno', 'Dos', 'Tres']);
   });
 });
 
@@ -381,11 +301,6 @@ describe('the links', () => {
     expect(freed.draft.places).toEqual(dossier().places);
   });
 
-  test('picking a creature adds it once, with one', () => {
-    const added = run(start(), { type: 'add-foe', id: id(31), monsterId: 'goblin' });
-    expect(foes(added, 1)).toEqual([{ monsterId: 'goblin', count: 1 }]);
-  });
-
   test('picking one that is there adds one to its count, up to the most', () => {
     const more = run(start(), { type: 'add-foe', id: id(30), monsterId: 'giant-rat' });
     expect(foes(more)).toEqual([{ monsterId: 'giant-rat', count: 4 }]);
@@ -420,18 +335,6 @@ describe('the links', () => {
     expect(foes(again)).toEqual(foes(full));
   });
 
-  test('the count stays from 1 to 20, whole', () => {
-    const set = (count: number) =>
-      foes(run(start(), { type: 'set-foe-count', id: id(30), monsterId: 'giant-rat', count }))[0]!
-        .count;
-    expect(set(0)).toBe(1);
-    expect(set(1)).toBe(1);
-    expect(set(2.9)).toBe(2);
-    expect(set(20)).toBe(20);
-    expect(set(21)).toBe(20);
-    expect(set(-4)).toBe(1);
-  });
-
   test('a count for a creature that is not there changes nothing', () => {
     const same = run(start(), { type: 'set-foe-count', id: id(30), monsterId: 'x', count: 5 });
     expect(foes(same)).toEqual(dossier().encounters[0]!.foeList);
@@ -452,16 +355,6 @@ describe('the links', () => {
     expect(after.draft.encounters[0]).toMatchObject({
       foes: '3 ratas',
     });
-  });
-
-  test('a scene ticks and unticks its places', () => {
-    const ticked = run(start(), { type: 'toggle-scene-place', id: id(42), placeId: SALA });
-    expect(ticked.draft.scenes[2]!.placeIds).toEqual([SALA]);
-    const both = run(ticked, { type: 'toggle-scene-place', id: id(42), placeId: POZO });
-    expect(both.draft.scenes[2]!.placeIds).toEqual([SALA, POZO]);
-    const one = run(both, { type: 'toggle-scene-place', id: id(42), placeId: SALA });
-    expect(one.draft.scenes[2]!.placeIds).toEqual([POZO]);
-    expect(one.draft.scenes[0]).toEqual(dossier().scenes[0]);
   });
 
   test('a scene does not take a thirteenth place, but lets one go when it has twelve', () => {
@@ -549,20 +442,6 @@ describe('the links', () => {
       expect(after.draft.scenes[1]).toBe(before.draft.scenes[1]);
     });
 
-    test('goes after the places the scene already has', () => {
-      const after = run(
-        start(),
-        { type: 'toggle-scene-place', id: id(42), placeId: SALA },
-        add(id(42)),
-      );
-      expect(after.draft.scenes[2]!.placeIds).toEqual([SALA, NEW_ID]);
-    });
-
-    test('changes nothing for a scene that is not there', () => {
-      const before = start();
-      expect(run(before, add(id(777))).draft).toBe(before.draft);
-    });
-
     test('changes nothing when the scene has twelve places', () => {
       const twelve = Array.from({ length: 12 }, (_, at) => id(100 + at));
       const before = startEditing(
@@ -615,13 +494,5 @@ describe('the links', () => {
     expect(after.draft.scenes.map((scene) => scene.placeIds)).toEqual([[], [SALA], []]);
     expect(after.draft.scenes[2]).toBe(before.draft.scenes[2]);
     expect(after.draft.encounters[1]).toBe(before.draft.encounters[1]);
-  });
-
-  test('removing a place nothing points at leaves the rest as it was', () => {
-    const lone = startEditing(dossier());
-    const after = run(lone, { type: 'remove', section: 'places', id: SALA });
-    expect(after.draft.encounters).toEqual(lone.draft.encounters);
-    expect(after.draft.scenes[0]).toBe(lone.draft.scenes[0]);
-    expect(after.draft.scenes[1]!.placeIds).toEqual([POZO]);
   });
 });

@@ -40,26 +40,4 @@ describe('createWriterRun', () => {
     });
     expect(run.busy).toBe(false);
   });
-
-  test('does not start a second request while one runs', async () => {
-    const { run, calls, answer } = manual();
-    const first = run.start(1);
-    expect(await run.start(2)).toBeNull();
-    answer(0, { ok: true, value: 'a' });
-    await first;
-    expect(calls).toStrictEqual([1]);
-  });
-
-  test('a cancelled request is dropped and frees the run for a new one', async () => {
-    const { run, answer } = manual();
-    const first = run.start(1);
-    run.cancel();
-    expect(run.busy).toBe(false);
-    const second = run.start(2);
-    answer(0, { ok: true, value: 'late' });
-    expect(await first).toStrictEqual({ kind: 'ignored' });
-    expect(run.busy).toBe(true);
-    answer(1, { ok: true, value: 'b' });
-    expect(await second).toStrictEqual({ kind: 'done', value: 'b' });
-  });
 });

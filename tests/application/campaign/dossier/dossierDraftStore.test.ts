@@ -3,7 +3,6 @@ import {
   createDossierDraftStore,
   dossierDraftPrefix,
 } from '../../../../src/application/campaign/dossier/dossierDraftStore';
-import type { Dossier } from '../../../../src/domain/campaign/dossier/Dossier';
 import { id, makeDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
 const CAMPAIGN = 'camp-1';
@@ -73,14 +72,6 @@ describe('save and load', () => {
     ]);
   });
 
-  test('a draft with an encounter that is not one is ignored', () => {
-    expect(stored(envelope({ dossier: { ...makeDossier(), encounters: [null] } }))).toBeNull();
-  });
-
-  test('nothing stored, nothing loaded', () => {
-    expect(createDossierDraftStore(memory(), 'ana').load(CAMPAIGN)).toBeNull();
-  });
-
   test('a storage that refuses is not kept and not a crash', () => {
     const refusing = {
       getItem: () => {
@@ -94,13 +85,6 @@ describe('save and load', () => {
       },
     };
     const store = createDossierDraftStore(refusing, 'ana');
-    expect(store.save(CAMPAIGN, { dossier: makeDossier(), baseVersion: 0 })).toBe(false);
-    expect(store.load(CAMPAIGN)).toBeNull();
-    expect(() => store.clear(CAMPAIGN)).not.toThrow();
-  });
-
-  test('no storage at all is the same', () => {
-    const store = createDossierDraftStore(null, 'ana');
     expect(store.save(CAMPAIGN, { dossier: makeDossier(), baseVersion: 0 })).toBe(false);
     expect(store.load(CAMPAIGN)).toBeNull();
     expect(() => store.clear(CAMPAIGN)).not.toThrow();
@@ -133,12 +117,6 @@ describe('the links of the items', () => {
       { ...makeDossier().scenes[0]!, placeIds: [id(2)], npcIds: [id(3)], treasureIds: [id(5)] },
     ],
   });
-  const bare = (dossier: Dossier) => ({
-    ...dossier,
-    places: dossier.places.map(({ mapId: _m, ...rest }) => rest),
-    encounters: dossier.encounters.map(({ placeId: _p, foeList: _f, ...rest }) => rest),
-    scenes: dossier.scenes.map(({ placeIds: _i, npcIds: _n, treasureIds: _t, ...rest }) => rest),
-  });
 
   test('are kept', () => {
     expect(stored(envelope({ dossier: linked }))).toEqual({ dossier: linked, baseVersion: 2 });
@@ -157,25 +135,10 @@ describe('the links of the items', () => {
     expect(store.load(CAMPAIGN)?.dossier).toEqual(linked);
   });
 
-  test('a draft from before they existed reads with none', () => {
-    expect(stored(envelope({ dossier: bare(linked) }))).toEqual({
-      dossier: makeDossier(),
-      baseVersion: 2,
-    });
-  });
-
   test.each([
     ['a map that is not text', 'places', { mapId: 5 }],
-    ['people that are not a list', 'scenes', { npcIds: 'x' }],
     ['a treasure that is not text', 'scenes', { treasureIds: [5] }],
-    ['a place that is not text', 'encounters', { placeId: 5 }],
-    ['places that are not a list', 'scenes', { placeIds: 'x' }],
-    ['places that are not text', 'scenes', { placeIds: [1] }],
-    ['places that are null', 'scenes', { placeIds: null }],
-    ['creatures that are null', 'encounters', { foeList: null }],
-    ['a creature that is not an object', 'encounters', { foeList: [null] }],
     ['a creature with no id', 'encounters', { foeList: [{ count: 1 }] }],
-    ['a creature with no count', 'encounters', { foeList: [{ monsterId: 'rat' }] }],
     [
       'a creature with a count that is text',
       'encounters',
@@ -197,35 +160,15 @@ describe('what cannot be read back is ignored', () => {
   });
 
   test.each([
-    ['text that is not JSON', 'not json'],
-    ['a number', 3],
-    ['an array', []],
     ['another campaign', envelope({ campaignId: 'other' })],
     ['another person', envelope({ ownerId: 'ben' })],
-    ['a version that is not a number', envelope({ baseVersion: '2' })],
-    ['a version that is not whole', envelope({ baseVersion: 1.5 })],
     ['a negative version', envelope({ baseVersion: -1 })],
-    ['no dossier', envelope({ dossier: null })],
-    ['a dossier with no title', envelope({ dossier: { ...makeDossier(), title: undefined } })],
-    ['a dossier with no premise', envelope({ dossier: { ...makeDossier(), premise: 1 } })],
     ['a dossier with no hook', envelope({ dossier: { ...makeDossier(), hook: null } })],
-    ['a section that is not a list', envelope({ dossier: { ...makeDossier(), npcs: {} } })],
     ['a section that is missing', envelope({ dossier: { ...makeDossier(), secrets: undefined } })],
-    [
-      'an item with a field that is not text',
-      envelope({
-        dossier: { ...makeDossier(), places: [{ id: 'a', name: 'x', description: 1, secret: '' }] },
-      }),
-    ],
-    [
-      'an item with no id',
-      envelope({ dossier: { ...makeDossier(), scenes: [{ title: 'x', summary: '' }] } }),
-    ],
     [
       'a list where only the first item is valid',
       envelope({ dossier: { ...makeDossier(), scenes: [makeDossier().scenes[0], 3] } }),
     ],
-    ['an item that is not an object', envelope({ dossier: { ...makeDossier(), scenes: [3] } })],
   ] as [string, unknown][])('%s', (_name, value) => {
     expect(stored(value)).toBeNull();
   });

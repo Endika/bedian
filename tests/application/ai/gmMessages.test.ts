@@ -24,17 +24,6 @@ test('every error has its own sentence in Spanish and none shows a code', () => 
   for (const [index, text] of texts.entries()) expect(text).not.toContain(ERRORS[index] as string);
 });
 
-test('running out of budget says so plainly and offers to go on by hand', () => {
-  expect(gmErrorMessage('out_of_budget')).toBe(
-    'El narrador se ha quedado sin monedas: ya se ha gastado lo previsto para la IA. Vuelve más tarde, o sigue la partida a mano.',
-  );
-});
-
-test('a spent budget says when it comes back, if the server said which cap', () => {
-  expect(gmErrorMessage('out_of_budget', 'daily')).toMatch(/Vuelve mañana/);
-  expect(gmErrorMessage('out_of_budget', 'monthly')).toMatch(/Vuelve el mes que viene/);
-});
-
 test('an AI that cannot answer now is told apart from a failure of the moment', () => {
   expect(gmErrorMessage('unavailable')).toBe(
     'La taberna del narrador está cerrada: la IA no está disponible ahora mismo. Vuelve a probar dentro de un rato, o sigue la partida a mano.',

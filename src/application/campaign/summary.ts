@@ -19,7 +19,7 @@ export function roleLead(role: CampaignRole): string {
   return ROLE_LEADS[role];
 }
 
-export function peopleLabel(count: number): string {
+function peopleLabel(count: number): string {
   return count === 1 ? '1 persona' : `${count} personas`;
 }
 

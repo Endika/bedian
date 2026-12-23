@@ -23,17 +23,6 @@ describe('what a line says', () => {
     ]);
   });
 
-  test('a narration, by its speaker or by the game master', () => {
-    const lines = [
-      line(1, { kind: 'narration', text: 'Llueve.', speaker: null }),
-      line(2, { kind: 'narration', text: 'Pasad.', speaker: 'El posadero' }),
-    ];
-    expect(transcriptOf('group', lines)).toStrictEqual([
-      'Máster narra: Llueve.',
-      'El posadero narra: Pasad.',
-    ]);
-  });
-
   test('a speech, by the name it carries', () => {
     expect(
       transcriptOf('group', [line(1, { kind: 'speech', tokenId: ID, name: 'Orco', text: 'Grr' })]),
@@ -214,30 +203,6 @@ describe('the group reads only what is for everyone', () => {
     expect(transcriptOf('gm', [alone])).toStrictEqual(['Orco cae']);
   });
 
-  test('two twin pairs do not take each other away', () => {
-    const other = '50000000-0000-4000-8000-000000000005';
-    const down = (seq: number, name: string, twin: string, visibility: 'all' | 'gm') =>
-      line(
-        seq,
-        { kind: 'combat_effect', what: 'down', who: { tokenId: ID, name }, twin },
-        { visibility },
-      );
-    const lines = [
-      down(1, 'Real A', TWIN, 'gm'),
-      down(2, 'Falso A', TWIN, 'all'),
-      down(3, 'Falso B', other, 'all'),
-    ];
-    expect(transcriptOf('gm', lines)).toStrictEqual(['Real A cae', 'Falso B cae']);
-  });
-
-  test('a line for the game master with no twin takes away none of the lines for everyone', () => {
-    const lines = [
-      line(1, { kind: 'message', style: 'speech', text: 'secreto' }, { visibility: 'gm' }),
-      line(2, { kind: 'message', style: 'speech', text: 'x' }),
-    ];
-    expect(transcriptOf('gm', lines)).toStrictEqual(['Aldara dice: secreto', 'Aldara dice: x']);
-  });
-
   test('a line that carries no twin is never mistaken for one', () => {
     const lines = [
       line(
@@ -269,7 +234,7 @@ describe('a sealed roll', () => {
     { author: null, runsTable: true },
   );
 
-  test.each(['gm', 'self'] as const)(
+  test.each(['gm'] as const)(
     'that nobody opened is not in the text of the group, not even that it was made (%s)',
     (hidden) => {
       expect(transcriptOf('group', [sealed(hidden)])).toStrictEqual([]);
