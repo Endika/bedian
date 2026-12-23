@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.284.0](https://github.com/Endika/bedian/compare/v0.283.0...v0.284.0) (2026-12-23)
+
+
+### Features
+
+* **sheet:** heal with a homebrew item ([2ac38eb](https://github.com/Endika/bedian/commit/2ac38eb937d6226c0d3ed74563b5ccc74a88df06))
+
 ## [0.283.0](https://github.com/Endika/bedian/compare/v0.282.0...v0.283.0) (2026-12-23)
 
 
