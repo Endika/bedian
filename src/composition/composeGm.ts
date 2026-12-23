@@ -35,18 +35,24 @@ import { srdVision } from '../domain/mechanics/srd/srdVision';
 import { isObject } from '../domain/shared/schema';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup';
+import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator';
+import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator';
 import {
-  createServerBoardActivator,
-  createServerBoardCreator,
-  createServerBoardSources,
   createServerBoardStore,
-  createServerPartyLocator,
+  type ServerBoardApi,
+} from '../infrastructure/supabase/serverBoardStore';
+import type { ServerCampaignAccessApi } from '../infrastructure/supabase/serverCampaignAccess';
+import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
-  createServerWalkStore,
-  type ServerBoardApi,
-} from '../infrastructure/supabase/serverBoardStore';
+} from '../infrastructure/supabase/serverCampaignAccess';
+import type { ServerCampaignBoardsApi } from '../infrastructure/supabase/serverCampaignBoards';
+import {
+  createServerBoardActivator,
+  createServerBoardSources,
+  createServerPartyLocator,
+} from '../infrastructure/supabase/serverCampaignBoards';
 import {
   createServerCampaignTables,
   type ServerCampaignApi,
@@ -120,6 +126,8 @@ import {
   createServerTurnStore,
   type ServerTurnApi,
 } from '../infrastructure/supabase/serverTurnStore';
+import type { ServerWalkApi } from '../infrastructure/supabase/serverWalkStore';
+import { createServerWalkStore } from '../infrastructure/supabase/serverWalkStore';
 import { DEFAULT_LIMITS } from '../server/ai/budget';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts';
@@ -182,6 +190,10 @@ import { createOpenStoryHandler } from '../server/turn/openStoryHandler';
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
   admin: ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCampaignBoardsApi &
+    ServerBoardCreatorApi &
+    ServerWalkApi &
     ServerRollsApi &
     ServerCampaignApi &
     ServerProposalApi &
@@ -276,7 +288,11 @@ export function homebrewFor(profileId: string) {
   return profile === null ? null : profile.homebrew;
 }
 
-type CombatReadsApi = ServerBoardApi & ServerCombatApi & ServerFightersApi & ServerVitalsApi;
+type CombatReadsApi = ServerBoardApi &
+  ServerCampaignAccessApi &
+  ServerCombatApi &
+  ServerFightersApi &
+  ServerVitalsApi;
 
 /** What every reader of a combat shares: its store, the board with the hit points of the sheets, and the fighters. */
 function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) {

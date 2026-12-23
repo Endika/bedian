@@ -6,19 +6,27 @@ import {
   schemaVersionOf,
 } from '../../../src/application/board/mapCodec';
 import { emptyFog, fogFromBytes } from '../../../src/domain/board/fog/FogMemory';
+import type { ServerBoardCreatorApi } from '../../../src/infrastructure/supabase/serverBoardCreator';
+import { createServerBoardCreator } from '../../../src/infrastructure/supabase/serverBoardCreator';
 import {
   type BoardRow,
-  createServerBoardActivator,
-  createServerBoardCreator,
-  createServerBoardSources,
   createServerBoardStore,
-  createServerPartyLocator,
+  type ServerBoardApi,
+} from '../../../src/infrastructure/supabase/serverBoardStore';
+import type { ServerCampaignAccessApi } from '../../../src/infrastructure/supabase/serverCampaignAccess';
+import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
-  createServerWalkStore,
-  type ServerBoardApi,
-} from '../../../src/infrastructure/supabase/serverBoardStore';
+} from '../../../src/infrastructure/supabase/serverCampaignAccess';
+import type { ServerCampaignBoardsApi } from '../../../src/infrastructure/supabase/serverCampaignBoards';
+import {
+  createServerBoardActivator,
+  createServerBoardSources,
+  createServerPartyLocator,
+} from '../../../src/infrastructure/supabase/serverCampaignBoards';
+import type { ServerWalkApi } from '../../../src/infrastructure/supabase/serverWalkStore';
+import { createServerWalkStore } from '../../../src/infrastructure/supabase/serverWalkStore';
 import {
   type StoredTokenRow,
   type TokenRow,
@@ -132,7 +140,11 @@ function fakeApi(replies: Replies) {
       calls.push(['rpc', fn, args]);
       return replies.rpc ?? { data: null, error: { code: 'XX000' } };
     },
-  } as unknown as ServerBoardApi;
+  } as unknown as ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCampaignBoardsApi &
+    ServerBoardCreatorApi &
+    ServerWalkApi;
   return { api, calls };
 }
 
@@ -1746,7 +1758,7 @@ describe('the board made from a map', () => {
         calls.push(['from', table]);
         return query;
       },
-    } as unknown as ServerBoardApi;
+    } as unknown as ServerCampaignBoardsApi;
     return { api, calls };
   }
 
@@ -1870,7 +1882,7 @@ describe('the boards that hold the party', () => {
         calls.push(['from', table]);
         return query;
       },
-    } as unknown as ServerBoardApi;
+    } as unknown as ServerCampaignBoardsApi;
     return { api, calls };
   }
 

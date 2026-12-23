@@ -18,19 +18,25 @@ import { createSrdTableProfileSource } from '../_shared/src/infrastructure/chara
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import { createServerBestiary } from '../_shared/src/infrastructure/supabase/serverBestiary.ts';
+import type { ServerBoardCreatorApi } from '../_shared/src/infrastructure/supabase/serverBoardCreator.ts';
+import { createServerBoardCreator } from '../_shared/src/infrastructure/supabase/serverBoardCreator.ts';
 import {
-  createServerBoardActivator,
-  createServerBoardCreator,
-  createServerBoardSources,
   createServerBoardStore,
-  createServerCastPlacement,
-  createServerPartyLocator,
+  type ServerBoardApi,
+} from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import type { ServerCampaignAccessApi } from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
+import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
-  createServerWalkStore,
-  type ServerBoardApi,
-} from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+} from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
+import type { ServerCampaignBoardsApi } from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
+import {
+  createServerBoardActivator,
+  createServerBoardSources,
+  createServerCastPlacement,
+  createServerPartyLocator,
+} from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
 import {
   createServerCastRoster,
   type ServerCastApi,
@@ -65,6 +71,8 @@ import {
 } from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
+import type { ServerWalkApi } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
+import { createServerWalkStore } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createAmbientHandler } from '../_shared/src/server/board/ambientHandler.ts';
@@ -120,6 +128,10 @@ try {
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
+  ServerCampaignAccessApi &
+  ServerCampaignBoardsApi &
+  ServerBoardCreatorApi &
+  ServerWalkApi &
   ServerMapApi &
   ServerCastApi &
   ServerVitalsApi &

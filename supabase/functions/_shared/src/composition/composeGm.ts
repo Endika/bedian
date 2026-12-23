@@ -36,18 +36,24 @@ import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { isObject } from '../domain/shared/schema.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup.ts';
+import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator.ts';
+import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator.ts';
 import {
-  createServerBoardActivator,
-  createServerBoardCreator,
-  createServerBoardSources,
   createServerBoardStore,
-  createServerPartyLocator,
+  type ServerBoardApi,
+} from '../infrastructure/supabase/serverBoardStore.ts';
+import type { ServerCampaignAccessApi } from '../infrastructure/supabase/serverCampaignAccess.ts';
+import {
   createServerProfiles,
   createServerRoles,
   createServerSeatHolders,
-  createServerWalkStore,
-  type ServerBoardApi,
-} from '../infrastructure/supabase/serverBoardStore.ts';
+} from '../infrastructure/supabase/serverCampaignAccess.ts';
+import type { ServerCampaignBoardsApi } from '../infrastructure/supabase/serverCampaignBoards.ts';
+import {
+  createServerBoardActivator,
+  createServerBoardSources,
+  createServerPartyLocator,
+} from '../infrastructure/supabase/serverCampaignBoards.ts';
 import {
   createServerCampaignTables,
   type ServerCampaignApi,
@@ -121,6 +127,8 @@ import {
   createServerTurnStore,
   type ServerTurnApi,
 } from '../infrastructure/supabase/serverTurnStore.ts';
+import type { ServerWalkApi } from '../infrastructure/supabase/serverWalkStore.ts';
+import { createServerWalkStore } from '../infrastructure/supabase/serverWalkStore.ts';
 import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts.ts';
@@ -183,6 +191,10 @@ import { createOpenStoryHandler } from '../server/turn/openStoryHandler.ts';
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
   admin: ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCampaignBoardsApi &
+    ServerBoardCreatorApi &
+    ServerWalkApi &
     ServerRollsApi &
     ServerCampaignApi &
     ServerProposalApi &
@@ -277,7 +289,11 @@ export function homebrewFor(profileId: string) {
   return profile === null ? null : profile.homebrew;
 }
 
-type CombatReadsApi = ServerBoardApi & ServerCombatApi & ServerFightersApi & ServerVitalsApi;
+type CombatReadsApi = ServerBoardApi &
+  ServerCampaignAccessApi &
+  ServerCombatApi &
+  ServerFightersApi &
+  ServerVitalsApi;
 
 /** What every reader of a combat shares: its store, the board with the hit points of the sheets, and the fighters. */
 function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) {
