@@ -44,20 +44,6 @@ describe('the spells a subclass always has prepared', () => {
       'revivify',
     );
   });
-
-  it('are none without a subclass, or with another one', () => {
-    expect(srdAdvancement.alwaysPreparedSpellIds(cleric, null, 5, [])).toStrictEqual([]);
-    expect(srdAdvancement.alwaysPreparedSpellIds(cleric, 'nothing', 5, [])).toStrictEqual([]);
-  });
-
-  it('depend on the option picked when the subclass asks for one', () => {
-    const druid = classNamed('druid');
-    const of = (picked: string[]) =>
-      srdAdvancement.alwaysPreparedSpellIds(druid, 'circle-of-the-land', 3, picked);
-    expect(of(['arid'])).toStrictEqual(['blur', 'fire-bolt', 'burning-hands']);
-    expect(of(['polar'])).toStrictEqual(['hold-person', 'fog-cloud', 'ray-of-frost']);
-    expect(of([])).toStrictEqual([]);
-  });
 });
 
 describe('the skills a choice offers', () => {

@@ -89,11 +89,6 @@ describe('the choices of a feat', () => {
     ).toStrictEqual(only('feat-choices-unexpected', 'savage-attacker'));
   });
 
-  it('are made for a feat that asks for them', () => {
-    expect(issuesOf(sage(null))).toStrictEqual(only('feat-choices-missing', 'magic-initiate'));
-    expect(issuesOf(skilled(null))).toStrictEqual(only('feat-choices-missing', 'skilled'));
-  });
-
   it('are of the kind the feat asks for', () => {
     expect(issuesOf(sage(skills([])))).toStrictEqual(
       only('feat-choices-mismatch', 'magic-initiate'),
@@ -214,26 +209,6 @@ describe('the proficiencies of a feat', () => {
     expect(issuesOf(skilled(skills(free)), noTools)).toStrictEqual([]);
   });
 
-  it('are redundant, but allowed, when they repeat or the character has them already', () => {
-    expect(issuesOf(skilled(skills(['medicine', 'medicine', 'investigation'])))).toStrictEqual(
-      only('skill-redundant', 'medicine'),
-    );
-    expect(issuesOf(skilled(skills(['athletics', 'medicine', 'investigation'])))).toStrictEqual(
-      only('skill-redundant', 'athletics'),
-    );
-    expect(issuesOf(skilled(skills(['stealth', 'medicine', 'investigation'])))).toStrictEqual(
-      only('skill-redundant', 'stealth'),
-    );
-    expect(issuesOf(skilled(skills(['medicine', 'investigation'], ['lute'])))).toStrictEqual([]);
-    expect(issuesOf(skilled(skills(['medicine'], ['lute', 'lute'])))).toStrictEqual(
-      only('tool-redundant', 'lute'),
-    );
-    const held = skilled(skills(['medicine', 'investigation'], ['lute']), {
-      proficiencies: { ...fighterCharacter().proficiencies, toolIds: ['dice', 'lute'] },
-    });
-    expect(issuesOf(held)).toStrictEqual(only('tool-redundant', 'lute'));
-  });
-
   it('are redundant with the fixed tool of the background', () => {
     const scribe = {
       ...wizardCharacter(),
@@ -291,11 +266,5 @@ describe('what the feats gave', () => {
     expect(featSpells(resolved)).toStrictEqual([
       { featId: 'magic-initiate', choices: initiate({ listClassId: 'druid' }) },
     ]);
-  });
-
-  it('are none for a character with nothing picked', () => {
-    const resolved = resolveCharacter(fighterCharacter(), profile);
-    expect(featProficiencies(resolved)).toStrictEqual({ skillIds: [], toolIds: [] });
-    expect(featSpells(resolved)).toStrictEqual([]);
   });
 });

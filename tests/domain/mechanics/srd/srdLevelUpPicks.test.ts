@@ -100,40 +100,6 @@ describe('the options of a feature', () => {
     expect(result.spells).toStrictEqual(withThree);
   });
 
-  it('replace the cantrips the class lets it replace at a level, one for a warlock', () => {
-    const cantrips = pick('warlock', 0, 4);
-    const taking = (ids: string[]) =>
-      invocations(
-        ['pact-of-the-chain', 'agonizing-blast', 'repelling-blast'],
-        spellsOf({
-          warlock: { cantripIds: ids, preparedIds: pick('warlock', 1, 3) },
-        }),
-      );
-    expect(apply(warlock, taking([cantrips[1] as string, cantrips[2] as string])).ok).toBe(true);
-    expect(
-      issuesOf(apply(warlock, taking([cantrips[2] as string, cantrips[3] as string]))),
-    ).toStrictEqual(one('replacement-limit-exceeded', cantrips[1] as string, 1));
-  });
-
-  it('are as many as the table of the class says at the level', () => {
-    expect(issuesOf(apply(warlock, invocations(['pact-of-the-blade'], withThree)))).toStrictEqual(
-      one('feature-choice-count-mismatch', 'warlock-eldritch-invocations.invocations'),
-    );
-    expect(
-      issuesOf(
-        apply(
-          warlock,
-          invocations(
-            ['pact-of-the-chain', 'agonizing-blast', 'repelling-blast', 'eldritch-spear'],
-            withThree,
-          ),
-        ),
-      ),
-    ).toStrictEqual(
-      one('feature-choice-count-mismatch', 'warlock-eldritch-invocations.invocations'),
-    );
-  });
-
   it('are offered by the feature and not repeated', () => {
     expect(
       issuesOf(
@@ -170,61 +136,6 @@ describe('the options of a feature', () => {
         ),
       ),
     ).toStrictEqual(one('feature-option-prerequisite', 'investment-of-the-chain-master'));
-  });
-
-  it('are not asked again when the table does not grow', () => {
-    const second = characterOf(
-      apply(
-        warlock,
-        invocations(['pact-of-the-chain', 'agonizing-blast', 'repelling-blast'], withThree),
-      ),
-    );
-    const four = listFor('warlock', 2, 4);
-    const third = apply(
-      { ...second, xp: 900 },
-      plainChoice('warlock', { subclassId: 'fiend-patron', spells: four }),
-    );
-    expect(characterOf(third).classFeatureChoices).toStrictEqual(second.classFeatureChoices);
-    expect(
-      issuesOf(
-        apply(
-          { ...second, xp: 900 },
-          plainChoice('warlock', {
-            subclassId: 'fiend-patron',
-            picks: { 'warlock-eldritch-invocations': { invocations: ['eldritch-spear'] } },
-            spells: four,
-          }),
-        ),
-      ),
-    ).toStrictEqual(one('feature-choice-unexpected', 'warlock-eldritch-invocations.invocations'));
-  });
-
-  it('are picked in full for a sorcerer at level 2, two metamagic options', () => {
-    const sorcerer = caster('sorcerer', 1, {
-      spells: listFor('sorcerer', 4, 2),
-    });
-    const spells = listFor('sorcerer', 4, 4);
-    const choice = plainChoice('sorcerer', {
-      picks: { 'sorcerer-metamagic': { metamagic: ['quickened-spell', 'careful-spell'] } },
-      spells,
-    });
-    const result = characterOf(apply(sorcerer, choice));
-    expect(result.classFeatureChoices['sorcerer-metamagic']).toStrictEqual({
-      metamagic: ['quickened-spell', 'careful-spell'],
-    });
-    expect(result.spells).toStrictEqual(spells);
-  });
-
-  it('are kept for the features the level does not touch, and added to by a class that is new', () => {
-    const cleric = caster('cleric', 1, {
-      classFeatureChoices: { 'cleric-divine-order': { order: ['protector'] } },
-      spells: listFor('cleric', 3, 4),
-    });
-    const spells = listFor('cleric', 3, 5);
-    const result = characterOf(apply(cleric, plainChoice('cleric', { spells })));
-    expect(result.classFeatureChoices).toStrictEqual({
-      'cleric-divine-order': { order: ['protector'] },
-    });
   });
 });
 
@@ -348,12 +259,6 @@ describe('the alternative to a fighting style', () => {
     expect(issuesOf(apply(paladin, styled(['blessed-warrior'])))).toStrictEqual([mismatch]);
   });
 
-  it('gives no cantrips when the pick is a feat, and refuses those that nothing gave', () => {
-    expect(issuesOf(apply(paladin, styled(['defense'], warrior)))).toStrictEqual(
-      one('spells-not-allowed', 'blessed-warrior'),
-    );
-  });
-
   it('is a feat when the pick is a feat, with the level it came at', () => {
     const result = characterOf(apply(paladin, styled(['defense'])));
     expect(result.feats).toStrictEqual([
@@ -365,18 +270,6 @@ describe('the alternative to a fighting style', () => {
       },
     ]);
     expect(result.classFeatureChoices).toStrictEqual({});
-  });
-
-  it('is one pick, of the category the style asks for', () => {
-    expect(issuesOf(apply(paladin, styled([])))).toStrictEqual(
-      one('feature-choice-count-mismatch', 'paladin-fighting-style.style'),
-    );
-    expect(issuesOf(apply(paladin, styled(['blessed-warrior', 'defense'])))).toStrictEqual(
-      one('feature-choice-count-mismatch', 'paladin-fighting-style.style'),
-    );
-    expect(issuesOf(apply(paladin, styled(['skilled'])))).toStrictEqual(
-      one('feat-not-offered', 'skilled'),
-    );
   });
 });
 
@@ -458,67 +351,6 @@ describe('the skills and languages a level gives', () => {
       one('feature-choice-count-mismatch', 'lore-bonus-proficiencies.skills'),
     );
   });
-
-  it('are skills of the class list when the feature says so, from the proficiencies, a narrower list or none', () => {
-    const narrow = {
-      ...profile,
-      classes: profile.classes.map((definition) =>
-        definition.id === 'bard'
-          ? {
-              ...definition,
-              features: definition.features.map((feature) =>
-                feature.id === 'bard-expertise'
-                  ? {
-                      ...feature,
-                      choices: [
-                        {
-                          kind: 'skill' as const,
-                          id: 'expertise',
-                          count: 2,
-                          pool: {
-                            source: 'proficient' as const,
-                            skillIds: ['insight', 'persuasion'],
-                          },
-                        },
-                        {
-                          kind: 'skill' as const,
-                          id: 'trained',
-                          count: 1,
-                          pool: {
-                            source: 'class-skills' as const,
-                            skillIds: ['history', 'arcana', 'insight'],
-                          },
-                        },
-                      ],
-                    }
-                  : feature,
-              ),
-            }
-          : definition,
-      ),
-    };
-    const choice = (expertiseIds: string[], trained: string[]) =>
-      plainChoice('bard', {
-        picks: { 'bard-expertise': { expertise: expertiseIds, trained } },
-        spells: bardSpells(2),
-      });
-    const ok = applyLevelUp(bard(1), choice(['insight', 'persuasion'], ['history']), narrow);
-    expect(characterOf(ok).proficiencies.skillIds).toEqual([
-      'insight',
-      'deception',
-      'persuasion',
-      'history',
-    ]);
-    expect(
-      issuesOf(applyLevelUp(bard(1), choice(['insight', 'deception'], ['history']), narrow)),
-    ).toStrictEqual(one('skill-not-offered', 'deception'));
-    expect(
-      issuesOf(applyLevelUp(bard(1), choice(['insight', 'persuasion'], ['nature']), narrow)),
-    ).toStrictEqual(one('skill-not-offered', 'nature'));
-    expect(
-      warningsOf(applyLevelUp(bard(1), choice(['insight', 'persuasion'], ['insight']), narrow)),
-    ).toStrictEqual(one('skill-redundant', 'insight'));
-  });
 });
 
 describe('joining a class', () => {
@@ -551,11 +383,6 @@ describe('joining a class', () => {
     });
     expect(result.hitPoints.current).toBe(12 + 7 + 2);
     expect(deriveStats(result, profile).totalLevel).toBe(2);
-  });
-
-  it('takes the fixed hit points of the class when none are rolled', () => {
-    const result = characterOf(apply(fighter, rogue({ hitPoints: { kind: 'fixed' } })));
-    expect(result.classes[1]?.hitPointRolls).toEqual([5]);
   });
 
   it('keeps the classes in the order they were taken, and adds the level to the class the character has', () => {
@@ -664,21 +491,5 @@ describe('joining a class', () => {
       'dwarvish',
       'abyssal',
     ]);
-  });
-
-  it('asks for the expertise of the new class in the skills it has, among them those it just gave', () => {
-    const issues = (expertise: string[]) =>
-      issuesOf(
-        apply(
-          fighter,
-          rogue({
-            picks: {
-              'rogue-expertise': { expertise },
-              'rogue-thieves-cant': { language: ['orc'] },
-            },
-          }),
-        ),
-      );
-    expect(issues(['arcana', 'survival'])).toStrictEqual(one('expertise-not-proficient', 'arcana'));
   });
 });

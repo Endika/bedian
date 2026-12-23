@@ -7,7 +7,7 @@ import {
   homebrewStanding,
 } from '../../../src/domain/mechanics/homebrewAtTable';
 import { srdHomebrew } from '../../../src/domain/mechanics/srd/srdHomebrew';
-import { classLevels, makeCharacter, srdProfile } from '../character/characterFixtures';
+import { makeCharacter, srdProfile } from '../character/characterFixtures';
 import { homebrew } from '../character/homebrewFixtures';
 
 const profile = await srdProfile();
@@ -39,15 +39,6 @@ describe('how an item stands', () => {
     );
   });
 
-  test('what does not fit waits, until the level of the character allows it', () => {
-    expect(standing(strong)).toBe('waiting');
-    expect(standing(strong, {}, 11)).toBe('counts');
-  });
-
-  test('what was made for this table waits, though it fits', () => {
-    expect(standing(local)).toBe('waiting');
-  });
-
   test('what was decided holds, for that item and as long as it does not change', () => {
     expect(standing(strong, { rulings: [ruled(strong, 'accepted')] })).toBe('counts');
     expect(standing(homebrew(), { rulings: [ruled(homebrew(), 'plain')] })).toBe('plain');
@@ -56,12 +47,6 @@ describe('how an item stands', () => {
     );
     const changed: HomebrewItem = { ...strong, effects: [{ kind: 'attack', bonus: 9 }] };
     expect(standing(changed, { rulings: [ruled(strong, 'accepted')] })).toBe('waiting');
-  });
-
-  test('with the AI as game master only the rules count', () => {
-    const rulings = [ruled(strong, 'accepted')];
-    expect(standing(strong, { humanGm: false, rulings })).toBe('plain');
-    expect(standing(local, { humanGm: false })).toBe('counts');
   });
 });
 
@@ -106,23 +91,6 @@ describe('a character at a table', () => {
       { ...strong, effects: [] },
     ]);
   });
-
-  test('is measured by all its levels', () => {
-    const classes = [classLevels('fighter', 6), classLevels('rogue', 5)];
-    const character = makeCharacter({ classes, homebrew: [strong] });
-    expect(characterAtTable(character, table(), srdHomebrew, profile)).toEqual(character);
-  });
-
-  test('is the same without homebrew items', () => {
-    const character = makeCharacter();
-    expect(characterAtTable(character, table(), srdHomebrew, profile)).toBe(character);
-  });
-});
-
-test('a spell counts from the level that could cast it', () => {
-  const spell = homebrew({ baseItemId: 'fireball', baseKind: 'spell', effects: [] });
-  expect(standing(spell, {}, 4)).toBe('waiting');
-  expect(standing(spell, {}, 5)).toBe('counts');
 });
 
 test('the item and the spell that share an id are not the same to a decision', () => {

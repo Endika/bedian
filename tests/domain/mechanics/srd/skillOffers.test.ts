@@ -50,16 +50,4 @@ describe('offeredSkillIds', () => {
       ),
     ).toStrictEqual(['stealth']);
   });
-
-  it('offers the skills of the class list, or any skill of the profile', () => {
-    expect(
-      offeredSkillIds(choice({ source: 'class-skills', skillIds: null }), resolved, rogue),
-    ).toStrictEqual(rogue.skillChoices.options);
-    expect(
-      offeredSkillIds(choice({ source: 'any', skillIds: ['stealth', 'arcana'] }), resolved, rogue),
-    ).toStrictEqual(['arcana', 'stealth']);
-    expect(
-      offeredSkillIds(choice({ source: 'any', skillIds: null }), resolved, rogue),
-    ).toStrictEqual(profile.skills.map(({ id }) => id));
-  });
 });

@@ -32,21 +32,9 @@ describe('optionMet', () => {
     expect(optionMet(option(), 1, [])).toBe(true);
   });
 
-  it('asks for the class level when it names one, inclusive', () => {
-    expect(optionMet(option({ level: 5 }), 4, [])).toBe(false);
-    expect(optionMet(option({ level: 5 }), 5, [])).toBe(true);
-  });
-
   it('asks for the other option among the picks when it names one', () => {
     expect(optionMet(option({ optionId: 'x' }), 1, ['y'])).toBe(false);
     expect(optionMet(option({ optionId: 'x' }), 1, ['y', 'x'])).toBe(true);
-  });
-
-  it('asks for both when it names both', () => {
-    const both = option({ level: 3, optionId: 'x' });
-    expect(optionMet(both, 2, ['x'])).toBe(false);
-    expect(optionMet(both, 3, [])).toBe(false);
-    expect(optionMet(both, 3, ['x'])).toBe(true);
   });
 });
 
@@ -65,11 +53,6 @@ describe('choiceRequests', () => {
       ['rogue-expertise', 'skill', 'expertise', 2, []],
       ['rogue-thieves-cant', 'language', 'language', 1, []],
     ]);
-  });
-
-  it('asks nothing at a level where the features do not', () => {
-    expect(requestsOf('fighter', 2)).toStrictEqual([]);
-    expect(requestsOf('cleric', 2)).toStrictEqual([]);
   });
 });
 

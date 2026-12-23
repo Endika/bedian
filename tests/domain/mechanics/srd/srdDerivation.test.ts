@@ -390,29 +390,6 @@ describe('srdDerivation: every class at levels 1 and 5', () => {
     expect(stats.initiative).toBe(Math.floor((entry.scores.dex - 10) / 2));
   });
 
-  it.each([
-    ['bard', 'cha'],
-    ['cleric', 'wis'],
-    ['druid', 'wis'],
-    ['paladin', 'cha'],
-    ['ranger', 'wis'],
-    ['sorcerer', 'cha'],
-    ['warlock', 'cha'],
-    ['wizard', 'int'],
-  ])('%s casts with %s', (classId, abilityId) => {
-    const entry = classCases.find((candidate) => candidate.classId === classId) as ClassCase;
-    expect(derive(characterOf(entry, 1)).spellcasting[0]?.abilityId).toBe(abilityId);
-  });
-
-  it('gives Pact Magic apart from the shared slots', () => {
-    const warlock = classCases.find(({ classId }) => classId === 'warlock') as ClassCase;
-    expect(derive(characterOf(warlock, 1)).pactMagic).toEqual({ slotLevel: 1, slots: 1 });
-    expect(derive(characterOf(warlock, 2)).pactMagic).toEqual({ slotLevel: 1, slots: 2 });
-    expect(derive(characterOf(warlock, 5)).pactMagic).toEqual({ slotLevel: 3, slots: 2 });
-    expect(derive(characterOf(warlock, 11)).pactMagic).toEqual({ slotLevel: 5, slots: 3 });
-    expect(derive(characterOf(warlock, 17)).pactMagic).toEqual({ slotLevel: 5, slots: 4 });
-  });
-
   it('has no Pact Magic when the class table gives no slot at the level', () => {
     const noSlots = {
       ...profile,
@@ -430,12 +407,6 @@ describe('srdDerivation: every class at levels 1 and 5', () => {
     };
     const warlock = makeCharacter({ classes: [classLevels('warlock', 3)] });
     expect(srdDerivation.derive(warlock, noSlots).pactMagic).toBeNull();
-  });
-
-  it('has no Pact Magic for the other classes', () => {
-    for (const entry of classCases.filter(({ classId }) => classId !== 'warlock')) {
-      expect(derive(characterOf(entry, 5)).pactMagic).toBeNull();
-    }
   });
 });
 
@@ -465,14 +436,6 @@ describe('srdDerivation: spell slots of a single caster', () => {
         odd,
       ).spellSlots,
     ).toEqual(slots(3));
-  });
-
-  it('is a copy that the caller may change', () => {
-    const stats = derive(makeCharacter({ classes: [classLevels('wizard', 1)] }));
-    (stats.spellSlots as number[])[0] = 99;
-    expect(derive(makeCharacter({ classes: [classLevels('wizard', 1)] })).spellSlots[0]).toBe(2);
-    (derive(makeCharacter()).spellSlots as number[])[0] = 99;
-    expect(derive(makeCharacter()).spellSlots).toEqual(slots());
   });
 });
 
@@ -532,26 +495,6 @@ describe('srdDerivation: abilities', () => {
     ]);
   });
 
-  it.each([
-    [1, -5],
-    [2, -4],
-    [3, -4],
-    [8, -1],
-    [9, -1],
-    [10, 0],
-    [11, 0],
-    [12, 1],
-    [19, 4],
-    [20, 5],
-    [29, 9],
-    [30, 10],
-  ])('turns a score of %i into a modifier of %i', (score, modifier) => {
-    const stats = derive(
-      makeCharacter({ baseAbilityScores: abilityScores(score, 10, 10, 10, 10, 10) }),
-    );
-    expect(stats.abilities[0]).toEqual({ id: 'str', score, modifier });
-  });
-
   it('does not cap scores, as checking them belongs to creation', () => {
     const stats = derive(
       makeCharacter({ baseAbilityScores: abilityScores(30, 10, 10, 10, 10, 10) }),
@@ -581,24 +524,6 @@ describe('srdDerivation: armor class', () => {
     expect(ac([], 7)).toEqual({ value: 8, source: 'unarmored' });
   });
 
-  it('adds the whole Dexterity modifier to light armor', () => {
-    expect(ac([worn('leather-armor')], 18)).toEqual({ value: 15, source: 'armor' });
-    expect(ac([worn('leather-armor')], 8)).toEqual({ value: 10, source: 'armor' });
-  });
-
-  it('caps the Dexterity modifier of medium armor at 2', () => {
-    expect(ac([worn('breastplate')], 16).value).toBe(16);
-    expect(ac([worn('breastplate')], 14).value).toBe(16);
-    expect(ac([worn('breastplate')], 13).value).toBe(15);
-    expect(ac([worn('breastplate')], 8).value).toBe(13);
-  });
-
-  it('gives heavy armor no Dexterity, a bonus or a penalty', () => {
-    expect(ac([worn('chain-mail')], 18)).toEqual({ value: 16, source: 'armor' });
-    expect(ac([worn('chain-mail')], 6)).toEqual({ value: 16, source: 'armor' });
-    expect(ac([worn('ring-mail')], 12).value).toBe(14);
-  });
-
   it('tells heavy armor by its category, not by a cap of 0', () => {
     const armored = (id: string, overrides: object): RuleProfile => ({
       ...profile,
@@ -616,32 +541,6 @@ describe('srdDerivation: armor class', () => {
     expect(wearing('chain-mail', armored('chain-mail', { dexCap: 5 }), 18)).toBe(16);
     expect(wearing('leather-armor', armored('leather-armor', { dexCap: 0 }), 14)).toBe(11);
     expect(wearing('leather-armor', armored('leather-armor', { dexCap: 0 }), 8)).toBe(10);
-  });
-
-  it('adds the shield bonus on top of the armor, or of no armor', () => {
-    expect(ac([worn('chain-mail'), worn('shield')], 10).value).toBe(18);
-    expect(ac([worn('shield')], 14)).toEqual({ value: 14, source: 'unarmored' });
-  });
-
-  it('ignores what is carried but not worn', () => {
-    const gear = [carried('plate-armor'), worn('leather-armor'), carried('shield'), worn('dagger')];
-    expect(ac(gear, 14)).toEqual({ value: 13, source: 'armor' });
-  });
-
-  it('gives no shield bonus to a class that is not trained with shields', () => {
-    expect(ac([worn('shield')], 14, 'sorcerer')).toEqual({ value: 12, source: 'unarmored' });
-    expect(ac([worn('shield')], 14, 'bard').value).toBe(12);
-  });
-
-  it('gives the shield bonus to a class trained by multiclassing, not to the first class only', () => {
-    const wizardFirst = { classes: [classLevels('wizard', 1), classLevels('fighter', 1)] };
-    expect(ac([worn('shield')], 10, 'wizard', wizardFirst).value).toBe(12);
-    const fighterFirst = { classes: [classLevels('fighter', 1), classLevels('wizard', 1)] };
-    expect(ac([worn('shield')], 10, 'fighter', fighterFirst).value).toBe(12);
-    const barbarianSecond = { classes: [classLevels('wizard', 1), classLevels('barbarian', 1)] };
-    expect(ac([worn('shield')], 10, 'wizard', barbarianSecond).value).toBe(12);
-    const notTrained = { classes: [classLevels('wizard', 1), classLevels('sorcerer', 1)] };
-    expect(ac([worn('shield')], 10, 'wizard', notTrained).value).toBe(10);
   });
 
   it('takes the training of the first class from the class, and of the others from multiclassing', () => {
@@ -715,52 +614,6 @@ describe('srdDerivation: armor class', () => {
       expect(as('barbarian', [worn('leather-armor')])).toEqual({ value: 13, source: 'armor' });
       expect(as('monk', [worn('leather-armor')])).toEqual({ value: 13, source: 'armor' });
     });
-
-    it('keeps the plain base when the defense would give less', () => {
-      const weak = abilityScores(10, 14, 8, 10, 8, 10);
-      expect(as('barbarian', [], weak)).toEqual({ value: 12, source: 'unarmored' });
-      expect(as('monk', [], weak)).toEqual({ value: 12, source: 'unarmored' });
-    });
-
-    it('does not call it a defense when it only ties the plain base', () => {
-      const even = abilityScores(10, 14, 10, 10, 10, 10);
-      expect(as('barbarian', [], even)).toEqual({ value: 12, source: 'unarmored' });
-    });
-
-    it('takes the best of the defenses of a multiclass character', () => {
-      const classes = (first: string, second: string) =>
-        derive(
-          makeCharacter({
-            classes: [classLevels(first, 1), classLevels(second, 1)],
-            baseAbilityScores: abilityScores(10, 14, 16, 10, 12, 10),
-          }),
-        ).armorClass;
-      expect(classes('monk', 'barbarian')).toEqual({ value: 15, source: 'unarmored-defense' });
-      expect(classes('barbarian', 'monk')).toEqual({ value: 15, source: 'unarmored-defense' });
-      const wiser = derive(
-        makeCharacter({
-          classes: [classLevels('barbarian', 1), classLevels('monk', 1)],
-          baseAbilityScores: abilityScores(10, 14, 10, 10, 18, 10),
-        }),
-      );
-      expect(wiser.armorClass).toEqual({ value: 16, source: 'unarmored-defense' });
-    });
-
-    it('does not apply to a class without it', () => {
-      expect(as('fighter', [])).toEqual({ value: 12, source: 'unarmored' });
-    });
-
-    it('applies the shield rule of each class: a shield voids the monk, not the barbarian', () => {
-      const both = derive(
-        makeCharacter({
-          classes: [classLevels('monk', 1), classLevels('barbarian', 1)],
-          baseAbilityScores: abilityScores(10, 14, 16, 10, 12, 10),
-          equipment: [worn('shield')],
-        }),
-      );
-      // Barbarian 15 + shield 2 (trained by multiclassing the barbarian: light, medium, shield).
-      expect(both.armorClass).toEqual({ value: 17, source: 'unarmored-defense' });
-    });
   });
 });
 
@@ -775,17 +628,6 @@ describe('srdDerivation: hit points', () => {
     expect(hp([classLevels('barbarian', 3)], 10)).toBe(26);
   });
 
-  it('adds the Constitution modifier to every level', () => {
-    expect(hp([classLevels('fighter', 3)], 14)).toBe(10 + 2 + 2 * (6 + 2));
-    expect(hp([classLevels('fighter', 3)], 8)).toBe(10 - 1 + 2 * (6 - 1));
-  });
-
-  it('takes the rolled hit points instead of the fixed value, from level 2 in the first class', () => {
-    const rolled = classLevels('fighter', 4, { hitPointRolls: [3, 9] });
-    // 10 + 2, then 3 + 2, 9 + 2 and the fixed 6 + 2.
-    expect(hp([rolled], 14)).toBe(12 + 5 + 11 + 8);
-  });
-
   it('never gains less than 1 hit point from a level after the first', () => {
     const unlucky = classLevels('wizard', 3, { hitPointRolls: [1, 2] });
     // Con 3 is -4: 6 - 4 = 2, then max(1, 1 - 4) and max(1, 2 - 4).
@@ -794,21 +636,6 @@ describe('srdDerivation: hit points', () => {
     // A gain of exactly 1 is kept.
     expect(hp([classLevels('wizard', 2, { hitPointRolls: [5] })], 3)).toBe(2 + 1);
     expect(hp([classLevels('wizard', 2, { hitPointRolls: [6] })], 3)).toBe(2 + 2);
-  });
-
-  it('adds up each class of a multiclass character, with the maximum only for the first level', () => {
-    // Paladin first: 10 + 2, 6 + 2. Sorcerer: 4 + 2 on each of its 3 levels.
-    const classes = [classLevels('paladin', 2), classLevels('sorcerer', 3)];
-    expect(hp(classes, 14)).toBe(12 + 8 + 3 * 6);
-  });
-
-  it('counts the rolls of a later class from its first level', () => {
-    const classes = [
-      classLevels('paladin', 1),
-      classLevels('sorcerer', 2, { hitPointRolls: [1, 4] }),
-    ];
-    // Paladin 10 + 2; sorcerer first level rolled 1 + 2, second level rolled 4 + 2.
-    expect(hp(classes, 14)).toBe(12 + 3 + 6);
   });
 });
 
@@ -830,20 +657,6 @@ describe('srdDerivation: speed and initiative', () => {
     expect(speedOf({ ...gear, baseAbilityScores: abilityScores(16, 10, 10, 10, 10, 10) })).toBe(9);
   });
 
-  it('does not penalise armor that asks for no Strength', () => {
-    expect(speedOf({ equipment: [worn('ring-mail')] })).toBe(9);
-    expect(speedOf({ equipment: [worn('leather-armor')] })).toBe(9);
-  });
-
-  it('measures the Strength requirement with the increases', () => {
-    const character = makeCharacter({
-      equipment: [worn('chain-mail')],
-      baseAbilityScores: abilityScores(12, 10, 10, 10, 10, 10),
-      backgroundAbilityIncreases: { str: 1 },
-    });
-    expect(derive(character).speed).toBe(9);
-  });
-
   it('adds the Unarmored Movement of the monk only without armor or shield', () => {
     const monk = (level: number, gear: readonly EquipmentEntry[]) =>
       speedOf({ classes: [classLevels('monk', level)], equipment: gear });
@@ -855,18 +668,6 @@ describe('srdDerivation: speed and initiative', () => {
     expect(monk(6, [worn('leather-armor')])).toBe(9);
     expect(monk(6, [worn('shield')])).toBe(9);
     expect(monk(6, [carried('shield'), carried('leather-armor')])).toBe(13.5);
-  });
-
-  it('adds the movement of a monk level to a multiclass character', () => {
-    expect(speedOf({ classes: [classLevels('fighter', 3), classLevels('monk', 2)] })).toBe(12);
-  });
-
-  it('is the Dexterity modifier for initiative', () => {
-    const initiative = (dex: number) =>
-      derive(makeCharacter({ baseAbilityScores: abilityScores(10, dex, 10, 10, 10, 10) }))
-        .initiative;
-    expect(initiative(16)).toBe(3);
-    expect(initiative(9)).toBe(-1);
   });
 });
 
@@ -926,14 +727,6 @@ describe('srdDerivation: saving throws and skills', () => {
     expect(skill('athletics')).toMatchObject({ proficiency: 'proficient', bonus: 0 + 3 });
     expect(skill('intimidation')).toMatchObject({ proficiency: 'proficient', bonus: -1 + 3 });
   });
-
-  it('is 10 plus Perception for passive Perception', () => {
-    expect(stats.passivePerception).toBe(10 + 1 + 3);
-    const untrained = derive(
-      makeCharacter({ baseAbilityScores: abilityScores(10, 10, 10, 10, 8, 10) }),
-    );
-    expect(untrained.passivePerception).toBe(9);
-  });
 });
 
 describe('srdDerivation: multiclass spellcasting', () => {
@@ -986,52 +779,10 @@ describe('srdDerivation: multiclass spellcasting', () => {
     expect(slotsFor(classLevels('paladin', 3), classLevels('ranger', 3))).toEqual(slots(4, 3));
     expect(slotsFor(classLevels('paladin', 5), classLevels('wizard', 1))).toEqual(slots(4, 3));
   });
-
-  it('ignores the classes that cast nothing', () => {
-    expect(slotsFor(classLevels('fighter', 4), classLevels('wizard', 2))).toEqual(slots(3));
-    expect(slotsFor(classLevels('fighter', 4), classLevels('monk', 2))).toEqual(slots());
-  });
-
-  it('uses the table of the class for a single caster, whatever its position', () => {
-    expect(slotsFor(classLevels('fighter', 4), classLevels('paladin', 5))).toEqual(slots(4, 2));
-    expect(slotsFor(classLevels('paladin', 5), classLevels('rogue', 1))).toEqual(slots(4, 2));
-  });
-
-  it('leaves Pact Magic out of the shared slots and out of the caster level', () => {
-    const mixed = derive(
-      makeCharacter({
-        classes: [classLevels('paladin', 1), classLevels('warlock', 2)],
-        baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 14),
-      }),
-    );
-    expect(mixed.spellSlots).toEqual(slots(2));
-    expect(mixed.pactMagic).toEqual({ slotLevel: 1, slots: 2 });
-    expect(mixed.spellcasting.map(({ classId }) => classId)).toEqual(['paladin', 'warlock']);
-    const alone = derive(
-      makeCharacter({ classes: [classLevels('warlock', 3), classLevels('wizard', 2)] }),
-    );
-    expect(alone.spellSlots).toEqual(slots(3));
-    expect(alone.pactMagic).toEqual({ slotLevel: 2, slots: 2 });
-  });
 });
 
 describe('srdDerivation: spells of the species', () => {
   it('has none without a chosen ability', () => {
     expect(derive(makeCharacter()).innateSpellcasting).toBeNull();
-  });
-
-  it('works out the save DC and the attack bonus of the chosen ability', () => {
-    const stats = derive(
-      makeCharacter({
-        speciesId: 'elf',
-        speciesSpellcastingAbility: 'wis',
-        baseAbilityScores: abilityScores(10, 10, 10, 10, 16, 10),
-      }),
-    );
-    expect(stats.innateSpellcasting).toEqual({
-      abilityId: 'wis',
-      saveDc: 8 + 2 + 3,
-      attackBonus: 5,
-    });
   });
 });

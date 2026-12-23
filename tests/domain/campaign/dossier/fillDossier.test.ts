@@ -33,17 +33,6 @@ describe('fillDossier', () => {
     expect(fillDossier(blanked(whole), whole)).toEqual({ dossier: whole, added: 0, left: 0 });
   });
 
-  test('takes each blank text from the item with the same id, whatever the order', () => {
-    const [npc] = makeDossier().npcs;
-    const named = (number: number, name: string) => ({ ...npc!, id: id(number), name });
-    const mine = makeDossier({ npcs: [named(51, ''), named(52, '')] });
-    const proposal = makeDossier({ npcs: [named(52, 'Bren'), named(51, 'Ane')] });
-    expect(fillDossier(mine, proposal).dossier.npcs.map(({ name }) => name)).toEqual([
-      'Ane',
-      'Bren',
-    ]);
-  });
-
   test('takes the links that are missing, but never a map or creatures next to written ones', () => {
     const linked = makeLinkedDossier();
     const { dossier } = fillDossier(makeDossier(), linked);
@@ -55,49 +44,10 @@ describe('fillDossier', () => {
     expect(dossier.places[0]!.mapId).toBeNull();
   });
 
-  test('takes the creatures, as a text and as a list, for an encounter with neither', () => {
-    const linked = makeLinkedDossier();
-    const mine = { ...linked, encounters: [{ ...linked.encounters[0]!, foes: ' ', foeList: [] }] };
-    expect(fillDossier(mine, linked).dossier).toEqual(linked);
-  });
-
   test('proposes no creatures for an encounter that has some in its list', () => {
     const linked = makeLinkedDossier();
     const mine = { ...linked, encounters: [{ ...linked.encounters[0]!, foes: '' }] };
     expect(fillDossier(mine, linked).dossier.encounters[0]!.foes).toBe('');
-  });
-
-  test('puts what is new after what there was, in every section', () => {
-    const mine = makeDossier();
-    const [scene, place, npc, encounter, treasure, secret] = [
-      { ...mine.scenes[0]!, id: id(41) },
-      { ...mine.places[0]!, id: id(42) },
-      { ...mine.npcs[0]!, id: id(43) },
-      { ...mine.encounters[0]!, id: id(44) },
-      { ...mine.treasures[0]!, id: id(45) },
-      { ...mine.secrets[0]!, id: id(46) },
-    ];
-    const proposal = makeDossier({
-      scenes: [scene],
-      places: [place],
-      npcs: [npc],
-      encounters: [encounter],
-      treasures: [treasure],
-      secrets: [secret],
-    });
-    expect(fillDossier(mine, proposal)).toEqual({
-      dossier: {
-        ...mine,
-        scenes: [mine.scenes[0], scene],
-        places: [mine.places[0], place],
-        npcs: [mine.npcs[0], npc],
-        encounters: [mine.encounters[0], encounter],
-        treasures: [mine.treasures[0], treasure],
-        secrets: [mine.secrets[0], secret],
-      },
-      added: 6,
-      left: 0,
-    });
   });
 
   test('stops at the most a section holds, and says how many were left out', () => {

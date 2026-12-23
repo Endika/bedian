@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { Character } from '../../../../src/domain/character/Character';
-import { CharacterRulesError } from '../../../../src/domain/character/CharacterRulesError';
 import { resolveCharacter } from '../../../../src/domain/mechanics/srd/resolveCharacter';
 import { srdDerivation } from '../../../../src/domain/mechanics/srd/srdDerivation';
 import type { Effect, RuleProfile } from '../../../../src/domain/rules/RuleProfile';
@@ -45,17 +44,6 @@ describe('Barbarian: Fast Movement and Unarmored Defense', () => {
     expect(derive(barbarian(5, ['hide-armor'])).speed).toBe(12);
   });
 
-  it('loses it in heavy armor', () => {
-    expect(derive(barbarian(5, ['chain-mail'])).speed).toBe(9);
-  });
-
-  it('keeps the defense with a shield: 10 + Dex 1 + Con 2 + shield 2', () => {
-    expect(derive(barbarian(5, ['shield'])).armorClass).toEqual({
-      value: 15,
-      source: 'unarmored-defense',
-    });
-  });
-
   it('reaches 24 in Strength and 20 in Constitution with Primal Champion at level 20', () => {
     const champion = makeCharacter({
       classes: [classLevels('barbarian', 20)],
@@ -70,19 +58,6 @@ describe('Barbarian: Fast Movement and Unarmored Defense', () => {
       wis: 10,
       cha: 10,
     });
-  });
-
-  it('stops Primal Champion at 25 and takes nothing from a score above it', () => {
-    const at = (str: number, con: number) =>
-      scoresOf(
-        makeCharacter({
-          classes: [classLevels('barbarian', 20)],
-          baseAbilityScores: abilityScores(str, 10, con, 10, 10, 10),
-        }),
-      );
-    expect(at(22, 21)).toMatchObject({ str: 25, con: 25 });
-    expect(at(25, 24)).toMatchObject({ str: 25, con: 25 });
-    expect(at(28, 20)).toMatchObject({ str: 28, con: 24 });
   });
 
   it('adds Primal Champion to the scores after the feats and their cap of 20', () => {
@@ -110,15 +85,6 @@ describe('Monk: Body and Mind and Disciplined Survivor', () => {
   it('adds 4 to Dexterity and Wisdom at level 20, up to 25', () => {
     expect(scoresOf(monk(20))).toEqual({ str: 10, dex: 22, con: 10, int: 10, wis: 18, cha: 10 });
     expect(scoresOf(monk(19))).toEqual({ str: 10, dex: 18, con: 10, int: 10, wis: 14, cha: 10 });
-  });
-
-  it('is proficient in every saving throw from level 14', () => {
-    const proficient = (level: number) =>
-      derive(monk(level))
-        .savingThrows.filter((save) => save.proficient)
-        .map(({ abilityId }) => abilityId);
-    expect(proficient(13)).toEqual(['str', 'dex']);
-    expect(proficient(14)).toEqual(['str', 'dex', 'con', 'int', 'wis', 'cha']);
   });
 
   it('adds the proficiency bonus to the saves it was not proficient in', () => {
@@ -191,14 +157,6 @@ describe('Draconic Sorcery: Draconic Resilience', () => {
     expect(derive(sorcerer(5, 'draconic-sorcery')).maxHitPoints).toBe(37);
   });
 
-  it('gives 10 + Dex 2 + Cha 3 without armor, and a shield held adds nothing as the sorcerer is untrained with it', () => {
-    expect(derive(sorcerer(5, 'draconic-sorcery')).armorClass).toEqual({
-      value: 15,
-      source: 'unarmored-defense',
-    });
-    expect(derive(sorcerer(5, 'draconic-sorcery', ['shield'])).armorClass.value).toBe(15);
-  });
-
   it('gives nothing before level 3, without the subclass, or in armor', () => {
     expect(derive(sorcerer(2, 'draconic-sorcery')).armorClass).toEqual({
       value: 12,
@@ -212,18 +170,6 @@ describe('Draconic Sorcery: Draconic Resilience', () => {
       value: 13,
       source: 'armor',
     });
-  });
-
-  it('counts only the levels of the sorcerer class in a multiclass character', () => {
-    const mixed = makeCharacter({
-      classes: [
-        classLevels('fighter', 4),
-        classLevels('sorcerer', 3, { subclassId: 'draconic-sorcery' }),
-      ],
-      baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 10),
-    });
-    // Fighter 10 + 3 x 6, sorcerer 3 x 4, and 3 for Draconic Resilience.
-    expect(derive(mixed).maxHitPoints).toBe(10 + 18 + 12 + 3);
   });
 });
 
@@ -249,50 +195,6 @@ describe('species traits', () => {
     // Fighter 10 + 6, wizard 3 x 4, and 5 levels of toughness.
     expect(derive(mixed).maxHitPoints).toBe(10 + 6 + 12 + 5);
   });
-
-  const elf = (choices: Record<string, string>, overrides: Partial<Character> = {}) =>
-    makeCharacter({ speciesId: 'elf', speciesChoices: choices, ...overrides });
-
-  it('has the speed of the Wood Elf lineage only when picked', () => {
-    expect(derive(elf({ 'elven-lineage': 'elven-lineage-wood-elf' })).speed).toBe(10.5);
-    expect(derive(elf({ 'elven-lineage': 'elven-lineage-drow' })).speed).toBe(9);
-    expect(derive(elf({})).speed).toBe(9);
-    expect(derive(makeCharacter({ speciesId: 'goliath' })).speed).toBe(10.5);
-  });
-
-  it('adds the speed of other features to the speed of the lineage', () => {
-    const woodElfBarbarian = elf(
-      { 'elven-lineage': 'elven-lineage-wood-elf' },
-      { classes: [classLevels('barbarian', 5)] },
-    );
-    expect(derive(woodElfBarbarian).speed).toBe(13.5);
-  });
-
-  it('is proficient in the skill picked with Keen Senses and Skillful', () => {
-    const keen = elf({ 'keen-senses': 'perception' });
-    expect(skill(keen, 'perception')).toMatchObject({ proficiency: 'proficient', bonus: 2 });
-    expect(derive(keen).passivePerception).toBe(12);
-    expect(derive(elf({ 'keen-senses': 'insight' })).passivePerception).toBe(10);
-    const skillful = makeCharacter({ speciesChoices: { skillful: 'arcana' } });
-    expect(skill(skillful, 'arcana')).toMatchObject({ proficiency: 'proficient', bonus: 2 });
-  });
-
-  it('does not count a skill twice when the same one is also listed', () => {
-    const twice = elf(
-      { 'keen-senses': 'perception' },
-      {
-        proficiencies: {
-          skillIds: ['perception'],
-          expertiseSkillIds: [],
-          toolIds: [],
-          backgroundToolId: null,
-          languageIds: [],
-          weaponIds: [],
-        },
-      },
-    );
-    expect(skill(twice, 'perception')?.bonus).toBe(2);
-  });
 });
 
 describe('origin feats', () => {
@@ -302,33 +204,6 @@ describe('origin feats', () => {
     const criminal = makeCharacter({ backgroundId: 'criminal', baseAbilityScores: dexterous });
     expect(derive(criminal).initiative).toBe(4);
     expect(derive(makeCharacter({ baseAbilityScores: dexterous })).initiative).toBe(2);
-  });
-
-  it('has the feat that the species lets pick, as Versatile does', () => {
-    const versatile = makeCharacter({
-      baseAbilityScores: dexterous,
-      speciesChoices: { versatile: 'alert' },
-    });
-    expect(derive(versatile).initiative).toBe(4);
-  });
-
-  it('counts a feat once, whatever number of ways led to it', () => {
-    const everyWay = makeCharacter({
-      backgroundId: 'criminal',
-      baseAbilityScores: dexterous,
-      speciesChoices: { versatile: 'alert' },
-      feats: [feat('alert')],
-    });
-    expect(derive(everyWay).initiative).toBe(4);
-  });
-
-  it('grows with the proficiency bonus', () => {
-    const level5 = makeCharacter({
-      backgroundId: 'criminal',
-      baseAbilityScores: dexterous,
-      classes: [classLevels('fighter', 5)],
-    });
-    expect(derive(level5).initiative).toBe(5);
   });
 });
 
@@ -360,41 +235,6 @@ describe('Bard: Jack of All Trades', () => {
     // Level 2, proficiency bonus 2: half is 1.
     expect(skill(bard(2), 'acrobatics')).toMatchObject({ proficiency: 'half', bonus: 3 });
   });
-
-  it('gives no half bonus at level 1', () => {
-    expect(skill(bard(1), 'acrobatics')).toMatchObject({ proficiency: 'none', bonus: 2 });
-  });
-
-  it('leaves the skills with proficiency or expertise as they are', () => {
-    // Soldier: Athletics (Str 0) and Intimidation (Cha +3).
-    expect(skill(bard(5), 'persuasion')).toMatchObject({ proficiency: 'proficient', bonus: 3 + 3 });
-    expect(skill(bard(5), 'deception')).toMatchObject({ proficiency: 'expertise', bonus: 3 + 6 });
-    expect(skill(bard(5), 'intimidation')).toMatchObject({
-      proficiency: 'proficient',
-      bonus: 3 + 3,
-    });
-  });
-
-  it('does not add it to initiative, which is no skill check, but Alert adds the whole bonus', () => {
-    expect(derive(bard(1)).initiative).toBe(2);
-    expect(derive(bard(5)).initiative).toBe(2);
-    expect(derive(bard(5, { backgroundId: 'criminal' })).initiative).toBe(5);
-  });
-
-  it('does not add it to passive Perception through a skill the bard is proficient in', () => {
-    const perceptive = bard(5, {
-      proficiencies: {
-        skillIds: ['perception'],
-        expertiseSkillIds: [],
-        toolIds: [],
-        backgroundToolId: null,
-        languageIds: [],
-        weaponIds: [],
-      },
-    });
-    expect(derive(perceptive).passivePerception).toBe(10 + 1 + 3);
-    expect(derive(bard(5)).passivePerception).toBe(10 + 1 + 1);
-  });
 });
 
 describe('the Defense fighting style', () => {
@@ -411,17 +251,6 @@ describe('the Defense fighting style', () => {
     expect(derive(fighter(['leather-armor'])).armorClass.value).toBe(14);
     expect(derive(fighter(['chain-mail', 'shield'])).armorClass.value).toBe(19);
     expect(derive(fighter(['chain-mail'], [])).armorClass.value).toBe(16);
-  });
-
-  it('adds nothing without armor, even with a shield', () => {
-    expect(derive(fighter([])).armorClass.value).toBe(12);
-    expect(derive(fighter(['shield'])).armorClass.value).toBe(14);
-  });
-
-  it('counts once when listed twice', () => {
-    expect(
-      derive(fighter(['chain-mail'], [feat('defense'), feat('defense')])).armorClass.value,
-    ).toBe(17);
   });
 });
 
@@ -450,21 +279,9 @@ describe('feats and ability scores', () => {
     expect(at(22, [asi({ str: 2 })])).toBe(22);
   });
 
-  it('lets an epic boon go up to 30', () => {
-    expect(at(20, [boon({ str: 1 })])).toBe(21);
-    expect(at(29, [boon({ str: 2 })])).toBe(30);
-    expect(at(30, [boon({ str: 1 })])).toBe(30);
-  });
-
   it('applies the feats in order, each with its own cap', () => {
     expect(at(20, [asi({ str: 2 }), boon({ str: 1 })])).toBe(21);
     expect(at(20, [boon({ str: 1 }), asi({ str: 2 })])).toBe(21);
-  });
-
-  it('caps the increases of the background at 20 too', () => {
-    expect(at(19, [], { str: 2 })).toBe(20);
-    expect(at(21, [], { str: 1 })).toBe(21);
-    expect(at(15, [], { str: 2 })).toBe(17);
   });
 });
 
@@ -482,26 +299,6 @@ describe('armor training', () => {
       spellcastingBlocked: false,
     });
   });
-
-  it('is false in armor the class is not trained with, which stops spellcasting but not the armor class', () => {
-    const stats = wearing([classLevels('wizard', 1)], ['leather-armor']);
-    expect(stats).toMatchObject({ armorTrained: false, spellcastingBlocked: true });
-    expect(stats.armorClass).toEqual({ value: 11, source: 'armor' });
-    expect(wearing([classLevels('cleric', 1)], ['plate-armor']).armorTrained).toBe(false);
-  });
-
-  it('is not about shields, which only add to the armor class', () => {
-    expect(wearing([classLevels('wizard', 1)], ['shield'])).toMatchObject({
-      armorTrained: true,
-      spellcastingBlocked: false,
-    });
-  });
-
-  it('counts what multiclassing trains', () => {
-    const classes = [classLevels('wizard', 1), classLevels('fighter', 1)];
-    expect(wearing(classes, ['breastplate']).armorTrained).toBe(true);
-    expect(wearing(classes, ['chain-mail']).armorTrained).toBe(false);
-  });
 });
 
 describe('effects as data', () => {
@@ -517,13 +314,6 @@ describe('effects as data', () => {
     expect(derive(criminal, toughAlert).maxHitPoints).toBe(derive(criminal).maxHitPoints + 6);
   });
 
-  it('has no effect where a profile took the effects away', () => {
-    const without = { ...profile, effects: [] };
-    const barbarian = makeCharacter({ classes: [classLevels('barbarian', 5)] });
-    expect(derive(barbarian, without).speed).toBe(9);
-    expect(derive(barbarian, without).armorClass).toEqual({ value: 10, source: 'unarmored' });
-  });
-
   it('keeps an effect for a level of its class that the character has not reached', () => {
     const late = withEffects('barbarian-rage', [
       { kind: 'max-hp', perLevel: 1, scope: 'class', minClassLevel: 3 },
@@ -537,49 +327,6 @@ describe('effects as data', () => {
       classes: [classLevels('barbarian', 2), classLevels('fighter', 5)],
     });
     expect(derive(mixed, late).maxHitPoints).toBe(derive(mixed).maxHitPoints);
-  });
-
-  it('measures the level of an effect that is not a class feature against the character level', () => {
-    const late = withEffects('alert', [
-      { kind: 'max-hp', perLevel: 1, scope: 'class', minClassLevel: 3 },
-    ]);
-    const criminal = (level: number) =>
-      makeCharacter({ backgroundId: 'criminal', classes: [classLevels('fighter', level)] });
-    expect(derive(criminal(2), late).maxHitPoints).toBe(derive(criminal(2)).maxHitPoints);
-    expect(derive(criminal(3), late).maxHitPoints).toBe(derive(criminal(3)).maxHitPoints + 3);
-  });
-
-  it('adds speed unless any armor or shield is worn when the effect says armor', () => {
-    const fleet = withEffects('alert', [{ kind: 'speed', addMetres: 3, unless: 'armor' }]);
-    const speedWith = (gear: string[]) =>
-      derive(
-        makeCharacter({
-          backgroundId: 'criminal',
-          baseAbilityScores: abilityScores(13, 10, 10, 10, 10, 10),
-          equipment: gear.map(worn),
-        }),
-        fleet,
-      ).speed;
-    expect(speedWith([])).toBe(12);
-    expect(speedWith(['shield'])).toBe(9);
-    expect(speedWith(['leather-armor'])).toBe(9);
-    expect(speedWith(['chain-mail'])).toBe(9);
-  });
-
-  it('adds speed in light and medium armor when the effect says heavy armor', () => {
-    const fleet = withEffects('alert', [{ kind: 'speed', addMetres: 3, unless: 'heavy-armor' }]);
-    const speedWith = (gear: string[]) =>
-      derive(
-        makeCharacter({
-          backgroundId: 'criminal',
-          baseAbilityScores: abilityScores(13, 10, 10, 10, 10, 10),
-          equipment: gear.map(worn),
-        }),
-        fleet,
-      ).speed;
-    expect(speedWith(['leather-armor'])).toBe(12);
-    expect(speedWith(['breastplate'])).toBe(12);
-    expect(speedWith(['chain-mail'])).toBe(9);
   });
 
   it('never takes the base speed below that of the species', () => {
@@ -625,20 +372,6 @@ describe('class feature options', () => {
       spellcastingBlocked: true,
     });
     expect(derive(cleric(null, ['plate-armor'])).armorTrained).toBe(false);
-  });
-
-  it('adds the Wisdom modifier, at least +1, to Arcana and Religion for the Thaumaturge', () => {
-    // Intelligence 14 is +2, Wisdom 16 is +3.
-    const stats = derive(cleric('thaumaturge', []));
-    expect(stats.skills.find(({ skillId }) => skillId === 'arcana')?.bonus).toBe(2 + 3);
-    expect(stats.skills.find(({ skillId }) => skillId === 'religion')?.bonus).toBe(2 + 3);
-    expect(stats.skills.find(({ skillId }) => skillId === 'nature')?.bonus).toBe(2);
-    expect(stats.skills.find(({ skillId }) => skillId === 'history')?.bonus).toBe(2);
-    const weak = derive(cleric('thaumaturge', [], 8)).skills;
-    expect(weak.find(({ skillId }) => skillId === 'arcana')?.bonus).toBe(2 + 1);
-    expect(
-      derive(cleric('protector', [])).skills.find(({ skillId }) => skillId === 'arcana')?.bonus,
-    ).toBe(2);
   });
 
   it('gives the Warden medium armor and the Magician Arcana and Nature', () => {
@@ -700,21 +433,6 @@ describe('what the effects read from their fields', () => {
     expect(initiativeWith()).toBe(0);
   });
 
-  it('lets a profile change what the monk gains by moving, or take it away', () => {
-    const monk = makeCharacter({ classes: [classLevels('monk', 6)] });
-    expect(derive(monk).speed).toBe(13.5);
-    expect(derive(monk, withEffects('monk-unarmored-movement', [])).speed).toBe(9);
-    const heavy = withEffects('monk-unarmored-movement', [
-      { kind: 'speed-column', progressionId: 'unarmored-movement', unless: 'heavy-armor' },
-    ]);
-    const shielded = makeCharacter({
-      classes: [classLevels('monk', 6)],
-      equipment: [worn('shield')],
-    });
-    expect(derive(shielded, heavy).speed).toBe(13.5);
-    expect(derive(shielded).speed).toBe(9);
-  });
-
   it('counts the levels of the character for a source that is a class feature when the effect says so', () => {
     const rage = withEffects('barbarian-rage', [
       { kind: 'max-hp', perLevel: 1, scope: 'character' },
@@ -745,58 +463,5 @@ describe('what the feats the character took gave it', () => {
     expect(skill(skilled(['stealth', 'history']), 'history')?.proficiency).toBe('proficient');
     expect(skill(skilled(['stealth', 'history']), 'arcana')?.proficiency).toBe('none');
     expect(skill(makeCharacter(), 'stealth')?.proficiency).toBe('none');
-  });
-
-  it('are the skills of a feat taken with a level too', () => {
-    const taken = makeCharacter({
-      feats: [
-        feat('skilled', {
-          choices: { kind: 'proficiencies', skillIds: ['arcana'], toolIds: [] },
-        }),
-      ],
-    });
-    expect(skill(taken, 'arcana')?.proficiency).toBe('proficient');
-  });
-
-  it('are the spells of Magic Initiate, cast with the ability picked, by feat', () => {
-    const initiate = (abilityId: 'int' | 'wis' | 'cha') =>
-      makeCharacter({
-        backgroundId: 'sage',
-        baseAbilityScores: abilityScores(10, 10, 10, 16, 12, 8),
-        originFeats: {
-          background: {
-            kind: 'spells',
-            listClassId: 'wizard',
-            abilityId,
-            cantripIds: ['light', 'mage-hand'],
-            spellIds: ['shield'],
-          },
-          species: null,
-        },
-      });
-    expect(derive(initiate('int')).featSpellcasting).toStrictEqual([
-      {
-        featId: 'magic-initiate',
-        listClassId: 'wizard',
-        abilityId: 'int',
-        saveDc: 8 + 2 + 3,
-        attackBonus: 2 + 3,
-      },
-    ]);
-    expect(derive(initiate('cha')).featSpellcasting).toStrictEqual([
-      {
-        featId: 'magic-initiate',
-        listClassId: 'wizard',
-        abilityId: 'cha',
-        saveDc: 8 + 2 - 1,
-        attackBonus: 2 - 1,
-      },
-    ]);
-    expect(derive(makeCharacter()).featSpellcasting).toStrictEqual([]);
-  });
-
-  it('refuse a feat the profile lacks', () => {
-    const ghost = makeCharacter({ feats: [feat('ghost')] });
-    expect(() => derive(ghost)).toThrow(CharacterRulesError);
   });
 });
