@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { issueMessage } from '../../../../src/application/character/wizard/issueMessages';
-import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
 import { validateDraft } from '../../../../src/application/character/wizard/validate';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import { freshState, play, profile } from './wizardHarness';
 
 /** A small deterministic generator, so the walks are the same on every run. */

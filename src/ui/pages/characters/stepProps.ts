@@ -1,6 +1,6 @@
 import type { WizardDraft } from '../../../application/character/wizard/draft';
 import type { FeatSource } from '../../../application/character/wizard/origin';
-import type { WizardAction } from '../../../application/character/wizard/reducer';
+import type { WizardAction } from '../../../application/character/wizard/WizardAction';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 
 export interface StepProps {

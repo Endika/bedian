@@ -1,6 +1,8 @@
 import type { AbilityId, RuleProfile } from '../../../domain/rules/RuleProfile';
 import { baseScores } from './abilities';
 import { classOf, featOf, itemsOfReference } from './catalogue';
+import { type ListField, selectionOf } from './changes/classPicks';
+import type { SpellList } from './changes/spells';
 import { type FeatureChoiceView, featureChoices } from './classChoices';
 import type { ByAbility, StepId, WizardDraft, WizardState } from './draft';
 import { categoryPicks, chosenPackages, packagesOf } from './equipment';
@@ -13,14 +15,9 @@ import {
   speciesGivesSpells,
   speciesOf,
 } from './origin';
-import {
-  createWizardReducer,
-  type ListField,
-  type SpellList,
-  selectionOf,
-  type WizardAction,
-} from './reducer';
+import { createWizardReducer } from './reducer';
 import { classSpellOptions, featSpellOptions, resolveDraft } from './spells';
+import type { WizardAction } from './WizardAction';
 
 const STEP: StepId = 'class';
 
@@ -103,21 +100,17 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
     const spec = originFeats(draft, profile).find((feat) => feat.source === source)?.spec ?? null;
     if (spec === null) return draft;
     if (spec.kind === 'proficiencies') {
-      const skills = spec.skills
-        ? missing(
-            proficientSkills(draft, profile),
-            profile.skills.map(({ id }) => id),
-          )
-        : [];
+      const held = proficientSkills(draft, profile);
+      const skills = profile.skills.filter(({ id }) => !held.includes(id));
       // Stryker disable ConditionalExpression,ArrayDeclaration: without a category no tool is offered, and the reducer refuses a tool of none
       const tools =
         spec.toolCategoryId === null
           ? []
           : itemsOfReference(profile, { categoryId: spec.toolCategoryId }).map(({ id }) => id);
       // Stryker restore ConditionalExpression,ArrayDeclaration
-      // The reducer takes picks only up to the count of the feat
+      // The reducer takes picks only of what the feat offers and up to its count
       const picks = [
-        ...skills.map((id) => ({ field: 'skillIds' as const, id })),
+        ...skills.map(({ id }) => ({ field: 'skillIds' as const, id })),
         ...tools.map((id) => ({ field: 'toolIds' as const, id })),
       ];
       return picks.reduce(

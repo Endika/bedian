@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/preact';
 import type { StepId } from '../../../../src/application/character/wizard/draft';
 import { saveDraft } from '../../../../src/application/character/wizard/draftStorage';
-import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
 import { stepsFor } from '../../../../src/application/character/wizard/steps';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import type { RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import { play, profile } from '../../../application/character/wizard/wizardHarness';
 import { createFakeAuth } from '../../../fakes/fakeAuth';

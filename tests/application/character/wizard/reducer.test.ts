@@ -12,10 +12,8 @@ import {
   remainingOf,
 } from '../../../../src/application/character/wizard/equipment';
 import { backgroundOf } from '../../../../src/application/character/wizard/origin';
-import {
-  createWizardReducer,
-  type WizardAction,
-} from '../../../../src/application/character/wizard/reducer';
+import { createWizardReducer } from '../../../../src/application/character/wizard/reducer';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import type { Item, RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import {
   CHARACTER_ID,

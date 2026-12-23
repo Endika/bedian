@@ -16,8 +16,9 @@ import { buildCharacter } from '../wizard/build';
 import { classOf } from '../wizard/catalogue';
 import { type Selection, skillSelection } from '../wizard/classChoices';
 import { ABILITY_IDS, emptyDraft, type StepId, type WizardDraft } from '../wizard/draft';
-import { createWizardReducer, type WizardAction } from '../wizard/reducer';
+import { createWizardReducer } from '../wizard/reducer';
 import { isError, MAX_NAME_LENGTH, validateDraft } from '../wizard/validate';
+import type { WizardAction } from '../wizard/WizardAction';
 
 export const GENDERS: readonly GrammaticalGender[] = ['feminine', 'masculine', 'neutral'];
 
