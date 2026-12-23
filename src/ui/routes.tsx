@@ -1,5 +1,5 @@
 import type { ComponentType } from 'preact';
-import { Account } from './pages/Account';
+import { Account } from './pages/account/Account';
 import { Catalog } from './pages/Catalog';
 import { ForgotPassword } from './pages/ForgotPassword';
 import { Home } from './pages/Home';
