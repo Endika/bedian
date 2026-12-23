@@ -2,9 +2,9 @@ import type { SeatResult } from '../../application/campaign/CampaignSeats';
 import type { HomebrewGrants } from '../../application/campaign/HomebrewGrants';
 import type { HomebrewRulings } from '../../application/campaign/HomebrewRulings';
 import { parseHomebrewItem } from '../../application/character/homebrewDto';
-import { readOrNull } from '../../application/character/schema';
 import type { HomebrewItem } from '../../domain/character/Homebrew';
 import { type HomebrewVerdict, homebrewContent } from '../../domain/mechanics/homebrewAtTable';
+import { readOrNull } from '../../domain/shared/schema';
 import { attempt as attemptOf, failure, mapSeatError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

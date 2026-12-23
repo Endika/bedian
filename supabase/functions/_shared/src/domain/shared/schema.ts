@@ -1,4 +1,4 @@
-// Generated from src/application/character/schema.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+// Generated from src/domain/shared/schema.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 /** Reads untrusted JSON into a typed value, or throws `Mismatch`. Objects must have exactly the expected keys. */
 export class Mismatch extends Error {
   constructor() {

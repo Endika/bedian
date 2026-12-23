@@ -14,7 +14,7 @@ import {
   readOrNull,
   shape,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import { COMBAT_BODIES, type CombatContent } from './combatEvents';
 import { bounded, uuid } from './readers';
 

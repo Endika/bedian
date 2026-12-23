@@ -11,7 +11,7 @@ import {
   type Parser,
   shape,
   string,
-} from '../character/schema.ts';
+} from '../../domain/shared/schema.ts';
 
 export type RolledDieMessage = {
   term: number;

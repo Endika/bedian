@@ -9,7 +9,7 @@ import {
   shape,
   string,
   tagged,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import type { NarrationBlock } from './narration';
 
 export type ProposedCall = {

@@ -18,7 +18,7 @@ import {
   string,
   tagged,
   withOptional,
-} from './schema';
+} from '../../domain/shared/schema';
 
 const ability = literal<AbilityId>('str', 'dex', 'con', 'int', 'wis', 'cha');
 

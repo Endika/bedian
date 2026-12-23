@@ -1,7 +1,7 @@
 // Generated from src/infrastructure/supabase/serverRoundLog.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { type Parser, readOrNull } from '../../application/character/schema.ts';
 import { COMBAT_BODIES, type CombatContent } from '../../application/gamelog/combatEvents.ts';
 import { called, combatSpeech } from '../../application/gamelog/combatLines.ts';
+import { type Parser, readOrNull } from '../../domain/shared/schema.ts';
 import type { TurnLine } from '../../server/ai/gmPorts.ts';
 import { isRecord } from '../../server/record.ts';
 import type { RoundLog } from '../../server/turn/turnPorts.ts';

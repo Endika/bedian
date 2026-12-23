@@ -5,19 +5,12 @@ import {
   packMap,
   schemaVersionOf,
 } from '../../application/board/mapCodec';
-import {
-  integer,
-  list,
-  nullable,
-  readOrNull,
-  shape,
-  string,
-} from '../../application/character/schema';
 import { shownFace } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import { emptyFog, type FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { TokenBars } from '../../domain/board/tokenBars';
+import { integer, list, nullable, readOrNull, shape, string } from '../../domain/shared/schema';
 import type { BoardRole } from '../../server/board/playerView';
 import type {
   BoardActivator,

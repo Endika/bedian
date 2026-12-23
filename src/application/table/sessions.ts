@@ -1,4 +1,3 @@
-import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../auth/messages';
 import {
   boolean,
   integer,
@@ -8,7 +7,8 @@ import {
   nullable,
   type Parser,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
+import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../auth/messages';
 import type { GameSession, SessionError, SummaryReason, SummaryState } from './SessionGateway';
 
 /** The columns of a row of `game_sessions` the client reads: never `summary_gm`, which has no grant and fails a star. */

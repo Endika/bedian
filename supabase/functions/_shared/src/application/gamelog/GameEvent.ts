@@ -15,7 +15,7 @@ import {
   readOrNull,
   shape,
   string,
-} from '../character/schema.ts';
+} from '../../domain/shared/schema.ts';
 import { COMBAT_BODIES, type CombatContent } from './combatEvents.ts';
 import { bounded, uuid } from './readers.ts';
 

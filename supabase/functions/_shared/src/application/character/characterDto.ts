@@ -6,8 +6,6 @@ import {
   type FeatChoices,
 } from '../../domain/character/Character.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
-import type { CharacterSummary, StoredCharacter } from './CharacterRepository.ts';
-import { parseHomebrewItem } from './homebrewDto.ts';
 import {
   boolean,
   dictionary,
@@ -22,7 +20,9 @@ import {
   string,
   tagged,
   withOptional,
-} from './schema.ts';
+} from '../../domain/shared/schema.ts';
+import type { CharacterSummary, StoredCharacter } from './CharacterRepository.ts';
+import { parseHomebrewItem } from './homebrewDto.ts';
 
 /** What is stored in the `data` column: the character without the id and the schema version, which have columns. */
 export type CharacterData = Omit<Character, 'id' | 'schemaVersion'>;

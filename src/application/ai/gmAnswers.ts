@@ -11,7 +11,7 @@ import {
   shape,
   string,
   tagged,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import type { GmToolReport, GmTurnAnswer } from './GmGateway';
 import type { NarrationBlock } from './narration';
 

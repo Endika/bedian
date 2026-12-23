@@ -10,7 +10,7 @@ import {
   type Parser,
   shape,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 
 export type RolledDieMessage = {
   term: number;

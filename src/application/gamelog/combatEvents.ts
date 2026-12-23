@@ -9,7 +9,7 @@ import {
   nullable,
   type Parser,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import { bounded, uuid } from './readers';
 
 /** Who did or suffered something in a combat line: the token and its name, or null for a creature the viewer cannot see. */

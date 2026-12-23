@@ -38,7 +38,7 @@ import {
   shape,
   string,
   withOptional,
-} from '../character/schema.ts';
+} from '../../domain/shared/schema.ts';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository.ts';
 
 /** The newest version of the stored data; see `schemaVersionOf` for the one a map is written with. */

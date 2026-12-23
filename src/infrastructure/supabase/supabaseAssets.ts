@@ -13,7 +13,7 @@ import {
   type Parser,
   shape,
   string,
-} from '../../application/character/schema';
+} from '../../domain/shared/schema';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

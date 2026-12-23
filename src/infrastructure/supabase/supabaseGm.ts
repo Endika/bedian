@@ -1,13 +1,7 @@
 import type { GmError, GmGateway, GmResult, StoryOpened } from '../../application/ai/GmGateway';
 import { gmAnswerFromJson } from '../../application/ai/gmAnswers';
-import {
-  integer,
-  isObject,
-  Mismatch,
-  type Parser,
-  readOrNull,
-} from '../../application/character/schema';
 import { OPEN_STORY_ACTION } from '../../domain/campaign/turn/turnRequest';
+import { integer, isObject, Mismatch, type Parser, readOrNull } from '../../domain/shared/schema';
 import { mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

@@ -5,6 +5,7 @@ import type {
 } from '../../application/ai/CopilotGateway';
 import { toolReports } from '../../application/ai/gmAnswers';
 import { proposalFromRow } from '../../application/ai/proposals';
+import { APPROVE_ACTION } from '../../domain/campaign/proposal/proposalRequest';
 import {
   integer,
   literal,
@@ -13,8 +14,7 @@ import {
   readOrNull,
   shape,
   string,
-} from '../../application/character/schema';
-import { APPROVE_ACTION } from '../../domain/campaign/proposal/proposalRequest';
+} from '../../domain/shared/schema';
 import { mapFunctionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

@@ -1,5 +1,5 @@
+import { Mismatch, type Parser, string } from '../../domain/shared/schema';
 import { isUuid } from '../../domain/shared/uuid';
-import { Mismatch, type Parser, string } from '../character/schema';
 
 export const uuid: Parser<string> = (value) => {
   if (!isUuid(value)) throw new Mismatch();

@@ -8,7 +8,7 @@ import {
   type Parser,
   shape,
   string,
-} from '../schema.ts';
+} from '../../../domain/shared/schema.ts';
 import { DRAFT_VERSION, type FeatDraft, STEP_IDS, type WizardState } from './draft.ts';
 
 export const DRAFT_STORAGE_KEY = 'bedian.characterDraft.v1';
