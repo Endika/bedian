@@ -141,12 +141,15 @@ export function SheetView({
   reloaded,
   mode = 'page',
   onDirty,
+  onSaved,
   table = null,
   origin = EARLIER,
 }: Opened & {
   readonly mode?: SheetMode;
   /** Told whenever the sheet gains or loses changes that are not saved. */
   readonly onDirty?: (dirty: boolean) => void;
+  /** Told the new version of the character once its changes are saved. */
+  readonly onSaved?: (updatedAt: string) => void;
   /** The table where it is open, whose game master decides on its homebrew items. */
   readonly table?: HomebrewTable | null;
   /** Where what is made up on it comes from: outside a campaign, from earlier games. */
@@ -197,6 +200,7 @@ export function SheetView({
       setSaved({ ...saved, character: outcome.character, updatedAt: outcome.updatedAt });
       setCharacter(outcome.character);
       setStatus({ kind: 'saved' });
+      onSaved?.(outcome.updatedAt);
     } else {
       setStatus(outcome);
     }
