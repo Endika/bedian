@@ -3,7 +3,7 @@ import viteConfig from '../vite.config';
 
 const { projects: _, ...shared } = viteConfig.test ?? {};
 
-// Only logic is mutated (scripts/mutation-targets.sh leaves src/ui out), so the page tests are left
+// Only logic is mutated (mutation-exclude in ci.yml leaves src/ui out), so the page tests are left
 // out too: each mutant then runs only the fast tests that can kill it.
 export default defineConfig(() =>
   mergeConfig(
