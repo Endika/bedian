@@ -8,8 +8,8 @@ import {
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { answerWith, createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
-import { createGameLogHttpHandler } from '../_shared/src/server/gamelog/gameLogHttp.ts';
 import { createMessageHandler } from '../_shared/src/server/gamelog/messageHandler.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -25,8 +25,10 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 const admin = createClient(env.url, env.serviceRoleKey, noSession);
 
 Deno.serve(
-  createGameLogHttpHandler({
+  createEndpoint({
     allowedOrigin: env.allowedOrigin,
+    // A message is at most 2 000 characters, which is under 8 KiB of UTF-8 with the rest of the body.
+    maxBodyBytes: 12_288,
     authenticate: (jwt) =>
       createAuthenticator(
         createClient(env.url, env.anonKey, {
@@ -34,9 +36,12 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    say: createMessageHandler({
-      store: createServerGameEventStore(admin as unknown as ServerGameLogApi),
-      membership: createServerMembership(admin as unknown as ServerRollsApi),
-    }),
+    handlers: answerWith(
+      'event',
+      createMessageHandler({
+        store: createServerGameEventStore(admin as unknown as ServerGameLogApi),
+        membership: createServerMembership(admin as unknown as ServerRollsApi),
+      }),
+    ),
   }),
 );

@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
+import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeTraps } from '../_shared/src/composition/composeGm.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
@@ -67,7 +68,6 @@ import { createActivateHandler } from '../_shared/src/server/board/activateHandl
 import { createAmbientHandler } from '../_shared/src/server/board/ambientHandler.ts';
 import { createBoardWalker } from '../_shared/src/server/board/ambientWalk.ts';
 import { createBarsHandler } from '../_shared/src/server/board/barsHandler.ts';
-import { createBoardHttpHandler } from '../_shared/src/server/board/boardHttp.ts';
 import { createBorderHandler } from '../_shared/src/server/board/borderHandler.ts';
 import { createCopyHandler } from '../_shared/src/server/board/copyHandler.ts';
 import {
@@ -104,6 +104,7 @@ import { createCombatRoller, silentRollEvents } from '../_shared/src/server/comb
 import { createInCombat } from '../_shared/src/server/combat/inCombat.ts';
 import { createWalkReactions } from '../_shared/src/server/combat/opportunity.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
+import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -191,8 +192,9 @@ const boardMaking = {
 };
 
 Deno.serve(
-  createBoardHttpHandler({
+  createEndpoint<BoardRoute>({
     allowedOrigin: env.allowedOrigin,
+    maxBodyBytes: 16_384,
     authenticate: (jwt) =>
       createAuthenticator(
         createClient(env.url, env.anonKey, {
@@ -200,110 +202,116 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    move: createMoveHandler({
-      store,
-      roles,
-      movementFor,
-      visionFor,
-      turns: createCombatTurns({ combats, combatFor }),
-      notice,
-      reactions,
-      traps,
-    }),
-    search: createSearchHandler({
-      store,
-      roles,
-      core: createSearchCore({
+    handlers: {
+      move: createMoveHandler({
         store,
-        searches: createServerSearchStore(admin),
-        combats,
-        roller,
-        notice,
+        roles,
+        movementFor,
         visionFor,
-        combatFor,
-        sha256,
+        turns: createCombatTurns({ combats, combatFor }),
+        notice,
+        reactions,
+        traps,
       }),
-    }),
-    door: createDoorHandler({ store, roles, visionFor }),
-    edges: createEdgesHandler({ store, roles, visionFor }),
-    fog: createFogHandler({ store, roles }),
-    create: createCreateHandler(boardMaking),
-    place: createPlaceHandler({
-      store,
-      roles,
-      roster,
-      bestiary,
-      visionFor,
-      ambientScripts,
-      newId: () => crypto.randomUUID(),
-    }),
-    placeMany: createPlaceManyHandler({
-      store,
-      roles,
-      roster,
-      bestiary,
-      visionFor,
-      ambientScripts,
-      newId: () => crypto.randomUUID(),
-    }),
-    activate: createActivateHandler({ store, roles, activator: createServerBoardActivator(admin) }),
-    goToMap: createGoToMapHandler({
-      roles,
-      sources: createServerBoardSources(admin),
-      make: createBoardMaker(boardMaking),
-      activator: createServerBoardActivator(admin),
-    }),
-    transfer: createTransferHandler({
-      store,
-      roles,
-      parties: createServerPartyLocator(admin),
-      visionFor,
-      newId: () => crypto.randomUUID(),
-    }),
-    gather: createGatherHandler({
-      store,
-      roles,
-      roster,
-      placement: createServerCastPlacement(admin),
-      bestiary,
-      visionFor,
-      newId: () => crypto.randomUUID(),
-    }),
-    remove: createRemoveHandler({ store, roles, visionFor }),
-    patch: createPatchHandler({
-      store,
-      roles,
-      vitals,
-      conditions: createServerConditions(profiles),
-      visionFor,
-    }),
-    copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
-    removeCopies: createRemoveCopiesHandler({ store, roles, visionFor }),
-    disguise: createDisguiseHandler({ store, roles, visionFor }),
-    reveal: createRevealHandler({ store, roles, visionFor }),
-    bars: createBarsHandler({ store, roles }),
-    border: createBorderHandler({ store, roles }),
-    noticeDc: createNoticeDcHandler({
-      store,
-      roles,
-      perceptionFor,
-      skills: createServerSkillBonuses(admin, profiles),
-    }),
-    ambient: createAmbientHandler({
-      store,
-      roles,
-      walk: createBoardWalker({ walks, scripts, movementFor, visionFor }),
-      fighting: createInCombat(combats),
-    }),
-    route: createRouteHandler({ store, roles, walks, patrolling }),
-    secrets: createSecretsHandler({ store, roles, seats: seatHolders, traps: traps.states }),
-    secretAct: createSecretActHandler({ store, roles, states: traps.states, finish }),
-    view: createViewHandler({
-      store,
-      roles,
-      seats: seatHolders,
-      visionFor,
-      encode: { map: packMap, fog: encodeFog },
-    }),
+      search: createSearchHandler({
+        store,
+        roles,
+        core: createSearchCore({
+          store,
+          searches: createServerSearchStore(admin),
+          combats,
+          roller,
+          notice,
+          visionFor,
+          combatFor,
+          sha256,
+        }),
+      }),
+      door: createDoorHandler({ store, roles, visionFor }),
+      edges: createEdgesHandler({ store, roles, visionFor }),
+      fog: createFogHandler({ store, roles }),
+      create: createCreateHandler(boardMaking),
+      place: createPlaceHandler({
+        store,
+        roles,
+        roster,
+        bestiary,
+        visionFor,
+        ambientScripts,
+        newId: () => crypto.randomUUID(),
+      }),
+      'place-many': createPlaceManyHandler({
+        store,
+        roles,
+        roster,
+        bestiary,
+        visionFor,
+        ambientScripts,
+        newId: () => crypto.randomUUID(),
+      }),
+      activate: createActivateHandler({
+        store,
+        roles,
+        activator: createServerBoardActivator(admin),
+      }),
+      'go-to-map': createGoToMapHandler({
+        roles,
+        sources: createServerBoardSources(admin),
+        make: createBoardMaker(boardMaking),
+        activator: createServerBoardActivator(admin),
+      }),
+      transfer: createTransferHandler({
+        store,
+        roles,
+        parties: createServerPartyLocator(admin),
+        visionFor,
+        newId: () => crypto.randomUUID(),
+      }),
+      gather: createGatherHandler({
+        store,
+        roles,
+        roster,
+        placement: createServerCastPlacement(admin),
+        bestiary,
+        visionFor,
+        newId: () => crypto.randomUUID(),
+      }),
+      remove: createRemoveHandler({ store, roles, visionFor }),
+      patch: createPatchHandler({
+        store,
+        roles,
+        vitals,
+        conditions: createServerConditions(profiles),
+        visionFor,
+      }),
+      copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
+      'remove-copies': createRemoveCopiesHandler({ store, roles, visionFor }),
+      disguise: createDisguiseHandler({ store, roles, visionFor }),
+      reveal: createRevealHandler({ store, roles, visionFor }),
+      bars: createBarsHandler({ store, roles }),
+      border: createBorderHandler({ store, roles }),
+      'notice-dc': createNoticeDcHandler({
+        store,
+        roles,
+        perceptionFor,
+        skills: createServerSkillBonuses(admin, profiles),
+      }),
+      ambient: createAmbientHandler({
+        store,
+        roles,
+        walk: createBoardWalker({ walks, scripts, movementFor, visionFor }),
+        fighting: createInCombat(combats),
+      }),
+      route: createRouteHandler({ store, roles, walks, patrolling }),
+      secrets: createSecretsHandler({ store, roles, seats: seatHolders, traps: traps.states }),
+      'secret-act': createSecretActHandler({ store, roles, states: traps.states, finish }),
+      'view-as': createViewHandler({
+        store,
+        roles,
+        seats: seatHolders,
+        visionFor,
+        encode: { map: packMap, fog: encodeFog },
+      }),
+    },
   }),
 );

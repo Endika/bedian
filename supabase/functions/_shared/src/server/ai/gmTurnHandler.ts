@@ -6,7 +6,7 @@ import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts.ts';
 import { createToolRunner, type ToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
 import { namesOf } from './proposalNames.ts';
 import type { ProposalStore } from './proposalPorts.ts';
-import { playTurn, type TurnError, type TurnReply, type TurnStop } from './turnLoop.ts';
+import { playTurn, type TurnReply, type TurnStop } from './turnLoop.ts';
 
 /**
  * Four steps are enough to move, ask for a roll, read the result and narrate; a model that needs more
@@ -40,7 +40,6 @@ export type ProposedReply = {
 
 /** The reply of a game master's turn. */
 export type GmTurnReply = TurnReply | ProposedReply | { ok: false; error: 'human_gm' };
-export type GmTurnError = TurnError | 'human_gm';
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
   Omit<ToolRunnerDeps, 'boards'> & {

@@ -11,15 +11,13 @@ import {
   startedFromJson,
   viewFromJson,
 } from '../../application/combat/combatAnswers';
+import type { CombatRoute } from '../../application/shared/functionRoutes';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type CombatFunction =
-  'combat/view' | 'combat/start' | 'combat/act' | 'combat/end-turn' | 'combat/end' | 'combat/hold';
-
 export type SupabaseCombatApi = {
-  functions: { invoke(name: CombatFunction, options: { body: object }): Reply<unknown> };
+  functions: { invoke(name: `combat/${CombatRoute}`, options: { body: object }): Reply<unknown> };
 };
 
 const CODES = [
@@ -55,7 +53,7 @@ const UNKNOWN = { ok: false, error: 'unknown' } as const;
 /** The combat of a table over the `combat` function. */
 export function createSupabaseCombat(api: SupabaseCombatApi): CombatGateway {
   async function call<T>(
-    name: CombatFunction,
+    name: `combat/${CombatRoute}`,
     body: object,
     read: (raw: unknown) => T | null,
   ): Promise<CombatResult<T>> {

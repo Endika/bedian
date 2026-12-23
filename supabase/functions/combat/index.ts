@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
@@ -36,7 +37,6 @@ import {
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
-import { createCombatHttpHandler } from '../_shared/src/server/combat/combatHttp.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
 import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
@@ -45,6 +45,7 @@ import { createStartHandler } from '../_shared/src/server/combat/startHandler.ts
 import { createTurnFlow } from '../_shared/src/server/combat/turnFlow.ts';
 import { createViewHandler } from '../_shared/src/server/combat/viewHandler.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
+import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -94,8 +95,9 @@ const roller = createCombatRoller({
 const flow = createTurnFlow({ store, combats, roller, sha256 });
 
 Deno.serve(
-  createCombatHttpHandler({
+  createEndpoint<CombatRoute>({
     allowedOrigin: env.allowedOrigin,
+    maxBodyBytes: 4096,
     authenticate: (jwt) =>
       createAuthenticator(
         createClient(env.url, env.anonKey, {
@@ -103,38 +105,40 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    start: createStartHandler({
-      store,
-      roles,
-      combats,
-      fighters,
-      seats: createServerCastSeats(admin),
-      combatFor,
-      roller,
-      flow,
-      rng: cryptoRng((array) => crypto.getRandomValues(array)),
-      sha256,
-    }),
-    act: createActHandler({
-      roles,
-      combats,
-      fighters,
-      flow,
-      roller,
-      combatFor,
-      visionFor,
-      sha256,
-    }),
-    endTurn: createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
-    end: createEndHandler({ roles, combats }),
-    hold: createHoldHandler({ store, roles, combats }),
-    view: createViewHandler({
-      store,
-      roles,
-      seats: createServerSeatHolders(admin),
-      combats,
-      fighters,
-      combatFor,
-    }),
+    handlers: {
+      start: createStartHandler({
+        store,
+        roles,
+        combats,
+        fighters,
+        seats: createServerCastSeats(admin),
+        combatFor,
+        roller,
+        flow,
+        rng: cryptoRng((array) => crypto.getRandomValues(array)),
+        sha256,
+      }),
+      act: createActHandler({
+        roles,
+        combats,
+        fighters,
+        flow,
+        roller,
+        combatFor,
+        visionFor,
+        sha256,
+      }),
+      'end-turn': createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
+      end: createEndHandler({ roles, combats }),
+      hold: createHoldHandler({ store, roles, combats }),
+      view: createViewHandler({
+        store,
+        roles,
+        seats: createServerSeatHolders(admin),
+        combats,
+        fighters,
+        combatFor,
+      }),
+    },
   }),
 );

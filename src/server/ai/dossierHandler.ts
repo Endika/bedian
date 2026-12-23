@@ -22,7 +22,6 @@ export const DRAFT_ESTIMATE_MICROUSD = 100_000;
 export const COMPLETION_ESTIMATE_MICROUSD = 150_000;
 
 export type DossierReply = DraftAnswer | { ok: false; error: 'invalid_request' | 'not_found' };
-export type DossierError = Extract<DossierReply, { ok: false }>['error'];
 
 export type DossierHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd'> & {
   roles: CampaignRoles;

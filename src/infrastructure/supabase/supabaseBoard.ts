@@ -25,45 +25,18 @@ import {
   viewAnswerFromJson,
   wentToMapFromJson,
 } from '../../application/board/boardAnswers';
+import type { BoardRoute } from '../../application/shared/functionRoutes';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { attempt, failure, mapBoardDeleteError, mapNetworkError } from './errors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
-
-type BoardFunction =
-  | 'board/move'
-  | 'board/search'
-  | 'board/door'
-  | 'board/edges'
-  | 'board/fog'
-  | 'board/view-as'
-  | 'board/secrets'
-  | 'board/secret-act'
-  | 'board/create'
-  | 'board/place'
-  | 'board/place-many'
-  | 'board/activate'
-  | 'board/go-to-map'
-  | 'board/transfer'
-  | 'board/gather'
-  | 'board/remove'
-  | 'board/patch'
-  | 'board/copy'
-  | 'board/remove-copies'
-  | 'board/disguise'
-  | 'board/reveal'
-  | 'board/bars'
-  | 'board/border'
-  | 'board/notice-dc'
-  | 'board/ambient'
-  | 'board/route';
 
 const LIST_COLUMNS =
   'id, name, version, created_at, source_map_id, background_asset_id, campaigns!boards_campaign_id_fkey(active_board_id)';
 
 export type SupabaseBoardApi = {
   functions: {
-    invoke(name: BoardFunction, options: { body: object }): Reply<unknown>;
+    invoke(name: `board/${BoardRoute}`, options: { body: object }): Reply<unknown>;
   };
   rpc(fn: 'board_delete', args: { p_board_id: string }): Reply<unknown>;
   /** Row level security shows the boards of the campaigns the person belongs to. */
@@ -175,7 +148,11 @@ const tokenBody = (token: TokenSpec): object =>
 const UNKNOWN: BoardFailure = { ok: false, error: 'unknown' };
 
 export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
-  async function call<T>(name: BoardFunction, body: object, read: (raw: unknown) => T | null) {
+  async function call<T>(
+    name: `board/${BoardRoute}`,
+    body: object,
+    read: (raw: unknown) => T | null,
+  ) {
     try {
       const { data, error } = await api.functions.invoke(name, { body });
       if (error) return await mapBoardError(error);
