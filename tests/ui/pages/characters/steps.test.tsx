@@ -1,8 +1,8 @@
 import { cleanup, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import type { StepId } from '../../../../src/application/character/wizard/draft';
-import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
 import { stepsFor } from '../../../../src/application/character/wizard/steps';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import { play, profile, wizardActions } from '../../../application/character/wizard/wizardHarness';
 import { show, touchEverything } from './stepHelpers';
 

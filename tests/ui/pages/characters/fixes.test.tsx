@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
 import type { WizardIssue } from '../../../../src/application/character/wizard/validate';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import { IssueList } from '../../../../src/ui/pages/characters/IssueList';
 import { profile } from '../../../application/character/wizard/wizardHarness';
 import { show } from './stepHelpers';

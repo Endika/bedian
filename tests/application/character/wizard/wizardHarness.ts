@@ -1,8 +1,6 @@
 import { emptyDraft, type WizardState } from '../../../../src/application/character/wizard/draft';
-import {
-  createWizardReducer,
-  type WizardAction,
-} from '../../../../src/application/character/wizard/reducer';
+import { createWizardReducer } from '../../../../src/application/character/wizard/reducer';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import type { RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import { srdProfile } from '../../../domain/character/characterFixtures';
 

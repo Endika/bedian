@@ -2,9 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { fillDraft } from '../../../../src/application/character/wizard/autofill';
 import { buildCharacter } from '../../../../src/application/character/wizard/build';
 import { emptyDraft, type WizardDraft } from '../../../../src/application/character/wizard/draft';
-import type { WizardAction } from '../../../../src/application/character/wizard/reducer';
 import { listOf } from '../../../../src/application/character/wizard/spells';
 import { isError, validateDraft } from '../../../../src/application/character/wizard/validate';
+import type { WizardAction } from '../../../../src/application/character/wizard/WizardAction';
 import { CHARACTER_ID, play, profile, SEED } from './wizardHarness';
 
 const START: readonly WizardAction[] = [
