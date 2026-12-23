@@ -54,7 +54,7 @@ jobs:
         if: github.event_name != 'pull_request' && vars.POSTHOG_KEY != ''
         env:
           POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
-        run: supabase secrets set --project-ref "$PROJECT_REF" "POSTHOG_KEY=$POSTHOG_KEY"
+        run: supabase secrets set --project-ref "$PROJECT_REF" --yes "POSTHOG_KEY=$POSTHOG_KEY"
       - name: Deploy the functions
         if: github.event_name != 'pull_request' && hashFiles('supabase/functions/*/index.ts') != ''
         run: supabase functions deploy --project-ref "$PROJECT_REF" --use-api --yes
