@@ -30,7 +30,7 @@ import { Minimap } from '../../maps/Minimap';
 import { useBackgroundImage } from '../../maps/useBackgroundImage';
 import type { BoardOverlay } from '../boardFrame';
 import { isNarrow, opensWide } from '../opensWide';
-import { PieceOverlay } from '../PieceOverlay';
+import { PieceOverlay } from '../pieces/PieceOverlay';
 import { SecretOverlay } from '../SecretOverlay';
 import { SpeechBubbles } from '../SpeechBubbles';
 import { useGmTools } from '../useGmTools';
