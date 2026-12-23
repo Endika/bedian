@@ -12,7 +12,6 @@ import { createMeteredModel, type MeteredModelDeps } from './meteredModel';
 export const MAP_ESTIMATE_MICROUSD = 60_000;
 
 export type MapDraftReply = MapDraftAnswer | { ok: false; error: 'invalid_request' | 'not_found' };
-export type MapDraftError = Extract<MapDraftReply, { ok: false }>['error'];
 
 export type MapDraftHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd'> & {
   roles: CampaignRoles;

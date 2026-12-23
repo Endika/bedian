@@ -7,15 +7,13 @@ import {
   sleepSavesFromJson,
   spentFromJson,
 } from '../../application/rest/restAnswers';
+import type { RestRoute } from '../../application/shared/functionRoutes';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type RestFunction =
-  'rest/view' | 'rest/preview' | 'rest/apply' | 'rest/spend' | 'rest/needs' | 'rest/sleep';
-
 export type SupabaseRestApi = {
-  functions: { invoke(name: RestFunction, options: { body: object }): Reply<unknown> };
+  functions: { invoke(name: `rest/${RestRoute}`, options: { body: object }): Reply<unknown> };
 };
 
 const CODES = [
@@ -40,7 +38,7 @@ const UNKNOWN = { ok: false, error: 'unknown' } as const;
 /** The days, the rests and the hit dice of a table over the `rest` function. */
 export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
   async function call<T>(
-    name: RestFunction,
+    name: `rest/${RestRoute}`,
     body: object,
     read: (raw: unknown) => T | null,
   ): Promise<RestResult<T>> {

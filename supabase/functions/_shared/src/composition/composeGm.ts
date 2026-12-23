@@ -127,7 +127,7 @@ import type { CompanionSceneSource } from '../server/ai/companionPorts.ts';
 import { DEFAULT_COMPANION_LIMITS } from '../server/ai/companionTurnHandler.ts';
 import { createDossierHandler } from '../server/ai/dossierHandler.ts';
 import type { CreatureSource, TextModelPort } from '../server/ai/dossierPorts.ts';
-import { createGmHttpHandler } from '../server/ai/gmHttp.ts';
+import { MAX_BODY_BYTES } from '../server/ai/gmHttp.ts';
 import type { SceneSource } from '../server/ai/gmPorts.ts';
 import { createToolRunner } from '../server/ai/gmToolRunner.ts';
 import { createGmTurnHandler, DEFAULT_TURN_LIMITS } from '../server/ai/gmTurnHandler.ts';
@@ -169,6 +169,7 @@ import { type CombatReader, createCombatReader } from '../server/combat/sceneRea
 import { createTurnFlow } from '../server/combat/turnFlow.ts';
 import { createViewHandler } from '../server/combat/viewHandler.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
+import { createEndpoint } from '../server/endpoint.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
 import { createRollEvents } from '../server/gamelog/rollEvents.ts';
 import { isRecord } from '../server/record.ts';
@@ -621,10 +622,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     prices: deps.prices,
     log: deps.log,
   });
-  return createGmHttpHandler({
+  return createEndpoint({
     allowedOrigin: deps.allowedOrigin,
+    maxBodyBytes: MAX_BODY_BYTES,
+    headers: { 'Cache-Control': 'no-store' },
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
-    turn: (userId, body) => {
+    handlers: (userId, body) => {
       const action = isRecord(body) ? body.action : undefined;
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === DRAFT_MAP_ACTION) return map(userId, body);

@@ -9,8 +9,9 @@ import type { SupabaseGmApi } from '../../src/infrastructure/supabase/supabaseGm
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { createDossierHandler } from '../../src/server/ai/dossierHandler';
 import type { TextModelPort } from '../../src/server/ai/dossierPorts';
-import { createGmHttpHandler } from '../../src/server/ai/gmHttp';
+import { MAX_BODY_BYTES } from '../../src/server/ai/gmHttp';
 import { createMapDraftHandler } from '../../src/server/ai/mapDraftHandler';
+import { createEndpoint } from '../../src/server/endpoint';
 import { asText, CREATURES } from '../application/ai/dossierFixtures';
 import type { WriterFixture } from '../application/campaign/dossier/CampaignWriter.contract';
 import { createFakeCampaignStore } from './fakeCampaigns';
@@ -79,10 +80,11 @@ export function makeServerWriterFixture(
     },
   });
   const apiFor = (userId: string): SupabaseGmApi => {
-    const handle = createGmHttpHandler({
+    const handle = createEndpoint({
       allowedOrigin: 'https://app.example',
+      maxBodyBytes: MAX_BODY_BYTES,
       authenticate: async () => userId,
-      turn: (user, body) => (isMapRequest(body) ? maps(user, body) : dossiers(user, body)),
+      handlers: (user, body) => (isMapRequest(body) ? maps(user, body) : dossiers(user, body)),
     });
     return {
       functions: {

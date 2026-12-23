@@ -1,10 +1,10 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { AssetsRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { createR2ObjectStorage } from '../_shared/src/infrastructure/r2/r2ObjectStorage.ts';
 import {
   createServerAssetStore,
   type ServerAssetsApi,
 } from '../_shared/src/infrastructure/supabase/serverAssetStore.ts';
-import { createAssetsHttpHandler } from '../_shared/src/server/assets/assetsHttp.ts';
 import { createConfirmUploadHandler } from '../_shared/src/server/assets/confirmUploadHandler.ts';
 import { createDeleteAccountHandler } from '../_shared/src/server/assets/deleteAccountHandler.ts';
 import { readR2Env } from '../_shared/src/server/assets/env.ts';
@@ -13,6 +13,7 @@ import { createSignUrlsHandler } from '../_shared/src/server/assets/signUrlsHand
 import { createTidyHandler } from '../_shared/src/server/assets/tidyHandler.ts';
 import { createUploadUrlHandler } from '../_shared/src/server/assets/uploadUrlHandler.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
+import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
 let env: ReturnType<typeof readFunctionEnv>;
@@ -44,8 +45,10 @@ const now = () => new Date();
 void runStorageCheck(() => storage.probe(), console.error);
 
 Deno.serve(
-  createAssetsHttpHandler({
+  createEndpoint<AssetsRoute>({
     allowedOrigin: env.allowedOrigin,
+    maxBodyBytes: 4096,
+    headers: { 'Cache-Control': 'no-store' },
     authenticate: (jwt) =>
       createAuthenticator(
         createClient(env.url, env.anonKey, {
@@ -53,10 +56,17 @@ Deno.serve(
           global: { headers: { Authorization: `Bearer ${jwt}` } },
         }).auth,
       )(jwt),
-    uploadUrl: createUploadUrlHandler({ store, storage, now, newId: () => crypto.randomUUID() }),
-    confirmUpload: createConfirmUploadHandler({ store, storage }),
-    signUrls: createSignUrlsHandler({ store, storage, now }),
-    tidy: createTidyHandler({ store, storage }),
-    deleteAccount: createDeleteAccountHandler({ store, storage }),
+    handlers: {
+      'upload-url': createUploadUrlHandler({
+        store,
+        storage,
+        now,
+        newId: () => crypto.randomUUID(),
+      }),
+      'confirm-upload': createConfirmUploadHandler({ store, storage }),
+      sign: createSignUrlsHandler({ store, storage, now }),
+      tidy: createTidyHandler({ store, storage }),
+      'delete-account': createDeleteAccountHandler({ store, storage }),
+    },
   }),
 );

@@ -14,15 +14,17 @@ import {
   shape,
   string,
 } from '../../application/character/schema';
+import type { AssetsRoute } from '../../application/shared/functionRoutes';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
-type Route = 'upload-url' | 'confirm-upload' | 'sign' | 'tidy';
-
 export type SupabaseAssetsApi = {
   functions: {
-    invoke(name: `assets/${Route}`, options: { body: Record<string, unknown> }): Reply<unknown>;
+    invoke(
+      name: `assets/${AssetsRoute}`,
+      options: { body: Record<string, unknown> },
+    ): Reply<unknown>;
   };
   rpc(fn: 'export_assets'): Reply<unknown>;
 };
@@ -67,7 +69,7 @@ export function createSupabaseAssets(api: SupabaseAssetsApi): AssetGateway {
     }
   };
 
-  const call = <T>(route: Route, body: Record<string, unknown>, parse: Parser<T>) =>
+  const call = <T>(route: AssetsRoute, body: Record<string, unknown>, parse: Parser<T>) =>
     guarded(async () => {
       const { data, error } = await api.functions.invoke(`assets/${route}`, { body });
       if (error) throw error;

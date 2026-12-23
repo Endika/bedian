@@ -8,6 +8,9 @@ import type { NeedsMode } from './ports.ts';
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;
 
+/** `MAX_RESTERS` ids and the rest of the body fit with room to spare. */
+export const MAX_BODY_BYTES = 8192;
+
 /** The most sides a die of the rules has, as the database allows. */
 const MAX_SIDES = 100;
 

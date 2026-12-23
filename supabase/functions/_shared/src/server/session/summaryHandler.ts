@@ -38,8 +38,6 @@ export type SummaryReply =
   | { ok: true; status: SummaryStatus; reason?: SummaryError; scope?: BudgetScope }
   | { ok: false; error: 'invalid_request' | 'not_found' };
 
-export type SummaryHandlerError = Extract<SummaryReply, { ok: false }>['error'];
-
 export type SummaryHandlerDeps<Line> = Omit<MeteredModelDeps, 'estimateMicrousd'> & {
   roles: CampaignRoles;
   store: SummaryStore;
