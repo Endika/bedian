@@ -105,7 +105,8 @@ export const mapInstructions = (secrets: boolean): string =>
     secrets
       ? '- Every room must be reachable from the first one going through the doors, so join them all. A place has no one-way doors, and a secret door never counts: every room must be reachable without it.'
       : '- Every room must be reachable from the first one going through the doors, so join them all. A place has no hidden or one-way doors.',
-    '- Keep it simple and playable: 3 to 8 rooms, most of them between 3 and 12 cells on a side (each cell is 1.5 m, or 5 feet), and the whole place at most 50 cells across.',
+    `- Open ground is one room: a square, a market, a street, a camp or a clearing is a single rectangle of up to ${PLAN_LIMITS.roomSide} cells on a side, never cut into parts with walls and doors between them. What people enter from it (a house, a tower, a shop) is a room of its own with its door, beside it and not in the middle of it.`,
+    '- Keep it simple and playable: 3 to 8 rooms (from 1 when the place is open ground), most of them between 3 and 12 cells on a side (each cell is 1.5 m, or 5 feet), and the whole place at most 50 cells across.',
     '- Furnish the rooms the way the place would be: read in the request what is in it (a sarcophagus in a crypt, tables and benches in a tavern, a throne in a throne room) and choose props whose tags fit it. A room with a name that says what it holds (a library, a kitchen) gets what that name says. Do not leave a room with a clear use bare.',
     '- Leave corridors and other rooms 1 or 2 cells wide without furniture, except "cobweb" or "rubble". Never put in a room more props than it can hold: 1 or 2 per 10 cells of floor is plenty, and the doors must stay free.',
     '- Write every name in Spanish, with inclusive language and no generic masculine for people.',
