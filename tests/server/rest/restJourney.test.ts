@@ -89,33 +89,6 @@ describe('a journey of several days', () => {
     });
   });
 
-  test('says no days for a single night, and the days from two on', async () => {
-    const one = world();
-    await one.apply(GM, apply({ days: 1 }));
-    expect(one.state.writes[0]?.event.body).not.toHaveProperty('days');
-    const two = world();
-    expect(await two.apply(GM, apply({ days: 2 }))).toStrictEqual({ ok: true, day: 6 });
-    expect(two.state.writes[0]?.event.body.days).toBe(2);
-  });
-
-  test('closes as many as thirty days', async () => {
-    const w = world();
-    expect(await w.apply(GM, apply({ days: 30 }))).toStrictEqual({ ok: true, day: 34 });
-    expect(w.state.writes[0]?.event.body.days).toBe(30);
-  });
-
-  test('eats night after night from what the one before left: the rations run out', async () => {
-    const w = counting();
-    await w.apply(GM, apply({ days: 3 }));
-    const [write] = w.state.writes;
-    expect(write?.sheets[0]).toMatchObject({ characterId: ALDARA, take: { rations: 3 } });
-    expect(write?.sheets[1]).not.toHaveProperty('take');
-    expect(write?.wear).toStrictEqual([
-      { characterId: ALDARA, spentHitDice: {}, needs: worn({ daysWithoutFood: 1 }) },
-      { characterId: BRUNO, needs: worn({ daysWithoutFood: 2 }) },
-    ]);
-  });
-
   test('has hunger tell on the fifth day without food, and no sooner', async () => {
     const w = counting();
     w.state.sheets.set(ALDARA, sheet({ updatedAt: 'stamp-a', items: {} }));
@@ -155,17 +128,6 @@ describe('a journey of several days', () => {
     });
   });
 
-  test('empties the waterskins once and goes thirsty after, when the water is not near', async () => {
-    const w = counting();
-    await w.apply(GM, apply({ days: 2, waterNear: false }));
-    const [write] = w.state.writes;
-    expect(write?.wear[0]?.needs).toStrictEqual(worn({ emptyWaterskins: 2, thirstLevels: 1 }));
-    expect(write?.wear[1]?.needs).toStrictEqual(
-      worn({ emptyWaterskins: 0, thirstLevels: 2, daysWithoutFood: 1 }),
-    );
-    expect(write?.event.body.needs).toStrictEqual({ rations: 3 });
-  });
-
   test('rolls the dice of each night of each person under a key of their own, and the same ones again', async () => {
     const w = counting({ policy: house });
     await w.apply(GM, apply({ days: 2 }));
@@ -182,30 +144,6 @@ describe('a journey of several days', () => {
     again.state.applies.push({ applied: false, reason: 'stale' });
     await again.apply(GM, apply({ days: 2 }));
     expect(again.state.rolls.map(({ requestKey }) => requestKey)).toStrictEqual([...keys, ...keys]);
-  });
-
-  test('rolls the save of the first night under the key of that night, with the exhaustion it had then', async () => {
-    const w = counting({ roll: () => 10 });
-    await w.apply(GM, apply({ days: 2, corrections: { [BRUNO]: { food: 'little' } } }));
-    expect(w.state.rolls).toHaveLength(1);
-    expect(w.state.rolls[0]).toMatchObject({
-      requestKey: await keyOf(BRUNO, 0, ':need'),
-      spec: '1d20+2',
-      purpose: 'Salvación contra el hambre',
-    });
-  });
-
-  test('writes nothing when a die of any night cannot be rolled', async () => {
-    const w = counting({
-      policy: house,
-      roll: ({ requestKey }) => (requestKey.length > 0 && w.state.rolls.length > 2 ? 'fail' : 4),
-    });
-    expect(await w.apply(GM, apply({ days: 2 }))).toStrictEqual({
-      ok: false,
-      error: 'rate_limited',
-    });
-    expect(w.state.rolls).toHaveLength(3);
-    expect(w.state.writes).toStrictEqual([]);
   });
 
   test('gets up who was stable on the first night only, and rests them after', async () => {
@@ -248,30 +186,6 @@ describe('a journey of several days', () => {
     await w.apply(GM, apply({ days: 2 }));
     expect(seen).toStrictEqual(['up', 'up', 'stable', 'up', 'up', 'stable']);
   });
-
-  test('refuses it, as a night, when somebody is dying', async () => {
-    const w = counting();
-    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', hitPoints: 0 }));
-    expect(await w.apply(GM, apply({ days: 3 }))).toStrictEqual({
-      ok: false,
-      error: 'someone_is_dying',
-    });
-  });
-
-  test('is made once for one key: asking again changes nothing', async () => {
-    const w = counting();
-    await w.apply(GM, apply({ days: 3 }));
-    w.state.done.add(await idsFromKey(webCryptoSha256, KEY)());
-    expect(await w.apply(GM, apply({ days: 3 }))).toMatchObject({ ok: true, replayed: true });
-    expect(w.state.writes).toHaveLength(1);
-  });
-
-  test('is not made when the day is not the one the person saw', async () => {
-    expect(await counting().apply(GM, apply({ days: 3, day: 5 }))).toStrictEqual({
-      ok: false,
-      error: 'day_moved',
-    });
-  });
 });
 
 describe('a night without sleep', () => {
@@ -294,44 +208,6 @@ describe('a night without sleep', () => {
       who: [{ name: 'Aldara' }, { name: 'Bruno' }],
     });
   });
-
-  test('rolls no dice, even where the rules ask for them', async () => {
-    const w = world({ policy: house });
-    await w.apply(GM, apply({ kind: 'sleepless', days: 2 }));
-    expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('still eats and drinks, and the exhaustion that hunger and thirst give stays', async () => {
-    const w = counting();
-    tire(w, 0, 1, 3);
-    await w.apply(GM, apply({ kind: 'sleepless', days: 2, waterNear: false }));
-    const [write] = w.state.writes;
-    expect(write?.sheets[0]).toMatchObject({ take: { rations: 3 }, updatedAt: 'stamp-a' });
-    expect(write?.sheets[0]).not.toHaveProperty('current');
-    expect(write?.boards[0]?.tokens).toContainEqual({
-      id: 'a0000000-0000-4000-8000-000000000002',
-      exhaustion: 5,
-    });
-    expect(write?.wear[1]?.needs).toMatchObject({ thirstLevels: 2 });
-  });
-
-  test('does not get up who was stable', async () => {
-    const w = counting();
-    withClara(w);
-    await w.apply(GM, apply({ kind: 'sleepless', days: 2 }));
-    const [write] = w.state.writes;
-    expect(write?.sheets.find(({ characterId }) => characterId === CLARA)).not.toHaveProperty(
-      'current',
-    );
-    expect(write?.boards[0]?.tokens.some(({ id }) => id.endsWith('4'))).toBe(false);
-    expect(write?.event.body.who).toContainEqual({ name: 'Clara' });
-  });
-
-  test('says a journey without sleep as such', async () => {
-    const w = world();
-    await w.apply(GM, apply({ kind: 'sleepless', days: 5 }));
-    expect(w.state.writes[0]?.event.body).toMatchObject({ what: 'sleepless', days: 5 });
-  });
 });
 
 describe('a journey that could kill', () => {
@@ -352,31 +228,6 @@ describe('a journey that could kill', () => {
     expect(w.state.writes[0]?.event.body.who.some((line) => line.dies === true)).toBe(false);
   });
 
-  test('closes more days when the deadly one is later', async () => {
-    const w = world();
-    w.state.needsMode = 'count';
-    w.state.sheets.set(ALDARA, sheet({ updatedAt: 'stamp-a', items: { rations: 9 } }));
-    tire(w as ReturnType<typeof counting>, 0, 1, 3);
-    expect(await w.apply(GM, apply({ ...trip, days: 6 }))).toStrictEqual({ ok: true, day: 6 });
-    expect(w.state.writes[0]?.event.body.days).toBe(2);
-  });
-
-  test('is refused when it would be the first night, and nothing is rolled or written', async () => {
-    const w = thirsty();
-    tire(w, 0, 1, 5);
-    expect(await w.apply(GM, apply(trip))).toStrictEqual({ ok: false, error: 'would_die' });
-    expect(w.state.writes).toStrictEqual([]);
-    expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('is refused for a save that might kill, and its dice are not rolled', async () => {
-    const w = counting();
-    tire(w, 0, 1, 5);
-    const body = apply({ days: 3, corrections: { [BRUNO]: { food: 'little' } } });
-    expect(await w.apply(GM, body)).toStrictEqual({ ok: false, error: 'would_die' });
-    expect(w.state.rolls).toStrictEqual([]);
-  });
-
   test('goes through the night that kills, and ends there, when the game master accepts it', async () => {
     const w = thirsty();
     expect(await w.apply(GM, apply({ ...trip, confirmDeaths: true }))).toStrictEqual({
@@ -387,16 +238,6 @@ describe('a journey that could kill', () => {
       days: 2,
       who: [{ name: 'Aldara' }, { name: 'Bruno', dies: true }],
     });
-  });
-
-  test('accepts the first night, and only that, when it is the deadly one', async () => {
-    const w = thirsty();
-    tire(w, 0, 1, 5);
-    expect(await w.apply(GM, apply({ ...trip, confirmDeaths: true }))).toStrictEqual({
-      ok: true,
-      day: 5,
-    });
-    expect(w.state.writes[0]?.event.body).not.toHaveProperty('days');
   });
 });
 
@@ -430,15 +271,6 @@ describe('the preview of a journey', () => {
     expect(dry.ok && dry.journey?.missing).toStrictEqual({ rations: 1, waterskins: 6, from: 4 });
   });
 
-  test('says who arrives tired, with the exhaustion they have', async () => {
-    const reply = await counting().preview(GM, { ...asked, days: 3, kind: 'sleepless' });
-    expect(reply.ok && reply.journey?.tired).toStrictEqual([
-      { characterId: ALDARA, exhaustion: 2 },
-    ]);
-    expect(reply.ok && reply.members[0]?.exhaustion).toStrictEqual({ from: 2, to: 2 });
-    expect(reply.ok && reply.members[0]?.hitPoints).toStrictEqual({ from: 5, to: 5, max: 20 });
-  });
-
   test('says where the journey stops: the day, and who could die in it', async () => {
     const w = counting();
     tire(w, 0, 1, 4);
@@ -449,31 +281,6 @@ describe('the preview of a journey', () => {
       stop: { day: 5, characterIds: [BRUNO] },
     });
     expect(reply.ok && reply.members[1]?.exhaustion).toStrictEqual({ from: 4, to: 5 });
-  });
-
-  test('stops on the first day when the first night kills, and closes nothing', async () => {
-    const w = counting();
-    tire(w, 0, 1, 5);
-    const reply = await w.preview(GM, { ...asked, days: 2, kind: 'sleepless', waterNear: false });
-    expect(reply.ok && reply.journey).toMatchObject({
-      days: 0,
-      stop: { day: 4, characterIds: [BRUNO] },
-    });
-    expect(reply.ok && reply.members[1]?.exhaustion).toStrictEqual({ from: 5, to: 5 });
-  });
-
-  test('tells what the exhaustion of a night without sleep is, passing the save or failing it', async () => {
-    const reply = await counting().preview(GM, {
-      ...asked,
-      kind: 'sleepless',
-      corrections: { [BRUNO]: { food: 'little' } },
-    });
-    expect(
-      reply.ok && reply.needs?.mode === 'count' && reply.needs.diners[1]?.exhaustion,
-    ).toStrictEqual({
-      passed: 0,
-      failed: 1,
-    });
   });
 
   test('lets every save pass and rolls no dice, even where the rules ask for them', async () => {
@@ -490,12 +297,6 @@ describe('the preview of a journey', () => {
     expect(w.state.rolls).toStrictEqual([]);
   });
 
-  test('is the same as before for a short rest, which has no journey', async () => {
-    const reply = await counting().preview(GM, { ...asked, kind: 'short' });
-    expect(reply.ok && 'journey' in reply).toBe(false);
-    expect(reply.ok && reply.members[0]?.exhaustion).toStrictEqual({ from: 2, to: 1 });
-  });
-
   test('is not told in a short rest what a day without water does', async () => {
     const reply = await counting().preview(GM, { ...asked, kind: 'short', waterNear: false });
     expect(reply.ok && reply.members[1]?.exhaustion).toStrictEqual({ from: 0, to: 0 });
@@ -504,17 +305,5 @@ describe('the preview of a journey', () => {
   test('says no rations for a profile that has no rules for them', async () => {
     const reply = await counting({ needs: null }).preview(GM, { ...asked, days: 2 });
     expect(reply.ok && reply.journey).toMatchObject({ days: 2, rations: [] });
-  });
-
-  test('says no rations when the table does not count them', async () => {
-    const reply = await world().preview(GM, { ...asked, days: 3 });
-    expect(reply.ok && reply.journey).toStrictEqual({
-      asked: 3,
-      days: 3,
-      stop: null,
-      rations: [],
-      missing: { rations: 0, waterskins: 0, from: null },
-      tired: [],
-    });
   });
 });

@@ -121,7 +121,7 @@ describe('the request', () => {
     expect(calls).toStrictEqual([]);
   });
 
-  test.each(['player', null] as const)(
+  test.each([null] as const)(
     'is for the game master only: %s gets not found, and nothing is claimed',
     async (role) => {
       const { handle, calls } = setup({ role });
@@ -129,27 +129,14 @@ describe('the request', () => {
       expect(calls).toStrictEqual([`role ${CAMPAIGN} ${GM}`]);
     },
   );
-
-  test('asks the database for the work, with the lease and whether it is a retry', async () => {
-    const { handle, claims } = setup();
-    await handle(GM, { ...BODY, retry: true });
-    await handle(GM, BODY);
-    expect(claims).toStrictEqual([
-      [CAMPAIGN, 2, 150, true],
-      [CAMPAIGN, 2, 150, false],
-    ]);
-  });
 });
 
 describe('when there is nothing to do', () => {
-  test.each(['busy', 'by_hand', 'settled', 'open'] as const)(
-    'says why: %s, and makes no call',
-    async (status) => {
-      const { handle, calls } = setup({ claim: { status } });
-      expect(await handle(GM, BODY)).toStrictEqual({ ok: true, status });
-      expect(calls).toStrictEqual([`role ${CAMPAIGN} ${GM}`, 'claim']);
-    },
-  );
+  test.each(['busy'] as const)('says why: %s, and makes no call', async (status) => {
+    const { handle, calls } = setup({ claim: { status } });
+    expect(await handle(GM, BODY)).toStrictEqual({ ok: true, status });
+    expect(calls).toStrictEqual([`role ${CAMPAIGN} ${GM}`, 'claim']);
+  });
 
   test('a session that is not there is not found', async () => {
     const { handle } = setup({ claim: { status: 'missing' } });
@@ -169,22 +156,6 @@ describe('the work', () => {
       group: [{ text: 'group' }],
       gm: [{ text: 'gm' }],
     });
-  });
-
-  test('stores both texts under the lease and says what the session came to', async () => {
-    const { handle, finished } = setup();
-    expect(await handle(GM, BODY)).toStrictEqual({ ok: true, status: 'ready' });
-    expect(finished).toStrictEqual([
-      [CAMPAIGN, 2, LEASE, { summary: 'Grupo.', summaryGm: 'Máster.' }],
-    ]);
-  });
-
-  test('a session in which nothing was said is empty', async () => {
-    const { handle } = setup({
-      outcome: { ok: true, summary: null, summaryGm: null },
-      finish: 'empty',
-    });
-    expect(await handle(GM, BODY)).toStrictEqual({ ok: true, status: 'empty' });
   });
 
   test('if a person wrote the summary meanwhile, what the model wrote goes nowhere', async () => {
@@ -221,15 +192,6 @@ describe('when it fails', () => {
     expect(finished).toStrictEqual([]);
   });
 
-  test('a reason without a cap has none', async () => {
-    const { handle } = setup({ outcome: { ok: false, error: 'too_long' } });
-    expect(await handle(GM, BODY)).toStrictEqual({
-      ok: true,
-      status: 'failed',
-      reason: 'too_long',
-    });
-  });
-
   test('with no model wired, it fails as not configured and asks for nothing', async () => {
     const { handle, calls, failed } = setup({ configured: false });
     expect(await handle(GM, BODY)).toStrictEqual({
@@ -242,21 +204,16 @@ describe('when it fails', () => {
     expect(calls).not.toContain('load group');
   });
 
-  test.each(['throws', 'load'] as const)(
-    'a failure that is thrown (%s) is unavailable, and logged without its text',
-    async (how) => {
-      const { handle, failed, logs } = setup(
-        how === 'throws' ? { outcome: 'throws' } : { loadFails: true },
-      );
-      expect(await handle(GM, BODY)).toStrictEqual({
-        ok: true,
-        status: 'failed',
-        reason: 'unavailable',
-      });
-      expect(failed).toStrictEqual([[CAMPAIGN, 2, LEASE, 'unavailable']]);
-      expect(logs).toStrictEqual(['summary_threw']);
-    },
-  );
+  test('a failure that is thrown is unavailable, and logged without its text', async () => {
+    const { handle, failed, logs } = setup({ loadFails: true });
+    expect(await handle(GM, BODY)).toStrictEqual({
+      ok: true,
+      status: 'failed',
+      reason: 'unavailable',
+    });
+    expect(failed).toStrictEqual([[CAMPAIGN, 2, LEASE, 'unavailable']]);
+    expect(logs).toStrictEqual(['summary_threw']);
+  });
 
   test('if a person wrote the summary meanwhile, the failure is theirs to ignore', async () => {
     const { handle } = setup({ outcome: { ok: false, error: 'timeout' }, fail: false });

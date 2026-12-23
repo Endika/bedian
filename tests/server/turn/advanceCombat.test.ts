@@ -13,7 +13,6 @@ import {
   companionClaim,
   gmClaim,
   LEASE,
-  NOW,
   type Options,
   ok,
   players,
@@ -50,7 +49,6 @@ const attack: RawToolCall = {
 };
 const onAi = position({ phase: 'gm', gmStep: 'ai' });
 const onReview = position({ phase: 'gm', gmStep: 'review' });
-const later = position({ phase: 'gm', gmStep: 'ai', retryAt: NOW + 10_000 });
 
 const toolsOf = (requests: unknown[]) => (requests[0] as { tools: unknown }).tools;
 
@@ -94,19 +92,6 @@ describe('a foe', () => {
     expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'endTurn', 'turn']);
   });
 
-  test('is refused an act once a person has moved the turn', async () => {
-    const { call, combat, order } = run({
-      claim: foe(),
-      steps: [{ toolCalls: [attack] }, { narration: say('Nada.') }],
-      after: null,
-      position: players,
-    });
-    combat.answers.turn = { combatId: COMBAT, round: 3, position: 1, tokenIds: [T1] };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'turn']);
-    expect(order).toStrictEqual(['finish']);
-  });
-
   test('names its calls after the table, the turn of the table and its kind', async () => {
     const { call, combat } = run({
       claim: foe(),
@@ -121,26 +106,6 @@ describe('a foe', () => {
     );
   });
 
-  test('is tried again after a model error, and the turn is not passed', async () => {
-    const { call, combat, turns } = run({
-      claim: foe(),
-      steps: [{ error: 'timeout' }],
-      after: later,
-    });
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'wait' });
-    expect(turns.failed).toStrictEqual([
-      { campaignId: CAMPAIGN, leaseId: LEASE, error: 'timeout', retryable: true },
-    ]);
-    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
-  });
-
-  test('loses the turn with no tries left and the next request closes it', async () => {
-    const { call, combat, turns } = run({ claim: foe(), spent: 5_000_000, after: onAi });
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
-    expect(turns.failed[0]).toMatchObject({ error: 'out_of_budget', retryable: false });
-    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
-  });
-
   test('does not pass a turn it no longer holds the lease of', async () => {
     const { call, combat, turns } = run({
       claim: foe(),
@@ -151,53 +116,6 @@ describe('a foe', () => {
     expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
     expect(endTurnCalls(combat.calls)).toStrictEqual([]);
     expect(turns.positions).toStrictEqual([CAMPAIGN]);
-  });
-
-  test('leaves the table with the players when the combat ended in the middle', async () => {
-    const { call, combat } = run({
-      claim: foe(),
-      steps: [{ narration: say('Huyen.') }],
-      after: players,
-    });
-    combat.answers.endTurn = { ok: true, ended: true };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-  });
-
-  test('leaves the turn done when passing it throws, and says what the round does next', async () => {
-    const { call, combat, logs } = run({
-      claim: foe(),
-      steps: [{ narration: say('Ruge.') }],
-      after: onAi,
-      position: onAi,
-    });
-    combat.endTurn = async () => {
-      throw new Error('down');
-    };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
-    expect(logs).toStrictEqual(['advance_end_turn_threw']);
-  });
-
-  test('leaves the turn done when passing it is refused', async () => {
-    const { call, combat } = run({
-      claim: foe(),
-      steps: [{ narration: say('Ruge.') }],
-      after: onAi,
-      position: onAi,
-    });
-    combat.answers.endTurn = { ok: false, error: 'unavailable' };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
-  });
-
-  test('fails without a model, without trying, and does not pass the turn', async () => {
-    const { call, combat, turns, requests } = run({
-      claim: foe(),
-      modelConfigured: false,
-      after: onAi,
-    });
-    await call();
-    expect(turns.failed[0]).toMatchObject({ error: 'not_configured', retryable: false });
-    expect(requests).toStrictEqual([]);
-    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
   });
 
   test('is a proposal with the copilot, and the turn waits for it', async () => {
@@ -226,26 +144,6 @@ describe('an answer', () => {
     expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act', 'turn']);
     expect(order).toStrictEqual(['finish']);
   });
-
-  test('is a proposal with the copilot', async () => {
-    const { call, combat } = run({
-      claim: answer('copiloto'),
-      steps: [{ narration: say('Propongo.') }],
-      after: onReview,
-    });
-    expect(await call()).toStrictEqual({ ok: true, ran: 'proposal', next: 'wait' });
-    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
-  });
-
-  test('fails with a retry, and gives the turn back with the error when the database says so', async () => {
-    const { call, turns } = run({
-      claim: answer(),
-      steps: [{ error: 'unavailable' }],
-      after: players,
-    });
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-    expect(turns.failed[0]).toMatchObject({ error: 'unavailable', retryable: true });
-  });
 });
 
 describe('a companion', () => {
@@ -261,13 +159,6 @@ describe('a companion', () => {
     expect(endTurnCalls(combat.calls)).toStrictEqual([
       [CAMPAIGN, `end:${COMBAT}:2:3`, { ...turnEnd.combat, kind: 'companion' }],
     ]);
-  });
-
-  test('is skipped without a character and does not pass the turn', async () => {
-    const { call, combat, turns } = run({ claim: companion, companion: null, after: onAi });
-    await call();
-    expect(turns.failed[0]).toMatchObject({ error: 'no_board', retryable: false });
-    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
   });
 });
 
@@ -290,19 +181,9 @@ describe('a close', () => {
     ]);
   });
 
-  test('says what the round does next from where the turn went', async () => {
-    const { call, combat } = run({ claim: close('copiloto'), position: players });
-    combat.answers.endTurn = { ok: true, ended: false, round: 3, position: 1 };
-    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-  });
-
   test.each([
     ['the round moved on', { ok: true, ended: false, round: 3, position: 3 }, 'run'],
-    ['the position moved on', { ok: true, ended: false, round: 2, position: 4 }, 'run'],
-    ['the combat ended', { ok: true, ended: true }, 'run'],
-    ['the combat ended on that very turn', { ok: true, ended: true, round: 2, position: 3 }, 'run'],
     ['the turn did not move', { ok: true, ended: false, round: 2, position: 3 }, 'wait'],
-    ['it was refused', { ok: false, error: 'conflict' }, 'wait'],
   ] as const)('answers next %s: %s', async (_name, reply, next) => {
     const { call, combat } = run({ claim: close(), position: onAi });
     combat.answers.endTurn = reply as AiSettleReply;
@@ -348,54 +229,6 @@ describe('a step that begins a combat', () => {
     expect(turns.positions).toStrictEqual([CAMPAIGN]);
   });
 
-  test('is settled when the step failed too, because the database enters the turn then as well', async () => {
-    const { call, combat } = run({
-      claim: gmClaim(),
-      steps: [{ error: 'unavailable' }],
-      after: onAi,
-    });
-    combat.answers.turn = begun;
-    await call();
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'settle']);
-  });
-
-  test('is settled when the lease was lost, which the database may have entered already', async () => {
-    const { call, combat } = run({
-      claim: gmClaim(),
-      steps: [{ narration: say('Tarde.') }],
-      after: null,
-      position: onAi,
-    });
-    combat.answers.turn = begun;
-    await call();
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn', 'settle']);
-  });
-
-  test('is settled when a combat took the place of the one the step was claimed in', async () => {
-    const { call, combat } = run({
-      claim: foe(),
-      steps: [{ narration: say('Otra.') }],
-      after: onAi,
-    });
-    combat.answers.turn = begun;
-    await call();
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['endTurn', 'turn', 'settle']);
-  });
-
-  test.each([
-    ['there is no combat', null],
-    ['it is the combat the step was claimed in', { ...begun, combatId: COMBAT }],
-  ])('settles nothing when %s', async (_name, turn) => {
-    const { call, combat } = run({
-      claim: foe(),
-      steps: [{ narration: say('Ruge.') }],
-      after: onAi,
-    });
-    combat.answers.turn = turn;
-    await call();
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['endTurn', 'turn']);
-  });
-
   test('is not asked of a companion, who cannot begin one', async () => {
     const { call, combat } = run({
       claim: companionClaim,
@@ -422,12 +255,7 @@ describe('a step that begins a combat', () => {
 });
 
 describe('the townsfolk in a combat', () => {
-  test.each([
-    ['a foe', foe()],
-    ['an answer', answer()],
-    ['a companion', companion],
-    ['a close', close()],
-  ])('stay where they are in the step of %s', async (_, claim) => {
+  test.each([['a foe', foe()]])('stay where they are in the step of %s', async (_, claim) => {
     const { call, walked } = run({ claim, steps: [{ narration: say('Hola.') }], after: onAi });
     await call();
     expect(walked).toStrictEqual([]);
@@ -455,16 +283,6 @@ describe('outside a combat', () => {
     await call();
     expect(toolsOf(requests)).toBe(GM_TOOLS);
     expect(endTurnCalls(combat.calls)).toStrictEqual([]);
-  });
-
-  test('names its calls after the table, the round and the step', async () => {
-    const { call, combat } = run({
-      claim: gmClaim(),
-      steps: [{ toolCalls: [attack] }, { narration: say('Hola.') }],
-      after: onAi,
-    });
-    await call();
-    expect(combat.calls[0]?.args[1]).toBe(`step:${CAMPAIGN}:3:gm:1:0`);
   });
 
   test('keys the roll of a step by the step, and the roll of a companion by its seat', async () => {

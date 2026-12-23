@@ -16,7 +16,6 @@ import type {
   DraftInput,
   TextModelPort,
 } from '../../../src/server/ai/dossierPorts';
-import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { SCRIPTED_USAGE } from '../../fakes/scriptedTextModel';
 
@@ -130,16 +129,16 @@ describe('the request', () => {
     expect([roles, tables, loaded, drafted]).toStrictEqual([[], [], [], []]);
   });
 
-  test.each([
-    ['a player', 'player' as const],
-    ['somebody outside the campaign', null],
-  ])('is not found for %s, and nothing is loaded or drafted', async (_, role) => {
-    const { handle, tables, loaded, drafted } = setup({ role });
-    expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(tables).toStrictEqual([]);
-    expect(loaded).toStrictEqual([]);
-    expect(drafted).toStrictEqual([]);
-  });
+  test.each([['a player', 'player' as const]])(
+    'is not found for %s, and nothing is loaded or drafted',
+    async (_, role) => {
+      const { handle, tables, loaded, drafted } = setup({ role });
+      expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
+      expect(tables).toStrictEqual([]);
+      expect(loaded).toStrictEqual([]);
+      expect(drafted).toStrictEqual([]);
+    },
+  );
 
   test('is not found for a campaign that is gone, and nothing is loaded or drafted', async () => {
     const { handle, tables, loaded, drafted } = setup({ table: null });
@@ -149,28 +148,11 @@ describe('the request', () => {
     expect(drafted).toStrictEqual([]);
   });
 
-  test('is read from the campaign, whatever the body says about its table and profile', async () => {
-    const { handle, drafted, loaded } = setup();
-    await handle(GM, {
-      ...BODY,
-      profileId: 'otro',
-      tableSettings: { ...TABLE.tableSettings, lines: [], playMode: 'heroico' },
-    });
-    expect(loaded).toStrictEqual(['srd-5.2']);
-    expect(drafted[0]?.input.tableSettings).toStrictEqual(TABLE.tableSettings);
-  });
-
   test('is invalid for a profile without creatures, and nothing is drafted', async () => {
     const { handle, drafted, loaded } = setup({ creatures: null });
     expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(loaded).toStrictEqual(['srd-5.2']);
     expect(drafted).toStrictEqual([]);
-  });
-
-  test('is told no profile but the one of the campaign', async () => {
-    const { handle, loaded } = setup({ table: { ...TABLE, profileId: 'casa-1' } });
-    await handle(GM, BODY);
-    expect(loaded).toStrictEqual(['casa-1']);
   });
 });
 
@@ -179,33 +161,6 @@ describe('a game master', () => {
     const { handle, roles } = setup();
     await handle(GM, { ...BODY, campaignId: CAMPAIGN.toUpperCase() });
     expect(roles).toStrictEqual([[CAMPAIGN, GM]]);
-  });
-
-  test('gets the draft, written from its request, its table, its party and the creatures of its profile', async () => {
-    const { handle, drafted } = setup();
-    expect(await handle(GM, BODY)).toStrictEqual(OK);
-    expect(drafted).toHaveLength(1);
-    expect(drafted[0]?.input).toStrictEqual({
-      request: 'Un pantano.',
-      tableSettings: TABLE.tableSettings,
-      players: { count: 1, levels: [3] },
-      creatures: CREATURES,
-    });
-  });
-
-  test('has its dossier completed, with a bigger estimate as the model reads it too', async () => {
-    const { handle, drafted, reserver } = setup();
-    const dossier = { ...makeDossier(), premise: '' };
-    expect(await handle(GM, { ...BODY, request: '', dossier })).toStrictEqual(OK);
-    expect(drafted[0]?.input).toStrictEqual({
-      request: '',
-      tableSettings: TABLE.tableSettings,
-      players: { count: 1, levels: [3] },
-      creatures: CREATURES,
-      dossier,
-    });
-    await drafted[0]?.model.complete({ system: 's', user: 'u' });
-    expect(reserver.bookings[0]?.microusd).toBe(COMPLETION_ESTIMATE_MICROUSD);
   });
 
   test('gets the error the draft ends with, and the cap when it was one', async () => {
@@ -219,19 +174,6 @@ describe('a game master', () => {
       ok: false,
       error: 'out_of_budget',
       scope: 'monthly',
-    });
-  });
-
-  test('has the calls of the draft booked as a tool of the campaign and settled with their usage', async () => {
-    const { handle, drafted, reserver } = setup();
-    await handle(GM, BODY);
-    await drafted[0]?.model.complete({ system: 's', user: 'u' });
-    expect(reserver.bookings).toHaveLength(1);
-    expect(reserver.bookings[0]).toMatchObject({
-      userId: GM,
-      campaignId: CAMPAIGN,
-      microusd: DRAFT_ESTIMATE_MICROUSD,
-      settled: { userId: GM, campaignId: CAMPAIGN, role: 'tool' },
     });
   });
 

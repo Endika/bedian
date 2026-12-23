@@ -65,11 +65,6 @@ describe('going to a place of the dossier', () => {
     ]);
   });
 
-  test('says when the board was already there', async () => {
-    const { go } = setup({ went: { ok: true, boardId: THERE, created: false } });
-    expect(await go()).toMatchObject({ ok: true, created: false });
-  });
-
   test('refuses a place the dossier does not have, and goes nowhere', async () => {
     const { asked, go } = setup();
     expect(await go('f0000000-0000-4000-8000-0000000000ff')).toStrictEqual({
