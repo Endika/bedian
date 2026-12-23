@@ -107,7 +107,7 @@ const PLAY_MODE_TEXT: Record<PlayMode, string> = {
   facil:
     'Easy mode: nobody dies. The story, the puzzles and reaching and beating the final boss matter most. Look after the party: steer disasters back on course and give second chances. Give plenty of hints. The AI companions cooperate with the party even if their personality leans another way.',
   normal:
-    'Normal mode: characters can die, but warn the party before anything lethal and never punish a single mistake with death. Give a fair number of hints. The AI companions stay true to their personality, though on important matters they tend to follow the plan of the party.',
+    'Normal mode: characters can die, but warn the party before anything lethal and never punish a single mistake with death. A foe never strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen. Give a fair number of hints. The AI companions stay true to their personality, though on important matters they tend to follow the plan of the party.',
   heroe:
     'Hero mode: characters never step out of their role; a chaotic one stays chaotic even if it sinks the party, and the AI companions play them that way. Do not look after the players: go by the decisions taken and by the rules. Give few hints. If the decisions leave everyone dead, the campaign ends.',
 };
