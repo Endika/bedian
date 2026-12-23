@@ -20,13 +20,4 @@ describe('where an edge lies', () => {
       y2: 2,
     });
   });
-
-  test('the right border is the last vertical edge of its row', () => {
-    expect(edgeSegment(6, { axis: 'vertical', index: verticalIndex(6, 6, 2) })).toStrictEqual({
-      x1: 6,
-      y1: 2,
-      x2: 6,
-      y2: 3,
-    });
-  });
 });

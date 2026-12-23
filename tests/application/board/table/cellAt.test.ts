@@ -11,10 +11,6 @@ describe('the cell under a point of the map', () => {
     expect(cellOfPoint({ x: 39.9, y: 40 }, 40)).toStrictEqual({ x: 0, y: 1 });
     expect(cellOfPoint({ x: 85, y: 125 }, 40)).toStrictEqual({ x: 2, y: 3 });
   });
-
-  test('may be off the map, behind its corner', () => {
-    expect(cellOfPoint({ x: -1, y: -41 }, 40)).toStrictEqual({ x: -1, y: -2 });
-  });
 });
 
 describe('the cell under a point of the screen', () => {

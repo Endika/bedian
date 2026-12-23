@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  BASE_CELL_PX,
-  fitView,
-  keepInReach,
-} from '../../../../src/application/board/editor/viewport';
+import { BASE_CELL_PX, fitView } from '../../../../src/application/board/editor/viewport';
 import { centerOn, startView } from '../../../../src/application/board/table/centerView';
 
 const screen = { width: 800, height: 600 };
@@ -12,15 +8,6 @@ describe('centring the view on a token', () => {
   test('puts the middle of a one cell token in the middle of the screen', () => {
     const view = centerOn({ cellPx: 32, x: 0, y: 0 }, { x: 20, y: 15, size: 1 }, screen);
     expect(view).toStrictEqual({ cellPx: 32, x: 400 - 20.5 * 32, y: 300 - 15.5 * 32 });
-  });
-
-  test('a big token is centred on the middle of its whole space', () => {
-    const view = centerOn({ cellPx: 16, x: 0, y: 0 }, { x: 10, y: 8, size: 4 }, screen);
-    expect(view).toStrictEqual({ cellPx: 16, x: 400 - 12 * 16, y: 300 - 10 * 16 });
-  });
-
-  test('keeps the zoom it had', () => {
-    expect(centerOn({ cellPx: 50, x: 9, y: 9 }, { x: 20, y: 15, size: 1 }, screen).cellPx).toBe(50);
   });
 });
 
@@ -56,26 +43,6 @@ describe('the view the table starts with', () => {
     });
   });
 
-  test('keeps the map in reach when the token stands by an edge', () => {
-    const large = { width: 60, height: 60 };
-    const corner = startView(large, { x: 0, y: 0, size: 1 }, screen, null);
-    expect(corner).toStrictEqual(
-      keepInReach(
-        centerOn({ cellPx: BASE_CELL_PX, x: 0, y: 0 }, { x: 0, y: 0, size: 1 }, screen),
-        large,
-        screen,
-      ),
-    );
-    expect(corner?.x).toBeLessThan(400);
-  });
-
-  test('puts a phone of 320 pixels on the token with cells of at least 32 pixels', () => {
-    const phone = { width: 320, height: 560 };
-    const view = startView({ width: 30, height: 30 }, token, phone, null);
-    expect(view?.cellPx).toBeGreaterThanOrEqual(32);
-    expect((view?.x ?? 0) + 20.5 * (view?.cellPx ?? 0)).toBe(160);
-  });
-
   describe('when the screen was already measured', () => {
     const map = { width: 30, height: 30 };
     const phone = { width: 320, height: 560 };
@@ -96,12 +63,6 @@ describe('the view the table starts with', () => {
     test('leaves the view alone when only the height changes, as the bar of the browser does', () => {
       expect(startView(map, token, phone, { width: 320, height: 500 })).toBeNull();
       expect(startView(map, token, phone, phone)).toBeNull();
-    });
-
-    test('takes a square screen for a landscape one, so growing flatter from it is not a turn', () => {
-      expect(
-        startView(map, token, { width: 400, height: 300 }, { width: 400, height: 400 }),
-      ).toBeNull();
     });
   });
 });

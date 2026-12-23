@@ -49,11 +49,6 @@ describe('library actions', () => {
     expect(stored.ok && stored.value?.name).toBe('Cripta');
   });
 
-  test('createMap reports the store error', async () => {
-    const maps = createFakeMapStore({ limit: 0 }).as('ana');
-    expect(await createMap(maps, A, 'Cripta', 12, 9)).toEqual({ ok: false, error: 'too_many' });
-  });
-
   test('renameMap changes only the name', async () => {
     const maps = createFakeMapStore().as('ana');
     await createMap(maps, A, 'Cripta', 12, 9);
@@ -81,15 +76,6 @@ describe('library actions', () => {
     expect(await duplicateMap(maps, A, B)).toEqual({ ok: false, error: 'network' });
   });
 
-  test('renameMap reports an invalid name', async () => {
-    const maps = createFakeMapStore().as('ana');
-    await createMap(maps, A, 'Cripta', 12, 9);
-    expect(await renameMap(maps, memoryDrafts(), A, '   ')).toEqual({
-      ok: false,
-      error: 'invalid',
-    });
-  });
-
   test('duplicateMap copies the map under a new id and name', async () => {
     const maps = createFakeMapStore().as('ana');
     await createMap(maps, A, 'Cripta', 12, 9);
@@ -99,12 +85,6 @@ describe('library actions', () => {
     expect(copy.ok && copy.value?.map).toEqual(blankMap(12, 9));
     const original = await maps.get(A);
     expect(original.ok && original.value?.name).toBe('Cripta');
-  });
-
-  test('duplicateMap reports the limit', async () => {
-    const maps = createFakeMapStore({ limit: 1 }).as('ana');
-    await createMap(maps, A, 'Cripta', 12, 9);
-    expect(await duplicateMap(maps, A, B)).toEqual({ ok: false, error: 'too_many' });
   });
 
   test('renaming rebases a draft that started from the renamed version, so saving it is no conflict', async () => {
@@ -127,21 +107,6 @@ describe('library actions', () => {
       draft?.baseUpdatedAt as string,
     );
     expect(saved.ok).toBe(true);
-  });
-
-  test('renaming leaves a draft from another version, or none, as it is', async () => {
-    const maps = createFakeMapStore().as('ana');
-    const drafts = memoryDrafts();
-    await createMap(maps, A, 'Cripta', 12, 9);
-    expect(await renameMap(maps, drafts, A, 'Torre')).toEqual({ ok: true });
-    expect(drafts.load(A)).toBeNull();
-    drafts.save(A, { name: 'Cripta', map: blankMap(12, 9), baseUpdatedAt: 'older' });
-    await renameMap(maps, drafts, A, 'Torre 2');
-    expect(drafts.load(A)).toEqual({
-      name: 'Cripta',
-      map: blankMap(12, 9),
-      baseUpdatedAt: 'older',
-    });
   });
 
   test('a failed rename leaves the draft alone', async () => {

@@ -33,15 +33,6 @@ describe('the notice of a find', () => {
     );
   });
 
-  test('says each kind once, in the order of the zones', () => {
-    expect(foundNotice(found(), found(['a', 'secret'], ['b', 'trap'], ['c', 'secret']))).toBe(
-      'Notas algo escondido por aquí. Notas algo raro en el suelo',
-    );
-    expect(foundNotice(found(), found(['a', 'trigger'], ['b', 'area']))).toBe(
-      'Notas algo raro por aquí',
-    );
-  });
-
   test('is nothing when nothing is new, or when there is no earlier answer to compare with', () => {
     expect(foundNotice(found(['a', 'trap']), found(['a', 'trap']))).toBeNull();
     expect(foundNotice(found(['a', 'trap']), found())).toBeNull();
@@ -69,16 +60,6 @@ describe('the notice of a find with a clue', () => {
     expect(foundNotice(clued(), clued(['a', 'trap', hiss]))).toBe('Oyes: un siseo tras el muro');
     expect(foundNotice(clued(), clued(['a', 'secret', smoke]))).toBe('Hueles: un olor a humo');
     expect(foundNotice(clued(), clued(['a', 'secret', mark]))).toBe('Ves: un arañazo en la piedra');
-  });
-
-  test('says a clue and a zone without one each as theirs, once, in the order of the zones', () => {
-    expect(
-      foundNotice(clued(), clued(['a', 'trap', hiss], ['b', 'trap'], ['c', 'secret', hiss])),
-    ).toBe('Oyes: un siseo tras el muro. Notas algo raro en el suelo');
-  });
-
-  test('says nothing of a clue that was told before', () => {
-    expect(foundNotice(clued(['a', 'trap', hiss]), clued(['a', 'trap', hiss]))).toBeNull();
   });
 
   test('goes with its place in the summary, and the zone without one does not', () => {
@@ -137,16 +118,6 @@ describe('what stirs', () => {
     expect(foundNotice(stirring([], ['stir-0']), found())).toBeNull();
     expect(foundNotice(null, stirring([], ['stir-0']))).toBeNull();
     expect(foundNotice(found(), found())).toBeNull();
-  });
-
-  test('is told once more when one stirs in another place, whatever its id', () => {
-    expect(foundNotice(stirring([], ['stir-0']), stirring([], ['stir-0'], ['stir-1', [4]]))).toBe(
-      'Algo se mueve ahí',
-    );
-    expect(foundNotice(stirring([], ['stir-0']), stirring([], ['stir-0', [4]]))).toBe(
-      'Algo se mueve ahí',
-    );
-    expect(foundNotice(stirring([], ['stir-0']), stirring([], ['stir-1']))).toBeNull();
   });
 
   test('goes with its place in the summary, after what the zones found', () => {

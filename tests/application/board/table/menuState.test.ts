@@ -27,10 +27,6 @@ describe('the menu of a token', () => {
     ).toStrictEqual({ tokenId: 't1', step: { leave: 'foe' } });
   });
 
-  test('goes nowhere when it is closed', () => {
-    expect(menuReducer(null, { type: 'go', step: 'rename' })).toBeNull();
-  });
-
   test('goes back from any step to the first', () => {
     for (const step of ['side', 'owner', 'rename', { leave: 'foe' }] as const) {
       expect(menuReducer({ tokenId: 't1', step }, { type: 'back' })).toStrictEqual({

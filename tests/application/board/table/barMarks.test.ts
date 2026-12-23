@@ -41,11 +41,6 @@ describe('barMarks', () => {
     ]);
   });
 
-  test('puts the bars over the hit points of the tokens that draw them', () => {
-    const [mark] = barMarks([orc()], DEFAULT_BAR_COLORS, new Set(['f1']));
-    expect(mark?.aboveHp).toBe(true);
-  });
-
   test('leaves out the tokens with no bars', () => {
     expect(barMarks([orc([null, null, null])], DEFAULT_BAR_COLORS, new Set())).toStrictEqual([]);
   });

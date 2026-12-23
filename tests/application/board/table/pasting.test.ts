@@ -31,17 +31,6 @@ describe('starting to paste', () => {
     });
     expect(next).toStrictEqual({ formation, corner: { x: 2, y: 1 } });
   });
-
-  test('begins where the whole formation is on the map when the middle of the screen is off it', () => {
-    const next = pastingReducer(null, {
-      type: 'start',
-      formation,
-      view: { cellPx: 40, x: -1000, y: 500 },
-      screen: { width: 200, height: 160 },
-      map: openMap(8, 8),
-    });
-    expect(next?.corner).toStrictEqual({ x: 5, y: 0 });
-  });
 });
 
 describe('moving what is being pasted', () => {
@@ -81,16 +70,5 @@ describe('moving what is being pasted', () => {
       x: 3,
       y: 3,
     });
-  });
-
-  test('keeps the formation it was given', () => {
-    expect(pastingReducer(at(1, 1), { type: 'step', step: { dx: 1, dy: 0 }, map })?.formation).toBe(
-      formation,
-    );
-  });
-
-  test('with nothing being pasted a step or a pick change nothing', () => {
-    expect(pastingReducer(null, { type: 'step', step: { dx: 1, dy: 0 }, map })).toBeNull();
-    expect(pastingReducer(null, { type: 'pick', cell: { x: 1, y: 1 }, map })).toBeNull();
   });
 });

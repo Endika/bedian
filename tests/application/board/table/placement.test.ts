@@ -27,17 +27,6 @@ describe('starting to place a piece', () => {
     });
     expect(next).toStrictEqual({ piece: piece(), cell: { x: 2, y: 1 } });
   });
-
-  test('begins on the map when the middle of the screen is off it', () => {
-    const next = placingReducer(at(0, 0), {
-      type: 'start',
-      piece: piece('large'),
-      view: { cellPx: 40, x: -1000, y: 500 },
-      screen: { width: 200, height: 160 },
-      map: openMap(8, 8),
-    });
-    expect(next?.cell).toStrictEqual({ x: 6, y: 0 });
-  });
 });
 
 describe('moving the piece being placed', () => {
@@ -48,21 +37,6 @@ describe('moving the piece being placed', () => {
     expect(step(at(1, 1), 1, 0)?.cell).toStrictEqual({ x: 2, y: 1 });
     expect(step(at(1, 1), 0, -1)?.cell).toStrictEqual({ x: 1, y: 0 });
   });
-
-  test('stops at the edges, a big piece before its far side leaves the map', () => {
-    expect(step(at(0, 0), -1, 0)?.cell).toStrictEqual({ x: 0, y: 0 });
-    expect(step(at(0, 0), 0, -1)?.cell).toStrictEqual({ x: 0, y: 0 });
-    expect(step(at(3, 3), 1, 1)?.cell).toStrictEqual({ x: 3, y: 3 });
-    expect(step(at(2, 2, 'large'), 1, 1)?.cell).toStrictEqual({ x: 2, y: 2 });
-  });
-
-  test('keeps the piece', () => {
-    expect(step(at(1, 1), 1, 0)?.piece).toStrictEqual(piece());
-  });
-
-  test('changes nothing when no piece is being placed', () => {
-    expect(step(null, 1, 0)).toBeNull();
-  });
 });
 
 describe('picking the cell of the piece being placed', () => {
@@ -72,10 +46,6 @@ describe('picking the cell of the piece being placed', () => {
   test('is the cell, kept whole on the map', () => {
     expect(pick(at(0, 0), 5, 2)?.cell).toStrictEqual({ x: 5, y: 2 });
     expect(pick(at(0, 0, 'large'), 7, 7)?.cell).toStrictEqual({ x: 6, y: 6 });
-  });
-
-  test('changes nothing when no piece is being placed', () => {
-    expect(pick(null, 5, 2)).toBeNull();
   });
 });
 

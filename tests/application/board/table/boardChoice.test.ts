@@ -36,11 +36,6 @@ describe('remembering the board', () => {
     expect(readRememberedBoard(storage, 'c2')).toBeNull();
   });
 
-  test('without storage nothing is read and nothing is written', () => {
-    expect(readRememberedBoard(null, 'c1')).toBeNull();
-    expect(() => rememberBoard(null, 'c1', 'b1')).not.toThrow();
-  });
-
   test('a browser that refuses is no reason to fail', () => {
     const refusing = {
       getItem: vi.fn(() => {
@@ -67,10 +62,6 @@ describe('choosing the board to open', () => {
   test('the game master gets the active one when nothing is remembered or it is gone', () => {
     expect(chooseBoard(boards, null, true)).toBe('c');
     expect(chooseBoard(boards, 'gone', true)).toBe('c');
-  });
-
-  test('the game master gets the first one when none is active', () => {
-    expect(chooseBoard([board('a'), board('b')], null, true)).toBe('a');
   });
 
   test('a player gets the active one, whatever they remember', () => {

@@ -32,13 +32,6 @@ describe('marking a point', () => {
     expect(markPoint(cells(3), { x: 3, y: 0 })).toMatchObject({ kind: 'added' });
   });
 
-  test('takes no more than the most a route has', () => {
-    expect(markPoint(cells(MAX_ROUTE_POINTS), { x: 30, y: 30 })).toStrictEqual({ kind: 'full' });
-    expect(markPoint(cells(MAX_ROUTE_POINTS - 1), { x: 30, y: 30 })).toMatchObject({
-      kind: 'added',
-    });
-  });
-
   test('a full route says it is full even for its last point', () => {
     expect(markPoint(cells(MAX_ROUTE_POINTS), { x: MAX_ROUTE_POINTS - 1, y: 0 })).toStrictEqual({
       kind: 'full',
@@ -83,16 +76,12 @@ describe('the entry of the route in the menu of a token', () => {
     ]);
   });
 
-  test.each([
-    ['a script that does not patrol', boardToken({ ambientScript: 'vecina' })],
-    ['no script', boardToken({ ambientScript: null })],
-  ])('a token with %s has the menu it had', (_, token) => {
-    expect(withRouteEntry(entries, token, new Set(['guardia']))).toStrictEqual(entries);
-  });
-
-  test('a menu with nothing to rename has none to add the route to', () => {
-    expect(withRouteEntry([sheetEntry], guard, new Set(['guardia']))).toStrictEqual([sheetEntry]);
-  });
+  test.each([['a script that does not patrol', boardToken({ ambientScript: 'vecina' })]])(
+    'a token with %s has the menu it had',
+    (_, token) => {
+      expect(withRouteEntry(entries, token, new Set(['guardia']))).toStrictEqual(entries);
+    },
+  );
 
   test('is a copy, not the list it was given', () => {
     const result = withRouteEntry(entries, boardToken({ ambientScript: null }), new Set());

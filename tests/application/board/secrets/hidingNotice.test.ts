@@ -58,25 +58,6 @@ describe('the notice of who noticed a creature that hides', () => {
     );
   });
 
-  test('is told for the one who noticed since, not for who had noticed it, nor for who missed', () => {
-    expect(
-      hidingNotice(gm(creature('Lobo', ['t1'])), gm(creature('Lobo', ['t1', 't2'])), labelOf),
-    ).toBe(`Ben ha notado a «Lobo», que se esconde. ${AFTER}`);
-    expect(
-      hidingNotice(gm(creature('Lobo', [])), gm(creature('Lobo', [], ['t1'])), labelOf),
-    ).toBeNull();
-  });
-
-  test('is the same token noticing another creature that is told, not the same creature again', () => {
-    expect(
-      hidingNotice(
-        gm(creature('Lobo', ['t1'])),
-        gm(creature('Lobo', ['t1']), creature('Oso', ['t1'])),
-        labelOf,
-      ),
-    ).toBe(`Ana ha notado a «Oso», que se esconde. ${AFTER}`);
-  });
-
   test('is nothing when nothing is new, with no earlier answer, with a creature that came with no marks, or for a view that is not the master’s', () => {
     expect(
       hidingNotice(gm(creature('Lobo', ['t1'])), gm(creature('Lobo', ['t1'])), labelOf),

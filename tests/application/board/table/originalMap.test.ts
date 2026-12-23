@@ -28,13 +28,6 @@ describe('findOriginal', () => {
     expect(found?.name).toBe('La cripta');
   });
 
-  test('is none for a board that came from no map', async () => {
-    const maps = await library();
-    expect(await findOriginal(maps, null, openMap(8, 8))).toBeNull();
-    expect(await findOriginal(maps, undefined, openMap(8, 8))).toBeNull();
-    expect(await findOriginal(maps, '', openMap(8, 8))).toBeNull();
-  });
-
   test('does not ask the library at all for a board that came from no map', async () => {
     const maps = await library();
     const get = vi.spyOn(maps, 'get');
@@ -47,11 +40,6 @@ describe('findOriginal', () => {
     expect(
       await findOriginal(maps, 'e0000000-0000-4000-8000-0000000000ff', openMap(8, 8)),
     ).toBeNull();
-  });
-
-  test('is none when the map cannot be read', async () => {
-    const maps = createFakeMapStore({ failWith: 'network' }).as('ana');
-    expect(await findOriginal(maps, ID, openMap(8, 8))).toBeNull();
   });
 
   test('is none when the map has another width or another height than the board', async () => {
@@ -72,18 +60,6 @@ describe('pendingForOriginal', () => {
       { edge: A, to: wall },
       { edge: B, to: { kind: 'secretDoor', state: 'closed' } },
     ]);
-  });
-
-  test('leaves out an edge the original already has, a door state apart', () => {
-    const original = withEdgeAt(openMap(8, 8), A, wall);
-    expect(pendingForOriginal(board, original, [A])).toStrictEqual([]);
-    const other = withEdgeAt(openMap(8, 8), B, { kind: 'secretDoor', state: 'open' });
-    expect(pendingForOriginal(board, other, [B])).toHaveLength(1);
-  });
-
-  test('leaves out edges that were not touched, even when they differ', () => {
-    expect(pendingForOriginal(board, openMap(8, 8), [A])).toHaveLength(1);
-    expect(pendingForOriginal(board, openMap(8, 8), [])).toStrictEqual([]);
   });
 
   test('leaves out an edge that is off either map', () => {

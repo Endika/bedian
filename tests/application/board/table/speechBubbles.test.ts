@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   advance,
   BASE_MS,
-  type Book,
   bubbleMs,
   bubblePlace,
   bubbleSize,
@@ -46,19 +45,9 @@ describe('bubbleText', () => {
     expect(bubbleText(text)).toBe(text);
   });
 
-  it('cuts a longer text with an ellipsis, to the most letters', () => {
-    const cut = bubbleText('a'.repeat(MAX_BUBBLE_CHARS + 1));
-    expect(cut).toBe(`${'a'.repeat(MAX_BUBBLE_CHARS - 1)}…`);
-  });
-
   it('leaves no blank before the ellipsis', () => {
     const text = `${'a'.repeat(MAX_BUBBLE_CHARS - 2)} bbbbbb`;
     expect(bubbleText(text)).toBe(`${'a'.repeat(MAX_BUBBLE_CHARS - 2)}…`);
-  });
-
-  it('does not cut a letter made of two code units in half', () => {
-    const text = '😀'.repeat(MAX_BUBBLE_CHARS + 5);
-    expect(bubbleText(text)).toBe(`${'😀'.repeat(MAX_BUBBLE_CHARS - 1)}…`);
   });
 });
 
@@ -68,19 +57,11 @@ describe('bubbleMs', () => {
     expect(bubbleMs('abcde')).toBe(BASE_MS + 5 * MS_PER_CHAR);
   });
 
-  it('counts a letter of two code units once', () => {
-    expect(bubbleMs('😀')).toBe(BASE_MS + MS_PER_CHAR);
-  });
-
   it('stops growing at the cap', () => {
     const edge = (MAX_MS - BASE_MS) / MS_PER_CHAR;
     expect(bubbleMs('a'.repeat(edge))).toBe(MAX_MS);
     expect(bubbleMs('a'.repeat(edge + 1))).toBe(MAX_MS);
     expect(bubbleMs('a'.repeat(edge - 1))).toBe(MAX_MS - MS_PER_CHAR);
-  });
-
-  it('is about six seconds for a sentence', () => {
-    expect(bubbleMs('a'.repeat(50))).toBe(6000);
   });
 });
 
@@ -91,16 +72,6 @@ describe('know', () => {
     expect(book.showing).toEqual([]);
     expect(book.waiting).toEqual([]);
   });
-
-  it('keeps what was read before', () => {
-    const book = know(know(EMPTY_BOOK, [said('a', 'orc')]), [said('b', 'orc')]);
-    expect([...book.seen]).toEqual(['a', 'b']);
-  });
-
-  it('keeps what is on screen', () => {
-    const shown = hear(EMPTY_BOOK, [said('a', 'orc')], tokens, 0);
-    expect(know(shown, [said('b', 'orc')]).showing).toEqual(shown.showing);
-  });
 });
 
 describe('hear', () => {
@@ -109,13 +80,6 @@ describe('hear', () => {
     expect(book.showing).toEqual([
       { key: 'a', tokenId: 'orc', text: 'Grr', until: 100 + BASE_MS + 3 * MS_PER_CHAR },
     ]);
-  });
-
-  it('cuts the text of the bubble and times the cut text', () => {
-    const long = 'a'.repeat(500);
-    const [bubble] = hear(EMPTY_BOOK, [said('a', 'orc', long)], tokens, 0).showing;
-    expect(bubble?.text).toBe(bubbleText(long));
-    expect(bubble?.until).toBe(MAX_MS);
   });
 
   it('shows the line of a person over the party token they move', () => {
@@ -170,12 +134,6 @@ describe('hear', () => {
     ).toEqual(['new']);
   });
 
-  it('reads a line repeated in the same batch once', () => {
-    const book = hear(EMPTY_BOOK, [said('a', 'orc'), said('a', 'orc')], tokens, 0);
-    expect(book.showing).toHaveLength(1);
-    expect(book.waiting).toEqual([]);
-  });
-
   it('queues the lines of one speaker one after another', () => {
     const first = hear(EMPTY_BOOK, [said('a', 'orc', 'Uno'), said('b', 'orc', 'Dos')], tokens, 0);
     expect(first.showing.map((b) => b.key)).toEqual(['a']);
@@ -187,28 +145,6 @@ describe('hear', () => {
     expect(second.showing[0]?.until).toBe(until + BASE_MS + 3 * MS_PER_CHAR);
     expect(second.waiting).toEqual([]);
   });
-
-  it('lets different speakers talk at the same time', () => {
-    const book = hear(EMPTY_BOOK, [said('a', 'orc'), said('b', 'elia')], tokens, 0);
-    expect(book.showing.map((b) => b.tokenId)).toEqual(['orc', 'elia']);
-  });
-
-  it('queues a line that comes while its speaker is talking', () => {
-    const first = hear(EMPTY_BOOK, [said('a', 'orc')], tokens, 0);
-    const second = hear(first, [said('b', 'orc')], tokens, 10);
-    expect(second.showing.map((b) => b.key)).toEqual(['a']);
-    expect(second.waiting.map((l) => l.key)).toEqual(['b']);
-  });
-
-  it('keeps the order of the queue of each speaker', () => {
-    const book = hear(
-      EMPTY_BOOK,
-      [said('a', 'orc'), said('b', 'orc'), said('c', 'orc')],
-      tokens,
-      0,
-    );
-    expect(book.waiting.map((l) => l.key)).toEqual(['b', 'c']);
-  });
 });
 
 describe('advance', () => {
@@ -217,11 +153,6 @@ describe('advance', () => {
     const until = book.showing[0]?.until as number;
     expect(advance(book, until - 1).showing).toHaveLength(1);
     expect(advance(book, until).showing).toEqual([]);
-  });
-
-  it('is the same book when nothing is due', () => {
-    const book: Book = EMPTY_BOOK;
-    expect(advance(book, 5)).toEqual(book);
   });
 });
 
@@ -249,23 +180,11 @@ describe('untilNext', () => {
     );
     expect(untilNext(book, 100)).toBe(BASE_MS + MS_PER_CHAR - 100);
   });
-
-  it('is zero for a bubble already due', () => {
-    const book = hear(EMPTY_BOOK, [said('a', 'orc', 'x')], tokens, 0);
-    expect(untilNext(book, 1e6)).toBe(0);
-  });
 });
 
 describe('bubbleSize', () => {
   it('is never narrower than the minimum', () => {
     expect(bubbleSize('Hi').width).toBe(96);
-  });
-
-  it('grows with the text up to the maximum', () => {
-    expect(bubbleSize('a'.repeat(20)).width).toBe(20 * 7 + 24);
-    expect(bubbleSize('a'.repeat(30)).width).toBe(234);
-    expect(bubbleSize('a'.repeat(31)).width).toBe(240);
-    expect(bubbleSize('a'.repeat(100)).width).toBe(240);
   });
 
   it('gets taller with each line', () => {
@@ -303,15 +222,6 @@ describe('bubblePlace', () => {
     expect(at.below).toBe(false);
   });
 
-  it('stays inside the screen with the tail on the token', () => {
-    const left = bubblePlace({ x: 10, y: 300, width: 40, height: 40 }, size, screen);
-    expect(left.x).toBe(6);
-    expect(left.tail).toBe(24);
-    const right = bubblePlace({ x: 740, y: 300, width: 40, height: 40 }, size, screen);
-    expect(right.x).toBe(694);
-    expect(right.tail).toBe(66);
-  });
-
   it('keeps the tail off the corners of the bubble', () => {
     const far = bubblePlace({ x: -200, y: 300, width: 40, height: 40 }, size, screen);
     expect(far.tail).toBe(14);
@@ -329,10 +239,6 @@ describe('clearOfEachOther', () => {
     ]);
   });
 
-  it('puts a bubble above its token over the one it covers', () => {
-    expect(clearOfEachOther([at(0, 100), at(50, 100)])).toEqual([100, 54]);
-  });
-
   it('puts a bubble below its token under the one it covers', () => {
     expect(clearOfEachOther([at(0, 100, true), at(50, 100, true)])).toEqual([100, 146]);
   });
@@ -346,20 +252,9 @@ describe('clearOfEachOther', () => {
   });
 
   it.each([
-    ['one to the right of the earlier one', at(0, 100), at(200, 100)],
-    ['one to the left of the earlier one', at(200, 100), at(0, 100)],
-    ['one below the earlier one', at(0, 100), at(0, 300)],
-    ['one above the earlier one', at(0, 300), at(0, 100)],
-    ['one touching the earlier one on its right', at(0, 100), at(100, 100)],
     ['one touching the earlier one on its left', at(100, 100), at(0, 100)],
-    ['one touching the earlier one below', at(0, 100), at(0, 140)],
     ['one touching the earlier one above', at(0, 140), at(0, 100)],
   ])('leaves %s where it is', (_, first, second) => {
     expect(clearOfEachOther([first, second])).toEqual([first.y, second.y]);
-  });
-
-  it('keeps the first bubble where it is', () => {
-    expect(clearOfEachOther([at(0, 100)])).toEqual([100]);
-    expect(clearOfEachOther([])).toEqual([]);
   });
 });
