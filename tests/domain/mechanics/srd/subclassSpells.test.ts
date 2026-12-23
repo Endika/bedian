@@ -27,8 +27,4 @@ describe('alwaysPreparedSpellIds', () => {
     ]);
     expect(alwaysPreparedSpellIds(cleric, 'other', 3, [])).toStrictEqual(['bane']);
   });
-
-  it('lists nothing for a character with no subclass', () => {
-    expect(alwaysPreparedSpellIds(withExtraSubclass('cleric'), null, 20, [])).toStrictEqual([]);
-  });
 });

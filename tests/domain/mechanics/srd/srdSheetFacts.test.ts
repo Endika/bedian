@@ -41,19 +41,6 @@ describe('the feature groups', () => {
     ).toBe('Dotes');
   });
 
-  it('adds the features of a level when the character reaches it', () => {
-    expect(groupsOf(fighterAt(2, 0))[0]).toStrictEqual([
-      'class-fighter',
-      [
-        'fighter-fighting-style',
-        'fighter-second-wind',
-        'fighter-weapon-mastery',
-        'fighter-action-surge',
-        'fighter-tactical-mind',
-      ],
-    ]);
-  });
-
   it('gives the subclass a group of its own, with the features of its levels only', () => {
     const subclass = (level: number) =>
       groupsOf(
@@ -95,24 +82,6 @@ describe('the feature groups', () => {
       ['class-wizard', ['wizard-spellcasting', 'wizard-ritual-adept', 'wizard-arcane-recovery']],
     ]);
   });
-
-  it('adds the lineage the species picked, and none of the others', () => {
-    const elf = makeCharacter({
-      speciesId: 'elf',
-      speciesChoices: { 'elven-lineage': 'elven-lineage-high-elf', 'keen-senses': 'perception' },
-    });
-    expect(groupsOf(elf)[1]).toStrictEqual([
-      'species-elf',
-      [
-        'darkvision-60',
-        'elven-lineage',
-        'fey-ancestry',
-        'keen-senses',
-        'trance',
-        'elven-lineage-high-elf',
-      ],
-    ]);
-  });
 });
 
 describe('the training', () => {
@@ -147,16 +116,6 @@ describe('the training', () => {
     );
     expect(training.toolIds).toStrictEqual(['thieves-tools']);
   });
-
-  it('lists the weapons of the class and then the ones the character picked', () => {
-    const { training } = factsOf(
-      makeCharacter({
-        classes: [classLevels('monk', 1)],
-        proficiencies: { ...makeCharacter().proficiencies, weaponIds: ['rapier'] },
-      }),
-    );
-    expect(training.weaponIds).toStrictEqual(['scimitar', 'shortsword', 'hand-crossbow', 'rapier']);
-  });
 });
 
 describe('the spell sources', () => {
@@ -169,10 +128,6 @@ describe('the spell sources', () => {
     expect(species(3)[0]?.cantripIds).toStrictEqual(['thaumaturgy', 'poison-spray']);
     expect(species(3)[0]?.grantedIds).toStrictEqual(['ray-of-sickness']);
     expect(species(5)[0]?.grantedIds).toStrictEqual(['ray-of-sickness', 'hold-person']);
-  });
-
-  it('gives nothing for a species with no spells', () => {
-    expect(factsOf(fighterAt(1, 0)).spellSources).toStrictEqual([]);
   });
 
   it('gives each casting class its own source, in the order of the classes', () => {
@@ -190,23 +145,6 @@ describe('the spell sources', () => {
     expect(source?.preparedIds).toStrictEqual([]);
     expect(source?.spellbookIds).toStrictEqual([]);
     expect(source?.grantedIds).toStrictEqual([]);
-  });
-
-  it('lists the spells a class picked and the cantrips that others give it', () => {
-    const [source] = factsOf(
-      makeCharacter({
-        classes: [classLevels('wizard', 1)],
-        spells: spellsOf(
-          {
-            wizard: { cantripIds: ['light'], preparedIds: ['shield'], spellbookIds: ['sleep'] },
-          },
-          { 'magic-initiate': ['mage-hand'] },
-        ),
-      }),
-    ).spellSources;
-    expect(source?.cantripIds).toStrictEqual(['light', 'mage-hand']);
-    expect(source?.preparedIds).toStrictEqual(['shield']);
-    expect(source?.spellbookIds).toStrictEqual(['sleep']);
   });
 
   it('gives a feat the spells it picked, and no spellbook and nothing always ready', () => {

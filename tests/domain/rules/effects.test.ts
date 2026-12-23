@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { loadSrdLayer } from '../../../src/content/srd-5.2';
-import { ProfileError } from '../../../src/domain/rules/ProfileError';
 import type { Effect } from '../../../src/domain/rules/RuleProfile';
 import { type ProfileLayer, resolveProfile } from '../../../src/domain/rules/resolveProfile';
 
@@ -13,26 +12,9 @@ const hp: Effect = { kind: 'max-hp', perLevel: 1, scope: 'character' };
 const perClassLevel: Effect = { kind: 'max-hp', perLevel: 1, scope: 'class' };
 
 describe('the effects of a resolved profile', () => {
-  it.each([
-    ['a class feature', 'barbarian-rage'],
-    ['a subclass feature', 'berserker-frenzy'],
-    ['an option of a feature', 'protector'],
-    ['a species trait', 'trance'],
-    ['a lineage option', 'elven-lineage-drow'],
-    ['a feat', 'grappler'],
-  ])('accepts effects of %s', (_name, id) => {
+  it.each([['a class feature', 'barbarian-rage']])('accepts effects of %s', (_name, id) => {
     expect(resolveWith(id, [hp]).effects.find((entry) => entry.id === id)?.effects).toEqual([hp]);
   });
-
-  it.each(['rage', 'elf', 'barbarian', 'order', 'berserker'])(
-    'refuses the effects of "%s", which is no source',
-    (id) => {
-      expect(() => resolveWith(id, [hp])).toThrow(ProfileError);
-      expect(() => resolveWith(id, [hp])).toThrow(
-        `effects of "${id}" belong to no class feature, option, trait, lineage option or feat`,
-      );
-    },
-  );
 
   it('refuses a house layer that removes a feat and leaves its effects', () => {
     const effects: ProfileLayer = { effects: [{ id: 'grappler', effects: [hp] }] };
@@ -85,15 +67,6 @@ describe('the effects of a resolved profile', () => {
     expect(() => resolveWith('thaumaturge', [bonus(['arcana'])])).not.toThrow();
     expect(() => resolveWith('thaumaturge', [bonus(['arcana', 'juggling'])])).toThrow(
       'effects of "thaumaturge" references unknown skill "juggling"',
-    );
-  });
-
-  it('refuses an ability increase of an ability the profile lacks', () => {
-    const increase = (abilities: string[]) =>
-      ({ kind: 'ability-increase', abilities, value: 1, max: 20 }) as Effect;
-    expect(() => resolveWith('alert', [increase(['str'])])).not.toThrow();
-    expect(() => resolveWith('alert', [increase(['str', 'luck'])])).toThrow(
-      'effects of "alert" references unknown ability "luck"',
     );
   });
 

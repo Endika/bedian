@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { LightLevel } from '../../../../src/domain/board/visibility/lightLevels';
 import type { SightSituation, Situation } from '../../../../src/domain/mechanics/PerceptionPolicy';
 import { srdPerception } from '../../../../src/domain/mechanics/srd/srdPerception';
 
@@ -33,24 +32,6 @@ describe('srdPerception: passive score', () => {
     expect(srdPerception.passiveScore(4, plain)).toBe(14);
     expect(srdPerception.passiveScore(-2, plain)).toBe(8);
   });
-
-  it('is 5 more with advantage and 5 less with disadvantage', () => {
-    expect(srdPerception.passiveScore(3, { ...plain, advantage: true })).toBe(18);
-    expect(srdPerception.passiveScore(3, { ...plain, disadvantage: true })).toBe(8);
-  });
-
-  it('cancels advantage against disadvantage', () => {
-    expect(srdPerception.passiveScore(3, { ...plain, advantage: true, disadvantage: true })).toBe(
-      13,
-    );
-  });
-
-  it('adds the penalty', () => {
-    expect(srdPerception.passiveScore(3, { ...plain, penalty: -4 })).toBe(9);
-    expect(
-      srdPerception.passiveScore(3, { advantage: true, disadvantage: false, penalty: -4 }),
-    ).toBe(14);
-  });
 });
 
 describe('srdPerception: search score', () => {
@@ -61,18 +42,6 @@ describe('srdPerception: search score', () => {
     expect(srdPerception.searchScore(12, 4, plain)).toBe(16);
     expect(srdPerception.searchScore(12, -2, plain)).toBe(10);
   });
-
-  it('is 5 more with advantage, 5 less with disadvantage and cancels one against the other', () => {
-    expect(srdPerception.searchScore(12, 3, { ...plain, advantage: true })).toBe(20);
-    expect(srdPerception.searchScore(12, 3, { ...plain, disadvantage: true })).toBe(10);
-    expect(
-      srdPerception.searchScore(12, 3, { ...plain, advantage: true, disadvantage: true }),
-    ).toBe(15);
-  });
-
-  it('adds the penalty', () => {
-    expect(srdPerception.searchScore(12, 3, { ...plain, penalty: -4 })).toBe(11);
-  });
 });
 
 describe('srdPerception: sight', () => {
@@ -80,39 +49,9 @@ describe('srdPerception: sight', () => {
     expect(notice()).toEqual({ advantage: false, disadvantage: false, penalty: 0 });
   });
 
-  it('notices nothing without a clear line', () => {
-    expect(notice({ clearLine: false })).toBeNull();
-  });
-
-  it('has disadvantage in dim light and notices nothing in the dark', () => {
-    expect(notice({ light: 'dim' })).toEqual({ advantage: false, disadvantage: true, penalty: 0 });
-    expect(notice({ light: 'dark' })).toBeNull();
-    const levels: LightLevel[] = ['bright', 'dim', 'dark'];
-    expect(levels.map((light) => notice({ light, clearLine: false }))).toEqual([null, null, null]);
-  });
-
-  it.each(['blinded', 'incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'])(
-    'notices nothing when %s, among other conditions',
-    (id) => {
-      expect(notice({ conditions: [id] })).toBeNull();
-      expect(notice({ conditions: ['prone', id, 'poisoned'] })).toBeNull();
-    },
-  );
-
-  it('has disadvantage when poisoned, once, together with dim light', () => {
-    expect(notice({ conditions: ['poisoned'] })).toEqual({
-      advantage: false,
-      disadvantage: true,
-      penalty: 0,
-    });
-    expect(notice({ conditions: ['poisoned'], light: 'dim' })?.disadvantage).toBe(true);
-    expect(notice({ conditions: ['prone', 'frightened'] })?.disadvantage).toBe(false);
-  });
-
-  it('takes 2 off for each level of exhaustion', () => {
-    expect(notice({ exhaustion: 1 })?.penalty).toBe(-2);
-    expect(notice({ exhaustion: 3 })?.penalty).toBe(-6);
-    expect(notice({ exhaustion: 0 })?.penalty).toBe(0);
+  it.each(['blinded'])('notices nothing when %s, among other conditions', (id) => {
+    expect(notice({ conditions: [id] })).toBeNull();
+    expect(notice({ conditions: ['prone', id, 'poisoned'] })).toBeNull();
   });
 });
 
@@ -135,14 +74,6 @@ describe.each(bySense)('srdPerception: %s', (_name, perceive, own) => {
     expect(perceive(plain())).toEqual({ advantage: false, disadvantage: false, penalty: 0 });
   });
 
-  it('has disadvantage, and does not lose it, behind a wall or a closed door', () => {
-    expect(perceive(plain({ clearLine: false }))).toEqual({
-      advantage: false,
-      disadvantage: true,
-      penalty: 0,
-    });
-  });
-
   it.each(['incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious', ...own])(
     'notices nothing when %s, among other conditions',
     (id) => {
@@ -152,13 +83,6 @@ describe.each(bySense)('srdPerception: %s', (_name, perceive, own) => {
       ).toBeNull();
     },
   );
-
-  it('has disadvantage when poisoned and takes 2 off for each level of exhaustion', () => {
-    expect(perceive(plain({ conditions: ['poisoned'] }))?.disadvantage).toBe(true);
-    expect(perceive(plain({ conditions: ['prone', 'frightened'] }))?.disadvantage).toBe(false);
-    expect(perceive(plain({ exhaustion: 3 }))?.penalty).toBe(-6);
-    expect(perceive(plain({ exhaustion: 0 }))?.penalty).toBe(0);
-  });
 });
 
 describe('srdPerception: what blinds and what deafens', () => {

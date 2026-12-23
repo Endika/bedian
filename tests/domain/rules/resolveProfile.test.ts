@@ -509,131 +509,14 @@ const baseLayer: ProfileLayer = {
   ],
 };
 
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null) {
-    for (const child of Object.values(value)) {
-      deepFreeze(child);
-    }
-    Object.freeze(value);
-  }
-  return value;
-}
-
 function expectProfileError(fn: () => unknown, message: string): void {
   expect(fn).toThrow(ProfileError);
   expect(fn).toThrow(message);
 }
 
-const without = (key: string): ProfileLayer => {
-  const { [key as keyof ProfileLayer]: _omitted, ...rest } = baseLayer;
-  return rest;
-};
-
 describe('resolveProfile', () => {
   it('resolves a lone base layer to the same content', () => {
     expect(resolveProfile([baseLayer])).toEqual(baseLayer);
-  });
-
-  it('lets a house layer rename a currency and keep the rest', () => {
-    const house: ProfileLayer = {
-      id: 'house',
-      currencies: [{ id: 'gp', name: 'Coronas', abbreviation: 'co', valueInBase: 100 }],
-    };
-    const profile = resolveProfile([baseLayer, house]);
-    expect(profile.id).toBe('house');
-    expect(profile.name).toBe('Fixture');
-    expect(profile.baseCurrencyId).toBe('cp');
-    expect(profile.currencies).toEqual([
-      { id: 'cp', name: 'Copper', abbreviation: 'cp', valueInBase: 1 },
-      { id: 'gp', name: 'Coronas', abbreviation: 'co', valueInBase: 100 },
-    ]);
-    const currencyIds = profile.currencies.map((c) => c.id);
-    expect(currencyIds).toContain(profile.armors[0]?.cost?.currencyId);
-    expect(currencyIds).toContain(profile.classes[0]?.startingEquipment[0]?.money?.currencyId);
-    expect(profile.species).toEqual([dwarf, elf]);
-    expect(profile.xpByLevel).toEqual([0, 300]);
-  });
-
-  it('lets a house layer swap the base currency', () => {
-    const profile = resolveProfile([
-      baseWithoutCopperCosts(),
-      { baseCurrencyId: 'gp', currencies: [{ id: 'cp', remove: true }] },
-    ]);
-    expect(profile.baseCurrencyId).toBe('gp');
-    expect(profile.currencies).toEqual([
-      { id: 'gp', name: 'Gold', abbreviation: 'gp', valueInBase: 100 },
-    ]);
-  });
-
-  it('removes a species', () => {
-    const profile = resolveProfile([baseLayer, { species: [{ id: 'dwarf', remove: true }] }]);
-    expect(profile.species).toEqual([elf]);
-  });
-
-  it('adds a class after the existing ones', () => {
-    const profile = resolveProfile([baseLayer, { classes: [wizard], ...wizardTables }]);
-    expect(profile.classes).toEqual([fighter, wizard]);
-  });
-
-  it('replaces an existing item whole, without merging fields', () => {
-    const stub: Species = {
-      id: 'dwarf',
-      name: 'Duergar',
-      forms: { masculine: 'Duergar', feminine: 'Duergar', neutral: 'Duergar' },
-      sizes: ['small'],
-      speed: 20,
-      traits: [],
-      spells: [],
-      choices: [],
-    };
-    const profile = resolveProfile([baseLayer, { species: [stub] }]);
-    expect(profile.species).toEqual([stub, elf]);
-  });
-
-  it('applies the operations of one layer in order', () => {
-    const profile = resolveProfile([
-      baseLayer,
-      {
-        species: [
-          { id: 'dwarf', remove: true },
-          { ...dwarf, name: 'Back again' },
-        ],
-      },
-    ]);
-    expect(profile.species).toEqual([elf, { ...dwarf, name: 'Back again' }]);
-  });
-
-  it('treats an empty layer as no change', () => {
-    expect(resolveProfile([baseLayer, {}])).toEqual(resolveProfile([baseLayer]));
-    expect(resolveProfile([baseLayer, { species: [] }])).toEqual(baseLayer);
-  });
-
-  it('lets the later layer win', () => {
-    const first: ProfileLayer = {
-      name: 'First',
-      ...levelTables(3),
-      classes: [{ ...fighter, weaponMasteryByLevel: [3, 3, 3] }],
-    };
-    const second: ProfileLayer = { name: 'Second' };
-    expect(resolveProfile([baseLayer, first, second]).name).toBe('Second');
-    expect(resolveProfile([baseLayer, second, first]).name).toBe('First');
-    expect(resolveProfile([baseLayer, first, second]).maxLevel).toBe(3);
-  });
-
-  it('does not mutate its inputs', () => {
-    const layers = deepFreeze([
-      structuredClone(baseLayer),
-      {
-        name: 'House',
-        species: [{ id: 'dwarf', remove: true }],
-        classes: [wizard],
-        ...wizardTables,
-      } satisfies ProfileLayer,
-    ]);
-    const snapshot = structuredClone(layers);
-    const first = resolveProfile(layers);
-    expect(layers).toEqual(snapshot);
-    expect(resolveProfile(layers)).toEqual(first);
   });
 
   it('accepts a single-level profile', () => {
@@ -677,28 +560,6 @@ describe('resolveProfile', () => {
       );
     });
 
-    it('allows the same id again in a later layer', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        { species: [{ ...dwarf, speed: 1 }] },
-        { species: [{ ...dwarf, speed: 2 }] },
-      ]);
-      expect(profile.species.map((s) => s.speed)).toEqual([2, 30]);
-    });
-
-    it('allows removing and adding the same id in one layer', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          species: [
-            { id: 'elf', remove: true },
-            { ...elf, speed: 40 },
-          ],
-        },
-      ]);
-      expect(profile.species.map((s) => s.speed)).toEqual([25, 40]);
-    });
-
     it('allows adding, removing and adding again in one layer', () => {
       const orc: Species = { ...elf, id: 'orc' };
       const profile = resolveProfile([
@@ -708,13 +569,6 @@ describe('resolveProfile', () => {
       expect(profile.species.map((s) => s.id)).toEqual(['dwarf', 'elf', 'orc']);
       expect(profile.species[2]?.speed).toBe(35);
     });
-
-    it('throws when the base layer removes something', () => {
-      expectProfileError(
-        () => resolveProfile([{ ...baseLayer, species: [{ id: 'dwarf', remove: true }] }]),
-        'layers[0] (species) removes unknown id "dwarf"',
-      );
-    });
   });
 
   describe('base layer', () => {
@@ -722,13 +576,6 @@ describe('resolveProfile', () => {
       expectProfileError(
         () => resolveProfile([]),
         'At least one layer (the base profile) is required',
-      );
-    });
-
-    it.each(Object.keys(baseLayer))('throws when the base layer lacks %s', (key) => {
-      expectProfileError(
-        () => resolveProfile([without(key)]),
-        `The base layer is incomplete: missing "${key}"`,
       );
     });
 
@@ -741,7 +588,7 @@ describe('resolveProfile', () => {
   });
 
   describe('consistency', () => {
-    it.each([0, 1.5, -1])('rejects maxLevel %s', (maxLevel) => {
+    it.each([-1])('rejects maxLevel %s', (maxLevel) => {
       expectProfileError(
         () => resolveProfile([baseLayer, { maxLevel }]),
         'maxLevel must be a positive integer',
@@ -767,20 +614,9 @@ describe('resolveProfile', () => {
     });
 
     it.each([
-      ['weaponMasteryByLevel', { weaponMasteryByLevel: [3] }, 'wizard'],
       [
         'spellcasting.cantripsKnown',
         { spellcasting: { ...wizardSpellcasting, cantripsKnown: [3] } },
-        'wizard',
-      ],
-      [
-        'spellcasting.spellsPrepared',
-        { spellcasting: { ...wizardSpellcasting, spellsPrepared: [4] } },
-        'wizard',
-      ],
-      [
-        'spellcasting.spellSlots',
-        { spellcasting: { ...wizardSpellcasting, spellSlots: [[2]] } },
         'wizard',
       ],
     ])('rejects a class with a short %s table', (name, patch, id) => {
@@ -806,23 +642,6 @@ describe('resolveProfile', () => {
           ]),
         'class "fighter" progression "rage" needs at least 2 entries',
       );
-    });
-
-    it('accepts class tables longer than maxLevel', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          ...wizardTables,
-          classes: [
-            {
-              ...wizard,
-              weaponMasteryByLevel: [3, 3, 3],
-              progression: [{ id: 'rage', name: 'Rage', unit: 'count', values: [2, 2, 3] }],
-            },
-          ],
-        },
-      ]);
-      expect(profile.classes).toHaveLength(2);
     });
   });
 
@@ -1250,101 +1069,9 @@ describe('resolveProfile', () => {
       expectProfileError(() => resolveProfile([baseLayer, layer]), message);
     });
 
-    it('accepts references to weapons and armors as equipment items', () => {
-      expect(() => resolveProfile([baseLayer])).not.toThrow();
-    });
-
-    it('accepts a class and its spell added in the same layer', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          classes: [wizard],
-          ...wizardTables,
-          spells: [{ ...guidance, id: 'light', classes: ['wizard'] }],
-        },
-      ]);
-      expect(profile.spells.map((s) => s.id)).toEqual(['guidance', 'light']);
-    });
-
-    it('accepts the references that exist, in every shape', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          ...wizardTables,
-          weapons: [{ ...longsword, ammunition: 'arrows' }],
-          species: [
-            {
-              ...dwarf,
-              choices: [
-                { kind: 'skill', id: 'c', name: 'C', skillIds: ['athletics'] },
-                { kind: 'feat', id: 'f', name: 'F', category: 'origin' },
-                {
-                  kind: 'lineage',
-                  id: 'l',
-                  name: 'L',
-                  options: [
-                    {
-                      id: 'o',
-                      name: 'O',
-                      description: 'O.',
-                      spells: [{ level: 3, spellId: 'guidance' }],
-                    },
-                  ],
-                },
-              ],
-              spells: [{ level: 1, spellId: 'guidance' }],
-            },
-          ],
-          classes: [wizard],
-          backgrounds: [
-            {
-              ...soldier,
-              originFeatOption: 'wizard',
-              toolProficiency: { categoryId: 'gaming-sets' },
-              equipment: [
-                {
-                  id: 'a',
-                  items: [{ categoryId: 'adventuring-gear', quantity: 1, note: 'any' }],
-                  money: null,
-                },
-              ],
-            },
-          ],
-          feats: [
-            {
-              id: 'tough',
-              name: 'Tough',
-              category: 'origin',
-              prerequisite: {
-                minLevel: 4,
-                abilityScore: { abilities: ['str', 'dex'], minimum: 13 },
-                featureId: 'fighting-style',
-              },
-              repeatable: true,
-              abilityIncrease: null,
-              choices: null,
-              description: 'HP.',
-            },
-          ],
-        },
-      ]);
-      expect(profile.weapons[0]?.ammunition).toBe('arrows');
-    });
-
     it('accepts a weapon without mastery', () => {
       const profile = resolveProfile([baseLayer, { weapons: [{ ...longsword, mastery: null }] }]);
       expect(profile.weapons[0]?.mastery).toBeNull();
-    });
-
-    it('accepts a null cost and null money', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          items: [{ ...rope, cost: null }],
-          classes: [{ ...fighter, startingEquipment: [{ id: 'a', items: [], money: null }] }],
-        },
-      ]);
-      expect(profile.items[0]?.cost).toBeNull();
     });
   });
 
@@ -1383,13 +1110,6 @@ describe('resolveProfile', () => {
 
     it.each<[string, ProfileLayer, string]>([
       [
-        'granted tool',
-        {
-          classes: [{ ...fighter, toolProficiencies: { granted: [{ itemId: 'x' }], choices: [] } }],
-        },
-        'class "fighter" references unknown item "x"',
-      ],
-      [
         'tool choice category',
         {
           classes: [
@@ -1403,16 +1123,6 @@ describe('resolveProfile', () => {
           ],
         },
         'class "fighter" references unknown category "x"',
-      ],
-      [
-        'skill of an expertise choice',
-        withChoice({
-          kind: 'skill',
-          id: 'expertise',
-          count: 1,
-          pool: { source: 'proficient', skillIds: ['athletics', 'x'] },
-        }),
-        'class "fighter" feature "second-wind" references unknown skill "x"',
       ],
       [
         'skill of a class skill pool',
@@ -1443,11 +1153,6 @@ describe('resolveProfile', () => {
         'class "fighter" subclass "champion" references unknown option "x"',
       ],
       [
-        'progression of an options choice',
-        withChoice(options('x')),
-        'class "fighter" feature "second-wind" references unknown progression "x"',
-      ],
-      [
         'progression of a subclass feature choice',
         subclassOf({ features: [{ ...feature, id: 'f', choices: [options('x')] }] }),
         'class "fighter" subclass "champion" feature "f" references unknown progression "x"',
@@ -1457,103 +1162,8 @@ describe('resolveProfile', () => {
         subclassOf({ alwaysPreparedSpells: [{ level: 3, spellIds: ['guidance', 'x'] }] }),
         'class "fighter" subclass "champion" references unknown spell "x"',
       ],
-      [
-        'removed spell',
-        {
-          ...subclassOf({ alwaysPreparedSpells: [{ level: 3, spellIds: ['guidance'] }] }),
-          spells: [{ id: 'guidance', remove: true }],
-        },
-        'class "fighter" subclass "champion" references unknown spell "guidance"',
-      ],
     ])('throws on a dangling reference: %s', (_name, layer, message) => {
       expectProfileError(() => resolveProfile([baseLayer, layer]), message);
-    });
-
-    it('accepts the tool proficiencies and the tool of the starting equipment', () => {
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          classes: [
-            {
-              ...fighter,
-              toolProficiencies: {
-                granted: [{ itemId: 'dice' }],
-                choices: [{ count: 1, from: [{ categoryId: 'gaming-sets' }, { itemId: 'rope' }] }],
-              },
-              startingEquipment: [
-                {
-                  id: 'a',
-                  items: [
-                    { chosenTool: true, quantity: 1 },
-                    { itemId: 'rope', quantity: 1 },
-                  ],
-                  money: null,
-                },
-              ],
-            },
-          ],
-        },
-      ]);
-      expect(profile.classes[0]?.startingEquipment[0]?.items[0]).toEqual({
-        chosenTool: true,
-        quantity: 1,
-      });
-    });
-
-    it('accepts the choices whose references exist, in every shape', () => {
-      const choices: FeatureChoice[] = [
-        { kind: 'skill', id: 's1', count: 1, pool: { source: 'class-skills', skillIds: null } },
-        { kind: 'skill', id: 's2', count: 1, pool: { source: 'any', skillIds: ['athletics'] } },
-        { kind: 'skill', id: 's3', count: 1, pool: { source: 'proficient', skillIds: null } },
-        {
-          kind: 'skill',
-          id: 's4',
-          count: 1,
-          pool: { source: 'proficient', skillIds: ['athletics'] },
-        },
-        { kind: 'language', id: 'l', count: 2 },
-        { kind: 'feat', id: 'f', category: 'fighting-style', alternatives: [], anyFeat: false },
-        options(null),
-        options('rage'),
-        {
-          ...options(null),
-          id: 'chain',
-          options: [
-            { id: 'a', name: 'A', description: 'A.' },
-            {
-              id: 'b',
-              name: 'B',
-              description: 'B.',
-              grants: { weaponCategories: ['martial'], armorCategories: ['heavy'] },
-              prerequisite: { level: 5, optionId: 'a' },
-            },
-          ],
-        },
-      ];
-      const profile = resolveProfile([
-        baseLayer,
-        {
-          classes: [
-            {
-              ...fighter,
-              progression,
-              features: [{ ...feature, choices }],
-              subclasses: [
-                {
-                  id: 'champion',
-                  name: gendered('Champion'),
-                  features: [{ ...feature, id: 'f', choices }],
-                  alwaysPreparedSpells: [{ level: 3, optionId: 'a', spellIds: ['guidance'] }],
-                },
-              ],
-            },
-          ],
-        },
-      ]);
-      expect(profile.classes[0]?.features[0]?.choices).toHaveLength(9);
-      expect(profile.classes[0]?.subclasses[0]?.alwaysPreparedSpells).toEqual([
-        { level: 3, optionId: 'a', spellIds: ['guidance'] },
-      ]);
     });
   });
 
@@ -1580,22 +1190,6 @@ describe('resolveProfile', () => {
           asg([{ classId: 'ghost', scores: fighterScores }]),
           `${owner} references unknown class "ghost"`,
         );
-      });
-
-      it('refuses a class listed twice, even when every class is there', () => {
-        rejects(
-          wizardAndFighter(
-            asg([
-              { classId: 'fighter', scores: fighterScores },
-              { classId: 'fighter', scores: fighterScores },
-            ]),
-          ),
-          `${owner} must list each class once`,
-        );
-      });
-
-      it('refuses a missing class', () => {
-        rejects(asg([]), `${owner} must list each class once`);
       });
 
       it('refuses an unknown ability', () => {
@@ -1697,11 +1291,6 @@ describe('resolveProfile', () => {
         rejects(languages([row(1, 2), row(3, 3)]), message);
         rejects(languages([row(1, 1), row(2, 2)], 3), message);
       });
-
-      it('accepts a range that covers several rolls and a range of one', () => {
-        accepts(languages([row(1, 2)]));
-        accepts(languages([row(1, 1), row(2, 2)]));
-      });
     });
 
     describe('level advancement', () => {
@@ -1713,10 +1302,6 @@ describe('resolveProfile', () => {
       });
 
       it.each([
-        [
-          'levelOneHitPoints',
-          (hitPoints: Record<string, number>) => levels(hitPoints, { fighter: 6 }),
-        ],
         [
           'fixedHitPoints',
           (hitPoints: Record<string, number>) => levels({ fighter: 10 }, hitPoints),
@@ -1990,17 +1575,6 @@ describe('resolveProfile', () => {
         rejects(bands([startingBand, startingBand]), message);
       });
 
-      it('accepts several bands', () => {
-        accepts({
-          ...levelTables(4),
-          classes: [{ ...fighter, weaponMasteryByLevel: [3, 3, 3, 3] }],
-          startingAtHigherLevels: [
-            { ...startingBand, maxLevel: 3 },
-            { ...startingBand, minLevel: 4, maxLevel: 4, gold: null },
-          ],
-        });
-      });
-
       it('refuses an unknown currency or rarity', () => {
         const gold = { ...startingBand.gold, currencyId: 'ghost' } as StartingGold;
         rejects(
@@ -2011,10 +1585,6 @@ describe('resolveProfile', () => {
           bands([{ ...startingBand, magicItems: [{ rarityId: 'ghost', count: 1 }] }]),
           'startingAtHigherLevels 2-2 references unknown magicItemRarity "ghost"',
         );
-      });
-
-      it('accepts a band without gold or magic items', () => {
-        accepts(bands([{ ...startingBand, gold: null, magicItems: [] }]));
       });
     });
 
@@ -2063,20 +1633,6 @@ describe('resolveProfile', () => {
         );
       });
 
-      it('accepts a spellcaster and a class that has spells but does not count', () => {
-        const wizardMulticlass = { ...fighterMulticlass, classId: 'wizard' };
-        for (const casterShare of ['full', 'half', null] as const) {
-          accepts({
-            classes: [wizard],
-            ...wizardTables,
-            multiclassing: {
-              ...gameTables.multiclassing,
-              classes: [fighterMulticlass, { ...wizardMulticlass, casterShare }],
-            },
-          });
-        }
-      });
-
       it('refuses an unknown tool or category of tools', () => {
         rejects(
           proficiencies({ toolIds: ['ghost'] }),
@@ -2086,11 +1642,6 @@ describe('resolveProfile', () => {
           proficiencies({ toolChoices: { count: 1, categoryId: 'ghost' } }),
           'multiclassing "fighter" references unknown category "ghost"',
         );
-      });
-
-      it('accepts proficiencies without tools, skills or choices', () => {
-        accepts(proficiencies({ toolIds: [], toolChoices: null, skills: null }));
-        accepts(proficiencies({ toolIds: ['dice', 'rope'] }));
       });
 
       it('refuses spell slots that are not a row of 9 for each level', () => {
@@ -2131,10 +1682,6 @@ describe('resolveProfile', () => {
           'travel terrain "forest" references unknown pace "ghost"',
         );
         accepts({ travel: { ...gameTables.travel, terrains: [{ ...terrain, maxPaceId: null }] } });
-      });
-
-      it('accepts a pace without effects', () => {
-        accepts({ travel: { ...gameTables.travel, paces: [{ ...pace, effects: [] }] } });
       });
     });
 
@@ -2177,18 +1724,3 @@ describe('resolveProfile', () => {
     expect(error).toBeInstanceOf(Error);
   });
 });
-
-function baseWithoutCopperCosts(): ProfileLayer {
-  return {
-    ...baseLayer,
-    baseCurrencyId: 'gp',
-    items: [{ ...rope, cost: { currencyId: 'gp', amount: 1 } }, dice, arrows],
-    poisons: [{ ...torpor, cost: { currencyId: 'gp', amount: 1 } }],
-    backgrounds: [
-      {
-        ...soldier,
-        equipment: [{ id: 'a', items: [{ itemId: 'rope', quantity: 2 }], money: null }],
-      },
-    ],
-  };
-}

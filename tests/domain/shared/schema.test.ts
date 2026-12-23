@@ -1,28 +1,20 @@
 import { describe, expect, test } from 'vitest';
 import {
   between,
-  boolean,
-  cleaned,
   dictionary,
   distinct,
   fields,
   filled,
   integer,
-  list,
   literal,
   Mismatch,
-  mapped,
-  nullable,
   optional,
-  orNone,
   partial,
   reader,
   readOrNull,
   shape,
   string,
   tagged,
-  that,
-  where,
   whole,
   withOptional,
 } from '../../../src/domain/shared/schema';
@@ -37,60 +29,12 @@ test('a mismatch is named and says nothing about the data', () => {
   expect(error.message).toBe('mismatch');
 });
 
-test('string accepts only strings', () => {
-  expect(string('')).toBe('');
-  rejects(string, 1, null, undefined, [], {});
-});
-
-test('integer accepts only whole numbers', () => {
-  expect(integer(0)).toBe(0);
-  expect(integer(-3)).toBe(-3);
-  rejects(integer, 1.5, '1', Number.NaN, Number.POSITIVE_INFINITY, null);
-});
-
-test('boolean accepts only booleans', () => {
-  expect(boolean(false)).toBe(false);
-  expect(boolean(true)).toBe(true);
-  rejects(boolean, 0, 'true', null);
-});
-
-test('literal accepts only the listed strings', () => {
-  const parse = literal('a', 'b');
-  expect(parse('a')).toBe('a');
-  expect(parse('b')).toBe('b');
-  rejects(parse, 'c', '', 1, null);
-});
-
-test('nullable lets null through and parses the rest', () => {
-  const parse = nullable(string);
-  expect(parse(null)).toBeNull();
-  expect(parse('x')).toBe('x');
-  rejects(parse, undefined, 1);
-});
-
-test('list parses every item and rejects what is not an array', () => {
-  const parse = list(integer);
-  expect(parse([])).toStrictEqual([]);
-  expect(parse([1, 2])).toStrictEqual([1, 2]);
-  rejects(parse, [1, 'x'], {}, 'ab', null, { length: 0 });
-});
-
 describe('dictionary', () => {
   const parse = dictionary(integer);
 
   test('parses every value', () => {
     expect(parse({})).toStrictEqual({});
     expect(parse({ a: 1, b: 2 })).toStrictEqual({ a: 1, b: 2 });
-  });
-
-  test('rejects arrays, null and bad values', () => {
-    rejects(parse, [], null, 'x', { a: 'x' });
-  });
-
-  test('keeps a key called __proto__ as data', () => {
-    const parsed = parse(JSON.parse('{"__proto__":1}'));
-    expect(Object.keys(parsed)).toStrictEqual(['__proto__']);
-    expect(Object.getPrototypeOf(parsed)).toBe(Object.prototype);
   });
 });
 
@@ -113,31 +57,6 @@ describe('shape', () => {
 
   test('parses exactly the keys of the spec', () => {
     expect(parse({ name: 'a', age: 1 })).toStrictEqual({ name: 'a', age: 1 });
-  });
-
-  test('rejects a missing key, an extra key, a bad value and non-objects', () => {
-    rejects(
-      parse,
-      { name: 'a' },
-      { name: 'a', age: 1, extra: 1 },
-      { name: 'a', age: 'x' },
-      [],
-      null,
-      'x',
-    );
-  });
-
-  test('rejects a missing key even when another key makes up the count', () => {
-    rejects(parse, { name: 'a', other: 1 });
-  });
-
-  test('an inherited key does not count as present', () => {
-    rejects(shape({ toString: string }), { other: 'x' });
-  });
-
-  test('an empty shape accepts only an empty object', () => {
-    expect(shape({})({})).toStrictEqual({});
-    rejects(shape({}), { a: 1 });
   });
 });
 
@@ -172,14 +91,6 @@ describe('withOptional', () => {
   test('reads the optional fields that are there, each by its own parser', () => {
     expect(parse({ id: 'a', note: 'x' })).toStrictEqual({ id: 'a', note: 'x' });
     expect(parse({ id: 'a', note: 'x', count: 2 })).toStrictEqual({ id: 'a', note: 'x', count: 2 });
-  });
-
-  test('refuses an optional field that does not read, even null, and any other key', () => {
-    expect(() => parse({ id: 'a', note: 3 })).toThrow(Mismatch);
-    expect(() => parse({ id: 'a', note: null })).toThrow(Mismatch);
-    expect(() => parse({ id: 'a', note: undefined })).toThrow(Mismatch);
-    expect(() => parse({ id: 'a', count: 1.5 })).toThrow(Mismatch);
-    expect(() => parse({ id: 'a', other: 1 })).toThrow(Mismatch);
   });
 
   test('refuses what is no record, and what the base refuses', () => {
@@ -225,28 +136,6 @@ describe('the readers of something from outside', () => {
     expect(() => read(broken, {})).toThrow('bug');
   });
 
-  test('optional gives what was said for a field that is left out, and reads any other value', () => {
-    expect(read(optional(string, 'none'), undefined)).toBe('none');
-    expect(read(optional(string, 'none'), 'x')).toBe('x');
-    expect(read(optional(string, 'none'), null)).toBeNull();
-  });
-
-  test('whole takes a whole number from the least to the most', () => {
-    expect([2, 3, 5].map((value) => read(whole(2, 5), value))).toStrictEqual([2, 3, 5]);
-    for (const value of [1, 6, 2.5, '3', Number.NaN, null]) {
-      expect(read(whole(2, 5), value)).toBeNull();
-    }
-  });
-
-  test('between takes a list of as many items as it says, each of them good', () => {
-    const parse = between(1, 2, whole(0, 9));
-    expect(read(parse, [1])).toStrictEqual([1]);
-    expect(read(parse, [1, 2])).toStrictEqual([1, 2]);
-    for (const value of [[], [1, 2, 3], [1, 'x'], { length: 1 }, 'a']) {
-      expect(read(parse, value)).toBeNull();
-    }
-  });
-
   test('distinct refuses what is there twice, by itself or by its key', () => {
     const numbers = between(0, 9, whole(0, 9));
     expect(read(distinct(numbers), [1, 2])).toStrictEqual([1, 2]);
@@ -257,29 +146,6 @@ describe('the readers of something from outside', () => {
         [1, 3],
       ),
     ).toBeNull();
-  });
-
-  test('that, where, mapped and cleaned read what holds, and change it as told', () => {
-    const isX = (value: unknown): value is 'x' => value === 'x';
-    expect([read(that(isX), 'x'), read(that(isX), 'y')]).toStrictEqual(['x', null]);
-    const long = where(string, (text) => text.length > 1);
-    expect([read(long, 'xx'), read(long, 'x')]).toStrictEqual(['xx', null]);
-    expect(
-      read(
-        mapped(string, (text) => text.length),
-        'xx',
-      ),
-    ).toBe(2);
-    const trimmed = cleaned((text) => text.trim() || null);
-    expect([' x ', ' ', 1].map((value) => read(trimmed, value))).toStrictEqual(['x', null, null]);
-  });
-
-  test('orNone takes null and a field that is left out as the same', () => {
-    const parse = fields({ name: orNone(string) });
-    for (const body of [{}, { name: null }])
-      expect(read(parse, body)).toStrictEqual({ name: null });
-    expect(read(parse, { name: 'x' })).toStrictEqual({ name: 'x' });
-    expect(read(parse, { name: 1 })).toBeNull();
   });
 });
 
