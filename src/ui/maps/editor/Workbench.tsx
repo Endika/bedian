@@ -29,7 +29,7 @@ import type { Cell } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { FloatingPanel } from '../FloatingPanel';
 import { GridCalibrator } from '../GridCalibrator';
-import { Inspector } from '../Inspector';
+import { Inspector } from '../inspector/Inspector';
 import { MapCanvas } from '../MapCanvas';
 import { Minimap } from '../Minimap';
 import { Shortcuts } from '../Shortcuts';
