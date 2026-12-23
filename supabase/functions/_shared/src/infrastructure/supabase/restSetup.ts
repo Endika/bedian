@@ -2,8 +2,8 @@
 import { srdRestFacts } from '../../domain/mechanics/srd/restFacts.ts';
 import { srdNeeds } from '../../domain/mechanics/srd/srdNeeds.ts';
 import { srdRest } from '../../domain/mechanics/srd/srdRest.ts';
+import type { RuleProfiles } from './ruleProfiles.ts';
 import { createServerRestStore, type ServerRestApi } from './serverRestStore.ts';
-import type { RuleProfiles } from './serverSceneSource.ts';
 
 /** How a rule profile lets a creature rest: the only profile there is plays by the SRD, and a profile with house rules adds its case here. */
 export const restFor = (profileId: string) => (profileId === 'srd-5.2' ? srdRest : null);

@@ -1,8 +1,8 @@
 import { skillBonuses } from '../../domain/mechanics/srd/skillBonuses';
 import type { SkillBonusSource } from '../../server/board/ports';
 import { SHEET_COLUMNS, sheetCharacter } from './characterSheet';
+import type { RuleProfiles } from './ruleProfiles';
 import type { ServerVitalsApi } from './serverPartyVitals';
-import type { RuleProfiles } from './serverSceneSource';
 
 /**
  * The skill bonuses of a token as the rules of the SRD work them out: from the sheet of its character,

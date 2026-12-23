@@ -4,7 +4,7 @@ import type { Character } from '../../domain/character/Character.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { PartyVitals } from '../../server/board/ports.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
-import type { RuleProfiles } from './serverSceneSource.ts';
+import type { RuleProfiles } from './ruleProfiles.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 

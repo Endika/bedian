@@ -18,7 +18,7 @@ import type {
 import { AI_CAST_COLUMNS } from './aiCast';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 import { toTokenChange } from './combatRows';
-import type { RuleProfiles } from './serverSceneSource';
+import type { RuleProfiles } from './ruleProfiles';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;

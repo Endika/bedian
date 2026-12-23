@@ -15,6 +15,7 @@ import { createSrdTableProfileSource } from '../_shared/src/infrastructure/chara
 import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/srdRuleProfiles.ts';
 import { createSrdCreatureSource } from '../_shared/src/infrastructure/compendium/srdCreatureSource.ts';
 import { composeRestStore } from '../_shared/src/infrastructure/supabase/restSetup.ts';
+import type { ServerSceneApi } from '../_shared/src/infrastructure/supabase/sceneTables.ts';
 import {
   createServerSpendReserver,
   type ServerSpendApi,
@@ -38,7 +39,6 @@ import type { ServerRoundApi } from '../_shared/src/infrastructure/supabase/serv
 import {
   createServerCompanionSceneSource,
   createServerSceneSource,
-  type ServerSceneApi,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
 import type { ServerSearchApi } from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
 import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/serverSessionSummaries.ts';
@@ -175,9 +175,13 @@ const bedrockSummaryModel = () =>
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const ambientScripts = await loadAmbientScripts();
 
-const combatReader = composeCombatReader(admin, profiles);
-const foundReader = composeFoundReader(admin);
-const rests = composeRestStore(admin, profiles);
+const sceneReaders = {
+  api: admin,
+  profiles,
+  combat: composeCombatReader(admin, profiles),
+  found: composeFoundReader(admin),
+  rests: composeRestStore(admin, profiles),
+};
 const gameMaster = bedrockGameMaster();
 
 Deno.serve(
@@ -189,21 +193,8 @@ Deno.serve(
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource(
-      admin,
-      profiles,
-      ambientScripts,
-      combatReader,
-      foundReader,
-      rests,
-    ),
-    companionScenes: createServerCompanionSceneSource(
-      admin,
-      profiles,
-      combatReader,
-      foundReader,
-      rests,
-    ),
+    scenes: createServerSceneSource({ ...sceneReaders, ambientScripts }),
+    companionScenes: createServerCompanionSceneSource(sceneReaders),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
     log,

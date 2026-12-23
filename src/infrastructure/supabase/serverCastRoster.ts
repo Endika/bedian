@@ -4,7 +4,7 @@ import { defaultPortraitOf } from '../../domain/character/defaultPortrait';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { CastRoster } from '../../server/board/ports';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
-import type { RuleProfiles } from './serverSceneSource';
+import type { RuleProfiles } from './ruleProfiles';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 

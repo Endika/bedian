@@ -1,5 +1,5 @@
 import type { ProfileSource } from '../../application/character/wizard/ProfileSource';
-import type { RuleProfiles } from '../supabase/serverSceneSource';
+import type { RuleProfiles } from '../supabase/ruleProfiles';
 
 export const SRD_PROFILE_ID = 'srd-5.2';
 

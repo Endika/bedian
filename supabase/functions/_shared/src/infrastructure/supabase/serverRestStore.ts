@@ -19,7 +19,7 @@ import type {
 import { AI_CAST_COLUMNS } from './aiCast.ts';
 import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet.ts';
 import { toTokenChange } from './combatRows.ts';
-import type { RuleProfiles } from './serverSceneSource.ts';
+import type { RuleProfiles } from './ruleProfiles.ts';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;

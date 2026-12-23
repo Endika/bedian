@@ -14,13 +14,15 @@ import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
 import { homebrewContent } from '../../../src/domain/mechanics/homebrewAtTable';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
+import type { RuleProfiles } from '../../../src/infrastructure/supabase/ruleProfiles';
 import {
-  createServerSceneSource,
   RECENT_ROLLS,
-  type RuleProfiles,
-  SCENE_BUDGET,
   type SceneBoardRow,
   type ServerSceneApi,
+} from '../../../src/infrastructure/supabase/sceneTables';
+import {
+  createServerSceneSource,
+  SCENE_BUDGET,
   UNNAMED_AUTHOR,
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
@@ -177,6 +179,9 @@ function worldWith(over: Partial<World> = {}): World {
   };
 }
 
+const queryOf = <T extends { table: string }>(queries: readonly T[], table: string) =>
+  queries.find((query) => query.table === table);
+
 /** A client that answers each table as told and writes down every step of every query. */
 function fakeClient(world: World) {
   const queries: { table: string; steps: unknown[][] }[] = [];
@@ -227,7 +232,7 @@ function setup(
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource(api, profiles, ambientScripts, combat, found, rests);
+  const source = createServerSceneSource({ api, profiles, ambientScripts, combat, found, rests });
   const load = (
     input: string | null = null,
     userId = USER,
@@ -372,18 +377,18 @@ describe('the scene of a board', () => {
         ],
       },
       {
-        table: 'campaign_members',
-        steps: [
-          ['select', 'user_id'],
-          ['eq', 'campaign_id', CAMPAIGN],
-        ],
-      },
-      {
         table: 'seat_characters',
         steps: [
           ['select', 'seat_id, character_id, campaign_seats!inner(campaign_id, controller)'],
           ['eq', 'campaign_seats.campaign_id', CAMPAIGN],
           ['eq', 'campaign_seats.controller', 'ai'],
+        ],
+      },
+      {
+        table: 'campaign_members',
+        steps: [
+          ['select', 'user_id'],
+          ['eq', 'campaign_id', CAMPAIGN],
         ],
       },
       {
@@ -719,7 +724,7 @@ describe('who sees what', () => {
       }),
     );
     const scene = await load();
-    expect(queries[6]?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
+    expect(queryOf(queries, 'characters')?.steps[1]).toStrictEqual(['in', 'id', [ALDARA, BRAN]]);
     expect(allText(scene)).toContain(`## "Bran" (id ${BRAN}, token t-bran)`);
     expect(allText(scene)).not.toContain('0000000000ff');
   });
@@ -743,14 +748,14 @@ describe('who sees what', () => {
       }),
     );
     const scene = await load();
-    expect(queries[4]).toStrictEqual({
+    expect(queryOf(queries, 'campaign_members')).toStrictEqual({
       table: 'campaign_members',
       steps: [
         ['select', 'user_id'],
         ['eq', 'campaign_id', CAMPAIGN],
       ],
     });
-    expect(queries[6]?.steps.slice(1, 3)).toStrictEqual([
+    expect(queryOf(queries, 'characters')?.steps.slice(1, 3)).toStrictEqual([
       ['in', 'id', [ALDARA, BRAN]],
       ['in', 'owner_id', [USER, OTHER_USER]],
     ]);
@@ -761,7 +766,7 @@ describe('who sees what', () => {
   test('has an empty party when no token is of the party', async () => {
     const { load, queries } = setup(worldWith({ tokens: ok([foe({ id: 't-1' })]) }));
     const scene = await load();
-    expect(queries[6]?.steps[1]).toStrictEqual(['in', 'id', []]);
+    expect(queryOf(queries, 'characters')?.steps[1]).toStrictEqual(['in', 'id', []]);
     expect(scene?.blocks.find((b) => b.content.startsWith('# Party'))?.content).toBe('# Party');
   });
 });
