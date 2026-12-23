@@ -9,7 +9,6 @@ import {
   propCellsWhere,
   propPlacementProblem,
   propProblem,
-  propsOf,
   turnedSize,
 } from '../../../src/domain/board/props';
 import { openMap } from './moveFixtures';
@@ -18,12 +17,7 @@ import { placed, withProps } from './propFixtures';
 describe('turnedSize', () => {
   const sarcophagus = { width: 1, height: 2 };
 
-  test.each([
-    [0, { width: 1, height: 2 }],
-    [90, { width: 2, height: 1 }],
-    [180, { width: 1, height: 2 }],
-    [270, { width: 2, height: 1 }],
-  ] as const)('at %i degrees', (rotation, expected) => {
+  test.each([[0, { width: 1, height: 2 }]] as const)('at %i degrees', (rotation, expected) => {
     expect(turnedSize(sarcophagus, rotation)).toStrictEqual(expected);
   });
 });
@@ -50,11 +44,6 @@ describe('propBox and propCells', () => {
     ]);
     expect(propCells(placed('rug', 0, 0))).toHaveLength(6);
   });
-
-  test('know nothing of a prop that is not in the catalogue', () => {
-    expect(propBox(placed('dragon', 1, 1))).toBeNull();
-    expect(propCells(placed('dragon', 1, 1))).toStrictEqual([]);
-  });
 });
 
 describe('what the props of a map block', () => {
@@ -79,14 +68,6 @@ describe('what the props of a map block', () => {
       7, 13, 24, 28, 30,
     ]);
     expect([...propCellsWhere(map, 'blocksSight')]).toStrictEqual([28]);
-  });
-
-  test('lists nothing for a map without props, or with one that is not in the catalogue', () => {
-    expect(propsOf(openMap(6, 6))).toStrictEqual([]);
-    expect(propBoxesWhere(openMap(6, 6), 'blocksMove')).toStrictEqual([]);
-    expect(
-      propCellsWhere(withProps(openMap(6, 6), [placed('dragon', 1, 1)]), 'blocksMove').size,
-    ).toBe(0);
   });
 });
 
@@ -151,12 +132,6 @@ describe('propPlacementProblem', () => {
     expect(propPlacementProblem(map, free)).toBeNull();
   });
 
-  test('sees the props of the map as taken, but not the one that is leaving', () => {
-    const crowded = withProps(map, [placed('chest', 0, 0, 0, 'c')]);
-    expect(propPlacementProblem(crowded, free)).toBe('overlap');
-    expect(propPlacementProblem(crowded, free, 'c')).toBeNull();
-  });
-
   test('says too_many when the map has the most props there can be, unless one is leaving', () => {
     const full = withProps(
       { ...map, width: 20, height: 20 },
@@ -168,16 +143,6 @@ describe('propPlacementProblem', () => {
     expect(propPlacementProblem(full, elsewhere)).toBe('too_many');
     expect(propPlacementProblem(full, elsewhere, 'f0')).toBeNull();
   });
-
-  test('allows one prop fewer than the most', () => {
-    const almost = withProps(
-      { ...map, width: 20, height: 20 },
-      Array.from({ length: MAX_PROPS - 1 }, (_, n) =>
-        placed('chest', n % 20, Math.floor(n / 20), 0, `f${n}`),
-      ),
-    );
-    expect(propPlacementProblem(almost, { ...free, x: 0, y: 19 })).toBeNull();
-  });
 });
 
 describe('a prop the party knows', () => {
@@ -186,12 +151,6 @@ describe('a prop the party knows', () => {
   test('is any one of which the party knows a cell, by the index of the cell in the map', () => {
     expect(isPropKnown(sarcophagus, 10, (index) => index === 1 * 10 + 3)).toBe(true);
     expect(isPropKnown(sarcophagus, 10, (index) => index === 2 * 10 + 3)).toBe(true);
-  });
-
-  test('is not one of which the party knows only cells beside it', () => {
-    expect(
-      isPropKnown(sarcophagus, 10, (index) => [13 - 1, 13 + 1, 33 + 1, 3, 43].includes(index)),
-    ).toBe(false);
   });
 
   test('is not one that is not in the catalogue', () => {

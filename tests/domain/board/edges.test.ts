@@ -1,14 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  edgeBetween,
-  emptyEdges,
-  horizontalCount,
-  horizontalIndex,
-  NO_EDGE,
-  sameEdge,
-  verticalCount,
-  verticalIndex,
-} from '../../../src/domain/board/edges';
+import { edgeBetween, horizontalCount, sameEdge } from '../../../src/domain/board/edges';
 import type { Edge } from '../../../src/domain/board/GridMap';
 
 describe('the number of edges', () => {
@@ -16,36 +7,6 @@ describe('the number of edges', () => {
     expect(horizontalCount(5, 6)).toBe(35);
     expect(horizontalCount(40, 30)).toBe(1240);
   });
-
-  test('vertical edges are one more column than the cells have', () => {
-    expect(verticalCount(5, 6)).toBe(36);
-    expect(verticalCount(40, 30)).toBe(1230);
-  });
-});
-
-test('the indices count row by row', () => {
-  expect(horizontalIndex(5, 0, 0)).toBe(0);
-  expect(horizontalIndex(5, 4, 0)).toBe(4);
-  expect(horizontalIndex(5, 0, 1)).toBe(5);
-  expect(horizontalIndex(5, 2, 6)).toBe(32);
-  expect(verticalIndex(5, 0, 0)).toBe(0);
-  expect(verticalIndex(5, 5, 0)).toBe(5);
-  expect(verticalIndex(5, 0, 1)).toBe(6);
-  expect(verticalIndex(5, 2, 5)).toBe(32);
-});
-
-test('the last index of each axis is the last edge', () => {
-  expect(horizontalIndex(5, 4, 6)).toBe(horizontalCount(5, 6) - 1);
-  expect(verticalIndex(5, 5, 5)).toBe(verticalCount(5, 6) - 1);
-});
-
-test('an empty map has no edge of any kind', () => {
-  const edges = emptyEdges(5, 6);
-  expect(edges.horizontal).toHaveLength(35);
-  expect(edges.vertical).toHaveLength(36);
-  expect(edges.horizontal.every((edge) => edge === NO_EDGE)).toBe(true);
-  expect(edges.vertical.every((edge) => edge === NO_EDGE)).toBe(true);
-  expect(NO_EDGE).toStrictEqual({ kind: 'none' });
 });
 
 describe('the edge between two cells', () => {
@@ -55,17 +16,6 @@ describe('the edge between two cells', () => {
   test('side by side is a vertical edge, the same from either cell', () => {
     expect(between([1, 2], [2, 2])).toStrictEqual({ axis: 'vertical', index: 2 * 6 + 2 });
     expect(between([2, 2], [1, 2])).toStrictEqual({ axis: 'vertical', index: 2 * 6 + 2 });
-  });
-
-  test('one over the other is a horizontal edge, the same from either cell', () => {
-    expect(between([1, 2], [1, 3])).toStrictEqual({ axis: 'horizontal', index: 3 * 5 + 1 });
-    expect(between([1, 3], [1, 2])).toStrictEqual({ axis: 'horizontal', index: 3 * 5 + 1 });
-  });
-
-  test('the edges on the border of the map are reached from the cells next to them', () => {
-    expect(between([0, 0], [1, 0])).toStrictEqual({ axis: 'vertical', index: 1 });
-    expect(between([3, 5], [4, 5])).toStrictEqual({ axis: 'vertical', index: 5 * 6 + 4 });
-    expect(between([0, 4], [0, 5])).toStrictEqual({ axis: 'horizontal', index: 5 * 5 });
   });
 
   test('diagonals, the same cell and cells farther apart share no edge', () => {

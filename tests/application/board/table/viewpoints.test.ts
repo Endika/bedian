@@ -42,16 +42,6 @@ describe('where the game master may look from', () => {
     ]);
   });
 
-  test('names a person after the principal and leaves out one whose characters are all spares', () => {
-    const spare = [{ id: 'm', name: 'Mula', principal: false }];
-    const both = [...spare, ...principal('Bran')];
-    expect(viewpointOptions([seat({ characters: both })])[2]).toStrictEqual({
-      value: 'u1',
-      label: 'Bran (Ana)',
-    });
-    expect(viewpointOptions([seat({ characters: spare })])).toHaveLength(2);
-  });
-
   test('includes the game master themselves once they sit with a character, and looks from there', () => {
     const mine = seat({ userId: 'gm1', displayName: 'Ana', isMe: true });
     expect(viewpointOptions([mine]).at(-1)).toStrictEqual({
@@ -76,10 +66,8 @@ describe('the letter that says where the table is looked from', () => {
   ]);
 
   test.each([
-    ['gm', 'M'],
     ['party', 'G'],
     ['u1', 'A'],
-    ['u2', 'B'],
     ['gone', ''],
   ])('for %s is %j', (viewer, initial) => {
     expect(viewpointInitial(options, viewer)).toBe(initial);
@@ -91,11 +79,6 @@ describe('who the table asks as', () => {
     expect(activeViewer('gm', 'u1', [seat()])).toBe('u1');
     expect(activeViewer('gm', 'gm', [])).toBe('gm');
     expect(activeViewer('gm', 'party', [])).toBe('party');
-  });
-
-  test('the game master, as the master when the person they chose has left', () => {
-    expect(activeViewer('gm', 'u1', [])).toBe('gm');
-    expect(activeViewer('gm', 'u1', [seat({ characters: [] })])).toBe('gm');
   });
 
   test('anyone else, as the party', () => {

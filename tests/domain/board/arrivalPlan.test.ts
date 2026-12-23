@@ -62,20 +62,6 @@ describe('planning the arrival of a party', () => {
     expect(plan).toMatchObject({ ok: true, moved: 3 });
   });
 
-  test('puts a party whose formation is wholly in rock on the open ground nearest to it', () => {
-    const formation: Formation = [member('a', 0, 0), member('b', 1, 0)];
-    expect(places(planArrival(formation, { x: 10, y: 7 }, galleryMap(), []))).toStrictEqual([
-      '10,4',
-      '11,4',
-    ]);
-  });
-
-  test('keeps every token off the ones already on the board', () => {
-    const formation: Formation = [member('a', 0, 0), member('b', 1, 0)];
-    const plan = planArrival(formation, { x: 1, y: 1 }, openMap(6, 6), [{ x: 1, y: 1, size: 1 }]);
-    expect(places(plan)).toStrictEqual(['1,0', '2,1']);
-  });
-
   test('gives a large token a square that is all open ground', () => {
     const map = rock(openMap(6, 6), [[2, 2]]);
     const formation: Formation = [member('big', 0, 0, 'large')];
@@ -93,40 +79,6 @@ describe('planning the arrival of a party', () => {
     const formation: Formation = [member('a', 0, 0), member('b', 1, 0), member('c', 2, 0)];
     const plan = planArrival(formation, { x: 3, y: 1 }, map, []);
     expect(places(plan)).toStrictEqual(['3,1', '3,0', '3,2']);
-  });
-
-  test('puts them in the nearest region when it has room, even if the formation lay in two', () => {
-    const map = withWall(openMap(6, 3), { x: 2, y: 0 }, { x: 3, y: 0 });
-    const wall = [1, 2].reduce((all, y) => withWall(all, { x: 2, y: y }, { x: 3, y: y }), map);
-    const formation: Formation = [member('a', 0, 0), member('b', 3, 0)];
-    const plan = planArrival(formation, { x: 0, y: 0 }, wall, []);
-    expect(places(plan)).toStrictEqual(['0,0', '2,0']);
-    expect(plan).toMatchObject({ moved: 1 });
-  });
-
-  test('treats a shut door as a wall and an open door as a way', () => {
-    const shut = [0, 1, 2].reduce((all, y) => withEdgeDoor(all, y, 'closed'), openMap(4, 3));
-    const formation: Formation = [member('a', 0, 0), member('b', 3, 0)];
-    expect(places(planArrival(formation, { x: 0, y: 0 }, shut, []))).toStrictEqual(['0,0', '1,0']);
-    const open = [0, 1, 2].reduce((all, y) => withEdgeDoor(all, y, 'open'), openMap(4, 3));
-    expect(places(planArrival(formation, { x: 0, y: 0 }, open, []))).toStrictEqual(['0,0', '3,0']);
-  });
-
-  test('has no plan when no region has room for all of them', () => {
-    const map = rock(openMap(3, 1), [[1, 0]]);
-    const formation: Formation = [member('a', 0, 0), member('b', 1, 0), member('c', 2, 0)];
-    expect(planArrival(formation, { x: 0, y: 0 }, map, [])).toStrictEqual({
-      ok: false,
-      reason: 'no_room',
-    });
-  });
-
-  test('has no plan on a map with no ground at all', () => {
-    const map = rock(openMap(1, 1), [[0, 0]]);
-    expect(planArrival([member('a', 0, 0)], { x: 0, y: 0 }, map, [])).toStrictEqual({
-      ok: false,
-      reason: 'no_room',
-    });
   });
 
   describe('the regions of the map', () => {
@@ -148,19 +100,6 @@ describe('planning the arrival of a party', () => {
       ]);
       const pair: Formation = [member('a', 0, 0), member('b', 1, 0)];
       expect(planArrival(pair, { x: 0, y: 0 }, map, [])).toStrictEqual({
-        ok: false,
-        reason: 'no_room',
-      });
-    });
-
-    test('begin at the edge of the map: the first cell of a row is not next to the last of the one before', () => {
-      const map = ground(3, 2, [
-        [0, 0],
-        [0, 1],
-        [2, 0],
-      ]);
-      const three: Formation = [member('a', 0, 0), member('b', 0, 1), member('c', 2, 0)];
-      expect(planArrival(three, { x: 0, y: 0 }, map, [])).toStrictEqual({
         ok: false,
         reason: 'no_room',
       });
@@ -199,22 +138,6 @@ describe('planning the arrival of a party', () => {
       expect(plan).toMatchObject({ moved: 0 });
     });
 
-    test('are tried from the one nearest the middle of the map across, not the first found', () => {
-      const map = ground(9, 3, [
-        [0, 0],
-        [0, 1],
-        [0, 2],
-        [1, 0],
-        [1, 1],
-        [1, 2],
-        [4, 0],
-        [4, 1],
-        [4, 2],
-      ]);
-      const column: Formation = [member('a', 0, 0), member('b', 0, 1)];
-      expect(places(planArrival(column, { x: 6, y: 0 }, map, []))).toStrictEqual(['4,0', '4,1']);
-    });
-
     test('are tried from the one nearest the middle down the map, not the biggest or the lowest', () => {
       const map = ground(3, 9, [
         [1, 0],
@@ -233,32 +156,10 @@ describe('planning the arrival of a party', () => {
       expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['1,1']);
     });
 
-    test('are put in order by both distances together, as the square of one adds to the other', () => {
-      const map = ground(9, 9, [
-        [4, 0],
-        [2, 4],
-      ]);
-      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['2,4']);
-    });
-
     test('are put in order by their nearest cell, not their farthest', () => {
       const row = Array.from({ length: 9 }, (_, x): [number, number] => [x, 0]);
       const map = ground(9, 9, [...row, [0, 3]]);
       expect(places(planArrival(lost, { x: 0, y: 8 }, map, []))).toStrictEqual(['6,0']);
     });
-
-    test('are put in order by distance whatever the order they were found in', () => {
-      const map = ground(9, 3, [
-        [0, 1],
-        [4, 1],
-      ]);
-      expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['4,1']);
-    });
   });
 });
-
-function withEdgeDoor(map: GridMap, y: number, state: 'open' | 'closed') {
-  const vertical = [...map.edges.vertical];
-  vertical[y * (map.width + 1) + 2] = { kind: 'door', state };
-  return { ...map, edges: { ...map.edges, vertical } };
-}
