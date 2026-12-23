@@ -12,6 +12,7 @@ import {
   scenePicker,
 } from '../../application/campaign/play/sceneBar';
 import { monstersOrNone, placeEncounters, travel } from '../../application/campaign/play/travel';
+import { castOfScene } from '../../domain/campaign/dossier/castOf';
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import { useMapShelf } from '../campaign/dossier/useMapShelf';
 import { useLoad } from '../pages/compendium/useLoad';
@@ -114,6 +115,7 @@ export function useSceneDirector({
           mapId: place.mapId,
           placeName: place.name,
           encounters: place.encounters,
+          people: castOfScene(dossier, scene.id),
         },
         { gmMode, monsters: gmMode === 'ia' ? await monstersOrNone(compendium) : [] },
       );

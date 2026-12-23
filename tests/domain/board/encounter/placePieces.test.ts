@@ -1,15 +1,24 @@
 import { describe, expect, test } from 'vitest';
-import { placeFoes, type WantedFoe } from '../../../../src/domain/board/encounter/placeFoes';
+import { MAX_PASTED_TOKENS } from '../../../../src/domain/board/BoardToken';
+import { placeCast, type WantedPiece } from '../../../../src/domain/board/encounter/placePieces';
 import type { GridMap, SizeCategory, Terrain, Zone } from '../../../../src/domain/board/GridMap';
 import { galleryMap } from '../galleryMap';
 import { openMap, withDiagonal, withEdge, withTerrain, withWall } from '../moveFixtures';
 
-const foe = (label: string, category: SizeCategory = 'medium'): WantedFoe => ({
+const foe = (label: string, category: SizeCategory = 'medium'): WantedPiece => ({
   label,
   name: label,
   monsterId: 'gul',
   category,
 });
+
+/** The foes alone, in a place of that name. */
+const placePieces = (
+  map: GridMap,
+  tokens: Parameters<typeof placeCast>[1],
+  foes: readonly WantedPiece[],
+  name: string,
+) => placeCast(map, tokens, { name, foes, people: [], foesLurk: true });
 
 const standing = (x: number, y: number, size = 1, side: 'party' | 'foe' = 'foe') => ({
   x,
@@ -18,7 +27,7 @@ const standing = (x: number, y: number, size = 1, side: 'party' | 'foe' = 'foe')
   side,
 });
 
-const at = (plan: ReturnType<typeof placeFoes>) =>
+const at = (plan: ReturnType<typeof placePieces>) =>
   plan.placed.map(({ label, x, y }) => `${label}@${x},${y}`);
 
 const room = (map: GridMap, name: string, cells: readonly [number, number][], kind = 'area') => {
@@ -44,13 +53,13 @@ function onlyGround(map: GridMap, ground: readonly [number, number][]): GridMap 
 
 describe('placing the foes of an encounter', () => {
   test('gathers them round the middle of the map, one cell each, in a fixed order', () => {
-    const plan = placeFoes(openMap(11, 9), [], [foe('A'), foe('B'), foe('C'), foe('D')], '');
+    const plan = placePieces(openMap(11, 9), [], [foe('A'), foe('B'), foe('C'), foe('D')], '');
     expect(at(plan)).toStrictEqual(['A@5,4', 'B@5,3', 'C@4,4', 'D@6,4']);
     expect(plan.left).toStrictEqual([]);
   });
 
   test('gives the biggest the middle, but answers in the order asked', () => {
-    const plan = placeFoes(openMap(11, 9), [], [foe('small'), foe('big', 'large')], '');
+    const plan = placePieces(openMap(11, 9), [], [foe('small'), foe('big', 'large')], '');
     expect(at(plan)).toStrictEqual(['small@6,4', 'big@4,3']);
   });
 
@@ -63,7 +72,7 @@ describe('placing the foes of an encounter', () => {
       [2, 2],
       [3, 2],
     ]);
-    const plan = placeFoes(map, [], [foe('A'), foe('B'), foe('C')], '  CRÍPTA ');
+    const plan = placePieces(map, [], [foe('A'), foe('B'), foe('C')], '  CRÍPTA ');
     expect(at(plan)).toStrictEqual(['A@2,1', 'B@2,2', 'C@1,1']);
   });
 
@@ -72,24 +81,24 @@ describe('placing the foes of an encounter', () => {
       [1, 1],
       [2, 1],
     ]);
-    expect(at(placeFoes(map, [], [foe('A')], 'sala del  trono'))).toStrictEqual(['A@1,1']);
+    expect(at(placePieces(map, [], [foe('A')], 'sala del  trono'))).toStrictEqual(['A@1,1']);
   });
 
   test('does not take a room for a place whose words are split elsewhere', () => {
     const map = room(openMap(11, 9), 'Torre alta', [[0, 0]]);
-    expect(at(placeFoes(map, [], [foe('A')], 'Torreal ta'))).toStrictEqual(['A@5,4']);
+    expect(at(placePieces(map, [], [foe('A')], 'Torreal ta'))).toStrictEqual(['A@5,4']);
   });
 
   test('does not take a room with no name for the place with none', () => {
     const map = room(openMap(11, 9), '', [[0, 0]]);
-    expect(at(placeFoes(map, [], [foe('A')], ''))).toStrictEqual(['A@5,4']);
-    expect(at(placeFoes(map, [], [foe('A')], '·'))).toStrictEqual(['A@5,4']);
+    expect(at(placePieces(map, [], [foe('A')], ''))).toStrictEqual(['A@5,4']);
+    expect(at(placePieces(map, [], [foe('A')], '·'))).toStrictEqual(['A@5,4']);
   });
 
   test('does not take a trap or a secret for a room', () => {
     for (const kind of ['trap', 'secret', 'trigger']) {
       const map = room(openMap(11, 9), 'Cripta', [[0, 0]], kind);
-      expect(at(placeFoes(map, [], [foe('A')], 'Cripta'))).toStrictEqual(['A@5,4']);
+      expect(at(placePieces(map, [], [foe('A')], 'Cripta'))).toStrictEqual(['A@5,4']);
     }
   });
 
@@ -100,12 +109,12 @@ describe('placing the foes of an encounter', () => {
       [2, 0],
     ]);
     const watery = withTerrain(map, { x: 1, y: 0 }, 'water');
-    expect(at(placeFoes(watery, [], [foe('A'), foe('B'), foe('C')], ''))).toStrictEqual([
+    expect(at(placePieces(watery, [], [foe('A'), foe('B'), foe('C')], ''))).toStrictEqual([
       'A@2,0',
       'B@0,0',
     ]);
     const rough = withTerrain(map, { x: 1, y: 0 }, 'difficult');
-    expect(placeFoes(rough, [], [foe('A'), foe('B'), foe('C')], '').left).toStrictEqual([]);
+    expect(placePieces(rough, [], [foe('A'), foe('B'), foe('C')], '').left).toStrictEqual([]);
   });
 
   test('never stands on a diagonal wall', () => {
@@ -117,11 +126,11 @@ describe('placing the foes of an encounter', () => {
       { x: 0, y: 0 },
       'slash',
     );
-    expect(at(placeFoes(map, [], [foe('A'), foe('B')], ''))).toStrictEqual(['A@1,0']);
+    expect(at(placePieces(map, [], [foe('A'), foe('B')], ''))).toStrictEqual(['A@1,0']);
   });
 
   test('never stands on a token of the board, hidden or not, and counts every cell of a big one', () => {
-    const plan = placeFoes(
+    const plan = placePieces(
       openMap(11, 9),
       [standing(5, 4, 2), standing(5, 3, 1, 'foe')],
       [foe('A')],
@@ -131,7 +140,7 @@ describe('placing the foes of an encounter', () => {
   });
 
   test('never puts two foes on one cell, nor a big one over a small one', () => {
-    const plan = placeFoes(openMap(11, 9), [], [foe('A'), foe('B', 'large'), foe('C')], '');
+    const plan = placePieces(openMap(11, 9), [], [foe('A'), foe('B', 'large'), foe('C')], '');
     const cells = plan.placed.flatMap(({ x, y, category }) =>
       category === 'large'
         ? [`${x},${y}`, `${x + 1},${y}`, `${x},${y + 1}`, `${x + 1},${y + 1}`]
@@ -148,7 +157,7 @@ describe('placing the foes of an encounter', () => {
       [2, 2],
     ];
     const map = onlyGround(openMap(5, 5), ground);
-    expect(at(placeFoes(map, [], [foe('big', 'large')], ''))).toStrictEqual(['big@1,1']);
+    expect(at(placePieces(map, [], [foe('big', 'large')], ''))).toStrictEqual(['big@1,1']);
     for (const walled of [
       withWall(map, { x: 1, y: 1 }, { x: 2, y: 1 }),
       withWall(map, { x: 1, y: 1 }, { x: 1, y: 2 }),
@@ -157,13 +166,13 @@ describe('placing the foes of an encounter', () => {
       withEdge(map, { x: 1, y: 1 }, { x: 2, y: 1 }, { kind: 'window' }),
       withEdge(map, { x: 1, y: 1 }, { x: 1, y: 2 }, { kind: 'door', state: 'open' }),
     ]) {
-      expect(placeFoes(walled, [], [foe('big', 'large')], '').left).toHaveLength(1);
+      expect(placePieces(walled, [], [foe('big', 'large')], '').left).toHaveLength(1);
     }
   });
 
   test('keeps away from each member of the party, not only from where they all are', () => {
     const party = [standing(5, 4, 1, 'party'), standing(0, 8, 1, 'party')];
-    expect(at(placeFoes(openMap(11, 9), party, [foe('A')], ''))).toStrictEqual(['A@5,0']);
+    expect(at(placePieces(openMap(11, 9), party, [foe('A')], ''))).toStrictEqual(['A@5,0']);
   });
 
   test('keeps exactly the clearance from the party along a row and along a column', () => {
@@ -172,7 +181,7 @@ describe('placing the foes of an encounter', () => {
       Array.from({ length: 11 }, (_, x): [number, number] => [x, 4]),
     );
     const foes = ['A', 'B', 'C', 'D', 'E'].map((label) => foe(label));
-    expect(at(placeFoes(row, [standing(5, 4, 1, 'party')], foes, ''))).toStrictEqual([
+    expect(at(placePieces(row, [standing(5, 4, 1, 'party')], foes, ''))).toStrictEqual([
       'A@1,4',
       'B@9,4',
       'C@0,4',
@@ -183,9 +192,9 @@ describe('placing the foes of an encounter', () => {
       openMap(11, 9),
       Array.from({ length: 9 }, (_, y): [number, number] => [5, y]),
     );
-    expect(at(placeFoes(column, [standing(5, 4, 1, 'party')], foes.slice(0, 3), ''))).toStrictEqual(
-      ['A@5,0', 'B@5,8', 'C@5,3'],
-    );
+    expect(
+      at(placePieces(column, [standing(5, 4, 1, 'party')], foes.slice(0, 3), '')),
+    ).toStrictEqual(['A@5,0', 'B@5,8', 'C@5,3']);
   });
 
   test('counts a big foe as near the party when any cell of it is near', () => {
@@ -194,17 +203,17 @@ describe('placing the foes of an encounter', () => {
       [x, 1],
     ]);
     const map = room(openMap(12, 2), 'Sala', cells);
-    const plan = placeFoes(map, [standing(0, 0, 1, 'party')], [foe('A', 'large')], 'Sala');
+    const plan = placePieces(map, [standing(0, 0, 1, 'party')], [foe('A', 'large')], 'Sala');
     expect(at(plan)).toStrictEqual(['A@9,0']);
   });
 
   test('does not take a foe for the party', () => {
-    const plan = placeFoes(openMap(11, 9), [standing(5, 4, 1, 'foe')], [foe('A')], '');
+    const plan = placePieces(openMap(11, 9), [standing(5, 4, 1, 'foe')], [foe('A')], '');
     expect(at(plan)).toStrictEqual(['A@5,3']);
   });
 
   test('puts the party of the other side of the map out of the way of nobody', () => {
-    const plan = placeFoes(openMap(11, 9), [standing(0, 0, 1, 'party')], [foe('A')], '');
+    const plan = placePieces(openMap(11, 9), [standing(0, 0, 1, 'party')], [foe('A')], '');
     expect(at(plan)).toStrictEqual(['A@5,4']);
   });
 
@@ -215,9 +224,68 @@ describe('placing the foes of an encounter', () => {
       [24, 6],
       [25, 6],
     ]);
-    const plan = placeFoes(gallery, [], [foe('A'), foe('B')], 'Cámara');
+    const plan = placePieces(gallery, [], [foe('A'), foe('B')], 'Cámara');
     expect(at(plan)).toStrictEqual(['A@24,5', 'B@25,5']);
-    const anywhere = placeFoes(galleryMap(), [], [foe('A'), foe('B')], '');
+    const anywhere = placePieces(galleryMap(), [], [foe('A'), foe('B')], '');
     expect(at(anywhere)).toStrictEqual(['A@18,4', 'B@19,4']);
+  });
+});
+
+describe('placing the people of a place', () => {
+  const person = (label: string): WantedPiece => ({ ...foe(label), monsterId: null });
+  const party = standing(1, 1, 1, 'party');
+  /** Two rooms side by side, columns 0 to 5 and 6 to 11. */
+  const walled = (map: GridMap, x: number) =>
+    Array.from({ length: map.height }, (_, y) => y).reduce(
+      (whole, y) => withWall(whole, { x, y }, { x: x + 1, y }),
+      map,
+    );
+  const halves = () => walled(openMap(12, 6), 5);
+
+  test('puts them where the party can walk to them, near it but not on top of it', () => {
+    const plan = placeCast(halves(), [party], {
+      name: '',
+      foes: [foe('Gul')],
+      people: [person('Brisa'), person('Tic')],
+      foesLurk: false,
+    });
+    expect(at(plan)).toStrictEqual(['Brisa@5,1', 'Tic@1,5', 'Gul@5,2']);
+    expect(plan.left).toStrictEqual([]);
+  });
+
+  test('puts them with the foes where foes lurk, and when the party is not there', () => {
+    const cast = { name: '', foes: [], people: [person('Brisa')] };
+    const middle = ['Brisa@5,2'];
+    expect(at(placeCast(halves(), [party], { ...cast, foesLurk: true }))).toStrictEqual(middle);
+    expect(at(placeCast(halves(), [], { ...cast, foesLurk: false }))).toStrictEqual(middle);
+    expect(at(placeCast(halves(), [standing(1, 1)], { ...cast, foesLurk: false }))).toStrictEqual(
+      middle,
+    );
+  });
+
+  test('puts elsewhere those who find no room by the party', () => {
+    const map = walled(openMap(12, 1), 1);
+    const plan = placeCast(map, [standing(0, 0, 1, 'party')], {
+      name: '',
+      foes: [],
+      people: [person('Brisa'), person('Tic')],
+      foesLurk: false,
+    });
+    expect(at(plan)).toStrictEqual(['Brisa@1,0', 'Tic@5,0']);
+  });
+
+  test('places no more than a paste can hold, the people first, and names the rest', () => {
+    const many = (label: string, count: number, make: (name: string) => WantedPiece) =>
+      Array.from({ length: count }, (_, n) => make(`${label}${n}`));
+    const people = many('P', 3, person);
+    const foes = many('F', MAX_PASTED_TOKENS, foe);
+    const plan = placeCast(openMap(20, 20), [], { name: '', foes, people, foesLurk: true });
+    expect(plan.placed).toHaveLength(MAX_PASTED_TOKENS);
+    expect(plan.placed.slice(0, 3).map(({ label }) => label)).toStrictEqual(['P0', 'P1', 'P2']);
+    expect(plan.left).toStrictEqual(foes.slice(-3));
+    const crowd = many('P', MAX_PASTED_TOKENS + 1, person);
+    expect(
+      placeCast(openMap(20, 20), [], { name: '', foes: [], people: crowd, foesLurk: true }).left,
+    ).toStrictEqual(crowd.slice(-1));
   });
 });

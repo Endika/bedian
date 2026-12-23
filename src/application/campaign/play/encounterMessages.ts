@@ -1,4 +1,4 @@
-import type { WantedFoe } from '../../../domain/board/encounter/placeFoes';
+import type { WantedPiece } from '../../../domain/board/encounter/placePieces';
 import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
 
 export const ENCOUNTER_READY_MESSAGE = 'El encuentro ya estaba preparado: no hay nada que añadir.';
@@ -15,16 +15,19 @@ function tally(names: readonly string[]): string {
   return join([...counts].map(([name, count]) => `${count} × ${name}`));
 }
 
-/** What was done, said in one line: the foes placed, those that did not fit and those the bestiary does not have. */
+/** What was done, said in one line: the foes and the people placed, those that did not fit and those the bestiary does not have. */
 export function encounterMessage(
-  placed: readonly WantedFoe[],
-  left: readonly WantedFoe[],
+  placed: readonly WantedPiece[],
+  left: readonly WantedPiece[],
   unknown: readonly DossierFoe[],
 ): string {
+  const foes = placed.filter(({ monsterId }) => monsterId !== null);
+  const people = placed.filter(({ monsterId }) => monsterId === null);
   return [
-    placed.length === 0
+    foes.length === 0
       ? null
-      : `Encuentro preparado: ${tally(placed.map(({ name }) => name))}, ocultos.`,
+      : `Encuentro preparado: ${tally(foes.map(({ name }) => name))}, ocultos.`,
+    people.length === 0 ? null : `En el tablero: ${join(people.map(({ name }) => name))}.`,
     left.length === 0 ? null : `No caben todos: faltan ${tally(left.map(({ name }) => name))}.`,
     unknown.length === 0
       ? null

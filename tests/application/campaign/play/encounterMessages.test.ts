@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { encounterMessage } from '../../../../src/application/campaign/play/encounterMessages';
-import type { WantedFoe } from '../../../../src/domain/board/encounter/placeFoes';
+import type { WantedPiece } from '../../../../src/domain/board/encounter/placePieces';
 
-const foe = (name: string, number = 1): WantedFoe => ({
+const foe = (name: string, number = 1): WantedPiece => ({
   label: `${name} ${number}`,
   name,
   monsterId: name.toLowerCase(),

@@ -211,7 +211,15 @@ describe('go_to_place through the whole game master turn', () => {
         id: 'g',
         name: 'go_to_place',
         ok: true,
-        data: { boardId: NEW, created: true, moved: 1, hiddenFoes: 0, missingFoes: 3 },
+        data: {
+          boardId: NEW,
+          created: true,
+          moved: 1,
+          hiddenFoes: 0,
+          missingFoes: 3,
+          people: 1,
+          missingPeople: 0,
+        },
       },
     ]);
     expect(asked).toContainEqual(['campaign_dossiers', 'eq', 'campaign_id', CAMPAIGN]);
@@ -245,7 +253,7 @@ describe('go_to_place through the whole game master turn', () => {
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
   });
 
-  test('puts the foes of the place on its new board, hidden', async () => {
+  test('puts the foes and the people of the place on its new board, hidden', async () => {
     const rat = {
       id: 'giant-rat',
       name: 'Rata gigante',
@@ -259,15 +267,18 @@ describe('go_to_place through the whole game master turn', () => {
     const put = rpcs.find(({ fn }) => fn === 'board_apply_place_many');
     expect(put?.args).toMatchObject({
       p_board_id: NEW,
-      p_tokens: [1, 2, 3].map((n) => ({
-        id: expect.stringMatching(UUID),
-        label: `Rata gigante ${n}`,
-        side: 'foe',
-        monster_id: 'giant-rat',
-        category: 'small',
-        hidden: true,
-        hp_max: 7,
-      })),
+      p_tokens: [
+        { label: 'Marta', side: 'neutral', monster_id: null, hidden: true },
+        ...[1, 2, 3].map((n) => ({
+          id: expect.stringMatching(UUID),
+          label: `Rata gigante ${n}`,
+          side: 'foe',
+          monster_id: 'giant-rat',
+          category: 'small',
+          hidden: true,
+          hp_max: 7,
+        })),
+      ],
     });
   });
 });

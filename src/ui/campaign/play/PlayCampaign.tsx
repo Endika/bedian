@@ -14,6 +14,7 @@ import { prepareEncounter } from '../../../application/campaign/play/prepareEnco
 import { saveScenes, sceneProblem } from '../../../application/campaign/play/saveScenes';
 import { type SceneCard, sceneCards } from '../../../application/campaign/play/sceneCards';
 import { placeEncounters, travel } from '../../../application/campaign/play/travel';
+import { castOfScene } from '../../../domain/campaign/dossier/castOf';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { GmMode } from '../../../domain/campaign/tableSettings';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
@@ -195,6 +196,7 @@ export function PlayCampaign({
           mapId: card.map.map.id,
           placeName: mapNameOf(card),
           encounters: card.encounters,
+          people: castOfScene(dossier, card.id),
         },
         { gmMode, monsters },
       );
