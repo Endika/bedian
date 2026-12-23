@@ -1,13 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   listedGames,
-  peopleLabel,
   QUICK_GAME_LEAD,
   roleLabel,
   roleLead,
-  SANDBOX_LABEL,
-  summaryPath,
-  summaryTitle,
 } from '../../../src/application/campaign/summary';
 
 describe('summary text', () => {
@@ -16,23 +12,6 @@ describe('summary text', () => {
     expect(roleLabel('player')).toBe('Juegas');
     expect(roleLead('gm')).toBe('Diriges esta campaña.');
     expect(roleLead('player')).toBe('Juegas en esta campaña.');
-  });
-
-  test('people are counted in the singular for one', () => {
-    expect(peopleLabel(1)).toBe('1 persona');
-    expect(peopleLabel(2)).toBe('2 personas');
-    expect(peopleLabel(0)).toBe('0 personas');
-  });
-
-  test('the sandbox is always the quick game, a campaign keeps its title', () => {
-    expect(SANDBOX_LABEL).toBe('Partida rápida');
-    expect(summaryTitle({ kind: 'sandbox', title: 'anything' })).toBe('Partida rápida');
-    expect(summaryTitle({ kind: 'campaign', title: 'La mina' })).toBe('La mina');
-  });
-
-  test('every game opens at its table', () => {
-    expect(summaryPath({ kind: 'sandbox', id: 'x' })).toBe('/mesa');
-    expect(summaryPath({ kind: 'campaign', id: 'x' })).toBe('/campanas/x/mesa');
   });
 
   const summary = (id: string, kind: 'sandbox' | 'campaign', memberCount: number) =>

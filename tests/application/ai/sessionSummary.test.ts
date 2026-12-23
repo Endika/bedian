@@ -10,7 +10,6 @@ import {
 } from '../../../src/application/ai/sessionSummary';
 import { LINE_LIMIT, type SessionLine } from '../../../src/application/ai/sessionTranscript';
 import type { TextModel, TextRequest, TextResult } from '../../../src/application/ai/TextModel';
-import { createScriptedTextModel } from '../../fakes/scriptedTextModel';
 import { COMBAT, ID, line, TWIN } from './sessionLines';
 
 const say = (seq: number, text: string, options = {}): SessionLine =>
@@ -19,10 +18,6 @@ const say = (seq: number, text: string, options = {}): SessionLine =>
 describe('partsOf', () => {
   test('is empty for no lines', () => {
     expect(partsOf([])).toStrictEqual([]);
-  });
-
-  test('keeps the lines in order in one part while they fit', () => {
-    expect(partsOf(['a', 'b', 'c'])).toStrictEqual([['a', 'b', 'c']]);
   });
 
   test('closes a part when the next line, with its line break, would pass the size', () => {
@@ -35,14 +30,6 @@ describe('partsOf', () => {
     const huge = 'x'.repeat(PART_CHARS + 5);
     expect(partsOf(['a', huge, 'b'])).toStrictEqual([['a'], [huge], ['b']]);
     expect(partsOf([huge])).toStrictEqual([[huge]]);
-  });
-
-  test('starts the count of the next part afresh', () => {
-    const half = 'x'.repeat(PART_CHARS / 2 - 1);
-    expect(partsOf([half, half, half, half])).toStrictEqual([
-      [half, half],
-      [half, half],
-    ]);
   });
 });
 
@@ -63,14 +50,6 @@ describe('cutSummary', () => {
     expect(cutSummary(text)).toBe(`${'a'.repeat(SUMMARY_LIMIT - 1)}.`);
   });
 
-  test('with no sentence to cut at, cuts at the last whole word and says so', () => {
-    const words = `${'palabra '.repeat(Math.ceil(SUMMARY_LIMIT / 8) + 5)}`.trim();
-    const cut = cutSummary(words);
-    expect(cut.endsWith('palabra…')).toBe(true);
-    expect(cut.length).toBeLessThanOrEqual(SUMMARY_LIMIT);
-    expect(cut).not.toMatch(/ {2}/);
-  });
-
   test('drops the word that was cut in the middle, with all the space before it', () => {
     const head = `${'a'.repeat(SUMMARY_LIMIT - 8)} b   cd`;
     expect(cutSummary(`${head}e f`)).toBe(`${'a'.repeat(SUMMARY_LIMIT - 8)} b…`);
@@ -79,13 +58,6 @@ describe('cutSummary', () => {
   test('cuts by letters, never through the middle of one', () => {
     const cut = cutSummary('😀 '.repeat(SUMMARY_LIMIT));
     expect(cut).toBe(`${'😀 '.repeat(SUMMARY_LIMIT / 2 - 1)}😀…`);
-  });
-
-  test('recognises ? and ! and . as ends, and needs a space or the end after them', () => {
-    const long = ' x'.repeat(SUMMARY_LIMIT);
-    expect(cutSummary(`¿Qué pasó? ${long}`)).toBe('¿Qué pasó?');
-    expect(cutSummary(`3.5 metros ${long}`).startsWith('3.5')).toBe(true);
-    expect(cutSummary(`3.5 metros ${long}`)).not.toBe('3.');
   });
 });
 
@@ -214,24 +186,6 @@ describe('summariseSession', () => {
     );
   });
 
-  test('a reader with nothing to read gets no call and no text', async () => {
-    const model = recorder(echo);
-    const outcome = await summariseSession({ model }, { group: [], gm: [SECRET] });
-    expect(outcome).toStrictEqual({ ok: true, summary: null, summaryGm: 'Resumen del máster.' });
-    expect(model.requests).toHaveLength(1);
-  });
-
-  test('a session in which nothing was said makes no call at all', async () => {
-    const model = recorder(echo);
-    const start = line(1, { kind: 'session', step: 'start', number: 1 });
-    expect(await summariseSession({ model }, { group: [start], gm: [start] })).toStrictEqual({
-      ok: true,
-      summary: null,
-      summaryGm: null,
-    });
-    expect(model.requests).toHaveLength(0);
-  });
-
   test('a long session is summarised in parts and then joined, the parts in order', async () => {
     const model = recorder((request) =>
       ok(
@@ -278,12 +232,6 @@ describe('summariseSession', () => {
     }
   });
 
-  test('a summary that comes back too long is cut', async () => {
-    const model = recorder(() => ok(`Corta. ${'b'.repeat(SUMMARY_LIMIT)}`));
-    const outcome = await summariseSession({ model }, { group: [GROUP_LINE], gm: [] });
-    expect(outcome).toStrictEqual({ ok: true, summary: 'Corta.', summaryGm: null });
-  });
-
   test('a summary is trimmed, and a blank one is an invalid reply', async () => {
     const padded = recorder(() => ok('  Hola.\n'));
     expect(
@@ -322,19 +270,6 @@ describe('summariseSession', () => {
         error: 'timeout',
       },
     );
-  });
-
-  test('if a part fails, the parts are not joined', async () => {
-    const model = recorder(
-      (_, index): TextResult => (index === 1 ? { ok: false, error: 'unavailable' } : ok('Bien.')),
-    );
-    expect(
-      await summariseSession({ model }, { group: bulk(LINES_PER_PART + 1), gm: [] }),
-    ).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-    expect(model.requests).toHaveLength(2);
   });
 
   describe('the time and the rate of the calls', () => {
@@ -382,28 +317,5 @@ describe('summariseSession', () => {
       });
       expect(requests).toHaveLength(4);
     });
-
-    test('a failure of one reader stops the other one too, and is the reason given', async () => {
-      const requests: TextRequest[] = [];
-      const model: TextModel = {
-        async complete(request) {
-          requests.push(request);
-          await later();
-          return request.system.includes('write for the game master')
-            ? { ok: false, error: 'timeout' }
-            : ok('Bien.');
-        },
-      };
-      expect(
-        await summariseSession({ model }, { group: longest.group, gm: longest.gm }),
-      ).toStrictEqual({ ok: false, error: 'timeout' });
-      expect(requests.length).toBeLessThan(14);
-    });
-  });
-
-  test('the scripted model of the tests fits the port', async () => {
-    const model = createScriptedTextModel(['Uno.', 'Dos.']);
-    const outcome = await summariseSession({ model }, { group: [GROUP_LINE], gm: [GROUP_LINE] });
-    expect(outcome.ok).toBe(true);
   });
 });

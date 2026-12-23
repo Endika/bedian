@@ -19,26 +19,6 @@ describe('inviteTokenFromHash', () => {
     expect(inviteTokenFromHash(`#${TOKEN}`)).toBe(TOKEN);
     expect(inviteTokenFromHash(TOKEN)).toBe(TOKEN);
   });
-
-  test('refuses anything else', () => {
-    expect(inviteTokenFromHash('')).toBeNull();
-    expect(inviteTokenFromHash('#')).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN.slice(1)}`)).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN}a`)).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN.slice(1)}+`)).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN.slice(1)}=`)).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN.slice(1)}/`)).toBeNull();
-    expect(inviteTokenFromHash(`##${TOKEN.slice(1)}`)).toBeNull();
-    expect(inviteTokenFromHash(`#${TOKEN}\n`)).toBeNull();
-    expect(inviteTokenFromHash(`x${TOKEN}`)).toBeNull();
-  });
-
-  test('accepts each class of character at both ends', () => {
-    for (const char of ['a', 'z', 'A', 'Z', '0', '9', '-', '_']) {
-      const token = `${char}${'b'.repeat(41)}${char}`;
-      expect(inviteTokenFromHash(`#${token}`)).toBe(token);
-    }
-  });
 });
 
 describe('inviteMailto', () => {

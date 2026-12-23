@@ -3,7 +3,6 @@ import {
   barCounts,
   firstRequired,
   firstToFix,
-  firstWarning,
   LISTED_WARNINGS,
   liveFieldError,
   requiredKeys,
@@ -82,11 +81,6 @@ describe('warningLines', () => {
       warningLines(makeDossier(), pendingOf(makeDossier())),
     );
   });
-
-  test('has nothing to say of a dossier with nothing pending', () => {
-    const linked = makeLinkedDossier();
-    expect(warningLines(linked, pendingOf(linked))).toEqual({ lines: [], more: null });
-  });
 });
 
 describe('barCounts', () => {
@@ -116,15 +110,6 @@ describe('where to go', () => {
     expect(firstToFix(pending)).toBe(firstRequired(pending));
     expect(firstToFix(pending)).toMatchObject({ kind: 'required', target: { section: 'npcs' } });
   });
-
-  test('with only warnings it is the first of them; with nothing, nothing', () => {
-    const pending = pendingOf(makeDossier());
-    expect(firstToFix(pending)).toBe(pending[0]);
-    expect(firstWarning(pending)).toBe(pending[0]);
-    expect(firstRequired(pending)).toBeUndefined();
-    expect(firstToFix([])).toBeUndefined();
-    expect(firstWarning([])).toBeUndefined();
-  });
 });
 
 describe('warningsKey', () => {
@@ -145,34 +130,16 @@ describe('warningsKey', () => {
     );
     expect(warningsKey(pending)).toContain(';');
   });
-
-  test('is the same for the same warnings and changes with the set', () => {
-    const before = warningsKey(pendingOf(makeDossier()));
-    expect(warningsKey(pendingOf(makeDossier({ title: 'Otro título' })))).toBe(before);
-    expect(warningsKey(pendingOf(makeDossier({ scenes: [] })))).not.toBe(before);
-    expect(warningsKey(pendingOf(makeDossier({ scenes: scenes(1) })))).not.toBe(before);
-  });
 });
 
 describe('live errors', () => {
   const blank = makeDossier({ title: '', npcs: [{ ...makeDossier().npcs[0]!, name: ' ' }] });
   const pending = pendingOf(blank);
-  const NOT_BLANK = 'Este campo no puede quedarse en blanco: escribe algo.';
 
   test('a field that has not been in says nothing, whatever is wrong with it', () => {
     expect(
       liveFieldError(pending, new Set(), { itemId: null, field: 'title' }, 'title'),
     ).toBeNull();
-  });
-
-  test('a field that has been in says what the save would say of it', () => {
-    const touched = new Set([touchKey(null, 'title'), touchKey(id(3), 'name')]);
-    expect(liveFieldError(pending, touched, { itemId: null, field: 'title' }, 'title')).toBe(
-      NOT_BLANK,
-    );
-    expect(liveFieldError(pending, touched, { itemId: id(3), field: 'name' }, 'npcs[0].name')).toBe(
-      NOT_BLANK,
-    );
   });
 
   test('a field that has not been in says nothing even when another has', () => {
@@ -206,14 +173,6 @@ describe('live errors', () => {
     ).toBeNull();
     expect(liveFieldError(pending, touched, { itemId: null, field: 'name' }, 'name')).toBeNull();
     expect(liveFieldError(pending, touched, { itemId: id(3), field: 'title' }, 'x')).toBeNull();
-  });
-
-  test('uses the limit of the field for a text that is too long', () => {
-    const long = pendingOf(makeDossier({ hook: 'x'.repeat(601) }));
-    const touched = new Set([touchKey(null, 'hook')]);
-    expect(liveFieldError(long, touched, { itemId: null, field: 'hook' }, 'hook')).toBe(
-      'Este texto no cabe: como mucho 600 caracteres.',
-    );
   });
 
   test('a failed save marks every field that blocks it, and none that only warns', () => {

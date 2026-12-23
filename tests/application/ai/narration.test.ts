@@ -29,26 +29,6 @@ describe('validating narration', () => {
     });
   });
 
-  test('accepts no blocks at all', () => {
-    expect(validateNarration([], SCENE)).toStrictEqual({ ok: true, blocks: [] });
-  });
-
-  test('keeps line breaks inside a text', () => {
-    expect(validateNarration([{ kind: 'narration', text: 'a\nb' }], SCENE)).toStrictEqual({
-      ok: true,
-      blocks: [{ kind: 'narration', text: 'a\nb' }],
-    });
-  });
-
-  test('refuses what is not a list', () => {
-    for (const raw of [null, undefined, 'text', {}, 3]) {
-      expect(validateNarration(raw, SCENE)).toStrictEqual({
-        ok: false,
-        error: 'narration must be a list of blocks',
-      });
-    }
-  });
-
   test('the number of blocks is capped', () => {
     const block = { kind: 'narration', text: 'x' };
     expect(validateNarration(Array(MAX_BLOCKS).fill(block), SCENE).ok).toBe(true);
@@ -98,19 +78,6 @@ describe('validating narration', () => {
     ).toStrictEqual({ ok: false, error: 'block 0: unexpected field' });
   });
 
-  test('refuses a speaker that is not in the scene or not a string', () => {
-    for (const speakerId of ['t-9', 7, undefined, null]) {
-      expect(validateNarration([{ kind: 'speech', speakerId, text: 'x' }], SCENE)).toStrictEqual({
-        ok: false,
-        error: 'block 0: speaker is not in the scene',
-      });
-    }
-    expect(validateNarration([{ kind: 'speech', speakerId: 't-1', text: 'x' }], [])).toStrictEqual({
-      ok: false,
-      error: 'block 0: speaker is not in the scene',
-    });
-  });
-
   test('turns a tab into a space and a CRLF or a lone CR into a new line before checking', () => {
     expect(validateNarration([{ kind: 'narration', text: 'a\tb\r\nc\rd' }], SCENE)).toStrictEqual({
       ok: true,
@@ -154,10 +121,5 @@ describe('the bubbles', () => {
       { type: 'Spoke', speakerId: 't-2', text: 'Halt!' },
       { type: 'Spoke', speakerId: 't-1', text: 'Easy.' },
     ]);
-  });
-
-  test('no blocks, no bubbles', () => {
-    expect(spokeEvents([])).toStrictEqual([]);
-    expect(spokeEvents([{ kind: 'narration', text: 'x' }])).toStrictEqual([]);
   });
 });

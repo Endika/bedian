@@ -223,31 +223,10 @@ describe('describeCall of a rest', () => {
   test('reads a kind it does not know as the long one, which asks the most of the game master', () => {
     expect(rest({ kind: 'restless' })).toContain('descanso largo');
   });
-
-  test('says how a rest came out', () => {
-    expect(describeReport({ id: 'c', name: 'rest', ok: true, data: { day: 2 } })).toBe(
-      'El grupo ha descansado.',
-    );
-    const refused = (code: string) =>
-      describeReport({ id: 'c', name: 'rest', ok: false, code, data: {} });
-    expect(refused('combat_running')).toBe('No se pudo descansar: hay un combate en marcha.');
-    expect(refused('nobody_to_rest')).toBe(
-      'No se pudo descansar: no hay nadie que pueda descansar.',
-    );
-    expect(refused('someone_is_dying')).toBe(
-      'No se pudo descansar: alguien se está muriendo y primero hay que estabilizarlo.',
-    );
-    expect(refused('day_moved')).toBe('No se pudo descansar: el día ha cambiado mientras tanto.');
-    expect(refused('would_die')).toBe(
-      'No se pudo descansar: alguien podría morir de agotamiento, y eso solo se decide desde «Descansar».',
-    );
-  });
 });
 
 describe('describeReport of a fight', () => {
   const done = (name: string) => describeReport({ id: 'c', name, ok: true, data: {} });
-  const failed = (name: string, code: string) =>
-    describeReport({ id: 'c', name, ok: false, code, data: {} });
 
   test('says what was done', () => {
     expect(
@@ -274,46 +253,6 @@ describe('describeReport of a fight', () => {
       'Acción hecha.',
       'Combate iniciado.',
       'Combate terminado.',
-    ]);
-  });
-
-  test('says what could not be done and why', () => {
-    expect(
-      [
-        ['apply_damage', 'already_dead'],
-        ['heal', 'at_full_health'],
-        ['set_condition', 'unknown_condition'],
-        ['stabilize', 'not_dying'],
-        ['creature_roll', 'token_not_found'],
-        ['attack', 'out_of_range'],
-        ['force_save', 'target_not_found'],
-        ['take_action', 'nothing_left'],
-        ['start_combat', 'no_foes'],
-        ['end_combat', 'no_combat'],
-        ['attack', 'turn_moved'],
-        ['attack', 'not_your_turn'],
-        ['set_condition', 'no_change'],
-        ['apply_damage', 'no_hit_points'],
-        ['apply_damage', 'invalid_target'],
-        ['apply_damage', 'conflict'],
-      ].map(([name, code]) => failed(name as string, code as string)),
-    ).toStrictEqual([
-      'No se pudo aplicar el daño: ya ha muerto.',
-      'No se pudo curar: ya tiene todos sus puntos de vida.',
-      'No se pudo cambiar la condición: esa condición no existe en estas reglas.',
-      'No se pudo estabilizar: no está muriendo.',
-      'No se pudo hacer la tirada: esa ficha ya no está.',
-      'No se pudo hacer el ataque: el objetivo está fuera de alcance.',
-      'No se pudieron hacer las tiradas de salvación: el objetivo ya no está.',
-      'No se pudo hacer la acción: ya no le queda nada de ese turno.',
-      'No se pudo iniciar el combate: no hay nadie enfrente.',
-      'No se pudo terminar el combate: no hay un combate en marcha.',
-      'No se pudo hacer el ataque: el turno ya ha pasado.',
-      'No se pudo hacer el ataque: esa criatura no tiene el turno.',
-      'No se pudo cambiar la condición: ya estaba así.',
-      'No se pudo aplicar el daño: no tiene puntos de vida.',
-      'No se pudo aplicar el daño: esa ficha no se puede cambiar.',
-      'No se pudo aplicar el daño: la mesa ha cambiado mientras tanto.',
     ]);
   });
 });

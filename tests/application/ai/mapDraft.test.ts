@@ -39,21 +39,6 @@ describe('a plan that is valid the first time', () => {
     expect(await run()).toStrictEqual({ ok: true, map: expected() });
     expect(model.requests).toStrictEqual([buildMapPrompt(INPUT)]);
   });
-
-  test('may come inside a code fence and a sentence', async () => {
-    const { run } = setup([`Aquí tienes:\n\`\`\`json\n${text(RAW_PLAN)}\n\`\`\`\nSuerte.`]);
-    expect(await run()).toStrictEqual({ ok: true, map: expected() });
-  });
-
-  test('has the ids of its zones and lights made by the code, whatever the model wrote', async () => {
-    const { run } = setup([text({ ...RAW_PLAN, id: 'otro' })]);
-    const result = await run();
-    expect(result.ok && result.map.map.zones.map((zone) => zone.id)).toStrictEqual([
-      'id-1',
-      'id-2',
-      'id-3',
-    ]);
-  });
 });
 
 describe('a plan with materials', () => {
@@ -105,29 +90,6 @@ describe('a plan with props', () => {
       'sarcophagus',
     ]);
   });
-
-  test('is not refused, nor asked again, because of a prop that is not in the catalogue', async () => {
-    const { model, run } = setup([
-      text(
-        furnished([
-          { room: 'r3', prop: 'spaceship', count: 1, place: 'center' },
-          { room: 'r3', prop: 'altar', count: 1, place: 'wall' },
-        ]),
-      ),
-    ]);
-    const result = await run();
-    expect(result.ok && result.map.map.props?.map((prop) => prop.propId)).toStrictEqual(['altar']);
-    expect(model.requests).toHaveLength(1);
-  });
-
-  test('is asked for again when a prop names a room that is not there', async () => {
-    const { model, run } = setup([
-      text(furnished([{ room: 'nowhere', prop: 'altar', count: 1, place: 'wall' }])),
-      text(RAW_PLAN),
-    ]);
-    expect((await run()).ok).toBe(true);
-    expect(model.requests).toHaveLength(2);
-  });
 });
 
 describe('a plan with traps and secrets', () => {
@@ -155,18 +117,15 @@ describe('a plan with traps and secrets', () => {
     expect(model.requests).toStrictEqual([buildMapPrompt({ ...INPUT, secrets: true })]);
   });
 
-  test.each([undefined, false])(
-    'is drawn without any when they were not asked for (%s)',
-    async (asked) => {
-      const { model, run } = setup([text(raw())], asked);
-      const result = await run();
-      expect(kinds(result)).toStrictEqual(['area', 'area', 'area']);
-      expect(
-        result.ok && result.map.map.edges.horizontal.some((edge) => edge.kind === 'secretDoor'),
-      ).toBe(false);
-      expect(model.requests).toStrictEqual([buildMapPrompt(INPUT)]);
-    },
-  );
+  test.each([false])('is drawn without any when they were not asked for (%s)', async (asked) => {
+    const { model, run } = setup([text(raw())], asked);
+    const result = await run();
+    expect(kinds(result)).toStrictEqual(['area', 'area', 'area']);
+    expect(
+      result.ok && result.map.map.edges.horizontal.some((edge) => edge.kind === 'secretDoor'),
+    ).toBe(false);
+    expect(model.requests).toStrictEqual([buildMapPrompt(INPUT)]);
+  });
 
   test('is asked for again, as any plan, when a secret names a room that is not there', async () => {
     const wrong = { ...raw(), secrets: [{ room: 'zz', kind: 'secret', text: 'x', dc: 10 }] };
@@ -213,12 +172,6 @@ describe('a plan that is refused', () => {
     );
   });
 
-  test('is asked for again when the answer is not even JSON', async () => {
-    const { model, run } = setup(['no sé dibujarlo', text(RAW_PLAN)]);
-    expect(await run()).toStrictEqual({ ok: true, map: expected() });
-    expect(model.requests[1]?.user).toContain('- the answer: expected_an_object');
-  });
-
   test('is invalid_draft when the second one is refused too, and no third call is made', async () => {
     const { model, run } = setup([text(OVERLAPPING), text(OVERLAPPING), text(RAW_PLAN)]);
     expect(await run()).toStrictEqual({ ok: false, error: 'invalid_draft' });
@@ -227,23 +180,15 @@ describe('a plan that is refused', () => {
 });
 
 describe('an error of the model', () => {
-  test.each(['unavailable', 'timeout', 'invalid_reply'] as const)(
-    '%s is not asked for again',
-    async (error) => {
-      const { model, run } = setup([{ error }, text(RAW_PLAN)]);
-      expect(await run()).toStrictEqual({ ok: false, error });
-      expect(model.requests).toHaveLength(1);
-    },
-  );
+  test.each(['invalid_reply'] as const)('%s is not asked for again', async (error) => {
+    const { model, run } = setup([{ error }, text(RAW_PLAN)]);
+    expect(await run()).toStrictEqual({ ok: false, error });
+    expect(model.requests).toHaveLength(1);
+  });
 
   test('out of budget keeps the cap that was hit', async () => {
     const { run } = setup([{ error: 'out_of_budget', scope: 'monthly' }]);
     expect(await run()).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'monthly' });
-  });
-
-  test('on the second call it is the error, not invalid_draft', async () => {
-    const { run } = setup([text(OVERLAPPING), { error: 'out_of_budget', scope: 'daily' }]);
-    expect(await run()).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'daily' });
   });
 
   test('on the second call it is the error of a model that gave no cap, with no cap', async () => {

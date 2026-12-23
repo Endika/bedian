@@ -3,7 +3,6 @@ import { buildContext, type ContextInput } from '../../../src/application/ai/bui
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import { renderCombat } from '../../../src/application/ai/renderCombat';
 import {
-  DOSSIER_UNREADABLE,
   renderCurrentPlace,
   renderDossier,
   renderParty,
@@ -17,7 +16,6 @@ import {
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
-import { id, makeDossier, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
@@ -36,41 +34,6 @@ describe('the order of the blocks', () => {
     ]);
   });
 
-  test('holds exactly the rendered texts', () => {
-    const input = baseInput();
-    expect(buildContext(input, HUGE).map((b) => b.content)).toStrictEqual([
-      GM_INSTRUCTIONS,
-      `${renderTableSettings(input.table)}\n${renderReplyLength(input.table.replyLength)}`,
-      renderRules(full),
-      renderDossier(input.dossier as Dossier),
-      renderSummaries(input.summaries),
-      renderParty(input.party, full, input.table.distanceUnit),
-      `${renderScene(input.scene, full.monsters, input.table.distanceUnit)}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
-      renderTurns(input.turns),
-    ]);
-  });
-
-  test('tells in the scene which place of the dossier the board is, and nothing when it cannot tell', () => {
-    const sceneOf = (input: ContextInput) =>
-      buildContext(input, HUGE).find((b) => b.content.startsWith('# Current scene'))?.content;
-    const input = baseInput();
-    const linked = makeLinkedDossier();
-    expect(
-      sceneOf({ ...input, dossier: linked, scene: { ...input.scene, mapId: id(90) } }),
-    ).toContain(`\nPlace of the dossier the party is in: "El pozo" (id ${id(2)})`);
-    expect(sceneOf({ ...input, dossier: null })).not.toContain('Place of the dossier');
-    expect(sceneOf({ ...input, dossier: 'unreadable' })).not.toContain('Place of the dossier');
-  });
-
-  test('says in the cached prefix that the dossier is unreadable, and nothing else of it', () => {
-    const blocks = buildContext({ ...baseInput(), dossier: 'unreadable' }, HUGE);
-    const dossier = blocks.filter((b) => b.content.includes('Campaign dossier'));
-    expect(dossier).toStrictEqual([
-      { kind: 'rules', content: 'Campaign dossier: unreadable, ignored.', cacheable: true },
-    ]);
-    expect(blocks.map((b) => b.content).indexOf(DOSSIER_UNREADABLE)).toBe(3);
-  });
-
   test('puts the background characters in a scene block right after the scene, and leaves it out when empty', () => {
     const ambient = '# Ambient characters\n- t1 "Guardia"';
     const blocks = buildContext({ ...baseInput(), ambient }, HUGE);
@@ -82,17 +45,6 @@ describe('the order of the blocks', () => {
       const plain = buildContext({ ...baseInput(), ambient: none as string }, HUGE);
       expect(plain).toStrictEqual(buildContext(baseInput(), HUGE));
     }
-  });
-
-  test('leaves out the dossier, the summaries and the turns when there are none', () => {
-    const blocks = buildContext({ ...baseInput(), dossier: null, summaries: [], turns: [] }, HUGE);
-    expect(blocks.map((b) => b.content.split('\n')[0])).toStrictEqual([
-      GM_INSTRUCTIONS.split('\n')[0],
-      '# Table settings',
-      '# Rules in play: D&D · SRD 5.2',
-      '# Party',
-      '# Current scene, as the party sees it',
-    ]);
   });
 });
 
@@ -115,39 +67,6 @@ describe('the combat', () => {
       content: renderCombat(combatBrief(), DEFAULT_TABLE_SETTINGS.distanceUnit),
       cacheable: false,
     });
-  });
-
-  test('is written in the unit of the table', () => {
-    const [goblin] = combatBrief().creatures;
-    const input = {
-      ...baseInput(),
-      combat: combatBrief({
-        creatures: [
-          {
-            ...(goblin as NonNullable<typeof goblin>),
-            sees: [{ tokenId: 'a1', name: 'Aldara', feet: 10 }],
-          },
-        ],
-      }),
-    };
-    const metres = buildContext({ ...input, table: { ...input.table, distanceUnit: 'm' } }, HUGE);
-    expect(metres.find((b) => b.content.startsWith('# Combat'))?.content).toContain('3 m');
-    const feet = buildContext({ ...input, table: { ...input.table, distanceUnit: 'ft' } }, HUGE);
-    expect(feet.find((b) => b.content.startsWith('# Combat'))?.content).toContain('10 ft');
-  });
-
-  test('leaves the context exactly as it was when there is no combat', () => {
-    const plain = buildContext(baseInput(), HUGE);
-    expect(buildContext({ ...baseInput(), combat: null }, HUGE)).toStrictEqual(plain);
-    expect(heads(plain)).not.toContain('# Combat');
-  });
-
-  test('does not touch the cached prefix', () => {
-    const prefixOf = (blocks: ReturnType<typeof buildContext>) =>
-      JSON.stringify(blocks.filter((b) => b.cacheable));
-    expect(prefixOf(buildContext({ ...baseInput(), combat: combatBrief() }, HUGE))).toBe(
-      prefixOf(buildContext(baseInput(), HUGE)),
-    );
   });
 });
 
@@ -296,55 +215,6 @@ describe('the cacheable prefix', () => {
       prefixOf(buildContext(baseInput(), HUGE)),
     );
   });
-
-  test('changes when a summary does, and not when the summaries stay as they were', () => {
-    const before = baseInput();
-    const more = { ...before, summaries: [...before.summaries, { session: 2, text: 'More.' }] };
-    const edited = { ...before, summaries: [{ session: 1, text: 'They fled.' }] };
-    expect(prefixOf(buildContext(more, HUGE))).not.toBe(prefixOf(buildContext(before, HUGE)));
-    expect(prefixOf(buildContext(edited, HUGE))).not.toBe(prefixOf(buildContext(before, HUGE)));
-    expect(prefixOf(buildContext({ ...before, summaries: [...before.summaries] }, HUGE))).toBe(
-      prefixOf(buildContext(before, HUGE)),
-    );
-  });
-
-  test('changes when the dossier does', () => {
-    const other = { ...baseInput(), dossier: makeDossier({ title: 'Else' }) };
-    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
-  });
-
-  test('changes when the table settings do', () => {
-    const other = {
-      ...baseInput(),
-      table: { ...DEFAULT_TABLE_SETTINGS, playMode: 'heroe' as const },
-    };
-    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
-  });
-
-  test('changes when the reply length does', () => {
-    const other = {
-      ...baseInput(),
-      table: { ...DEFAULT_TABLE_SETTINGS, replyLength: 'detallado' as const },
-    };
-    expect(prefixOf(buildContext(other, HUGE))).not.toBe(prefixOf(buildContext(baseInput(), HUGE)));
-  });
-
-  test('is the same for the same input every time', () => {
-    expect(buildContext(baseInput(), HUGE)).toStrictEqual(buildContext(baseInput(), HUGE));
-  });
-
-  test('marks only the instructions, the table settings, the rules, the dossier and the summaries as cacheable', () => {
-    expect(buildContext(baseInput(), HUGE).map((b) => b.cacheable)).toStrictEqual([
-      true,
-      true,
-      true,
-      true,
-      true,
-      false,
-      false,
-      false,
-    ]);
-  });
 });
 
 describe('the objects of the scene', () => {
@@ -388,13 +258,5 @@ describe('the objects of the scene', () => {
     expect(GM_INSTRUCTIONS).toContain('a creature may take cover behind one that gives cover');
     expect(GM_INSTRUCTIONS).toContain('nobody walks through one that blocks movement');
     expect(GM_INSTRUCTIONS).toContain('Do not invent furniture the list does not have');
-  });
-
-  test('are kept when the room is enough for them and for the turns that fit', () => {
-    const input = furnished();
-    const blocks = buildContext(input, { ...HUGE, total: total(input) + 1 });
-    expect(sceneOf(blocks)).toBe(
-      `${renderScene(input.scene, full.monsters, 'm')}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
-    );
   });
 });

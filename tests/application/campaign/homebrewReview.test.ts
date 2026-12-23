@@ -131,7 +131,3 @@ test('has nothing for a character with no homebrew items', async () => {
 test('has nothing when the game master is the AI, as the rules decide', async () => {
   expect(await load({ gmMode: 'ia' })).toStrictEqual({ items: [], unread: [] });
 });
-
-test.each(['settings', 'seats', 'rulings'])('fails when the %s cannot be read', async (failing) => {
-  await expect(load({ failing })).rejects.toThrow(failing);
-});

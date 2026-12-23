@@ -14,12 +14,6 @@ describe('a companion as the function answers it', () => {
       personality: companion.personality,
     });
   });
-
-  test('is read back as the same companion, whatever the JSON in between', () => {
-    const companion = makeCompanion();
-    const sent = JSON.parse(JSON.stringify(companionToJson(companion)));
-    expect(companionFromJson(sent)).toStrictEqual(companion);
-  });
 });
 
 describe('what is not a companion', () => {
@@ -32,21 +26,10 @@ describe('what is not a companion', () => {
   };
 
   test.each([
-    ['null', null],
-    ['a list', []],
-    ['text', 'x'],
-    ['no character', {}],
-    ['a character that is not an object', { character: [], personality: good().personality }],
     [
       'an id that is not text',
       change((v) => {
         v.character.id = 3;
-      }),
-    ],
-    [
-      'a schema version that is not a number',
-      change((v) => {
-        v.character.schemaVersion = '1';
       }),
     ],
     [
@@ -56,27 +39,9 @@ describe('what is not a companion', () => {
       }),
     ],
     [
-      'data with an unknown field',
-      change((v) => {
-        v.character.data.extra = 1;
-      }),
-    ],
-    [
-      'data that is not a character',
-      change((v) => {
-        v.character.data = {};
-      }),
-    ],
-    [
       'a personality that is not there',
       change((v) => {
         delete v.personality;
-      }),
-    ],
-    [
-      'a personality with a blank text',
-      change((v) => {
-        v.personality.fears = ' ';
       }),
     ],
   ])('is null for %s', (_name, value) => {

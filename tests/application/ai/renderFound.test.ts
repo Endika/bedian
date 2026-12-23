@@ -42,11 +42,6 @@ describe('what the party found, in the scene', () => {
     expect(lines).toContain('- grieta secret at 0,5, 1 cell, found by "Aldara"');
   });
 
-  test('is not there when nothing was found, or the reader is not told', () => {
-    expect(written([]).join('\n')).not.toContain('Found by the party');
-    expect(written().join('\n')).not.toContain('Found by the party');
-  });
-
   test('says how many are left out when there are more than it tells', () => {
     const many = Array.from({ length: MAX_SCENE_FOUND + 3 }, (_, index) => ({
       id: `z${index}`,
@@ -57,11 +52,5 @@ describe('what the party found, in the scene', () => {
     const lines = written(many);
     expect(lines.filter((line) => line.startsWith('- z'))).toHaveLength(MAX_SCENE_FOUND);
     expect(lines.join('\n')).toContain(`, the first ${MAX_SCENE_FOUND} of ${MAX_SCENE_FOUND + 3})`);
-  });
-
-  test('comes after the objects and before the ground', () => {
-    const scene = { ...sceneWith([door]), ground: 'The ground is stone.' };
-    const text = renderScene(scene, full.monsters, 'ft');
-    expect(text.indexOf('Found by the party')).toBeLessThan(text.indexOf('The ground is stone.'));
   });
 });

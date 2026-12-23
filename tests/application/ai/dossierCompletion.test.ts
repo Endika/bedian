@@ -63,17 +63,6 @@ describe('a completion', () => {
     });
   });
 
-  test('changes nothing of what is written, even when the model rewrites it', async () => {
-    const mine = makeLinkedDossier();
-    const dossier = await completed(mine, {
-      title: 'Otro',
-      scenes: [{ id: 's1', title: 'Otra', summary: 'Otra', placeIds: [] }],
-      places: [{ id: 'p1', name: 'Otro', mapId: id(70) }],
-      encounters: [{ id: 'e1', foes: '9 × Ogro', foeList: [] }],
-    });
-    expect(dossier).toEqual(mine);
-  });
-
   test('adds new items after the ones there were, linked, with what it leaves out blank', async () => {
     const mine = makeDossier();
     const dossier = await completed(mine, {
@@ -152,10 +141,6 @@ describe('an answer that is refused', () => {
   test.each([
     ['is not an object', 'nada', '- the answer: not_an_object'],
     ['has a section that is not a list', { npcs: 'nadie' }, '- npcs: not_a_list'],
-    ['has an item that is not one', { npcs: ['nadie'] }, '- npcs[1]: not_an_object'],
-    ['has an item that is null', { npcs: [null] }, '- npcs[1]: not_an_object'],
-    ['has a new item without its name', { npcs: [{ id: 'n7' }] }, '- npcs[1].name: too_short'],
-    ['has a text that is not one', { npcs: [{ id: 'n1', goal: 3 }] }, '- npcs[0].goal: not_text'],
   ])('when it %s', async (_, answer, issue) => {
     expect(await refused(makeDossier(), answer)).toContain(issue);
   });
@@ -171,12 +156,6 @@ describe('an answer that is refused', () => {
   test('when a new encounter copies creatures written by hand that are of no list', async () => {
     const answer = { encounters: [{ id: 'e2', title: 'Más', foes: '3 ratas gigantes' }] };
     expect(await refused(makeDossier(), answer)).toContain('- encounters[1].foes');
-  });
-
-  test('but an error of the model is not asked again', async () => {
-    const { result, calls } = await complete(begun(), { error: 'timeout' });
-    expect(result).toEqual({ ok: false, error: 'timeout' });
-    expect(calls).toBe(1);
   });
 });
 

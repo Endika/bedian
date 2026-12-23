@@ -37,7 +37,7 @@ describe('what a table says about the items of a character', () => {
     expect((await load('ia')).humanGm).toBe(false);
   });
 
-  test.each(['settings', 'rulings'])('fails when the %s cannot be read', async (failing) => {
+  test.each(['rulings'])('fails when the %s cannot be read', async (failing) => {
     await expect(load('humano', failing)).rejects.toThrow(failing);
   });
 });

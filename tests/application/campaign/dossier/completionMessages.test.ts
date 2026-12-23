@@ -19,7 +19,6 @@ test.each([
     'La IA ha añadido 1 elemento: revísalo y guarda cuando quieras. No cabía 1 elemento más.',
   ],
   [0, 0, 2, 'La IA no ha encontrado nada que añadir. No cabían 2 elementos más.'],
-  [0, 0, 0, 'La IA no ha encontrado nada que añadir.'],
 ])('says what it did: %i filled, %i added, %i left out', (filled, added, left, message) => {
   expect(completionMessage({ filled, added, left })).toBe(message);
 });

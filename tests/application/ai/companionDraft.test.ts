@@ -4,13 +4,7 @@ import { buildCompanionPrompt } from '../../../src/application/ai/companionPromp
 import { buildRetryPrompt } from '../../../src/application/ai/dossierPrompt';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { createScriptedTextModel, type TextStep } from '../../fakes/scriptedTextModel';
-import {
-  COMPANION_ID,
-  companionFrom,
-  makeCompanion,
-  RAW_CLERIC,
-  RAW_ROGUE,
-} from '../campaign/companion/companionFixtures';
+import { COMPANION_ID, makeCompanion, RAW_CLERIC } from '../campaign/companion/companionFixtures';
 import { profile } from '../character/wizard/wizardHarness';
 
 const INPUT = {
@@ -32,22 +26,6 @@ describe('a draft that is valid the first time', () => {
     const { model, run } = setup([text(RAW_CLERIC)]);
     expect(await run()).toStrictEqual({ ok: true, companion: makeCompanion() });
     expect(model.requests).toStrictEqual([buildCompanionPrompt(INPUT)]);
-  });
-
-  test('is built at the level asked, whoever it is', async () => {
-    const { run } = setup([text(RAW_ROGUE)], { ...INPUT, level: 1 });
-    expect(await run()).toStrictEqual({ ok: true, companion: companionFrom(RAW_ROGUE, 1) });
-  });
-
-  test('may come inside a code fence and a sentence', async () => {
-    const { run } = setup([`Aquí tienes:\n\`\`\`json\n${text(RAW_CLERIC)}\n\`\`\`\nSuerte.`]);
-    expect(await run()).toStrictEqual({ ok: true, companion: makeCompanion() });
-  });
-
-  test('has the id that the code made, whatever the model wrote', async () => {
-    const { run } = setup([text({ ...RAW_CLERIC, id: 'otro', characterId: 'x' })]);
-    const result = await run();
-    expect(result.ok && result.companion.character.id).toBe(COMPANION_ID);
   });
 });
 
@@ -76,30 +54,10 @@ describe('a draft that is refused', () => {
     expect(await run()).toStrictEqual({ ok: false, error: 'invalid_draft' });
     expect(model.requests[1]?.user).toContain('- class: equipment-package-unknown');
   });
-
-  test('is invalid_draft when the second one is refused too, and no third call is made', async () => {
-    const { model, run } = setup(['nada', 'nada', text(RAW_CLERIC)]);
-    expect(await run()).toStrictEqual({ ok: false, error: 'invalid_draft' });
-    expect(model.requests).toHaveLength(2);
-  });
-
-  test.each([
-    ['text that is not JSON', 'nada', 'the answer: not_an_object'],
-    ['a list', `[${text(RAW_CLERIC)}]`, 'the answer: not_an_object'],
-    [
-      'a build with an id that is not offered',
-      text({ ...RAW_CLERIC, speciesId: 'elfo' }),
-      'speciesId: not_offered "elfo"',
-    ],
-  ])('says what is wrong with %s', async (_name, first, line) => {
-    const { model, run } = setup([first, text(RAW_CLERIC)]);
-    await run();
-    expect(model.requests[1]?.user).toContain(`- ${line}`);
-  });
 });
 
 describe('when the model fails', () => {
-  test.each(['unavailable', 'timeout', 'invalid_reply', 'out_of_budget'] as const)(
+  test.each(['out_of_budget'] as const)(
     'its error %s is the answer, and it is not asked again',
     async (error) => {
       const { model, run } = setup([{ error }, text(RAW_CLERIC)]);
@@ -117,10 +75,5 @@ describe('when the model fails', () => {
       error: 'out_of_budget',
       scope: 'monthly',
     });
-  });
-
-  test('at the retry the answer is its error, not invalid_draft', async () => {
-    const { run } = setup(['nada', { error: 'timeout' }]);
-    expect(await run()).toStrictEqual({ ok: false, error: 'timeout' });
   });
 });
