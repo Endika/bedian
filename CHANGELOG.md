@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.289.0](https://github.com/Endika/bedian/compare/v0.288.0...v0.289.0) (2026-12-23)
+
+
+### Features
+
+* **server:** tell every fault of the server ([15eb82c](https://github.com/Endika/bedian/commit/15eb82c3705014a395fd4aed14149c70c3847ae9))
+
 ## [0.288.0](https://github.com/Endika/bedian/compare/v0.287.1...v0.288.0) (2026-12-23)
 
 
