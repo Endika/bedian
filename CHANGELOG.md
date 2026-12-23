@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.281.0](https://github.com/Endika/bedian/compare/v0.280.0...v0.281.0) (2026-12-23)
+
+
+### Features
+
+* **home:** show mist and floating dust in the examples ([3e275ac](https://github.com/Endika/bedian/commit/3e275ac1f12c6eea8b1012cea374f6388037748a))
+
 ## [0.280.0](https://github.com/Endika/bedian/compare/v0.279.0...v0.280.0) (2026-12-22)
 
 
