@@ -5,7 +5,7 @@ import type {
   Point,
   Timing,
   Told,
-} from '../../application/effects/effectPlan';
+} from '../../application/effects/plan/Plan';
 import type { Verdict } from '../../application/effects/scenes';
 
 const SPARKS = [0, 60, 120, 180, 240, 300] as const;

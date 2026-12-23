@@ -1,5 +1,5 @@
-import type { AreaPlan, AttackPlan, Plan, Point, Weapon } from './effectPlan';
 import type { EffectSettings } from './effectSettings';
+import type { AreaPlan, AttackPlan, Plan, Point, Weapon } from './plan/Plan';
 import type { CueId, SoundPlayer } from './SoundPlayer';
 import type { Verdict } from './scenes';
 

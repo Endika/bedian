@@ -1,8 +1,8 @@
 import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FogShade } from '../../../src/application/board/table/fogShade';
-import type { Placed } from '../../../src/application/effects/effectPlan';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
+import type { Placed } from '../../../src/application/effects/plan/Plan';
 import type { Signature } from '../../../src/application/gamelog/combatEvents';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
 import type { Services } from '../../../src/application/services';

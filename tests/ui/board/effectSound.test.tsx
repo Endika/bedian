@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Placed } from '../../../src/application/effects/effectPlan';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
+import type { Placed } from '../../../src/application/effects/plan/Plan';
 import type { GameEvent } from '../../../src/application/gamelog/GameEvent';
 import type { Services } from '../../../src/application/services';
 import type { BoardFrame } from '../../../src/ui/board/boardFrame';

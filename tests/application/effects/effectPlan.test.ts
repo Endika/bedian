@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { FogShade } from '../../../src/application/board/table/fogShade';
-import {
-  type AreaPlan,
-  type AttackPlan,
-  type Frame,
-  type Placed,
-  planScene,
-} from '../../../src/application/effects/effectPlan';
+import { planScene } from '../../../src/application/effects/effectPlan';
+import type {
+  AreaPlan,
+  AttackPlan,
+  Frame,
+  Placed,
+} from '../../../src/application/effects/plan/Plan';
 import type {
   AreaScene,
   AttackScene,
