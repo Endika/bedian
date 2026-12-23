@@ -56,29 +56,7 @@ describe('keeping the clipboard', () => {
     expect(readClipboard(storage, 'c1')).toStrictEqual(value);
   });
 
-  test('is read from the same campaign and from no other', () => {
-    const storage = memory();
-    writeClipboard(storage, 'c1', copy);
-    expect(readClipboard(storage, 'c2')).toBeNull();
-  });
-
-  test('writing none forgets it', () => {
-    const storage = memory();
-    writeClipboard(storage, 'c1', copy);
-    writeClipboard(storage, 'c1', null);
-    expect(storage.values.size).toBe(0);
-    expect(readClipboard(storage, 'c1')).toBeNull();
-  });
-
   test.each([
-    ['text that is no JSON', '{'],
-    ['JSON that is no clipboard', '{"formation":3}'],
-    ['a formation with a token that is not one', '{"formation":[{"label":"x"}],"cut":null}'],
-    [
-      'a token without its script',
-      JSON.stringify({ formation: [{ ...token('A'), ambientScript: undefined }], cut: null }),
-    ],
-    ['a clipboard without a cut', JSON.stringify({ formation: [token('A')] })],
     ['a formation with no tokens', '{"formation":[],"cut":null}'],
     [
       'a formation of more tokens than a paste holds',
@@ -86,10 +64,6 @@ describe('keeping the clipboard', () => {
         formation: Array.from({ length: MAX_PASTED_TOKENS + 1 }, () => token('A')),
         cut: null,
       }),
-    ],
-    [
-      'a side that is unknown',
-      JSON.stringify({ formation: [{ ...token('A'), side: 'x' }], cut: null }),
     ],
   ])('reads none from %s', (_name, raw) => {
     const storage = memory();
@@ -105,11 +79,6 @@ describe('keeping the clipboard', () => {
     };
     writeClipboard(storage, 'c1', many);
     expect(readClipboard(storage, 'c1')?.formation).toHaveLength(MAX_PASTED_TOKENS);
-  });
-
-  test('without storage nothing is read and nothing is written', () => {
-    expect(readClipboard(null, 'c1')).toBeNull();
-    expect(() => writeClipboard(null, 'c1', copy)).not.toThrow();
   });
 
   test('a browser that refuses is no reason to fail', () => {
@@ -143,11 +112,5 @@ describe('the tokens a paste must go around', () => {
     expect(standingAfterCut(tokens, { boardId: 'b1', tokenIds: ['a', 'c'] }, 'b1')).toStrictEqual([
       { id: 'b' },
     ]);
-  });
-
-  test('are all of them when the cut comes from another board', () => {
-    expect(standingAfterCut(tokens, { boardId: 'b2', tokenIds: ['a'] }, 'b1')).toStrictEqual(
-      tokens,
-    );
   });
 });

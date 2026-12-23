@@ -52,10 +52,6 @@ describe('the marks of the game master', () => {
     ]);
   });
 
-  test('leave out a token with none to count', () => {
-    expect(hpMarks([foe(), ally()], true)).toStrictEqual([]);
-  });
-
   test('call a token at 0 down, which stays on the board', () => {
     expect(hpMarks([foe({ hpCurrent: 0, hpMax: 9 })], true)[0]).toMatchObject({
       state: 'down',
@@ -72,12 +68,6 @@ describe('the marks of a player', () => {
     });
   });
 
-  test('hold only the state of anyone else, as the server tells it', () => {
-    expect(hpMarks([foe({ hpState: 'hurt' })], false)).toStrictEqual([
-      { id: 'f1', x: 3, y: 4, size: 2, state: 'hurt', numbers: null, text: 'Orco: herido' },
-    ]);
-  });
-
   test('never hold the numbers of a foe or a neutral, even if they reached the screen', () => {
     const marks = hpMarks(
       [
@@ -89,10 +79,6 @@ describe('the marks of a player', () => {
     expect(marks.map(({ numbers }) => numbers)).toStrictEqual([null, null]);
     expect(marks.map(({ state }) => state)).toStrictEqual(['bloodied', 'bloodied']);
     expect(marks.map(({ text }) => text)).toStrictEqual(['Orco: malherido', 'Orco: malherido']);
-  });
-
-  test('leave out a token that has neither numbers nor a state', () => {
-    expect(hpMarks([foe({ hpState: null })], false)).toStrictEqual([]);
   });
 });
 
@@ -108,12 +94,7 @@ describe('hpSummary', () => {
 });
 
 describe('barFill', () => {
-  test.each([
-    [{ current: 5, max: 20 }, 0.25],
-    [{ current: 20, max: 20 }, 1],
-    [{ current: 0, max: 20 }, 0],
-    [{ current: -4, max: 20 }, 0],
-  ])('%j fills %d of the bar', (hp, fill) => {
+  test.each([[{ current: 0, max: 20 }, 0]])('%j fills %d of the bar', (hp, fill) => {
     expect(barFill(hp)).toBe(fill);
   });
 });

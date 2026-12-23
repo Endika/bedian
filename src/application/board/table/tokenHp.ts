@@ -22,7 +22,7 @@ const HP_ASKS = {
 export const HP_MAX_ASK = 'PG máximos';
 
 export const HP_AMOUNT_MESSAGE = 'Escribe un número entero de 1 en adelante.';
-export const HP_SET_MESSAGE = 'Escribe PG actuales de 0 al máximo, y un máximo de 1 a 9999.';
+const HP_SET_MESSAGE = 'Escribe PG actuales de 0 al máximo, y un máximo de 1 a 9999.';
 export const HP_CURRENT_MESSAGE = 'Escribe PG actuales de 0 al máximo.';
 
 /** The hit points of a token, whole, or null when it has none to count. */

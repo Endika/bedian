@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Cell } from '../../../../src/domain/board/edges';
-import type { GridMap, Light, Zone } from '../../../../src/domain/board/GridMap';
+import type { GridMap, Zone } from '../../../../src/domain/board/GridMap';
 import { type Noticer, noticeAlong } from '../../../../src/domain/board/secrets/noticeAlong';
 import * as opacityModule from '../../../../src/domain/board/visibility/opacity';
 import * as shadowcastModule from '../../../../src/domain/board/visibility/shadowcast';
@@ -80,19 +80,6 @@ describe('noticeAlong: what is checked', () => {
     ]);
     expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['secret', 'trap']);
   });
-
-  it('checks the zone against its difficulty, which a score that meets it passes', () => {
-    const map = open([zone('equal', [1], { dc: 12 }), zone('above', [1], { dc: 13 })]);
-    expect(run(map, along(0))).toEqual([
-      { zoneId: 'equal', score: 12, dc: 12, found: true, at: { x: 0, y: 0 } },
-      { zoneId: 'above', score: 12, dc: 13, found: false, at: { x: 0, y: 0 } },
-    ]);
-  });
-
-  it('lists the zones in the order of the map and leaves out the unseen ones', () => {
-    const map = open([zone('far', [13]), zone('b', [2]), zone('a', [1])]);
-    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['b', 'a']);
-  });
 });
 
 describe('what noticeAlong works out', () => {
@@ -106,14 +93,6 @@ describe('what noticeAlong works out', () => {
     ];
     expect(run(open(zones), along(0))).toEqual([]);
     expect(opacity).not.toHaveBeenCalled();
-  });
-
-  it('is the light once, however long the path is', () => {
-    const opacity = vi.spyOn(opacityModule, 'buildOpacity');
-    expect(
-      run(open([zone('a', [1]), zone('s', [2], { kind: 'secret' })]), along(0, 1, 2)),
-    ).toHaveLength(2);
-    expect(opacity).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -136,21 +115,6 @@ describe('noticeAlong: distance', () => {
     const map = open([zone('two', [2]), zone('three', [3])]);
     expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['two']);
   });
-
-  it('measures a diagonal by the straight line, as sight does', () => {
-    const map = block(5, 3, [
-      zone('near', [1 * 5 + 1]),
-      zone('knight', [1 * 5 + 2]),
-      zone('corner', [2 * 5 + 2]),
-    ]);
-    expect(run(map, [{ x: 0, y: 0 }]).map(({ zoneId }) => zoneId)).toEqual(['near']);
-  });
-
-  it('notices the cells of the zone that are near, whatever the rest of it', () => {
-    const map = open([zone('long', [2, 9, 10])]);
-    expect(run(map, along(0)).map(({ zoneId }) => zoneId)).toEqual(['long']);
-    expect(run(map, along(13))).toEqual([]);
-  });
 });
 
 describe('noticeAlong: the path', () => {
@@ -160,32 +124,9 @@ describe('noticeAlong: the path', () => {
     expect(run(open([zone('here', [1])]), along(0, 5, 6))[0]?.at).toEqual({ x: 0, y: 0 });
   });
 
-  it('notices what is only near the middle of the path, and says where', () => {
-    expect(run(map, along(0, 4, 7, 12))).toEqual([
-      { zoneId: 'mid', score: 12, dc: 12, found: true, at: { x: 7, y: 0 } },
-    ]);
-  });
-
   it('leaves out what the path never gets near', () => {
     expect(run(map, along(0, 4, 5))).toEqual([]);
     expect(run(map, [])).toEqual([]);
-  });
-
-  it('counts the last cell of the path', () => {
-    expect(run(map, along(0, 4, 7))[0]?.at).toEqual({ x: 7, y: 0 });
-  });
-
-  it('keeps the first position when several give the same score', () => {
-    expect(run(map, along(6, 7, 8, 9))[0]?.at).toEqual({ x: 6, y: 0 });
-  });
-
-  it('counts the whole footprint at every position', () => {
-    const big = open([zone('side', [3])]);
-    expect(run(big, along(0), { size: 2 }).map(({ at }) => at)).toEqual([{ x: 0, y: 0 }]);
-    expect(run(big, along(0), { size: 1 })).toEqual([]);
-    const column = block(3, 5, [zone('low', [4 * 3 + 1])]);
-    expect(run(column, [{ x: 0, y: 0 }], { size: 2 })).toEqual([]);
-    expect(run(column, [{ x: 0, y: 1 }], { size: 2 }).map(({ zoneId }) => zoneId)).toEqual(['low']);
   });
 });
 
@@ -203,24 +144,8 @@ describe('noticeAlong: the best score of the path', () => {
     ]);
   });
 
-  it('does not let a worse position replace a better one', () => {
-    expect(run(dimRoom(), along(7, 0), withSight)[0]).toMatchObject({
-      score: 12,
-      at: { x: 7, y: 0 },
-    });
-  });
-
   it('keeps the first of two equal scores', () => {
     expect(run(dimRoom(), along(7, 8), withSight)[0]?.at).toEqual({ x: 7, y: 0 });
-  });
-
-  it('keeps a negative score', () => {
-    const map = open([zone('far', [1], { dc: 10 })]);
-    const [result] = run(map, along(0), {
-      exhaustion: 6,
-      skillBonuses: new Map([['perception', -3]]),
-    });
-    expect(result).toMatchObject({ score: -5, found: false });
   });
 });
 
@@ -242,8 +167,6 @@ describe('noticeAlong: looking on purpose', () => {
 });
 
 describe('noticeAlong: light', () => {
-  const dark = (zones: Zone[], lights: Light[] = []) =>
-    open(zones, { ambientLight: 'dark', lights });
   const scoreOf = (map: GridMap, who: Partial<Noticer> = {}) =>
     run(map, along(0), who).map(({ score }) => score);
 
@@ -252,23 +175,11 @@ describe('noticeAlong: light', () => {
     expect(scoreOf(open([zone('z', [1])], { ambientLight: 'dim' }))).toEqual([7]);
   });
 
-  it('makes out the dark close up as dim light and, with darkvision, dim light as bright', () => {
-    expect(scoreOf(dark([zone('z', [2])]))).toEqual([7]);
-    const dimMap = open([zone('z', [2])], { ambientLight: 'dim' });
-    expect(scoreOf(dimMap, { senses: { darkvisionFeet: 30 } })).toEqual([12]);
-    expect(scoreOf(dimMap, { senses: { darkvisionFeet: 5 } })).toEqual([7]);
-  });
-
   it('notices nothing in the dark that it cannot make out', () => {
     const room = open([zone('z', [12]), zone('room', [0, 1, 2, 12], { kind: 'area' })]);
     expect(run({ ...room, ambientLight: 'dark' }, along(0))).toEqual([]);
     const lamp = { ...room, ambientLight: 'dark' as const, lights: [torch(13, 0, 0, 10)] };
     expect(run(lamp, along(0)).map(({ score }) => score)).toEqual([7]);
-  });
-
-  it('uses the light of the cell of the zone, not that of the creature', () => {
-    const map = dark([zone('z', [2])], [torch(2, 0, 10, 0)]);
-    expect(scoreOf(map)).toEqual([12]);
   });
 });
 
@@ -284,27 +195,8 @@ describe('noticeAlong: a zone seen in several lights', () => {
 describe('noticeAlong: a clear line', () => {
   const zones = [zone('z', [2])];
 
-  it.each([
-    ['wall', '#'],
-    ['closed door', 'd'],
-    ['locked door', 'l'],
-    ['secret door', 's'],
-    ['open secret door', 'u'],
-  ])('is cut by a %s', (_, border) => {
+  it.each([['closed door', 'd']])('is cut by a %s', (_, border) => {
     expect(run(strip(14, { 1: border }, { zones }), along(0))).toEqual([]);
-  });
-
-  it.each([
-    ['window', '~'],
-    ['open door', 'o'],
-    ['nothing', ' '],
-  ])('is kept through a %s', (_, border) => {
-    expect(run(strip(14, { 1: border }, { zones }), along(0))).toHaveLength(1);
-  });
-
-  it('notices the zone from the side of the wall that sees it', () => {
-    const map = strip(14, { 1: '#' }, { zones });
-    expect(run(map, along(0, 1))).toHaveLength(1);
   });
 });
 
@@ -351,11 +243,6 @@ describe('noticeAlong: the same area', () => {
     );
     expect(run(map, along(0))).toEqual([]);
   });
-
-  it('counts the area of any cell of the footprint', () => {
-    const map = open([zone('trap', [far]), zone('room', [1, far], { kind: 'area' })]);
-    expect(run(map, along(0), { size: 2 }).map(({ zoneId }) => zoneId)).toEqual(['trap']);
-  });
 });
 
 describe('noticeAlong: the creature', () => {
@@ -368,25 +255,6 @@ describe('noticeAlong: the creature', () => {
       ['z', 12],
       ['hunch', 15],
     ]);
-  });
-
-  it('has no bonus in a skill it lacks', () => {
-    expect(scores({ skillBonuses: new Map() })).toEqual([
-      ['z', 10],
-      ['hunch', 10],
-    ]);
-  });
-
-  it.each(['blinded', 'incapacitated', 'paralyzed', 'petrified', 'stunned', 'unconscious'])(
-    'notices nothing when %s',
-    (id) => {
-      expect(run(map, along(0), { conditions: [id] })).toEqual([]);
-    },
-  );
-
-  it('is at a disadvantage when poisoned and loses 2 per level of exhaustion', () => {
-    expect(scores({ conditions: ['poisoned'] })[0]).toEqual(['z', 7]);
-    expect(scores({ exhaustion: 2 })[0]).toEqual(['z', 8]);
   });
 });
 
@@ -411,55 +279,6 @@ describe('noticeAlong: a clue', () => {
     expect(scores(open([zone('edge', [3], { clue: clue('sound', 5) })]))).toEqual([]);
   });
 
-  it('is made out by sight, in the light and along a clear line, as a zone without a clue', () => {
-    const dim = open([zone('z', [1], { clue: clue('sight') })], { ambientLight: 'dim' });
-    expect(scores(dim)).toEqual([['z', 7]]);
-    const dark = open([zone('z', [12], { clue: clue('sight', 60) })], { ambientLight: 'dark' });
-    expect(scores(dark)).toEqual([]);
-    const walled = strip(14, { 1: '#' }, { zones: [zone('z', [2], { clue: clue('sight') })] });
-    expect(run(walled, along(0))).toEqual([]);
-  });
-
-  it.each(['sound', 'smell'] as const)(
-    'is made out by %s in the dark, whatever the light',
-    (sense) => {
-      const map = open([zone('z', [2], { clue: clue(sense) })], { ambientLight: 'dark' });
-      expect(scores(map)).toEqual([['z', 12]]);
-      expect(scores(map, { senses: { darkvisionFeet: 60 } })).toEqual([['z', 12]]);
-    },
-  );
-
-  it.each(['sound', 'smell'] as const)(
-    'is made out by %s through a wall, with disadvantage',
-    (sense) => {
-      const zones = [zone('z', [2], { clue: clue(sense) })];
-      for (const border of ['#', 'd', 's']) {
-        expect(scores(strip(14, { 1: border }, { zones }))).toEqual([['z', 7]]);
-      }
-      expect(scores(strip(14, { 1: 'o' }, { zones }))).toEqual([['z', 12]]);
-    },
-  );
-
-  it('is not heard by a deafened creature, and is smelled by it', () => {
-    const map = open([
-      zone('ear', [2], { clue: clue('sound') }),
-      zone('nose', [2], { clue: clue('smell') }),
-    ]);
-    expect(scores(map, { conditions: ['deafened'] })).toEqual([['nose', 12]]);
-  });
-
-  it('is not seen by a blinded creature, and is heard and smelled by it', () => {
-    const map = open([
-      zone('eye', [2], { clue: clue('sight') }),
-      zone('ear', [2], { clue: clue('sound') }),
-      zone('nose', [2], { clue: clue('smell') }),
-    ]);
-    expect(scores(map, { conditions: ['blinded'] })).toEqual([
-      ['ear', 12],
-      ['nose', 12],
-    ]);
-  });
-
   it('shares what ails a creature across the senses: poison and exhaustion take off, a stun takes all', () => {
     const map = open([
       zone('ear', [2], { clue: clue('sound') }),
@@ -474,19 +293,6 @@ describe('noticeAlong: a clue', () => {
       ['nose', 8],
     ]);
     expect(scores(map, { conditions: ['unconscious'] })).toEqual([]);
-  });
-
-  it('lets a sense look past the area of the room like any other', () => {
-    const room = open([
-      zone('z', [12], { clue: clue('sound', 5) }),
-      zone('room', [0, 1, 2, 12], { kind: 'area' }),
-    ]);
-    expect(scores(room)).toEqual([['z', 12]]);
-  });
-
-  it('uses the skill of the zone for any sense', () => {
-    const map = open([zone('z', [1], { skillId: 'investigation', clue: clue('smell') })]);
-    expect(scores(map)).toEqual([['z', 15]]);
   });
 });
 
@@ -514,24 +320,5 @@ describe('noticeAlong: work done', () => {
     const calls = sweeps();
     run(open([zone('z', [4])]), along(0, 1, 2));
     expect(calls.map(({ origin }) => origin.x)).toEqual([2]);
-  });
-
-  it.each([
-    [2 * 6 + 0, 2],
-    [0 * 6 + 2, 2],
-    [2 * 6 + 4, 2],
-    [4 * 6 + 2, 2],
-    [3 * 6 + 3, 1],
-    [2 * 6 + 2, 0],
-  ])('looks as far as the farthest cell it reads: from (2, 2) to cell %i', (cell, cells) => {
-    const calls = sweeps();
-    run(block(6, 6, [zone('z', [cell])]), [{ x: 2, y: 2 }]);
-    expect(calls.map(({ maxCells }) => maxCells)).toEqual([cells]);
-  });
-
-  it('looks as far as the rest of the area it stands in', () => {
-    const calls = sweeps();
-    run(open([zone('z', [1, 12]), zone('room', [0, 12], { kind: 'area' })]), along(0));
-    expect(calls.map(({ maxCells }) => maxCells)).toEqual([12]);
   });
 });

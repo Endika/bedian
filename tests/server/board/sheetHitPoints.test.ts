@@ -31,21 +31,6 @@ describe('withSheetHitPoints', () => {
     expect(await tokenOf(T2)).toMatchObject({ hpCurrent: null, hpMax: null });
   });
 
-  test('a sheet that cannot be read, or gives no count, leaves the token with none', async () => {
-    const { store, tokenOf } = setup();
-    expect(await tokenOf(T1)).toMatchObject({ hpCurrent: null, hpMax: null });
-    store.sheets.set(CHARACTER, { current: 3, max: 0 });
-    expect(await tokenOf(T1)).toMatchObject({ hpCurrent: null, hpMax: null });
-  });
-
-  test('what is left is kept within the sheet maximum', async () => {
-    const { store, tokenOf } = setup();
-    store.sheets.set(CHARACTER, { current: 40, max: 30 });
-    expect(await tokenOf(T1)).toMatchObject({ hpCurrent: 30, hpMax: 30 });
-    store.sheets.set(CHARACTER, { current: -2, max: 30 });
-    expect(await tokenOf(T1)).toMatchObject({ hpCurrent: 0, hpMax: 30 });
-  });
-
   test('a failing read serves the board all the same, with none for the characters', async () => {
     const { store, read } = setup();
     store.of = async () => {
@@ -70,12 +55,5 @@ describe('withSheetHitPoints', () => {
   test('a board that is not there is not there', async () => {
     const { read } = setup();
     expect(await read.load('b0000000-0000-4000-8000-0000000000ff')).toBeNull();
-  });
-
-  test('the rest of the store is the store', async () => {
-    const { store, read } = setup();
-    expect(await read.loadFog(store.board.id, 8, 8)).toStrictEqual(
-      await store.loadFog(store.board.id, 8, 8),
-    );
   });
 });

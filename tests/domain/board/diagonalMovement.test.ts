@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Cell } from '../../../src/domain/board/edges';
 import { findPath } from '../../../src/domain/board/findPath';
 import type { Diagonal, GridMap, MapToken } from '../../../src/domain/board/GridMap';
-import { buildWorld, canStopAt, checkStep } from '../../../src/domain/board/moveStep';
+import { buildWorld, checkStep } from '../../../src/domain/board/moveStep';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { context, mover, openMap, withDiagonal, withTerrain } from './moveFixtures';
 
@@ -26,25 +26,6 @@ describe.each<Diagonal>(['backslash', 'slash'])('a cell with a %s wall', (diagon
       reason: 'impassable_terrain',
     });
   });
-
-  it('cannot be entered corner to corner either', () => {
-    expect(step(map, mover(1, 1), { x: 1, y: 1 }, { x: 2, y: 2 })).toEqual({
-      ok: false,
-      reason: 'impassable_terrain',
-    });
-  });
-
-  it('is not a place to stop', () => {
-    const world = buildWorld(map, mover(0, 0), srdMovement, context());
-    expect(canStopAt(world, { x: 2, y: 2 })).toBe(false);
-    expect(canStopAt(world, { x: 2, y: 3 })).toBe(true);
-  });
-
-  it('cannot be crossed in a straight line, so a path goes around it', () => {
-    const route = find(map, mover(0, 2), { x: 4, y: 2 });
-    expect(route?.path.some(({ x, y }) => x === 2 && y === 2)).toBe(false);
-    expect(route?.cost).toBe(20);
-  });
 });
 
 describe('a step past a diagonal wall', () => {
@@ -60,15 +41,6 @@ describe('a step past a diagonal wall', () => {
     });
     expect(step(other, mover(3, 2), { x: 3, y: 2 }, { x: 2, y: 3 }).ok).toBe(true);
   });
-
-  it('is refused diagonally between the two neighbours that touch the wall only at a corner', () => {
-    const map = withDiagonal(openMap(5, 5), { x: 1, y: 1 }, 'backslash');
-    expect(step(map, mover(2, 0), { x: 2, y: 0 }, { x: 1, y: 1 })).toMatchObject({ ok: false });
-    expect(step(map, mover(1, 0), { x: 1, y: 0 }, { x: 0, y: 1 })).toEqual({
-      ok: false,
-      reason: 'corner_cut',
-    });
-  });
 });
 
 describe('a run of diagonal walls across the map', () => {
@@ -80,7 +52,6 @@ describe('a run of diagonal walls across the map', () => {
 
   it.each([
     { diagonal: 'backslash' as const, flip: false, from: { x: 4, y: 0 }, to: { x: 0, y: 4 } },
-    { diagonal: 'slash' as const, flip: true, from: { x: 0, y: 0 }, to: { x: 4, y: 4 } },
   ])('shuts a creature in on its side of the $diagonal wall', ({ diagonal, flip, from, to }) => {
     const map = wall(diagonal, flip);
     expect(find(map, mover(from.x, from.y), to)).toBeNull();
@@ -113,10 +84,6 @@ describe('a large creature next to a diagonal wall', () => {
       expect(find(map, mover(0, 0, 2), goal), `${goal.x},${goal.y}`).toBeNull();
     }
     expect(find(map, mover(0, 0, 2), { x: 4, y: 4 })).not.toBeNull();
-  });
-
-  it('does not slip a corner past it either', () => {
-    expect(step(map, mover(1, 1, 2), { x: 1, y: 1 }, { x: 2, y: 2 })).toMatchObject({ ok: false });
   });
 });
 

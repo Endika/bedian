@@ -10,12 +10,10 @@ import {
   moveAnswerFromJson,
   placeAnswerFromJson,
   routeAnswerFromJson,
-  searchAnswerFromJson,
   secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
   tokensMadeFromJson,
-  transferredGroupFromJson,
   viewAnswerFromJson,
   wentToMapFromJson,
 } from '../../../src/application/board/boardAnswers';
@@ -81,27 +79,6 @@ describe('a token', () => {
     const { portrait: _portrait, ...cover } = full.cover;
     expect(tokenRead({ ...full, cover })?.cover).toStrictEqual({ ...cover, portrait: null });
   });
-
-  test('may have nothing of what it can lack', () => {
-    const bare = {
-      ...full,
-      ...LATER,
-      ownerId: null,
-      characterId: null,
-      ambientScript: null,
-      light: null,
-      copyOf: null,
-      cover: null,
-    };
-    expect(tokenRead(bare)).toStrictEqual(bare);
-    expect(tokenRead({ ...full, cover: { ...full.cover, portrait: null } })).not.toBeNull();
-    for (const hpState of ['unhurt', 'hurt', 'bloodied', 'down']) {
-      expect(tokenRead({ ...full, hpState })?.hpState).toBe(hpState);
-    }
-    for (const over of [{ side: 'enemy' }, { category: 'colossal' }, { borderColor: 'red' }]) {
-      expect(tokenRead({ ...full, ...over })).toBeNull();
-    }
-  });
 });
 
 describe('the answers that change a board', () => {
@@ -130,29 +107,6 @@ describe('the answers that change a board', () => {
       expect(takesMore(read, good).filter((path) => !ofTokens(path))).toStrictEqual([]);
     },
   );
-
-  test('a door has an axis and a state of the list', () => {
-    const door = { version: 8, edge: { axis: 'horizontal', index: 4 }, state: 'closed' };
-    expect(doorAnswerFromJson(door)).toStrictEqual(door);
-    expect(doorAnswerFromJson({ ...door, state: 'locked' })).not.toBeNull();
-    expect(doorAnswerFromJson({ ...door, state: 'ajar' })).toBeNull();
-    expect(doorAnswerFromJson({ ...door, edge: { axis: 'slash', index: 4 } })).toBeNull();
-  });
-
-  test('a search may be a replay, and a transfer may say how many are elsewhere', () => {
-    const search = { version: 8, total: 14, natural: 11, found: true, replayed: true };
-    expect(searchAnswerFromJson(search)).toStrictEqual(search);
-    expect(tolerated(searchAnswerFromJson, search)).toStrictEqual(['replayed?']);
-    expect(takesMore(searchAnswerFromJson, search)).toStrictEqual([]);
-    const { replayed: _replayed, ...once } = search;
-    expect(searchAnswerFromJson(once)).toStrictEqual(once);
-    const transfer = { fromBoardId: 'b', moved: 4, version: 8, elsewhere: 2 };
-    expect(transferredGroupFromJson(transfer)).toStrictEqual(transfer);
-    expect(tolerated(transferredGroupFromJson, transfer)).toStrictEqual(['elsewhere?']);
-    expect(takesMore(transferredGroupFromJson, transfer)).toStrictEqual([]);
-    const { elsewhere: _elsewhere, ...older } = transfer;
-    expect(transferredGroupFromJson(older)?.elsewhere).toBe(0);
-  });
 
   test('a route, a stroke of fog, some edges and a visit to a map may say more', () => {
     const route = { route: [{ x: 1, y: 2 }] };

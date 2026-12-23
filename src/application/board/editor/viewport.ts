@@ -29,7 +29,7 @@ const WHEEL_LIMIT = 2;
 const LINE_PIXELS = 16;
 const PAGE_PIXELS = 400;
 
-export const clampCellPx = (cellPx: number): number =>
+const clampCellPx = (cellPx: number): number =>
   Math.min(Math.max(cellPx, MIN_CELL_PX), MAX_CELL_PX);
 
 export const zoomPercent = (cellPx: number): number => Math.round((cellPx / BASE_CELL_PX) * 100);

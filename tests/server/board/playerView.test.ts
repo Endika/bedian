@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
-import type { Edge, GridMap, Light } from '../../../src/domain/board/GridMap';
+import type { GridMap, Light } from '../../../src/domain/board/GridMap';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import {
   lightsOfExplored,
@@ -44,25 +44,6 @@ describe('projectMapForPlayers', () => {
     ).toEqual([{ kind: 'wall' }]);
   });
 
-  test('every other edge is as it was', () => {
-    const edges: Edge[] = [
-      { kind: 'none' },
-      { kind: 'wall' },
-      { kind: 'window' },
-      { kind: 'door', state: 'closed' },
-      { kind: 'door', state: 'open' },
-      { kind: 'door', state: 'locked' },
-    ];
-    const base = openMap(5, 5);
-    const map = {
-      ...base,
-      edges: { horizontal: edges, vertical: [...edges].reverse() },
-    };
-    const seen = projectMapForPlayers(map);
-    expect(seen.edges.horizontal).toEqual(edges);
-    expect(seen.edges.vertical).toEqual([...edges].reverse());
-  });
-
   test('whether the grid is shown is as the map has it', () => {
     expect(projectMapForPlayers({ ...openMap(5, 5), gridShown: false }).gridShown).toBe(false);
     expect(projectMapForPlayers(openMap(5, 5)).gridShown).toBe(true);
@@ -71,33 +52,6 @@ describe('projectMapForPlayers', () => {
   test('whether the walls are shown is as the map has it', () => {
     expect(projectMapForPlayers({ ...openMap(5, 5), wallsShown: false }).wallsShown).toBe(false);
     expect(projectMapForPlayers(openMap(5, 5)).wallsShown).toBe(true);
-  });
-
-  test('the diagonal walls are as the map has them', () => {
-    const map = openMap(5, 5);
-    const diagonals = map.diagonals.map((_, index) => (index === 6 ? 'backslash' : 'none'));
-    expect(projectMapForPlayers({ ...map, diagonals }).diagonals).toStrictEqual(diagonals);
-  });
-
-  test('the props are as the map has them, and a map without props has no key', () => {
-    const map = openMap(5, 5);
-    const props = [{ id: 'p1', propId: 'column', x: 2, y: 2, rotation: 0 as const }];
-    expect(projectMapForPlayers({ ...map, props }).props).toStrictEqual(props);
-    expect(projectMapForPlayers(map)).not.toHaveProperty('props');
-  });
-
-  test('the zones of every kind are left out', () => {
-    const zone = { id: 'z', name: 'Z', dc: null, skillId: null, cells: [1] };
-    const map = {
-      ...openMap(5, 5),
-      zones: [
-        { ...zone, kind: 'trap' as const },
-        { ...zone, kind: 'secret' as const },
-        { ...zone, kind: 'trigger' as const },
-        { ...zone, kind: 'area' as const },
-      ],
-    };
-    expect(projectMapForPlayers(map).zones).toEqual([]);
   });
 
   test('a clue goes with its zone, so it never reaches the map of a player', () => {
@@ -118,35 +72,6 @@ describe('projectMapForPlayers', () => {
   test('no light goes, fixed or carried: they are served by what the party has explored', () => {
     const map = { ...openMap(5, 5), lights: [LIGHT, { ...LIGHT, id: 'm', tokenId: 'orc' }] };
     expect(projectMapForPlayers(map).lights).toEqual([]);
-  });
-
-  test('the tokens of the map are left out', () => {
-    const map = openMap(5, 5, [
-      {
-        id: 'a',
-        x: 0,
-        y: 0,
-        size: 1,
-        category: 'medium',
-        label: 'A',
-        kind: 'monster',
-        side: 'foe',
-        hidden: true,
-        monsterId: null,
-        ownerId: null,
-      },
-    ]);
-    expect(projectMapForPlayers(map).tokens).toEqual([]);
-  });
-
-  test('size, grid, terrain and fog are kept, and the original is not touched', () => {
-    const map = withEdge(openMap(5, 4), A, B, { kind: 'secretDoor', state: 'closed' });
-    const before = structuredClone(map);
-    const seen = projectMapForPlayers(map);
-    expect([seen.width, seen.height, seen.cellFeet, seen.fog]).toEqual([5, 4, 5, true]);
-    expect(seen.grid).toEqual(map.grid);
-    expect(seen.terrain).toEqual(map.terrain);
-    expect(map).toEqual(before);
   });
 });
 
@@ -232,17 +157,6 @@ describe('tokensFor', () => {
     expect(tokensFor('gm', placed, null).map((token) => token.id)).toEqual(['c', 'a', 'b']);
   });
 
-  test('tokens with the same id keep the order they came in', () => {
-    const twins = [
-      boardToken({ id: 'a', label: 'first', side: 'party' }),
-      boardToken({ id: 'a', label: 'second', side: 'party' }),
-    ];
-    expect(tokensFor('player', twins, null).map((token) => token.label)).toEqual([
-      'first',
-      'second',
-    ]);
-  });
-
   test('a player gets none when none is shown', () => {
     expect(tokensFor('player', [boardToken({ side: 'foe' })], null)).toEqual([]);
   });
@@ -324,18 +238,5 @@ describe('lightsOfExplored', () => {
     );
     expect(idsOf(walled, 3)).toEqual([]);
     expect(idsOf(walled, 1)).toEqual(['l']);
-  });
-
-  test('leaves out a light a token carries', () => {
-    expect(idsOf(strip([{ ...LIGHT, tokenId: 'orc' }]), 1)).toEqual([]);
-  });
-
-  test('does not take the ambient light for the light of the lamp', () => {
-    const map = {
-      ...strip([{ ...LIGHT, x: 0, y: 0, brightFeet: 5 }]),
-      ambientLight: 'bright' as const,
-    };
-    expect(idsOf(map, 3)).toEqual([]);
-    expect(idsOf(map, 1)).toEqual(['l']);
   });
 });

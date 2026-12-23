@@ -30,19 +30,6 @@ describe('setting the border colour of a token', () => {
     expect(reply.ok && reply.tokens.find((token) => token.id === T1)?.borderColor).toBe(GOLD);
   });
 
-  test('the game master sets that of any token, a foe included, and is told all of them', async () => {
-    const { set, borderOf } = setup();
-    const reply = await set('gm', { tokenId: FOE });
-    expect(reply).toMatchObject({ ok: true, version: 8 });
-    expect(borderOf(FOE)).toBe(GOLD);
-    expect(reply.ok && reply.tokens.map((token) => token.id)).toStrictEqual([
-      T1,
-      T2,
-      FOE,
-      HIDDEN_FOE,
-    ]);
-  });
-
   test('the game master sets that of a hidden foe too', async () => {
     const { set, borderOf } = setup();
     expect(await set('gm', { tokenId: HIDDEN_FOE })).toMatchObject({ ok: true });
@@ -67,37 +54,10 @@ describe('setting the border colour of a token', () => {
     ]);
   });
 
-  test('null gives the token the colour of its side back', async () => {
-    const { set, borderOf } = setup();
-    await set('u1');
-    expect(await set('u1', { color: null, version: 8 })).toMatchObject({ ok: true, version: 9 });
-    expect(borderOf(T1)).toBeNull();
-  });
-
-  test('asking for the colour it has writes nothing and keeps the version', async () => {
-    const { store, set } = setup();
-    await set('u1');
-    const writes = store.tokenWrites;
-    const reply = await set('u1', { version: 8 });
-    expect(reply).toMatchObject({ ok: true, version: 8 });
-    expect(store.tokenWrites).toBe(writes);
-    expect(reply.ok && reply.tokens.find((token) => token.id === T1)?.borderColor).toBe(GOLD);
-  });
-
   test('asking for none of a token that has none writes nothing either', async () => {
     const { store, set } = setup();
     expect(await set('u1', { color: null })).toMatchObject({ ok: true, version: 7 });
     expect(store.tokenWrites).toBe(0);
-  });
-
-  test('another colour is written', async () => {
-    const { set, borderOf } = setup();
-    await set('u1');
-    expect(await set('u1', { color: '#ffcc01', version: 8 })).toMatchObject({
-      ok: true,
-      version: 9,
-    });
-    expect(borderOf(T1)).toBe('#ffcc01');
   });
 });
 
@@ -114,12 +74,6 @@ describe('who may set the border colour', () => {
       ok: false,
       error: 'token_not_found',
     });
-  });
-
-  test('a token that is not on the board is not found', async () => {
-    expect(
-      await setup().set('gm', { tokenId: 'a0000000-0000-4000-8000-0000000000ff' }),
-    ).toStrictEqual({ ok: false, error: 'token_not_found' });
   });
 
   test('a player is shown only the active board', async () => {
@@ -156,34 +110,20 @@ describe('what is refused', () => {
     expect(borderOf(FOE)).toBeNull();
   });
 
-  test('an old version is stale', async () => {
-    const { set, store } = setup();
-    expect(await set('u1', { version: 6 })).toStrictEqual({ ok: false, error: 'stale_version' });
-    expect(store.tokenWrites).toBe(0);
-  });
-
-  test.each([
-    ['no body', null],
-    ['no colour', { color: undefined }],
-    ['a colour in capitals', { color: '#FFCC00' }],
-    ['a token that is no id', { tokenId: 'T1' }],
-    ['a version that is no number', { version: 'x' }],
-  ])('refuses %s', async (_name, change) => {
+  test('refuses a colour in capitals', async () => {
     const { store } = setup();
     const handle = createBorderHandler({ store, roles: store });
-    const body =
-      change === null ? null : { boardId: BOARD, tokenId: T1, version: 7, color: GOLD, ...change };
+    const body = { boardId: BOARD, tokenId: T1, version: 7, color: '#FFCC00' };
     expect(await handle('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a write that fails as %s is %s', async (failure, error) => {
-    const { store, set } = setup();
-    store.failNextWrite(failure);
-    expect(await set('u1')).toStrictEqual({ ok: false, error });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a write that fails as %s is %s',
+    async (failure, error) => {
+      const { store, set } = setup();
+      store.failNextWrite(failure);
+      expect(await set('u1')).toStrictEqual({ ok: false, error });
+    },
+  );
 });

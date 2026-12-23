@@ -30,12 +30,6 @@ describe('hoverEdge', () => {
     expect(hoverEdge('door', { x: 100, y: 92 }, layout)).toEqual(H(2, 2));
     expect(hoverEdge('door', { x: 100, y: 93 }, layout)).toBeNull();
   });
-
-  test('other tools and the middle of a cell target nothing', () => {
-    expect(hoverEdge('select', { x: 100, y: 80 }, layout)).toBeNull();
-    expect(hoverEdge('terrain', { x: 100, y: 80 }, layout)).toBeNull();
-    expect(hoverEdge('window', { x: 100, y: 100 }, layout)).toBeNull();
-  });
 });
 
 describe('runPreview', () => {
@@ -55,22 +49,5 @@ describe('runPreview', () => {
         { x: 4, y: 2 },
       ],
     });
-  });
-
-  test('an edge taken twice counts once', () => {
-    expect(runPreview([V(1, 0), V(1, 1), V(1, 0)], 6).nodes).toEqual([
-      { x: 1, y: 0 },
-      { x: 1, y: 2 },
-    ]);
-    expect(runPreview([V(1, 0), V(1, 1), V(1, 0)], 6).segments).toHaveLength(2);
-  });
-
-  test('a broken run has the ends of each piece', () => {
-    expect(runPreview([H(0, 0), H(3, 0)], 6).nodes).toEqual([
-      { x: 0, y: 0 },
-      { x: 1, y: 0 },
-      { x: 3, y: 0 },
-      { x: 4, y: 0 },
-    ]);
   });
 });

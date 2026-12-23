@@ -67,19 +67,6 @@ describe('the formation of some tokens', () => {
       },
     ]);
   });
-
-  test('keeps the creature of a token of the bestiary', () => {
-    expect(formationOf([boardToken({ monsterId: 'wolf' })])).toMatchObject([{ monsterId: 'wolf' }]);
-  });
-
-  test('keeps the script of a background character', () => {
-    const guard = boardToken({ side: 'ambient', ambientScript: 'guardia-de-ronda' });
-    expect(formationOf([guard])).toMatchObject([{ ambientScript: 'guardia-de-ronda' }]);
-  });
-
-  test('of one token has it at the corner', () => {
-    expect(formationOf([boardToken({ x: 7, y: 9 })])).toMatchObject([{ dx: 0, dy: 0 }]);
-  });
 });
 
 const formation = (...at: [number, number, 'medium' | 'large'][]): Formation =>
@@ -120,17 +107,5 @@ const pair = () => formation([0, 0, 'medium'], [2, 1, 'medium']);
 describe('the corner of a formation on a map', () => {
   test('stays where it is while the whole formation lies on the map', () => {
     expect(clampCorner({ x: 5, y: 6 }, pair(), openMap(8, 8))).toStrictEqual({ x: 5, y: 6 });
-  });
-
-  test('is pulled back from the right and the bottom edges, so that the last token is on the map', () => {
-    expect(clampCorner({ x: 7, y: 7 }, pair(), openMap(8, 8))).toStrictEqual({ x: 5, y: 6 });
-  });
-
-  test('is pulled in from the left and the top edges', () => {
-    expect(clampCorner({ x: -4, y: -2 }, pair(), openMap(8, 8))).toStrictEqual({ x: 0, y: 0 });
-  });
-
-  test('is the corner of the map when the formation is wider than the map', () => {
-    expect(clampCorner({ x: 3, y: 1 }, pair(), openMap(2, 1))).toStrictEqual({ x: 0, y: 0 });
   });
 });

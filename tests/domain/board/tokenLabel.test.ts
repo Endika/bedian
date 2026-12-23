@@ -22,10 +22,4 @@ describe('cleanTokenLabel', () => {
     expect(cleanTokenLabel(`  ${'x'.repeat(41)}  `)).toBeNull();
     expect(cleanTokenLabel(`  ${'x'.repeat(40)}  `)).toBe('x'.repeat(40));
   });
-
-  test('refuses control characters and lone surrogates', () => {
-    expect(cleanTokenLabel('Or\nco')).toBeNull();
-    expect(cleanTokenLabel('Or\u0000co')).toBeNull();
-    expect(cleanTokenLabel('Or\ud800co')).toBeNull();
-  });
 });

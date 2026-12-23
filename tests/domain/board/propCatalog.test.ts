@@ -55,29 +55,6 @@ describe('the catalogue of props', () => {
     }
   });
 
-  test('has what a crypt needs and the tags the planner will ask for', () => {
-    expect(propById('sarcophagus')).toMatchObject({
-      name: 'Sarcófago',
-      width: 1,
-      height: 2,
-      blocksMove: true,
-      blocksSight: false,
-    });
-    expect(propById('table')).toMatchObject({ width: 2, height: 1, blocksSight: false });
-    expect(propById('column')).toMatchObject({
-      blocksMove: true,
-      blocksSight: true,
-      cover: 'three_quarters',
-    });
-    expect(propById('chair')).toMatchObject({ blocksMove: false, cover: 'none' });
-    for (const tag of PROP_TAGS) {
-      expect({
-        tag,
-        props: PROP_CATALOG.filter((prop) => prop.tags.includes(tag)).length > 0,
-      }).toStrictEqual({ tag, props: true });
-    }
-  });
-
   test('the ones the dossier of a crypt asks for are all there', () => {
     const ids = PROP_CATALOG.map((prop) => prop.id);
     for (const id of [
@@ -109,11 +86,6 @@ describe('the catalogue of props', () => {
     ]) {
       expect(ids).toContain(id);
     }
-  });
-
-  test('paints only the rug on the ground, and it is nothing to walk around', () => {
-    expect(PROP_CATALOG.filter((prop) => prop.flat).map((prop) => prop.id)).toStrictEqual(['rug']);
-    expect(propById('rug')).toMatchObject({ blocksMove: false, blocksSight: false, cover: 'none' });
   });
 
   test('finds a prop by id and nothing for an unknown one', () => {

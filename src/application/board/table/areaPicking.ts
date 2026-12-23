@@ -24,7 +24,7 @@ export type AreaPicking = {
 
 export type AreaPickRequest = { shape: AreaShape; feet: number; origin: Cell; at: Cell };
 
-export const sameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
+const sameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
 /** A cone or a line begins at the step of its aim, with the origin it was given; the others, at the cell of their centre. */
 export const startPicking = ({ shape, feet, origin, at }: AreaPickRequest): AreaPicking => ({

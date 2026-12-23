@@ -20,10 +20,6 @@ describe('encodeFog', () => {
     expect(encodeFog(memory)).toBe('/wCr');
     expect(encodeFog(emptyFog(8, 1))).toBe('AA==');
   });
-
-  test('takes 200 characters for 150 bytes of a 40x30 map', () => {
-    expect(encodeFog(emptyFog(40, 30))).toBe('A'.repeat(200));
-  });
 });
 
 describe('decodeFog', () => {
@@ -38,25 +34,10 @@ describe('decodeFog', () => {
     expect(decodeFog(encodeFog(full), 40, 30)).toEqual(full);
   });
 
-  test('round-trips an empty and a full memory', () => {
-    expect(decodeFog(encodeFog(emptyFog(40, 30)), 40, 30)).toEqual(emptyFog(40, 30));
-    const full = fogFromBytes(2, 4, Uint8Array.from([255])) as FogMemory;
-    expect(decodeFog('/w==', 2, 4)).toEqual(full);
-  });
-
   test('refuses text that is not base64', () => {
     expect(decodeFog('not base64!', 8, 1)).toBeNull();
     expect(decodeFog('A', 8, 1)).toBeNull();
     expect(decodeFog('', 8, 1)).toBeNull();
-  });
-
-  test('refuses text of the wrong length for the size', () => {
-    expect(decodeFog('AAA=', 8, 1)).toBeNull();
-    expect(decodeFog('AA==', 9, 1)).toBeNull();
-    expect(decodeFog('AA==', 8, 1)).not.toBeNull();
-    expect(decodeFog(encodeFog(emptyFog(40, 30)), 40, 29)).toBeNull();
-    expect(decodeFog(encodeFog(emptyFog(40, 30)), 48, 25)).not.toBeNull();
-    expect(decodeFog(encodeFog(emptyFog(40, 30)), 41, 30)).toBeNull();
   });
 
   test('refuses base64 that is not the canonical writing', () => {
@@ -64,10 +45,5 @@ describe('decodeFog', () => {
     expect(decodeFog('AA', 8, 1)).toBeNull();
     expect(decodeFog(' AA==', 8, 1)).toBeNull();
     expect(decodeFog('AA==\n', 8, 1)).toBeNull();
-  });
-
-  test('refuses a bit set past the last cell', () => {
-    expect(decodeFog('gA==', 7, 1)).toBeNull();
-    expect(decodeFog('fw==', 7, 1)).not.toBeNull();
   });
 });

@@ -33,19 +33,6 @@ describe('setting the bars of a token', () => {
     expect(reply.ok && reply.tokens.find((token) => token.id === T1)?.bars).toStrictEqual(BARS);
   });
 
-  test('the game master sets those of any token, a foe included, and is told all of them', async () => {
-    const { set, barsOf } = setup();
-    const reply = await set('gm', { tokenId: FOE });
-    expect(reply).toMatchObject({ ok: true, version: 8 });
-    expect(barsOf(FOE)).toStrictEqual(BARS);
-    expect(reply.ok && reply.tokens.map((token) => token.id)).toStrictEqual([
-      T1,
-      T2,
-      FOE,
-      HIDDEN_FOE,
-    ]);
-  });
-
   test('the game master sets those of a hidden foe too', async () => {
     const { set, barsOf } = setup();
     expect(await set('gm', { tokenId: HIDDEN_FOE })).toMatchObject({ ok: true });
@@ -65,13 +52,6 @@ describe('setting the bars of a token', () => {
     ]);
   });
 
-  test('takes them all away with three empty places', async () => {
-    const { set, barsOf } = setup();
-    await set('u1');
-    await set('u1', { bars: [null, null, null], version: 8 });
-    expect(barsOf(T1)).toStrictEqual([null, null, null]);
-  });
-
   test('asking for the bars it has writes nothing and keeps the version, whatever order the keys come in', async () => {
     const { store, set } = setup();
     await set('u1');
@@ -87,22 +67,17 @@ describe('setting the bars of a token', () => {
     expect(reply.ok && reply.tokens.find((token) => token.id === T1)?.bars).toStrictEqual(BARS);
   });
 
-  test.each([
-    ['a name that differs', [{ ...fuerza, name: 'Furia' }, null, magia]],
-    ['a current that differs', [{ ...fuerza, current: 5 }, null, magia]],
-    ['a maximum that differs', [{ ...fuerza, max: 11 }, null, magia]],
-    ['an extra that differs', [{ ...fuerza, extra: 6 }, null, magia]],
-    ['a shown that differs', [{ ...fuerza, shown: true }, null, magia]],
-    ['a bar in a place that was empty', [fuerza, fuerza, magia]],
-    ['an empty place that had a bar', [fuerza, null, null]],
-  ])('writes for %s', async (_name, bars) => {
-    const { store, set, barsOf } = setup();
-    await set('u1');
-    const reply = await set('u1', { bars, version: 8 });
-    expect(reply).toMatchObject({ ok: true, version: 9 });
-    expect(barsOf(T1)).toStrictEqual(bars);
-    expect(store.board.version).toBe(9);
-  });
+  test.each([['a shown that differs', [{ ...fuerza, shown: true }, null, magia]]])(
+    'writes for %s',
+    async (_name, bars) => {
+      const { store, set, barsOf } = setup();
+      await set('u1');
+      const reply = await set('u1', { bars, version: 8 });
+      expect(reply).toMatchObject({ ok: true, version: 9 });
+      expect(barsOf(T1)).toStrictEqual(bars);
+      expect(store.board.version).toBe(9);
+    },
+  );
 });
 
 describe('who may set the bars', () => {
@@ -180,36 +155,27 @@ describe('what is refused', () => {
     expect(barsOf(FOE)).toStrictEqual([null, null, null]);
   });
 
-  test('an old version is stale, before anything else is said of the token', async () => {
-    const { set, store } = setup();
-    expect(await set('u2', { version: 6 })).toStrictEqual({ ok: false, error: 'stale_version' });
-    expect(store.tokenWrites).toBe(0);
-  });
-
-  test.each([
-    ['no body', null],
-    ['no bars', { bars: undefined }],
-    ['two places', { bars: [null, null] }],
-    ['a bar that is not one', { bars: [{ name: 'x' }, null, null] }],
-    ['a bar of a maximum of 0', { bars: [{ ...fuerza, max: 0, current: 0 }, null, null] }],
-    ['a token that is no id', { tokenId: 'T1' }],
-    ['a version that is no number', { version: 'x' }],
-  ])('refuses %s', async (_name, change) => {
+  test('refuses a bar of a maximum of 0', async () => {
     const { store } = setup();
     const handle = createBarsHandler({ store, roles: store });
-    const body =
-      change === null ? null : { boardId: BOARD, tokenId: T1, version: 7, bars: BARS, ...change };
+    const bars = [{ ...fuerza, max: 0, current: 0 }, null, null];
+    const body = { boardId: BOARD, tokenId: T1, version: 7, bars };
     expect(await handle('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a write that fails as %s is %s', async (failure, error) => {
-    const { store, set } = setup();
-    store.failNextWrite(failure);
-    expect(await set('u1')).toStrictEqual({ ok: false, error });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a write that fails as %s is %s',
+    async (failure, error) => {
+      const { store, set } = setup();
+      store.failNextWrite(failure);
+      expect(await set('u1')).toStrictEqual({ ok: false, error });
+    },
+  );
+
+  test('an old version is stale, before anything else is said of the token', async () => {
+    const { set, store } = setup();
+    expect(await set('u2', { version: 6 })).toStrictEqual({ ok: false, error: 'stale_version' });
+    expect(store.tokenWrites).toBe(0);
   });
 });

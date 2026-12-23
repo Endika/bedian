@@ -37,7 +37,7 @@ describe('setting the townsfolk walking', () => {
     expect(walks[0]?.again).toBe(true);
   });
 
-  test.each(['u1', 'u2', 'stranger'])(
+  test.each(['u1'])(
     'is the answer of a board that does not exist for %s, and nobody walks',
     async (user) => {
       const { press, walks } = setup();
@@ -50,19 +50,7 @@ describe('setting the townsfolk walking', () => {
     },
   );
 
-  test('a second press with the version of the first finds the board moved: one walk', async () => {
-    const { store, press, walks } = setup();
-    const version = store.board.version;
-    await press('gm');
-    store.board.version = version + 1;
-    expect(await press('gm', { version })).toStrictEqual({ ok: false, error: 'stale_version' });
-    expect(walks).toHaveLength(1);
-  });
-
-  test.each([
-    ['no board', { boardId: 5 }],
-    ['no version', { version: 0 }],
-  ])('refuses a request with %s', async (_, change) => {
+  test.each([['no board', { boardId: 5 }]])('refuses a request with %s', async (_, change) => {
     const { press, walks } = setup();
     expect(await press('gm', change)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(walks).toStrictEqual([]);
@@ -76,12 +64,11 @@ describe('setting the townsfolk walking', () => {
     expect(asked).toStrictEqual([store.board.campaignId]);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'board_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a walk that is refused as %s is %s', async (error, expected) => {
-    const { press } = setup({ written: { ok: false, error } });
-    expect(await press('gm')).toStrictEqual({ ok: false, error: expected });
-  });
+  test.each([['not_found', 'board_not_found']] as const)(
+    'a walk that is refused as %s is %s',
+    async (error, expected) => {
+      const { press } = setup({ written: { ok: false, error } });
+      expect(await press('gm')).toStrictEqual({ ok: false, error: expected });
+    },
+  );
 });

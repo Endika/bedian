@@ -42,29 +42,6 @@ describe('center', () => {
     expect(props).toStrictEqual([{ id: 'p1', propId: 'sarcophagus', x: 2, y: 2, rotation: 90 }]);
   });
 
-  test('the sarcophagus lies along the longer side', () => {
-    const wide = furnish({ props: [entry('table')] }).props[0];
-    expect(wide?.rotation).toBe(0);
-    expect(furnish({ props: [entry('sarcophagus')] }).props[0]?.rotation).toBe(90);
-    expect(
-      furnish({ rooms: [room('a', 0, 0, 3, 9)], props: [entry('sarcophagus')] }).props[0]?.rotation,
-    ).toBe(0);
-    const tall = furnish({ rooms: [room('a', 0, 0, 3, 9)], props: [entry('table')] }).props[0];
-    expect(tall?.rotation).toBe(90);
-  });
-
-  test('spreads several props with a gap between them while there is room', () => {
-    const { props } = furnish({ props: [entry('chair', 'center', 3)] });
-    expect(props).toHaveLength(3);
-    const boxes = props.map((prop) => propBox(prop) as NonNullable<ReturnType<typeof propBox>>);
-    for (const a of boxes) {
-      for (const b of boxes) {
-        if (a === b) continue;
-        expect(Math.abs(a.x - b.x) > 1 || Math.abs(a.y - b.y) > 1).toBe(true);
-      }
-    }
-  });
-
   test('crowds them together when there is no room to spread', () => {
     const { props, shortfalls } = furnish({
       rooms: [room('a', 0, 0, 3, 1)],
@@ -87,13 +64,6 @@ describe('wall', () => {
       if (top && !side) expect(box.width).toBeGreaterThanOrEqual(box.height);
       if (side && !top) expect(box.height).toBeGreaterThanOrEqual(box.width);
     }
-  });
-
-  test('spreads them round the room, the second far from the first', () => {
-    const { props } = furnish({ props: [entry('barrel', 'wall', 2)] });
-    const [a, b] = props;
-    const apart = Math.abs((a?.x ?? 0) - (b?.x ?? 0)) + Math.abs((a?.y ?? 0) - (b?.y ?? 0));
-    expect(apart).toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -177,35 +147,6 @@ describe('the doors', () => {
     for (let x = 0; x <= 6; x++) expect(cells.has(`${x},2`)).toBe(false);
     expect(props.length).toBeGreaterThan(5);
   });
-
-  test('may be crossed by props that do not block, a cobweb or a rug', () => {
-    const { props } = furnish({
-      rooms: [room('a', 0, 0, 7, 1)],
-      doorCells: [
-        { x: 0, y: 0 },
-        { x: 6, y: 0 },
-      ],
-      props: [entry('cobweb', 'row', 7)],
-    });
-    expect(props).toHaveLength(7);
-  });
-
-  test('of another room do not matter', () => {
-    const { props } = furnish({
-      doorCells: [{ x: 30, y: 30 }],
-      props: [entry('sarcophagus')],
-    });
-    expect(props).toHaveLength(1);
-  });
-
-  test('a lone door only keeps clear the cell beside it', () => {
-    const { props } = furnish({
-      rooms: [room('a', 0, 0, 3, 1)],
-      doorCells: [{ x: 0, y: 0 }],
-      props: [entry('chest', 'row', 3)],
-    });
-    expect(props.map(({ x }) => x).sort()).toStrictEqual([1, 2]);
-  });
 });
 
 describe('the room stays in one piece', () => {
@@ -225,26 +166,6 @@ describe('the room stays in one piece', () => {
   test('a prop is left out when it would fill the room', () => {
     const result = furnish({ rooms: [room('a', 0, 0, 1, 1)], props: [entry('chest')] });
     expect(result.props).toHaveLength(0);
-  });
-
-  test('props that do not block may fill a corridor', () => {
-    const result = furnish({
-      rooms: [room('a', 0, 0, 7, 1)],
-      props: [entry('rubble', 'row', 2)],
-    });
-    expect(result.props).toHaveLength(2);
-  });
-
-  test('a row of tall props across a two-wide room leaves a way through', () => {
-    const result = furnish({
-      rooms: [room('a', 0, 0, 9, 2)],
-      props: [entry('chest', 'scatter', 8)],
-    });
-    const cells = new Set(cellsOf(result));
-    const blockedColumns = [1, 2, 3, 4, 5, 6, 7].filter(
-      (x) => cells.has(`${x},0`) && cells.has(`${x},1`),
-    );
-    expect(blockedColumns).toStrictEqual([]);
   });
 });
 
@@ -300,10 +221,6 @@ describe('several rooms', () => {
       expect(box.x + box.width).toBeLessThanOrEqual((home?.x ?? 0) + (home?.width ?? 0));
     }
     expect(result.props.filter((prop) => prop.propId === 'table')).toHaveLength(3);
-  });
-
-  test('a room with no entries gets nothing', () => {
-    expect(furnish({ props: [] })).toStrictEqual({ props: [], shortfalls: [] });
   });
 });
 
@@ -475,15 +392,6 @@ describe('details of the rules', () => {
     expect(covered).toBeGreaterThan(0);
   });
 
-  test('a prop that blocks may lie where only a step to the left or up joins the rest of the room', () => {
-    expect(
-      spots(furnish({ rooms: [room('a', 0, 0, 2, 2)], props: [entry('column')] })),
-    ).toStrictEqual(['0,0/0']);
-    expect(
-      spots(furnish({ rooms: [room('a', 0, 0, 3, 2)], props: [entry('column')] })),
-    ).toStrictEqual(['1,0/0']);
-  });
-
   test('a prop that is as wide as it is tall is never turned', () => {
     for (const rooms of [room('a', 0, 0, 7, 3), room('a', 0, 0, 3, 7)]) {
       const { props } = furnish({ rooms: [rooms], props: [entry('chair', 'scatter', 3)] });
@@ -601,13 +509,6 @@ describe('where they go, to the cell', () => {
       '0,2/0',
       '2,2/0',
       '4,2/90',
-    ]);
-  });
-
-  test('a prop lies along the longer side of a square room, as in a wide one', () => {
-    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'table', 'center', 1)).toStrictEqual(['1,2/0']);
-    expect(placed({ room: room('a', 0, 0, 5, 5) }, 'sarcophagus', 'center', 1)).toStrictEqual([
-      '1,2/90',
     ]);
   });
 

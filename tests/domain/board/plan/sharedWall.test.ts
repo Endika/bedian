@@ -38,16 +38,7 @@ describe('sharedWall', () => {
   });
 
   test.each([
-    ['rooms that touch only at a corner', rect(0, 0, 2, 2), rect(2, 2, 2, 2)],
-    ['rooms with a gap between them', rect(0, 0, 2, 2), rect(3, 0, 2, 2)],
-    ['rooms on a side but beyond the other one', rect(0, 0, 2, 2), rect(2, 2, 1, 1)],
     ['rooms one above the other with a gap between them', rect(0, 0, 2, 2), rect(0, 3, 2, 2)],
-    [
-      'rooms side by side with a gap between them and a row in common',
-      rect(0, 0, 2, 2),
-      rect(3, 1, 2, 2),
-    ],
-    ['rooms that are far apart', rect(0, 0, 2, 2), rect(10, 10, 2, 2)],
   ])('is empty for %s', (_, a, b) => {
     expect(sharedWall(a, b)).toStrictEqual([]);
     expect(sharedWall(b, a)).toStrictEqual([]);

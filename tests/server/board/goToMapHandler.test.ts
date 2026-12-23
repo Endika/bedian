@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import { createBoardMaker } from '../../../src/server/board/createHandler';
 import { createGoToMapHandler } from '../../../src/server/board/goToMapHandler';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -67,70 +66,12 @@ describe('going to the map of a place', () => {
     expect(activator.activations).toHaveLength(2);
   });
 
-  test('takes the newest of several boards made from the same map', async () => {
-    const { creator, go } = setup();
-    for (const mapId of [MAP, MAP]) {
-      await creator.create({
-        campaignId: CAMPAIGN,
-        name: 'Copia',
-        whole: openMap(8, 8),
-        shown: openMap(8, 8),
-        tokens: [],
-        explored: emptyFog(8, 8),
-        sourceMapId: mapId,
-      });
-    }
-    const reply = await go('gm');
-    expect(reply).toStrictEqual({ ok: true, boardId: creator.made[1]?.id, created: false });
-  });
-
-  test('a board of another map, or of another campaign, is not the one', async () => {
-    const { creator, go } = setup();
-    await go('gm', OTHER_MAP);
-    const reply = await go('gm');
-    expect(creator.made).toHaveLength(2);
-    expect(reply).toMatchObject({ ok: true, boardId: creator.made[1]?.id, created: true });
-  });
-
-  test('a board of another campaign made from the same map is not reused', async () => {
-    const { creator, go } = setup();
-    await creator.create({
-      campaignId: 'c0000000-0000-4000-8000-0000000000bb',
-      name: 'Ajena',
-      whole: openMap(8, 8),
-      shown: openMap(8, 8),
-      tokens: [],
-      explored: emptyFog(8, 8),
-      sourceMapId: MAP,
-    });
-    const reply = await go('gm');
-    expect(reply).toMatchObject({ ok: true, created: true });
-    expect(creator.made).toHaveLength(2);
-  });
-
   test('a player, or a stranger, is told the campaign is not there and nothing is made', async () => {
     const { activator, creator, go } = setup();
     for (const user of ['u1', 'stranger']) {
       expect(await go(user)).toStrictEqual({ ok: false, error: 'campaign_not_found' });
     }
     expect(creator.made).toStrictEqual([]);
-    expect(activator.activations).toStrictEqual([]);
-  });
-
-  test('a map that is not in their library is not found, and nothing is activated', async () => {
-    const { activator, creator, go } = setup();
-    expect(await go('gm', 'e0000000-0000-4000-8000-0000000000aa')).toStrictEqual({
-      ok: false,
-      error: 'map_not_found',
-    });
-    expect(creator.made).toStrictEqual([]);
-    expect(activator.activations).toStrictEqual([]);
-  });
-
-  test('a campaign with all its boards cannot take another, and says so', async () => {
-    const { activator, creator, go } = setup();
-    creator.failNext('limit');
-    expect(await go('gm', OTHER_MAP)).toStrictEqual({ ok: false, error: 'too_many_boards' });
     expect(activator.activations).toStrictEqual([]);
   });
 

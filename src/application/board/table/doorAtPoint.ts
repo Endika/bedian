@@ -5,7 +5,7 @@ import { edgeSegment } from './edgeSegment';
 import type { NearDoor } from './nearDoors';
 
 /** How near a touch must land to a door, in cells, to be for it. */
-export const DOOR_REACH = 0.3;
+const DOOR_REACH = 0.3;
 
 /**
  * The door a touch lands on, with its state: the nearest door edge within `DOOR_REACH` cells of the point, given in

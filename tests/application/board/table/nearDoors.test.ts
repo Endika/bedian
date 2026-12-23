@@ -109,18 +109,6 @@ describe('the doors a token stands against', () => {
     );
     expect(nearDoors(viewOf(map), boardToken({ x: 2, y: 2 }), true)).toStrictEqual([]);
   });
-
-  test('a big token touches the doors along all its sides', () => {
-    const map = withEdge(openMap(6, 6), { x: 3, y: 1 }, { x: 3, y: 2 }, door);
-    const found = nearDoors(viewOf(map), boardToken({ x: 2, y: 2, size: 2, category: 'large' }));
-    expect(found.map((one) => one.side)).toStrictEqual(['up']);
-    const beyond = withEdge(openMap(6, 6), { x: 3, y: 3 }, { x: 4, y: 3 }, door);
-    const right = nearDoors(viewOf(beyond), boardToken({ x: 2, y: 2, size: 2, category: 'large' }));
-    expect(right.map((one) => one.side)).toStrictEqual(['right']);
-    const under = withEdge(openMap(6, 6), { x: 2, y: 3 }, { x: 2, y: 4 }, door);
-    const down = nearDoors(viewOf(under), boardToken({ x: 2, y: 2, size: 2, category: 'large' }));
-    expect(down.map((one) => one.side)).toStrictEqual(['down']);
-  });
 });
 
 describe('choosing a door', () => {

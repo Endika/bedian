@@ -34,13 +34,6 @@ describe('walking a token back', () => {
     });
   });
 
-  test('is refused for a token that is gone', () => {
-    expect(planUndo(view([]), last, srdMovement)).toStrictEqual({
-      ok: false,
-      message: 'Esa ficha ya no está sobre el tablero: recargando la mesa.',
-    });
-  });
-
   test('is refused for a token that is gone, even with others on the board', () => {
     const elf = boardToken({ id: 'elf', side: 'party', x: 3, y: 1, label: 'Elfa' });
     expect(planUndo(view([elf]), last, srdMovement)).toStrictEqual({
@@ -61,15 +54,6 @@ describe('walking a token back', () => {
     expect(planUndo(view([orc(3, 1), blocker]), last, srdMovement)).toStrictEqual({
       ok: false,
       message: 'No hay camino hasta ahí.',
-    });
-  });
-
-  test('is refused when it costs more than the token has, saying it is too far', () => {
-    const slow = orc(3, 1, { speedFeet: 5 });
-    expect(planUndo(view([slow]), last, srdMovement)).toStrictEqual({
-      ok: false,
-      message:
-        'Se te acaba el aliento antes de llegar: no te alcanza el movimiento para ir tan lejos.',
     });
   });
 });

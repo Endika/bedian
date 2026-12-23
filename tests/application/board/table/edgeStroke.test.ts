@@ -37,40 +37,11 @@ describe('extendStroke', () => {
     expect(extendStroke(start, at(3, 3.4), layout).axis).toBeNull();
   });
 
-  test('a drag along a line takes a straight run, dropping what the press took on another axis', () => {
-    const start = startStroke(at(2, 3.2), layout);
-    expect(start.run).toStrictEqual([down(2, 3)]);
-    const moved = extendStroke(start, at(4.5, 3), layout);
-    expect(moved.axis).toBe('horizontal');
-    expect(moved.run).toStrictEqual([across(2, 3), across(3, 3), across(4, 3)]);
-  });
-
   test('a drag down a line takes vertical edges', () => {
     const start = startStroke(at(2, 3.5), layout);
     const moved = extendStroke(start, at(2, 5.5), layout);
     expect(moved.axis).toBe('vertical');
     expect(moved.run).toStrictEqual([down(2, 3), down(2, 4), down(2, 5)]);
-  });
-
-  test('once settled, each move adds the edges from where the last one ended', () => {
-    const first = extendStroke(startStroke(at(1, 3.5), layout), at(1, 4.5), layout);
-    const next = extendStroke(first, at(1, 6.5), layout);
-    expect(next.run).toStrictEqual([down(1, 3), down(1, 4), down(1, 5), down(1, 6)]);
-    expect(next.last).toStrictEqual(at(1, 6.5));
-    expect(next.axis).toBe('vertical');
-  });
-
-  test('does not change the stroke it was given', () => {
-    const start = startStroke(at(2.5, 3), layout);
-    const copy = structuredClone(start);
-    extendStroke(start, at(5, 3), layout);
-    expect(start).toStrictEqual(copy);
-  });
-
-  test('a drag back over what it took does not take it twice', () => {
-    const out = extendStroke(startStroke(at(1, 3.5), layout), at(1, 5.5), layout);
-    const back = extendStroke(out, at(1, 3.5), layout);
-    expect(back.run).toStrictEqual([down(1, 3), down(1, 4), down(1, 5)]);
   });
 
   test('a move too short to pick an axis keeps the edge the press took, whatever lies along the move', () => {

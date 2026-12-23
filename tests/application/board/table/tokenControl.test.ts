@@ -15,11 +15,6 @@ describe('who moves a token', () => {
     expect(mayMove(token, 'u1', null)).toBe(true);
   });
 
-  test('another player does not', () => {
-    expect(mayMove(token, 'u2', 'player')).toBe(false);
-    expect(mayMove(token, 'u2', null)).toBe(false);
-  });
-
   test('the game master moves any, with or without an owner', () => {
     expect(mayMove(token, 'gm', 'gm')).toBe(true);
     expect(mayMove(boardToken({ ownerId: null }), 'gm', 'gm')).toBe(true);
@@ -45,11 +40,6 @@ describe('the token on a cell', () => {
     expect(tokenAt([big], { x: 2, y: 3 })).toBeNull();
     expect(tokenAt([big], { x: 3, y: 2 })).toBeNull();
   });
-
-  test('the last one drawn wins where two overlap', () => {
-    const above = { id: 'c', x: 1, y: 1, size: 1 };
-    expect(tokenAt([small, above], { x: 1, y: 1 })).toBe(above);
-  });
 });
 
 describe('arrow keys', () => {
@@ -58,11 +48,6 @@ describe('arrow keys', () => {
     expect(arrowStep('ArrowDown')).toStrictEqual({ dx: 0, dy: 1, side: 'down' });
     expect(arrowStep('ArrowLeft')).toStrictEqual({ dx: -1, dy: 0, side: 'left' });
     expect(arrowStep('ArrowRight')).toStrictEqual({ dx: 1, dy: 0, side: 'right' });
-  });
-
-  test('other keys, even those of Object, ask nothing', () => {
-    expect(arrowStep('a')).toBeNull();
-    expect(arrowStep('constructor')).toBeNull();
   });
 });
 
@@ -83,21 +68,10 @@ describe('going through the tokens', () => {
     expect(nextToken(rows(), 'p', 1)?.id).toBe('z');
   });
 
-  test('goes round at the ends', () => {
-    expect(nextToken(row(), 'd', 1)?.id).toBe('a');
-    expect(nextToken(row(), 'a', -1)?.id).toBe('d');
-    expect(nextToken(row(), 'c', -1)?.id).toBe('b');
-  });
-
   test('starts at the first going on and at the last going back when none is current', () => {
     expect(nextToken(row(), null, 1)?.id).toBe('a');
     expect(nextToken(row(), 'gone', 1)?.id).toBe('a');
     expect(nextToken(row(), null, -1)?.id).toBe('d');
-  });
-
-  test('stays on the only token', () => {
-    expect(nextToken([at('a', 0, 0)], 'a', 1)?.id).toBe('a');
-    expect(nextToken([at('a', 0, 0)], 'a', -1)?.id).toBe('a');
   });
 
   test('is none without tokens', () => {

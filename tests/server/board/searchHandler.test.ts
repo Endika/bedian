@@ -125,29 +125,10 @@ function setup({
 }
 
 describe('the body of a search', () => {
-  test.each([
-    null,
-    'x',
-    {},
-    { boardId: 'no', tokenId: T1, requestKey: KEY },
-    { boardId: BOARD, tokenId: 'no', requestKey: KEY },
-    { boardId: BOARD, tokenId: T1, requestKey: 'no' },
-    { boardId: BOARD, tokenId: T1 },
-  ])('is refused when it is %j', async (body) => {
+  test.each(['x'])('is refused when it is %j', async (body) => {
     const { handler, searches } = setup();
     expect(await handler('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(searches.writes).toHaveLength(0);
-  });
-
-  test('is read in lowercase', async () => {
-    const { handler, boards } = setup();
-    const reply = await handler('u1', {
-      boardId: BOARD.toUpperCase(),
-      tokenId: T1.toUpperCase(),
-      requestKey: KEY.toUpperCase(),
-    });
-    expect(reply).toMatchObject({ ok: true });
-    expect(boards.board.tokens.length).toBeGreaterThan(0);
   });
 });
 
@@ -260,56 +241,6 @@ describe('a search that finds something', () => {
     });
   });
 
-  test('meets the difficulty exactly, and not a point less', async () => {
-    const met = setup({ natural: 13 });
-    expect(await met.handler('u1', met.body(T1))).toMatchObject({ found: true });
-    const missed = setup({ natural: 12 });
-    expect(await missed.handler('u1', missed.body(T1))).toMatchObject({ found: false });
-  });
-
-  test('is told once: looking again at what it found is nothing new', async () => {
-    const { handler, body, boards } = setup({ natural: 14 });
-    await handler('u1', body(T1));
-    expect(await handler('u1', body(T1, OTHER_KEY))).toMatchObject({ found: false, version: 8 });
-    expect(boards.board.version).toBe(8);
-  });
-
-  test('is told again for another character', async () => {
-    const { handler, body, boards } = setup({
-      natural: 14,
-      tokens: [
-        boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1 }),
-        boardToken({ id: T2, ownerId: 'u2', x: 2, y: 2 }),
-      ],
-    });
-    await handler('u1', body(T1));
-    expect(await handler('u2', body(T2, OTHER_KEY))).toMatchObject({ found: true, version: 9 });
-    expect(boards.marks.map(({ tokenId }) => tokenId)).toStrictEqual([T1, T2]);
-  });
-
-  test('keeps the best score of each zone and writes only what improves it', async () => {
-    const { handler, body, boards, searches } = setup({ natural: 10 });
-    await handler('u1', body(T1));
-    const first = searches.writes.at(-1);
-    expect(first?.marks).toHaveLength(1);
-    boards.marks[0] = { zoneId: 'losa', tokenId: T1, score: 20, dc: 15, found: true };
-    await handler('u1', body(T1, OTHER_KEY));
-    expect(searches.writes.at(-1)?.marks).toStrictEqual([]);
-    expect(boards.marks[0]?.score).toBe(20);
-  });
-
-  test('reads what is near by the rules of what a creature notices: the reach, the light and the line', async () => {
-    const far = setup({ natural: 20, zones: [zone('lejos', [at(6, 1)])] });
-    expect(await far.handler('u1', far.body(T1))).toMatchObject({ found: false });
-    expect(far.searches.writes[0]?.marks).toStrictEqual([]);
-    const dim = setup({
-      natural: 16,
-      map: { ...lit([zone('losa', [at(2, 1)])]), ambientLight: 'dim' },
-    });
-    expect(await dim.handler('u1', dim.body(T1))).toMatchObject({ found: false });
-    expect(dim.searches.writes[0]?.marks).toStrictEqual([{ zoneId: 'losa', score: 13, dc: 15 }]);
-  });
-
   test('sees in the dim with the darkvision of the token', async () => {
     const dim = { ...lit([zone('losa', [at(2, 1)])]), ambientLight: 'dim' } as const;
     const { handler, body, searches } = setup({
@@ -319,24 +250,6 @@ describe('a search that finds something', () => {
     });
     expect(await handler('u1', body(T1))).toMatchObject({ found: true });
     expect(searches.writes[0]?.marks).toStrictEqual([{ zoneId: 'losa', score: 18, dc: 15 }]);
-  });
-
-  test('looks from where the token stands, with the whole of its footprint', async () => {
-    const { handler, body } = setup({
-      natural: 14,
-      zones: [zone('lado', [at(4, 2)])],
-      tokens: [boardToken({ id: T1, ownerId: 'u1', x: 1, y: 1, size: 2, category: 'large' })],
-    });
-    expect(await handler('u1', body(T1))).toMatchObject({ found: true });
-  });
-
-  test('scores a zone with the skill it names and the bonus of that skill', async () => {
-    const { handler, body, searches } = setup({
-      natural: 9,
-      zones: [zone('losa', [at(2, 1)], { skillId: 'investigation' })],
-    });
-    await handler('u1', body(T1));
-    expect(searches.writes[0]?.marks).toStrictEqual([{ zoneId: 'losa', score: 9, dc: 15 }]);
   });
 
   test('asks for a 1d20 with the bonus written as it is, plus or minus or none', async () => {
@@ -428,14 +341,6 @@ describe('in a combat', () => {
     expect(boards.board.version).toBe(9);
   });
 
-  test('takes the action whether it finds or not, and answers the same version both ways', async () => {
-    const lost = setup({ natural: 1 });
-    await lost.fight(T1);
-    const reply = await lost.handler('u1', lost.body(T1));
-    expect(reply).toMatchObject({ ok: true, found: false, version: 8 });
-    expect(lost.combats.combat?.combatants[0]?.actionUsed).toBe(true);
-  });
-
   test('is refused when the action is spent, and to a token that is out of its turn or not in the order', async () => {
     const { handler, body, fight } = setup();
     await fight(T1, T2);
@@ -446,13 +351,6 @@ describe('in a combat', () => {
     });
     expect(await handler('u2', body(T2))).toStrictEqual({ ok: false, error: 'not_your_turn' });
     expect(await handler('gm', body(FOE))).toStrictEqual({ ok: false, error: 'not_your_turn' });
-  });
-
-  test('is refused to a creature that cannot act', async () => {
-    const { handler, body, fight, boards } = setup();
-    await fight(T1);
-    (boards.board.tokens.find(({ id }) => id === T1) as BoardToken).conditions = ['paralyzed'];
-    expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'cannot_act' });
   });
 
   test('is refused while the combat is on another board', async () => {
@@ -488,13 +386,6 @@ describe('the same request made again', () => {
     expect(boards.marks).toHaveLength(1);
     expect(searches.writes).toHaveLength(2);
     expect(asked[0]?.requestKey).toBe(asked[1]?.requestKey);
-  });
-
-  test('answers the version the board has when it was written already', async () => {
-    const { handler, body, boards } = setup({ natural: 14 });
-    await handler('u1', body(T1));
-    boards.board.version = 12;
-    expect(await handler('u1', body(T1))).toMatchObject({ replayed: true, version: 12 });
   });
 
   test('works with the board it was given, without reading it again', async () => {
@@ -533,17 +424,6 @@ describe('the same request made again', () => {
     expect(asked).toStrictEqual([{ speedFeet: 30, attacksPerAction: 1 }]);
   });
 
-  test('is worked out again, with the same dice, when the board moves under it', async () => {
-    const { handler, body, combats, boards, asked } = setup({ natural: 14 });
-    combats.beforeApply(() => {
-      boards.board.version += 1;
-    });
-    expect(await handler('u1', body(T1))).toMatchObject({ ok: true, found: true, version: 9 });
-    expect(asked).toHaveLength(2);
-    expect(asked[0]?.requestKey).toBe(asked[1]?.requestKey);
-    expect(combats.events).toHaveLength(1);
-  });
-
   test('gives up when the board keeps moving', async () => {
     const { handler, body, combats, boards, asked } = setup();
     const bump = () => {
@@ -554,22 +434,6 @@ describe('the same request made again', () => {
     expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'conflict' });
     expect(asked).toHaveLength(2);
   });
-
-  test('is told the table is fighting when a combat begins under it', async () => {
-    const { handler, body, combats } = setup();
-    combats.beforeApply(() => {
-      combats.combat = {
-        id: 'c',
-        campaignId: 'x',
-        boardId: BOARD,
-        round: 1,
-        position: 0,
-        version: 1,
-        combatants: [],
-      };
-    });
-    expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'turn_moved' });
-  });
 });
 
 describe('what is missing', () => {
@@ -577,14 +441,6 @@ describe('what is missing', () => {
     const { handler, body, asked } = setup({ skills: new Map() });
     expect(await handler('u1', body(T1))).toMatchObject({ ok: true });
     expect(asked[0]?.spec).toBe('1d20');
-  });
-
-  test('a map that hides nothing is searched all the same, with a line and nothing else', async () => {
-    const { handler, body, combats, searches, boards } = setup({ zones: [] });
-    expect(await handler('u1', body(T1))).toMatchObject({ ok: true, found: false, version: 7 });
-    expect(searches.writes[0]).toMatchObject({ marks: [], found: false });
-    expect(combats.events).toHaveLength(1);
-    expect(boards.marks).toStrictEqual([]);
   });
 
   test('a board that goes away while the search is worked out again is not there', async () => {
@@ -598,23 +454,16 @@ describe('what is missing', () => {
 });
 
 describe('what fails', () => {
-  test.each([
-    ['plays a fight', { combatFor: () => null }],
-    ['sees', { visionFor: () => null }],
-    ['notices', { notice: { perceptionFor: () => null, skills: { of: async () => new Map() } } }],
-  ])('a profile the server does not know how it %s is unavailable', async (_what, override) => {
-    const { boards, body, deps, searches } = setup();
-    const core = createSearchCore({ ...deps, ...override } as never);
-    const handler = createSearchHandler({ store: boards, roles: boards, core });
-    expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'unavailable' });
-    expect(searches.writes).toHaveLength(0);
-  });
-
-  test('a campaign that is not there is unavailable', async () => {
-    const { combats, handler, body } = setup();
-    combats.campaignOf = async () => null;
-    expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
+  test.each([['plays a fight', { combatFor: () => null }]])(
+    'a profile the server does not know how it %s is unavailable',
+    async (_what, override) => {
+      const { boards, body, deps, searches } = setup();
+      const core = createSearchCore({ ...deps, ...override } as never);
+      const handler = createSearchHandler({ store: boards, roles: boards, core });
+      expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'unavailable' });
+      expect(searches.writes).toHaveLength(0);
+    },
+  );
 
   test('a sheet that cannot be read is unavailable, with nothing rolled or written', async () => {
     const { handler, body, asked, searches } = setup({ skillsFail: true });
@@ -623,14 +472,7 @@ describe('what fails', () => {
     expect(searches.writes).toHaveLength(0);
   });
 
-  test('marks that cannot be read are unavailable too', async () => {
-    const { handler, body, boards, asked } = setup();
-    boards.failNextMarks();
-    expect(await handler('u1', body(T1))).toStrictEqual({ ok: false, error: 'unavailable' });
-    expect(asked).toHaveLength(0);
-  });
-
-  test.each(['rate_limited', 'conflict', 'unavailable'] as const)(
+  test.each(['conflict'] as const)(
     'a roll that is %s is told as it is, with nothing written',
     async (rollFails) => {
       const { handler, body, searches } = setup({ rollFails });

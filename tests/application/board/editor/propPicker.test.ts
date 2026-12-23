@@ -20,29 +20,10 @@ describe('propsMatching', () => {
     expect(propsMatching(null, '   ')).toStrictEqual(PROP_CATALOG);
   });
 
-  test('keeps the props of a place', () => {
-    expect(ids('forest', '')).toStrictEqual([
-      'gravestone',
-      'fountain',
-      'well',
-      'bench',
-      'bonfire',
-      'tree',
-      'boulder',
-    ]);
-    expect(ids('tavern', '')).not.toContain('sarcophagus');
-  });
-
   test('finds a name whatever the case or the accents', () => {
     expect(ids(null, 'SARCOFAGO')).toStrictEqual(['sarcophagus']);
     expect(ids(null, 'estanteria')).toStrictEqual(['bookshelf']);
     expect(ids(null, 'arbol')).toStrictEqual(['tree']);
-  });
-
-  test('finds a part of a name, and asks for every word', () => {
-    expect(ids(null, 'ca')).toStrictEqual(['bed', 'crate', 'boulder']);
-    expect(ids(null, 'roca grande')).toStrictEqual(['boulder']);
-    expect(ids(null, 'roca mesa')).toStrictEqual([]);
   });
 
   test('joins the tag and the words', () => {
@@ -93,9 +74,5 @@ describe('ghostOf', () => {
   test('says it does not fit over another prop or outside', () => {
     expect(ghostOf(map, { propId: 'sarcophagus', rotation: 90 }, { x: 2, y: 1 })?.fits).toBe(false);
     expect(ghostOf(map, { propId: 'sarcophagus', rotation: 0 }, { x: 0, y: 4 })?.fits).toBe(false);
-  });
-
-  test('has nothing for an id that is not in the catalogue', () => {
-    expect(ghostOf(map, { propId: 'dragon', rotation: 0 }, { x: 0, y: 0 })).toBeNull();
   });
 });

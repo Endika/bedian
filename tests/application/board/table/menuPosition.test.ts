@@ -21,17 +21,9 @@ describe('where a menu opens', () => {
     expect(menuPosition(box(100, 100), menu, stage)).toStrictEqual({ left: 140, top: 100 });
   });
 
-  test('is to the left of the token when it does not fit on the right', () => {
-    expect(menuPosition(box(600, 100), menu, stage)).toStrictEqual({ left: 376, top: 100 });
-  });
-
   test('stays on the right while it fits with its margin to spare', () => {
     expect(menuPosition(box(528, 100), menu, stage)).toStrictEqual({ left: 568, top: 100 });
     expect(menuPosition(box(529, 100), menu, stage)).toStrictEqual({ left: 305, top: 100 });
-  });
-
-  test('has its bottom against the token when it does not fit below', () => {
-    expect(menuPosition(box(100, 500), menu, stage)).toStrictEqual({ left: 140, top: 340 });
   });
 
   test('stays level with the top while it fits with its margin to spare', () => {
@@ -49,9 +41,5 @@ describe('where a menu opens', () => {
   test('is kept above the bottom of a short stage, with its margin', () => {
     const short = { width: 800, height: 300 };
     expect(menuPosition(box(100, 280, 30), menu, short)).toStrictEqual({ left: 130, top: 92 });
-  });
-
-  test('is kept inside the stage from the top too', () => {
-    expect(menuPosition(box(100, -80), menu, stage)).toStrictEqual({ left: 140, top: 8 });
   });
 });

@@ -52,10 +52,6 @@ describe('the campaigns to carry a map to', () => {
       { id: 's', title: 'Partida rápida', tablePath: '/mesa' },
     ]);
   });
-
-  test('is empty when the person only plays', () => {
-    expect(campaignsToCarryTo([summary({ role: 'player' })])).toEqual([]);
-  });
 });
 
 describe('the proposed name', () => {

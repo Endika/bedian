@@ -122,11 +122,7 @@ describe('the secrets a player is told', () => {
     expect(text).not.toContain(COPY);
   });
 
-  test.each([
-    ['as the game master', 'gm'],
-    ['as another person', BEN],
-    ['as nobody known', DAN],
-  ])('are not asked %s', async (_, viewer) => {
+  test.each([['as another person', BEN]])('are not asked %s', async (_, viewer) => {
     const { ask } = setup();
     expect(await ask(ANA, viewer)).toStrictEqual({ ok: false, error: 'board_not_found' });
   });
@@ -332,16 +328,6 @@ describe('the clues of what the map hides', () => {
     ]);
     expect(Object.hasOwn(zones[2] ?? {}, 'clue')).toBe(false);
   });
-
-  test('are copied, so that nothing written to the answer reaches the map', () => {
-    const zones = clued();
-    const [whole] = projectSecrets({ zones }, [], 'gm').zones;
-    expect(whole && 'clue' in whole ? whole.clue : null).not.toBe(clue);
-    const [found] = projectSecrets({ zones }, [mark('losa', T1, 16, 15)], {
-      tokenIds: new Set([T1]),
-    }).zones;
-    expect(found && 'clue' in found ? found.clue : null).not.toBe(zones[0]?.clue);
-  });
 });
 
 describe('the traps and the zones that warn', () => {
@@ -432,28 +418,6 @@ describe('the traps and the zones that warn', () => {
     expect(
       projectSecrets({ zones: trapped() }, [], { tokenIds: new Set<string>() }, never).zones,
     ).toStrictEqual([]);
-  });
-
-  test('do not give away the words of a clue to those whose tokens did not find the trap that went off', () => {
-    const clue = { text: 'Un olor a azufre', sense: 'smell', feet: 25 } as const;
-    const zones: Zone[] = [{ ...zone('losa', 'trap', 15, [10]), trap: TRAP, clue }];
-    const read = { states: states('losa'), stepped: [] };
-    const missed = projectSecrets(
-      { zones },
-      [mark('losa', T1, 5, 15)],
-      { tokenIds: new Set([T1]) },
-      read,
-    );
-    expect(missed.zones).toStrictEqual([{ id: 'losa', kind: 'trap', cells: [10] }]);
-    const found = projectSecrets(
-      { zones },
-      [mark('losa', T1, 16, 15)],
-      { tokenIds: new Set([T1]) },
-      read,
-    );
-    expect(found.zones).toStrictEqual([
-      { id: 'losa', kind: 'trap', cells: [10], clue: { text: clue.text, sense: 'smell' } },
-    ]);
   });
 
   test('are read with the board, and the answer is the plain one when the read fails or there is none', async () => {

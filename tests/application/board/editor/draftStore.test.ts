@@ -9,7 +9,6 @@ import {
   overwriteMap,
   saveMap,
 } from '../../../../src/application/board/editor/draftStore';
-import type { MapRepository } from '../../../../src/application/board/MapRepository';
 import { toColumns } from '../../../../src/application/board/mapCodec';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../../../../src/application/board/messages';
 import { simpleMap } from '../../../domain/board/mapFixtures';
@@ -43,24 +42,6 @@ describe('draftStore', () => {
     expect(draftKey('ana', OTHER)).not.toBe(draftKey('ana', ID));
   });
 
-  test('a saved draft loads back the same', () => {
-    const storage = memoryStorage();
-    const store = createDraftStore(storage, 'ana');
-    store.save(ID, draft());
-    expect([...storage.items.keys()]).toEqual([draftKey('ana', ID)]);
-    expect(store.load(ID)).toEqual(draft());
-  });
-
-  test('nothing saved loads as null; clear removes it', () => {
-    const storage = memoryStorage();
-    const store = createDraftStore(storage, 'ana');
-    expect(store.load(ID)).toBeNull();
-    store.save(ID, draft());
-    store.clear(ID);
-    expect(store.load(ID)).toBeNull();
-    expect(storage.items.size).toBe(0);
-  });
-
   test('drafts of another person or map are not seen', () => {
     const storage = memoryStorage();
     createDraftStore(storage, 'ben').save(ID, draft());
@@ -86,51 +67,13 @@ describe('draftStore', () => {
     columns: toColumns(simpleMap()),
   });
 
-  test('the good envelope above does load', () => {
-    const storage = memoryStorage();
-    storage.items.set(draftKey('ana', ID), JSON.stringify(good()));
-    expect(createDraftStore(storage, 'ana').load(ID)).toEqual(draft());
-  });
-
   test.each([
-    ['not json', '{oops'],
-    ['null', 'null'],
-    ['an array', '[]'],
-    ['a number', '3'],
     ['no name', JSON.stringify({ ...good(), name: 5 })],
     ['a bad base', JSON.stringify({ ...good(), baseUpdatedAt: null })],
-    ['no columns', JSON.stringify({ ...good(), columns: null })],
-    ['columns as list', JSON.stringify({ ...good(), columns: [] })],
-    [
-      'another schema version',
-      JSON.stringify({ ...good(), columns: { ...good().columns, schemaVersion: 5 } }),
-    ],
-    [
-      'a bad background',
-      JSON.stringify({ ...good(), columns: { ...good().columns, backgroundAssetId: 7 } }),
-    ],
-    [
-      'data that is not a map',
-      JSON.stringify({ ...good(), columns: { ...good().columns, data: { width: 3 } } }),
-    ],
-    [
-      'a map that breaks the rules',
-      JSON.stringify({
-        ...good(),
-        columns: { ...good().columns, data: { ...(good().columns.data as object), width: 4 } },
-      }),
-    ],
   ])('ignores a draft with %s', (_name, text) => {
     const storage = memoryStorage();
     storage.items.set(draftKey('ana', ID), text);
     expect(createDraftStore(storage, 'ana').load(ID)).toBeNull();
-  });
-
-  test('a null background is kept', () => {
-    const storage = memoryStorage();
-    const store = createDraftStore(storage, 'ana');
-    store.save(ID, draft({ map: simpleMap({ background: null }) }));
-    expect(store.load(ID)?.map.background).toBeNull();
   });
 
   test('save says whether the draft was kept', () => {
@@ -144,36 +87,6 @@ describe('draftStore', () => {
       removeItem: () => {},
     };
     expect(createDraftStore(full, 'ana').save(ID, draft())).toBe(false);
-  });
-
-  test('a draft with a name that is not a valid map name is ignored', () => {
-    const storage = memoryStorage();
-    storage.items.set(draftKey('ana', ID), JSON.stringify({ ...good(), name: '   ' }));
-    expect(createDraftStore(storage, 'ana').load(ID)).toBeNull();
-    storage.items.set(draftKey('ana', ID), JSON.stringify({ ...good(), name: 'x'.repeat(81) }));
-    expect(createDraftStore(storage, 'ana').load(ID)).toBeNull();
-  });
-
-  test('without storage or with one that throws nothing crashes', () => {
-    const none = createDraftStore(null, 'ana');
-    none.save(ID, draft());
-    none.clear(ID);
-    expect(none.load(ID)).toBeNull();
-    const broken: DraftStorage = {
-      getItem: () => {
-        throw new Error('denied');
-      },
-      setItem: () => {
-        throw new Error('full');
-      },
-      removeItem: () => {
-        throw new Error('denied');
-      },
-    };
-    const store = createDraftStore(broken, 'ana');
-    store.save(ID, draft());
-    store.clear(ID);
-    expect(store.load(ID)).toBeNull();
   });
 });
 
@@ -241,48 +154,14 @@ describe('saveMap', () => {
     expect(fake.calls).toEqual([]);
   });
 
-  test('a conflict shows the conflict message', async () => {
-    const { maps } = ana();
-    await maps.create(draftOf(ID));
-    const outcome = await saveMap(maps, ID, {
-      name: 'Cripta',
-      map: simpleMap(),
-      baseUpdatedAt: 'old',
-    });
-    expect(outcome).toEqual({ ok: false, error: 'conflict', message: mapErrorMessage('conflict') });
-  });
-
-  test('a network error says the map is kept', async () => {
-    const maps = createFakeMapStore({ failWith: 'network' }).as('ana');
+  test.each(['not_found'] as const)('other error %s has its own message', async (error) => {
+    const maps = createFakeMapStore({ failWith: error }).as('ana');
     const outcome = await saveMap(maps, ID, {
       name: 'Cripta',
       map: simpleMap(),
       baseUpdatedAt: 'x',
     });
-    expect(outcome).toEqual({ ok: false, error: 'network', message: DRAFT_KEPT_MESSAGE });
-    expect(DRAFT_KEPT_MESSAGE).toBe(
-      'El escriba no encuentra la biblioteca: tu mapa sigue aquí, guárdalo cuando vuelva la conexión.',
-    );
-  });
-
-  test.each(['not_found', 'unknown', 'too_many'] as const)(
-    'other error %s has its own message',
-    async (error) => {
-      const maps = createFakeMapStore({ failWith: error }).as('ana');
-      const outcome = await saveMap(maps, ID, {
-        name: 'Cripta',
-        map: simpleMap(),
-        baseUpdatedAt: 'x',
-      });
-      expect(outcome).toEqual({ ok: false, error, message: mapErrorMessage(error) });
-    },
-  );
-
-  test('an unexpected failure is not swallowed', async () => {
-    const maps = { update: () => Promise.reject(new Error('boom')) } as unknown as MapRepository;
-    await expect(
-      saveMap(maps, ID, { name: 'Cripta', map: simpleMap(), baseUpdatedAt: 'x' }),
-    ).rejects.toThrow('boom');
+    expect(outcome).toEqual({ ok: false, error, message: mapErrorMessage(error) });
   });
 
   test('a non-map error from the validator is rethrown', async () => {

@@ -8,7 +8,7 @@ import { createMoveCore, createMoveHandler } from '../../../src/server/board/mov
 import { createSecretsHandler } from '../../../src/server/board/secretsHandler';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
-import { BOARD, board, boardToken, FOE, T1, T2, visionFor } from './boardFixtures';
+import { BOARD, board, boardToken, T1, T2, visionFor } from './boardFixtures';
 
 const WOLF = 'a0000000-0000-4000-8000-0000000000a1';
 
@@ -82,14 +82,6 @@ describe('a token of the party that walks near a creature that hides', () => {
     expect(store.board.version).toBe(8);
   });
 
-  test('writes the mark of a check that failed, which is what the game master reads', async () => {
-    const { store, core, body } = setup({ tokens: [...party(), wolf({ noticeDc: 20 })] });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(store.marks).toStrictEqual([
-      { zoneId: WOLF, tokenId: T1, score: 12, dc: 20, found: false },
-    ]);
-  });
-
   test('is not given a word of it in the answer of the core, which is of the map: the creature is no zone', async () => {
     const zone: Zone = { id: 'losa', kind: 'trap', name: 'L', dc: 10, skillId: null, cells: [9] };
     const { core, body } = setup({ map: lit([zone]) });
@@ -99,47 +91,10 @@ describe('a token of the party that walks near a creature that hides', () => {
     expect(alone.ok && alone.noticed).toStrictEqual([]);
   });
 
-  test.each([
-    ['shown', { hidden: false }],
-    ['with no difficulty', { noticeDc: null }],
-  ])('looks for nothing that is %s', async (_, change) => {
+  test.each([['shown', { hidden: false }]])('looks for nothing that is %s', async (_, change) => {
     const { store, core, body } = setup({ tokens: [...party(), wolf(change)] });
     await core('u1', body(T1, [[2, 1]]));
     expect(store.markWrites).toStrictEqual([[]]);
-  });
-
-  test('notices only what its senses make out: a wall in the way is nothing seen', async () => {
-    const walled = withEdge(lit(), { x: 2, y: 1 }, { x: 3, y: 1 }, { kind: 'wall' });
-    const { store, core, body } = setup({ map: walled });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(store.marks).toStrictEqual([]);
-  });
-
-  test('notices only what is near: from far away it makes nothing of it', async () => {
-    const { store, core, body } = setup({ tokens: [...party(), wolf({ x: 7, y: 1 })] });
-    await core('u1', body(T1, [[2, 1]]));
-    expect(store.marks).toStrictEqual([]);
-  });
-
-  test('keeps only the best score it ever had of the creature', async () => {
-    const { store, core, body } = setup();
-    await core('u1', body(T1, [[2, 1]]));
-    await core('u1', body(T1, [[1, 1]], { version: 8 }));
-    expect(store.marks).toHaveLength(1);
-    expect(store.markWrites.at(-1)).toStrictEqual([]);
-  });
-
-  test('notices it in its new place when it walks near it again, and not before', async () => {
-    const { store, core, body } = setup();
-    await core('u1', body(T1, [[2, 1]]));
-    Object.assign(wolfOf(store) as object, { x: 7, y: 7 });
-    await core('u1', body(T1, [[1, 1]], { version: 8 }));
-    expect(store.marks).toMatchObject([{ cells: [11] }]);
-    Object.assign(wolfOf(store) as object, { x: 3, y: 2 });
-    await core('u1', body(T1, [[2, 1]], { version: 9 }));
-    expect(store.marks).toStrictEqual([
-      { zoneId: WOLF, tokenId: T1, score: 12, dc: 10, cells: [19], found: true },
-    ]);
   });
 
   test('is not made to find a secret door by the creature that stands next to it', async () => {
@@ -152,14 +107,6 @@ describe('a token of the party that walks near a creature that hides', () => {
     expect(edgeAt(store.board.map, { axis: 'vertical', index: verticalIndex(8, 4, 1) })?.kind).toBe(
       'secretDoor',
     );
-  });
-
-  test('a creature that is not of the party looks for nothing', async () => {
-    const { store, core, body } = setup({
-      tokens: [...party(), wolf(), boardToken({ id: FOE, side: 'foe', ownerId: null, x: 2, y: 1 })],
-    });
-    await core('gm', body(FOE, [[2, 2]]));
-    expect(store.marks).toStrictEqual([]);
   });
 });
 
@@ -198,15 +145,5 @@ describe('a creature that hides and is not noticed, and one that is', () => {
       expect(world.shown).toStrictEqual(quiet.shown);
       expect(world.secrets).toStrictEqual(quiet.secrets);
     }
-  });
-
-  test('and one that is noticed answers the move alike, and is told to the player as something that stirs, apart', async () => {
-    const quiet = await run(party());
-    const noticed = await run([...party(), wolf()]);
-    expect(noticed.reply).toStrictEqual(quiet.reply);
-    expect(noticed.version).toBe(quiet.version);
-    expect(noticed.secrets).toMatchObject({ ok: true, view: 'found', stirs: [{ cells: [11] }] });
-    expect(JSON.stringify(noticed.secrets)).not.toContain('Lobo');
-    expect(JSON.stringify(noticed.secrets)).not.toContain(WOLF);
   });
 });

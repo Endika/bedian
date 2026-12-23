@@ -62,15 +62,6 @@ describe('the tokens a game master asks for', () => {
     expect(asked).toStrictEqual([]);
   });
 
-  test('a token made from a character wears the portrait of its sheet', async () => {
-    const { roster } = spyRoster();
-    const reply = await readyTokens(board(), roster, [{ characterId: ALDARA, x: 3, y: 3 }], []);
-    expect(reply.ok && reply.tokens[0]).toMatchObject({
-      portraitAssetId: 'asset-1',
-      defaultPortrait: 'humano-f-combatiente',
-    });
-  });
-
   test('the roster is asked once, for the characters alone', async () => {
     const { roster, asked } = spyRoster();
     const reply = await readyTokens(

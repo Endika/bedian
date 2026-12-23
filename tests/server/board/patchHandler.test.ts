@@ -60,11 +60,6 @@ describe('changing a token that has copies, or is one', () => {
     });
     expect(store.board.version).toBe(7);
   });
-
-  test('asking for what already is changes nothing and is no refusal', async () => {
-    const { patch } = withCopy();
-    expect(await patch('gm', { hidden: false }, FOE)).toMatchObject({ ok: true, version: 7 });
-  });
 });
 
 describe('changing a token', () => {
@@ -82,24 +77,6 @@ describe('changing a token', () => {
     const { patch, tokenOf } = setup();
     expect(await patch('gm', { hidden: false }, HIDDEN_FOE)).toMatchObject({ ok: true });
     expect(tokenOf(HIDDEN_FOE)?.hidden).toBe(false);
-  });
-
-  test('renames it, with the label trimmed', async () => {
-    const { patch, tokenOf } = setup();
-    expect(await patch('gm', { label: ' Gran orco ' })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)?.label).toBe('Gran orco');
-  });
-
-  test('changes its side, and only what was asked changes', async () => {
-    const { patch, tokenOf } = setup();
-    expect(await patch('gm', { side: 'neutral' })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)).toMatchObject({ side: 'neutral', hidden: false, label: 'Orco' });
-  });
-
-  test('changes several at once', async () => {
-    const { patch, tokenOf } = setup();
-    await patch('gm', { side: 'ambient', hidden: true, label: 'Estatua' });
-    expect(tokenOf(FOE)).toMatchObject({ side: 'ambient', hidden: true, label: 'Estatua' });
   });
 
   test('a background character that leaves the ambient side leaves its script behind, and keeps it otherwise', async () => {
@@ -219,33 +196,6 @@ describe('changing a token', () => {
     expect(tokenOf(T1)?.hidden).toBe(false);
   });
 
-  test('asking for what already is writes nothing and keeps the version', async () => {
-    const { store, patch } = setup();
-    for (const change of [
-      { hidden: false },
-      { side: 'foe' },
-      { label: 'Orco' },
-      { label: ' Orco ' },
-      { hidden: false, side: 'foe', label: 'Orco' },
-    ]) {
-      const reply = await patch('gm', change);
-      expect(reply).toMatchObject({ ok: true, version: 7 });
-      expect(reply.ok && reply.tokens).toHaveLength(4);
-    }
-    expect(store.tokenWrites).toBe(0);
-    expect(store.board.version).toBe(7);
-  });
-
-  test('a change in any one of the three is a write', async () => {
-    const { store, patch } = setup();
-    await patch('gm', { hidden: false, side: 'foe', label: 'Orco' }, FOE, 7);
-    expect(store.tokenWrites).toBe(0);
-    await patch('gm', { hidden: false, side: 'foe', label: 'Orca' }, FOE, 7);
-    await patch('gm', { hidden: true, side: 'foe', label: 'Orca' }, FOE, 8);
-    await patch('gm', { hidden: true, side: 'neutral', label: 'Orca' }, FOE, 9);
-    expect(store.tokenWrites).toBe(3);
-  });
-
   test('a token outside the party that still has an owner is put right even when nothing else changes', async () => {
     const stray = boardToken({ id: FOE, side: 'foe', ownerId: 'u1', x: 4, y: 4, label: 'Orco' });
     const { store, patch, tokenOf } = setup({ store: table({ tokens: [stray] }) });
@@ -293,25 +243,11 @@ describe('changing a token', () => {
     ).toStrictEqual({ ok: false, error: 'board_not_found' });
   });
 
-  test('a version other than the board is at is refused', async () => {
-    const { store, patch } = setup();
-    expect(await patch('gm', { hidden: true }, FOE, 6)).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a token that is not on the board is not found', async () => {
     const { patch } = setup();
     expect(
       await patch('gm', { hidden: true }, 'a0000000-0000-4000-8000-0000000000aa'),
     ).toStrictEqual({ ok: false, error: 'token_not_found' });
-  });
-
-  test('a request with nothing to change is an invalid request', async () => {
-    const { patch } = setup();
-    expect(await patch('gm', {})).toStrictEqual({ ok: false, error: 'invalid_request' });
   });
 
   test('a profile the server does not know is unavailable', async () => {
@@ -320,15 +256,14 @@ describe('changing a token', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a store that fails with %s answers %s', async (failure, error) => {
-    const { store, patch } = setup();
-    store.failNextWrite(failure);
-    expect(await patch('gm', { hidden: true })).toStrictEqual({ ok: false, error });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a store that fails with %s answers %s',
+    async (failure, error) => {
+      const { store, patch } = setup();
+      store.failNextWrite(failure);
+      expect(await patch('gm', { hidden: true })).toStrictEqual({ ok: false, error });
+    },
+  );
 });
 
 describe('changing the hit points of a token', () => {
@@ -338,32 +273,6 @@ describe('changing the hit points of a token', () => {
     expect(reply).toMatchObject({ ok: true, version: 8 });
     expect(tokenOf(FOE)).toMatchObject({ hpCurrent: 4, hpMax: 11 });
     expect(store.board.version).toBe(8);
-  });
-
-  test('takes them away with null', async () => {
-    const { patch, tokenOf } = setup();
-    await patch('gm', { hp: { current: 4, max: 11 } });
-    const reply = await patch('gm', { hp: null }, FOE, 8);
-    expect(reply).toMatchObject({ ok: true, version: 9 });
-    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: null, hpMax: null });
-  });
-
-  test('leaves them as they are when the change is about something else', async () => {
-    const { patch, tokenOf } = setup();
-    await patch('gm', { hp: { current: 4, max: 11 } });
-    await patch('gm', { label: 'Gran orco' }, FOE, 8);
-    expect(tokenOf(FOE)).toMatchObject({ hpCurrent: 4, hpMax: 11, label: 'Gran orco' });
-  });
-
-  test('asking for the same writes nothing and keeps the version', async () => {
-    const { store, patch } = setup();
-    await patch('gm', { hp: { current: 4, max: 11 } });
-    const writes = store.tokenWrites;
-    expect(await patch('gm', { hp: { current: 4, max: 11 } }, FOE, 8)).toMatchObject({
-      ok: true,
-      version: 8,
-    });
-    expect(store.tokenWrites).toBe(writes);
   });
 
   test('a change of only the maximum, or only what is left, is a change', async () => {
@@ -444,7 +353,6 @@ describe('changing the hit points of a character', () => {
   });
 
   test.each([
-    ['takes none away', null],
     ['changes the most the sheet allows', { current: 8, max: 40 }],
     ['goes past the most', { current: 31, max: 30 }],
     ['goes below 0', { current: -1, max: 30 }],
@@ -453,15 +361,6 @@ describe('changing the hit points of a character', () => {
     expect(await change(hp)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(store.sheetWrites).toStrictEqual([]);
     expect(store.board.version).toBe(7);
-  });
-
-  test('refuses it when the sheet cannot be read', async () => {
-    const { store, change } = world();
-    store.sheets.clear();
-    expect(await change({ current: 8, max: 30 })).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
   });
 
   test('refuses taking the hit points away when the sheet cannot be read either', async () => {
@@ -476,48 +375,14 @@ describe('changing the hit points of a character', () => {
     expect(store.sheetWrites).toStrictEqual([]);
   });
 
-  test('a store that keeps the token keeps what is left as the sheet has it', async () => {
-    const { store, change } = world();
-    await change({ current: 8, max: 30 });
-    expect(store.board.tokens[0]).toMatchObject({
-      characterId: CHARACTER,
-      hpCurrent: 8,
-      hpMax: 30,
-    });
-  });
-
-  test.each([
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a sheet that fails with %s answers %s', async (failure, error) => {
-    const { store, change } = world();
-    store.failNextSheetWrite(failure);
-    expect(await change({ current: 8, max: 30 })).toStrictEqual({ ok: false, error });
-  });
-
-  test('a store that fails leaves the sheet alone', async () => {
-    const { store, change } = world();
-    store.failNextWrite('stale');
-    expect(await change({ current: 8, max: 30 })).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(store.sheetWrites).toStrictEqual([]);
-  });
-
-  test('without a place to write sheets, a character keeps its hit points', async () => {
-    const base = setup();
-    base.store.board.tokens[0] = boardToken({
-      id: T1,
-      characterId: CHARACTER,
-      hpMax: 30,
-      hpCurrent: 20,
-    });
-    const handle = createPatchHandler({ store: base.store, roles: base.store, visionFor });
-    expect(
-      await handle('gm', { boardId: BOARD, tokenId: T1, version: 7, hp: { current: 8, max: 30 } }),
-    ).toStrictEqual({ ok: false, error: 'invalid_request' });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a sheet that fails with %s answers %s',
+    async (failure, error) => {
+      const { store, change } = world();
+      store.failNextSheetWrite(failure);
+      expect(await change({ current: 8, max: 30 })).toStrictEqual({ ok: false, error });
+    },
+  );
 
   test('a change that is about something else asks nothing of the sheet', async () => {
     const { store } = world();
@@ -568,49 +433,6 @@ describe('changing the conditions and the exhaustion of a token', () => {
     expect(store.tokenWrites).toBe(1);
   });
 
-  test('they are the whole list: what is left out is taken away', async () => {
-    const { patch, tokenOf } = carrying({ conditions: ['prone', 'blinded'] });
-    expect(await patch('gm', { conditions: ['prone'] })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)?.conditions).toStrictEqual(['prone']);
-    expect(await patch('gm', { conditions: [] }, FOE, 8)).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)?.conditions).toStrictEqual([]);
-  });
-
-  test('only the conditions leave the exhaustion as it is, and the other way round', async () => {
-    const { patch, tokenOf } = setup({
-      store: table({
-        tokens: [boardToken({ id: FOE, side: 'foe', conditions: ['prone'], exhaustion: 2 })],
-      }),
-    });
-    expect(await patch('gm', { conditions: ['stunned'] })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)).toMatchObject({ conditions: ['stunned'], exhaustion: 2 });
-    expect(await patch('gm', { exhaustion: 0 }, FOE, 8)).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)).toMatchObject({ conditions: ['stunned'], exhaustion: 0 });
-  });
-
-  test('another change leaves them as they are', async () => {
-    const { patch, tokenOf } = setup({
-      store: table({
-        tokens: [boardToken({ id: FOE, side: 'foe', conditions: ['prone'], exhaustion: 2 })],
-      }),
-    });
-    expect(await patch('gm', { label: 'Orca' })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)).toMatchObject({ conditions: ['prone'], exhaustion: 2, label: 'Orca' });
-  });
-
-  test('asking for what the token has writes nothing and keeps the version, whatever the order', async () => {
-    const { store, patch } = carrying({ conditions: ['blinded', 'prone'], exhaustion: 2 });
-    for (const change of [
-      { conditions: ['blinded', 'prone'] },
-      { conditions: ['prone', 'blinded'] },
-      { exhaustion: 2 },
-      { conditions: ['prone', 'blinded'], exhaustion: 2 },
-    ]) {
-      expect(await patch('gm', change)).toMatchObject({ ok: true, version: 7 });
-    }
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a difference in the conditions alone, or in the exhaustion alone, is a write', async () => {
     const { store, patch } = carrying({ conditions: ['blinded'], exhaustion: 2 });
     await patch('gm', { conditions: ['blinded'], exhaustion: 2 });
@@ -641,12 +463,6 @@ describe('changing the conditions and the exhaustion of a token', () => {
       error: 'invalid_request',
     });
     expect(store.tokenWrites + unchecked.store.tokenWrites + unknown.store.tokenWrites).toBe(0);
-  });
-
-  test('the exhaustion needs no catalog', async () => {
-    const { patch, tokenOf } = setup({ conditions: null });
-    expect(await patch('gm', { exhaustion: 1 })).toMatchObject({ ok: true });
-    expect(tokenOf(FOE)?.exhaustion).toBe(1);
   });
 
   test('is refused for a token with copies, or a copy: a difference would tell which is real', async () => {

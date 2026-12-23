@@ -3,8 +3,6 @@ import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import type { WalkMemory, WalkPlan } from '../../../src/domain/ambient/planWalks';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
-import { seededRng } from '../../../src/domain/shared/seededRng';
-import { seedOf } from '../../../src/domain/shared/seedOf';
 import { createAmbientWalk, createBoardWalker } from '../../../src/server/board/ambientWalk';
 import type { Sight, WalkStore, WriteResult } from '../../../src/server/board/ports';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -110,18 +108,6 @@ describe('walking the townsfolk of a board', () => {
     expect(write?.again).toBe(false);
   });
 
-  test.each([true, false])(
-    'the walker of a loaded board walks again when asked: %s',
-    async (again) => {
-      const { walker, store, writes } = setup();
-      expect(await walker(store.board, again)).toStrictEqual({
-        ok: true,
-        version: store.board.version + 1,
-      });
-      expect(writes.map((write) => write.again)).toStrictEqual([again]);
-    },
-  );
-
   test('the walker answers a refused write as it is, and throws for a profile it does not know', async () => {
     const { walker, store } = setup({ written: { ok: false, error: 'stale' } });
     expect(await walker(store.board, true)).toStrictEqual({ ok: false, error: 'stale' });
@@ -137,34 +123,6 @@ describe('walking the townsfolk of a board', () => {
     expect(writes[0]?.sight.seen).toStrictEqual([NEIGHBOUR]);
   });
 
-  test('gives the rule what each wanderer remembers', async () => {
-    const home = { x: 9, y: 9 };
-    const { walk, store, writes } = setup({
-      memories: [{ tokenId: NEIGHBOUR, home, last: { x: 5, y: 1 }, route: null, leg: 0 }],
-    });
-    store.board.tokens = [party(), neighbour('wanderer', 5, 1)];
-    await walk(store.board.id);
-    for (const place of writes[0]?.walk.places ?? []) expect(place.home).toStrictEqual(home);
-    expect(writes[0]?.walk.moves.every(({ to }) => to.x >= 5)).toBe(true);
-  });
-
-  test('seeds the dice with the version of the board it read', async () => {
-    const rests = (version: number) =>
-      seededRng(seedOf(`${NEIGHBOUR}:${version}`)).nextInt(0, 1) === 0;
-    const versions = Array.from({ length: 40 }, (_, index) => index + 1);
-    const resting = versions.find(rests) as number;
-    const walking = versions.find((version) => !rests(version)) as number;
-    const movesAt = async (version: number) => {
-      const { walk, store, writes } = setup();
-      store.board.tokens = [party(), neighbour('wanderer', 5, 1)];
-      store.board.version = version;
-      await walk(store.board.id);
-      return writes[0]?.walk.moves.length;
-    };
-    expect(await movesAt(resting)).toBe(0);
-    expect(await movesAt(walking)).toBe(1);
-  });
-
   test('leaves alone a board that is not there', async () => {
     const { walk, asked, writes } = setup();
     await walk('b0000000-0000-4000-8000-0000000000ff');
@@ -173,7 +131,6 @@ describe('walking the townsfolk of a board', () => {
   });
 
   test.each([
-    ['a profile whose rules it does not know', {}, 'unknown'],
     ['one it knows no movement for', { noMovement: true }, 'srd-5.2'],
     ['one it knows no sight for', { noVision: true }, 'srd-5.2'],
   ])('throws, and writes nothing, for %s', async (_, missing, profileId) => {

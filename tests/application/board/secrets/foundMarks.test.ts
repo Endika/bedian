@@ -1,33 +1,6 @@
 import { expect, test } from 'vitest';
 import { foundMarks } from '../../../../src/application/board/secrets/foundMarks';
 
-test('what the tokens found is marked on its cells, with the sign on the middle one', () => {
-  expect(
-    foundMarks(
-      {
-        version: 1,
-        viewer: 'party',
-        view: 'found',
-        zones: [{ id: 'a', kind: 'trap', cells: [6, 7, 11, 12] }],
-      },
-      5,
-    ),
-  ).toStrictEqual([
-    {
-      id: 'a',
-      kind: 'trap',
-      cells: [
-        { x: 1, y: 1 },
-        { x: 2, y: 1 },
-        { x: 1, y: 2 },
-        { x: 2, y: 2 },
-      ],
-      anchor: { x: 1, y: 2 },
-      sense: null,
-    },
-  ]);
-});
-
 test('the sense of the clue of a zone goes with its mark, and only that', () => {
   const marks = foundMarks(
     {

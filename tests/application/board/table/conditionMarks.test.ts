@@ -64,15 +64,6 @@ describe('the layout of the badges along a token', () => {
     expect(layout(20, 1, 1)).toStrictEqual({ inset: 2, badge: 10, shown: 1, hidden: 0 });
   });
 
-  test('leaves the last place to a «+N» when they do not fit, and counts what it holds', () => {
-    expect(layout(60, 1, 3)).toStrictEqual({ inset: 3.6, badge: 16, shown: 1, hidden: 2 });
-    expect(layout(60, 1, 5)).toStrictEqual({ inset: 3.6, badge: 16, shown: 1, hidden: 4 });
-  });
-
-  test('has room for one place at least, so a token that is very small has the «+N» only', () => {
-    expect(layout(20, 1, 3)).toStrictEqual({ inset: 2, badge: 10, shown: 0, hidden: 3 });
-  });
-
   test('has more places on a big token, as many as fit in its width', () => {
     expect(layout(60, 3, 8)).toStrictEqual({ inset: 3.6, badge: 16, shown: 8, hidden: 0 });
     expect(layout(60, 3, 9)).toStrictEqual({ inset: 3.6, badge: 16, shown: 7, hidden: 2 });

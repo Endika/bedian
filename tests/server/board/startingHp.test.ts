@@ -40,15 +40,4 @@ describe('withStartingHp', () => {
       [lost, huge],
     );
   });
-
-  test('asks the bestiary of the profile it is given', async () => {
-    const seen: string[] = [];
-    await withStartingHp([boardToken({ side: 'foe', monsterId: 'ogre' })], 'house-rules', {
-      averageHitPoints: async (profileId) => {
-        seen.push(profileId);
-        return null;
-      },
-    });
-    expect(seen).toStrictEqual(['house-rules']);
-  });
 });

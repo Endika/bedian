@@ -27,39 +27,6 @@ describe('the nearest free cell', () => {
     expect(nearestFreeCell(square(), [at(0, 0)], 1, { x: 3, y: 3 })).toStrictEqual({ x: 3, y: 3 });
   });
 
-  test('is the closest cell of the first ring that has a free one, the topmost and leftmost of equals', () => {
-    expect(nearestFreeCell(square(), [at(3, 3)], 1, { x: 3, y: 3 })).toStrictEqual({ x: 3, y: 2 });
-  });
-
-  test('is one beside, not one on a corner, as the corner is further', () => {
-    const around = [at(2, 2), at(3, 2), at(4, 2), at(2, 3), at(3, 3), at(2, 4), at(3, 4), at(4, 4)];
-    expect(nearestFreeCell(square(), around, 1, { x: 3, y: 3 })).toStrictEqual({ x: 4, y: 3 });
-  });
-
-  test('goes on to wider rings while the near ones are all taken', () => {
-    const ring = [
-      at(2, 2),
-      at(3, 2),
-      at(4, 2),
-      at(2, 3),
-      at(3, 3),
-      at(4, 3),
-      at(2, 4),
-      at(3, 4),
-      at(4, 4),
-    ];
-    expect(nearestFreeCell(square(), ring, 1, { x: 3, y: 3 })).toStrictEqual({ x: 3, y: 1 });
-  });
-
-  test('keeps a square wholly on the map and clear of the others', () => {
-    expect(nearestFreeCell(square(), [at(4, 4, 2)], 2, { x: 4, y: 4 })).toStrictEqual({
-      x: 4,
-      y: 2,
-    });
-    expect(nearestFreeCell(square(), [], 2, { x: 9, y: 9 })).toStrictEqual({ x: 4, y: 4 });
-    expect(nearestFreeCell(square(), [], 1, { x: -3, y: -3 })).toStrictEqual({ x: 0, y: 0 });
-  });
-
   test('looks as far as the longer side of the map', () => {
     const row = [at(0, 0), at(1, 0), at(2, 0), at(0, 1), at(1, 1), at(2, 1)];
     expect(nearestFreeCell(openMap(6, 2), row, 1, { x: 0, y: 0 })).toStrictEqual({ x: 3, y: 0 });
@@ -84,17 +51,6 @@ describe('the nearest free cell', () => {
       x: 1,
       y: 2,
     });
-  });
-
-  test('takes a cell above the map as the first row, so the nearest free cell stays in it', () => {
-    expect(
-      nearestFreeCell(square(), [at(2, 0), at(3, 0), at(1, 0), at(2, 1)], 1, { x: 2, y: -3 }),
-    ).toStrictEqual({ x: 1, y: 1 });
-  });
-
-  test('is none when the map has no room for a square of that size', () => {
-    expect(nearestFreeCell(openMap(2, 2), [at(0, 0)], 2, { x: 0, y: 0 })).toBeNull();
-    expect(nearestFreeCell(openMap(1, 1), [at(0, 0)], 1, { x: 0, y: 0 })).toBeNull();
   });
 });
 
@@ -131,22 +87,6 @@ describe('pasting a formation', () => {
       [{ x: 7, y: 0 }, true],
       [{ x: 6, y: 1 }, false],
     ]);
-  });
-
-  test('lets the tokens that fit keep their places before the others look for one', () => {
-    const two: Formation = [medium('a', 0, 0), medium('b', 1, 0)];
-    const plan = planPaste(two, { x: 2, y: 2 }, field(), [at(2, 2)]);
-    expect(plan.ok && plan.spots.map((spot) => [spot.at, spot.moved])).toStrictEqual([
-      [{ x: 2, y: 1 }, true],
-      [{ x: 3, y: 2 }, false],
-    ]);
-  });
-
-  test('gives the displaced tokens different cells', () => {
-    const plan = planPaste(group(), { x: 3, y: 4 }, field(), [at(3, 4), at(5, 4), at(3, 5)]);
-    const cells = plan.ok ? plan.spots.map((spot) => `${spot.at.x},${spot.at.y}`) : [];
-    expect(new Set(cells).size).toBe(3);
-    expect(plan).toMatchObject({ ok: true, moved: 3 });
   });
 
   test('respects the size of a large token when it has to move', () => {

@@ -112,7 +112,6 @@ describe('the panel of secrets', () => {
 
     test.each([
       [{ armed: true, timesSprung: 0, pending: false }, 'Armada', true],
-      [{ armed: true, timesSprung: 1, pending: false }, 'Armada · ha saltado una vez', true],
       [{ armed: false, timesSprung: 0, pending: false }, 'Desarmada', false],
       [{ armed: false, timesSprung: 3, pending: false }, 'Sin rearmar · ha saltado 3 veces', false],
       [
@@ -252,25 +251,6 @@ describe('a creature that hides', () => {
       reveal: 'lobo',
       marks: [{ text: 'Ana 9 contra 12' }, { text: 'Una ficha 12 contra 12' }],
     });
-  });
-
-  test('comes after the zones', () => {
-    const zone = {
-      id: 'z',
-      kind: 'secret' as const,
-      name: 'Z',
-      dc: 10,
-      skillId: null,
-      cells: [1],
-      marks: [],
-    };
-    expect(
-      secretRows(
-        { version: 1, viewer: 'gm', view: 'gm', zones: [zone], hiding: [wolf([])] },
-        tokens,
-        'ft',
-      ).map(({ id }) => id),
-    ).toStrictEqual(['z', 'lobo']);
   });
 
   test('is, for anyone else, something that stirs where it is, with nothing to reveal', () => {

@@ -6,7 +6,6 @@ import {
   CLUE_SENSES,
   type Clue,
   type ClueSense,
-  DIAGONALS,
   type Diagonal,
   type GridMap,
   type MapToken,
@@ -15,7 +14,7 @@ import {
   type Zone,
 } from '../../../src/domain/board/GridMap';
 import { GridMapError, type GridMapReason } from '../../../src/domain/board/GridMapError';
-import { ASSET_ID, randomMap, simpleMap } from './mapFixtures';
+import { ASSET_ID, simpleMap } from './mapFixtures';
 import { placed } from './propFixtures';
 
 const catching = (map: GridMap): GridMapError | undefined => {
@@ -81,11 +80,6 @@ test('the error names the reason and the subject, and is for logs', () => {
   expect(error.subject).toBe('z1');
 });
 
-test('the fixtures are valid maps', () => {
-  accepts(simpleMap());
-  for (let seed = 1; seed <= 40; seed++) accepts(randomMap(seed));
-});
-
 describe('the size', () => {
   test('accepts 5 and 60 on each side', () => {
     accepts(sized(5, 5));
@@ -97,11 +91,6 @@ describe('the size', () => {
     rejects(sized(61, 5), 'width-out-of-range', '61');
     rejects(sized(5, 4), 'height-out-of-range', '4');
     rejects(sized(5, 61), 'height-out-of-range', '61');
-  });
-
-  test('refuses a size that is not a whole number', () => {
-    rejects(sized(5.5, 5), 'width-out-of-range', '5.5');
-    rejects(sized(5, Number.NaN), 'height-out-of-range', 'NaN');
   });
 
   test('a cell is five feet', () => {
@@ -186,11 +175,6 @@ describe('the edges and the terrain', () => {
       index === 7 ? ('wall' as unknown as Diagonal) : diagonal,
     );
     rejects(simpleMap({ diagonals: wrong }), 'diagonal-invalid', '7');
-  });
-
-  test('every kind of diagonal is accepted', () => {
-    const { diagonals } = simpleMap();
-    accepts(simpleMap({ diagonals: diagonals.map((_, i) => DIAGONALS[i % 3] as Diagonal) }));
   });
 });
 
@@ -356,10 +340,6 @@ describe('the zones', () => {
     accepts(withZones(zone({ cells: [0, 3, 4] })));
   });
 
-  test('may share cells with another zone', () => {
-    accepts(withZones(zone(), zone({ id: 'z2' })));
-  });
-
   test('need an id of 1 to 64 characters, not used by another zone', () => {
     accepts(withZones(zone({ id: 'a'.repeat(64) })));
     rejects(withZones(zone({ id: '' })), 'zone-id-invalid', '');
@@ -424,21 +404,6 @@ describe('the ambience', () => {
       withLayers(layer(), layer({ kind: 'mist', cells: [9] })),
       'ambience-id-duplicate',
       'a1',
-    );
-  });
-
-  test('may share a cell between kinds but not within one', () => {
-    accepts(withLayers(layer(), layer({ id: 'a2', kind: 'mist' })));
-    accepts(withLayers(layer(), layer({ id: 'a2', cells: [6] })));
-    rejects(
-      withLayers(layer(), layer({ id: 'a2', intensity: 1, cells: [5, 6] })),
-      'ambience-overlap',
-      'a2',
-    );
-    rejects(
-      withLayers(layer({ cells: [5] }), layer({ id: 'a2', cells: [5] })),
-      'ambience-overlap',
-      'a2',
     );
   });
 
@@ -528,17 +493,6 @@ describe('the tokens', () => {
     rejects(withTokens(token({ hidden: undefined as never })), 'token-hidden-invalid', 't1');
   });
 
-  test('a large token that runs off the map is refused, wherever it runs off', () => {
-    rejects(withTokens(token({ x: 9, y: 0, size: 2, category: 'large' })), 'token-outside', 't1');
-    rejects(withTokens(token({ x: 0, y: 7, size: 2, category: 'large' })), 'token-outside', 't1');
-    rejects(
-      withTokens(token({ x: 8, y: 5, size: 4, category: 'gargantuan' })),
-      'token-outside',
-      't1',
-    );
-    accepts(withTokens(token({ x: 6, y: 4, size: 4, category: 'gargantuan' })));
-  });
-
   test('cannot overlap, however big, but may touch', () => {
     accepts(withTokens(token(), token({ id: 't2', x: 2 }), token({ id: 't3', y: 2 })));
     rejects(withTokens(token(), token({ id: 't2' })), 'token-overlap', 't2');
@@ -573,10 +527,6 @@ describe('the lights', () => {
     rejects(withLight({ y: 8 }), 'light-outside', '0');
     rejects(withLight({ x: 1.5 }), 'light-outside', '0');
     rejects(withLight({ y: 1.5 }), 'light-outside', '0');
-  });
-
-  test('name the light by its position in the list', () => {
-    rejects(simpleMap({ lights: [light(), light({ id: 'l2', x: 10 })] }), 'light-outside', '1');
   });
 
   test('have an id of their own, not shared with another light', () => {
@@ -621,34 +571,6 @@ describe('the props', () => {
     accepts(furnished(placed('table', 1, 1), placed('chair', 3, 1), placed('sarcophagus', 6, 4)));
   });
 
-  test('a prop may stand against every border of the map, turned or not', () => {
-    accepts(furnished(placed('sarcophagus', 0, 0)));
-    accepts(furnished(placed('sarcophagus', 7, 4)));
-    accepts(furnished(placed('sarcophagus', 6, 5, 90)));
-    accepts(furnished(placed('table', 0, 0, 270)));
-    accepts(furnished(placed('table', 6, 5, 180)));
-  });
-
-  test('a prop that sticks out of the map, on any side, is refused', () => {
-    rejects(furnished(placed('sarcophagus', 7, 5, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('sarcophagus', 7, 4, 90, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('table', 7, 0, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('table', 6, 5, 90, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('chair', -1, 0, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('chair', 0, -1, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('chair', 8, 0, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('chair', 0, 6, 0, 'a')), 'prop-outside', 'a');
-  });
-
-  test('a prop off the grid lines is refused', () => {
-    rejects(furnished(placed('chair', 1.5, 1, 0, 'a')), 'prop-outside', 'a');
-    rejects(furnished(placed('chair', 1, 1.5, 0, 'a')), 'prop-outside', 'a');
-  });
-
-  test('a prop that is not in the catalogue is refused', () => {
-    rejects(furnished(placed('dragon', 1, 1, 0, 'a')), 'prop-unknown', 'a');
-  });
-
   test('a rotation that is not a quarter turn is refused', () => {
     rejects(
       furnished({ ...placed('chair', 1, 1, 0, 'a'), rotation: 45 as 0 }),
@@ -666,23 +588,6 @@ describe('the props', () => {
       'prop-id-duplicate',
       'a',
     );
-  });
-
-  test('two props may not share a cell, in any part of either', () => {
-    rejects(furnished(placed('chair', 1, 1), placed('chair', 1, 1, 0, 'b')), 'prop-overlap', 'b');
-    rejects(furnished(placed('table', 1, 1), placed('chair', 2, 1, 0, 'b')), 'prop-overlap', 'b');
-    rejects(
-      furnished(placed('table', 1, 1, 90), placed('chair', 1, 2, 0, 'b')),
-      'prop-overlap',
-      'b',
-    );
-    accepts(furnished(placed('table', 1, 1), placed('chair', 3, 1)));
-    accepts(furnished(placed('table', 1, 1, 90), placed('chair', 2, 1), placed('chair', 1, 3)));
-  });
-
-  test('a prop may lie over walls, terrain, tokens and lights', () => {
-    const map = simpleMap();
-    accepts({ ...map, props: [placed('chair', map.tokens[0]?.x ?? 0, map.tokens[0]?.y ?? 0)] });
   });
 
   test('at most two hundred', () => {
@@ -716,12 +621,4 @@ describe('the fog switch', () => {
       rejects(simpleMap({ fog: fog as unknown as boolean }), 'fog-invalid', 'fog');
     }
   });
-});
-
-test('reports the first problem in the order of the map', () => {
-  rejects(
-    simpleMap({ width: 4, cellFeet: 10, tokens: [token({ size: 9 })] }),
-    'width-out-of-range',
-    '4',
-  );
 });

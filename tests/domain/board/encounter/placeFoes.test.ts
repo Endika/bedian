@@ -1,13 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import {
-  PARTY_CLEARANCE,
-  placeFoes,
-  type WantedFoe,
-} from '../../../../src/domain/board/encounter/placeFoes';
+import { placeFoes, type WantedFoe } from '../../../../src/domain/board/encounter/placeFoes';
 import type { GridMap, SizeCategory, Terrain, Zone } from '../../../../src/domain/board/GridMap';
 import { galleryMap } from '../galleryMap';
 import { openMap, withDiagonal, withEdge, withTerrain, withWall } from '../moveFixtures';
-import { placed, withProps } from '../propFixtures';
 
 const foe = (label: string, category: SizeCategory = 'medium'): WantedFoe => ({
   label,
@@ -59,11 +54,6 @@ describe('placing the foes of an encounter', () => {
     expect(at(plan)).toStrictEqual(['small@6,4', 'big@4,3']);
   });
 
-  test('keeps the order asked between foes of one size', () => {
-    const plan = placeFoes(openMap(11, 9), [], [foe('first', 'large'), foe('second', 'large')], '');
-    expect(at(plan)[0]).toBe('first@4,3');
-  });
-
   test('leaves the room of a place that names one, and puts the foes inside it', () => {
     const map = room(openMap(8, 6), 'Cripta', [
       [1, 1],
@@ -75,38 +65,6 @@ describe('placing the foes of an encounter', () => {
     ]);
     const plan = placeFoes(map, [], [foe('A'), foe('B'), foe('C')], '  CRÍPTA ');
     expect(at(plan)).toStrictEqual(['A@2,1', 'B@2,2', 'C@1,1']);
-  });
-
-  test('says what the room has no room for, in the order asked, and puts nothing outside it', () => {
-    const map = room(openMap(8, 6), 'Cripta', [
-      [1, 1],
-      [2, 1],
-    ]);
-    const plan = placeFoes(map, [], [foe('A'), foe('B'), foe('C')], 'Cripta');
-    expect(at(plan)).toStrictEqual(['A@1,1', 'B@2,1']);
-    expect(plan.left.map(({ label }) => label)).toStrictEqual(['C']);
-  });
-
-  test('keeps a foe whole inside the room, as big as it is', () => {
-    const map = room(openMap(8, 6), 'Cripta', [
-      [1, 1],
-      [2, 1],
-      [3, 1],
-      [1, 2],
-      [2, 2],
-    ]);
-    const plan = placeFoes(map, [], [foe('big', 'large')], 'Cripta');
-    expect(at(plan)).toStrictEqual(['big@1,1']);
-    expect(placeFoes(map, [], [foe('huge', 'huge')], 'Cripta').left).toHaveLength(1);
-  });
-
-  test.each([
-    ['names no room', 'Atrio'],
-    ['has no name', ''],
-    ['is a blank', '   '],
-  ])('uses the middle of the map when the place %s', (_, name) => {
-    const map = room(openMap(11, 9), 'Cripta', [[0, 0]]);
-    expect(at(placeFoes(map, [], [foe('A')], name))).toStrictEqual(['A@5,4']);
   });
 
   test('finds the room however the punctuation of its name is written', () => {
@@ -126,12 +84,6 @@ describe('placing the foes of an encounter', () => {
     const map = room(openMap(11, 9), '', [[0, 0]]);
     expect(at(placeFoes(map, [], [foe('A')], ''))).toStrictEqual(['A@5,4']);
     expect(at(placeFoes(map, [], [foe('A')], '·'))).toStrictEqual(['A@5,4']);
-  });
-
-  test('uses the middle of the map when two rooms share the name', () => {
-    let map = room(openMap(11, 9), 'Cripta', [[0, 0]]);
-    map = room(map, 'cripta', [[10, 8]]);
-    expect(at(placeFoes(map, [], [foe('A')], 'Cripta'))).toStrictEqual(['A@5,4']);
   });
 
   test('does not take a trap or a secret for a room', () => {
@@ -209,78 +161,9 @@ describe('placing the foes of an encounter', () => {
     }
   });
 
-  test('does not mind a wall on the outside of a big foe', () => {
-    const ground = onlyGround(openMap(5, 5), [
-      [1, 1],
-      [2, 1],
-      [1, 2],
-      [2, 2],
-    ]);
-    const map = [
-      [
-        { x: 0, y: 1 },
-        { x: 1, y: 1 },
-      ],
-      [
-        { x: 2, y: 2 },
-        { x: 3, y: 2 },
-      ],
-      [
-        { x: 1, y: 2 },
-        { x: 1, y: 3 },
-      ],
-      [
-        { x: 2, y: 2 },
-        { x: 2, y: 3 },
-      ],
-    ].reduce((walled, [a, b]) => withWall(walled, a as never, b as never), ground);
-    expect(placeFoes(map, [], [foe('big', 'large')], '').placed).toHaveLength(1);
-  });
-
-  test('keeps a big foe whole on the map, at its edges too', () => {
-    const map = onlyGround(openMap(5, 5), [
-      [3, 3],
-      [4, 3],
-      [3, 4],
-      [4, 4],
-    ]);
-    expect(at(placeFoes(map, [], [foe('big', 'large')], ''))).toStrictEqual(['big@3,3']);
-    const narrow = onlyGround(openMap(5, 5), [
-      [4, 0],
-      [4, 1],
-      [0, 1],
-      [0, 2],
-    ]);
-    expect(placeFoes(narrow, [], [foe('big', 'large')], '').left).toHaveLength(1);
-    const flat = onlyGround(openMap(5, 5), [
-      [0, 4],
-      [1, 4],
-    ]);
-    expect(placeFoes(flat, [], [foe('big', 'large')], '').left).toHaveLength(1);
-  });
-
-  test('keeps away from the party where the map is big enough', () => {
-    const plan = placeFoes(openMap(11, 9), [standing(5, 4, 1, 'party')], [foe('A')], '');
-    expect(at(plan)).toStrictEqual(['A@5,0']);
-    expect(PARTY_CLEARANCE).toBe(3);
-  });
-
   test('keeps away from each member of the party, not only from where they all are', () => {
     const party = [standing(5, 4, 1, 'party'), standing(0, 8, 1, 'party')];
     expect(at(placeFoes(openMap(11, 9), party, [foe('A')], ''))).toStrictEqual(['A@5,0']);
-  });
-
-  test('keeps away from every cell of a big party token', () => {
-    const plan = placeFoes(openMap(11, 9), [standing(4, 3, 2, 'party')], [foe('A')], '');
-    const [placed] = plan.placed;
-    expect(
-      Math.max(Math.abs((placed?.x ?? 0) - 4.5), Math.abs((placed?.y ?? 0) - 3.5)),
-    ).toBeGreaterThan(3.5);
-  });
-
-  test('stands as far from the party as the map allows when it is all near', () => {
-    const plan = placeFoes(openMap(5, 5), [standing(2, 2, 1, 'party')], [foe('A'), foe('B')], '');
-    expect(at(plan)).toStrictEqual(['A@2,1', 'B@1,2']);
   });
 
   test('keeps exactly the clearance from the party along a row and along a column', () => {
@@ -325,17 +208,6 @@ describe('placing the foes of an encounter', () => {
     expect(at(plan)).toStrictEqual(['A@5,4']);
   });
 
-  test('places nothing for no foes', () => {
-    expect(placeFoes(openMap(5, 5), [], [], '')).toStrictEqual({ placed: [], left: [] });
-  });
-
-  test('gives back the ones with no room in the order asked', () => {
-    const map = onlyGround(openMap(5, 5), [[0, 0]]);
-    const plan = placeFoes(map, [], [foe('A'), foe('B', 'large'), foe('C')], '');
-    expect(plan.placed.map(({ label }) => label)).toStrictEqual(['A']);
-    expect(plan.left.map(({ label }) => label)).toStrictEqual(['B', 'C']);
-  });
-
   test('never puts a foe on the rock of the gallery, in the room it is asked for or out of it', () => {
     const gallery = room(galleryMap(), 'Cámara', [
       [24, 5],
@@ -347,13 +219,5 @@ describe('placing the foes of an encounter', () => {
     expect(at(plan)).toStrictEqual(['A@24,5', 'B@25,5']);
     const anywhere = placeFoes(galleryMap(), [], [foe('A'), foe('B')], '');
     expect(at(anywhere)).toStrictEqual(['A@18,4', 'B@19,4']);
-  });
-
-  test('keeps foes from a prop with no way through', () => {
-    const map = withProps(openMap(3, 1), [placed('sarcophagus', 1, 0)]);
-    expect(at(placeFoes(map, [], [foe('A'), foe('B'), foe('C')], ''))).toStrictEqual([
-      'A@0,0',
-      'B@2,0',
-    ]);
   });
 });

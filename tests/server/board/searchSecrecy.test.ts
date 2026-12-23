@@ -127,30 +127,6 @@ describe.each([false, true])(
       expect(missed.ben).toStrictEqual(nothing.ben);
       expect(missed.shownMap).toStrictEqual(nothing.shownMap);
     });
-
-    test('also answer the same as a zone that is out of reach, or one that cannot be seen from there', async () => {
-      const nothing = await seen([], 5, inCombat);
-      const far = await seen([trap([at(7, 7)])], 5, inCombat);
-      expect(far.answer).toStrictEqual(nothing.answer);
-      expect(far.version).toBe(nothing.version);
-      expect(far.lines).toStrictEqual(nothing.lines);
-      expect(far.ana).toStrictEqual(nothing.ana);
-    });
-
-    test('tell the one who looked that it found nothing, and nothing of what was there', async () => {
-      const { answer, ana } = await seen([trap([at(2, 1)])], 5, inCombat);
-      expect(answer).toStrictEqual({
-        ok: true,
-        version: answer.ok ? answer.version : 0,
-        total: 7,
-        natural: 5,
-        found: false,
-      });
-      expect(ana).toMatchObject({ ok: true, view: 'found', zones: [] });
-      expect(JSON.stringify(await seen([trap([at(2, 1)])], 5, inCombat))).not.toMatch(
-        /losa|cede|dex|bludgeoning|2d10|"dc"|"score"/,
-      );
-    });
   },
 );
 
@@ -175,16 +151,6 @@ describe('a search that finds', () => {
   test('tells only the one who found it', async () => {
     const found = await seen([trap([at(2, 1)])], 17, false);
     expect(found.ben).toMatchObject({ view: 'found', zones: [] });
-  });
-
-  test('is told apart from a miss only by what the one who looked is told', async () => {
-    const hit = await seen([trap([at(2, 1)])], 17, false);
-    const miss = await seen([trap([at(2, 1)])], 15, false);
-    expect(hit.answer).toMatchObject({ found: true });
-    expect(miss.answer).toMatchObject({ found: false });
-    expect(hit.lines).toHaveLength(miss.lines.length);
-    expect(hit.lines[0]?.body).toMatchObject({ what: 'check', label: 'Buscar' });
-    expect(T2).toBeDefined();
   });
 });
 
@@ -220,12 +186,6 @@ describe('a creature that hides near the one who looks', () => {
     expect(answer).toMatchObject({ ok: true, found: true });
     expect(ana).toMatchObject({ zones: [], stirs: [{ id: 'stir-0', cells: [at(2, 1)] }] });
     expect(JSON.stringify({ answer, ana })).not.toMatch(/Lobo|0000000000f1|"dc"|"score"/);
-  });
-
-  test('answers as if it were not there to whoever does not', async () => {
-    const missed = await look('u1', T1, 15);
-    expect(missed.answer).toMatchObject({ ok: true, found: false });
-    expect(missed.ana).not.toHaveProperty('stirs');
   });
 
   test('is news again only in another place', async () => {

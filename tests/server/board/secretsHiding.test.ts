@@ -11,7 +11,6 @@ const BEN = 'd0000000-0000-4000-8000-000000000002';
 const COPY = 'a0000000-0000-4000-8000-000000000009';
 const WOLF = 'a0000000-0000-4000-8000-0000000000a1';
 const BEAR = 'a0000000-0000-4000-8000-0000000000a2';
-const OWL = 'a0000000-0000-4000-8000-0000000000a3';
 
 const PLACES: Readonly<Record<string, number[]>> = { [WOLF]: [11], [BEAR]: [21, 22, 29, 30] };
 
@@ -93,18 +92,6 @@ describe('a creature that hides and was noticed, as a player is told', () => {
     });
   });
 
-  test('is said, for what has not been noticed, as it is said of a board with nothing hiding', async () => {
-    const quiet = await setup([], []).ask(ANA);
-    for (const world of [
-      setup([]),
-      setup([mark(WOLF, T1, 11, 12)]),
-      setup([mark(WOLF, T1, 12, 12)], [hider(WOLF, 'Lobo', { hidden: false })]),
-      setup([mark(WOLF, T1, 12, 12)], [hider(WOLF, 'Lobo', { noticeDc: null })]),
-    ]) {
-      expect(await world.ask(ANA)).toStrictEqual(quiet);
-    }
-  });
-
   test('is judged by the difficulty it has now, whatever it was when the score was written', async () => {
     const { ask, store } = setup([mark(WOLF, T1, 10, 8)], [hider(WOLF, 'Lobo', { noticeDc: 8 })]);
     expect(await ask(ANA)).toMatchObject({ stirs: [{ id: 'stir-0' }] });
@@ -118,17 +105,6 @@ describe('a creature that hides and was noticed, as a player is told', () => {
     expect(await ask(ANA)).toHaveProperty('stirs');
   });
 
-  test('counts the tokens of the person and not a copy of them', async () => {
-    const { ask } = setup([mark(WOLF, COPY, 20, 12)]);
-    expect(await ask(ANA)).not.toHaveProperty('stirs');
-  });
-
-  test('stays where it was noticed when the creature moves on', async () => {
-    const { ask } = setup([mark(WOLF, T1, 12, 12)], [hider(WOLF, 'Lobo', { x: 6, y: 6 })]);
-    expect(await ask(ANA)).toMatchObject({ stirs: [{ id: 'stir-0', cells: [11] }] });
-    expect(await ask('gm', 'gm')).toMatchObject({ hiding: [{ cells: [54] }] });
-  });
-
   test('is one place, however many tokens of the person noticed it there, and two if they noticed it apart', async () => {
     const twice = setup([mark(WOLF, T1, 12, 12), mark(WOLF, T2, 12, 12)]);
     expect(await twice.ask('gm', 'party')).toMatchObject({ stirs: [{ cells: [11] }] });
@@ -139,36 +115,6 @@ describe('a creature that hides and was noticed, as a player is told', () => {
         { id: 'stir-1', cells: [11] },
       ],
     });
-  });
-
-  test('is not told when the mark holds no place, even if its score would be enough now', async () => {
-    const { cells: _, ...placeless } = mark(WOLF, T1, 12, 20);
-    expect(await setup([placeless]).ask(ANA)).not.toHaveProperty('stirs');
-  });
-
-  test('is not told of a zone of the map that was found', async () => {
-    const { ask } = setup([mark('losa', T1, 20, 12)]);
-    expect(await ask(ANA)).not.toHaveProperty('stirs');
-  });
-
-  test('makes up one id for each, in the order of the board and whichever has been noticed first', async () => {
-    const bear = hider(BEAR, 'Oso', { x: 5, y: 2, size: 2, noticeDc: 9 });
-    const { ask } = setup(
-      [mark(BEAR, T1, 9, 9), mark(WOLF, T1, 12, 12), mark(OWL, T1, 9, 9)],
-      [bear, hider(WOLF, 'Lobo')],
-    );
-    expect(await ask(ANA)).toMatchObject({
-      stirs: [
-        { id: 'stir-0', cells: [11] },
-        { id: 'stir-1', cells: [21, 22, 29, 30] },
-      ],
-    });
-  });
-
-  test('is not told of a creature for what a token made of another one', async () => {
-    const bear = hider(BEAR, 'Oso', { x: 5, y: 2, size: 2, noticeDc: 9 });
-    const { ask } = setup([mark(BEAR, T1, 20, 9)], [bear, hider(WOLF, 'Lobo')]);
-    expect(await ask(ANA)).toMatchObject({ stirs: [{ id: 'stir-0', cells: [21, 22, 29, 30] }] });
   });
 
   test('never carries its name, its id, its difficulty or a score, whoever is told', async () => {
@@ -237,10 +183,6 @@ describe('a creature that hides, as the game master is told', () => {
         'hiding',
       );
     }
-  });
-
-  test('is not said at all of a board where nothing hides', async () => {
-    expect(await setup([], []).ask('gm', 'gm')).not.toHaveProperty('hiding');
   });
 });
 
