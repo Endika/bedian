@@ -4,11 +4,8 @@ import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
-import {
-  createToolRunner,
-  type ToolContext,
-  type Walked,
-} from '../../../src/server/ai/gmToolRunner';
+import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
+import type { Walked } from '../../../src/server/ai/moveTool';
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { succeed } from '../../../src/server/ai/toolResult';
 import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
