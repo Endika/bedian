@@ -17,5 +17,6 @@
     "configFile": "stryker/vitest.config.ts"
   },
   "ignoreStatic": true,
+  "testRunnerNodeArgs": ["--max-old-space-size=2048"],
   "dryRunTimeoutMinutes": 20
 }
