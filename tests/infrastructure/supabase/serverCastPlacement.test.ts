@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import {
   createServerCastPlacement,
-  type ServerBoardApi,
-} from '../../../src/infrastructure/supabase/serverBoardStore';
+  type ServerCampaignBoardsApi,
+} from '../../../src/infrastructure/supabase/serverCampaignBoards';
 
 type Reply = { data: unknown; error: { code?: string } | null };
 
@@ -26,7 +26,7 @@ function placementApi(cast: Reply, boards: Reply) {
       };
       return query;
     },
-  } as unknown as ServerBoardApi;
+  } as unknown as ServerCampaignBoardsApi;
   return { api, calls };
 }
 

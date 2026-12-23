@@ -19,7 +19,10 @@ import {
   createServerSpendReserver,
   type ServerSpendApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
+import type { ServerBoardCreatorApi } from '../_shared/src/infrastructure/supabase/serverBoardCreator.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import type { ServerCampaignAccessApi } from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
+import type { ServerCampaignBoardsApi } from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
 import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import type { ServerCombatApi } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
 import type { ServerFightersApi } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
@@ -42,6 +45,7 @@ import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/se
 import type { ServerStoryApi } from '../_shared/src/infrastructure/supabase/serverStoryLog.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerTurnApi } from '../_shared/src/infrastructure/supabase/serverTurnStore.ts';
+import type { ServerWalkApi } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
 import { readBedrockEnv } from '../_shared/src/server/ai/bedrockEnv.ts';
 import {
   DRAFT_CALL_TIMEOUT_MS,
@@ -68,6 +72,10 @@ try {
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
+  ServerCampaignAccessApi &
+  ServerCampaignBoardsApi &
+  ServerBoardCreatorApi &
+  ServerWalkApi &
   ServerRollsApi &
   ServerSpendApi &
   ServerCampaignApi &

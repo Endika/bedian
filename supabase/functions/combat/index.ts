@@ -11,10 +11,13 @@ import { createSrdRuleProfiles } from '../_shared/src/infrastructure/character/s
 import { cryptoRng } from '../_shared/src/infrastructure/random/cryptoRng.ts';
 import {
   createServerBoardStore,
-  createServerRoles,
-  createServerSeatHolders,
   type ServerBoardApi,
 } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+import type { ServerCampaignAccessApi } from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
+import {
+  createServerRoles,
+  createServerSeatHolders,
+} from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
 import {
   createServerCastSeats,
   createServerCombatStore,
@@ -60,6 +63,7 @@ try {
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
+  ServerCampaignAccessApi &
   ServerCombatApi &
   ServerFightersApi &
   ServerRollsApi &

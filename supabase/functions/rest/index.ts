@@ -12,8 +12,8 @@ import {
 } from '../_shared/src/infrastructure/supabase/restSetup.ts';
 import {
   createServerRoles,
-  type ServerBoardApi,
-} from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
+  type ServerCampaignAccessApi,
+} from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
 import type { ServerRestApi } from '../_shared/src/infrastructure/supabase/serverRestStore.ts';
 import {
   createServerMembership,
@@ -47,9 +47,11 @@ try {
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
-  ServerRestApi &
-  ServerRollsApi;
+const admin = createClient(
+  env.url,
+  env.serviceRoleKey,
+  noSession,
+) as unknown as ServerCampaignAccessApi & ServerRestApi & ServerRollsApi;
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const store = composeRestStore(admin, profiles);
