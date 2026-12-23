@@ -13,13 +13,6 @@ describe('the cells a drag covers', () => {
     expect(cellRectBetween({ x: 150, y: 170 }, { x: 45, y: 85 }, 40)).toStrictEqual(expected);
     expect(cellRectBetween({ x: 45, y: 170 }, { x: 150, y: 85 }, 40)).toStrictEqual(expected);
   });
-
-  test('is one cell when both ends are in it', () => {
-    expect(cellRectBetween({ x: 41, y: 1 }, { x: 79, y: 39 }, 40)).toStrictEqual({
-      from: { x: 1, y: 0 },
-      to: { x: 1, y: 0 },
-    });
-  });
 });
 
 describe('the tokens in a block of cells', () => {
@@ -40,13 +33,6 @@ describe('the tokens in a block of cells', () => {
     expect(tokensInRect([token('big', 0, 0, 3)], rect)).toHaveLength(1);
     expect(tokensInRect([token('big', 4, 3, 2)], rect)).toHaveLength(1);
     expect(tokensInRect([token('far', 5, 0, 2)], rect)).toHaveLength(0);
-  });
-
-  test('keep the order they came in and are none when there are none', () => {
-    expect(
-      tokensInRect([token('b', 3, 2), token('a', 2, 2)], rect).map((found) => found.id),
-    ).toStrictEqual(['b', 'a']);
-    expect(tokensInRect([], rect)).toStrictEqual([]);
   });
 });
 

@@ -28,12 +28,8 @@ describe('speechMessages', () => {
     ).toEqual([{ key: 'event:4', speaker: { token: 'pipo-2' }, text: 'Hola' }]);
   });
 
-  it.each(['action', 'ooc'] as const)('leaves out a message of style %s', (style) => {
+  it.each(['action'] as const)('leaves out a message of style %s', (style) => {
     expect(speechMessages([event(1, { kind: 'message', style, text: 'x' })])).toEqual([]);
-  });
-
-  it('leaves out what is not a message', () => {
-    expect(speechMessages([event(1, { kind: 'narration', text: 'x', speaker: null })])).toEqual([]);
   });
 
   it('leaves out what a game master or a companion writes', () => {

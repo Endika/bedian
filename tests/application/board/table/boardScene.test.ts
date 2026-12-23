@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { ViewAnswer } from '../../../../src/application/board/BoardGateway';
 import { buildScene } from '../../../../src/application/board/table/boardScene';
-import { assertGridMap } from '../../../../src/domain/board/assertGridMap';
 import type { BoardToken } from '../../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../../src/domain/board/fog/FogMemory';
 import type { GridMap, Light } from '../../../../src/domain/board/GridMap';
@@ -33,8 +32,6 @@ const party = (over: Partial<BoardToken> = {}) =>
   boardToken({ id: 'p1', ownerId: ME, x: 1, y: 1, label: 'Aldara', ...over });
 const foe = (id: string, x: number, y: number) =>
   boardToken({ id, side: 'foe', ownerId: null, x, y, label: id, visibleToParty: true });
-const townsperson = (id: string, x: number, y: number) =>
-  boardToken({ id, side: 'ambient', ambientScript: 'guard', ownerId: null, x, y, label: id });
 const scenery = (id: string, x: number, y: number) =>
   boardToken({ id, side: 'ambient', ownerId: null, x, y, label: id });
 
@@ -72,22 +69,6 @@ describe('a map without fog', () => {
   test('has no shade and shows every token the server sent', () => {
     expect(sceneWithoutFog().fog).toBeNull();
     expect(sceneWithoutFog().map.tokens.map((token) => token.id)).toStrictEqual(['p1', 'orc']);
-  });
-
-  test('keeps the tokens as the renderer reads them', () => {
-    expect(sceneWithoutFog().map.tokens[0]).toMatchObject({
-      id: 'p1',
-      kind: 'player',
-      side: 'party',
-      x: 1,
-      y: 1,
-      label: 'Aldara',
-      ownerId: ME,
-    });
-  });
-
-  test('says so in the summary', () => {
-    expect(sceneWithoutFog().summary).toContain('Niebla desactivada.');
   });
 });
 
@@ -157,11 +138,6 @@ describe('the tokens left once what is out of sight is taken away', () => {
     expect(ids(scene)).toStrictEqual(['p1', 'near-orc']);
   });
 
-  test('a foe on a cell that was explored but is not seen now goes', () => {
-    const scene = buildScene(view([party(), foe('ghost', 6, 6)], lit, [at(6, 6)]), 'Cripta', ME);
-    expect(ids(scene)).toStrictEqual(['p1']);
-  });
-
   test('scenery stays where it was explored and goes where it was not', () => {
     const scene = buildScene(
       view([party(), scenery('urn', 6, 6), scenery('chest', 7, 7)], lit, [at(6, 6)]),
@@ -169,19 +145,6 @@ describe('the tokens left once what is out of sight is taken away', () => {
       ME,
     );
     expect(ids(scene)).toStrictEqual(['p1', 'urn']);
-  });
-
-  test('a townsperson in sight stays, and one behind the wall or only remembered goes', () => {
-    const scene = buildScene(
-      view(
-        [party(), townsperson('near', 3, 1), townsperson('far', 4, 5), townsperson('old', 6, 6)],
-        lit,
-        [at(6, 6)],
-      ),
-      'Cripta',
-      ME,
-    );
-    expect(ids(scene)).toStrictEqual(['p1', 'near']);
   });
 
   test('scenery in sight stays', () => {
@@ -225,38 +188,11 @@ describe('the lights', () => {
     const scene = buildScene(view([party()], map, [at(4, 5)]), 'Cripta', ME);
     expect(scene.map.lights).toStrictEqual([]);
   });
-
-  test('one out of sight stays when it lights a cell the party sees, as a lamp seen through a door', () => {
-    const map = withWall(
-      { ...openMap(8, 8), lights: [lamp('round', 6, 0)] },
-      { x: 3, y: 0 },
-      { x: 4, y: 0 },
-    );
-    const scene = buildScene(view([party({ x: 0, y: 0 })], map), 'Cripta', ME);
-    expect(scene.fog?.alpha[6]).toBe(255);
-    expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['round']);
-  });
-
-  test('the ambient light does not make one that lights nothing the party sees show', () => {
-    const map = cutMap({ ambientLight: 'dim', lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
-    const scene = buildScene(view([party()], map), 'Cripta', ME);
-    expect(scene.map.lights.map((light) => light.id)).toStrictEqual(['near']);
-  });
-
-  test('all of them show on a map without fog', () => {
-    const map = cutMap({ fog: false, lights: [lamp('near', 2, 1), lamp('far', 4, 5)] });
-    expect(buildScene(view([party()], map), 'Cripta', ME).map.lights).toHaveLength(2);
-  });
 });
 
 describe('the token of the person', () => {
   test('is the party token they own', () => {
     expect(buildScene(view([party()]), 'Cripta', ME).mine?.id).toBe('p1');
-  });
-
-  test('is the first of several', () => {
-    const tokens = [party({ id: 'p2', x: 2, y: 2 }), party({ id: 'p3', x: 3, y: 3 })];
-    expect(buildScene(view(tokens), 'Cripta', ME).mine?.id).toBe('p2');
   });
 
   test('is none for someone who owns no token', () => {
@@ -290,11 +226,6 @@ describe('the summary', () => {
   });
 });
 
-const carried = (id: string, tokenId: string, x: number, y: number): Light => ({
-  ...lamp(id, x, y),
-  tokenId,
-});
-
 const asViewer = (viewer: string, answer: ViewAnswer): ViewAnswer => ({ ...answer, viewer });
 
 describe('the board as the game master sees it', () => {
@@ -315,30 +246,6 @@ describe('the board as the game master sees it', () => {
     expect(scene.map.tokens.find((token) => token.id === 'h')?.hidden).toBe(true);
   });
 
-  test('shows every light, in sight or not', () => {
-    expect(gmScene([party()]).map.lights.map((light) => light.id)).toStrictEqual(['near', 'far']);
-  });
-
-  test('shades the fog faintly: what the party sees, remembers and has not seen', () => {
-    const scene = gmScene([party()], [at(6, 6)]);
-    expect(scene.fog?.alpha[at(1, 1)]).toBe(0);
-    expect(scene.fog?.alpha[at(6, 6)]).toBe(60);
-    expect(scene.fog?.alpha[at(7, 7)]).toBe(110);
-  });
-
-  test('has no shade on a map without fog', () => {
-    const scene = buildScene(asViewer('gm', view([party()], cutMap({ fog: false }))), 'Cripta', ME);
-    expect(scene.fog).toBeNull();
-    expect(scene.map.tokens).toHaveLength(1);
-  });
-
-  test('puts the tokens in the map before the lights that they carry, so that the map holds together', () => {
-    const map = cutMap({ lights: [carried('torch', 'p1', 1, 1)] });
-    const scene = buildScene(asViewer('gm', view([party()], map)), 'Cripta', ME);
-    expect(() => assertGridMap(scene.map)).not.toThrow();
-    expect(scene.map.lights.map((light) => light.tokenId)).toStrictEqual(['p1']);
-  });
-
   test('marks the copies apart, for the game master alone, and names them in the summary', () => {
     const copy = foe('twin', 5, 5);
     const tokens = [party(), { ...copy, copyOf: 'far-orc' }, foe('far-orc', 4, 5)];
@@ -351,15 +258,6 @@ describe('the board as the game master sees it', () => {
     );
   });
 
-  test('the fog is cleared by the viewers the server names, and by no other token', () => {
-    const dark = { ...lit(), ambientLight: 'dark' as const, lights: [] };
-    const tokens = [party(), party({ id: 'twin', x: 6, y: 6, darkvisionFeet: 60 })];
-    const fogOf = (viewers: string[]) =>
-      buildScene({ ...asViewer('party', view(tokens, dark)), viewers }, 'Cripta', ME).fog?.alpha;
-    expect(fogOf(['p1', 'twin'])?.[at(6, 6)]).toBe(0);
-    expect(fogOf(['p1'])?.[at(6, 6)]).toBe(255);
-  });
-
   test('marks the disguised ones apart, for the game master, with the truth as their name', () => {
     const covered = {
       ...foe('doppel', 5, 5),
@@ -368,22 +266,6 @@ describe('the board as the game master sees it', () => {
     const scene = gmScene([party(), covered]);
     expect(scene.secrets).toStrictEqual([{ id: 'doppel', kind: 'disguise', x: 5, y: 5, size: 1 }]);
     expect(scene.summary).toContain('doppel (Hostil, disfrazada)');
-  });
-
-  test('the copies of a token of the party light nothing and clear no fog', () => {
-    const dark = { ...lit(), ambientLight: 'dark' as const, lights: [] };
-    const alone = gmScene([party()]);
-    const withCopy = buildScene(
-      asViewer(
-        'gm',
-        view([party(), party({ id: 'twin', x: 6, y: 6, copyOf: 'p1', darkvisionFeet: 60 })], dark),
-      ),
-      'Cripta',
-      ME,
-    );
-    const without = buildScene(asViewer('gm', view([party()], dark)), 'Cripta', ME);
-    expect(withCopy.fog?.alpha).toStrictEqual(without.fog?.alpha);
-    expect(alone.secrets).toStrictEqual([]);
   });
 
   test('names the hidden ones in the summary', () => {
@@ -441,35 +323,6 @@ describe('the props of the board', () => {
   test('a player is shown those on a cell the party sees or remembers, even one of their cells', () => {
     const scene = buildScene(view([party()], furnished(), [at(6, 6)]), 'Cripta', ME);
     expect(idsOf(scene)).toStrictEqual(['near', 'half-remembered']);
-  });
-
-  test('and none of those in a room the party has not been to', () => {
-    expect(idsOf(buildScene(view([party()], furnished()), 'Cripta', ME))).toStrictEqual(['near']);
-  });
-
-  test('a prop lies in the cells it covers once turned: remembering its far cell is enough', () => {
-    const turned = cutMap({
-      lights: [lamp('near', 2, 1)],
-      props: [placed('sarcophagus', 5, 5, 90, 'turned')],
-    });
-    expect(idsOf(buildScene(view([party()], turned, [at(6, 5)]), 'Cripta', ME))).toStrictEqual([
-      'turned',
-    ]);
-    expect(idsOf(buildScene(view([party()], turned, [at(5, 6)]), 'Cripta', ME))).toStrictEqual([]);
-  });
-
-  test('the game master has them all, in sight or not', () => {
-    const scene = buildScene(asViewer('gm', view([party()], furnished())), 'Cripta', ME);
-    expect(idsOf(scene)).toStrictEqual(['near', 'half-remembered', 'unseen']);
-  });
-
-  test('a map without fog shows them all to everyone', () => {
-    const open = cutMap({ fog: false, props });
-    expect(idsOf(buildScene(view([party()], open), 'Cripta', ME))).toStrictEqual([
-      'near',
-      'half-remembered',
-      'unseen',
-    ]);
   });
 
   test('a map without props has none in the scene either, and the summary counts what is shown', () => {

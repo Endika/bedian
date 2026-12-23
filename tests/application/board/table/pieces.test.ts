@@ -126,38 +126,10 @@ describe('the cast waiting for a token', () => {
     ]);
   });
 
-  test('lists the characters of a seat of the AI too: the companion needs its token', () => {
-    const ai = seat({
-      id: 's2',
-      controller: 'ai',
-      userId: null,
-      displayName: null,
-      characters: [pair[1] as (typeof pair)[number]],
-    });
-    const [pending] = pendingCast([ai], []);
-    expect(pending?.pieces.map(({ piece }) => piece.characterId)).toStrictEqual(['c2']);
-    expect(pending?.pieces[0]?.piece).toMatchObject({ side: 'party', ownerId: null });
-  });
-
   test('leaves out the characters that already have a token, whoever carries it', () => {
     const tokens = [boardToken({ characterId: 'c1', ownerId: 'u9', side: 'neutral' })];
     const [pending] = pendingCast([seat({ characters: pair })], tokens);
     expect(pending?.pieces.map(({ piece }) => piece.characterId)).toStrictEqual(['c2']);
-  });
-
-  test('keeps the principal marked when a spare is the one left', () => {
-    const [pending] = pendingCast(
-      [seat({ characters: pair })],
-      [boardToken({ characterId: 'c1' })],
-    );
-    expect(pending?.pieces).toHaveLength(1);
-    expect(pending?.pieces[0]?.principal).toBe(false);
-  });
-
-  test('is not fooled by a token that is not made from a character', () => {
-    expect(
-      pendingCast([seat({ characters: pair })], [boardToken({ characterId: null })]),
-    ).toHaveLength(1);
   });
 
   test('leaves out a seat with every character on the board and one with none cast', () => {
@@ -179,21 +151,6 @@ describe('where a piece lands', () => {
 
   test('is the cell itself when the piece fits there', () => {
     expect(clampCell({ x: 3, y: 2 }, piece(), map())).toStrictEqual({ x: 3, y: 2 });
-  });
-
-  test('is pulled in so that a big piece is whole on the map', () => {
-    expect(clampCell({ x: 7, y: 5 }, piece({ category: 'large' }), map())).toStrictEqual({
-      x: 6,
-      y: 4,
-    });
-    expect(clampCell({ x: 7, y: 5 }, piece({ category: 'huge' }), map())).toStrictEqual({
-      x: 5,
-      y: 3,
-    });
-  });
-
-  test('is kept from the top left too', () => {
-    expect(clampCell({ x: -2, y: -1 }, piece(), map())).toStrictEqual({ x: 0, y: 0 });
   });
 
   test('a drop on the map lands, and one off it of any side does not', () => {

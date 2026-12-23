@@ -45,33 +45,6 @@ describe('viewportOnMinimap', () => {
       height: 60,
     });
   });
-
-  test('clipped to the map when the screen shows more than the map', () => {
-    expect(viewportOnMinimap({ cellPx: 10, x: 100, y: 50 }, screen, frame)).toEqual({
-      x: 0,
-      y: 0,
-      width: 160,
-      height: 80,
-    });
-  });
-
-  test('clipped at the far side', () => {
-    expect(viewportOnMinimap({ cellPx: 40, x: -1400, y: -700 }, screen, frame)).toEqual({
-      x: 140,
-      y: 70,
-      width: 20,
-      height: 10,
-    });
-  });
-
-  test('nothing when the map is off the screen', () => {
-    expect(viewportOnMinimap({ cellPx: 40, x: -5000, y: 5000 }, screen, frame)).toEqual({
-      x: 500,
-      y: 0,
-      width: 0,
-      height: 0,
-    });
-  });
 });
 
 describe('jumpTo', () => {

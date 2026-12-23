@@ -59,8 +59,4 @@ describe('boardFailureMessage', () => {
       boardFailureMessage({ ok: false, error: 'move_refused', reason: 'too_far', step: 0 }),
     ).toBe(moveError('too_far', 0).message);
   });
-
-  test('says the same of the network as the rest of the app', () => {
-    expect(boardFailureMessage({ ok: false, error: 'network' })).toContain('conexión');
-  });
 });

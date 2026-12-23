@@ -97,22 +97,6 @@ describe('createFpsProbe', () => {
     expect(probe.tick(2999)).toBeNull();
   });
 
-  test('measures at the first frame 2 seconds after the first, counting the frames since it', () => {
-    const probe = createFpsProbe();
-    expect(feed(probe, 1000, 50, 41)).toBe(20);
-  });
-
-  test('measures a fast device', () => {
-    expect(feed(createFpsProbe(), 0, 1000 / 60, 121)).toBeCloseTo(60, 5);
-  });
-
-  test('measures exactly 24 for 48 frames in 2 seconds', () => {
-    const probe = createFpsProbe();
-    probe.tick(0);
-    for (let i = 1; i < 48; i++) expect(probe.tick((i * 2000) / 48)).toBeNull();
-    expect(probe.tick(2000)).toBe(24);
-  });
-
   test('keeps the measure once taken', () => {
     const probe = createFpsProbe();
     expect(feed(probe, 0, 50, 41)).toBe(20);

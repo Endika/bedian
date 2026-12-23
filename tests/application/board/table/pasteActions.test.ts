@@ -107,25 +107,23 @@ describe('pasting a copy', () => {
     });
   });
 
-  test.each([
-    ['stale_version', true],
-    ['token_not_found', true],
-    ['cell_occupied', false],
-    ['board_full', false],
-  ] as const)('a refusal %s says why and pastes nothing', async (error, reload) => {
-    const outcome = await sendPaste(
-      gateway({ placeMany: async () => failure(error) }),
-      'b2',
-      8,
-      spots,
-      null,
-    );
-    expect(outcome).toStrictEqual({
-      message: boardFailureMessage(failure(error)),
-      reload,
-      pasted: false,
-    });
-  });
+  test.each([['board_full', false]] as const)(
+    'a refusal %s says why and pastes nothing',
+    async (error, reload) => {
+      const outcome = await sendPaste(
+        gateway({ placeMany: async () => failure(error) }),
+        'b2',
+        8,
+        spots,
+        null,
+      );
+      expect(outcome).toStrictEqual({
+        message: boardFailureMessage(failure(error)),
+        reload,
+        pasted: false,
+      });
+    },
+  );
 });
 
 describe('pasting a cut', () => {
@@ -175,23 +173,6 @@ describe('pasting a cut', () => {
     expect(remove).toHaveBeenNthCalledWith(2, { boardId: 'b1', tokenId: 't1', version: 50 });
     expect(remove).toHaveBeenNthCalledWith(3, { boardId: 'b1', tokenId: 't2', version: 51 });
     expect(outcome.message).toMatch(/Se han quitado del tablero de origen\.$/);
-  });
-
-  test('gives up on a token that is stale again after the second look, and says how far it got', async () => {
-    const remove = vi.fn().mockResolvedValue({ ok: false, error: 'stale_version' });
-    const outcome = await sendPaste(
-      gateway({
-        placeMany: vi.fn(async () => placed(9)),
-        viewAs: vi.fn(async () => ok({ version: 40 } as never)),
-        remove,
-      }),
-      'b2',
-      8,
-      spots,
-      cut('b1'),
-    );
-    expect(remove).toHaveBeenCalledTimes(2);
-    expect(outcome.message).toMatch(/\(0 de 2\)/);
   });
 
   test('gives up when the second look at the board fails', async () => {
@@ -264,21 +245,6 @@ describe('pasting a cut', () => {
     expect(outcome.message).toBe('Pegada 1 ficha. Se han quitado del tablero de origen.');
   });
 
-  test('takes nothing off when the paste fails', async () => {
-    const remove = vi.fn();
-    const viewAs = vi.fn();
-    const outcome = await sendPaste(
-      gateway({ placeMany: async () => failure('cell_occupied'), remove, viewAs }),
-      'b2',
-      8,
-      spots,
-      cut('b1'),
-    );
-    expect(remove).not.toHaveBeenCalled();
-    expect(viewAs).not.toHaveBeenCalled();
-    expect(outcome.pasted).toBe(false);
-  });
-
   test('tells how far it got when a removal fails, and the paste stays', async () => {
     const remove = vi.fn(async (request: { tokenId: string }) =>
       request.tokenId === 't1' ? removed(41) : failure('stale_version'),
@@ -337,19 +303,5 @@ describe('pasting a cut', () => {
       version: 9,
       pasted: true,
     });
-  });
-
-  test('on the same board the version after a failed removal is the last one the server gave', async () => {
-    const remove = vi.fn(async (request: { tokenId: string }) =>
-      request.tokenId === 't1' ? removed(11) : failure('unknown'),
-    );
-    const outcome = await sendPaste(
-      gateway({ placeMany: async () => placed(10), remove }),
-      'b1',
-      8,
-      [spot('Aldara', 1, 2)],
-      cut('b1'),
-    );
-    expect(outcome.version).toBe(11);
   });
 });

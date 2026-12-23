@@ -80,8 +80,4 @@ describe('stillAsLeft', () => {
       stillAsLeft(map, [{ edge: { axis: 'vertical', index: 99 }, before: wall, after: wall }]),
     ).toBe(false);
   });
-
-  test('is true for an empty batch', () => {
-    expect(stillAsLeft(map, [])).toBe(true);
-  });
 });

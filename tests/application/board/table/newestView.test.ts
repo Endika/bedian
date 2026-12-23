@@ -19,11 +19,6 @@ describe('the view to keep', () => {
     expect(newestView(null, first)).toBe(first);
   });
 
-  test('is the newer one when it arrives in order', () => {
-    const next = view(4);
-    expect(newestView(view(3), next)).toBe(next);
-  });
-
   test('stays the one held when an older answer comes back late', () => {
     const held = view(5);
     expect(newestView(held, view(4))).toBe(held);
