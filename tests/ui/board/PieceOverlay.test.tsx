@@ -1,7 +1,7 @@
 import { cleanup, render } from '@testing-library/preact';
 import { afterEach, describe, expect, test } from 'vitest';
 import type { NearDoor } from '../../../src/application/board/table/nearDoors';
-import { PieceOverlay } from '../../../src/ui/board/PieceOverlay';
+import { PieceOverlay } from '../../../src/ui/board/pieces/PieceOverlay';
 import type { Carry } from '../../../src/ui/board/useTableControl';
 import { boardToken } from '../../server/board/boardFixtures';
 
