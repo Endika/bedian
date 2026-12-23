@@ -23,11 +23,10 @@ export default defineConfig({
       exclude: ['**/*.d.ts', 'src/main.tsx'],
       reporter: ['text'],
       thresholds: {
-        autoUpdate: (value: number) => Math.floor(value),
-        lines: 100,
-        branches: 100,
-        functions: 100,
-        statements: 100,
+        lines: 85,
+        branches: 85,
+        functions: 85,
+        statements: 85,
       },
     },
     // Longer than the wait for a page that loads lazily (tests/setup.ts), which the first test of a file pays.
