@@ -1,0 +1,399 @@
+import type { Window } from '../../application/board/editor/viewport';
+import { horizontalIndex, verticalIndex } from '../../domain/board/edges';
+import type { Edge, GridMap, Zone, ZoneKind } from '../../domain/board/GridMap';
+import { lightCell } from '../../domain/board/lights';
+import {
+  BORDER_DASH,
+  type DrawContext,
+  doorBadge,
+  type Frame,
+  FULL,
+  type Palette,
+  wallWidth,
+} from './drawContext';
+
+const ZONE_FILL_ALPHA = 0.24;
+
+/** The zone name is only written when a cell is big enough to hold a few letters. */
+const NAME_MIN_CELL = 40;
+
+/** The marks of a zone are ink over a halo of paper this wide, which holds them apart from any terrain. */
+const MARK_HALO = 3.5;
+const MARK_WIDTH = 1.5;
+export const LABEL_FONT = "'Atkinson Hyperlegible', system-ui, sans-serif";
+
+export const ZONE_COLOURS: Readonly<Record<ZoneKind, keyof Palette>> = {
+  trap: 'zoneTrap',
+  secret: 'zoneSecret',
+  trigger: 'zoneTrigger',
+  area: 'zoneArea',
+};
+
+/** The first position in the sorted `cells` that is not before `value`. */
+function lowerBound(cells: readonly number[], value: number): number {
+  let low = 0;
+  let high = cells.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((cells[middle] as number) < value) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+const hasCell = (cells: readonly number[], value: number): boolean =>
+  value >= 0 && cells[lowerBound(cells, value)] === value;
+
+/** Calls `visit` for each cell of a zone inside the window, in order; the cells are sorted, so the rows above and below are skipped without looking. */
+function eachVisible(
+  cells: readonly number[],
+  width: number,
+  range: Window,
+  visit: (x: number, y: number) => void,
+) {
+  const end = range.row1 * width;
+  for (let at = lowerBound(cells, range.row0 * width); at < cells.length; at++) {
+    const index = cells[at] as number;
+    if (index >= end) return;
+    const x = index % width;
+    if (x >= range.column0 && x < range.column1) visit(x, (index - x) / width);
+  }
+}
+
+/** Adds the mark of a zone kind inside one cell to the current path: slashes, bars or the dots as small squares. An area has none. */
+function patternPath(
+  ctx: DrawContext,
+  kind: Exclude<ZoneKind, 'area'>,
+  x: number,
+  y: number,
+  size: number,
+) {
+  if (kind === 'trap') {
+    for (const share of [0.33, 0.66]) {
+      ctx.moveTo(x + size * share, y + size);
+      ctx.lineTo(x + size, y + size * share);
+      ctx.moveTo(x, y + size * (1 - share));
+      ctx.lineTo(x + size * (1 - share), y);
+    }
+  } else if (kind === 'secret') {
+    const dot = Math.max(2, size / 14);
+    for (const fx of [0.3, 0.7]) {
+      for (const fy of [0.3, 0.7])
+        ctx.rect(x + size * fx - dot / 2, y + size * fy - dot / 2, dot, dot);
+    }
+  } else {
+    for (const share of [0.33, 0.66]) {
+      ctx.moveTo(x + size * share, y);
+      ctx.lineTo(x + size * share, y + size);
+    }
+  }
+}
+
+/** The sides of the zone's cells that have no cell of the zone beyond them, as one path. */
+export function outlinePath(
+  ctx: DrawContext,
+  zone: Zone,
+  map: GridMap,
+  cellPx: number,
+  range: Window,
+) {
+  const { width, height } = map;
+  const { cells } = zone;
+  const segment = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+  };
+  eachVisible(cells, width, range, (x, y) => {
+    const index = y * width + x;
+    const left = x * cellPx;
+    const top = y * cellPx;
+    if (x === 0 || !hasCell(cells, index - 1)) segment(left, top, left, top + cellPx);
+    if (x === width - 1 || !hasCell(cells, index + 1)) {
+      segment(left + cellPx, top, left + cellPx, top + cellPx);
+    }
+    if (y === 0 || !hasCell(cells, index - width)) segment(left, top, left + cellPx, top);
+    if (y === height - 1 || !hasCell(cells, index + width)) {
+      segment(left, top + cellPx, left + cellPx, top + cellPx);
+    }
+  });
+}
+
+/** A rectangle with rounded corners, added to the current path. */
+function roundedRect(
+  ctx: DrawContext,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height - radius);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  ctx.lineTo(x + radius, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+}
+
+/** Below this a label is a smudge and the labels are left out. */
+const LABEL_MIN_CELL = 16;
+const LABEL_FONT_MAX = 13;
+const CHIP_PAD = 4;
+const ICON_GAP = 3;
+
+const labelFont = (cellPx: number): number => Math.max(10, Math.min(LABEL_FONT_MAX, cellPx / 3));
+
+/** The icon of each kind of zone, so that colour is not the only clue: a warning, a keyhole, a bolt, a flag. */
+function kindIcon(ctx: DrawContext, kind: ZoneKind, x: number, y: number, s: number) {
+  ctx.beginPath();
+  if (kind === 'trap') {
+    ctx.moveTo(x + s / 2, y);
+    ctx.lineTo(x + s, y + s);
+    ctx.lineTo(x, y + s);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + s / 2, y + s * 0.38);
+    ctx.lineTo(x + s / 2, y + s * 0.66);
+    ctx.moveTo(x + s / 2, y + s * 0.82);
+    ctx.lineTo(x + s / 2, y + s * 0.84);
+    ctx.stroke();
+  } else if (kind === 'secret') {
+    ctx.arc(x + s / 2, y + s * 0.34, s * 0.26, 0, FULL);
+    ctx.moveTo(x + s * 0.4, y + s * 0.5);
+    ctx.lineTo(x + s * 0.3, y + s);
+    ctx.lineTo(x + s * 0.7, y + s);
+    ctx.lineTo(x + s * 0.6, y + s * 0.5);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'trigger') {
+    ctx.moveTo(x + s * 0.62, y);
+    ctx.lineTo(x + s * 0.18, y + s * 0.58);
+    ctx.lineTo(x + s * 0.48, y + s * 0.58);
+    ctx.lineTo(x + s * 0.36, y + s);
+    ctx.lineTo(x + s * 0.84, y + s * 0.38);
+    ctx.lineTo(x + s * 0.54, y + s * 0.38);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.moveTo(x + s * 0.2, y + s);
+    ctx.lineTo(x + s * 0.2, y);
+    ctx.lineTo(x + s * 0.9, y + s * 0.25);
+    ctx.lineTo(x + s * 0.2, y + s * 0.5);
+    ctx.stroke();
+  }
+}
+
+/** The name as much of it as fits in `room` pixels at `size`, cut with an ellipsis; empty when not even three letters do. */
+function fitName(name: string, room: number, size: number): string {
+  const fits = Math.floor(room / (size * 0.6));
+  const letters = [...name];
+  if (letters.length <= fits) return name;
+  return fits < 3 ? '' : `${letters.slice(0, fits - 1).join('')}…`;
+}
+
+/** The label of a zone: a chip of paper edged in the zone's colour, with its icon and `text` in ink. */
+function chip(
+  ctx: DrawContext,
+  kind: ZoneKind,
+  text: string,
+  x: number,
+  y: number,
+  size: number,
+  edge: string,
+  palette: Palette,
+) {
+  const icon = size * 0.9;
+  const words = text ? ICON_GAP + ctx.measureText(text).width : 0;
+  const width = icon + words + 2 * CHIP_PAD;
+  const height = size + CHIP_PAD;
+  ctx.beginPath();
+  roundedRect(ctx, x, y, width, height, height / 2);
+  ctx.fillStyle = palette.chip;
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.strokeStyle = palette.ink;
+  ctx.fillStyle = palette.ink;
+  ctx.lineWidth = 1.25;
+  kindIcon(ctx, kind, x + CHIP_PAD, y + (height - icon) / 2, icon);
+  if (text) ctx.fillText(text, x + CHIP_PAD + icon + ICON_GAP, y + CHIP_PAD / 2 + 1);
+}
+
+/** Whether a token or a light stands on the cell. */
+const crowded = (map: GridMap, index: number): boolean => {
+  const x = index % map.width;
+  const y = (index - x) / map.width;
+  return (
+    map.tokens.some((t) => x >= t.x && x < t.x + t.size && y >= t.y && y < t.y + t.size) ||
+    map.lights.some((light) => {
+      const at = lightCell(map, light);
+      return at.x === x && at.y === y;
+    })
+  );
+};
+
+const edgeKind = (map: GridMap, axis: 'horizontal' | 'vertical', index: number) =>
+  (map.edges[axis][index] as Edge).kind;
+const isDoor = (kind: string) => kind === 'door' || kind === 'secretDoor';
+
+/** Whether a door sits on the top or the left side of the cell, where its badge would cover a label. */
+const doorBeside = (map: GridMap, x: number, y: number): boolean =>
+  isDoor(edgeKind(map, 'horizontal', horizontalIndex(map.width, x, y))) ||
+  isDoor(edgeKind(map, 'vertical', verticalIndex(map.width, x, y)));
+
+/** Where a zone's label sits: the cell, and how many cells of the zone it may run across to the right. */
+export type LabelSpot = { x: number; y: number; run: number };
+
+/** The cells at the corners of the box of a zone (its cells are sorted) that are in it: top left, top right, bottom left, bottom right. */
+function cornerCells(zone: Zone, width: number): number[] {
+  const xs = zone.cells.map((index) => index % width);
+  const top = Math.floor((zone.cells[0] as number) / width);
+  const bottom = Math.floor((zone.cells.at(-1) as number) / width);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  return [
+    top * width + left,
+    top * width + right,
+    bottom * width + left,
+    bottom * width + right,
+  ].filter((index) => hasCell(zone.cells, index));
+}
+
+const spotCache = new WeakMap<GridMap, Map<string, LabelSpot>>();
+
+/**
+ * Where the label of each zone goes, worked out once per map: the first corner of the zone (then any
+ * cell) that no token, light, door or other label is on; failing that, one beside a door, where the chip
+ * moves clear of the door's badge. The chip runs to the right over the cells of
+ * the zone up to a wall or a door, and keeps clear of a wall on the cell's top or left side.
+ */
+export function labelSpots(map: GridMap): Map<string, LabelSpot> {
+  let spots = spotCache.get(map);
+  if (spots) return spots;
+  spots = new Map();
+  const taken = new Set<number>();
+  for (const zone of map.zones) {
+    const open = (index: number) => !taken.has(index) && !crowded(map, index);
+    const free = (index: number) => {
+      const x = index % map.width;
+      return open(index) && !doorBeside(map, x, (index - x) / map.width);
+    };
+    const candidates = [...cornerCells(zone, map.width), ...zone.cells];
+    const spot = candidates.find(free) ?? candidates.find(open);
+    if (spot === undefined) continue;
+    const x = spot % map.width;
+    const y = (spot - x) / map.width;
+    let run = 1;
+    while (
+      hasCell(zone.cells, spot + run) &&
+      x + run < map.width &&
+      free(spot + run) &&
+      edgeKind(map, 'vertical', verticalIndex(map.width, x + run, y)) === 'none'
+    ) {
+      run++;
+    }
+    for (let n = 0; n < run; n++) taken.add(spot + n);
+    spots.set(zone.id, { x, y, run });
+  }
+  spotCache.set(map, spots);
+  return spots;
+}
+
+/**
+ * A zone's label at its spot: the icon, and its name as far as it fits (`full`: all of it, for the zone
+ * under the pointer or picked). Below 40 px cells only the icon is shown, unless `full`.
+ */
+export function drawZoneLabel(
+  ctx: DrawContext,
+  map: GridMap,
+  zone: Zone,
+  spot: LabelSpot,
+  cellPx: number,
+  palette: Palette,
+  full: boolean,
+) {
+  const inset = (axis: 'horizontal' | 'vertical', index: number) => {
+    const kind = edgeKind(map, axis, index);
+    if (kind === 'none') return 3;
+    return (isDoor(kind) ? doorBadge(cellPx) : wallWidth(cellPx) / 2) + 2;
+  };
+  const dx = inset('vertical', verticalIndex(map.width, spot.x, spot.y));
+  const dy = inset('horizontal', horizontalIndex(map.width, spot.x, spot.y));
+  const size = labelFont(cellPx);
+  ctx.font = `700 ${size}px ${LABEL_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const room = spot.run * cellPx - dx - 2 * CHIP_PAD - size - ICON_GAP - 3;
+  const text = full ? zone.name : cellPx < NAME_MIN_CELL ? '' : fitName(zone.name, room, size);
+  chip(
+    ctx,
+    zone.kind,
+    text,
+    spot.x * cellPx + dx,
+    spot.y * cellPx + dy,
+    size,
+    palette[ZONE_COLOURS[zone.kind]],
+    palette,
+  );
+}
+
+/**
+ * Every zone as a soft tint, a mark per kind and a dashed outline, both in ink over a halo of paper so
+ * that they read on every terrain, and a label chip at its spot (see `labelSpots`), drawn after all the
+ * zones so that one zone over another does not tint the label under it.
+ */
+export function drawZones(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
+  const { cellPx, range } = frame;
+  for (const zone of map.zones) {
+    const colour = palette[ZONE_COLOURS[zone.kind]];
+    ctx.fillStyle = colour;
+    ctx.beginPath();
+    eachVisible(zone.cells, map.width, range, (x, y) =>
+      ctx.rect(x * cellPx, y * cellPx, cellPx, cellPx),
+    );
+    ctx.globalAlpha = ZONE_FILL_ALPHA;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    const { kind } = zone;
+    if (kind !== 'area') {
+      ctx.beginPath();
+      eachVisible(zone.cells, map.width, range, (x, y) =>
+        patternPath(ctx, kind, x * cellPx, y * cellPx, cellPx),
+      );
+      ctx.strokeStyle = palette.paper;
+      ctx.lineWidth = MARK_HALO;
+      ctx.stroke();
+      ctx.strokeStyle = palette.ink;
+      ctx.fillStyle = palette.ink;
+      ctx.lineWidth = MARK_WIDTH;
+      ctx.stroke();
+      if (kind === 'secret') ctx.fill();
+    }
+
+    ctx.beginPath();
+    outlinePath(ctx, zone, map, cellPx, range);
+    ctx.strokeStyle = palette.paper;
+    ctx.lineWidth = 4.5;
+    ctx.stroke();
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2;
+    ctx.setLineDash(BORDER_DASH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if (cellPx < LABEL_MIN_CELL) return;
+  const spots = labelSpots(map);
+  for (const zone of map.zones) {
+    const spot = spots.get(zone.id);
+    if (!spot) continue;
+    const { x, y } = spot;
+    if (x < range.column0 || x >= range.column1 || y < range.row0 || y >= range.row1) continue;
+    drawZoneLabel(ctx, map, zone, spot, cellPx, palette, false);
+  }
+}

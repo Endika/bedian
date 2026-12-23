@@ -1,4 +1,4 @@
-import type { Palette } from './drawMap';
+import type { Palette } from './drawContext';
 
 /**
  * Each colour of the canvas as CSS: the design tokens where there is one, light-dark pairs where there is

@@ -4,7 +4,7 @@ import type { Point } from '../../application/board/editor/snapToEdge';
 import { keepInReach, type Size, type View } from '../../application/board/editor/viewport';
 import type { FogShade } from '../../application/board/table/fogShade';
 import type { GridMap } from '../../domain/board/GridMap';
-import type { DrawContext, Palette } from './drawMap';
+import type { DrawContext, Palette } from './drawContext';
 import { drawMinimap } from './drawMinimap';
 import { EditorIcon } from './icons';
 import { readPalette } from './palette';

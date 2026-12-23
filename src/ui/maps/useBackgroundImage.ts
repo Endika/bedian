@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { assetUrl } from '../../application/assets/uploadImage';
 import { useServices } from '../services/ServicesProvider';
-import type { BackgroundLayer } from './drawMap';
+import type { BackgroundLayer } from './drawContext';
 
 export const BACKGROUND_UNREADABLE_MESSAGE =
   'No se ha podido abrir la imagen del fondo: puede que el fichero esté dañado o que se haya perdido.';

@@ -8,9 +8,9 @@ import {
 import type { ToolId } from '../../../src/application/board/editor/tools';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { GridMap, MapToken, Zone } from '../../../src/domain/board/GridMap';
-import { labelSpots } from '../../../src/ui/maps/drawEntities';
-import type { Frame } from '../../../src/ui/maps/drawMap';
+import type { Frame } from '../../../src/ui/maps/drawContext';
 import { drawOverlay, type Overlay, PREVIEW_STYLE } from '../../../src/ui/maps/drawOverlay';
+import { labelSpots } from '../../../src/ui/maps/drawZones';
 import { placed, withProps } from '../../domain/board/propFixtures';
 import { type Call, PALETTE, recordingContext } from './fakeContext';
 

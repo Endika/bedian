@@ -1,4 +1,4 @@
-import type { DrawContext, Paint } from './drawMap';
+import type { DrawContext, Paint } from './drawContext';
 
 /** A small offscreen canvas and its context; null when the browser cannot make one. */
 export type Surface = { canvas: CanvasImageSource; ctx: DrawContext };

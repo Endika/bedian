@@ -10,7 +10,7 @@ import { flicker, seedOf } from '../../../src/application/board/flicker';
 import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import { verticalIndex } from '../../../src/domain/board/edges';
 import type { GridMap } from '../../../src/domain/board/GridMap';
-import { withAlpha } from '../../../src/ui/maps/drawEntities';
+import { withAlpha } from '../../../src/ui/maps/drawContext';
 import { createRenderer, type RenderInput } from '../../../src/ui/maps/renderer';
 import type { MakeSurface } from '../../../src/ui/maps/textures';
 import { type Call, type FakeGradient, PALETTE, recordingContext, TEXTURES } from './fakeContext';

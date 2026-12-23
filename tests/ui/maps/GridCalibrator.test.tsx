@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CALIBRATION_MESSAGES } from '../../../src/application/board/editor/calibration';
-import type { BackgroundLayer } from '../../../src/ui/maps/drawMap';
+import type { BackgroundLayer } from '../../../src/ui/maps/drawContext';
 import { GridCalibrator, SIZE_RANGE_MESSAGE } from '../../../src/ui/maps/GridCalibrator';
 import { type Call, recordingContext } from './fakeContext';
 

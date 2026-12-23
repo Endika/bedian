@@ -9,13 +9,12 @@ import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { Diagonal, Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
-  drawMemoryTrace,
-  drawStill,
   type Frame,
   MAX_BACKING_PIXELS,
   TEXTURE_CELL_PX,
   wallWidth,
-} from '../../../src/ui/maps/drawMap';
+} from '../../../src/ui/maps/drawContext';
+import { drawMemoryTrace, drawStill } from '../../../src/ui/maps/drawMap';
 import { type Call, PALETTE, recordingContext, TEXTURES } from './fakeContext';
 
 function draw(map: GridMap, over: Partial<Frame> = {}, edgeFocus = false) {

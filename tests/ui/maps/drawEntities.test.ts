@@ -16,22 +16,22 @@ import type {
   TokenSide,
   ZoneKind,
 } from '../../../src/domain/board/GridMap';
+import type { Frame } from '../../../src/ui/maps/drawContext';
 import {
   drawGlows,
   drawLightGlyphs,
   drawLightRings,
-  drawTokens,
-  drawZones,
   type GlowOptions,
   glowStops,
   glyphOf,
-  LABEL_FONT,
-  labelSpots,
+} from '../../../src/ui/maps/drawLights';
+import {
+  drawTokens,
   type PortraitOf,
   portraitsFrom,
   TOKEN_FONT,
-} from '../../../src/ui/maps/drawEntities';
-import type { Frame } from '../../../src/ui/maps/drawMap';
+} from '../../../src/ui/maps/drawTokens';
+import { drawZones, LABEL_FONT, labelSpots } from '../../../src/ui/maps/drawZones';
 import { type Call, type FakeGradient, PALETTE, recordingContext } from './fakeContext';
 
 const CELL = 40;

@@ -6,7 +6,7 @@ import {
 } from '../../application/board/editor/calibration';
 import { type ImageView, toScreenPoint } from '../../application/board/editor/imageView';
 import type { Size } from '../../application/board/editor/viewport';
-import type { BackgroundLayer, DrawContext, Palette } from './drawMap';
+import type { BackgroundLayer, DrawContext, Palette } from './drawContext';
 
 /** Grid lines closer than this on the screen are a haze, not a guide: they are left out until the picture is magnified. */
 export const MIN_LINE_GAP = 4;

@@ -1,7 +1,7 @@
 import type { Window } from '../../application/board/editor/viewport';
 import { edgeBetween } from '../../domain/board/edges';
 import type { GridMap, Material } from '../../domain/board/GridMap';
-import type { DrawContext, Frame, Gradient, Palette, Textures } from './drawMap';
+import type { DrawContext, Frame, Gradient, Palette, Textures } from './drawContext';
 import { channelsOf, fillScaled } from './tileKit';
 
 /** How far a material reaches into the cell of a different one, as a share of a cell, and how strongly at the border. */

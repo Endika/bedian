@@ -9,7 +9,7 @@ import {
   TOKEN_SIDES,
   type TokenSide,
 } from '../../../domain/board/GridMap';
-import { SIDE_COLOURS } from '../drawEntities';
+import { SIDE_COLOURS } from '../drawTokens';
 import { cssColour } from '../palette';
 import { CheckField, Notice, placeText, Segmented, TextField } from './fields';
 import { differs, type FormProps, type Refusal, useEdits } from './useEdits';
