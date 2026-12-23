@@ -5,7 +5,7 @@ import { paintEdge } from '../../../src/application/board/editor/commands/paint'
 import { placeToken } from '../../../src/application/board/editor/commands/tokens';
 import { createZone } from '../../../src/application/board/editor/commands/zones';
 import type { Selection } from '../../../src/application/board/editor/entities';
-import { visibleWindow } from '../../../src/application/board/editor/viewport';
+import { MIN_CELL_PX, visibleWindow } from '../../../src/application/board/editor/viewport';
 import { flicker, seedOf } from '../../../src/application/board/flicker';
 import type {
   GridMap,
@@ -679,7 +679,7 @@ describe('tokens', () => {
 
   test('are ringed 3 px wide in the colour of their side, inside a rim that keeps them off the ground', () => {
     for (const side of ['party', 'foe', 'neutral', 'ambient'] as const) {
-      for (const cellPx of [16, 40, 120]) {
+      for (const cellPx of [24, 40, 120]) {
         const calls = tokenCalls(withSide(side), { cellPx });
         const colour = `side${side[0]?.toUpperCase()}${side.slice(1)}`;
         const ring = named(calls, 'stroke').find((c) => c.strokeStyle === colour);
@@ -692,6 +692,24 @@ describe('tokens', () => {
         expect(calls[at + 3]?.args[2]).toBeCloseTo(r - 0.75);
       }
     }
+  });
+
+  test('keep a face inside a thinner ring when a big map is seen whole', () => {
+    const image = { portrait: true } as unknown as CanvasImageSource;
+    const calls = tokenCalls(token(), { cellPx: MIN_CELL_PX }, false, () => image);
+    expect(bodyArc(calls)?.[2]).toBe(4.5);
+    const portrait = named(calls, 'drawImage')[0]?.args as [
+      unknown,
+      number,
+      number,
+      number,
+      number,
+    ];
+    expect(portrait.slice(3)).toEqual([4.5, 4.5]);
+    const ring = named(calls, 'stroke').find((c) => c.strokeStyle === 'sideFoe');
+    expect(ring?.lineWidth).toBe(1.5);
+    const rim = named(calls, 'stroke').find((c) => c.strokeStyle === 'tokenEdge');
+    expect(rim?.lineWidth).toBe(0.75);
   });
 
   test('are ringed in the border colour they carry, and the badge still has the colour of their side', () => {
@@ -795,7 +813,7 @@ describe('tokens', () => {
     const small = tokenCalls(token(), { cellPx: 12 });
     const smallAfter = small.findIndex((c) => c.name === 'fillText');
     expect(small.slice(smallAfter).find((c) => c.name === 'moveTo')?.args[1]).toBeCloseTo(
-      18 - 3 * Math.SQRT1_2 - 4,
+      18 - 4.5 * Math.SQRT1_2 - 4,
     );
   });
 
