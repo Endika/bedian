@@ -58,6 +58,18 @@ describe('the damage of a saving throw', () => {
     expect(w.token(ARIA).hpCurrent).toBe(5);
   });
 
+  test('is the sum of all its types, each after the defences of the target', async () => {
+    const w = await caster();
+    const damage = [
+      { dice: '4', damageTypeId: 'fire' },
+      { dice: '3', damageTypeId: 'cold' },
+    ];
+    w.fighters.fighters.set(GOB1, { ...goblin, saves: [{ ...llamarada, damage }] });
+    w.roll(1);
+    expect(await w.cast([ARIA])).toMatchObject({ saves: [{ outcome: 'failure', damage: 7 }] });
+    expect(w.token(ARIA).hpCurrent).toBe(3);
+  });
+
   test('writes no change to a target whose defences leave nothing of it', async () => {
     const w = await caster();
     w.fighters.fighters.set(BRAN, {

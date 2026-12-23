@@ -1,12 +1,12 @@
 // Generated from src/server/combat/saveResolution.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
-import type { CombatPolicy, Defences } from '../../domain/mechanics/CombatPolicy.ts';
+import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { attackSpec } from './attackDice.ts';
-import { effectLines, groupNameOf, groupSees, saveLines } from './combatLog.ts';
-import type { CombatRoll, CombatRollFailure } from './combatRoller.ts';
-import { type Fall, hurt } from './damage.ts';
+import { effectLines, fallLines, groupNameOf, groupSees, saveLines } from './combatLog.ts';
+import type { CombatRollFailure, RollDice } from './combatRoller.ts';
+import { type Fall, harmTo, lostBy } from './damage.ts';
 import type {
   CombatEvent,
   DamageRoll,
@@ -33,11 +33,7 @@ export type Save = Omit<FighterSave, 'id'>;
 export type SaveContext = {
   actor: EventActor;
   policy: CombatPolicy;
-  roll(request: {
-    spec: string;
-    purpose: string;
-    visibility: 'public' | 'gm';
-  }): Promise<{ ok: true; roll: CombatRoll } | { ok: false; error: CombatRollFailure }>;
+  roll: RollDice;
   nextId(): Promise<string>;
 };
 
@@ -48,7 +44,133 @@ export type SaveOutcome = {
   saves: SaveResult[];
 };
 
-const NO_DEFENCES: Defences = { immunities: [], resistances: [], vulnerabilities: [] };
+type Dealt = { damageTypeId: string; total: number };
+type Rolled<T> = ({ ok: true } & T) | { ok: false; error: CombatRollFailure };
+
+/** What the effect throws at every target, rolled once for all of them. */
+async function rollDamage(
+  ctx: SaveContext,
+  damage: readonly DamageRoll[],
+  source: BoardToken | null,
+  targets: readonly BoardToken[],
+): Promise<Rolled<{ dealt: Dealt[] }>> {
+  const name = source ? groupNameOf([source]) : null;
+  const visibility = groupSees(source ? [source] : targets) ? 'public' : 'gm';
+  const dealt: Dealt[] = [];
+  for (const { dice, damageTypeId } of damage) {
+    if (isFixedDamage(dice)) {
+      dealt.push({ damageTypeId, total: Number(dice) });
+      continue;
+    }
+    const rolled = await ctx.roll({
+      spec: dice,
+      purpose: name === null ? 'Daño' : `Daño de ${name}`,
+      visibility,
+    });
+    if (!rolled.ok) return rolled;
+    dealt.push({ damageTypeId, total: Math.max(0, rolled.roll.total) });
+  }
+  return { ok: true, dealt };
+}
+
+type Target = { token: BoardToken; fighter: Fighter; dodging: boolean };
+type Thrown = Pick<SaveResult, 'total' | 'natural' | 'outcome'>;
+
+/** The saving throw of one target, with the lines of its roll when there is one. */
+async function rollSave(
+  ctx: SaveContext,
+  { token, fighter, dodging }: Target,
+  save: Save,
+  source: BoardToken | null,
+): Promise<Rolled<{ thrown: Thrown; events: CombatEvent[] }>> {
+  const { policy } = ctx;
+  const mode = policy.saveMode(
+    {
+      conditions: token.conditions,
+      exhaustion: token.exhaustion,
+      dodging,
+      saveAdvantages: fighter.saveAdvantages,
+    },
+    save.abilityId,
+  );
+  if (mode.autoFail) {
+    return { ok: true, thrown: { total: null, natural: null, outcome: 'failure' }, events: [] };
+  }
+  const bonus = (fighter.saveBonuses?.[save.abilityId] ?? 0) + mode.penalty;
+  const rolled = await ctx.roll({
+    spec: attackSpec(mode.mode, bonus),
+    purpose: 'Salvación',
+    visibility: groupSees([token]) ? 'public' : 'gm',
+  });
+  if (!rolled.ok) return rolled;
+  const { roll } = rolled;
+  const outcome = policy.savePasses(roll.total, save.dc, mode) ? 'success' : 'failure';
+  const facts = { roll, label: save.name, dc: save.dc, outcome } as const;
+  return {
+    ok: true,
+    thrown: { total: roll.total, natural: roll.natural, outcome },
+    events: await saveLines(ctx.actor, facts, token, source, ctx.nextId),
+  };
+}
+
+const takenOf = (total: number, failed: boolean, halfOnSuccess: boolean) =>
+  failed ? total : halfOnSuccess ? Math.floor(total / 2) : 0;
+
+/** What the effect does to one target that threw `thrown`, and the lines that tell it. */
+async function suffer(
+  ctx: SaveContext,
+  { token, fighter }: Target,
+  save: Save,
+  source: BoardToken | null,
+  dealt: readonly Dealt[],
+  thrown: Thrown,
+): Promise<{
+  events: CombatEvent[];
+  token: TokenChange | null;
+  sheet: SheetChange | null;
+  save: SaveResult;
+}> {
+  const { actor, policy, nextId } = ctx;
+  const failed = thrown.outcome === 'failure';
+  const events: CombatEvent[] = [];
+  let amount = 0;
+  for (const { damageTypeId, total } of dealt) {
+    const taken = takenOf(total, failed, save.halfOnSuccess);
+    const lost = lostBy(policy, fighter, damageTypeId, taken);
+    amount += lost;
+    if (lost <= 0) continue;
+    const effect = { what: 'damage', amount: lost, damageTypeId } as const;
+    events.push(...(await effectLines(actor, effect, token, source, nextId)));
+  }
+
+  const harm = harmTo(policy, token, fighter, amount);
+  if (harm) events.push(...(await fallLines(actor, harm, token, source, nextId)));
+
+  const conditionId = save.conditionId ?? null;
+  const given =
+    failed && conditionId !== null && !token.conditions.includes(conditionId) ? conditionId : null;
+  if (given !== null) {
+    const effect = { what: 'condition_on', conditionId: given } as const;
+    events.push(...(await effectLines(actor, effect, token, source, nextId)));
+  }
+  const conditions = given !== null && [
+    ...new Set([...(harm?.token.conditions ?? token.conditions), given]),
+  ];
+  return {
+    events,
+    token:
+      harm || conditions
+        ? { ...(harm?.token ?? { id: token.id }), ...(conditions && { conditions }) }
+        : null,
+    sheet: harm?.sheet ?? null,
+    save: {
+      tokenId: token.id,
+      ...thrown,
+      ...(dealt.length > 0 ? { damage: amount } : {}),
+      ...(harm?.fell ? { fell: harm.fell } : {}),
+    },
+  };
+}
 
 /**
  * The saving throw of several creatures against one effect, for the game master: the damage is rolled once and each
@@ -66,139 +188,25 @@ export async function resolveSaves(
     /** Whether a target is dodging; left out, none is. */
     dodging?(tokenId: string): boolean;
   },
-): Promise<({ ok: true } & SaveOutcome) | { ok: false; error: CombatRollFailure }> {
-  const { actor, policy, nextId } = ctx;
+): Promise<Rolled<SaveOutcome>> {
   const { save, source, targets, dodging } = request;
-  const involved = source ? [source] : targets;
-  const name = source ? groupNameOf([source]) : null;
-  const visibility = groupSees(involved) ? 'public' : 'gm';
-  const dealt: { damageTypeId: string; total: number }[] = [];
-  for (const { dice, damageTypeId } of save.damage as readonly DamageRoll[]) {
-    if (isFixedDamage(dice)) {
-      dealt.push({ damageTypeId, total: Number(dice) });
-      continue;
-    }
-    const rolled = await ctx.roll({
-      spec: dice,
-      purpose: name === null ? 'Daño' : `Daño de ${name}`,
-      visibility,
-    });
-    if (!rolled.ok) return rolled;
-    dealt.push({ damageTypeId, total: Math.max(0, rolled.roll.total) });
-  }
+  const damage = await rollDamage(ctx, save.damage, source, targets);
+  if (!damage.ok) return damage;
 
-  const events: CombatEvent[] = [];
-  const tokens: TokenChange[] = [];
-  const sheets: SheetChange[] = [];
-  const saves: SaveResult[] = [];
-  const conditionId = save.conditionId ?? null;
-  for (const target of targets) {
-    const theirs = fighters.get(target.id) as Fighter;
-    const state = {
-      conditions: target.conditions,
-      exhaustion: target.exhaustion,
-      dodging: dodging?.(target.id) ?? false,
-      saveAdvantages: theirs.saveAdvantages,
+  const outcome: SaveOutcome = { events: [], tokens: [], sheets: [], saves: [] };
+  for (const token of targets) {
+    const target = {
+      token,
+      fighter: fighters.get(token.id) as Fighter,
+      dodging: dodging?.(token.id) ?? false,
     };
-    const mode = policy.saveMode(state, save.abilityId);
-    let result: SaveResult;
-    if (mode.autoFail) {
-      result = { tokenId: target.id, total: null, natural: null, outcome: 'failure' };
-    } else {
-      const bonus = (theirs.saveBonuses?.[save.abilityId] ?? 0) + mode.penalty;
-      const rolled = await ctx.roll({
-        spec: attackSpec(mode.mode, bonus),
-        purpose: 'Salvación',
-        visibility: groupSees([target]) ? 'public' : 'gm',
-      });
-      if (!rolled.ok) return rolled;
-      const { roll } = rolled;
-      const passes = policy.savePasses(roll.total, save.dc, mode);
-      result = {
-        tokenId: target.id,
-        total: roll.total,
-        natural: roll.natural,
-        outcome: passes ? 'success' : 'failure',
-      };
-      events.push(
-        ...(await saveLines(
-          actor,
-          { roll, label: save.name, dc: save.dc, outcome: result.outcome },
-          target,
-          source,
-          nextId,
-        )),
-      );
-    }
-
-    const failed = result.outcome === 'failure';
-    const lost = dealt.map(({ damageTypeId, total }) => ({
-      damageTypeId,
-      amount: policy.afterDefences(
-        failed ? total : save.halfOnSuccess ? Math.floor(total / 2) : 0,
-        damageTypeId,
-        theirs.defences ?? NO_DEFENCES,
-      ),
-    }));
-    const amount = lost.reduce((sum, one) => sum + one.amount, 0);
-    for (const { damageTypeId, amount: each } of lost.filter(({ amount: n }) => n > 0)) {
-      events.push(
-        ...(await effectLines(
-          actor,
-          { what: 'damage', amount: each, damageTypeId },
-          target,
-          source,
-          nextId,
-        )),
-      );
-    }
-    const harm =
-      amount > 0 && target.hpCurrent !== null
-        ? hurt(policy, target, amount, {
-            crit: false,
-            temporaryHitPoints: theirs.temporaryHitPoints ?? 0,
-          })
-        : null;
-    const given = failed && !target.conditions.includes(conditionId as string) ? conditionId : null;
-    const gains =
-      given === null
-        ? {}
-        : { conditions: [...new Set([...(harm?.token.conditions ?? target.conditions), given])] };
-    if (harm) {
-      tokens.push({ ...harm.token, ...gains });
-    } else if (given !== null) {
-      tokens.push({ id: target.id, ...gains });
-    }
-    if (harm?.sheet) sheets.push(harm.sheet);
-    if (harm?.fell)
-      events.push(...(await effectLines(actor, { what: harm.fell }, target, source, nextId)));
-    if (harm?.fainted) {
-      events.push(
-        ...(await effectLines(
-          actor,
-          { what: 'condition_on', conditionId: 'unconscious' },
-          target,
-          source,
-          nextId,
-        )),
-      );
-    }
-    if (given !== null) {
-      events.push(
-        ...(await effectLines(
-          actor,
-          { what: 'condition_on', conditionId: given },
-          target,
-          source,
-          nextId,
-        )),
-      );
-    }
-    saves.push({
-      ...result,
-      ...(dealt.length > 0 ? { damage: amount } : {}),
-      ...(harm?.fell ? { fell: harm.fell } : {}),
-    });
+    const thrown = await rollSave(ctx, target, save, source);
+    if (!thrown.ok) return thrown;
+    const suffered = await suffer(ctx, target, save, source, damage.dealt, thrown.thrown);
+    outcome.events.push(...thrown.events, ...suffered.events);
+    if (suffered.token) outcome.tokens.push(suffered.token);
+    if (suffered.sheet) outcome.sheets.push(suffered.sheet);
+    outcome.saves.push(suffered.save);
   }
-  return { ok: true, events, tokens, sheets, saves };
+  return { ok: true, ...outcome };
 }

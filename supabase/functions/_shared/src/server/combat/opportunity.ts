@@ -3,8 +3,8 @@ import { allegianceOf, type BoardToken, isShownToPlayers } from '../../domain/bo
 import type { Cell } from '../../domain/board/edges.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
-import type { MoveAttack, WalkReactions, WalkReply } from '../board/ports.ts';
-import type { ActContext } from './actContext.ts';
+import type { LoadedBoard, MoveAttack, WalkReactions, WalkReply } from '../board/ports.ts';
+import type { ActContext, Plan } from './actContext.ts';
 import { GM_SEAT } from './aiCombat.ts';
 import { planAttack } from './attackPlan.ts';
 import type { CombatRoller } from './combatRoller.ts';
@@ -24,6 +24,7 @@ import type {
 import { clearLine, distanceFeet } from './reach.ts';
 import { mayReactTo, reactionAttack } from './reactors.ts';
 import { isUp } from './standing.ts';
+import type { State } from './turnFlow.ts';
 import { idsFromKey, uuidFromKey } from './uuidFromKey.ts';
 
 export type OpportunityDeps = {
@@ -37,17 +38,14 @@ export type OpportunityDeps = {
 
 type Reactor = { token: BoardToken; row: CombatantRow; fighter: Fighter; attack: FighterAttack };
 
-/** What the attacks of a walk have done so far, which is what the next one is worked out against. */
-type Course = {
+/** The walk and the combat it happens in, as they stand before the first attack. */
+type Scene = {
+  board: LoadedBoard;
+  combat: StoredCombat;
+  policy: CombatPolicy;
+  ownerId: string;
   walker: BoardToken;
-  /** The temporary hit points the walker has left, once an attack has told; before, the sheet says. */
-  temporary: number | undefined;
-  /** The reactions that are spent. */
-  rows: Map<string, CombatantRow>;
-  tokens: Map<string, TokenChange>;
-  sheets: Map<string, SheetChange>;
-  spent: SpentChange[];
-  events: CombatEvent[];
+  disengaged: boolean;
 };
 
 /** The token as it is after what the database will write of it; an attack always says the hit points it leaves. */
@@ -65,6 +63,102 @@ const changed = (token: BoardToken, change: TokenChange): BoardToken => ({
 const inOrder = (a: Reactor, b: Reactor): number =>
   a.row.position - b.row.position || a.token.id.localeCompare(b.token.id);
 
+/** What the attacks of a walk have done so far, which is what the next one is worked out against. */
+function createCourse({ board, combat, walker: first }: Scene) {
+  let walker = first;
+  /** The temporary hit points the walker has left, once an attack has told; before, the sheet says. */
+  let temporary: number | undefined;
+  const reacted = new Map<string, CombatantRow>();
+  const tokens = new Map<string, TokenChange>();
+  const sheets = new Map<string, SheetChange>();
+  const spent: SpentChange[] = [];
+  const events: CombatEvent[] = [];
+
+  const rowOf = ({ token, row }: Reactor) => reacted.get(token.id) ?? row;
+
+  return {
+    walker: () => walker,
+    events: () => events.length,
+    rowOf,
+    /** The combat with the walker about to leave `cell`. */
+    stateAt: ({ x, y }: Cell): State => ({
+      combat,
+      board: { ...board, tokens: withWalker(board.tokens, { ...walker, x, y }) },
+    }),
+    /** The fighters as the sheets have them, but for the temporary hit points the walker has lost on the way. */
+    fightersFrom: (known: Fighters): Fighters => ({
+      of: async (table, asked) => {
+        const found = await known.of(table, asked);
+        if (temporary === undefined) return found;
+        const mine = found.get(walker.id) as Fighter;
+        return new Map([...found, [walker.id, { ...mine, temporaryHitPoints: temporary }]]);
+      },
+    }),
+    add(reactor: Reactor, plan: Plan<unknown>) {
+      for (const change of plan.tokens) {
+        tokens.set(change.id, { ...tokens.get(change.id), ...change });
+        walker = changed(walker, change);
+      }
+      for (const sheet of plan.sheets) {
+        sheets.set(sheet.characterId, { ...sheets.get(sheet.characterId), ...sheet });
+        temporary = sheet.temporary;
+      }
+      reacted.set(reactor.token.id, { ...rowOf(reactor), reactionUsed: true });
+      spent.push(...plan.spent);
+      events.push(...plan.events);
+    },
+    written: (): Omit<MoveAttack, 'requestKey'> => ({
+      tokens: [...tokens.values()],
+      sheets: [...sheets.values()],
+      spent,
+      events,
+      fell: !isUp(walker),
+    }),
+  };
+}
+type Course = ReturnType<typeof createCourse>;
+
+const withWalker = (tokens: readonly BoardToken[], walker: BoardToken): BoardToken[] =>
+  tokens.map((token) => (token.id === walker.id ? walker : token));
+
+/** Whether a step of the walker, from `before` to `after`, provokes the attack of `reactor`. */
+function provokes(
+  { board: { map }, policy, walker, disengaged }: Scene,
+  course: Course,
+  reactor: Reactor,
+  before: Cell,
+  after: Cell,
+): boolean {
+  const { token, fighter, attack } = reactor;
+  const row = course.rowOf(reactor);
+  const stands = ({ x, y }: Cell) => ({ x, y, size: walker.size });
+  return policy.provokes(
+    {
+      feetBefore: distanceFeet(map, token, stands(before)),
+      feetAfter: distanceFeet(map, token, stands(after)),
+      disengaged,
+      walking: true,
+    },
+    {
+      reachFeet: attack.reachFeet,
+      allowance: policy.allowance(
+        { speedFeet: token.speedFeet, attacksPerAction: fighter.attacksPerAction },
+        { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
+      ),
+      reactionUsed: row.reactionUsed,
+      holding: row.holdReaction,
+      seesMover:
+        clearLine(map, token, stands(before)) &&
+        !token.conditions.includes('blinded') &&
+        !course.walker().conditions.includes('invisible') &&
+        (allegianceOf(token.side) === 'foe' || isShownToPlayers(walker)),
+    },
+  );
+}
+
+const sourceOf = ({ source, id }: FighterAttack) =>
+  source === 'entry' ? { entry: id } : { weaponId: id };
+
 /**
  * What a walk provokes. The creatures of the combat that are hostile to the one that walks and have a melee attack are
  * asked, in the order of the initiative, at each step of the path, with the footprints of both and the walker standing
@@ -76,11 +170,22 @@ const inOrder = (a: Reactor, b: Reactor): number =>
 export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
   const { combats, fighters, roller, combatFor, sha256 } = deps;
 
-  async function reactorsTo(
-    walker: BoardToken,
-    board: Parameters<WalkReactions['along']>[0]['board'],
-    combat: StoredCombat,
-  ): Promise<Reactor[]> {
+  async function sceneOf(board: LoadedBoard, walker: BoardToken): Promise<Scene | null> {
+    const combat = await combats.current(board.campaignId);
+    if (!combat) return null;
+    const { ownerId } = (await combats.campaignOf(board.campaignId)) as CombatCampaign;
+    const row = combat.combatants.find(({ tokenId }) => tokenId === walker.id) as CombatantRow;
+    return {
+      board,
+      combat,
+      policy: combatFor(board.profileId) as CombatPolicy,
+      ownerId,
+      walker,
+      disengaged: row.disengaged,
+    };
+  }
+
+  async function reactorsTo({ walker, board, combat }: Scene): Promise<Reactor[]> {
     const hostile = combat.combatants.flatMap((row) => {
       const other = board.tokens.find(({ id }) => id === row.tokenId);
       return other && mayReactTo(walker, other) ? [{ token: other, row }] : [];
@@ -96,150 +201,75 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
       .sort(inOrder);
   }
 
+  /** The attack of `reactor` on the walker as it leaves `cell`, its dice and its lines named from `key`. */
+  function attackOf(scene: Scene, course: Course, reactor: Reactor, cell: Cell, key: string) {
+    const nextId = idsFromKey(sha256, key);
+    const context: ActContext = {
+      role: GM_SEAT.role,
+      actor: { kind: 'person', userId: scene.ownerId },
+      state: course.stateAt(cell),
+      member: { token: reactor.token, row: course.rowOf(reactor) },
+      policy: scene.policy,
+      fighters: course.fightersFrom(fighters),
+      nextId,
+      roll: async (request) =>
+        roller({
+          ...request,
+          campaignId: scene.board.campaignId,
+          rollerId: scene.ownerId,
+          requestKey: await nextId(),
+        }),
+    };
+    return planAttack(context, {
+      targetId: scene.walker.id,
+      source: sourceOf(reactor.attack),
+      economy: 'reaction',
+    });
+  }
+
   return {
     async along({ board, token, cells, key }): Promise<WalkReply> {
-      const combat = await combats.current(board.campaignId);
-      if (!combat) return { ok: true, walk: null };
-      const campaign = (await combats.campaignOf(board.campaignId)) as CombatCampaign;
-      const policy = combatFor(board.profileId) as CombatPolicy;
-      const disengaged = (combat.combatants.find((row) => row.tokenId === token.id) as CombatantRow)
-        .disengaged;
-      const reactors = await reactorsTo(token, board, combat);
+      const scene = await sceneOf(board, token);
+      if (!scene) return { ok: true, walk: null };
+      const { combat } = scene;
+      const reactors = await reactorsTo(scene);
       const base = `opportunity:${key ?? `${combat.id}:${combat.round}:${board.version}:${token.id}`}`;
-      const course: Course = {
-        walker: token,
-        temporary: undefined,
-        rows: new Map(),
-        tokens: new Map(),
-        sheets: new Map(),
-        spent: [],
-        events: [],
-      };
-      const stands = (cell: Cell) => ({ x: cell.x, y: cell.y, size: token.size });
-      const positions: Cell[] = [{ x: token.x, y: token.y }, ...cells];
-      let walked = cells.length;
+      const course = createCourse(scene);
 
-      steps: for (let step = 0; step < cells.length; step += 1) {
-        const before = positions[step] as Cell;
-        const after = positions[step + 1] as Cell;
-        for (const reactor of reactors) {
-          const row = course.rows.get(reactor.token.id) ?? reactor.row;
-          const provoked = policy.provokes(
-            {
-              feetBefore: distanceFeet(board.map, reactor.token, stands(before)),
-              feetAfter: distanceFeet(board.map, reactor.token, stands(after)),
-              disengaged,
-              walking: true,
-            },
-            {
-              reachFeet: reactor.attack.reachFeet,
-              allowance: policy.allowance(
-                {
-                  speedFeet: reactor.token.speedFeet,
-                  attacksPerAction: reactor.fighter.attacksPerAction,
-                },
-                {
-                  conditions: reactor.token.conditions,
-                  exhaustion: reactor.token.exhaustion,
-                  dodging: row.dodging,
-                },
-              ),
-              reactionUsed: row.reactionUsed,
-              holding: row.holdReaction,
-              seesMover:
-                clearLine(board.map, reactor.token, stands(before)) &&
-                !reactor.token.conditions.includes('blinded') &&
-                !course.walker.conditions.includes('invisible') &&
-                (allegianceOf(reactor.token.side) === 'foe' || isShownToPlayers(token)),
-            },
-          );
-          if (!provoked) continue;
-
-          const ids = idsFromKey(sha256, `${base}:${course.events.length}`);
-          const context: ActContext = {
-            role: GM_SEAT.role,
-            actor: { kind: 'person', userId: campaign.ownerId },
-            state: {
-              combat: {
-                ...combat,
-                combatants: combat.combatants.map((one) => course.rows.get(one.tokenId) ?? one),
-              },
-              board: {
-                ...board,
-                tokens: board.tokens.map((other) =>
-                  other.id === token.id ? { ...course.walker, x: before.x, y: before.y } : other,
-                ),
-              },
-            },
-            member: { token: reactor.token, row },
-            policy,
-            fighters: {
-              of: async (table, tokens) => {
-                const found = await fighters.of(table, tokens);
-                if (course.temporary === undefined) return found;
-                const mine = found.get(token.id) as Fighter;
-                return new Map([
-                  ...found,
-                  [token.id, { ...mine, temporaryHitPoints: course.temporary }],
-                ]);
-              },
-            },
-            nextId: ids,
-            roll: async ({ spec, purpose, visibility }) =>
-              roller({
-                campaignId: board.campaignId,
-                rollerId: campaign.ownerId,
-                requestKey: await ids(),
-                spec,
-                purpose,
-                visibility,
-              }),
-          };
-          const planned = await planAttack(context, {
-            targetId: token.id,
-            source:
-              reactor.attack.source === 'entry'
-                ? { entry: reactor.attack.id }
-                : { weaponId: reactor.attack.id },
-            economy: 'reaction',
-          });
-          if (!planned.ok) return { ok: false };
-          const { plan } = planned;
-          for (const change of plan.tokens) {
-            course.tokens.set(change.id, { ...course.tokens.get(change.id), ...change });
-            course.walker = changed(course.walker, change);
+      /** The steps walked: all of them, or those before the one it falls on; null when an attack cannot be worked out. */
+      const walk = async (): Promise<number | null> => {
+        let before: Cell = token;
+        for (const [step, after] of cells.entries()) {
+          for (const reactor of reactors) {
+            if (!provokes(scene, course, reactor, before, after)) continue;
+            const planned = await attackOf(
+              scene,
+              course,
+              reactor,
+              before,
+              `${base}:${course.events()}`,
+            );
+            if (!planned.ok) return null;
+            course.add(reactor, planned.plan);
+            if (!isUp(course.walker())) return step;
           }
-          for (const sheet of plan.sheets) {
-            course.sheets.set(sheet.characterId, {
-              ...course.sheets.get(sheet.characterId),
-              ...sheet,
-            });
-            course.temporary = sheet.temporary;
-          }
-          course.rows.set(reactor.token.id, { ...row, reactionUsed: true });
-          course.spent.push(...plan.spent);
-          course.events.push(...plan.events);
-          if (!isUp(course.walker)) {
-            walked = step;
-            break steps;
-          }
+          before = after;
         }
-      }
-      if (course.events.length === 0) return { ok: true, walk: null };
-      const attack: MoveAttack = {
-        requestKey: await uuidFromKey(sha256, `${base}:key`, 0),
-        tokens: [...course.tokens.values()],
-        sheets: [...course.sheets.values()],
-        spent: course.spent,
-        events: course.events,
-        fell: !isUp(course.walker),
+        return cells.length;
       };
+
+      const steps = await walk();
+      if (steps === null) return { ok: false };
+      if (course.events() === 0) return { ok: true, walk: null };
       return {
         ok: true,
         walk: {
-          steps: walked,
-          tokens: board.tokens.map((other) => (other.id === token.id ? course.walker : other)),
-          attack,
+          steps,
+          tokens: withWalker(board.tokens, course.walker()),
+          attack: {
+            requestKey: await uuidFromKey(sha256, `${base}:key`, 0),
+            ...course.written(),
+          },
         },
       };
     },

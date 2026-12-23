@@ -8,8 +8,8 @@ import type { LoadedBoard } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { isSlug } from './actBody.ts';
 import type { Plan } from './actContext.ts';
-import { checkLines, effectLines, groupSees } from './combatLog.ts';
-import type { CombatRoll, CombatRollFailure } from './combatRoller.ts';
+import { checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
+import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { hurt } from './damage.ts';
 import type { Fighters, TokenChange } from './ports.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
@@ -63,11 +63,7 @@ export type EffectContext = {
   fighters: Fighters;
   /** The conditions a token may carry, in the order they are kept, or null for a profile that has none. */
   conditions: readonly string[] | null;
-  roll(request: {
-    spec: string;
-    purpose: string;
-    visibility: 'public' | 'gm';
-  }): Promise<{ ok: true; roll: CombatRoll } | { ok: false; error: CombatRollFailure }>;
+  roll: RollDice;
   nextId(): Promise<string>;
 };
 
@@ -106,20 +102,7 @@ async function damage(
     null,
     ctx.nextId,
   );
-  if (harm.fell) {
-    events.push(...(await effectLines(ctx.actor, { what: harm.fell }, token, null, ctx.nextId)));
-  }
-  if (harm.fainted) {
-    events.push(
-      ...(await effectLines(
-        ctx.actor,
-        { what: 'condition_on', conditionId: 'unconscious' },
-        token,
-        null,
-        ctx.nextId,
-      )),
-    );
-  }
+  events.push(...(await fallLines(ctx.actor, harm, token, null, ctx.nextId)));
   return done({
     tokens: [harm.token],
     sheets: harm.sheet ? [harm.sheet] : [],

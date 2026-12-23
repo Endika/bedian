@@ -71,3 +71,10 @@ export function createCombatRoller(deps: {
     };
   };
 }
+
+/** Rolls for one act, under the next key of it. */
+export type RollDice = (request: {
+  spec: string;
+  purpose: string;
+  visibility: 'public' | 'gm';
+}) => Promise<{ ok: true; roll: CombatRoll } | { ok: false; error: CombatRollFailure }>;

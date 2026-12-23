@@ -2,8 +2,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
-import type { CombatPolicy, VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
-import type { SheetChange, TokenChange } from './ports.ts';
+import type { CombatPolicy, Defences, VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
+import type { Fighter, SheetChange, TokenChange } from './ports.ts';
 import { vitalOf } from './standing.ts';
 
 /** What a creature is left in after the damage, which only a creature that was up falls to. */
@@ -72,3 +72,25 @@ export function hurt(
     fainted,
   };
 }
+
+const NO_DEFENCES: Defences = { immunities: [], resistances: [], vulnerabilities: [] };
+
+/** What `fighter` loses of `total` damage of a type once its defences have told. */
+export const lostBy = (
+  policy: CombatPolicy,
+  { defences = NO_DEFENCES }: Fighter,
+  damageTypeId: string,
+  total: number,
+): number => policy.afterDefences(total, damageTypeId, defences);
+
+/** What `amount` of damage does to the token of `fighter`, or null when it does none or the token counts no hit points. */
+export const harmTo = (
+  policy: CombatPolicy,
+  token: BoardToken,
+  { temporaryHitPoints = 0 }: Fighter,
+  amount: number,
+  crit = false,
+): Hurt | null =>
+  amount > 0 && token.hpCurrent !== null
+    ? hurt(policy, token, amount, { crit, temporaryHitPoints })
+    : null;
