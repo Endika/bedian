@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.287.1](https://github.com/Endika/bedian/compare/v0.287.0...v0.287.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **sheet:** give a homebrew item once and close it once ([5faf4bf](https://github.com/Endika/bedian/commit/5faf4bf571586ea2062d89814ecde2e60638e136))
+
 ## [0.287.0](https://github.com/Endika/bedian/compare/v0.286.0...v0.287.0) (2026-12-23)
 
 
