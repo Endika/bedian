@@ -1,6 +1,5 @@
 import { useState } from 'preact/hooks';
 import { CATEGORY_LABELS } from '../../application/board/editor/entities';
-import { categoryOfMonster } from '../../application/board/editor/monsterPicker';
 import {
   ALLY,
   FOE,
@@ -10,6 +9,7 @@ import {
   type PieceKind,
 } from '../../application/board/table/pieces';
 import { MAX_LABEL_LENGTH, SIZE_CATEGORIES, type SizeCategory } from '../../domain/board/GridMap';
+import { categoryOfMonster } from '../../domain/board/monsterCategory';
 import { EditorIcon } from '../maps/icons';
 import { MonsterSearch } from '../search/MonsterSearch';
 import { AmbientSection } from './AmbientSection';

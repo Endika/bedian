@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createPlaceTravel, type PlaceMap } from '../../../src/server/ai/placeTravel';
+import { createPlaceTravel, type DossierPlace } from '../../../src/server/ai/placeTravel';
 import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
 import { board } from '../board/boardFixtures';
@@ -9,25 +9,28 @@ const HERE = 'b0000000-0000-4000-8000-0000000000a1';
 const THERE = 'b0000000-0000-4000-8000-0000000000a2';
 const MAP = 'e0000000-0000-4000-8000-000000000001';
 const PLACE = 'f0000000-0000-4000-8000-000000000001';
+const CRYPT: DossierPlace = { name: 'La cripta', mapId: MAP, foes: [] };
+const GUARDED: DossierPlace = { ...CRYPT, foes: [{ monsterId: 'skeleton', count: 3 }] };
 
 type World = {
-  places?: Record<string, PlaceMap>;
+  places?: Record<string, DossierPlace>;
   went?: GoToMapReply;
   brought?: TransferReply;
   loaded?: boolean;
 };
 
 function setup(world: World = {}) {
-  const asked: { goToMap: unknown[]; transfer: unknown[]; places: string[][] } = {
+  const asked: { goToMap: unknown[]; transfer: unknown[]; places: string[][]; foes: unknown[] } = {
     goToMap: [],
     transfer: [],
     places: [],
+    foes: [],
   };
   const travel = createPlaceTravel({
     places: {
       find: async (campaignId, placeId) => {
         asked.places.push([campaignId, placeId]);
-        return (world.places ?? { [PLACE]: { mapId: MAP } })[placeId] ?? null;
+        return (world.places ?? { [PLACE]: CRYPT })[placeId] ?? null;
       },
     },
     boards: {
@@ -50,9 +53,54 @@ function setup(world: World = {}) {
         }
       );
     },
+    prepareFoes: async (...args) => {
+      asked.foes.push(args);
+      return { placed: 2, missing: 1 };
+    },
   });
   return { asked, go: (placeId = PLACE) => travel('gm', CAMPAIGN, HERE, placeId) };
 }
+
+describe('the foes of the place', () => {
+  const places = { [PLACE]: GUARDED };
+
+  test('are put on its new board once the party is there, and it says how many', async () => {
+    const { asked, go } = setup({ places });
+    expect(await go()).toStrictEqual({
+      ok: true,
+      boardId: THERE,
+      created: true,
+      moved: 3,
+      foes: { placed: 2, missing: 1 },
+    });
+    expect(asked.transfer).toHaveLength(1);
+    expect(asked.foes).toStrictEqual([['gm', THERE, GUARDED]]);
+  });
+
+  test('are put there too when the party could not be brought', async () => {
+    const { go } = setup({ places, brought: { ok: false, error: 'no_party' } });
+    expect(await go()).toStrictEqual({
+      ok: true,
+      boardId: THERE,
+      created: true,
+      moved: 0,
+      stayed: 'no_party',
+      foes: { placed: 2, missing: 1 },
+    });
+  });
+
+  test('are not put again on a board that was there already', async () => {
+    const { asked, go } = setup({ places, went: { ok: true, boardId: THERE, created: false } });
+    expect(await go()).toStrictEqual({ ok: true, boardId: THERE, created: false, moved: 3 });
+    expect(asked.foes).toStrictEqual([]);
+  });
+
+  test('are not asked for when the place has none', async () => {
+    const { asked, go } = setup();
+    await go();
+    expect(asked.foes).toStrictEqual([]);
+  });
+});
 
 describe('going to a place of the dossier', () => {
   test('takes the table to the board of its map and brings the party along from where it is', async () => {
@@ -76,7 +124,7 @@ describe('going to a place of the dossier', () => {
   });
 
   test('refuses a place with no map, and goes nowhere', async () => {
-    const { asked, go } = setup({ places: { [PLACE]: { mapId: null } } });
+    const { asked, go } = setup({ places: { [PLACE]: { ...CRYPT, mapId: null } } });
     expect(await go()).toStrictEqual({ ok: false, error: 'place_has_no_map' });
     expect(asked.goToMap).toStrictEqual([]);
   });

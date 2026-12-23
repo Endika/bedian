@@ -4,7 +4,6 @@ import {
   type PlaceableSide,
   SIDE_LABELS,
 } from '../../../application/board/editor/entities';
-import { categoryOfMonster } from '../../../application/board/editor/monsterPicker';
 import type { ToolSettings } from '../../../application/board/editor/tools';
 import {
   FOOTPRINT_OF,
@@ -12,6 +11,7 @@ import {
   SIZE_CATEGORIES,
   type SizeCategory,
 } from '../../../domain/board/GridMap';
+import { categoryOfMonster } from '../../../domain/board/monsterCategory';
 import { MonsterSearch } from '../../search/MonsterSearch';
 
 type Props = { settings: ToolSettings; onChange(settings: ToolSettings): void };

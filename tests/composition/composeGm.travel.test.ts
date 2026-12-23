@@ -3,6 +3,7 @@ import type { GameMasterResult } from '../../src/application/ai/GameMasterAI';
 import { packMap, toColumns } from '../../src/application/board/mapCodec';
 import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
+import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
 import { openMap } from '../domain/board/moveFixtures';
 import {
@@ -153,6 +154,7 @@ function fakeAdmin(existing: string | null) {
       if (fn === 'board_create') return done({ id: NEW, version: 1 });
       if (fn === 'board_activate') return done(null);
       if (fn === 'board_apply_transfer') return done({ from_version: 5, to_version: 2 });
+      if (fn === 'board_apply_place_many') return done(3);
       if (fn === 'append_game_event') return done({ seq: 1 });
       throw new Error(`unexpected rpc ${fn}`);
     },
@@ -160,7 +162,11 @@ function fakeAdmin(existing: string | null) {
   return { admin: admin as unknown as GmCompositionDeps['admin'], asked, rpcs };
 }
 
-async function travel(existing: string | null, placeId = PLACE) {
+async function travel(
+  existing: string | null,
+  placeId = PLACE,
+  profiles: GmCompositionDeps['profiles'] = { load: async () => null },
+) {
   const world = fakeAdmin(existing);
   const requests: { context: unknown }[] = [];
   const queue = [answer([goTo(placeId)]), answer([])];
@@ -174,7 +180,7 @@ async function travel(existing: string | null, placeId = PLACE) {
     },
     text: noText,
     creatures: noCreatures,
-    profiles: { load: async () => null },
+    profiles,
     scenes: { load: async () => ({ blocks: [], speakerIds: [], gmMode: 'ia' as const }) },
     companionScenes: { load: async () => null },
     reserver: createFakeSpendReserver(),
@@ -201,7 +207,12 @@ describe('go_to_place through the whole game master turn', () => {
   test('makes the board of the place from the map of the library, activates it and brings the party', async () => {
     const { body, asked, rpcs, requests } = await travel(null);
     expect(body.tools).toStrictEqual([
-      { id: 'g', name: 'go_to_place', ok: true, data: { boardId: NEW, created: true, moved: 1 } },
+      {
+        id: 'g',
+        name: 'go_to_place',
+        ok: true,
+        data: { boardId: NEW, created: true, moved: 1, hiddenFoes: 0, missingFoes: 3 },
+      },
     ]);
     expect(asked).toContainEqual(['campaign_dossiers', 'eq', 'campaign_id', CAMPAIGN]);
     expect(asked).toContainEqual(['boards', 'eq', 'source_map_id', MAP]);
@@ -232,5 +243,31 @@ describe('go_to_place through the whole game master turn', () => {
       p_moves: [{ id: HERO, x: expect.any(Number), y: expect.any(Number) }],
     });
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
+  });
+
+  test('puts the foes of the place on its new board, hidden', async () => {
+    const rat = {
+      id: 'giant-rat',
+      name: 'Rata gigante',
+      sizes: ['small'],
+      hitPoints: { average: 7 },
+    };
+    const { body, rpcs } = await travel(null, PLACE, {
+      load: async () => ({ monsters: [rat] }) as unknown as RuleProfile,
+    });
+    expect(body.tools[0].data).toMatchObject({ hiddenFoes: 3, missingFoes: 0 });
+    const put = rpcs.find(({ fn }) => fn === 'board_apply_place_many');
+    expect(put?.args).toMatchObject({
+      p_board_id: NEW,
+      p_tokens: [1, 2, 3].map((n) => ({
+        id: expect.stringMatching(UUID),
+        label: `Rata gigante ${n}`,
+        side: 'foe',
+        monster_id: 'giant-rat',
+        category: 'small',
+        hidden: true,
+        hp_max: 7,
+      })),
+    });
   });
 });

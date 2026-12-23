@@ -1,9 +1,13 @@
-import type { BoardToken } from '../../../domain/board/BoardToken';
-import type { WantedFoe } from '../../../domain/board/encounter/placeFoes';
-import { MAX_LABEL_LENGTH } from '../../../domain/board/GridMap';
-import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
-import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
-import { categoryOfMonster } from '../../board/editor/monsterPicker';
+// Generated from src/domain/board/encounter/foesToPlace.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { DossierFoe } from '../../campaign/dossier/Dossier.ts';
+import type { MonsterIndexEntry } from '../../rules/RuleProfile.ts';
+import type { BoardToken } from '../BoardToken.ts';
+import { MAX_LABEL_LENGTH } from '../GridMap.ts';
+import { categoryOfMonster } from '../monsterCategory.ts';
+import type { WantedFoe } from './placeFoes.ts';
+
+/** What a bestiary has to tell of a creature for it to be put on a board. */
+export type Creature = Pick<MonsterIndexEntry, 'id' | 'name' | 'sizes'>;
 
 export type FoesToPlace = {
   /** The foes the board still lacks, each with its name. */
@@ -27,7 +31,7 @@ function labelOf(name: string, number: number | null): string {
 export function foesToPlace(
   foeList: readonly DossierFoe[],
   tokens: readonly Pick<BoardToken, 'monsterId'>[],
-  monsters: readonly MonsterIndexEntry[],
+  monsters: readonly Creature[],
 ): FoesToPlace {
   const asked = new Map<string, number>();
   for (const { monsterId, count } of foeList) {
