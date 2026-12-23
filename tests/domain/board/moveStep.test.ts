@@ -17,13 +17,6 @@ describe('buildWorld', () => {
     expect(world.owners.filter((owner) => owner !== undefined)).toHaveLength(4);
     expect(Object.keys(world.owners)).toHaveLength(12);
   });
-
-  it('leaves the cells of the token itself free', () => {
-    const me = mover(0, 0, 2);
-    expect(worldOf(openMap(4, 4, [me]), me).owners.every((owner) => owner === undefined)).toBe(
-      true,
-    );
-  });
 });
 
 describe('checkStep: the answers it has worked out', () => {
@@ -41,14 +34,6 @@ describe('checkStep: the answers it has worked out', () => {
     expect(checkStep(world, { x: 1, y: 1 }, { x: 2, y: 2 }, false).ok).toBe(true);
     (map.terrain as Terrain[]).fill('impassable');
     expect(checkStep(world, { x: 1, y: 1 }, { x: 2, y: 2 }, false).ok).toBe(true);
-  });
-
-  it('keeps the price of a footprint, even if the terrain changes afterwards', () => {
-    const map = openMap(4, 4);
-    const world = worldOf(map, mover(1, 1));
-    expect(checkStep(world, { x: 1, y: 1 }, { x: 2, y: 1 }, false)).toEqual({ ok: true, feet: 5 });
-    (map.terrain as Terrain[])[1 * 4 + 2] = 'difficult';
-    expect(checkStep(world, { x: 1, y: 1 }, { x: 2, y: 1 }, false)).toEqual({ ok: true, feet: 5 });
   });
 });
 

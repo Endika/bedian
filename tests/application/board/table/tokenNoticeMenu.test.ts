@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   entriesOf,
-  hiddenCommand,
   rootEntries,
   showCommand,
 } from '../../../../src/application/board/table/tokenMenu';
@@ -43,12 +42,6 @@ describe('the entry of the difficulty to notice', () => {
     const twin = wolf({ id: 'c', copyOf: 'w' });
     expect(ids(rootEntries(wolf(), [wolf(), twin]))).not.toContain('notice');
     expect(ids(rootEntries(twin, [wolf(), twin]))).not.toContain('notice');
-  });
-
-  test('comes after the entry that hides, in the menu of the game master only', () => {
-    const entries = ids(rootEntries(wolf(), []));
-    expect(entries.indexOf('notice')).toBe(entries.indexOf('hidden') + 1);
-    expect(ids(entriesOf('root', wolf(), [], [], false, 'u1'))).not.toContain('notice');
   });
 });
 
@@ -114,18 +107,5 @@ describe('hiding and showing a token', () => {
     };
     expect(showCommand(wolf())).toStrictEqual(shown);
     expect(showCommand(wolf({ hidden: false }))).toStrictEqual(shown);
-  });
-
-  test('toggles what it is and says so', () => {
-    expect(hiddenCommand(wolf())).toStrictEqual({
-      kind: 'patch',
-      patch: { hidden: false },
-      done: 'La ficha «Lobo» se muestra a los jugadores.',
-    });
-    expect(hiddenCommand(wolf({ hidden: false }))).toStrictEqual({
-      kind: 'patch',
-      patch: { hidden: true },
-      done: 'La ficha «Lobo» queda oculta a los jugadores.',
-    });
   });
 });

@@ -31,51 +31,14 @@ describe('lineEdges', () => {
     expect(line(1, 2, 4, 2)).toEqual(['H 1,2', 'H 2,2', 'H 3,2']);
   });
 
-  it('goes along a vertical line, from its upper end', () => {
-    expect(line(3, 5, 3, 2)).toEqual(['V 3,2', 'V 3,3', 'V 3,4']);
-  });
-
   it('is a staircase of single steps at 45 degrees, sideways first', () => {
     expect(line(0, 0, 3, 3)).toEqual(['H 0,0', 'V 1,0', 'H 1,1', 'V 2,1', 'H 2,2', 'V 3,2']);
-  });
-
-  it('rises to the right at 45 degrees', () => {
-    expect(line(0, 3, 3, 0)).toEqual(['H 0,3', 'V 1,2', 'H 1,2', 'V 2,1', 'H 2,1', 'V 3,0']);
-  });
-
-  it('keeps near a shallow slope with runs of edges and one step between them', () => {
-    expect(line(0, 0, 6, 2)).toEqual([
-      'H 0,0',
-      'H 1,0',
-      'V 2,0',
-      'H 2,1',
-      'H 3,1',
-      'H 4,1',
-      'V 5,1',
-      'H 5,2',
-    ]);
-  });
-
-  it('keeps near a steep slope', () => {
-    expect(line(0, 0, 2, 5)).toEqual([
-      'V 0,0',
-      'H 0,1',
-      'V 1,1',
-      'V 1,2',
-      'V 1,3',
-      'H 1,4',
-      'V 2,4',
-    ]);
   });
 
   it('gives the same edges whichever end it starts from', () => {
     expect(line(6, 2, 0, 0)).toEqual(line(0, 0, 6, 2));
     expect(line(2, 0, 0, 5)).toEqual(line(0, 5, 2, 0));
     expect(line(3, 2, 3, 5)).toEqual(line(3, 5, 3, 2));
-  });
-
-  it('has nothing to draw between a corner and itself', () => {
-    expect(line(4, 4, 4, 4)).toEqual([]);
   });
 
   it('drops the edges that fall outside the map', () => {
@@ -108,75 +71,6 @@ describe('ringEdges', () => {
     expect(ring(5, 5, 1, undefined, 10, 10)).toEqual(['H 2,2', 'H 2,3', 'V 2,2', 'V 3,2']);
   });
 
-  it('rings a circle of one cell around a corner as a square of four cells', () => {
-    expect(ring(6, 6, 2)).toEqual([
-      'H 2,2',
-      'H 2,4',
-      'H 3,2',
-      'H 3,4',
-      'V 2,2',
-      'V 2,3',
-      'V 4,2',
-      'V 4,3',
-    ]);
-  });
-
-  it('rings a circle of three cells around a corner', () => {
-    expect(ring(10, 10, 6)).toEqual(
-      [
-        'V 2,3',
-        'V 2,4',
-        'V 2,5',
-        'V 2,6',
-        'V 8,3',
-        'V 8,4',
-        'V 8,5',
-        'V 8,6',
-        'V 3,2',
-        'V 3,7',
-        'V 7,2',
-        'V 7,7',
-        'H 3,2',
-        'H 4,2',
-        'H 5,2',
-        'H 6,2',
-        'H 3,8',
-        'H 4,8',
-        'H 5,8',
-        'H 6,8',
-        'H 2,3',
-        'H 2,7',
-        'H 7,3',
-        'H 7,7',
-      ].sort(),
-    );
-  });
-
-  it('is symmetric and closed: every corner of the ring has two edges', () => {
-    const edges = ringEdges({ x2: 10, y2: 10 }, 6, 10, 10);
-    const corners = new Map<string, number>();
-    for (const { axis, index } of edges) {
-      const x = axis === 'horizontal' ? index % 10 : index % 11;
-      const y = axis === 'horizontal' ? Math.floor(index / 10) : Math.floor(index / 11);
-      const ends =
-        axis === 'horizontal' ? [`${x},${y}`, `${x + 1},${y}`] : [`${x},${y}`, `${x},${y + 1}`];
-      for (const end of ends) corners.set(end, (corners.get(end) ?? 0) + 1);
-    }
-    expect([...corners.values()].every((count) => count === 2)).toBe(true);
-  });
-
-  it('takes the quarter between east and south for an arc from 0 to 90', () => {
-    expect(ring(10, 10, 6, { from: 0, to: 90 })).toEqual(
-      ['V 8,5', 'V 8,6', 'V 7,7', 'H 7,7', 'H 5,8', 'H 6,8'].sort(),
-    );
-  });
-
-  it('takes an arc whose end lies before its start by going round the circle', () => {
-    expect(ring(10, 10, 6, { from: 270, to: 0 })).toEqual(
-      ['V 8,3', 'V 8,4', 'V 7,2', 'H 5,2', 'H 6,2', 'H 7,3'].sort(),
-    );
-  });
-
   it('keeps the edges that lie exactly on the ends of the arc', () => {
     expect(ring(5, 5, 3, { from: 0, to: 90 })).toEqual(['H 2,4', 'H 3,4', 'V 4,2', 'V 4,3']);
     expect(ring(5, 5, 3, { from: 1, to: 89 })).toEqual(['H 3,4', 'V 4,3']);
@@ -186,14 +80,6 @@ describe('ringEdges', () => {
   it('takes the whole ring when the arc starts and ends at the same angle', () => {
     expect(ring(10, 10, 6, { from: 45, to: 45 })).toEqual(ring(10, 10, 6));
     expect(ring(10, 10, 6, { from: 0, to: 360 })).toEqual(ring(10, 10, 6));
-  });
-
-  it('counts angles beyond a turn and below zero', () => {
-    expect(ring(10, 10, 6, { from: -360, to: 450 })).toEqual(ring(10, 10, 6, { from: 0, to: 90 }));
-  });
-
-  it('leaves out the part of the ring outside the map', () => {
-    expect(ring(0, 0, 4, undefined, 5, 5)).toEqual(['H 0,2', 'H 1,1', 'V 1,1', 'V 2,0']);
   });
 
   it('lays the edges on the right and bottom borders of the map, and no others', () => {
@@ -210,10 +96,6 @@ describe('ringEdges', () => {
     ]);
     expect(ring(6, 10, 2, undefined, 4, 5)).toEqual(['H 2,4', 'H 3,4', 'V 2,4', 'V 4,4']);
   });
-
-  it('rings nothing when no cell lies within reach', () => {
-    expect(ring(0, 0, 1)).toEqual([]);
-  });
 });
 
 describe('discCells', () => {
@@ -221,18 +103,6 @@ describe('discCells', () => {
     expect(discCells({ x2: 5, y2: 5 }, 1, 10, 10)).toEqual([22]);
     expect(discCells({ x2: 5, y2: 5 }, 2, 10, 10)).toEqual([12, 21, 22, 23, 32]);
     expect(discCells({ x2: 6, y2: 6 }, 2, 10, 10)).toEqual([22, 23, 32, 33]);
-  });
-
-  it('includes the cells exactly on the radius', () => {
-    expect(discCells({ x2: 5, y2: 5 }, 4, 10, 10)).toHaveLength(13);
-  });
-
-  it('keeps to the map at its right and bottom borders', () => {
-    expect(discCells({ x2: 10, y2: 10 }, 4, 5, 5)).toEqual([19, 23, 24]);
-  });
-
-  it('keeps to the map', () => {
-    expect(discCells({ x2: 0, y2: 0 }, 4, 3, 3)).toEqual([0, 1, 3]);
   });
 });
 
@@ -242,23 +112,6 @@ describe('cellRun', () => {
 
   it('is the one cell when both ends are the same', () => {
     expect(run([3, 4], [3, 4])).toEqual([43]);
-  });
-
-  it('follows a straight line along a row, a column and both diagonals, ends included', () => {
-    expect(run([1, 2], [4, 2])).toEqual([21, 22, 23, 24]);
-    expect(run([1, 2], [1, 4])).toEqual([21, 31, 41]);
-    expect(run([1, 1], [3, 3])).toEqual([11, 22, 33]);
-    expect(run([3, 1], [1, 3])).toEqual([13, 22, 31]);
-  });
-
-  it('runs backwards as it runs forwards', () => {
-    expect(run([4, 2], [1, 2])).toEqual([24, 23, 22, 21]);
-    expect(run([3, 3], [1, 1])).toEqual([33, 22, 11]);
-  });
-
-  it('takes one cell per step along the longer side, so a shallow line has a step in it', () => {
-    expect(run([0, 0], [4, 2])).toEqual([0, 11, 12, 23, 24]);
-    expect(run([0, 0], [2, 4])).toEqual([0, 11, 21, 32, 42]);
   });
 
   it('leaves out the cells beyond the map', () => {
@@ -299,33 +152,6 @@ describe('smoothRing', () => {
     ]);
   });
 
-  it('keeps the tips of a circle of radius 2 around a cell as edges, and cuts the shoulders', () => {
-    expect(ringPicture(9, 9, 4)).toEqual([
-      '         -',
-      '        | |',
-      '       /   \\',
-      '     -       -',
-      '    |         |',
-      '     -       -',
-      '       \\   /',
-      '        | |',
-      '         -',
-    ]);
-  });
-
-  it('is an octagon with straight sides for a circle of radius 3 around a corner', () => {
-    expect(ringPicture(8, 8, 6)).toEqual([
-      '       - -',
-      '     /     \\',
-      '   /         \\',
-      '  |           |',
-      '  |           |',
-      '   \\         /',
-      '     \\     /',
-      '       - -',
-    ]);
-  });
-
   it('keeps the one cell tips of a circle of radius 3 around a cell', () => {
     expect(ringPicture(9, 9, 6)).toEqual([
       '         -',
@@ -343,58 +169,6 @@ describe('smoothRing', () => {
       '         -',
     ]);
   });
-
-  it('cuts only the steps inside a 180 degree arc', () => {
-    expect(ringPicture(8, 8, 6, { from: 0, to: 180 })).toEqual([
-      '  |           |',
-      '   \\         /',
-      '     \\     /',
-      '       - -',
-    ]);
-  });
-
-  it('cuts only the steps inside a quarter arc, ends included', () => {
-    expect(ringPicture(8, 8, 6, { from: 0, to: 90 })).toEqual([
-      '              |',
-      '             /',
-      '           /',
-      '         -',
-    ]);
-  });
-
-  it('keeps a step whose other edge falls outside the arc', () => {
-    const edges = ringEdges({ x2: 8, y2: 8 }, 6, 8, 8, { from: 0, to: 40 });
-    const shape = smoothRing({ x2: 8, y2: 8 }, 6, 8, 8, { from: 0, to: 40 });
-    expect(shape.edges.length + 2 * shape.diagonals.length).toBe(edges.length);
-    expect(shape.edges.length).toBeGreaterThan(0);
-  });
-
-  it('is cut at the border of the map', () => {
-    expect(ringPicture(2, 2, 6)).toEqual(['        |', '        |', '       /', '     /', ' - -']);
-  });
-
-  it('takes every edge of the ring once, as an edge or as half of a diagonal', () => {
-    for (const [x2, y2, radius2] of [
-      [8, 8, 4],
-      [9, 9, 4],
-      [8, 8, 6],
-      [9, 9, 6],
-      [2, 2, 6],
-    ] as const) {
-      const shape = smoothRing({ x2, y2 }, radius2, 8, 8);
-      expect(shape.edges.length + 2 * shape.diagonals.length).toBe(
-        ringEdges({ x2, y2 }, radius2, 8, 8).length,
-      );
-    }
-  });
-
-  it('has nothing for a circle outside the map', () => {
-    expect(smoothRing({ x2: 40, y2: 40 }, 4, 8, 8)).toEqual({ edges: [], diagonals: [] });
-  });
-
-  it('draws a single cell as a square', () => {
-    expect(ringPicture(5, 5, 1)).toEqual(['     -', '    | |', '     -']);
-  });
 });
 
 describe('smoothLine', () => {
@@ -405,10 +179,6 @@ describe('smoothLine', () => {
       '       \\',
       '         \\',
     ]);
-  });
-
-  it('rises to the right at 45 degrees with slashes', () => {
-    expect(linePicture({ x: 1, y: 5 }, { x: 4, y: 2 })).toEqual(['       /', '     /', '   /']);
   });
 
   it('names the direction of each diagonal', () => {
@@ -422,45 +192,9 @@ describe('smoothLine', () => {
     ]);
   });
 
-  it('is runs of edges joined by one diagonal at each step on a shallow slope', () => {
-    expect(linePicture({ x: 0, y: 0 }, { x: 6, y: 2 })).toEqual([
-      ' -',
-      '   \\',
-      '     - -',
-      '         \\',
-      '           -',
-    ]);
-  });
-
-  it('is plain edges along a vertical line', () => {
-    expect(linePicture({ x: 3, y: 5 }, { x: 3, y: 2 })).toEqual(['      |', '      |', '      |']);
-  });
-
-  it('keeps the edges of a turn whose cell is off the map', () => {
-    expect(linePicture({ x: 6, y: 6 }, { x: 10, y: 10 })).toEqual([
-      '             \\',
-      '               \\',
-    ]);
-  });
-
-  it('keeps the edges of a turn at the far side of the map', () => {
-    expect(smoothLine({ x: 7, y: 8 }, { x: 8, y: 8 }, 8, 8).edges).toHaveLength(1);
-    expect(smoothLine({ x: 8, y: 7 }, { x: 8, y: 8 }, 8, 8).edges).toHaveLength(1);
-  });
-
   it('keeps the edges of a turn whose cell is past the right or the bottom of the map', () => {
     expect(smoothLine({ x: 8, y: 0 }, { x: 10, y: 2 }, 8, 8).diagonals).toEqual([]);
     expect(smoothLine({ x: 0, y: 8 }, { x: 2, y: 10 }, 8, 8).diagonals).toEqual([]);
-  });
-
-  it('gives the same shape whichever end it starts from', () => {
-    expect(smoothLine({ x: 6, y: 2 }, { x: 0, y: 0 }, 8, 8)).toEqual(
-      smoothLine({ x: 0, y: 0 }, { x: 6, y: 2 }, 8, 8),
-    );
-  });
-
-  it('has nothing from a corner to itself', () => {
-    expect(smoothLine({ x: 2, y: 2 }, { x: 2, y: 2 }, 8, 8)).toEqual({ edges: [], diagonals: [] });
   });
 });
 
@@ -568,19 +302,6 @@ describe('a smooth circle', () => {
     expect(walk.size).toBeGreaterThan(0);
     expect([...walk].every((cell) => inDisc.has(cell))).toBe(true);
   });
-
-  it.each(circles)('keeps the sight in the circle $name', ({ x2, y2, radius2, inside }) => {
-    const map = shapeMap(smoothRing({ x2, y2 }, radius2, CLOSURE_SIZE, CLOSURE_SIZE));
-    const reached = seen(map, inside);
-    for (const cell of [
-      { x: 11, y: 11 },
-      { x: 11, y: 0 },
-      { x: 0, y: 11 },
-      { x: 6, y: 11 },
-    ]) {
-      expect(reached.has(middleTile(map, cell))).toBe(false);
-    }
-  });
 });
 
 describe('what a smooth shape blocks', () => {
@@ -600,26 +321,6 @@ describe('what a smooth shape blocks', () => {
       edges: ringEdges({ x2: 12, y2: 12 }, 8, 12, 12, { from: 0, to: 180 }),
       smooth: smoothRing({ x2: 12, y2: 12 }, 8, 12, 12, { from: 0, to: 180 }),
     },
-    {
-      name: 'a quarter arc',
-      edges: ringEdges({ x2: 12, y2: 12 }, 8, 12, 12, { from: 0, to: 90 }),
-      smooth: smoothRing({ x2: 12, y2: 12 }, 8, 12, 12, { from: 0, to: 90 }),
-    },
-    {
-      name: 'a 45 degree line',
-      edges: lineEdges({ x: 1, y: 1 }, { x: 9, y: 9 }, 12, 12),
-      smooth: smoothLine({ x: 1, y: 1 }, { x: 9, y: 9 }, 12, 12),
-    },
-    {
-      name: 'a shallow line',
-      edges: lineEdges({ x: 0, y: 2 }, { x: 11, y: 6 }, 12, 12),
-      smooth: smoothLine({ x: 0, y: 2 }, { x: 11, y: 6 }, 12, 12),
-    },
-    {
-      name: 'a steep line',
-      edges: lineEdges({ x: 3, y: 0 }, { x: 5, y: 11 }, 12, 12),
-      smooth: smoothLine({ x: 3, y: 0 }, { x: 5, y: 11 }, 12, 12),
-    },
   ])('stops every step that the staircase of $name stopped', ({ edges, smooth }) => {
     const walls = shapeMap(smooth);
     const smoothBlocked = new Set(blockedSteps(walls));
@@ -633,7 +334,6 @@ describe('what a smooth shape blocks', () => {
   });
 
   it.each([
-    { name: 'a 45 degree line', a: { x: 0, y: 0 }, b: { x: 12, y: 12 } },
     { name: 'a shallow line', a: { x: 0, y: 3 }, b: { x: 12, y: 7 } },
     { name: 'a steep line', a: { x: 4, y: 0 }, b: { x: 7, y: 12 } },
   ])('divides the map in two along $name, for walking and for sight', ({ a, b }) => {

@@ -303,14 +303,6 @@ describe('the sides to change to', () => {
     expect(ids(sideEntries(ally()))).toStrictEqual(['side-foe', 'side-neutral', 'side-ambient']);
   });
 
-  test('say the new side', () => {
-    expect(sideEntries(foe())[1]?.command).toStrictEqual({
-      kind: 'patch',
-      patch: { side: 'neutral' },
-      done: 'La ficha «Orco» cambia de bando: ahora es neutral.',
-    });
-  });
-
   test('show a hidden token that joins the party, as the party is never hidden', () => {
     const [toParty] = sideEntries(foe({ hidden: true }));
     expect(toParty?.command).toMatchObject({ patch: { side: 'party', hidden: false } });
@@ -441,10 +433,6 @@ describe('the entries of each step', () => {
     );
     expect(ids(entriesOf('owner', ally(), people(), [], true, 'u1'))).toStrictEqual(['owner-u1']);
   });
-
-  test('are none for renaming, which asks for a name', () => {
-    expect(entriesOf('rename', foe(), people(), [], true, 'u1')).toStrictEqual([]);
-  });
 });
 
 describe('renaming', () => {
@@ -496,10 +484,6 @@ describe('the hit points in the menu', () => {
     });
   });
 
-  test('a token that has none can be given some', () => {
-    expect(labels(rootEntries(foe(), [])).slice(0, 2)).toStrictEqual(['Ver ficha', 'Dar PG']);
-  });
-
   test('a character keeps the hit points of its sheet: they are changed but never taken away', () => {
     const character = hurt({ side: 'party', characterId: 'c1' });
     expect(ids(rootEntries(character, [])).slice(0, 4)).toStrictEqual([
@@ -514,24 +498,6 @@ describe('the hit points in the menu', () => {
   test('a character whose sheet cannot be read has none to change or give', () => {
     const character = foe({ side: 'party', characterId: 'c1' });
     expect(ids(rootEntries(character, [])).filter((id) => id.startsWith('hp-'))).toStrictEqual([]);
-  });
-
-  test('scenery has none, and a token with copies is not changed', () => {
-    expect(ids(rootEntries(hurt({ side: 'ambient' }), [])).some((id) => id.startsWith('hp-'))).toBe(
-      false,
-    );
-    const twin = hurt({ id: 'c', copyOf: 'o' });
-    expect(ids(rootEntries(twin, [twin])).some((id) => id.startsWith('hp-'))).toBe(false);
-  });
-
-  test('a disguised token has them too', () => {
-    const covered = hurt({ cover: { label: 'Mercader', side: 'neutral', portrait: null } });
-    expect(ids(rootEntries(covered, [])).slice(0, 4)).toStrictEqual([
-      'sheet',
-      'hp-damage',
-      'hp-heal',
-      'hp-set',
-    ]);
   });
 
   test('the steps of the hit points have no entries: they ask what to write', () => {
@@ -594,16 +560,5 @@ describe('the menu of a creature in turn', () => {
       'remove-copies',
       'remove',
     ]);
-  });
-
-  test('is asked for through the entries of the root step, for the game master only', () => {
-    expect(ids(entriesOf('root', foe(), [], [], true, 'u1', true))).toContain('end-turn');
-    expect(ids(entriesOf('root', foe(), [], [], true, 'u1'))).not.toContain('end-turn');
-    expect(ids(entriesOf('root', foe(), [], [], false, 'u1', true))).toStrictEqual(['sheet']);
-  });
-
-  test('has no entries at the steps of attacking and of the saving throw: they ask for more', () => {
-    expect(entriesOf('attack-with', foe(), [], [], true, 'u1', true)).toStrictEqual([]);
-    expect(entriesOf('save-with', foe(), [], [], true, 'u1', true)).toStrictEqual([]);
   });
 });

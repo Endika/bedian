@@ -212,7 +212,7 @@ export const showCommand = (token: BoardToken): PatchCommand => ({
 });
 
 /** Hides the token from the players, or shows it to them if it is hidden. */
-export const hiddenCommand = (token: BoardToken): PatchCommand =>
+const hiddenCommand = (token: BoardToken): PatchCommand =>
   token.hidden
     ? showCommand(token)
     : {

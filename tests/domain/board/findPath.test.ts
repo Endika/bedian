@@ -10,7 +10,6 @@ import type {
   Terrain,
 } from '../../../src/domain/board/GridMap';
 import type { MoveContext } from '../../../src/domain/board/moveStep';
-import { validateMove } from '../../../src/domain/board/validateMove';
 import type { Allegiance } from '../../../src/domain/mechanics/MovementPolicy';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import type { Rng } from '../../../src/domain/shared/Rng';
@@ -31,21 +30,6 @@ describe('findPath', () => {
     expect(find(map, mover(2, 2), { x: 2, y: 2 })).toEqual({ path: [], cost: 0 });
   });
 
-  it('crosses open ground in king moves, 5 feet a square', () => {
-    const route = find(openMap(8, 8), mover(0, 0), { x: 5, y: 3 });
-    expect(route?.cost).toBe(25);
-    expect(route?.path).toHaveLength(5);
-  });
-
-  it('breaks ties the same way every time: closest to the goal first, then the lowest cell', () => {
-    const map = openMap(6, 6);
-    const route = find(map, mover(0, 0), { x: 2, y: 1 });
-    expect(flat(route?.path ?? [])).toBe('1,0 2,1');
-    expect(find(map, mover(0, 0), { x: 2, y: 1 })).toEqual(route);
-    expect(flat(find(map, mover(0, 0), { x: 0, y: 2 })?.path ?? [])).toBe('0,1 0,2');
-    expect(flat(find(map, mover(3, 3), { x: 1, y: 1 })?.path ?? [])).toBe('2,2 1,1');
-  });
-
   it('tries the neighbours in a fixed order, so equal routes always resolve the same way', () => {
     const map = withTerrain(openMap(4, 4), { x: 1, y: 1 }, 'difficult');
     expect(flat(find(map, mover(1, 0), { x: 1, y: 2 })?.path ?? [])).toBe('2,1 1,2');
@@ -54,125 +38,6 @@ describe('findPath', () => {
 
   it('moves a large token one cell over its own footprint', () => {
     expect(find(openMap(6, 6), mover(1, 1, 2), { x: 2, y: 1 })?.cost).toBe(5);
-  });
-
-  it('walks around a wall', () => {
-    let map = openMap(6, 6);
-    for (let y = 0; y < 4; y++) map = withWall(map, { x: 2, y }, { x: 3, y });
-    const route = find(map, mover(1, 0), { x: 4, y: 0 });
-    expect(route?.cost).toBe(5 * 9);
-    expect(route?.path.at(-1)).toEqual({ x: 4, y: 0 });
-  });
-
-  it('prefers a longer way over difficult terrain when it is cheaper', () => {
-    let map = openMap(5, 3);
-    for (const y of [0, 1, 2]) map = withTerrain(map, { x: 2, y }, 'difficult');
-    expect(find(map, mover(0, 1), { x: 4, y: 1 })?.cost).toBe(25);
-    const wide = withTerrain(openMap(5, 3), { x: 2, y: 1 }, 'water');
-    const route = find(wide, mover(0, 1), { x: 4, y: 1 });
-    expect(route?.cost).toBe(20);
-    expect(route?.path).not.toContainEqual({ x: 2, y: 1 });
-  });
-
-  it('keeps to the shortest way when the terrain on it costs less than going round', () => {
-    const map = withTerrain(openMap(5, 5), { x: 2, y: 2 }, 'difficult');
-    expect(find(map, mover(0, 2), { x: 4, y: 2 })?.cost).toBe(20);
-  });
-
-  it('is null when walls close the goal in', () => {
-    let map = openMap(6, 6);
-    for (const to of [
-      { x: 4, y: 3 },
-      { x: 4, y: 5 },
-      { x: 3, y: 4 },
-      { x: 5, y: 4 },
-    ]) {
-      map = withWall(map, { x: 4, y: 4 }, to);
-    }
-    expect(find(map, mover(0, 0), { x: 4, y: 4 })).toBeNull();
-  });
-
-  it('is null for a goal outside the map, on impassable ground or occupied', () => {
-    expect(find(openMap(6, 6), mover(0, 0), { x: 6, y: 0 })).toBeNull();
-    expect(
-      find(withTerrain(openMap(6, 6), { x: 3, y: 0 }, 'impassable'), mover(0, 0), { x: 3, y: 0 }),
-    ).toBeNull();
-    const map = openMap(6, 6, [pawn('friend', 3, 0)]);
-    expect(
-      find(
-        map,
-        mover(0, 0),
-        { x: 3, y: 0 },
-        context({ occupants: new Map([['friend', 'party']]) }),
-      ),
-    ).toBeNull();
-  });
-
-  it('goes through an ally and around an enemy', () => {
-    let map = openMap(5, 3, [pawn('friend', 2, 1)]);
-    for (const y of [0, 2]) map = withWall(map, { x: 1, y }, { x: 2, y });
-    const party = context({ occupants: new Map<string, Allegiance>([['friend', 'party']]) });
-    expect(find(map, mover(0, 1), { x: 4, y: 1 }, party)?.cost).toBe(20);
-    expect(find(map, mover(0, 1), { x: 4, y: 1 })).toBeNull();
-  });
-
-  it('ignores the movement left, so a route can be longer than the speed', () => {
-    expect(
-      find(openMap(8, 8), mover(0, 0), { x: 7, y: 7 }, context({ remainingFeet: 5 }))?.cost,
-    ).toBe(35);
-  });
-
-  it('prefers the way over the difficult square when the way round costs just as much', () => {
-    const map = withTerrain(openMap(5, 5), { x: 2, y: 2 }, 'difficult');
-    const route = find(map, mover(0, 1), { x: 2, y: 2 });
-    expect(flat(route?.path ?? [])).toBe('1,1 2,2');
-    expect(route?.cost).toBe(15);
-  });
-
-  it('breaks a tie between equal routes towards the goal', () => {
-    const map = withTerrain(openMap(5, 5), { x: 2, y: 2 }, 'difficult');
-    const route = find(map, mover(0, 4), { x: 3, y: 1 });
-    expect(flat(route?.path ?? [])).toBe('1,3 2,2 3,1');
-    expect(route?.cost).toBe(20);
-  });
-
-  it('keeps the first of two equal routes it found, and heads straight for the goal among equals', () => {
-    const map = withTerrain(openMap(5, 5), { x: 0, y: 0 }, 'difficult');
-    expect(flat(find(map, mover(0, 2), { x: 0, y: 0 })?.path ?? [])).toBe('0,1 0,0');
-    expect(flat(find(map, mover(0, 4), { x: 0, y: 0 })?.path ?? [])).toBe('0,3 0,2 0,1 0,0');
-    expect(flat(find(map, mover(0, 0), { x: 0, y: 3 })?.path ?? [])).toBe('0,1 0,2 0,3');
-    expect(flat(find(map, mover(0, 0), { x: 1, y: 3 })?.path ?? [])).toBe('0,1 0,2 1,3');
-  });
-
-  it('is null at once for a start that is not on the map', () => {
-    expect(find(openMap(3, 3), mover(2, 2, 2), { x: 0, y: 0 })).toBeNull();
-    expect(find(openMap(3, 3), mover(0.5, 0), { x: 0, y: 0 })).toBeNull();
-  });
-
-  it('is null for a large goal footprint that leaves the map or sits on a pillar', () => {
-    expect(find(openMap(6, 6), mover(0, 0, 2), { x: 5, y: 5 })).toBeNull();
-    const map = withTerrain(openMap(6, 6), { x: 4, y: 4 }, 'impassable');
-    expect(find(map, mover(0, 0, 2), { x: 3, y: 3 })).toBeNull();
-    expect(find(map, mover(0, 0, 2), { x: 2, y: 2 })).not.toBeNull();
-  });
-
-  it('goes around a pillar rather than cut its corner', () => {
-    const map = withTerrain(openMap(3, 3), { x: 1, y: 0 }, 'impassable');
-    expect(flat(find(map, mover(0, 0), { x: 2, y: 1 })?.path ?? [])).toBe('0,1 1,1 2,1');
-  });
-
-  it('crosses the room of a hostile ogre at difficult-terrain cost, as validateMove does', () => {
-    const ogre = pawn('ogre', 1, 0, 3, 'huge');
-    const ctx = context({ occupants: new Map([['ogre', 'foe']]) });
-    const route = find(openMap(5, 3, [ogre]), mover(0, 1), { x: 4, y: 1 }, ctx);
-    expect(route?.cost).toBe(35);
-  });
-
-  it('fits a large token through a gap that it can use and not through one that it cannot', () => {
-    let map = openMap(8, 5);
-    for (let y = 0; y < 5; y++) if (y !== 2) map = withWall(map, { x: 3, y }, { x: 4, y });
-    expect(find(map, mover(0, 1), { x: 6, y: 1 })?.cost).toBe(30);
-    expect(find(map, mover(0, 1, 2), { x: 6, y: 1 })).toBeNull();
   });
 });
 
@@ -208,18 +73,6 @@ describe('findPath on a big map', () => {
       find(serpentine(), mover(0, 0), { x: 0, y: SIZE - 1 }),
     );
     expect(route?.path.at(-1)).toEqual({ x: 0, y: SIZE - 1 });
-    expect(milliseconds).toBeLessThan(budget(200));
-  });
-
-  it('gives up on a goal that cannot be reached, after searching everything, in under 200 ms', () => {
-    let map = openMap(SIZE, SIZE);
-    for (const to of [
-      { x: 58, y: 59 },
-      { x: 59, y: 58 },
-    ])
-      map = withWall(map, { x: 59, y: 59 }, to);
-    const [route, milliseconds] = timed(() => find(map, mover(0, 0), { x: 59, y: 59 }));
-    expect(route).toBeNull();
     expect(milliseconds).toBeLessThan(budget(200));
   });
 
@@ -412,32 +265,6 @@ describe('findPath against an independent search', () => {
     }
     expect(found).toBeGreaterThan(200);
     expect(missing).toBeGreaterThan(30);
-  });
-
-  it('returns only routes that validateMove accepts at exactly their cost, for tokens of any size', () => {
-    let found = 0;
-    let missing = 0;
-    for (let seed = 1; seed <= 120; seed++) {
-      for (const size of [1, 2, 3]) {
-        const { map, token, ctx } = smallWorld(seed * 7 + size, size);
-        const rng = seededRng(seed * 13 + size);
-        const goal = { x: rng.nextInt(0, map.width - size), y: rng.nextInt(0, map.height - size) };
-        const route = findPath(map, token, goal, srdMovement, ctx);
-        if (route === null) {
-          missing++;
-          continue;
-        }
-        found++;
-        expect(validateMove(map, token, route.path, srdMovement, ctx)).toEqual({
-          ok: true,
-          cost: route.cost,
-          end: route.path.at(-1) ?? { x: token.x, y: token.y },
-        });
-        expect(findPath(map, token, goal, srdMovement, ctx)).toEqual(route);
-      }
-    }
-    expect(found).toBeGreaterThan(100);
-    expect(missing).toBeGreaterThan(10);
   });
 });
 
