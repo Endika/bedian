@@ -193,6 +193,111 @@ function addTakes(
   }
 }
 
+/** The group between two nights: who they are now, what each has counted of food and water, and the nights each has gone without a long rest. */
+type Group = {
+  members: readonly Readable[];
+  wear: ReadonlyMap<string, NeedsWear>;
+  streaks: ReadonlyMap<string, number>;
+};
+
+/** What became of a creature in a night, and the nights in a row it has gone without a long rest after it. */
+type Outcome = Pick<Rested, 'after' | 'day' | 'sleepless'> & { sleeplessNights: number };
+
+/** What a night leaves: the group for the next one, what became of each, and what they ate and drank when it is counted. */
+type Closed = {
+  group: Group;
+  outcomes: ReadonlyMap<string, Outcome>;
+  ended: Ended | null;
+  somebodyDied: boolean;
+};
+
+/** How one night goes for one creature: its day of food and water is over, and it sleeps or does not. */
+async function passNight(
+  { policy, trip, rolls }: TravelInput,
+  sleepRules: NeedsRules | null,
+  member: Readable,
+  day: Night | null,
+  streak: number,
+  night: number,
+): Promise<Rolled<Outcome>> {
+  const tired =
+    sleepRules === null || day?.day.dies
+      ? null
+      : await endSleepless(rolls, sleepRules, member, day, streak, night);
+  if (tired !== null && !tired.ok) return tired;
+  const sleepless = tired?.total ?? null;
+  const after = await sleep(policy, trip.kind, member, day, sleepless, (spec) =>
+    rolls.rest(member, spec, night),
+  );
+  if (!after.ok) return after;
+  return {
+    ok: true,
+    total: {
+      after: after.total,
+      ...(day === null ? {} : { day: day.day }),
+      ...(sleepless === null ? {} : { sleepless }),
+      sleeplessNights: trip.kind === 'long' ? 0 : streak + 1,
+    },
+  };
+}
+
+async function closeNight(
+  input: TravelInput,
+  sleepRules: NeedsRules | null,
+  { members, wear, streaks }: Group,
+  meal: Meal | null,
+  waterNear: boolean,
+  night: number,
+): Promise<Rolled<Closed>> {
+  const settled = meal && (await settleDay(input.rolls, meal, members, waterNear, night));
+  if (settled && !settled.ok) return settled;
+  const ended = settled?.total ?? null;
+
+  const next: Readable[] = [];
+  const outcomes = new Map<string, Outcome>();
+  for (const [index, member] of members.entries()) {
+    const id = member.characterId;
+    const day = ended && { day: ended.days[index] as Settled, rules: ended.rules };
+    const passed = await passNight(input, sleepRules, member, day, streaks.get(id) ?? 0, night);
+    if (!passed.ok) return passed;
+    outcomes.set(id, passed.total);
+    next.push(carried(member, passed.total.after, ended?.takes.get(id)));
+  }
+  return {
+    ok: true,
+    total: {
+      group: {
+        members: next,
+        wear: ended
+          ? new Map(
+              ended.days.map((day, index) => [(members[index] as Readable).characterId, day.wear]),
+            )
+          : wear,
+        streaks: new Map([...outcomes].map(([id, { sleeplessNights }]) => [id, sleeplessNights])),
+      },
+      outcomes,
+      ended,
+      somebodyDied: [...outcomes.values()].some(
+        ({ day, sleepless }) => day?.dies || sleepless?.dies,
+      ),
+    },
+  };
+}
+
+/** Who would die or might in the night that comes. */
+const endangeredIn = (
+  { members }: Group,
+  sleepRules: NeedsRules | null,
+  meal: Meal | null,
+): string[] =>
+  members
+    .filter(
+      ({ sleeper }, index) =>
+        fateOfNight(sleepRules, meal?.cost.diners[index] ?? null, sleeper.exhaustion) !==
+        'survives',
+    )
+    .map(({ characterId }) => characterId);
+
 /**
  * Closes the nights of a trip one after another, each on what the one before left: the rations and waterskins that
  * went, the hunger and thirst that stayed, the exhaustion and the hit points. Nothing is written. It stops before the
@@ -202,86 +307,41 @@ function addTakes(
 export async function travel(
   input: TravelInput,
 ): Promise<{ ok: true; travel: Travel } | { ok: false; error: CombatRollFailure }> {
-  const { policy, needs, sleep: asking, trip, rolls } = input;
+  const { needs, sleep: asking, trip } = input;
   const sleepRules = trip.kind === 'sleepless' ? (asking?.rules ?? null) : null;
-  let members = [...input.members];
-  let wear: ReadonlyMap<string, NeedsWear> = needs?.wear ?? new Map();
-  const streaks = new Map(asking?.nights);
-  const rested = new Map<string, Rested>(
-    members.map((member) => [member.characterId, { member, after: member.sleeper }]),
-  );
+  let group: Group = {
+    members: input.members,
+    wear: needs?.wear ?? new Map(),
+    streaks: asking?.nights ?? new Map(),
+  };
+  let rested: Rested[] = input.members.map((member) => ({ member, after: member.sleeper }));
   const costs: DayCost[] = [];
   const takes = new Map<string, Record<string, number>>();
-  let nights = 0;
-  let risk: Risk | null = null;
+  const trod = (nights: number, risk: Risk | null = null) =>
+    ({ ok: true, travel: { nights, risk, rested, costs, takes } }) as const;
 
-  while (nights < trip.nights) {
-    const surroundings = surroundingsOf(input.surroundings, nights);
+  for (let night = 0; night < trip.nights; night += 1) {
+    const surroundings = surroundingsOf(input.surroundings, night);
     const meal =
-      needs === null ? null : mealOf({ rules: needs.rules, wear }, members, surroundings);
-    const endangered = members.filter(
-      (member, index) =>
-        fateOfNight(sleepRules, meal?.cost.diners[index] ?? null, member.sleeper.exhaustion) !==
-        'survives',
-    );
-    if (endangered.length > 0 && !input.confirmDeaths) {
-      risk = { night: nights, characterIds: endangered.map(({ characterId }) => characterId) };
-      break;
-    }
-    const settled =
-      meal === null ? null : await settleDay(rolls, meal, members, surroundings.waterNear, nights);
-    if (settled !== null && !settled.ok) return settled;
-    const ended = settled?.total ?? null;
+      needs && mealOf({ rules: needs.rules, wear: group.wear }, group.members, surroundings);
+    const characterIds = endangeredIn(group, sleepRules, meal);
+    if (characterIds.length > 0 && !input.confirmDeaths)
+      return trod(night, { night, characterIds });
 
-    const next: Readable[] = [];
-    let somebodyDied = ended?.days.some(({ dies }) => dies) ?? false;
-    for (const [index, member] of members.entries()) {
-      const night =
-        ended === null ? null : { day: ended.days[index] as Settled, rules: ended.rules };
-      const tired =
-        sleepRules === null || night?.day.dies
-          ? null
-          : await endSleepless(
-              rolls,
-              sleepRules,
-              member,
-              night,
-              streaks.get(member.characterId) ?? 0,
-              nights,
-            );
-      if (tired !== null && !tired.ok) return tired;
-      const sleepless = tired?.total ?? null;
-      const rolledRest = await sleep(policy, trip.kind, member, night, sleepless, (spec) =>
-        rolls.rest(member, spec, nights),
-      );
-      if (!rolledRest.ok) return rolledRest;
-      if (sleepless?.dies) somebodyDied = true;
-      const streak = trip.kind === 'long' ? 0 : (streaks.get(member.characterId) ?? 0) + 1;
-      streaks.set(member.characterId, streak);
-      const { member: original } = rested.get(member.characterId) as Rested;
-      rested.set(member.characterId, {
-        member: original,
-        after: rolledRest.total,
-        ...(night === null ? {} : { day: night.day }),
-        ...(sleepless === null ? {} : { sleepless }),
-        ...(asking === null ? {} : { sleeplessNights: streak }),
-      });
-      next.push(carried(member, rolledRest.total, ended?.takes.get(member.characterId)));
-    }
-
+    const closed = await closeNight(input, sleepRules, group, meal, surroundings.waterNear, night);
+    if (!closed.ok) return closed;
+    const { outcomes, ended, somebodyDied } = closed.total;
+    group = closed.total.group;
+    rested = rested.map(({ member }) => {
+      const outcome = outcomes.get(member.characterId) as Outcome;
+      const { sleeplessNights, ...result } = outcome;
+      return asking ? { member, ...outcome } : { member, ...result };
+    });
     if (ended !== null) {
       costs.push(ended.cost);
       addTakes(takes, ended.takes);
-      wear = new Map([
-        ...wear,
-        ...ended.days.map(
-          (day, index) => [(members[index] as Readable).characterId, day.wear] as const,
-        ),
-      ]);
     }
-    members = next;
-    nights += 1;
-    if (somebodyDied) break;
+    if (somebodyDied) return trod(night + 1);
   }
-  return { ok: true, travel: { nights, risk, rested: [...rested.values()], costs, takes } };
+  return trod(trip.nights);
 }
