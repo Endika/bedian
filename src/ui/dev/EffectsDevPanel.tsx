@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { Frame } from '../../application/effects/effectPlan';
+import type { Frame } from '../../application/effects/plan/Plan';
 import { dieSound, playAll } from '../../application/effects/soundCues';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 import { EffectLayer } from '../board/EffectLayer';

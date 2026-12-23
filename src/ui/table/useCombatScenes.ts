@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { type Plan, planScene } from '../../application/effects/effectPlan';
+import { planScene } from '../../application/effects/effectPlan';
+import type { Plan } from '../../application/effects/plan/Plan';
 import {
   admit,
   EMPTY_QUEUE,

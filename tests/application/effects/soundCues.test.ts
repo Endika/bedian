@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'vitest';
+import type { EffectSettings } from '../../../src/application/effects/effectSettings';
 import type {
   AreaPlan,
   AttackPlan,
   HealPlan,
   Weapon,
-} from '../../../src/application/effects/effectPlan';
-import type { EffectSettings } from '../../../src/application/effects/effectSettings';
+} from '../../../src/application/effects/plan/Plan';
 import { dieSound, playAll, soundOf } from '../../../src/application/effects/soundCues';
 import { createFakeSound } from '../../fakes/fakeSound';
 

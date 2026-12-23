@@ -4,7 +4,7 @@ import type {
   HealPlan,
   ShieldPlan,
   Timing,
-} from '../../application/effects/effectPlan';
+} from '../../application/effects/plan/Plan';
 import { at, CalmResult, CalmWay, Impact, num, Shot } from './EffectParts';
 
 const CROSSES = [-0.35, -0.12, 0.12, 0.35, 0] as const;

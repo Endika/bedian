@@ -1,4 +1,4 @@
-import type { AttackPlan, Plan } from '../../application/effects/effectPlan';
+import type { AttackPlan, Plan } from '../../application/effects/plan/Plan';
 import './effects.css';
 import { type SceneSource, useCombatScenes } from '../table/useCombatScenes';
 import type { BoardFrame } from './boardFrame';
