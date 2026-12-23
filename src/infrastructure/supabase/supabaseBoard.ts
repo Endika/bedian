@@ -1,4 +1,5 @@
 import {
+  type BoardError,
   type BoardFailure,
   type BoardGateway,
   isCastSpec,
@@ -27,6 +28,7 @@ import {
 import type { BoardRoute } from '../../application/shared/functionRoutes';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { attempt, failure, mapBoardDeleteError, mapNetworkError } from './errors';
+import { codesOf } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -49,57 +51,57 @@ export type SupabaseBoardApi = {
   };
 };
 
-const CODES = [
-  'invalid_request',
-  'board_not_found',
-  'campaign_not_found',
-  'map_not_found',
-  'too_many_boards',
-  'map_too_crowded',
-  'board_full',
-  'no_party',
-  'nobody_to_gather',
-  'no_room',
-  'token_not_found',
-  'not_your_token',
-  'player_not_found',
-  'owner_not_player',
-  'no_room_for_copies',
-  'token_linked',
-  'character_not_cast',
-  'character_on_board',
-  'stale_version',
-  'move_blocked',
-  'not_your_turn',
-  'turn_moved',
-  'cannot_act',
-  'nothing_left',
-  'conflict',
-  'rate_limited',
-  'must_stand',
-  'out_of_bounds',
-  'cell_occupied',
-  'cell_blocked',
-  'too_far_from_door',
-  'not_a_door',
-  'door_locked',
-  'forbidden',
-  'not_a_secret_door',
-  'in_combat',
-  'zone_not_found',
-  'not_found',
-] as const;
+const CODES = codesOf<BoardError>({
+  invalid_request: true,
+  board_not_found: true,
+  campaign_not_found: true,
+  map_not_found: true,
+  too_many_boards: true,
+  map_too_crowded: true,
+  board_full: true,
+  no_party: true,
+  nobody_to_gather: true,
+  no_room: true,
+  token_not_found: true,
+  not_your_token: true,
+  player_not_found: true,
+  owner_not_player: true,
+  no_room_for_copies: true,
+  token_linked: true,
+  character_not_cast: true,
+  character_on_board: true,
+  stale_version: true,
+  move_blocked: true,
+  not_your_turn: true,
+  turn_moved: true,
+  cannot_act: true,
+  nothing_left: true,
+  conflict: true,
+  rate_limited: true,
+  must_stand: true,
+  out_of_bounds: true,
+  cell_occupied: true,
+  cell_blocked: true,
+  too_far_from_door: true,
+  not_a_door: true,
+  door_locked: true,
+  forbidden: true,
+  not_a_secret_door: true,
+  in_combat: true,
+  zone_not_found: true,
+  not_found: true,
+});
 
-const REASONS: readonly MoveReason[] = [
-  'out_of_bounds',
-  'not_adjacent',
-  'blocked_by_wall',
-  'corner_cut',
-  'impassable_terrain',
-  'blocked_by_creature',
-  'occupied',
-  'too_far',
-];
+const REASONS = codesOf<MoveReason>({
+  out_of_bounds: true,
+  not_adjacent: true,
+  blocked_by_wall: true,
+  corner_cut: true,
+  impassable_terrain: true,
+  blocked_by_creature: true,
+  occupied: true,
+  too_far: true,
+});
 
 type FunctionError = { name?: unknown; context?: unknown };
 

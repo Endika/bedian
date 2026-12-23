@@ -5,7 +5,7 @@ import type { WriterError } from '../../application/campaign/dossier/CampaignWri
 import { toValidColumns } from '../../application/character/characterDto';
 import { COMPANION_ACTION } from '../../domain/campaign/companion/companionRequest';
 import { attempt, failure, mapSeatError } from './errors';
-import { mapFunctionFailure } from './functionErrors';
+import { codesOf, mapFunctionFailure } from './functionErrors';
 import type { SupabaseGmApi } from './supabaseGm';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -17,16 +17,16 @@ export type SupabaseCompanionApi = SupabaseGmApi & {
   ): Reply<string>;
 };
 
-const CODES = [
-  'invalid_request',
-  'not_found',
-  'out_of_budget',
-  'unavailable',
-  'invalid_reply',
-  'timeout',
-  'invalid_draft',
-  'bridge_down',
-] as const satisfies readonly WriterError[];
+const CODES = codesOf<Exclude<WriterError, 'not_configured'>>({
+  invalid_request: true,
+  not_found: true,
+  out_of_budget: true,
+  unavailable: true,
+  invalid_reply: true,
+  timeout: true,
+  invalid_draft: true,
+  bridge_down: true,
+});
 
 const INVALID = { ok: false, error: 'invalid' } as const satisfies { ok: false; error: SeatError };
 

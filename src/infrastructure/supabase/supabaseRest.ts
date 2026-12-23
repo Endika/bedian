@@ -8,7 +8,7 @@ import {
   spentFromJson,
 } from '../../application/rest/restAnswers';
 import type { RestRoute } from '../../application/shared/functionRoutes';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -16,22 +16,22 @@ export type SupabaseRestApi = {
   functions: { invoke(name: `rest/${RestRoute}`, options: { body: object }): Reply<unknown> };
 };
 
-const CODES = [
-  'invalid_request',
-  'campaign_not_found',
-  'forbidden',
-  'combat_running',
-  'invalid_target',
-  'nobody_to_rest',
-  'someone_is_dying',
-  'would_die',
-  'no_short_rest',
-  'cannot_spend',
-  'day_moved',
-  'conflict',
-  'rate_limited',
-  'unavailable',
-] as const satisfies readonly RestError[];
+const CODES = codesOf<RestError>({
+  invalid_request: true,
+  campaign_not_found: true,
+  forbidden: true,
+  combat_running: true,
+  invalid_target: true,
+  nobody_to_rest: true,
+  someone_is_dying: true,
+  would_die: true,
+  no_short_rest: true,
+  cannot_spend: true,
+  day_moved: true,
+  conflict: true,
+  rate_limited: true,
+  unavailable: true,
+});
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 

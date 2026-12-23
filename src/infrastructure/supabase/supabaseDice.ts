@@ -11,7 +11,7 @@ import {
   rollSecretFromRow,
 } from '../../application/dice/RollMessage';
 import { list, nullable, readOrNull, shape, string } from '../../domain/shared/schema';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -44,18 +44,18 @@ export type SupabaseDiceApi = {
   };
 };
 
-const CODES: readonly DiceError[] = [
-  'invalid_request',
-  'invalid_spec',
-  'physical_disabled',
-  'wrong_dice_count',
-  'face_out_of_range',
-  'not_member',
-  'forbidden',
-  'conflict',
-  'rate_limited',
-  'campaign_full',
-];
+const CODES = codesOf<DiceError>({
+  invalid_request: true,
+  invalid_spec: true,
+  physical_disabled: true,
+  wrong_dice_count: true,
+  face_out_of_range: true,
+  not_member: true,
+  forbidden: true,
+  conflict: true,
+  rate_limited: true,
+  campaign_full: true,
+});
 
 type Failure = { ok: false; error: DiceError };
 

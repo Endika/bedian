@@ -17,7 +17,7 @@ import {
   type Parser,
   readOrNull,
 } from '../../domain/shared/schema';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -49,11 +49,11 @@ export type SupabaseSessionsApi = {
 /** What the database says while the migration of the sessions is not live: the table, the function or a column is not there. */
 const MISSING = ['PGRST202', 'PGRST205', '42P01', '42703'];
 
-const CODES = [
-  'not_found',
-  'unavailable',
-  'bridge_down',
-] as const satisfies readonly SessionError[];
+const CODES = codesOf<Exclude<SessionError, 'forbidden' | 'not_ready' | 'invalid'>>({
+  not_found: true,
+  unavailable: true,
+  bridge_down: true,
+});
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 

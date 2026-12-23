@@ -7,7 +7,7 @@ import type {
 import { IDLE_TURN, TURN_COLUMNS, turnStateFromRow } from '../../application/table/TurnState';
 import { ADVANCE_ACTION } from '../../domain/campaign/turn/turnRequest';
 import { isObject, literal, Mismatch, type Parser, readOrNull } from '../../domain/shared/schema';
-import { mapFunctionError } from './functionErrors';
+import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -23,7 +23,11 @@ export type SupabaseTurnApi = {
   };
 };
 
-const CODES = ['not_found', 'unavailable', 'bridge_down'] as const satisfies readonly TurnError[];
+const CODES = codesOf<Exclude<TurnError, 'not_ready'>>({
+  not_found: true,
+  unavailable: true,
+  bridge_down: true,
+});
 
 /** What the database says while the migration of the turn is not live: the table or the function is not there. */
 const MISSING = ['PGRST202', 'PGRST205', '42P01'];
