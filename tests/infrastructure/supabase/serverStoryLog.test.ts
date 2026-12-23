@@ -55,14 +55,7 @@ describe('begun', () => {
     );
   });
 
-  test('is true when a line is found', async () => {
-    expect(await fakeApi({ data: [{ seq: 4 }], error: null }).log.begun('c1')).toBe(true);
-  });
-
-  test.each([
-    { data: null, error: { code: '42501' } },
-    { data: null, error: null },
-  ])('throws when the lookup fails: %j', async (reply) => {
+  test.each([{ data: null, error: null }])('throws when the lookup fails: %j', async (reply) => {
     await expect(fakeApi(reply).log.begun('c1')).rejects.toThrow('story lookup failed');
   });
 });

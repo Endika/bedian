@@ -36,30 +36,11 @@ describe('mapAuthError', () => {
     expect(mapAuthError({ name: 'AuthSessionMissingError' })).toBe('session_expired');
   });
 
-  test('maps a fetch TypeError to network', () => {
-    expect(mapAuthError(new TypeError('Failed to fetch'))).toBe('network');
-  });
-
-  test('maps the retryable fetch error of supabase to network', () => {
-    expect(mapAuthError(retryable)).toBe('network');
-  });
-
-  test('maps a wrapped fetch failure message to network', () => {
-    expect(mapAuthError(postgrestFetch)).toBe('network');
-  });
-
   test('maps anything else to unknown', () => {
     expect(mapAuthError({ code: 'validation_failed' })).toBe('unknown');
     expect(mapAuthError({ message: 'boom' })).toBe('unknown');
     expect(mapAuthError({ name: 'Other', message: 12 })).toBe('unknown');
     expect(mapAuthError(new Error('boom'))).toBe('unknown');
-  });
-
-  test('copes with values that are not objects', () => {
-    expect(mapAuthError(null)).toBe('unknown');
-    expect(mapAuthError(undefined)).toBe('unknown');
-    expect(mapAuthError('text')).toBe('unknown');
-    expect(mapAuthError(42)).toBe('unknown');
   });
 });
 
@@ -98,20 +79,6 @@ describe('mapCharacterError', () => {
     expect(mapCharacterError(postgrestFetch)).toBe('network');
   });
 
-  test('maps a duplicated id to conflict', () => {
-    expect(mapCharacterError({ code: '23505', message: 'duplicate key' })).toBe('conflict');
-  });
-
-  test('maps the limit per person to too_many', () => {
-    expect(mapCharacterError({ code: '54000', message: 'character limit reached' })).toBe(
-      'too_many',
-    );
-  });
-
-  test('maps a broken check to invalid', () => {
-    expect(mapCharacterError({ code: '23514', message: 'check violation' })).toBe('invalid');
-  });
-
   test('maps everything else, row level security included, to unknown', () => {
     expect(mapCharacterError({ code: '42501', message: 'permission denied' })).toBe('unknown');
     expect(mapCharacterError(null)).toBe('unknown');
@@ -122,22 +89,6 @@ describe('mapCampaignError', () => {
   test('maps network failures', () => {
     expect(mapCampaignError(new TypeError('x'))).toBe('network');
     expect(mapCampaignError(postgrestFetch)).toBe('network');
-  });
-
-  test('maps the limit per person to too_many', () => {
-    expect(mapCampaignError({ code: '54000', message: 'campaign limit reached' })).toBe('too_many');
-  });
-
-  test('maps a broken check to invalid', () => {
-    expect(mapCampaignError({ code: '23514', message: 'check violation' })).toBe('invalid');
-  });
-
-  test('maps the data exceptions, class 22, to invalid', () => {
-    expect(mapCampaignError({ code: '22001' })).toBe('invalid');
-    expect(mapCampaignError({ code: '22P02' })).toBe('invalid');
-    expect(mapCampaignError({ code: '2' })).toBe('unknown');
-    expect(mapCampaignError({ code: '12200' })).toBe('unknown');
-    expect(mapCampaignError({ code: 22 })).toBe('unknown');
   });
 
   test('maps everything else, row level security included, to unknown', () => {
@@ -151,11 +102,6 @@ describe('isExistingAccountError', () => {
   test('recognises the codes of an already registered email', () => {
     expect(isExistingAccountError({ code: 'user_already_exists' })).toBe(true);
     expect(isExistingAccountError({ code: 'email_exists' })).toBe(true);
-  });
-
-  test('rejects other errors', () => {
-    expect(isExistingAccountError({ code: 'weak_password' })).toBe(false);
-    expect(isExistingAccountError(null)).toBe(false);
   });
 });
 

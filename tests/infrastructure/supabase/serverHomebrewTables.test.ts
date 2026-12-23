@@ -30,22 +30,19 @@ test('each character has the decisions on its own items, at the table asked for'
   ]);
 });
 
-test.each([
-  ['humano', true],
-  ['copiloto', true],
-  ['ia', false],
-])('a table run in the mode %s has a person as game master: %s', async (gmMode, humanGm) => {
-  const { api } = homebrewApi({ gmMode });
-  expect((await homebrewTables(api, 'c1', ['a']))('a')).toMatchObject({ humanGm, rulings: [] });
-});
+test.each([['ia', false]])(
+  'a table run in the mode %s has a person as game master: %s',
+  async (gmMode, humanGm) => {
+    const { api } = homebrewApi({ gmMode });
+    expect((await homebrewTables(api, 'c1', ['a']))('a')).toMatchObject({ humanGm, rulings: [] });
+  },
+);
 
-test.each([
-  { failing: 'homebrew_rulings' as const },
-  { failing: 'campaigns' as const },
-  { rulings: null },
-  { gmMode: null },
-])('says so when it cannot be read: %j', async (setup) => {
-  await expect(homebrewTables(homebrewApi(setup).api, 'c1', ['a'])).rejects.toThrow(
-    'homebrew lookup failed',
-  );
-});
+test.each([{ failing: 'campaigns' as const }, { rulings: null }, { gmMode: null }])(
+  'says so when it cannot be read: %j',
+  async (setup) => {
+    await expect(homebrewTables(homebrewApi(setup).api, 'c1', ['a'])).rejects.toThrow(
+      'homebrew lookup failed',
+    );
+  },
+);

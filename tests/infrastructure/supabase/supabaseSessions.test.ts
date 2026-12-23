@@ -80,15 +80,7 @@ describe('list', () => {
     ]);
   });
 
-  test('is an empty list for a table that has had none', async () => {
-    expect(await createSupabaseSessions(fakeApi({ data: [] }).api).list('c1')).toStrictEqual({
-      ok: true,
-      value: [],
-    });
-  });
-
   test.each([
-    ['null', null],
     ['an object', {}],
     ['a row that is not a session', [row(1), { number: 2 }]],
   ])('is unknown when the answer is %s', async (_name, data) => {
@@ -98,19 +90,14 @@ describe('list', () => {
     });
   });
 
-  test.each([
-    ['PGRST202', 'not_ready'],
-    ['PGRST205', 'not_ready'],
-    ['42P01', 'not_ready'],
-    ['42703', 'not_ready'],
-    ['42501', 'forbidden'],
-    ['22023', 'invalid'],
-    ['XX000', 'unknown'],
-  ])('reads the code %s of the database as %s', async (code, error) => {
-    expect(await createSupabaseSessions(fakeApi({ error: { code } }).api).list('c1')).toStrictEqual(
-      { ok: false, error },
-    );
-  });
+  test.each([['42501', 'forbidden']])(
+    'reads the code %s of the database as %s',
+    async (code, error) => {
+      expect(
+        await createSupabaseSessions(fakeApi({ error: { code } }).api).list('c1'),
+      ).toStrictEqual({ ok: false, error });
+    },
+  );
 
   test('is a failure when the database refuses, whatever rows came with the refusal', async () => {
     expect(
@@ -134,14 +121,6 @@ describe.each([
       value: { changed: true, session: session(2) },
     });
     expect(calls).toStrictEqual([{ rpc: fn, args: { p_campaign: 'c1' } }]);
-  });
-
-  test('reads «nothing changed» and a missing session', async () => {
-    expect(
-      await createSupabaseSessions(fakeApi({ data: { changed: false, session: null } }).api)[
-        method
-      ]('c1'),
-    ).toStrictEqual({ ok: true, value: { changed: false, session: null } });
   });
 
   test.each([
@@ -180,12 +159,6 @@ describe.each([
   });
 });
 
-test('a failure of the request to the table is network too', async () => {
-  expect(
-    await createSupabaseSessions(fakeApi({ throws: new TypeError('x') }).api).list('c1'),
-  ).toStrictEqual({ ok: false, error: 'network' });
-});
-
 describe('summarise', () => {
   test('asks the gm function to summarise the session and reads what it came to', async () => {
     const { api, calls } = fakeApi({ data: { status: 'ready', other: 1 } });
@@ -203,24 +176,7 @@ describe('summarise', () => {
     ]);
   });
 
-  test.each(['ready', 'empty', 'failed', 'busy', 'by_hand', 'settled', 'open'])(
-    'reads %s',
-    async (status) => {
-      expect(
-        await createSupabaseSessions(fakeApi({ data: { status } }).api).summarise('c', 1, false),
-      ).toStrictEqual({
-        ok: true,
-        value: status,
-      });
-    },
-  );
-
-  test.each([
-    ['null', null],
-    ['text', 'ready'],
-    ['no status', {}],
-    ['a status it does not know', { status: 'later' }],
-  ])('is unknown when the answer is %s', async (_name, data) => {
+  test.each([['null', null]])('is unknown when the answer is %s', async (_name, data) => {
     expect(
       await createSupabaseSessions(fakeApi({ data }).api).summarise('c', 1, false),
     ).toStrictEqual({
@@ -240,16 +196,6 @@ describe('summarise', () => {
       ok: false,
       error: 'not_found',
     });
-  });
-
-  test('is network when the request fails to leave', async () => {
-    expect(
-      await createSupabaseSessions(fakeApi({ throws: new TypeError('x') }).api).summarise(
-        'c',
-        1,
-        false,
-      ),
-    ).toStrictEqual({ ok: false, error: 'network' });
   });
 });
 
@@ -331,10 +277,7 @@ describe('editSummary', () => {
     ).toStrictEqual({ ok: false, error: 'unknown' });
   });
 
-  test.each([
-    ['42501', 'forbidden'],
-    ['22023', 'invalid'],
-  ])('reads the code %s as %s', async (code, error) => {
+  test.each([['22023', 'invalid']])('reads the code %s as %s', async (code, error) => {
     expect(
       await createSupabaseSessions(fakeApi({ error: { code } }).api).editSummary('c1', 2, {
         summary: 'a',

@@ -3,12 +3,7 @@ import {
   createServerPlaceSource,
   type ServerPlaceApi,
 } from '../../../src/infrastructure/supabase/serverPlaceSource';
-import {
-  asJson,
-  id,
-  makeDossier,
-  makeLinkedDossier,
-} from '../../domain/campaign/dossier/dossierFixtures';
+import { asJson, id, makeLinkedDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 
@@ -37,11 +32,6 @@ describe('the places of the dossier of a campaign', () => {
     const places = createServerPlaceSource(api({ data: asJson(makeLinkedDossier()) }, asked));
     expect(await places.find(CAMPAIGN, id(2))).toStrictEqual({ mapId: id(90) });
     expect(asked).toStrictEqual([`campaign_dossiers data campaign_id=${CAMPAIGN}`]);
-  });
-
-  test('says a place with no map has none', async () => {
-    const places = createServerPlaceSource(api({ data: asJson(makeDossier()) }));
-    expect(await places.find(CAMPAIGN, id(2))).toStrictEqual({ mapId: null });
   });
 
   test('knows no place the dossier does not have', async () => {

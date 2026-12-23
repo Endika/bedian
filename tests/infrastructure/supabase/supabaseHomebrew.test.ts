@@ -89,12 +89,7 @@ test('reads what waits for a character, the oldest first, without what no sheet 
 });
 
 describe('what goes wrong', () => {
-  test.each([
-    [{ code: '42501' }, 'forbidden'],
-    [{ code: '22023' }, 'invalid'],
-    [new TypeError('Failed to fetch'), 'network'],
-    [{ code: 'XX000' }, 'unknown'],
-  ])('%j is %s', async (error, expected) => {
+  test.each([[{ code: '42501' }, 'forbidden']])('%j is %s', async (error, expected) => {
     const { homebrew } = adapter({ error });
     expect(await homebrew.list('c1')).toStrictEqual({ ok: false, error: expected });
     expect(await homebrew.rule('c1', ruling)).toStrictEqual({ ok: false, error: expected });

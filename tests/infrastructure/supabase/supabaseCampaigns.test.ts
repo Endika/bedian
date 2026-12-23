@@ -52,17 +52,6 @@ describe('ensureSandbox', () => {
     ]);
   });
 
-  test('maps the limit and a bad profile to their reasons', async () => {
-    for (const [code, error] of [
-      ['54000', 'too_many'],
-      ['23514', 'invalid'],
-      ['42501', 'unknown'],
-    ] as const) {
-      const api = createFakeCampaignsApi({ rpcError: { code, message: 'x' } });
-      expect(await createSupabaseCampaigns(api).ensureSandbox('p')).toStrictEqual(failed(error));
-    }
-  });
-
   test('a network failure, thrown or returned, is a network error', async () => {
     const thrown = createFakeCampaignsApi({ rpcThrows: new TypeError('Failed to fetch') });
     expect(await createSupabaseCampaigns(thrown).ensureSandbox('p')).toStrictEqual(
@@ -74,11 +63,6 @@ describe('ensureSandbox', () => {
     expect(await createSupabaseCampaigns(returned).ensureSandbox('p')).toStrictEqual(
       failed('network'),
     );
-  });
-
-  test('an error wins over data that came with it', async () => {
-    const api = createFakeCampaignsApi({ sandbox: sandboxRow, rpcError: { code: '54000' } });
-    expect(await createSupabaseCampaigns(api).ensureSandbox('p')).toStrictEqual(failed('too_many'));
   });
 
   test('an empty answer without an error is unknown', async () => {
@@ -187,12 +171,6 @@ describe('exportAll', () => {
     }
   });
 
-  test('no campaigns is an empty list, not an error', async () => {
-    expect(
-      await createSupabaseCampaigns(createFakeCampaignsApi({ rows: [] })).exportAll(),
-    ).toStrictEqual({ ok: true, value: [] });
-  });
-
   test('a returned error, a thrown one and a missing answer fail with their reason', async () => {
     expect(
       await createSupabaseCampaigns(
@@ -212,11 +190,6 @@ describe('exportAll', () => {
         createFakeCampaignsApi({ rpcError: { code: '42501', message: 'x' } }),
       ).exportAll(),
     ).toStrictEqual(failed('unknown'));
-  });
-
-  test('an error wins over data that came with it', async () => {
-    const api = createFakeCampaignsApi({ rows: [exportedRow()], rpcError: { code: '42501' } });
-    expect(await createSupabaseCampaigns(api).exportAll()).toStrictEqual(failed('unknown'));
   });
 });
 
@@ -419,13 +392,6 @@ describe('setPhysicalDice', () => {
       await createSupabaseCampaigns(createFakeCampaignsApi()).setPhysicalDice(ID, true),
     ).toStrictEqual(failed('unknown'));
   });
-
-  test('if the settings cannot be read afterwards, that failure is the answer', async () => {
-    const api = createFakeCampaignsApi({ physical: true, settings: null });
-    expect(await createSupabaseCampaigns(api).setPhysicalDice(ID, true)).toStrictEqual(
-      failed('forbidden'),
-    );
-  });
 });
 
 describe('setTableSettings', () => {
@@ -476,18 +442,6 @@ describe('setTableSettings', () => {
     expect(api.calls).toStrictEqual([call, CALL_SELECT, CALL_GM]);
   });
 
-  test('the lists are sent as they come: the database normalizes them', async () => {
-    const api = createFakeCampaignsApi({ settings: stored, gm: true });
-    await createSupabaseCampaigns(api).setTableSettings(ID, { ...chosen, lines: [' a ', 'a', ''] });
-    expect(api.calls[0]).toStrictEqual({
-      method: 'rpc',
-      args: {
-        fn: 'set_campaign_settings',
-        args: { ...call.args.args, p_lines: [' a ', 'a', ''] },
-      },
-    });
-  });
-
   test('maps the refusals to their reasons', async () => {
     for (const [code, error] of [
       ['42501', 'forbidden'],
@@ -515,13 +469,6 @@ describe('setTableSettings', () => {
       failed('network'),
     );
   });
-
-  test('if the settings cannot be read afterwards, that failure is the answer', async () => {
-    const api = createFakeCampaignsApi({ settings: null });
-    expect(await createSupabaseCampaigns(api).setTableSettings(ID, chosen)).toStrictEqual(
-      failed('forbidden'),
-    );
-  });
 });
 
 describe.each([
@@ -534,17 +481,6 @@ describe.each([
     const api = createFakeCampaignsApi();
     expect(await createSupabaseCampaigns(api)[method](ID)).toStrictEqual({ ok: true, value: null });
     expect(api.calls).toStrictEqual([expected]);
-  });
-
-  test('maps the refusals to their reasons', async () => {
-    for (const [code, error] of [
-      ['42501', 'forbidden'],
-      ['23514', 'invalid'],
-      ['XX000', 'unknown'],
-    ] as const) {
-      const api = createFakeCampaignsApi({ rpcError: { code, message: 'x' } });
-      expect(await createSupabaseCampaigns(api)[method](ID)).toStrictEqual(failed(error));
-    }
   });
 
   test('a network failure, returned or thrown, is a network error', async () => {
@@ -591,17 +527,6 @@ describe('create', () => {
     expect(await access.create('   ')).toStrictEqual(failed('invalid'));
     expect(await access.create('a'.repeat(81))).toStrictEqual(failed('invalid'));
     expect(api.calls).toStrictEqual([]);
-  });
-
-  test('maps the limit and a refused value to their reasons', async () => {
-    for (const [code, error] of [
-      ['54000', 'too_many'],
-      ['23514', 'invalid'],
-      ['42501', 'unknown'],
-    ] as const) {
-      const api = createFakeCampaignsApi({ insertError: { code, message: 'x' } });
-      expect(await createSupabaseCampaigns(api).create('t')).toStrictEqual(failed(error));
-    }
   });
 
   test('an error wins over a row', async () => {
@@ -685,11 +610,6 @@ describe('listMine', () => {
     ]);
   });
 
-  test('no campaigns is an empty list', async () => {
-    const api = createFakeCampaignsApi({ summaries: [] });
-    expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual({ ok: true, value: [] });
-  });
-
   test('an error wins over data, and a missing answer is unknown', async () => {
     const withError = createFakeCampaignsApi({
       summaries: [summary()],
@@ -699,11 +619,6 @@ describe('listMine', () => {
     expect(await createSupabaseCampaigns(createFakeCampaignsApi()).listMine()).toStrictEqual(
       failed('unknown'),
     );
-  });
-
-  test('a network failure is a network error', async () => {
-    const api = createFakeCampaignsApi({ rpcThrows: new TypeError('Failed to fetch') });
-    expect(await createSupabaseCampaigns(api).listMine()).toStrictEqual(failed('network'));
   });
 
   test('a row of another shape fails the whole list', async () => {

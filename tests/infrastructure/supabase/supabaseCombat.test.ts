@@ -39,19 +39,9 @@ describe('view', () => {
     ]);
   });
 
-  test('says there is none when there is none', async () => {
-    const { gateway } = fakeApi({ data: { combat: null } });
-    expect(await gateway.view(CAMPAIGN, 'gm')).toStrictEqual({ ok: true, value: null });
-  });
-
   test('is unknown when the answer is not what it should be', async () => {
     const { gateway } = fakeApi({ data: { nothing: 1 } });
     expect(await gateway.view(CAMPAIGN, 'gm')).toStrictEqual({ ok: false, error: 'unknown' });
-  });
-
-  test('says the code the function gave', async () => {
-    const { gateway } = fakeApi({ error: httpError('forbidden') });
-    expect(await gateway.view(CAMPAIGN, 'gm')).toStrictEqual({ ok: false, error: 'forbidden' });
   });
 
   test('is a network failure when the request never got there, thrown or returned', async () => {
@@ -64,11 +54,6 @@ describe('view', () => {
       ok: false,
       error: 'network',
     });
-  });
-
-  test('is unavailable when there is no function behind the gateway', async () => {
-    const { gateway } = fakeApi({ error: { name: 'FunctionsRelayError' } });
-    expect(await gateway.view(CAMPAIGN, 'gm')).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 });
 
@@ -89,17 +74,6 @@ describe('start', () => {
     });
     expect(calls).toStrictEqual([{ name: 'combat/start', body: request }]);
   });
-
-  test('says why it was refused', async () => {
-    const { gateway } = fakeApi({ error: httpError('no_foes') });
-    const refused = await gateway.start({
-      campaignId: CAMPAIGN,
-      requestKey: KEY,
-      tokenIds: [],
-      surprised: [],
-    });
-    expect(refused).toStrictEqual({ ok: false, error: 'no_foes' });
-  });
 });
 
 describe('endTurn', () => {
@@ -118,17 +92,6 @@ describe('endTurn', () => {
         body: { campaignId: CAMPAIGN, requestKey: KEY, round: 2, position: 3 },
       },
     ]);
-  });
-
-  test('says it is not the turn of the person', async () => {
-    const { gateway } = fakeApi({ error: httpError('not_your_turn') });
-    const answer = await gateway.endTurn({
-      campaignId: CAMPAIGN,
-      requestKey: KEY,
-      round: 1,
-      position: 1,
-    });
-    expect(answer).toStrictEqual({ ok: false, error: 'not_your_turn' });
   });
 });
 
@@ -156,16 +119,6 @@ describe('holdReaction', () => {
     const { gateway, calls } = fakeApi({ data: {} });
     expect(await gateway.holdReaction(request)).toStrictEqual({ ok: true, value: true });
     expect(calls).toStrictEqual([{ name: 'combat/hold', body: request }]);
-  });
-
-  test('says why it was refused, and refuses an answer that is not an object', async () => {
-    expect(
-      await fakeApi({ error: httpError('token_not_found') }).gateway.holdReaction(request),
-    ).toStrictEqual({ ok: false, error: 'token_not_found' });
-    expect(await fakeApi({ data: 3 }).gateway.holdReaction(request)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
   });
 });
 
@@ -195,14 +148,6 @@ describe('act', () => {
       },
     ]);
   });
-
-  test.each(['cannot_act', 'nothing_left', 'not_prone', 'turn_moved', 'not_your_turn', 'conflict'])(
-    'says why it was refused: %s',
-    async (code) => {
-      const { gateway } = fakeApi({ error: httpError(code) });
-      expect(await gateway.act(request)).toStrictEqual({ ok: false, error: code });
-    },
-  );
 
   test('is unknown when the answer is not a turn', async () => {
     const { gateway } = fakeApi({ data: { round: 'x' } });

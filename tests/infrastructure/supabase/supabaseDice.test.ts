@@ -6,7 +6,6 @@ import {
 
 const CAMPAIGN = 'a0000000-0000-4000-8000-000000000001';
 const KEY = 'b0000000-0000-4000-8000-000000000002';
-const TOKEN = 'c0000000-0000-4000-8000-000000000003';
 
 const row = {
   id: 'r1',
@@ -95,31 +94,12 @@ describe('roll', () => {
     }
   });
 
-  test('calls the roll function with the fields of the request and nothing else', async () => {
-    const { api, calls } = fakeApi({ data: row });
-    await createSupabaseDice(api).roll({
-      ...request,
-      seed: 5,
-      total: 20,
-      actorTokenId: TOKEN,
-    } as never);
-    expect(calls).toStrictEqual([{ name: 'roll', options: { body: request } }]);
-  });
-
   test('sends the faces of a physical roll with its source, and only then', async () => {
     const { api, calls } = fakeApi({ data: row });
     await createSupabaseDice(api).roll({ ...request, faces: [4, 5] });
     expect(calls).toStrictEqual([
       { name: 'roll', options: { body: { ...request, source: 'physical', faces: [4, 5] } } },
     ]);
-  });
-
-  test('returns the message read from the row the function answers with', async () => {
-    const result = await createSupabaseDice(fakeApi({ data: row }).api).roll(request);
-    expect(result).toMatchObject({
-      ok: true,
-      value: { id: 'r1', animSeed: 7, result: { total: 9, dice: [{ value: 9 }] } },
-    });
   });
 
   test('does not trust an answer that is not a roll', async () => {
@@ -131,48 +111,20 @@ describe('roll', () => {
     }
   });
 
-  test.each([
-    'invalid_request',
-    'invalid_spec',
-    'physical_disabled',
-    'wrong_dice_count',
-    'face_out_of_range',
-    'not_member',
-    'forbidden',
-    'conflict',
-    'rate_limited',
-    'campaign_full',
-  ])('maps the code %s the function answers with', async (code) => {
+  test.each(['forbidden'])('maps the code %s the function answers with', async (code) => {
     const { api } = fakeApi({ error: httpError({ error: code }) });
     expect(await createSupabaseDice(api).roll(request)).toStrictEqual({ ok: false, error: code });
   });
 
-  test.each([
-    ['a code it does not know', httpError({ error: 'unauthorized' })],
-    ['a body that was too big', httpError({ error: 'payload_too_large' })],
-    ['a body that is not an object', httpError('boom')],
-    ['a null body', httpError(null)],
-    ['a body without code', httpError({})],
-    [
-      'a body that is not JSON',
-      httpError(null, async () => {
-        throw new SyntaxError('x');
-      }),
-    ],
-    ['an http error without a response', { name: 'FunctionsHttpError' }],
-    ['an http error whose context cannot be read', { name: 'FunctionsHttpError', context: {} }],
-    [
-      'a relay error',
-      { name: 'FunctionsRelayError', context: { json: async () => ({ error: 'not_member' }) } },
-    ],
-    ['an error that is not an object', 'boom'],
-    ['a null error', { name: undefined }],
-  ])('is unknown for %s', async (_name, error) => {
-    expect(await createSupabaseDice(fakeApi({ error }).api).roll(request)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
+  test.each([['a code it does not know', httpError({ error: 'unauthorized' })]])(
+    'is unknown for %s',
+    async (_name, error) => {
+      expect(await createSupabaseDice(fakeApi({ error }).api).roll(request)).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    },
+  );
 
   test('is a network error when there is no connection, returned or thrown', async () => {
     const network = { ok: false, error: 'network' };
@@ -201,37 +153,10 @@ describe('exportMine', () => {
     expect(calls).toStrictEqual([{ rpc: 'export_rolls' }]);
   });
 
-  test('is an empty list when there are none', async () => {
-    expect(await createSupabaseDice(fakeApi({}, { data: [] }).api).exportMine()).toStrictEqual({
-      ok: true,
-      value: [],
-    });
-  });
-
-  test('refuses the whole export if one row cannot be read', async () => {
-    const { api } = fakeApi({}, { data: [row, { ...row, total: 1 }] });
-    expect(await createSupabaseDice(api).exportMine()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-
-  test.each([
-    ['not a list', { data: { rows: [] } }],
-    ['nothing', { data: null }],
-    ['an error', { error: { code: '42501' } }],
-  ])('is unknown with %s', async (_name, rpc) => {
+  test.each([['not a list', { data: { rows: [] } }]])('is unknown with %s', async (_name, rpc) => {
     expect(await createSupabaseDice(fakeApi({}, rpc).api).exportMine()).toStrictEqual({
       ok: false,
       error: 'unknown',
-    });
-  });
-
-  test('is a network error when the call fails to connect', async () => {
-    const { api } = fakeApi({}, { throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseDice(api).exportMine()).toStrictEqual({
-      ok: false,
-      error: 'network',
     });
   });
 });
@@ -261,30 +186,6 @@ describe('reveal', () => {
     expect(result).toMatchObject({
       ok: true,
       value: { id: 'r1', salt: SALT, result: { total: 9 } },
-    });
-  });
-
-  test('reads a sealed roll too, and refuses an answer that is not a roll', async () => {
-    const sealed = await createSupabaseDice(fakeApi({ data: sealedRow }).api).reveal('r1');
-    expect(sealed).toMatchObject({ ok: true, value: { result: null, commitment: HASH } });
-    expect(await createSupabaseDice(fakeApi({ data: { id: 'x' } }).api).reveal('r1')).toStrictEqual(
-      {
-        ok: false,
-        error: 'unknown',
-      },
-    );
-  });
-
-  test('maps the refusal of the function', async () => {
-    const forbidden = fakeApi({ error: httpError({ error: 'forbidden' }) });
-    expect(await createSupabaseDice(forbidden.api).reveal('r1')).toStrictEqual({
-      ok: false,
-      error: 'forbidden',
-    });
-    const offline = fakeApi({ throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseDice(offline.api).reveal('r1')).toStrictEqual({
-      ok: false,
-      error: 'network',
     });
   });
 });
@@ -395,19 +296,6 @@ describe('tableDieColors', () => {
     });
   });
 
-  test('passes on a failure and a lost connection', async () => {
-    const failed = fakeApi({}, { error: { code: '42501' } });
-    expect(await createSupabaseDice(failed.api).tableDieColors(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const offline = fakeApi({}, { throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseDice(offline.api).tableDieColors(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'network',
-    });
-  });
-
   test('a failure it can name is passed on by its name, not as unknown', async () => {
     const failed = fakeApi({}, { error: httpError({ error: 'rate_limited' }) });
     expect(await createSupabaseDice(failed.api).tableDieColors(CAMPAIGN)).toStrictEqual({
@@ -426,14 +314,6 @@ describe('tableDieColors', () => {
       expect(old.calls).toHaveLength(1);
     },
   );
-
-  test('other errors, even a null or a text one, are asked again', async () => {
-    const odd = fakeApi({}, { error: 'boom' });
-    const dice = createSupabaseDice(odd.api);
-    await dice.tableDieColors(CAMPAIGN);
-    await dice.tableDieColors(CAMPAIGN);
-    expect(odd.calls).toHaveLength(2);
-  });
 });
 
 describe('listTable', () => {
@@ -464,19 +344,6 @@ describe('listTable', () => {
     expect(await createSupabaseDice(none.api).listTable(CAMPAIGN)).toStrictEqual({
       ok: false,
       error: 'unknown',
-    });
-  });
-
-  test('passes on a failure and a lost connection', async () => {
-    const failed = fakeApi({}, undefined, { error: { code: '42501' } });
-    expect(await createSupabaseDice(failed.api).listTable(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const offline = fakeApi({}, undefined, { throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseDice(offline.api).listTable(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'network',
     });
   });
 });

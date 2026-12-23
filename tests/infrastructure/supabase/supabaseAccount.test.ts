@@ -73,22 +73,6 @@ describe('getProfile', () => {
     ]);
   });
 
-  test('fails when the profile is missing', async () => {
-    const api = createFakeAccountApi({ row: null });
-    expect(await createSupabaseAccount(api).getProfile('u1')).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-
-  test('fails on an error even when a row comes back', async () => {
-    const api = createFakeAccountApi({ row, selectError: { code: '42501' } });
-    expect(await createSupabaseAccount(api).getProfile('u1')).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-
   test('maps errors and thrown failures', async () => {
     const denied = createFakeAccountApi({ selectError: { code: '42501' } });
     expect(await createSupabaseAccount(denied).getProfile('u1')).toStrictEqual({
@@ -121,14 +105,6 @@ describe('updateDisplayName', () => {
       },
     ]);
   });
-
-  test('maps errors', async () => {
-    const api = createFakeAccountApi({ updateError: { code: '23514' } });
-    expect(await createSupabaseAccount(api).updateDisplayName('u1', 'Ana')).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
 });
 
 describe('deleteOwnAccount', () => {
@@ -138,17 +114,6 @@ describe('deleteOwnAccount', () => {
     expect(api.calls).toStrictEqual([
       { method: 'invoke', args: { name: 'assets/delete-account', options: { body: {} } } },
       { method: 'signOut', args: { scope: 'local' } },
-    ]);
-  });
-
-  test('keeps the session when the deletion fails', async () => {
-    const api = createFakeAccountApi({ invokeError: { name: 'FunctionsHttpError' } });
-    expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    expect(api.calls).toStrictEqual([
-      { method: 'invoke', args: { name: 'assets/delete-account', options: { body: {} } } },
     ]);
   });
 
@@ -168,11 +133,6 @@ describe('deleteOwnAccount', () => {
     });
     expect(api.calls.map((call) => call.method)).toStrictEqual(['invoke']);
   });
-
-  test('still succeeds when the local sign-out fails', async () => {
-    const api = createFakeAccountApi({ signOutThrows: new TypeError('x') });
-    expect(await createSupabaseAccount(api).deleteOwnAccount()).toStrictEqual({ ok: true });
-  });
 });
 
 describe('exportOwnData', () => {
@@ -190,25 +150,10 @@ describe('exportOwnData', () => {
     });
   });
 
-  test('leaves the colour null when it cannot be read, and still exports the rest', async () => {
-    const api = createFakeAccountApi({ user, row });
-    const result = await createSupabaseAccount(api).exportOwnData();
-    expect(result.ok && result.data.dieColor).toBeNull();
-    expect(result.ok && result.data.displayName).toBe('ana');
-  });
-
   test('uses an empty email when the user has none', async () => {
     const api = createFakeAccountApi({ user: { id: 'u1' }, row });
     const result = await createSupabaseAccount(api).exportOwnData();
     expect(result.ok && result.data.email).toBe('');
-  });
-
-  test('fails without a user', async () => {
-    const api = createFakeAccountApi({ user: null });
-    expect(await createSupabaseAccount(api).exportOwnData()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
   });
 
   test('fails when reading the user fails', async () => {

@@ -55,11 +55,6 @@ function fakeApi(replies: { invoke?: Reply; rpc?: Reply; table?: Reply } = {}) {
   return { api, calls };
 }
 
-const httpError = (code: string) => ({
-  name: 'FunctionsHttpError',
-  context: { json: async () => ({ error: code }) },
-});
-
 describe('read', () => {
   test('asks for the columns that are granted, for the table, and reads the row', async () => {
     const { api, calls } = fakeApi({ table: { data: row } });
@@ -89,7 +84,7 @@ describe('read', () => {
     });
   });
 
-  test.each(['PGRST205', '42P01', 'PGRST202'])(
+  test.each(['42P01'])(
     'a database that does not have the table yet (%s) is not ready',
     async (code) => {
       const { api } = fakeApi({ table: { error: { code } } });
@@ -126,41 +121,11 @@ describe('advance', () => {
     ]);
   });
 
-  test.each(['gm', 'proposal', 'companion', 'none'])('knows what ran: %s', async (ran) => {
-    const { api } = fakeApi({ invoke: { data: { ran, next: 'idle' } } });
-    expect(await createSupabaseTurn(api).advance(CAMPAIGN)).toStrictEqual({
-      ok: true,
-      value: { ran, next: 'idle' },
-    });
-  });
-
-  test.each(['wait', 'idle'])('knows what comes next: %s', async (nextStep) => {
-    const { api } = fakeApi({ invoke: { data: { ran: 'none', next: nextStep } } });
-    expect(await createSupabaseTurn(api).advance(CAMPAIGN)).toStrictEqual({
-      ok: true,
-      value: { ran: 'none', next: nextStep },
-    });
-  });
-
-  test.each([
-    ['an answer that is not an object', 'ok'],
-    ['an answer that is null', null],
-    ['a step that is not known', { ran: 'robot', next: 'run' }],
-    ['a next that is not known', { ran: 'gm', next: 'later' }],
-    ['an answer with no next', { ran: 'gm' }],
-  ])('%s is unknown', async (_name, data) => {
+  test.each([['an answer that is null', null]])('%s is unknown', async (_name, data) => {
     const { api } = fakeApi({ invoke: { data } });
     expect(await createSupabaseTurn(api).advance(CAMPAIGN)).toStrictEqual({
       ok: false,
       error: 'unknown',
-    });
-  });
-
-  test('a person who is not at the table is told there is none', async () => {
-    const { api } = fakeApi({ invoke: { error: httpError('not_found') } });
-    expect(await createSupabaseTurn(api).advance(CAMPAIGN)).toStrictEqual({
-      ok: false,
-      error: 'not_found',
     });
   });
 

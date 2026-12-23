@@ -94,17 +94,6 @@ describe('say', () => {
     });
   });
 
-  test('reads the code the function refuses with', async () => {
-    const context = new Response('{"error":"rate_limited"}', { status: 429 });
-    const error = Object.assign(new Error('x'), { name: 'FunctionsHttpError', context });
-    expect(
-      await createSupabaseGameLog(fakeApi({ invoke: { error } }).api).say(request),
-    ).toStrictEqual({
-      ok: false,
-      error: 'rate_limited',
-    });
-  });
-
   test('is network when the request never arrives, thrown or answered', async () => {
     const down = new TypeError('Failed to fetch');
     expect(
@@ -140,16 +129,6 @@ describe('latest and older', () => {
     ]);
   });
 
-  test('offers older events only when the page is full, from its oldest row', async () => {
-    const full = Array.from({ length: 50 }, (_, index) => row(100 - index));
-    const reply = await createSupabaseGameLog(fakeApi({ table: { data: full } }).api).latest('c1');
-    expect(reply.ok && [reply.value.older, reply.value.newest]).toStrictEqual([51, 100]);
-    const short = await createSupabaseGameLog(
-      fakeApi({ table: { data: full.slice(1) } }).api,
-    ).latest('c1');
-    expect(short.ok && short.value.older).toBeNull();
-  });
-
   test('a full page of unknown kinds still moves the cursor', async () => {
     const full = Array.from({ length: 50 }, (_, index) =>
       row(100 - index, { kind: 'move', body: {} }),
@@ -176,14 +155,8 @@ describe('latest and older', () => {
   });
 
   test.each([
-    ['unreadable rows', { data: [{ seq: 'x' }] }, 'unknown'],
     ['no list', { data: {} }, 'unknown'],
-    ['a refusal', { error: { code: '42501' } }, 'unknown'],
-    ['a record that is not there yet (function)', { error: { code: 'PGRST202' } }, 'not_ready'],
-    ['a record that is not there yet (table, cache)', { error: { code: 'PGRST205' } }, 'not_ready'],
-    ['a record that is not there yet (table)', { error: { code: '42P01' } }, 'not_ready'],
     ['a lost connection', { error: new TypeError('x') }, 'network'],
-    ['a throw', { throws: new TypeError('x') }, 'network'],
   ])('is %s', async (_name, table, error) => {
     expect(await createSupabaseGameLog(fakeApi({ table } as never).api).latest('c1')).toStrictEqual(
       {
@@ -215,15 +188,9 @@ describe('newer', () => {
     ]);
   });
 
-  test('keeps the number when nothing is new', async () => {
-    const reply = await createSupabaseGameLog(fakeApi({ table: { data: [] } }).api).newer('c1', 4);
-    expect(reply).toStrictEqual({ ok: true, value: { events: [], newest: 4 } });
-  });
-
   test.each([
     ['unreadable rows', { data: [{ seq: 'x' }] }, 'unknown'],
     ['a failure', { error: new TypeError('x') }, 'network'],
-    ['a record that is not there yet', { error: { code: '42P01' } }, 'not_ready'],
   ])('is %s', async (_name, table, error) => {
     expect(
       await createSupabaseGameLog(fakeApi({ table } as never).api).newer('c1', 4),

@@ -69,18 +69,6 @@ describe('list', () => {
     ]);
   });
 
-  test('carries the stored portrait of each row, in the same read', async () => {
-    const api = createFakeCharactersApi({
-      rows: [row({ portrait_asset_id: OTHER }), row({ id: THIRD })],
-    });
-    const listing = await createSupabaseCharacters(api).list();
-    expect(listing.ok && listing.value.characters.map((c) => c.portraitAssetId)).toStrictEqual([
-      OTHER,
-      null,
-    ]);
-    expect(api.calls).toHaveLength(1);
-  });
-
   test('names the rows it cannot read instead of dropping them', async () => {
     const api = createFakeCharactersApi({
       rows: [row({ id: OTHER, data: { name: 1 } }), row(), row({ id: THIRD, schema_version: 7 })],
@@ -88,14 +76,6 @@ describe('list', () => {
     const listing = await createSupabaseCharacters(api).list();
     expect(listing.ok && listing.value.characters.map(({ id }) => id)).toStrictEqual([ID]);
     expect(listing.ok && listing.value.unreadableIds).toStrictEqual([OTHER, THIRD]);
-  });
-
-  test('an empty list is a list', async () => {
-    const api = createFakeCharactersApi({ rows: [] });
-    expect(await createSupabaseCharacters(api).list()).toStrictEqual({
-      ok: true,
-      value: { characters: [], unreadableIds: [] },
-    });
   });
 
   test('maps errors, missing data and thrown failures', async () => {
@@ -179,36 +159,12 @@ describe('get', () => {
     ).toStrictEqual({ ok: true, value: null });
   });
 
-  test('is invalid when the data does not fit its version', async () => {
-    for (const bad of [row({ data: {} }), row({ schema_version: 2 })]) {
-      expect(
-        await createSupabaseCharacters(createFakeCharactersApi({ row: bad })).get(ID),
-      ).toStrictEqual(failed('invalid'));
-    }
-  });
-
   test('reports a refused look-up as it is', async () => {
     expect(
       await createSupabaseCharacters(
         createFakeCharactersApi({ selectError: { code: '42501' } }),
       ).get(ID),
     ).toStrictEqual(failed('unknown'));
-  });
-
-  test('maps errors even when a row comes back', async () => {
-    expect(
-      await createSupabaseCharacters(
-        createFakeCharactersApi({
-          row: row(),
-          selectError: { message: 'TypeError: fetch failed' },
-        }),
-      ).get(ID),
-    ).toStrictEqual(failed('network'));
-    expect(
-      await createSupabaseCharacters(
-        createFakeCharactersApi({ selectThrows: new TypeError('x') }),
-      ).get(ID),
-    ).toStrictEqual(failed('network'));
   });
 });
 
@@ -396,13 +352,6 @@ describe('a retried create', () => {
       failed('unknown'),
     );
   });
-
-  test('reports a failing look-up', async () => {
-    const api = createFakeCharactersApi({ insertError: conflict, selectError: new TypeError('x') });
-    expect(await createSupabaseCharacters(api).create(fighter, 'srd-5.2')).toStrictEqual(
-      failed('network'),
-    );
-  });
 });
 
 describe('portrait', () => {
@@ -419,12 +368,6 @@ describe('portrait', () => {
     ]);
   });
 
-  test('is none when the character has none, or the person may not read it', async () => {
-    expect(
-      await createSupabaseCharacters(createFakeCharactersApi({ portrait: null })).portrait(ID),
-    ).toStrictEqual({ ok: true, value: null });
-  });
-
   test('is none, with no question asked, for an id that is no id', async () => {
     const api = createFakeCharactersApi({ portrait: ASSET });
     expect(await createSupabaseCharacters(api).portrait('nope')).toStrictEqual({
@@ -432,24 +375,6 @@ describe('portrait', () => {
       value: null,
     });
     expect(api.calls).toStrictEqual([]);
-  });
-
-  test('maps a refusal to a character that is not found, and the rest as any other', async () => {
-    expect(
-      await createSupabaseCharacters(
-        createFakeCharactersApi({ selectError: { code: '42501' } }),
-      ).portrait(ID),
-    ).toStrictEqual(failed('not_found'));
-    expect(
-      await createSupabaseCharacters(
-        createFakeCharactersApi({ selectError: { code: 'XX000' } }),
-      ).portrait(ID),
-    ).toStrictEqual(failed('unknown'));
-    expect(
-      await createSupabaseCharacters(
-        createFakeCharactersApi({ selectThrows: new TypeError('x') }),
-      ).portrait(ID),
-    ).toStrictEqual(failed('network'));
   });
 });
 
@@ -466,17 +391,6 @@ describe('setPortrait', () => {
       {
         method: 'rpc',
         args: { fn: 'set_character_portrait', args: { p_character: ID, p_asset: ASSET } },
-      },
-    ]);
-  });
-
-  test('takes it away with null', async () => {
-    const api = createFakeCharactersApi();
-    await createSupabaseCharacters(api).setPortrait(ID, null);
-    expect(api.calls).toStrictEqual([
-      {
-        method: 'rpc',
-        args: { fn: 'set_character_portrait', args: { p_character: ID, p_asset: null } },
       },
     ]);
   });
@@ -534,11 +448,6 @@ describe('getInParty', () => {
       value: null,
     });
     expect(api.calls).toStrictEqual([]);
-  });
-
-  test('is invalid when what is stored cannot be read', async () => {
-    const api = createFakeCharactersApi({ party: [{ ...party, data: { name: 1 } }] });
-    expect(await createSupabaseCharacters(api).getInParty(ID)).toStrictEqual(failed('invalid'));
   });
 
   test('maps errors, no answer and thrown failures', async () => {

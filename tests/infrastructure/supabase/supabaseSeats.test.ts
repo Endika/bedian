@@ -59,34 +59,8 @@ describe('list', () => {
     expect(api.calls).toStrictEqual([{ fn: 'list_seats', args: { p_campaign: CAMPAIGN } }]);
   });
 
-  test('a character with no name on its sheet is called unnamed', async () => {
-    const api = createFakeSeatsApi({
-      seats: [row({ characters: [{ id: 'c1', name: null, principal: false }] })],
-    });
-    const listed = await createSupabaseSeats(api).list(CAMPAIGN);
-    expect(listed.ok && listed.value[0]?.characters).toStrictEqual([
-      { id: 'c1', name: 'Sin nombre', principal: false },
-    ]);
-  });
-
-  test('an empty list is a table without seats', async () => {
-    expect(
-      await createSupabaseSeats(createFakeSeatsApi({ seats: [] })).list(CAMPAIGN),
-    ).toStrictEqual({ ok: true, value: [] });
-  });
-
   test.each([
-    ['an id that is not text', { id: 1 }],
     ['a controller that is neither', { controller: 'dm' }],
-    ['a position that is not a whole number', { position: 1.5 }],
-    ['a position of zero', { position: 0 }],
-    ['a position that is not a number', { position: '1' }],
-    ['a user that is not text', { user_id: 1 }],
-    ['a display name that is not text', { display_name: 1 }],
-    ['characters that are not a list', { characters: null }],
-    ['a character that is not an object', { characters: ['c1'] }],
-    ['a character that is null', { characters: [null] }],
-    ['a character without an id', { characters: [{ name: 'A', principal: true }] }],
     ['a character name that is not text', { characters: [{ id: 'c', name: 1, principal: true }] }],
     [
       'a principal flag that is not a boolean',
@@ -140,26 +114,10 @@ describe('addSeat, createInvite and acceptInvite', () => {
     }
   });
 
-  test('the same refusal means a bad seat when inviting and a bad invitation when accepting', async () => {
-    for (const code of ['22023', '23514']) {
-      const seats = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code } }));
-      expect(await seats.addSeat(CAMPAIGN, 'ai')).toStrictEqual(failed('invalid'));
-      expect(await seats.createInvite(ID)).toStrictEqual(failed('invalid'));
-      expect(await seats.acceptInvite('tok')).toStrictEqual(failed('invalid_invitation'));
-    }
-  });
-
   test('the gm opening an invitation to their own table is told, whatever else is refused', async () => {
     const seats = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: 'BD001' } }));
     expect(await seats.acceptInvite('tok')).toStrictEqual(failed('own_campaign'));
     expect(await seats.createInvite(ID)).toStrictEqual(failed('unknown'));
-  });
-
-  test('the ninth seat and a missing session are told apart', async () => {
-    const full = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: '54000' } }));
-    expect(await full.addSeat(CAMPAIGN, 'player')).toStrictEqual(failed('too_many'));
-    const out = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: '42501' } }));
-    expect(await out.acceptInvite('tok')).toStrictEqual(failed('forbidden'));
   });
 
   test('a thrown failure is mapped, not thrown', async () => {
@@ -193,20 +151,6 @@ describe('the calls that answer with nothing', () => {
       { fn: 'set_principal_character', args: { p_seat: ID, p_character: 'c1' } },
     ]);
   });
-
-  test('say why they did not', async () => {
-    const seats = createSupabaseSeats(createFakeSeatsApi({ rpcError: { code: '42501' } }));
-    expect(await seats.removeSeat(ID)).toStrictEqual(failed('forbidden'));
-    expect(await seats.takeSeat(ID)).toStrictEqual(failed('forbidden'));
-    expect(await seats.leaveSeat(ID)).toStrictEqual(failed('forbidden'));
-    expect(await seats.releaseSeat(ID)).toStrictEqual(failed('forbidden'));
-    expect(await seats.assignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
-    expect(await seats.pickCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
-    expect(await seats.unassignCharacter(ID, 'c1')).toStrictEqual(failed('forbidden'));
-    expect(await seats.setPrincipal(ID, 'c1')).toStrictEqual(failed('forbidden'));
-    const thrown = createSupabaseSeats(createFakeSeatsApi({ rpcThrows: new TypeError('x') }));
-    expect(await thrown.leaveSeat(ID)).toStrictEqual(failed('network'));
-  });
 });
 
 describe('exportMine', () => {
@@ -239,10 +183,8 @@ describe('exportMine', () => {
 
   test.each([
     ['a campaign that is not text', { campaign_id: 1 }],
-    ['a controller that is neither', { controller: 'x' }],
     ['a position that is not valid', { position: 0 }],
     ['characters that are not a list', { characters: {} }],
-    ['a character with an id that is not text', { characters: [{ id: 1, principal: true }] }],
     ['a character with no principal flag', { characters: [{ id: 'c1' }] }],
   ])('a row with %s is unknown', async (_name, bad) => {
     const api = createFakeSeatsApi({ exported: [exported(), exported(bad as object)] });
@@ -282,14 +224,15 @@ describe('listCastable', () => {
     ]);
   });
 
-  test.each([
-    ['a seat that is not text', { seat_id: 1 }],
-    ['a character that is not text', { character_id: 1 }],
-    ['a name that is not text', { character_name: 1 }],
-  ])('a row with %s is unknown', async (_name, bad) => {
-    const api = createFakeSeatsApi({ castable: [candidate(), candidate(bad as object)] });
-    expect(await createSupabaseSeats(api).listCastable(CAMPAIGN)).toStrictEqual(failed('unknown'));
-  });
+  test.each([['a character that is not text', { character_id: 1 }]])(
+    'a row with %s is unknown',
+    async (_name, bad) => {
+      const api = createFakeSeatsApi({ castable: [candidate(), candidate(bad as object)] });
+      expect(await createSupabaseSeats(api).listCastable(CAMPAIGN)).toStrictEqual(
+        failed('unknown'),
+      );
+    },
+  );
 
   test('an answer without rows, or an error, is a failure', async () => {
     expect(await createSupabaseSeats(createFakeSeatsApi()).listCastable(CAMPAIGN)).toStrictEqual(

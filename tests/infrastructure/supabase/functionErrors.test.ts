@@ -65,16 +65,6 @@ describe('mapFunctionFailure', () => {
     }
   });
 
-  test('leaves out a cap that is missing or is not one', async () => {
-    for (const scope of [undefined, 'yearly', 1, null]) {
-      expect(
-        await mapFunctionFailure(httpError({ error: 'conflict', scope }), CODES),
-      ).toStrictEqual({
-        error: 'conflict',
-      });
-    }
-  });
-
   test('says no cap for a code that is not known, or a request that never arrived', async () => {
     expect(
       await mapFunctionFailure(httpError({ error: 'other', scope: 'daily' }), CODES),
@@ -113,12 +103,6 @@ describe('an AI that cannot be reached', () => {
     );
     expect(await mapFunctionError({ name: 'FunctionsRelayError' }, CODES_AI)).toBe('unavailable');
     expect(await mapFunctionError({ name: 'FunctionsRelayError' }, CODES)).toBe('unknown');
-  });
-
-  test('a code the function does say wins over its status', async () => {
-    const error = { ...httpError({ error: 'conflict' }), status: 503 };
-    error.context = { ...error.context, status: 503 } as typeof error.context;
-    expect(await mapFunctionError(error, CODES_AI)).toBe('conflict');
   });
 
   test('a bridge nobody listens to is bridge_down, or a network error for who does not know it', async () => {

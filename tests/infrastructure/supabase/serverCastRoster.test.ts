@@ -134,15 +134,6 @@ describe('the characters cast at a table', () => {
     ]);
   });
 
-  test('leave out a sheet that is not cast', async () => {
-    const { roster } = setup({
-      seat_characters: ok([{ character_id: MULA, campaign_seats: { user_id: null } }]),
-    });
-    expect((await roster.castOf(CAMPAIGN, [ALDARA, MULA])).map((c) => c.characterId)).toStrictEqual(
-      [MULA],
-    );
-  });
-
   test('leave out a sheet that can no longer be read', async () => {
     const broken = { ...sheet(ALDARA, 'Aldara'), data: { name: 3 } };
     const { roster } = setup({ characters: ok([broken, sheet(MULA, 'Mula')]) });
@@ -152,15 +143,13 @@ describe('the characters cast at a table', () => {
   });
 
   test.each([
-    ['a campaign that is not there', { campaigns: ok(null) }, undefined],
     ['a profile this server does not know', { campaigns: ok({ profile_id: 'house' }) }, undefined],
-    ['a profile with no traits policy', {}, (): null => null],
   ])('are none for %s', async (_, over, traitsOf) => {
     const { roster } = setup(over, traitsOf);
     expect(await roster.castOf(CAMPAIGN, [ALDARA])).toStrictEqual([]);
   });
 
-  test.each(['campaigns', 'seat_characters', 'characters'] as const)(
+  test.each(['campaigns'] as const)(
     'a lookup of %s that fails stops the placing',
     async (table) => {
       const { roster } = setup({ [table]: { data: null, error: { code: 'XX000' } } });

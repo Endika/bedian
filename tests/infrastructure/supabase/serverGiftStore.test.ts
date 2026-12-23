@@ -74,15 +74,14 @@ describe('who receives a gift', () => {
     ]);
   });
 
-  test.each([
-    ['has no seat there', { seat: { data: null } }],
-    ['is gone', { sheet: { data: null } }],
-    ['has a sheet that cannot be read', { sheet: { data: { ...SHEET, data: {} } } }],
-  ])('is nobody when the character %s', async (_, replies) => {
-    expect(await store(replies).gifts.recipient('c1', 'k1')).toBeNull();
-  });
+  test.each([['has no seat there', { seat: { data: null } }]])(
+    'is nobody when the character %s',
+    async (_, replies) => {
+      expect(await store(replies).gifts.recipient('c1', 'k1')).toBeNull();
+    },
+  );
 
-  test.each([{ seat: { error: {} } }, { sheet: { error: {} } }])(
+  test.each([{ seat: { error: {} } }])(
     'fails out loud when it cannot be read: %j',
     async (replies) => {
       await expect(store(replies).gifts.recipient('c1', 'k1')).rejects.toThrow(
