@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.290.3](https://github.com/Endika/bedian/compare/v0.290.2...v0.290.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **chat:** keep up with the newest line when several come at once ([2312f2a](https://github.com/Endika/bedian/commit/2312f2afa50c450ec2487bf58fe28957328428ab))
+
 ## [0.290.2](https://github.com/Endika/bedian/compare/v0.290.1...v0.290.2) (2026-12-23)
 
 
