@@ -44,9 +44,11 @@ import {
   fields,
   mapped,
   optional,
+  orNone,
   reader,
   that,
   uuid,
+  viewer,
   where,
   whole,
 } from '../body.ts';
@@ -60,10 +62,6 @@ const MAX_COORDINATE = 10_000;
 const version = whole(1, 2 ** 31 - 1);
 const coordinate = whole(-MAX_COORDINATE, MAX_COORDINATE);
 const cell: Parser<Cell> = fields({ x: coordinate, y: coordinate });
-/** Who a board is looked at as: the group, the game master, who sees it whole, or a member of the campaign. */
-const viewer: Parser<string> = (value) =>
-  value === 'party' || value === 'gm' ? value : uuid(value);
-const orNone = <T>(parse: Parser<T>) => optional(nullable(parse), null);
 
 const onBoard = { boardId: uuid, version };
 const onToken = { ...onBoard, tokenId: uuid };

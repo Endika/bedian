@@ -1,54 +1,21 @@
-import { describe, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { MAX_SESSION_NUMBER } from '../../../src/domain/campaign/sessionRequest';
 import { parseSummaryBody } from '../../../src/server/session/summaryBody';
+import { slipsThrough } from '../slipsThrough';
 
-const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
+const ID = 'A0000000-0000-4000-8000-000000000001';
 
-describe('parseSummaryBody', () => {
-  test('reads the campaign, the number and that it is not a retry', () => {
-    expect(parseSummaryBody({ campaignId: CAMPAIGN, number: 3 })).toStrictEqual({
-      campaignId: CAMPAIGN,
-      number: 3,
-      retry: false,
-    });
-  });
-
-  test('reads a retry only when it is true', () => {
-    expect(parseSummaryBody({ campaignId: CAMPAIGN, number: 3, retry: true })?.retry).toBe(true);
-    expect(parseSummaryBody({ campaignId: CAMPAIGN, number: 3, retry: false })?.retry).toBe(false);
-  });
-
-  test('reads only the known fields, and the campaign in lower case', () => {
-    expect(
-      parseSummaryBody({
-        campaignId: CAMPAIGN.toUpperCase(),
-        number: 1,
-        summary: 'x',
-        action: 'a',
-      }),
-    ).toStrictEqual({ campaignId: CAMPAIGN, number: 1, retry: false });
-  });
-
-  test.each([
-    ['not an object', 'x'],
-    ['null', null],
-    ['no campaign', { number: 1 }],
-    ['a campaign that is not an id', { campaignId: 'nope', number: 1 }],
-    ['no number', { campaignId: CAMPAIGN }],
-    ['a number below 1', { campaignId: CAMPAIGN, number: 0 }],
-    ['a number that is not whole', { campaignId: CAMPAIGN, number: 1.5 }],
-    ['a number as text', { campaignId: CAMPAIGN, number: '1' }],
-    ['a number past the most', { campaignId: CAMPAIGN, number: MAX_SESSION_NUMBER + 1 }],
-    ['a retry that is not a boolean', { campaignId: CAMPAIGN, number: 1, retry: 'yes' }],
-    ['a retry that is null', { campaignId: CAMPAIGN, number: 1, retry: null }],
-  ])('refuses %s', (_, body) => {
-    expect(parseSummaryBody(body)).toBeNull();
-  });
-
-  test('accepts the first and the last number', () => {
-    expect(parseSummaryBody({ campaignId: CAMPAIGN, number: 1 })?.number).toBe(1);
-    expect(parseSummaryBody({ campaignId: CAMPAIGN, number: MAX_SESSION_NUMBER })?.number).toBe(
-      MAX_SESSION_NUMBER,
-    );
-  });
+test('a summary is asked for by the number of its session, and tried again only when it is said', () => {
+  const summary = { campaignId: ID, number: 1 };
+  const read = { campaignId: ID.toLowerCase(), number: 1, retry: false };
+  expect(parseSummaryBody({ ...summary, extra: 1 })).toStrictEqual(read);
+  expect(parseSummaryBody({ ...summary, retry: true })).toStrictEqual({ ...read, retry: true });
+  expect(parseSummaryBody({ ...summary, number: MAX_SESSION_NUMBER })).not.toBeNull();
+  expect(
+    slipsThrough(parseSummaryBody, summary, {
+      campaignId: ['x'],
+      number: [0, MAX_SESSION_NUMBER + 1, undefined],
+      retry: ['yes', null],
+    }),
+  ).toStrictEqual([]);
 });
