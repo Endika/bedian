@@ -609,6 +609,14 @@ describe('the chat', () => {
       });
       await screen.findByText(/dos/);
       expect(log.scrollTop).toBe(500);
+      height = 700;
+      fireEvent.scroll(log);
+      await add('dos y medio');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      await screen.findByText(/dos y medio/);
+      expect(log.scrollTop).toBe(700);
       log.scrollTop = 100;
       fireEvent.scroll(log);
       height = 900;

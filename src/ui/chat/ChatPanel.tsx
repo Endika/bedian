@@ -64,6 +64,7 @@ export function ChatPanel({
 }: Props) {
   const logBox = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const lastTop = useRef(0);
   const [rollMode, setRollMode] = useState(false);
   const lines = useChatLines(log.events, whoOf, tokens, asGm);
   const timeline = useMemo(() => toTimeline(lines), [lines]);
@@ -78,7 +79,7 @@ export function ChatPanel({
   useEffect(() => {
     const box = logBox.current;
     if (box && atBottom.current) box.scrollTop = box.scrollHeight;
-  }, [timeline, active]);
+  }, [timeline, active, portraits]);
 
   return (
     <section class="section chat-panel" aria-labelledby="chat-title">
@@ -106,7 +107,10 @@ export function ChatPanel({
         tabIndex={0}
         onScroll={(event) => {
           const box = event.currentTarget;
-          atBottom.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+          const near = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+          // Lines that come in while the log is still going down leave it far from the end: only going up is the reader's doing.
+          if (near || box.scrollTop < lastTop.current) atBottom.current = near;
+          lastTop.current = box.scrollTop;
         }}
       >
         {log.loaded && timeline.length === 0 ? (
