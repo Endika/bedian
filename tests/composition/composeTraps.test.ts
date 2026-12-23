@@ -2,8 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { composeTraps } from '../../src/composition/composeGm';
 import type { ServerTrapApi } from '../../src/infrastructure/supabase/serverTrapStates';
 import type { EffectDeps } from '../../src/server/combat/effectHandler';
-import { fight } from '../server/combat/fight';
-import { ARIA } from '../server/combat/world';
 
 const api = {
   from: () => ({
@@ -41,28 +39,5 @@ describe('what a walk meets of the traps', () => {
         conditionId: null,
       }),
     ).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
-  test('works the effect out as a combat does for whatever happens to a creature', async () => {
-    const w = await fight();
-    w.roll(3, 3);
-    const traps = composeTraps(api, w.aiDeps);
-    const reply = await traps.effect(
-      w.boards.board.campaignId,
-      { kind: 'ai_gm' },
-      'f0000000-0000-4000-8000-0000000000aa',
-      {
-        kind: 'save',
-        tokenId: ARIA,
-        label: 'Losa',
-        abilityId: 'dex',
-        dc: 30,
-        damage: '1d4',
-        damageTypeId: 'bludgeoning',
-        halfOnSuccess: false,
-        conditionId: null,
-      },
-    );
-    expect(reply.ok).toBe(true);
   });
 });

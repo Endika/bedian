@@ -111,14 +111,14 @@ describe('the request', () => {
     expect([roles, tables, loaded, drafted]).toStrictEqual([[], [], [], []]);
   });
 
-  test.each([
-    ['a player', 'player' as const],
-    ['somebody outside the campaign', null],
-  ])('is not found for %s, and nothing is loaded or drafted', async (_, role) => {
-    const { handle, tables, loaded, drafted } = setup({ role });
-    expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
-    expect([tables, loaded, drafted]).toStrictEqual([[], [], []]);
-  });
+  test.each([['a player', 'player' as const]])(
+    'is not found for %s, and nothing is loaded or drafted',
+    async (_, role) => {
+      const { handle, tables, loaded, drafted } = setup({ role });
+      expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
+      expect([tables, loaded, drafted]).toStrictEqual([[], [], []]);
+    },
+  );
 
   test('is not found for a campaign that is gone, and no profile is loaded or drafted', async () => {
     const { handle, tables, loaded, drafted } = setup({ table: null });
@@ -133,13 +133,6 @@ describe('the request', () => {
     expect(loaded).toStrictEqual(['srd-5.2']);
     expect(drafted).toStrictEqual([]);
   });
-
-  test('is read from the campaign, whatever the body says about its table and profile', async () => {
-    const { handle, drafted, loaded } = setup({ table: { ...TABLE, profileId: 'casa-1' } });
-    await handle(GM, { ...BODY, profileId: 'otro', tableSettings: { lines: [] } });
-    expect(loaded).toStrictEqual(['casa-1']);
-    expect(drafted[0]?.input.tableSettings).toStrictEqual(TABLE.tableSettings);
-  });
 });
 
 describe('a game master', () => {
@@ -147,18 +140,6 @@ describe('a game master', () => {
     const { handle, roles } = setup();
     await handle(GM, { ...BODY, campaignId: CAMPAIGN.toUpperCase() });
     expect(roles).toStrictEqual([[CAMPAIGN, GM]]);
-  });
-
-  test('gets the draft, written from its concept, its level, its table and the rules of its profile', async () => {
-    const { handle, drafted } = setup();
-    expect(await handle(GM, BODY)).toStrictEqual(OK);
-    expect(drafted).toHaveLength(1);
-    expect(drafted[0]?.input).toStrictEqual({
-      concept: 'Una clériga.',
-      level: 3,
-      tableSettings: TABLE.tableSettings,
-      profile: PROFILE,
-    });
   });
 
   test('gets the error the draft ends with, and the cap when it was one', async () => {

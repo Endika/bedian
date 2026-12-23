@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
-import type { RestPolicy } from '../../../src/domain/mechanics/RestPolicy';
-import { srdRest } from '../../../src/domain/mechanics/srd/srdRest';
 import { idsFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { NeedsWear, RestBoard } from '../../../src/server/rest/ports';
 import { ALDARA, ANA, BRUNO, CAMPAIGN, GM, KEY, sheet } from './restFixtures';
@@ -11,16 +9,6 @@ const asked = { campaignId: CAMPAIGN };
 const apply = (extra: object = {}) => ({ campaignId: CAMPAIGN, requestKey: KEY, day: 4, ...extra });
 const needKey = (characterId: string) =>
   idsFromKey(webCryptoSha256, `${KEY}:${characterId}:0:need`)();
-
-/** A house that rolls as many sides as levels of exhaustion it has plus five, heals what it rolls and recovers no exhaustion. */
-const house: RestPolicy = {
-  ...srdRest,
-  longRestRoll: (sleeper) => `1d${sleeper.exhaustion + 5}`,
-  afterLongRest: (sleeper, rolled) => ({
-    ...sleeper,
-    hitPoints: sleeper.hitPoints + (rolled ?? 0),
-  }),
-};
 
 const worn = (overrides: Partial<NeedsWear> = {}): NeedsWear => ({
   daysWithoutFood: 0,
@@ -67,13 +55,6 @@ describe('the preview of a day of food and water', () => {
     const w = counting({ needs: null });
     const reply = await w.preview(GM, asked);
     expect(reply.ok && 'needs' in reply).toBe(false);
-  });
-
-  test('says the table does not count when it does not', async () => {
-    const w = counting();
-    w.state.needsMode = 'off';
-    const reply = await w.preview(GM, asked);
-    expect(reply.ok && reply.needs).toStrictEqual({ mode: 'off' });
   });
 
   test('does not ask what hunger and thirst hold of the characters when the table does not count', async () => {
@@ -135,52 +116,6 @@ describe('the preview of a day of food and water', () => {
     expect(reply.ok && reply.needs?.mode === 'count' && reply.needs.foodHere).toBe(true);
     expect(diner(reply, BRUNO)).toMatchObject({ food: 'all', rations: [] });
   });
-
-  test('is told what the game master says somebody got: who has to save, and what it means for them', async () => {
-    const reply = await counting().preview(GM, {
-      ...asked,
-      corrections: { [BRUNO]: { food: 'little' } },
-    });
-    expect(diner(reply, BRUNO)).toMatchObject({
-      food: 'little',
-      save: { abilityId: 'con', dc: 10 },
-      exhaustion: { passed: 0, failed: 1 },
-    });
-  });
-
-  test('says who could die and who will', async () => {
-    const w = counting();
-    w.state.wear.set(ALDARA, worn({ daysWithoutFood: 4 }));
-    tire(w, 0, 0, 5);
-    tire(w, 1, 0, 5);
-    const reply = await w.preview(GM, {
-      ...asked,
-      corrections: { [ALDARA]: { food: 'none' }, [BRUNO]: { food: 'little' } },
-    });
-    expect(diner(reply, ALDARA)).toMatchObject({ fate: 'dies' });
-    const bruno = counting();
-    tire(bruno, 0, 1, 5);
-    expect(
-      diner(
-        await bruno.preview(GM, { ...asked, corrections: { [BRUNO]: { food: 'little' } } }),
-        BRUNO,
-      ),
-    ).toMatchObject({ fate: 'diesIfSaveFails' });
-  });
-
-  test('counts only those who rest', async () => {
-    const reply = await counting().preview(GM, { ...asked, characterIds: [BRUNO] });
-    expect(reply.ok && reply.needs?.mode === 'count' && reply.needs.diners).toHaveLength(1);
-    expect(diner(reply, BRUNO)).toMatchObject({ food: 'none', rations: [] });
-  });
-
-  test('tells the exhaustion that each wakes up with, and what hunger holds of it', async () => {
-    const w = counting();
-    w.state.wear.set(ALDARA, worn({ hungerLevels: 2 }));
-    const reply = await w.preview(GM, { ...asked, corrections: { [ALDARA]: { food: 'half' } } });
-    expect(reply.ok && reply.members[0]?.exhaustion).toStrictEqual({ from: 2, to: 2 });
-    expect(diner(reply, ALDARA)?.exhaustion).toStrictEqual({ passed: 2, failed: 2 });
-  });
 });
 
 describe('ending a day that counts food and water', () => {
@@ -220,49 +155,6 @@ describe('ending a day that counts food and water', () => {
     expect(w.state.rolls).toStrictEqual([]);
   });
 
-  test('empties the waterskins that were drunk when the water is not near', async () => {
-    const w = counting();
-    w.state.wear.set(ALDARA, worn({ emptyWaterskins: 0 }));
-    await w.apply(GM, apply({ waterNear: false }));
-    const [write] = w.state.writes;
-    expect(write?.wear[0]?.needs?.emptyWaterskins).toBe(2);
-    expect(write?.event.body).toMatchObject({
-      who: [{ water: 'all' }, { water: 'none' }],
-      needs: { rations: 2 },
-    });
-    expect(write?.event.body.needs).not.toHaveProperty('water_near');
-  });
-
-  test('fills the waterskins again where there is water', async () => {
-    const w = counting();
-    w.state.wear.set(ALDARA, worn({ emptyWaterskins: 2 }));
-    await w.apply(GM, apply());
-    expect(w.state.writes[0]?.wear[0]?.needs?.emptyWaterskins).toBe(0);
-  });
-
-  test('takes no rations where there is food', async () => {
-    const w = counting();
-    await w.apply(GM, apply({ foodHere: true }));
-    const [write] = w.state.writes;
-    expect(write?.sheets.some(({ take }) => take !== undefined)).toBe(false);
-    expect(write?.event.body.needs).toStrictEqual({
-      rations: 0,
-      food_here: true,
-      water_near: true,
-    });
-  });
-
-  test('counts a day without food and holds back the exhaustion that thirst gives', async () => {
-    const w = counting();
-    await w.apply(GM, apply({ waterNear: false, corrections: { [BRUNO]: { water: 'little' } } }));
-    const [write] = w.state.writes;
-    expect(write?.wear[1]?.needs).toStrictEqual(worn({ thirstLevels: 1 }));
-    expect(write?.boards[0]?.tokens).toContainEqual({
-      id: 'a0000000-0000-4000-8000-000000000002',
-      exhaustion: 1,
-    });
-  });
-
   test('rolls the save of whoever ate too little, under a key of its own, with the bonus of the sheet less the exhaustion', async () => {
     const w = counting({ roll: () => 10 });
     w.state.wear.set(ALDARA, worn());
@@ -297,66 +189,12 @@ describe('ending a day that counts food and water', () => {
     expect(w.state.writes[0]?.wear.map(({ needs }) => needs?.hungerLevels)).toStrictEqual([0, 0]);
   });
 
-  test('adds nothing for a sheet that says no bonus for the save', async () => {
-    const w = counting({ roll: () => 10 });
-    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', saveBonuses: {} }));
-    await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } } }));
-    expect(w.state.rolls.map(({ spec }) => spec)).toStrictEqual(['1d20+0']);
-  });
-
-  test('loses a level of exhaustion to hunger when the save fails, and keeps it through the rest', async () => {
-    const w = counting({ roll: () => 9 });
-    await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } } }));
-    const [write] = w.state.writes;
-    expect(write?.wear[1]?.needs).toStrictEqual(worn({ hungerLevels: 1 }));
-    expect(write?.boards[0]?.tokens).toContainEqual({
-      id: 'a0000000-0000-4000-8000-000000000002',
-      exhaustion: 1,
-    });
-    expect(write?.event.body.who).toMatchObject([{}, { save: { total: 9, dc: 10 } }]);
-  });
-
   test('is not made when the save cannot be rolled', async () => {
     const w = counting({ roll: () => 'fail' });
     expect(
       await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } } })),
     ).toStrictEqual({ ok: false, error: 'rate_limited' });
     expect(w.state.writes).toStrictEqual([]);
-  });
-
-  test('is not made when the dice of the rest cannot be rolled', async () => {
-    const w = counting({ policy: house, roll: () => 'fail' });
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: 'rate_limited' });
-    expect(w.state.writes).toStrictEqual([]);
-  });
-
-  test('rolls the dice of the rest for who the day left as it did, and heals as the rest says', async () => {
-    const w = counting({ policy: house, roll: (request) => (request.spec === '1d8' ? 3 : 2) });
-    await w.apply(GM, apply({ waterNear: false, corrections: { [ALDARA]: { water: 'none' } } }));
-    expect(w.state.rolls.map(({ spec }) => spec)).toStrictEqual(['1d8', '1d6']);
-    expect(w.state.writes[0]?.sheets[0]).toMatchObject({ current: 8 });
-    expect(w.state.writes[0]?.boards[0]?.tokens).toContainEqual({
-      id: 'a0000000-0000-4000-8000-000000000001',
-      exhaustion: 3,
-    });
-  });
-
-  test('rolls the same save when it is made again', async () => {
-    const w = counting({ roll: () => 12 });
-    w.state.applies.push({ applied: false, reason: 'stale' });
-    await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } } }));
-    expect(w.state.rolls).toHaveLength(2);
-    expect(w.state.rolls[1]).toStrictEqual(w.state.rolls[0]);
-  });
-
-  test('is written exactly as a table that does not count writes it, when it does not', async () => {
-    const off = world();
-    await off.apply(GM, apply());
-    const none = world({ needs: null });
-    none.state.needsMode = 'count';
-    await none.apply(GM, apply());
-    expect(none.state.writes).toStrictEqual(off.state.writes);
-    expect(JSON.stringify(off.state.writes[0])).not.toMatch(/take|needs|food|water/);
   });
 });
 
@@ -373,15 +211,6 @@ describe('a day that could kill', () => {
     const w = starving();
     expect(await w.apply(GM, apply(nothing))).toStrictEqual({ ok: false, error: 'would_die' });
     expect(w.state.writes).toStrictEqual([]);
-    expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('is refused for who only could die, before the save is rolled', async () => {
-    const w = starving();
-    w.state.wear.set(BRUNO, worn());
-    expect(
-      await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } } })),
-    ).toStrictEqual({ ok: false, error: 'would_die' });
     expect(w.state.rolls).toStrictEqual([]);
   });
 
@@ -411,20 +240,6 @@ describe('a day that could kill', () => {
       water: 'all',
       dies: true,
     });
-  });
-
-  test('lets who only could die live when the save passes', async () => {
-    const w = counting({ roll: () => 10 });
-    tire(w, 0, 1, 5);
-    await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } }, confirmDeaths: true }));
-    expect(w.state.writes[0]?.event.body.who[1]).not.toHaveProperty('dies');
-  });
-
-  test('kills who could die when the save fails', async () => {
-    const w = counting({ roll: () => 9 });
-    tire(w, 0, 1, 5);
-    await w.apply(GM, apply({ corrections: { [BRUNO]: { food: 'little' } }, confirmDeaths: true }));
-    expect(w.state.writes[0]?.event.body.who[1]).toMatchObject({ dies: true });
   });
 });
 

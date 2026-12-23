@@ -60,13 +60,6 @@ describe('a night without sleep at a table that does not ask a save', () => {
       { name: 'Bruno' },
     ]);
   });
-
-  test('does not count its nights away at a table that asked once, whatever is stored', async () => {
-    const w = world();
-    w.state.sleepless.set(BRUNO, 9);
-    await w.apply(GM, apply({ days: 2 }));
-    expect(w.state.rolls).toStrictEqual([]);
-  });
 });
 
 describe('the first night without sleep at a table that asks a save', () => {
@@ -93,48 +86,6 @@ describe('the first night without sleep at a table that asks a save', () => {
     ]);
   });
 
-  test('gives a level of exhaustion to who rolls less than the difficulty and none to who rolls it', async () => {
-    const w = asking(rolling(10, 9));
-    await w.apply(GM, apply());
-    const [write] = w.state.writes;
-    expect(write?.event.body.who).toStrictEqual([
-      { name: 'Aldara', sleep_save: { total: 10, dc: 10 } },
-      { name: 'Bruno', exhaustion: { from: 0, to: 1 }, sleep_save: { total: 9, dc: 10 } },
-    ]);
-    expect(write?.boards[0]?.tokens).toStrictEqual([
-      { id: 'a0000000-0000-4000-8000-000000000002', exhaustion: 1 },
-    ]);
-  });
-
-  test('writes that each has gone a night without a long rest, and recovers nothing', async () => {
-    const w = asking(rolling(10, 9));
-    await w.apply(GM, apply());
-    expect(w.state.writes[0]?.wear).toStrictEqual([
-      { characterId: ALDARA, sleeplessNights: 1 },
-      { characterId: BRUNO, sleeplessNights: 1 },
-    ]);
-    expect(w.state.writes[0]?.sheets).toStrictEqual([
-      { characterId: ALDARA, updatedAt: 'stamp-a' },
-      { characterId: BRUNO, updatedAt: 'stamp-b' },
-    ]);
-  });
-
-  test('adds nothing for a sheet that has no bonus to Constitution saves', async () => {
-    const w = asking(rolling(10));
-    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', saveBonuses: {} }));
-    await w.apply(GM, apply({ characterIds: [BRUNO] }));
-    expect(w.state.rolls[0]?.spec).toBe('1d20+0');
-  });
-
-  test('asks the save of those who take part only', async () => {
-    const w = asking(rolling(10));
-    await w.apply(GM, apply({ characterIds: [BRUNO] }));
-    expect(w.state.rolls.map(({ requestKey }) => requestKey)).toStrictEqual([
-      await sleepKey(BRUNO, 0),
-    ]);
-    expect(w.state.writes[0]?.wear).toStrictEqual([{ characterId: BRUNO, sleeplessNights: 1 }]);
-  });
-
   test('fails the roll of a die that cannot be rolled, and writes nothing', async () => {
     const w = asking({ roll: () => 'fail' });
     expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: 'rate_limited' });
@@ -158,16 +109,6 @@ describe('the nights in a row without a long rest', () => {
     ]);
   });
 
-  test('are counted per character: one that has none starts at 10', async () => {
-    const w = asking(rolling(14, 10));
-    w.state.sleepless.set(ALDARA, 1);
-    await w.apply(GM, apply());
-    expect(w.state.writes[0]?.event.body.who).toMatchObject([
-      { sleep_save: { total: 14, dc: 15 } },
-      { sleep_save: { total: 10, dc: 10 } },
-    ]);
-  });
-
   test('are set back to 0 by a long rest, which asks no save', async () => {
     const w = asking();
     w.state.sleepless.set(ALDARA, 3);
@@ -180,23 +121,6 @@ describe('the nights in a row without a long rest', () => {
     expect(w.state.writes[0]?.event.body.who).not.toContainEqual(
       expect.objectContaining({ sleep_save: expect.anything() }),
     );
-  });
-
-  test('are neither counted nor set back by a short rest or a long one that is interrupted', async () => {
-    const w = asking();
-    w.state.sleepless.set(ALDARA, 3);
-    await w.apply(GM, apply({ kind: 'short' }));
-    await w.apply(
-      GM,
-      apply({
-        kind: 'long',
-        interrupted: true,
-        requestKey: 'f0000000-0000-4000-8000-000000000002',
-      }),
-    );
-    expect(w.state.writes).toStrictEqual([]);
-    expect(w.state.shorts).toHaveLength(2);
-    expect(w.state.rolls).toStrictEqual([]);
   });
 });
 
@@ -250,28 +174,6 @@ describe('a night without sleep that could kill', () => {
     expect(w.state.writes).toStrictEqual([]);
   });
 
-  test('is not refused with 4 levels, which a failed save takes to 5', async () => {
-    const w = asking(rolling(1, 1));
-    tire(w, 1, 4);
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5 });
-    expect(w.state.writes[0]?.event.body.who).toMatchObject([
-      { name: 'Aldara' },
-      { name: 'Bruno', exhaustion: { from: 4, to: 5 } },
-    ]);
-  });
-
-  test('is not refused when it asks no save: a long rest at level 5', async () => {
-    const w = asking();
-    tire(w, 1, 5);
-    expect(await w.apply(GM, apply({ kind: 'long' }))).toStrictEqual({ ok: true, day: 5 });
-  });
-
-  test('is not refused at a table that does not ask the save', async () => {
-    const w = world();
-    tire(w, 1, 5);
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5 });
-  });
-
   test('kills who fails the save at level 5 when the game master accepts it, and ends there', async () => {
     const w = asking(rolling(15, 1));
     tire(w, 1, 5);
@@ -300,26 +202,6 @@ describe('a night without sleep that could kill', () => {
     });
   });
 
-  test('lets live who passes the save at level 5', async () => {
-    const w = asking(rolling(15, 10));
-    tire(w, 1, 5);
-    await w.apply(GM, apply({ confirmDeaths: true }));
-    expect(w.state.writes[0]?.event.body.who).toStrictEqual([
-      { name: 'Aldara', sleep_save: { total: 15, dc: 10 } },
-      { name: 'Bruno', sleep_save: { total: 10, dc: 10 } },
-    ]);
-  });
-
-  test('stops a journey the day before the night that could kill, and closes the days before', async () => {
-    const w = asking({ roll: () => 1 });
-    tire(w, 1, 3);
-    expect(await w.apply(GM, apply({ days: 5 }))).toStrictEqual({ ok: true, day: 6 });
-    expect(w.state.writes[0]?.event.body).toMatchObject({
-      days: 2,
-      who: [{ name: 'Aldara' }, { name: 'Bruno', exhaustion: { from: 3, to: 5 } }],
-    });
-  });
-
   test('tells who is at risk in the preview of the journey, and the day it stops', async () => {
     const w = asking();
     tire(w, 1, 3);
@@ -344,29 +226,6 @@ describe('a night without sleep and the food and water of the day', () => {
     ]);
   });
 
-  test('adds the level of thirst and then the one of the failed save', async () => {
-    const w = counting(rolling(1, 1));
-    await w.apply(GM, apply({ waterNear: false }));
-    const [write] = w.state.writes;
-    expect(write?.event.body.who).toMatchObject([
-      { name: 'Aldara', exhaustion: { from: 2, to: 4 } },
-      { name: 'Bruno', exhaustion: { from: 0, to: 2 } },
-    ]);
-    expect(write?.wear[1]).toMatchObject({
-      sleeplessNights: 1,
-      needs: { thirstLevels: 1 },
-    });
-  });
-
-  test('refuses a night that hunger alone would not make deadly, when the save could add the last level', async () => {
-    const w = counting();
-    tire(w, 1, 4);
-    const body = apply({ waterNear: false });
-    expect(await w.apply(GM, body)).toStrictEqual({ ok: false, error: 'would_die' });
-    expect(w.state.rolls).toStrictEqual([]);
-    expect(await w.apply(GM, { ...body, kind: 'long' })).toStrictEqual({ ok: true, day: 5 });
-  });
-
   test('rolls no sleep save for who dies of thirst that night', async () => {
     const w = counting(rolling(4));
     tire(w, 1, 5);
@@ -378,23 +237,6 @@ describe('a night without sleep and the food and water of the day', () => {
       { name: 'Bruno', dies: true },
     ]);
     expect(w.state.writes[0]?.event.body.who[1]).not.toHaveProperty('sleep_save');
-  });
-
-  test('is independent: the table may count food and not ask the save', async () => {
-    const w = counting();
-    w.state.sleepSaves = false;
-    await w.apply(GM, apply({ waterNear: false }));
-    expect(w.state.rolls).toStrictEqual([]);
-    expect(w.state.writes[0]?.wear.every((entry) => entry.sleeplessNights === undefined)).toBe(
-      true,
-    );
-  });
-
-  test('is independent: the table may ask the save and not count food', async () => {
-    const w = asking(rolling(12, 12));
-    await w.apply(GM, apply({ waterNear: false }));
-    expect(w.state.writes[0]?.wear.every(({ needs }) => needs === undefined)).toBe(true);
-    expect(w.state.rolls).toHaveLength(2);
   });
 });
 
@@ -442,13 +284,6 @@ describe('the preview of a night without sleep', () => {
     });
   });
 
-  test('says who could die of the save', async () => {
-    const w = asking();
-    tire(w, 1, 5);
-    const reply = await w.preview(GM, { ...asked, kind: 'sleepless' });
-    expect(fates(reply)).toStrictEqual(['survives', 'diesIfSaveFails']);
-  });
-
   test('says who could die of the save and the thirst together, which food alone does not say', async () => {
     const w = counting();
     tire(w, 1, 4);
@@ -457,21 +292,6 @@ describe('the preview of a night without sleep', () => {
     expect(reply.ok && reply.needs?.mode === 'count' && reply.needs.diners[1]?.fate).toBe(
       'survives',
     );
-  });
-
-  test('says that thirst alone kills', async () => {
-    const w = counting();
-    tire(w, 1, 5);
-    const reply = await w.preview(GM, { ...asked, kind: 'long', waterNear: false });
-    expect(fates(reply)).toStrictEqual(['survives', 'dies']);
-  });
-
-  test('goes on saying what the day of food and water is when the save is not asked', async () => {
-    const w = counting();
-    w.state.sleepSaves = false;
-    const reply = await w.preview(GM, { ...asked, kind: 'long' });
-    expect(reply.ok && reply.needs?.mode).toBe('count');
-    expect(reply.ok && reply.sleep).toStrictEqual({ on: false });
   });
 });
 

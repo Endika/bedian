@@ -135,7 +135,7 @@ export function takesOf(rules: NeedsRules, day: DayCost): Map<string, Record<str
 }
 
 /** The rations the group ate. */
-export const rationsEaten = (day: DayCost): number =>
+const rationsEaten = (day: DayCost): number =>
   day.diners.reduce(
     (total, { taken }) => total + taken.reduce((eaten, { rations }) => eaten + rations, 0),
     0,

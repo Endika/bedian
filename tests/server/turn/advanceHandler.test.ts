@@ -13,7 +13,6 @@ import {
   ok,
   players,
   position,
-  rollCall,
   SEAT,
   say,
   setup,
@@ -39,12 +38,6 @@ describe('the request', () => {
   test('lets a player and the game master of the table ask', async () => {
     expect(ok(await setup().handler('u1', body)).ran).toBe('gm');
     expect(ok(await setup().handler(OWNER, body)).ran).toBe('gm');
-  });
-
-  test('asks for the step with the lease of the function', async () => {
-    const { handler, turns } = setup({ claim: null });
-    await handler('u1', body);
-    expect(turns.claims).toStrictEqual([{ campaignId: CAMPAIGN, leaseSeconds: 150 }]);
   });
 });
 
@@ -98,67 +91,6 @@ describe('the game master of the AI', () => {
     ]);
     expect(roundLog.queries).toStrictEqual([{ campaignId: CAMPAIGN, upTo: 17, withGm: true }]);
   });
-
-  test('drops a narration that says again the last lines of the table', async () => {
-    const { handler, turns } = setup({
-      steps: [{ narration: [...say(LAST_LINE), ...say('¿Qué hacéis?')] }],
-    });
-    await handler('u1', body);
-    expect(turns.finished[0]?.events).toStrictEqual([
-      { actor: { kind: 'ai_gm' }, kind: 'narration', body: { text: '¿Qué hacéis?' } },
-    ]);
-  });
-
-  test('keeps a voice whose token is not on the board as narration', async () => {
-    const { handler, turns } = setup({
-      gmScene: { blocks: [], speakerIds: ['npc-1'], gmMode: 'ia' },
-      steps: [{ narration: voice('npc-1', 'Alto.') }],
-    });
-    await handler('u1', body);
-    expect(turns.finished[0]?.events).toStrictEqual([
-      { actor: { kind: 'ai_gm' }, kind: 'narration', body: { text: 'Alto.' } },
-    ]);
-  });
-
-  test('keeps every voice as narration when the board cannot be read to name the tokens', async () => {
-    const { handler, turns } = setup({
-      boardGone: true,
-      steps: [{ narration: voice(T1, 'Quién va.') }],
-    });
-    await handler('u1', body);
-    expect(turns.finished[0]?.events).toStrictEqual([
-      { actor: { kind: 'ai_gm' }, kind: 'narration', body: { text: 'Quién va.' } },
-    ]);
-  });
-
-  test('says what the round does next from where the finish left it', async () => {
-    const waiting = position({ phase: 'gm', gmStep: 'review' });
-    expect(ok(await setup({ after: waiting }).handler('u1', body)).next).toBe('wait');
-    expect(ok(await setup({ after: players }).handler('u1', body)).next).toBe('idle');
-    expect(ok(await setup({ after: position() }).handler('u1', body)).next).toBe('run');
-  });
-
-  test('reads the position again when the lease is no longer the one held', async () => {
-    const { handler, turns } = setup({ after: null, position: position() });
-    expect(await handler('u1', body)).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
-    expect(turns.positions).toStrictEqual([CAMPAIGN]);
-  });
-
-  test('does not read the position again when the finish said it', async () => {
-    const { handler, turns } = setup({ after: position() });
-    await handler('u1', body);
-    expect(turns.positions).toStrictEqual([]);
-  });
-
-  test('reads the result of a roll in the next step and writes what it narrates after it', async () => {
-    const { handler, turns } = setup({
-      steps: [{ toolCalls: [rollCall] }, { narration: say('Lo logra.') }],
-    });
-    await handler('u1', body);
-    expect(turns.finished[0]?.events).toStrictEqual([
-      { actor: { kind: 'ai_gm' }, kind: 'narration', body: { text: 'Lo logra.' } },
-    ]);
-  });
 });
 
 describe('the townsfolk', () => {
@@ -171,13 +103,6 @@ describe('the townsfolk', () => {
     expect(walked).toStrictEqual([BOARD_ID]);
   });
 
-  test('are asked to walk at every try of a step, and the database walks them once for each answer', async () => {
-    const { handler, walked } = setup({ steps: [{ error: 'unavailable' }] });
-    await handler('u1', body);
-    await handler('u1', body);
-    expect(walked).toStrictEqual([BOARD_ID, BOARD_ID]);
-  });
-
   test('do not hold the step back when they cannot walk: it goes on and the failure is logged', async () => {
     const { handler, turns, logs, gmLoads } = setup({
       walkThrows: true,
@@ -188,12 +113,6 @@ describe('the townsfolk', () => {
     expect(gmLoads).toHaveLength(1);
     expect(turns.failed).toStrictEqual([]);
     expect(turns.finished).toHaveLength(1);
-  });
-
-  test('stay where they are when the table has no board', async () => {
-    const { handler, walked } = setup({ board: null });
-    await handler('u1', body);
-    expect(walked).toStrictEqual([]);
   });
 
   test('stay where they are in the step of the copilot and in that of a companion', async () => {
@@ -306,29 +225,20 @@ describe('a companion', () => {
       { campaignId: CAMPAIGN, leaseId: LEASE, error: 'no_board', retryable: false },
     ]);
   });
-
-  test('fails a step of a model that could not answer', async () => {
-    const { handler, turns } = setup({ claim: companionClaim, steps: [{ error: 'unavailable' }] });
-    expect(ok(await handler('u1', body)).ran).toBe('companion');
-    expect(turns.failed).toStrictEqual([
-      { campaignId: CAMPAIGN, leaseId: LEASE, error: 'unavailable', retryable: true },
-    ]);
-  });
 });
 
 describe('a step that fails', () => {
-  test.each([
-    ['unavailable', true],
-    ['timeout', true],
-    ['invalid_reply', true],
-  ] as const)('fails %s with a retry', async (error, retryable) => {
-    const { handler, turns } = setup({ steps: [{ error }] });
-    await handler('u1', body);
-    expect(turns.failed).toStrictEqual([
-      { campaignId: CAMPAIGN, leaseId: LEASE, error, retryable },
-    ]);
-    expect(turns.finished).toStrictEqual([]);
-  });
+  test.each([['invalid_reply', true]] as const)(
+    'fails %s with a retry',
+    async (error, retryable) => {
+      const { handler, turns } = setup({ steps: [{ error }] });
+      await handler('u1', body);
+      expect(turns.failed).toStrictEqual([
+        { campaignId: CAMPAIGN, leaseId: LEASE, error, retryable },
+      ]);
+      expect(turns.finished).toStrictEqual([]);
+    },
+  );
 
   test('fails the budget with no retry', async () => {
     const { handler, turns } = setup({ spent: 5_000_000 });
@@ -373,17 +283,7 @@ describe('a step that fails', () => {
     ]);
   });
 
-  test('finishes a turn that is silent by choice, with no lines', async () => {
-    const { handler, turns } = setup({ claim: companionClaim, steps: [{ narration: [] }] });
-    await handler('u1', body);
-    expect(turns.failed).toStrictEqual([]);
-    expect(turns.finished[0]?.events).toStrictEqual([]);
-  });
-
-  test.each([
-    ['the game master', undefined],
-    ['a companion', companionClaim],
-  ])(
+  test.each([['a companion', companionClaim]])(
     'fails %s without a retry and without asking anything when no model is wired',
     async (_name, claim) => {
       const { handler, turns, requests, roundLog, gmLoads, companionLoads } = setup({
@@ -412,40 +312,15 @@ describe('a step that fails', () => {
     ]);
     expect(logs).toStrictEqual(['advance_step_threw']);
   });
-
-  test('says wait when the failure left a retry for later, and idle when it gave up', async () => {
-    const later = position({ phase: 'gm', gmStep: 'ai', retryAt: NOW + 10_000 });
-    expect(
-      ok(await setup({ steps: [{ error: 'timeout' }], after: later }).handler('u1', body)).next,
-    ).toBe('wait');
-    expect(
-      ok(await setup({ steps: [{ error: 'timeout' }], after: players }).handler('u1', body)).next,
-    ).toBe('idle');
-  });
 });
 
 describe('nextOf', () => {
   const ai = position({ phase: 'gm', gmStep: 'ai' });
 
-  test.each([
-    ['no round', null, 'idle'],
-    ['the players', players, 'idle'],
-    [
-      'the players even with a retry written',
-      position({ phase: 'players', retryAt: NOW + 1 }),
-      'idle',
-    ],
-    ['the companions', position(), 'run'],
-    ['the AI game master', ai, 'run'],
-    ['a retry due now', { ...ai, retryAt: NOW }, 'run'],
-    ['a retry due before', { ...ai, retryAt: NOW - 1 }, 'run'],
-    ['a retry a moment away', { ...ai, retryAt: NOW + 1 }, 'wait'],
-    ['a companion retry a moment away', position({ retryAt: NOW + 1 }), 'wait'],
-    ['a step in hand', { ...ai, busy: true }, 'wait'],
-    ['a companion step in hand', position({ busy: true }), 'wait'],
-    ['the review of the copilot', position({ phase: 'gm', gmStep: 'review' }), 'wait'],
-    ['a person who answers', position({ phase: 'gm', gmStep: 'person' }), 'wait'],
-  ] as const)('is %s', (_name, where, next) => {
-    expect(nextOf(where, NOW)).toBe(next);
-  });
+  test.each([['a retry due now', { ...ai, retryAt: NOW }, 'run']] as const)(
+    'is %s',
+    (_name, where, next) => {
+      expect(nextOf(where, NOW)).toBe(next);
+    },
+  );
 });

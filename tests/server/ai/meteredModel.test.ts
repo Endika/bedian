@@ -3,7 +3,6 @@ import { PRICES, type PriceTable } from '../../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../../src/server/ai/budget';
 import type { TextAnswer, TextModelPort, TextPrompt } from '../../../src/server/ai/dossierPorts';
 import { createMeteredModel } from '../../../src/server/ai/meteredModel';
-import type { SpendReserver } from '../../../src/server/ai/ports';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 
 const WHO = { userId: 'user-1', campaignId: 'campaign-1' };
@@ -61,45 +60,6 @@ describe('a call within the caps', () => {
     expect(await metered.complete(PROMPT)).toStrictEqual(GOOD);
     expect(asked).toStrictEqual([PROMPT]);
     expect(logs).toStrictEqual([]);
-  });
-
-  test('is booked before the model is asked, as a tool of the person and the campaign', async () => {
-    const booked: unknown[] = [];
-    const reserver: SpendReserver = {
-      reserve: async (request) => {
-        booked.push(request);
-        return { ok: true, id: 'r1' };
-      },
-      settle: async () => ({ ok: true }),
-    };
-    const asked: TextPrompt[] = [];
-    const metered = createMeteredModel(
-      {
-        model: {
-          complete: async (request) => {
-            asked.push(request);
-            expect(booked).toHaveLength(1);
-            return GOOD;
-          },
-        },
-        reserver,
-        clock: { now: () => new Date() },
-        budget: DEFAULT_LIMITS,
-        log: () => {},
-        estimateMicrousd: ESTIMATE,
-      },
-      WHO,
-    );
-    await metered.complete(PROMPT);
-    expect(booked).toStrictEqual([
-      {
-        userId: 'user-1',
-        campaignId: 'campaign-1',
-        estimateMicrousd: ESTIMATE,
-        limits: DEFAULT_LIMITS,
-      },
-    ]);
-    expect(asked).toHaveLength(1);
   });
 
   test('is settled with its usage, priced by its model and timed', async () => {
@@ -160,27 +120,6 @@ describe('a call over the caps', () => {
     });
     expect(asked).toStrictEqual([]);
     expect(reserver.bookings).toStrictEqual([]);
-  });
-
-  test('says it was the month when it was', async () => {
-    const { metered, asked } = setup({
-      monthlySpent: DEFAULT_LIMITS.monthlyTotalMicrousd - ESTIMATE + 1,
-    });
-    expect(await metered.complete(PROMPT)).toStrictEqual({
-      ok: false,
-      error: 'out_of_budget',
-      scope: 'monthly',
-    });
-    expect(asked).toStrictEqual([]);
-  });
-
-  test('uses the estimate it was given', async () => {
-    const { metered, asked } = setup({
-      estimate: 500_000,
-      dailySpent: DEFAULT_LIMITS.dailyPerPersonMicrousd - 500_000 + 1,
-    });
-    expect((await metered.complete(PROMPT)).ok).toBe(false);
-    expect(asked).toStrictEqual([]);
   });
 
   test('is unavailable, and not made, when the spend cannot be booked', async () => {

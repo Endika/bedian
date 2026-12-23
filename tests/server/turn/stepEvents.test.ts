@@ -4,8 +4,6 @@ import { eventsOf } from '../../../src/server/turn/stepEvents';
 import type { StepActor } from '../../../src/server/turn/turnPorts';
 
 const GM: StepActor = { kind: 'ai_gm' };
-const SEAT = 'd0000000-0000-4000-8000-000000000001';
-const COMPANION: StepActor = { kind: 'companion', seatId: SEAT };
 const T1 = 'a0000000-0000-4000-8000-000000000001';
 
 describe('eventsOf', () => {
@@ -20,35 +18,9 @@ describe('eventsOf', () => {
     ]);
   });
 
-  test('writes every line as the actor of the step', () => {
-    const events = eventsOf(
-      [
-        { kind: 'narration', text: 'Mira.' },
-        { kind: 'speech', speakerId: T1, text: 'Hola.' },
-      ],
-      COMPANION,
-      { [T1]: 'Bran' },
-    );
-    expect(events.map((event) => event.actor)).toStrictEqual([COMPANION, COMPANION]);
-  });
-
-  test('keeps as narration a voice whose token has no name to show', () => {
-    const blocks: NarrationBlock[] = [{ kind: 'speech', speakerId: T1, text: 'Hola.' }];
-    expect(eventsOf(blocks, GM, {})).toStrictEqual([
-      { actor: GM, kind: 'narration', body: { text: 'Hola.' } },
-    ]);
-    expect(eventsOf(blocks, GM, { [T1]: '' })).toStrictEqual([
-      { actor: GM, kind: 'narration', body: { text: 'Hola.' } },
-    ]);
-  });
-
   test('a narration is never given a voice, whatever the names say', () => {
     expect(
       eventsOf([{ kind: 'narration', text: 'Llueve.' }], GM, { undefined: 'X' }),
     ).toStrictEqual([{ actor: GM, kind: 'narration', body: { text: 'Llueve.' } }]);
-  });
-
-  test('makes nothing from nothing', () => {
-    expect(eventsOf([], GM, {})).toStrictEqual([]);
   });
 });

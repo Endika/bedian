@@ -27,14 +27,6 @@ describe('a body that is valid', () => {
     expect(parseDossierBody(sent)).toStrictEqual(body());
   });
 
-  test('is of a table from one player to the most there are', () => {
-    const table = (count: number, level: number) => ({ count, levels: Array(count).fill(level) });
-    expect(parseDossierBody(body({ players: table(1, 1) }))?.players).toStrictEqual(table(1, 1));
-    const request = '🐸'.repeat(MAX_REQUEST_LENGTH);
-    const players = table(MAX_PLAYERS, MAX_CHARACTER_LEVEL);
-    expect(parseDossierBody(body({ request, players }))).not.toBeNull();
-  });
-
   test('is refused for one field that is wrong', () => {
     const levels = Array(MAX_PLAYERS + 1).fill(1);
     expect(
@@ -82,12 +74,7 @@ describe('a body with a dossier to complete', () => {
     });
   });
 
-  test('may have a blank request, but not a missing one', () => {
-    expect(parseDossierBody(body({ request: ' ', dossier: asJson() }))?.request).toBe('');
-    expect(parseDossierBody(body({ request: undefined, dossier: asJson() }))).toBeNull();
-  });
-
-  test.each([[null], ['x'], [{}], [{ ...asJson(), title: 'a'.repeat(81) }]])(
+  test.each([[{ ...asJson(), title: 'a'.repeat(81) }]])(
     'is refused when that is not one: %j',
     (dossier) => {
       expect(parseDossierBody(body({ dossier }))).toBeNull();

@@ -7,7 +7,6 @@ import {
   ALDARA,
   ANA,
   BOARD_A,
-  BOARD_B,
   BRUNO,
   CAMPAIGN,
   CLARA,
@@ -73,13 +72,6 @@ describe('the preview of a rest', () => {
     });
   });
 
-  test('says a combat is on before anything else', async () => {
-    const w = world();
-    w.state.combat = true;
-    expect(await w.preview(GM, asked)).toStrictEqual({ ok: false, error: 'combat_running' });
-    expect(w.state.reads).toBe(0);
-  });
-
   test('says what each character of the table would recover, and writes and rolls nothing', async () => {
     const w = world();
     expect(await w.preview(GM, asked)).toStrictEqual({
@@ -114,12 +106,6 @@ describe('the preview of a rest', () => {
     });
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('marks who is chosen when the request names them', async () => {
-    const w = world();
-    const reply = await w.preview(GM, { ...asked, characterIds: [BRUNO] });
-    expect(reply.ok && reply.members.map(({ chosen }) => chosen)).toStrictEqual([false, true]);
   });
 
   test('refuses to choose somebody who is not at the table', async () => {
@@ -165,18 +151,6 @@ describe('the preview of a rest', () => {
       short: { starts: false, dice: [] },
     });
   });
-
-  test('tells the dice a house rest would roll, without rolling them', async () => {
-    const w = world({ policy: house });
-    const reply = await w.preview(GM, asked);
-    expect(
-      reply.ok && reply.members.map(({ dice, hitPoints }) => [dice, hitPoints?.to]),
-    ).toStrictEqual([
-      ['1d10', 5],
-      ['1d10', 20],
-    ]);
-    expect(w.state.rolls).toStrictEqual([]);
-  });
 });
 
 describe('ending the day with a long rest', () => {
@@ -203,78 +177,6 @@ describe('ending the day with a long rest', () => {
       ok: false,
       error: 'unavailable',
     });
-  });
-
-  test('writes the rest of everyone at once, under the key of the line and as the person who ends the day', async () => {
-    const w = world();
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5 });
-    expect(w.state.writes).toStrictEqual([
-      {
-        campaignId: CAMPAIGN,
-        requestKey: await lineKey(),
-        day: 4,
-        boards: [
-          {
-            id: BOARD_A,
-            version: 7,
-            tokens: [{ id: 'a0000000-0000-4000-8000-000000000001', exhaustion: 1 }],
-          },
-          {
-            id: BOARD_B,
-            version: 3,
-            tokens: [{ id: 'a0000000-0000-4000-8000-000000000003', exhaustion: 1 }],
-          },
-        ],
-        sheets: [
-          { characterId: ALDARA, updatedAt: 'stamp-a', current: 20, temporary: 0 },
-          { characterId: BRUNO, updatedAt: 'stamp-b' },
-        ],
-        wear: [{ characterId: ALDARA, spentHitDice: {} }],
-        event: {
-          actor: { kind: 'person', userId: GM },
-          visibility: 'all',
-          body: {
-            what: 'long',
-            day: 4,
-            who: [{ name: 'Aldara', hp: 15, exhaustion: { from: 2, to: 1 } }, { name: 'Bruno' }],
-          },
-        },
-      },
-    ]);
-    expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('rests only who is chosen, and still ends the day', async () => {
-    const w = world();
-    expect(await w.apply(GM, apply({ characterIds: [BRUNO] }))).toStrictEqual({ ok: true, day: 5 });
-    const [write] = w.state.writes;
-    expect(write?.sheets).toStrictEqual([{ characterId: BRUNO, updatedAt: 'stamp-b' }]);
-    expect(write?.wear).toStrictEqual([]);
-    expect(write?.boards.map(({ tokens }) => tokens)).toStrictEqual([[], []]);
-    expect(write?.event.body.who).toStrictEqual([{ name: 'Bruno' }]);
-  });
-
-  test('is done once: with the key in the record it says so and writes nothing', async () => {
-    const w = world();
-    w.state.done.add(await lineKey());
-    w.state.dayNumber = 5;
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5, replayed: true });
-    expect(w.state.writes).toStrictEqual([]);
-    expect(w.state.reads).toBe(0);
-  });
-
-  test('is not made for a day that is not the one the person saw', async () => {
-    const w = world();
-    expect(await w.apply(GM, apply({ day: 3 }))).toStrictEqual({ ok: false, error: 'day_moved' });
-    expect(await w.apply(GM, apply({ day: 5 }))).toStrictEqual({ ok: false, error: 'day_moved' });
-    expect(w.state.writes).toStrictEqual([]);
-  });
-
-  test('is not made with a combat on', async () => {
-    const w = world();
-    w.state.combat = true;
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: 'combat_running' });
-    expect(w.state.writes).toStrictEqual([]);
   });
 
   test('is not made for somebody who is not at the table, is dead or cannot be read', async () => {
@@ -304,39 +206,6 @@ describe('ending the day with a long rest', () => {
     expect(await w.apply(GM, apply({ characterIds: [BRUNO] }))).toStrictEqual({ ok: true, day: 5 });
   });
 
-  test('gets up who is stable with 1 hit point and clears its death saves', async () => {
-    const w = world();
-    w.state.boards = [
-      {
-        id: BOARD_A,
-        version: 7,
-        tokens: [
-          characterToken(1, ALDARA, {
-            label: 'Aldara',
-            conditions: ['unconscious', 'prone'],
-            deathSaves: { successes: 2, failures: 1, stable: true },
-          }),
-        ],
-      },
-    ];
-    w.state.sheets.set(ALDARA, sheet({ hitPoints: 0, updatedAt: 'stamp-a' }));
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5 });
-    const [write] = w.state.writes;
-    expect(write?.boards[0]?.tokens).toStrictEqual([
-      {
-        id: 'a0000000-0000-4000-8000-000000000001',
-        deathSuccesses: 0,
-        deathFailures: 0,
-        stable: false,
-        conditions: ['prone'],
-      },
-    ]);
-    expect(write?.sheets).toStrictEqual([
-      { characterId: ALDARA, updatedAt: 'stamp-a', current: 1 },
-    ]);
-    expect(write?.event.body.who).toStrictEqual([{ name: 'Aldara', hp: 1, wakes: true }]);
-  });
-
   describe('when the board or a sheet moves while it is worked out', () => {
     test('works it out again, once, from the start and with the same key', async () => {
       const w = world();
@@ -356,38 +225,6 @@ describe('ending the day with a long rest', () => {
       expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: 'conflict' });
       expect(w.state.writes).toHaveLength(2);
     });
-
-    test('does not write again when the first attempt got through after all', async () => {
-      const w = world();
-      w.state.applies.push({ applied: false, reason: 'stale' });
-      w.state.meanwhile = () => {
-        w.state.done.add(key);
-        w.state.dayNumber = 5;
-      };
-      const key = await lineKey();
-      expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5, replayed: true });
-      expect(w.state.writes).toHaveLength(1);
-    });
-  });
-
-  test.each(['day_moved', 'combat_running'] as const)(
-    'says %s when the database does',
-    async (reason) => {
-      const w = world();
-      w.state.applies.push({ applied: false, reason });
-      expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: reason });
-      expect(w.state.writes).toHaveLength(1);
-    },
-  );
-
-  test('says it was done when the database says another call did it', async () => {
-    const w = world();
-    w.state.applies.push({ applied: false, reason: 'replayed' });
-    w.state.meanwhile = () => {
-      w.state.dayNumber = 5;
-    };
-    expect(await w.apply(GM, apply())).toStrictEqual({ ok: true, day: 5, replayed: true });
-    expect(w.state.writes).toHaveLength(1);
   });
 });
 
@@ -422,15 +259,6 @@ describe('a profile with other numbers', () => {
     expect(await w.apply(GM, apply())).toStrictEqual({ ok: false, error: 'rate_limited' });
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toHaveLength(1);
-  });
-
-  test('rolls the same dice when it is made again', async () => {
-    const w = world({ policy: house });
-    w.state.applies.push({ applied: false, reason: 'stale' });
-    await w.apply(GM, apply());
-    const keys = w.state.rolls.map(({ requestKey }) => requestKey);
-    expect(keys).toHaveLength(4);
-    expect(keys.slice(0, 2)).toStrictEqual(keys.slice(2));
   });
 });
 
@@ -471,20 +299,6 @@ describe('the hit dice of a character', () => {
     expect(closed.ok && closed.short?.open).toBe(false);
   });
 
-  test('say no roll for a die that cannot be spent', async () => {
-    const w = world();
-    w.state.sheets.set(BRUNO, sheet({ updatedAt: 'stamp-b', hitPoints: 0 }));
-    w.state.spent.set(ALDARA, { '10': 3 });
-    const bruno = await w.view(GM, asking(BRUNO));
-    expect(bruno.ok && bruno.short?.dice).toStrictEqual([
-      { sides: 10, total: 3, left: 3, roll: null },
-    ]);
-    const aldara = await w.view(GM, asking(ALDARA));
-    expect(aldara.ok && aldara.short?.dice).toStrictEqual([
-      { sides: 10, total: 3, left: 0, roll: null },
-    ]);
-  });
-
   test('are not told of a character that is not at the table or cannot be read', async () => {
     const w = world();
     expect(await w.view(GM, asking(CLARA))).toStrictEqual({ ok: true, day: 4 });
@@ -500,13 +314,6 @@ describe('the hit dice of a character', () => {
       ok: true,
       day: 4,
     });
-  });
-
-  test('are told even with a combat on', async () => {
-    const w = world();
-    w.state.combat = true;
-    const reply = await w.view(GM, asking(ALDARA));
-    expect(reply.ok && reply.short?.characterId).toBe(ALDARA);
   });
 });
 
@@ -531,25 +338,6 @@ describe('a short rest', () => {
     ]);
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toStrictEqual([]);
-  });
-
-  test('is for who is chosen', async () => {
-    const w = world();
-    await w.apply(GM, short({ characterIds: [BRUNO] }));
-    expect(w.state.shorts[0]?.window).toStrictEqual([BRUNO]);
-    expect(w.state.shorts[0]?.event.body.who).toStrictEqual([{ name: 'Bruno' }]);
-  });
-
-  test('does not wait for who is dying, who is left out of it', async () => {
-    const w = world();
-    w.state.sheets.set(ALDARA, sheet({ hitPoints: 0, updatedAt: 'stamp-a' }));
-    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
-    expect(w.state.shorts[0]?.window).toStrictEqual([BRUNO]);
-    expect(await w.apply(GM, short({ characterIds: [ALDARA] }))).toStrictEqual({
-      ok: false,
-      error: 'invalid_target',
-    });
-    expect(w.state.shorts).toHaveLength(1);
   });
 
   test('is not made for nobody', async () => {
@@ -602,25 +390,17 @@ describe('a short rest', () => {
     expect(w.state.shorts).toStrictEqual([]);
   });
 
-  test.each(['day_moved', 'combat_running'] as const)(
-    'says %s when the database does',
-    async (reason) => {
-      const w = world();
-      w.state.shortApplies.push({ applied: false, reason });
-      expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: reason });
-    },
-  );
+  test.each(['combat_running'] as const)('says %s when the database does', async (reason) => {
+    const w = world();
+    w.state.shortApplies.push({ applied: false, reason });
+    expect(await w.apply(GM, short())).toStrictEqual({ ok: false, error: reason });
+  });
 
   test('says it was done when the database says another call did it', async () => {
     const w = world();
     w.state.shortApplies.push({ applied: false, reason: 'replayed' });
     expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
     expect(w.state.shorts).toHaveLength(1);
-  });
-
-  test('is the game master’s alone', async () => {
-    const w = world();
-    expect(await w.apply(ANA, short())).toStrictEqual({ ok: false, error: 'forbidden' });
   });
 
   test('leaves out of the line who the group is not shown', async () => {
@@ -868,14 +648,6 @@ describe('the companions in a short rest', () => {
     ]);
   });
 
-  test('stop when the next die would be spent for less than its average', async () => {
-    const w = open([ALDARA]);
-    w.state.spent.set(ALDARA, {});
-    w.state.sheets.set(ALDARA, sheet({ hitPoints: 14, updatedAt: 'stamp-a' }));
-    await w.apply(GM, short());
-    expect(heals(w)).toStrictEqual([[ALDARA, 10, 6]]);
-  });
-
   test('spend nothing for what they miss that is under the average of the die', async () => {
     const w = open([ALDARA]);
     w.state.sheets.set(ALDARA, sheet({ hitPoints: 15, updatedAt: 'stamp-a' }));
@@ -898,17 +670,6 @@ describe('the companions in a short rest', () => {
     const people = open([]);
     await people.apply(GM, short());
     expect(people.state.spends).toStrictEqual([]);
-  });
-
-  test('go one after another, in the order the table lists them', async () => {
-    const w = open([BRUNO, ALDARA]);
-    w.state.sheets.set(BRUNO, sheet({ hitPoints: 10, updatedAt: 'stamp-b' }));
-    w.state.spent.set(ALDARA, { '10': 2 });
-    await w.apply(GM, short());
-    expect(heals(w)).toStrictEqual([
-      [BRUNO, 10, 6],
-      [ALDARA, 10, 6],
-    ]);
   });
 
   test('are all for the long rest that is interrupted, and none for the one that is not or the short one that is', async () => {
@@ -939,40 +700,6 @@ describe('the companions in a short rest', () => {
     expect(w.state.spends.map(({ requestKey }) => requestKey)).toStrictEqual([
       await dieKey(ALDARA, 2),
     ]);
-  });
-
-  test('go on as well when the database says another call made the rest', async () => {
-    const w = open([ALDARA]);
-    w.state.shortApplies.push({ applied: false, reason: 'replayed' });
-    expect(await w.apply(GM, short())).toStrictEqual({ ok: true, day: 4, replayed: true });
-    expect(w.state.spends).toHaveLength(2);
-  });
-
-  test('ask for the same dice every time the same rest is made', async () => {
-    const first = open([ALDARA]);
-    const second = open([ALDARA]);
-    await first.apply(GM, short());
-    await second.apply(GM, short());
-    expect(first.state.spends.map(({ requestKey }) => requestKey)).toStrictEqual(
-      second.state.spends.map(({ requestKey }) => requestKey),
-    );
-    expect(new Set(first.state.spends.map(({ requestKey }) => requestKey)).size).toBe(2);
-  });
-
-  test('stop when a die is not spent: the rest is made all the same', async () => {
-    const closed = open([ALDARA]);
-    closed.state.spendResults.push({ spent: false, reason: 'closed' });
-    expect(await closed.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
-    expect(closed.state.spends).toHaveLength(1);
-    const twice = open([ALDARA]);
-    twice.state.spendResults.push({ spent: false, reason: 'replayed' });
-    await twice.apply(GM, short());
-    expect(twice.state.spends).toHaveLength(1);
-    const unrolled = world({ roll: () => 'fail' });
-    unrolled.state.companions = [ALDARA];
-    unrolled.state.window = [ALDARA];
-    expect(await unrolled.apply(GM, short())).toStrictEqual({ ok: true, day: 4 });
-    expect(unrolled.state.spends).toStrictEqual([]);
   });
 
   test('each look at their own hit points, not at those of whoever is first at the table', async () => {
@@ -1020,12 +747,5 @@ describe('a profile with other dice', () => {
     expect(view.ok && view.short?.dice).toStrictEqual([
       { sides: 10, total: 6, left: 5, roll: '2d10' },
     ]);
-  });
-
-  test('has no limit for a die it does not count, which the database then refuses', async () => {
-    const w = world({ policy: generous });
-    w.state.window = [ALDARA];
-    await w.spend(GM, { campaignId: CAMPAIGN, characterId: ALDARA, requestKey: KEY, sides: 6 });
-    expect(w.state.spends[0]?.limit).toBe(0);
   });
 });

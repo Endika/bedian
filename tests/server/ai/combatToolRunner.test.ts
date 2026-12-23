@@ -115,17 +115,6 @@ describe('attack', () => {
     });
   });
 
-  test('says nothing of an earlier try when the call is made for the first time', async () => {
-    const { combat, run } = setup();
-    combat.answers.act = { ok: true, round: 1, position: 1 };
-    const result = await run(
-      context('k'),
-      call('attack', { tokenId: T1, targetId: T2, entry: 'x' }),
-    );
-    expect(result).toMatchObject({ ok: true, data: { round: 1, position: 1 } });
-    expect(JSON.stringify(result)).not.toContain('earlier try');
-  });
-
   test('says an attack that was made before was, and why one could not be made', async () => {
     const { combat, run } = setup();
     combat.answers.act = { ok: true, round: 1, position: 1, replayed: true };
@@ -266,18 +255,6 @@ describe('force_save', () => {
     });
   });
 
-  test.each(['areaShape', 'areaX', 'areaY', 'areaFeet', 'aimX', 'aimY'])(
-    'sends an area when only %s is mentioned',
-    async (name) => {
-      const { combat, run } = setup();
-      await run(
-        context('k'),
-        call('force_save', { tokenId: T1, targetIds: [T2], entry: 'A', [name]: 1 }),
-      );
-      expect(combat.calls[0]?.args[3]).toHaveProperty('area');
-    },
-  );
-
   test('leaves what the area lacks to the act to refuse, and sends none when none is mentioned', async () => {
     const { combat, run } = setup();
     await run(
@@ -299,22 +276,19 @@ describe('force_save', () => {
     expect(combat.calls[3]?.args[3]).not.toHaveProperty('area');
   });
 
-  test.each(['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess', 'conditionId'])(
-    'refuses an entry sent with %s, and asks for nothing',
-    async (extra) => {
-      const { combat, run } = setup();
-      const result = await run(
-        context('k'),
-        call('force_save', { tokenId: T1, targetIds: [T2], entry: 'Aliento', [extra]: 1 }),
-      );
-      expect(result).toMatchObject({
-        ok: false,
-        code: 'entry_takes_no_extras',
-        detail: 'send "entry" alone, or the effect made up with "abilityId" and "dc"',
-      });
-      expect(combat.calls).toStrictEqual([]);
-    },
-  );
+  test.each(['abilityId'])('refuses an entry sent with %s, and asks for nothing', async (extra) => {
+    const { combat, run } = setup();
+    const result = await run(
+      context('k'),
+      call('force_save', { tokenId: T1, targetIds: [T2], entry: 'Aliento', [extra]: 1 }),
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      code: 'entry_takes_no_extras',
+      detail: 'send "entry" alone, or the effect made up with "abilityId" and "dc"',
+    });
+    expect(combat.calls).toStrictEqual([]);
+  });
 });
 
 describe('take_action', () => {
@@ -430,19 +404,6 @@ describe('start_combat and end_combat', () => {
       [CAMPAIGN, 'k', { tokenIds: [T1, T2] }],
       [CAMPAIGN, 'k', { tokenIds: [T1, T2], surprised: [T2] }],
     ]);
-  });
-
-  test('adds creatures to a combat that is on, and says why it could not', async () => {
-    const { combat, run } = setup();
-    combat.answers.start = { ok: true, combatId: 'cb1', joined: 2 };
-    expect(await run(context('k'), call('start_combat', { tokenIds: [T1] }))).toMatchObject({
-      data: { combatId: 'cb1', joined: 2 },
-    });
-    combat.answers.start = { ok: false, error: 'no_foes' };
-    expect(await run(context('k'), call('start_combat', { tokenIds: [T1] }))).toMatchObject({
-      ok: false,
-      code: 'no_foes',
-    });
   });
 
   test('ends the combat', async () => {

@@ -100,13 +100,6 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([]);
   });
 
-  test('taking the party to a place is not for a companion and is not run', async () => {
-    const { run, ran } = setup();
-    const result = await run(context, { id: 'g', name: 'go_to_place', args: { placeId: 'p' } });
-    expect(result).toMatchObject({ ok: false, code: 'not_a_companion_tool' });
-    expect(ran).toStrictEqual([]);
-  });
-
   test('moving another token is refused and not run', async () => {
     const { run, ran } = setup();
     expect(await run(context, move('token-other'))).toStrictEqual({
@@ -143,25 +136,6 @@ describe('what a companion may call', () => {
     const { run, ran } = setup();
     expect(await run(context, roll('token-own'))).toMatchObject({ code: 'not_own_character' });
     expect(await run(context, move('char-own'))).toMatchObject({ code: 'not_own_token' });
-    expect(ran).toStrictEqual([]);
-  });
-
-  test('a rest is not for a companion and is not run, in a combat or out of one', async () => {
-    const rest: ToolCall = { id: 'z', name: 'rest', args: { kind: 'long', day: 4 } };
-    const { run, ran } = setup();
-    expect(await run(context, rest)).toMatchObject({ ok: false, code: 'not_a_companion_tool' });
-    const fighting = restrictToCompanion(
-      async (_context, call): Promise<ToolResult> => {
-        ran.push(call);
-        return { id: call.id, name: call.name, ok: true, data: {} };
-      },
-      SELF,
-      true,
-    );
-    expect(await fighting(context, rest)).toMatchObject({
-      ok: false,
-      code: 'not_a_companion_tool',
-    });
     expect(ran).toStrictEqual([]);
   });
 

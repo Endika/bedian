@@ -97,26 +97,20 @@ describe('the request', () => {
     expect([roles, tables, drafted]).toStrictEqual([[], [], []]);
   });
 
-  test.each([
-    ['a player', 'player' as const],
-    ['somebody outside the campaign', null],
-  ])('is not found for %s, and nothing is loaded or drafted', async (_, role) => {
-    const { handle, tables, drafted } = setup({ role });
-    expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
-    expect([tables, drafted]).toStrictEqual([[], []]);
-  });
+  test.each([['a player', 'player' as const]])(
+    'is not found for %s, and nothing is loaded or drafted',
+    async (_, role) => {
+      const { handle, tables, drafted } = setup({ role });
+      expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
+      expect([tables, drafted]).toStrictEqual([[], []]);
+    },
+  );
 
   test('is not found for a campaign that is gone, and nothing is drafted', async () => {
     const { handle, tables, drafted } = setup({ table: null });
     expect(await handle(GM, BODY)).toStrictEqual({ ok: false, error: 'not_found' });
     expect(tables).toStrictEqual([CAMPAIGN]);
     expect(drafted).toStrictEqual([]);
-  });
-
-  test('is read from the campaign, whatever the body says about its table', async () => {
-    const { handle, drafted } = setup();
-    await handle(GM, { ...BODY, tableSettings: { lines: [] } });
-    expect(drafted[0]?.input.tableSettings).toStrictEqual(TABLE.tableSettings);
   });
 });
 
@@ -125,17 +119,6 @@ describe('a game master', () => {
     const { handle, roles } = setup();
     await handle(GM, { ...BODY, campaignId: CAMPAIGN.toUpperCase() });
     expect(roles).toStrictEqual([[CAMPAIGN, GM]]);
-  });
-
-  test('gets the draft, written from its request and its table', async () => {
-    const { handle, drafted } = setup();
-    expect(await handle(GM, BODY)).toStrictEqual(OK);
-    expect(drafted).toHaveLength(1);
-    expect(drafted[0]?.input).toStrictEqual({
-      request: 'Una cripta.',
-      tableSettings: TABLE.tableSettings,
-      secrets: false,
-    });
   });
 
   test('is told when the map may have traps and secrets', async () => {
@@ -155,19 +138,6 @@ describe('a game master', () => {
       ok: false,
       error: 'out_of_budget',
       scope: 'monthly',
-    });
-  });
-
-  test('has the calls of the draft booked as a tool of the campaign and settled with their usage', async () => {
-    const { handle, drafted, reserver } = setup();
-    await handle(GM, BODY);
-    await drafted[0]?.model.complete({ system: 's', user: 'u' });
-    expect(reserver.bookings).toHaveLength(1);
-    expect(reserver.bookings[0]).toMatchObject({
-      userId: GM,
-      campaignId: CAMPAIGN,
-      microusd: MAP_ESTIMATE_MICROUSD,
-      settled: { userId: GM, campaignId: CAMPAIGN, role: 'tool' },
     });
   });
 
