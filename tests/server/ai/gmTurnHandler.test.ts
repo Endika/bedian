@@ -40,7 +40,7 @@ import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
-import { board, boardToken, T1, T2, table } from '../board/boardFixtures';
+import { board, boardToken, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
 
 const CAMPAIGN = board().campaignId;
 const BOARD = board().id;
@@ -1165,6 +1165,43 @@ describe('the turns without the check of the request', () => {
     const reply = await playGmTurn(deps, context(), scene);
     expect(reply).toMatchObject({ ok: true, steps: 2 });
     expect(requests).toHaveLength(2);
+  });
+
+  describe('that reveal a token and speak for it in the same answer', () => {
+    const speech = [{ kind: 'speech' as const, speakerId: HIDDEN_FOE, text: '¿Quién va?' }];
+    const reveal = { id: 'v1', name: 'reveal', arguments: { tokenId: HIDDEN_FOE } };
+    const turn = (
+      hiddenSpeakerIds: string[] | undefined,
+      calls: (typeof reveal)[],
+      userId = GM,
+    ) => {
+      const { deps } = setup({
+        steps: [{ narration: speech, toolCalls: calls }, { narration: say('Fin.') }],
+      });
+      return playGmTurn(deps, context({ userId }), {
+        ...scene,
+        ...(hiddenSpeakerIds && { hiddenSpeakerIds }),
+      });
+    };
+    const spoken = async (reply: ReturnType<typeof turn>) =>
+      ok(await reply).blocks.some(({ kind }) => kind === 'speech');
+
+    test('are heard when the token may speak', async () => {
+      expect(await spoken(turn([HIDDEN_FOE], [reveal]))).toBe(true);
+    });
+
+    test('are not when it cannot speak, or was not revealed', async () => {
+      expect(await spoken(turn([T2], [reveal]))).toBe(false);
+      expect(await spoken(turn(undefined, [reveal]))).toBe(false);
+      expect(await spoken(turn([HIDDEN_FOE], []))).toBe(false);
+      expect(await spoken(turn([HIDDEN_FOE], [reveal], 'someone-else'))).toBe(false);
+      const moved = {
+        id: 'm1',
+        name: 'move_token',
+        arguments: { tokenId: HIDDEN_FOE, x: 5, y: 5 },
+      };
+      expect(await spoken(turn([HIDDEN_FOE], [moved as never]))).toBe(false);
+    });
   });
 
   const GALLERY =

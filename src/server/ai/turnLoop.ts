@@ -228,7 +228,11 @@ export async function playTurn<Tool extends { name: string }>(
 
     if (turn.read !== undefined) deps.log(`narration_read: ${turn.read}`);
     feedback.push(`Step ${steps}:`);
-    const narration = play.validateNarration(turn.narration);
+    const proposed = play.endsAtAcceptedNarration ? play.validateNarration(turn.narration) : null;
+    const results =
+      proposed === null || proposed.ok ? await runCalls(deps, play, turn.toolCalls, steps) : [];
+    // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
+    const narration = proposed ?? play.validateNarration(turn.narration);
     if (narration.ok) {
       blocks.push(...narration.blocks);
     } else {
@@ -240,8 +244,6 @@ export async function playTurn<Tool extends { name: string }>(
         continue;
       }
     }
-
-    const results = await runCalls(deps, play, turn.toolCalls, steps);
     tools.push(...results);
     feedback.push(...results.map(describe));
     if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {

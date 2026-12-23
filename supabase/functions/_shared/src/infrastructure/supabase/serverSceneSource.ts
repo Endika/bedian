@@ -128,6 +128,11 @@ export function createServerSceneSource({
         speakerIds: tokens
           .filter((t) => mayBeVoiced(t, speaksOf(t, profile.monsters)))
           .map((t) => t.id),
+        hiddenSpeakerIds: tokens
+          .filter(
+            (t) => t.hidden && mayBeVoiced({ ...t, hidden: false }, speaksOf(t, profile.monsters)),
+          )
+          .map((t) => t.id),
       };
     },
   };

@@ -65,6 +65,8 @@ export type GameMasterPort<Tool> = {
 export type GmScene = {
   blocks: readonly ContextBlock[];
   speakerIds: readonly string[];
+  /** The hidden tokens the model may speak for once it has revealed them. */
+  hiddenSpeakerIds?: readonly string[];
   /** Who runs the table; only the AI's turn is played here. */
   gmMode: GmMode;
 };
