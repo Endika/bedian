@@ -1,3 +1,4 @@
+import { castOfPlace } from '../../domain/campaign/dossier/castOf';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier';
 import type { PlaceSource } from '../../server/ai/placeTravel';
 
@@ -31,7 +32,12 @@ export function createServerPlaceSource(api: ServerPlaceApi): PlaceSource {
       const foes = encounters
         .filter((encounter) => encounter.placeId === placeId)
         .flatMap(({ foeList }) => foeList);
-      return { name: place.name, mapId: place.mapId, foes };
+      return {
+        name: place.name,
+        mapId: place.mapId,
+        foes,
+        people: castOfPlace(parsed.dossier, placeId),
+      };
     },
   };
 }

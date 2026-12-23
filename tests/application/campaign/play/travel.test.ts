@@ -36,7 +36,13 @@ async function start() {
   return { gateway: fake.as('gm'), dossiers, fake };
 }
 
-const trip = { sceneId: id(10), mapId: MAP, placeName: 'Cripta', encounters: [encounter] };
+const trip = {
+  sceneId: id(10),
+  mapId: MAP,
+  placeName: 'Cripta',
+  encounters: [encounter],
+  people: ['Odila'],
+};
 
 describe('travelling to a place', () => {
   test('takes the table there and notes the scene, without foes when a person is the game master', async () => {
@@ -66,6 +72,42 @@ describe('travelling to a place', () => {
     });
     expect(outcome.message).toContain('Encuentro preparado: 2 × Gul, ocultos.');
     expect(fake.store.board.tokens.filter((token) => token.monsterId === 'gul')).toHaveLength(2);
+    expect(outcome.message).toContain('En el tablero: Odila.');
+    expect(fake.store.board.tokens.find((token) => token.label === 'Odila')?.hidden).toBe(true);
+  });
+
+  test('puts the people in plain sight on a new board with no foes, when the AI runs the table', async () => {
+    const { gateway, dossiers, fake } = await start();
+    const onFixture = {
+      ...gateway,
+      viewAs: (request: Parameters<typeof gateway.viewAs>[0]) =>
+        gateway.viewAs({ ...request, boardId: BOARD }),
+      placeMany: (request: Parameters<typeof gateway.placeMany>[0]) =>
+        gateway.placeMany({ ...request, boardId: BOARD }),
+    };
+    const outcome = await travel(
+      { board: onFixture, dossiers },
+      CAMPAIGN,
+      { ...trip, encounters: [] },
+      { gmMode: 'ia', monsters },
+    );
+    expect(outcome.message).toContain(' En el tablero: Odila.');
+    expect(outcome.message).not.toContain('Encuentro preparado');
+    expect(fake.store.board.tokens.find((token) => token.label === 'Odila')).toMatchObject({
+      side: 'neutral',
+      monsterId: null,
+      hidden: false,
+    });
+  });
+
+  test('puts nothing on the new board of a place with neither foes nor people', async () => {
+    const { gateway, dossiers } = await start();
+    const alone = { ...trip, encounters: [], people: [] };
+    const outcome = await travel({ board: gateway, dossiers }, CAMPAIGN, alone, {
+      gmMode: 'ia',
+      monsters,
+    });
+    expect(outcome.message).not.toContain('encuentro');
   });
 
   test.each(['copiloto'] as const)(

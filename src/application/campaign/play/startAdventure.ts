@@ -1,3 +1,4 @@
+import { castOfScene } from '../../../domain/campaign/dossier/castOf';
 import type { GmGateway } from '../../ai/GmGateway';
 import { gmErrorMessage } from '../../ai/gmMessages';
 import type { MapSummary } from '../../board/MapRepository';
@@ -47,16 +48,17 @@ export async function startAdventure(
   if (current.value === null) {
     const stored = await deps.dossiers.load(campaignId);
     if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error), boardId };
-    const scene = stored.value?.dossier
-      ? scenePicker(stored.value.dossier, owned, null)[0]
-      : undefined;
+    const dossier = stored.value?.dossier;
+    const scene = dossier ? scenePicker(dossier, owned, null)[0] : undefined;
     const first = scene?.places.find((place): place is BarPlace => place.mapId !== null);
-    if (!scene || !first) return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
+    if (!dossier || !scene || !first)
+      return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
     const trip = await deps.travel({
       sceneId: scene.id,
       mapId: first.mapId,
       placeName: first.name,
       encounters: first.encounters,
+      people: castOfScene(dossier, scene.id),
     });
     if (!trip.ok) return { ok: false, message: trip.message, boardId };
     boardId = trip.arrival?.boardId ?? null;

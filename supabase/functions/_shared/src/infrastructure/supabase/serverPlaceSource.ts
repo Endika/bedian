@@ -1,4 +1,5 @@
 // Generated from src/infrastructure/supabase/serverPlaceSource.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { castOfPlace } from '../../domain/campaign/dossier/castOf.ts';
 import { parseDossier } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { PlaceSource } from '../../server/ai/placeTravel.ts';
 
@@ -32,7 +33,12 @@ export function createServerPlaceSource(api: ServerPlaceApi): PlaceSource {
       const foes = encounters
         .filter((encounter) => encounter.placeId === placeId)
         .flatMap(({ foeList }) => foeList);
-      return { name: place.name, mapId: place.mapId, foes };
+      return {
+        name: place.name,
+        mapId: place.mapId,
+        foes,
+        people: castOfPlace(parsed.dossier, placeId),
+      };
     },
   };
 }

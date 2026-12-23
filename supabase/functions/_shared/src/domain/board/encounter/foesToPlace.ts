@@ -4,14 +4,14 @@ import type { MonsterIndexEntry } from '../../rules/RuleProfile.ts';
 import type { BoardToken } from '../BoardToken.ts';
 import { MAX_LABEL_LENGTH } from '../GridMap.ts';
 import { categoryOfMonster } from '../monsterCategory.ts';
-import type { WantedFoe } from './placeFoes.ts';
+import type { WantedPiece } from './placePieces.ts';
 
 /** What a bestiary has to tell of a creature for it to be put on a board. */
 export type Creature = Pick<MonsterIndexEntry, 'id' | 'name' | 'sizes'>;
 
 export type FoesToPlace = {
   /** The foes the board still lacks, each with its name. */
-  wanted: WantedFoe[];
+  wanted: WantedPiece[];
   /** The creatures of the encounter the bestiary does not have, with how many of each. */
   unknown: DossierFoe[];
 };
@@ -37,7 +37,7 @@ export function foesToPlace(
   for (const { monsterId, count } of foeList) {
     asked.set(monsterId, (asked.get(monsterId) ?? 0) + count);
   }
-  const wanted: WantedFoe[] = [];
+  const wanted: WantedPiece[] = [];
   const unknown: DossierFoe[] = [];
   for (const [monsterId, count] of asked) {
     const monster = monsters.find(({ id }) => id === monsterId);

@@ -9,8 +9,10 @@ const HERE = 'b0000000-0000-4000-8000-0000000000a1';
 const THERE = 'b0000000-0000-4000-8000-0000000000a2';
 const MAP = 'e0000000-0000-4000-8000-000000000001';
 const PLACE = 'f0000000-0000-4000-8000-000000000001';
-const CRYPT: DossierPlace = { name: 'La cripta', mapId: MAP, foes: [] };
+const CRYPT: DossierPlace = { name: 'La cripta', mapId: MAP, foes: [], people: [] };
 const GUARDED: DossierPlace = { ...CRYPT, foes: [{ monsterId: 'skeleton', count: 3 }] };
+
+const PREPARED = { hiddenFoes: 2, missingFoes: 1, people: 0, missingPeople: 0 };
 
 type World = {
   places?: Record<string, DossierPlace>;
@@ -53,9 +55,9 @@ function setup(world: World = {}) {
         }
       );
     },
-    prepareFoes: async (...args) => {
+    prepare: async (...args) => {
       asked.foes.push(args);
-      return { placed: 2, missing: 1 };
+      return PREPARED;
     },
   });
   return { asked, go: (placeId = PLACE) => travel('gm', CAMPAIGN, HERE, placeId) };
@@ -71,7 +73,7 @@ describe('the foes of the place', () => {
       boardId: THERE,
       created: true,
       moved: 3,
-      foes: { placed: 2, missing: 1 },
+      prepared: PREPARED,
     });
     expect(asked.transfer).toHaveLength(1);
     expect(asked.foes).toStrictEqual([['gm', THERE, GUARDED]]);
@@ -85,8 +87,15 @@ describe('the foes of the place', () => {
       created: true,
       moved: 0,
       stayed: 'no_party',
-      foes: { placed: 2, missing: 1 },
+      prepared: PREPARED,
     });
+  });
+
+  test('are put with the people, or the people alone when it has no foes', async () => {
+    const visited = { ...CRYPT, people: ['Odila Marrec'] };
+    const { asked, go } = setup({ places: { [PLACE]: visited } });
+    expect(await go()).toMatchObject({ prepared: PREPARED });
+    expect(asked.foes).toStrictEqual([['gm', THERE, visited]]);
   });
 
   test('are not put again on a board that was there already', async () => {

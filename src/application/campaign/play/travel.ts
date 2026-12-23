@@ -7,20 +7,23 @@ import type { DossierRepository } from '../dossier/DossierRepository';
 import { bringGroupToMap, noteScene, type SceneOutcome } from './bringGroup';
 import { type EncounterToPrepare, prepareOnArrival } from './prepareEncounter';
 
-/** Where the group goes: the map of a place of a scene, with the encounters that place holds. */
+/** Where the group goes: the map of a place of a scene, with the encounters that place holds and the people of the scene. */
 export type Trip = {
   sceneId: string;
   mapId: string;
   placeName: string;
   encounters: readonly DossierEncounter[];
+  people: readonly string[];
 };
 
-/** The foes of these encounters, to be put on the board of the place the map draws. */
+/** The foes of these encounters and these people, to be put on the board of the place the map draws. */
 export const placeEncounters = (
   place: Pick<Trip, 'mapId' | 'placeName'>,
   encounters: readonly DossierEncounter[],
+  people: readonly string[] = [],
 ): EncounterToPrepare => ({
   foeList: encounters.flatMap(({ foeList }) => foeList),
+  people,
   placeName: place.placeName,
   mapId: place.mapId,
 });
@@ -38,7 +41,7 @@ export async function monstersOrNone(
 
 /**
  * Takes the table to the place of a scene with the group, and notes the scene as the one the group is in.
- * With the AI as game master nobody puts its foes on the board, so they are put as the group arrives.
+ * With the AI as game master nobody puts its foes and its people on the board, so they are put as the group arrives.
  */
 export async function travel(
   services: { board: BoardGateway; dossiers: DossierRepository },
@@ -56,7 +59,7 @@ export async function travel(
           services.board,
           campaignId,
           arrived,
-          placeEncounters(trip, trip.encounters),
+          placeEncounters(trip, trip.encounters, trip.people),
           mode.monsters,
         )
       : arrived,

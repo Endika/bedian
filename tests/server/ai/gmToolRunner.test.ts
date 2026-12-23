@@ -490,14 +490,14 @@ describe('go_to_place', () => {
     expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE]]);
   });
 
-  test('tells the model how many foes stand hidden there, and how many found no room', async () => {
+  test('tells the model how many foes and people are there, and how many found no room', async () => {
     const { run, stub } = setup();
     stub.travel = {
       ok: true,
       boardId: 'b-new',
       created: true,
       moved: 3,
-      foes: { placed: 2, missing: 1 },
+      prepared: { hiddenFoes: 2, missingFoes: 1, people: 3, missingPeople: 0 },
     };
     expect((await run(context(), go())).data).toStrictEqual({
       boardId: 'b-new',
@@ -505,6 +505,8 @@ describe('go_to_place', () => {
       moved: 3,
       hiddenFoes: 2,
       missingFoes: 1,
+      people: 3,
+      missingPeople: 0,
     });
   });
 

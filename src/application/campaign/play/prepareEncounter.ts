@@ -1,6 +1,6 @@
-import { MAX_PASTED_TOKENS } from '../../../domain/board/BoardToken';
 import { foesToPlace } from '../../../domain/board/encounter/foesToPlace';
-import { hiddenFoe, placeFoes } from '../../../domain/board/encounter/placeFoes';
+import { peopleToPlace } from '../../../domain/board/encounter/peopleToPlace';
+import { pieceToken, placeCast } from '../../../domain/board/encounter/placePieces';
 import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
 import type { BoardGateway } from '../../board/BoardGateway';
@@ -14,13 +14,15 @@ import {
 
 export type EncounterToPrepare = {
   foeList: readonly DossierFoe[];
+  /** The names of the people who are there with them. */
+  people?: readonly string[];
   /** What the place is called: a room of the map with that name is where the foes stand. */
   placeName: string;
   /** The map of the game master's library the place is drawn on. */
   mapId: string;
 };
 
-/** What to tell the game master; `placed` is how many foes went onto the board. */
+/** What to tell the game master; `placed` is how many pieces went onto the board. */
 export type PrepareOutcome = { ok: boolean; message: string; placed: number };
 
 /** The board the table plays on, if it was made from the map of the place. */
@@ -37,7 +39,7 @@ async function boardOfPlace(
 }
 
 /**
- * Puts the foes of an encounter on a board, hidden, where `placeFoes` chooses. The tokens of a creature
+ * Puts the foes of an encounter on a board, hidden, and the people who are there, where `placeCast` chooses. The tokens of a creature
  * that the board already holds count towards the encounter, so asking twice puts nothing twice. What does
  * not fit is said, never dropped. With no `boardId` the board is the one the table is on, if it is the
  * one made from the map of the place.
@@ -45,43 +47,44 @@ async function boardOfPlace(
 export async function prepareEncounter(
   board: BoardGateway,
   campaignId: string,
-  encounter: EncounterToPrepare,
+  { foeList, people = [], placeName, mapId }: EncounterToPrepare,
   monsters: readonly MonsterIndexEntry[],
   boardId?: string,
 ): Promise<PrepareOutcome> {
-  const target = boardId ?? (await boardOfPlace(board, campaignId, encounter.mapId));
+  const target = boardId ?? (await boardOfPlace(board, campaignId, mapId));
   if (target === null) return { ok: false, message: ENCOUNTER_NOT_HERE_MESSAGE, placed: 0 };
   const view = await board.viewAs({ boardId: target, viewer: 'gm' });
   if (!view.ok) return { ok: false, message: boardFailureMessage(view), placed: 0 };
   const { map, tokens, version } = view.value;
 
-  const { wanted, unknown } = foesToPlace(encounter.foeList, tokens, monsters);
-  if (wanted.length === 0) {
+  const { wanted: foes, unknown } = foesToPlace(foeList, tokens, monsters);
+  const absent = peopleToPlace(people, tokens);
+  if (foes.length + absent.length === 0) {
     return unknown.length === 0
       ? { ok: true, message: ENCOUNTER_READY_MESSAGE, placed: 0 }
       : { ok: false, message: encounterMessage([], [], unknown), placed: 0 };
   }
-  const plan = placeFoes(map, tokens, wanted.slice(0, MAX_PASTED_TOKENS), encounter.placeName);
-  const left = [...plan.left, ...wanted.slice(MAX_PASTED_TOKENS)];
+  const foesLurk = foeList.length > 0;
+  const plan = placeCast(map, tokens, { name: placeName, foes, people: absent, foesLurk });
   if (plan.placed.length === 0) {
-    return { ok: false, message: encounterMessage([], left, unknown), placed: 0 };
+    return { ok: false, message: encounterMessage([], plan.left, unknown), placed: 0 };
   }
   const put = await board.placeMany({
     boardId: target,
     version,
-    tokens: plan.placed.map(hiddenFoe),
+    tokens: plan.placed.map((piece) => pieceToken(piece, foesLurk)),
   });
   if (!put.ok) return { ok: false, message: boardFailureMessage(put), placed: 0 };
   return {
     ok: true,
-    message: encounterMessage(plan.placed, left, unknown),
+    message: encounterMessage(plan.placed, plan.left, unknown),
     placed: plan.placed.length,
   };
 }
 
 /**
- * With the AI as game master, nobody puts its foes on the board: when the table has just made the board of
- * a place, the encounters are put on it, once the group has crossed so that the foes keep away from it. A
+ * With the AI as game master, nobody puts its foes or its people on the board: when the table has just made the
+ * board of a place, they are put on it, once the group has crossed so that the foes keep away from it. A
  * board that was there already is left as it is, for what stands on it may be what is left of a fight.
  */
 export async function prepareOnArrival(
@@ -91,7 +94,9 @@ export async function prepareOnArrival(
   encounter: EncounterToPrepare,
   monsters: readonly MonsterIndexEntry[],
 ): Promise<BringOutcome> {
-  if (!arrived.arrival?.created || encounter.foeList.length === 0) return arrived;
+  if (!arrived.arrival?.created || (encounter.foeList.length === 0 && !encounter.people?.length)) {
+    return arrived;
+  }
   const prepared = await prepareEncounter(
     board,
     campaignId,
