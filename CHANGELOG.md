@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.286.0](https://github.com/Endika/bedian/compare/v0.285.0...v0.286.0) (2026-12-23)
+
+
+### Features
+
+* **sheet:** make a homebrew spell from one of the rules ([4dd6c63](https://github.com/Endika/bedian/commit/4dd6c637a0470f97c6b1265ffcad38e40e7a0b86))
+
 ## [0.285.0](https://github.com/Endika/bedian/compare/v0.284.0...v0.285.0) (2026-12-23)
 
 
