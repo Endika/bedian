@@ -93,7 +93,7 @@ export type MapCanvasProps = {
   /** The prop the prop tool has in hand, shown where the pointer would put it. */
   held?: HeldProp | null;
   /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
-  run?: readonly EdgeAddress[];
+  run?: readonly EdgeAddress[] | undefined;
   cursor?: Cell | null;
   selection?: Selection | null;
   /** A cell to bring into view when it changes, such as the one just picked. */

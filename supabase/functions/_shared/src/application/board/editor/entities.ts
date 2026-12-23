@@ -5,8 +5,12 @@ import type {
   AmbientLight,
   FlickerKind,
   GridMap,
+  Light,
+  MapToken,
+  PlacedProp,
   SizeCategory,
   TokenSide,
+  Zone,
   ZoneKind,
 } from '../../../domain/board/GridMap.ts';
 import { lightCell } from '../../../domain/board/lights.ts';
@@ -40,6 +44,18 @@ export function selectionExists(map: GridMap, selection: Selection): boolean {
     default:
       return map.tokens.some((token) => token.id === selection.id);
   }
+}
+
+/** A cell of what is picked that is worth bringing into view: the piece's own, or the first of a zone. */
+export function anchorOf(map: GridMap, { type, id }: Selection): Cell {
+  if (type === 'light') return lightCell(map, map.lights.find((l) => l.id === id) as Light);
+  if (type === 'zone') {
+    const [first] = (map.zones.find((z) => z.id === id) as Zone).cells as [number];
+    return { x: first % map.width, y: Math.floor(first / map.width) };
+  }
+  const piece = (type === 'token' ? map.tokens : propsOf(map)).find((p) => p.id === id);
+  const { x, y } = piece as MapToken | PlacedProp;
+  return { x, y };
 }
 
 /** Whether the selection is a zone that the map `before` a stroke did not have: the stroke made it. */
