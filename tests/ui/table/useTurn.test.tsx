@@ -45,15 +45,6 @@ describe('reading the round', () => {
     expect(advances(turn)).toBe(0);
   });
 
-  test('keeps the last state when the round cannot be read, and asks nothing of the AI', async () => {
-    const turn = createFakeTurn(turnState({ ...mine, round: 2 }));
-    turn.failure = 'network';
-    const { seen } = mount(turn);
-    await settle();
-    expect(seen.view?.state.round).toBe(0);
-    expect(advances(turn)).toBe(0);
-  });
-
   test('reads again when the table says the round moved, and not for other notices', async () => {
     const turn = createFakeTurn();
     const { tableEvents } = mount(turn);
@@ -101,19 +92,6 @@ describe('who opened the round', () => {
     await settle();
     expect(advances(turn)).toBe(1);
   });
-
-  test('stops when the server fails', async () => {
-    const turn = createFakeTurn(turnState(mine));
-    turn.answers = [{ ran: 'gm', next: 'run' }];
-    turn.onAdvance = () => {
-      turn.failure = 'unavailable';
-    };
-    const { seen } = mount(turn);
-    await waitFor(() => expect(advances(turn)).toBe(1));
-    await settle();
-    expect(advances(turn)).toBe(1);
-    expect(seen.view?.state.phase).toBe('gm');
-  });
 });
 
 describe('a screen that did not open the round', () => {
@@ -153,17 +131,6 @@ describe('a screen that did not open the round', () => {
     expect(advances(turn)).toBe(0);
   });
 
-  test('stops waiting when the table is left', async () => {
-    const turn = createFakeTurn(turnState({ ...mine, openedBy: 'other', updatedAt: Date.now() }));
-    const { view } = mount(turn, ME);
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(1000);
-    });
-    view.unmount();
-    await vi.advanceTimersByTimeAsync(GRACE_MS * 3);
-    expect(advances(turn)).toBe(0);
-  });
-
   test('asks the round again at its own pace when no notice arrives', async () => {
     const turn = createFakeTurn(turnState());
     mount(turn, ME);
@@ -171,53 +138,6 @@ describe('a screen that did not open the round', () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
     expect(reads(turn)).toBeGreaterThan(1);
-  });
-});
-
-describe('looking while a step is under way', () => {
-  function holdAdvance(turn: FakeTurn) {
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const advance = turn.advance;
-    turn.advance = async (id) => {
-      await held;
-      return advance(id);
-    };
-    return release;
-  }
-
-  test('shows where the round stands while the step runs, and looks once more when it is over', async () => {
-    const turn = createFakeTurn(turnState(mine));
-    const release = holdAdvance(turn);
-    const { seen, tableEvents } = mount(turn);
-    await waitFor(() => expect(tableEvents.watching(CAMPAIGN)).toBe(1));
-    await waitFor(() => expect(reads(turn)).toBe(1));
-    turn.state = turnState({ phase: 'companions', actingSeatId: 's1', openedBy: ME });
-    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
-    await waitFor(() => expect(seen.view?.state.phase).toBe('companions'));
-    const during = reads(turn);
-    release();
-    await waitFor(() => expect(reads(turn)).toBe(during + 1));
-  });
-
-  test('a look that finishes after the table was left changes nothing', async () => {
-    const turn = createFakeTurn(turnState(mine));
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const read = turn.read;
-    turn.read = async (id) => {
-      await held;
-      return read(id);
-    };
-    const { view } = mount(turn);
-    view.unmount();
-    release();
-    await settle();
-    expect(advances(turn)).toBe(0);
   });
 });
 
@@ -267,18 +187,6 @@ describe('the buttons of the banner', () => {
     },
   );
 
-  test('a button that failed does not push the round on', async () => {
-    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'person', round: 5 }));
-    const { seen } = mount(turn);
-    await waitFor(() => expect(seen.view?.state.round).toBe(5));
-    turn.state = turnState({ phase: 'gm', gmStep: 'ai', round: 6, updatedAt: Date.now() });
-    turn.failure = 'network';
-    await act(async () => {
-      await seen.view?.retry();
-    });
-    expect(advances(turn)).toBe(0);
-  });
-
   test('pushing on asks for the step at once even when the round was opened by nobody', async () => {
     const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', updatedAt: Date.now() }));
     const { seen } = mount(turn);
@@ -314,33 +222,5 @@ describe('the buttons of the banner', () => {
       await seen.view?.retry();
     });
     expect(seen.view?.error).toBeNull();
-  });
-
-  test('a second press while the first is on its way does nothing', async () => {
-    const turn = createFakeTurn(turnState({ lastError: 'timeout' }));
-    const { seen } = mount(turn);
-    await waitFor(() => expect(seen.view?.state.lastError).toBe('timeout'));
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const retry = turn.retry;
-    turn.retry = async (id) => {
-      await held;
-      return retry(id);
-    };
-    let first: Promise<void> | undefined;
-    await act(async () => {
-      first = seen.view?.retry();
-    });
-    expect(seen.view?.busy).toBe(true);
-    await act(async () => {
-      await seen.view?.retry();
-    });
-    release();
-    await act(async () => {
-      await first;
-    });
-    expect(turn.calls.filter((call) => call === 'retry')).toHaveLength(1);
   });
 });

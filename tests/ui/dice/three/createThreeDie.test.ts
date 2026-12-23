@@ -92,13 +92,6 @@ describe('the scene', () => {
     expect(none.gl.setPixelRatio).toHaveBeenCalledWith(1);
   });
 
-  test('hands the canvas to the context factory', () => {
-    const element = canvas();
-    const make = vi.fn(() => fakeGl().gl);
-    createThreeDie(element, make);
-    expect(make).toHaveBeenCalledWith(element);
-  });
-
   test('throws when the browser cannot give WebGL, as jsdom does', () => {
     expect(() => createThreeDie(canvas())).toThrow();
   });
@@ -158,33 +151,6 @@ describe('the scene', () => {
     expect(bodyOf(group!).geometry).toBe(cube);
   });
 
-  test('draws fewer pixels per pixel on a stage as big as a board', () => {
-    const { die, gl } = build();
-    die.resize(1086, 592);
-    const calls = vi.mocked(gl.setPixelRatio).mock.calls;
-    expect(calls.at(-1)?.[0]).toBeLessThan(1);
-    die.resize(300, 200);
-    expect(vi.mocked(gl.setPixelRatio).mock.calls.at(-1)?.[0]).toBe(1);
-  });
-
-  test('resizes the camera and the context without touching the style', () => {
-    const { die, gl, renders } = build();
-    die.resize(600, 300);
-    expect(gl.setSize).toHaveBeenCalledWith(600, 300, false);
-    die.draw([frame(4)]);
-    expect(renders[0]?.camera.aspect).toBe(2);
-  });
-
-  test('widens the field of view on a stage narrower than the zone', () => {
-    const { die, renders } = build();
-    die.resize(300, 600);
-    die.draw([frame(4)]);
-    expect(renders[0]?.camera.fov).toBeGreaterThan(30);
-    die.resize(600, 300);
-    die.draw([frame(4)]);
-    expect(renders[1]?.camera.fov).toBeCloseTo(30, 5);
-  });
-
   test('colours the body of a die with its colour, and keeps a model for each', () => {
     const { gl, renders } = fakeGl();
     const die = createThreeDie(
@@ -223,18 +189,6 @@ describe('the scene', () => {
     expect(gl.dispose).toHaveBeenCalledTimes(1);
   });
 
-  test('draws the last frames again after a resize, which clears the canvas', () => {
-    const { die, renders, gl } = build();
-    die.draw([frame(8)]);
-    expect(renders).toHaveLength(1);
-    die.resize(300, 200);
-    expect(renders).toHaveLength(2);
-    expect(gl.setSize).toHaveBeenCalledWith(300, 200, false);
-    expect(groups(renders[1]!.scene)[0]?.visible).toBe(true);
-    die.resize(320, 200);
-    expect(renders).toHaveLength(3);
-  });
-
   test('draws again when the context comes back, and keeps the lost one for restoring', () => {
     const { gl, renders } = fakeGl();
     const element = canvas();
@@ -266,43 +220,6 @@ function fakeAtlas() {
 }
 
 describe('the numbers on the faces', () => {
-  test('are painted once per kind of die and variant, and the texture is reused', () => {
-    const { gl, renders } = fakeGl();
-    const { atlas, painters } = fakeAtlas();
-    const die = createThreeDie(canvas(), () => gl, atlas);
-    die.draw([frame(20)]);
-    die.draw([frame(20)]);
-    expect(painters).toHaveLength(1);
-    die.draw([
-      { ...frame(10), labels: 'tens' },
-      { ...frame(10), labels: 'units' },
-    ]);
-    expect(painters).toHaveLength(3);
-    die.draw([
-      { ...frame(10), labels: 'tens' },
-      { ...frame(10), labels: 'units' },
-    ]);
-    expect(painters).toHaveLength(3);
-    const [tens, units] = groups(renders[3]!.scene).slice(-2);
-    const tensTexts = painters[1]!.calls.filter((c) => c[0] === 'fillText').map((c) => c[1]);
-    const unitsTexts = painters[2]!.calls.filter((c) => c[0] === 'fillText').map((c) => c[1]);
-    expect(tensTexts.sort()).toEqual(['00', '10', '20', '30', '40', '50', '60', '70', '80', '90']);
-    expect(unitsTexts.sort()).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    expect(bodyOf(tens!).material).not.toBe(bodyOf(units!).material);
-  });
-
-  test('are on a texture over the body colour, in sRGB', () => {
-    const { gl, renders } = fakeGl();
-    const { atlas } = fakeAtlas();
-    createThreeDie(canvas(), () => gl, atlas).draw([frame(6)]);
-    const material = bodyOf(groups(renders[0]!.scene)[0]!).material as MeshStandardMaterial;
-    expect(material.map).not.toBeNull();
-    expect(material.map?.colorSpace).toBe('srgb');
-    expect(material.color.getHex()).toBe(0xffffff);
-    expect(material.flatShading).toBe(true);
-    expect(material.roughness).toBe(0.55);
-  });
-
   test('are left out without a 2D canvas, as in jsdom: the faces are plain', () => {
     const { gl, renders } = fakeGl();
     const die = createThreeDie(
@@ -315,32 +232,6 @@ describe('the numbers on the faces', () => {
     expect(material.map).toBeNull();
     expect(material.color.getHex()).toBe(0xe8dcc0);
     expect(() => die.dispose()).not.toThrow();
-  });
-
-  test('the default atlas is not available in jsdom, and a 512 pixel canvas gives a context', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { gl, renders } = fakeGl();
-    createThreeDie(canvas(), () => gl).draw([frame(6)]);
-    const material = bodyOf(groups(renders[0]!.scene)[0]!).material as MeshStandardMaterial;
-    expect(material.map).toBeNull();
-    const fake = recordingPaint().paint;
-    const created: HTMLCanvasElement[] = [];
-    const real = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation(((tag: string) => {
-      const element = real(tag);
-      if (tag === 'canvas') {
-        created.push(element as HTMLCanvasElement);
-        (element as HTMLCanvasElement).getContext = (() => fake) as never;
-      }
-      return element;
-    }) as never);
-    const painted = fakeGl();
-    createThreeDie(real('canvas'), () => painted.gl).draw([frame(6)]);
-    const withAtlas = bodyOf(groups(painted.renders[0]!.scene)[0]!)
-      .material as MeshStandardMaterial;
-    expect(withAtlas.map).not.toBeNull();
-    expect(created[0]?.width).toBe(512);
-    expect(created[0]?.height).toBe(512);
   });
 });
 

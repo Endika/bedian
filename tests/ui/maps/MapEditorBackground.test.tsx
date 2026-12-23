@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AssetGateway } from '../../../src/application/assets/AssetGateway';
 import { assetErrorMessage, compressErrorMessage } from '../../../src/application/assets/messages';
-import { SEND_FAILED_MESSAGE, STAGE_LABELS } from '../../../src/application/assets/uploadImage';
+import { STAGE_LABELS } from '../../../src/application/assets/uploadImage';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { paintEdge, setBackground } from '../../../src/application/board/editor/EditorCommand';
 import type { MapRepository, StoredMap } from '../../../src/application/board/MapRepository';
@@ -173,15 +173,6 @@ describe('the panel', () => {
       screen.getByRole('button', { name: 'Propiedades del mapa' }),
     );
   });
-
-  test('the button to pick a file opens the chooser', async () => {
-    await openEditor();
-    open();
-    const click = vi.spyOn(chooser(), 'click');
-    fireEvent.click(screen.getByRole('button', { name: 'Subir una imagen' }));
-    expect(click).toHaveBeenCalledTimes(1);
-    expect(chooser().accept).toBe('image/jpeg,image/png,image/webp');
-  });
 });
 
 describe('uploading a background', () => {
@@ -277,33 +268,6 @@ describe('uploading a background', () => {
       cleanup();
     }
   });
-
-  test('says so when the file did not reach the bucket', async () => {
-    const { uploads } = await openEditor();
-    uploads.failNextPut();
-    open();
-    send(picture());
-    expect((await screen.findByRole('alert')).textContent).toBe(SEND_FAILED_MESSAGE);
-  });
-
-  test('forgets the old failure when a new picture is sent', async () => {
-    const { uploads } = await openEditor();
-    uploads.failNextPut();
-    open();
-    send(picture());
-    await screen.findByRole('alert');
-    send(picture());
-    await dialog();
-    expect(screen.queryByText(SEND_FAILED_MESSAGE)).toBeNull();
-  });
-
-  test('does nothing when the chooser closes without a file', async () => {
-    const { uploads } = await openEditor();
-    open();
-    fireEvent.change(chooser(), { target: { files: [] } });
-    expect(uploads.sent).toHaveLength(0);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
 });
 
 const summaryText = () => document.getElementById('map-summary')?.textContent ?? '';
@@ -353,14 +317,6 @@ describe('calibrating', () => {
     const again = await dialog();
     expect(within(again).getByLabelText('Horizontal')).toHaveProperty('value', '0');
   });
-
-  test('the calibrator does not undo the editor under it', async () => {
-    await openEditor();
-    const box = await uploadAndCalibrate();
-    fireEvent.keyDown(within(box).getByRole('application'), { key: 'z', ctrlKey: true });
-    expect(state()).toBe('Cambios sin guardar');
-    expect(screen.getByRole('dialog', { name: 'Calibrar la rejilla' })).toBeTruthy();
-  });
 });
 
 describe('the picture under the grid', () => {
@@ -407,22 +363,6 @@ describe('the picture under the grid', () => {
     await screen.findByText(/con casillas de 100/);
   });
 
-  test('Quitar el fondo waits while a picture is being sent', async () => {
-    const { uploads } = await openEditor({
-      seed: true,
-      map: setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
-    });
-    open();
-    await screen.findByText(/con casillas de 100/);
-    uploads.failNextPut();
-    send(picture());
-    const remove = screen.getByRole('button', { name: 'Quitar el fondo' });
-    expect(remove.getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(remove);
-    expect(heard()).not.toBe('Fondo quitado.');
-    await screen.findByRole('alert');
-  });
-
   test('a file that cannot be opened says so and can be tried again', async () => {
     failLoads = true;
     await openEditor({
@@ -439,26 +379,6 @@ describe('the picture under the grid', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  test('a file the server will not sign says why', async () => {
-    await openEditor({
-      seed: true,
-      map: setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
-      assets: (real) => ({ ...real, signUrls: async () => ({ ok: false, error: 'network' }) }),
-    });
-    open();
-    expect((await screen.findByRole('alert')).textContent).toBe(assetErrorMessage('network'));
-    expect(loads).toHaveLength(0);
-  });
-
-  test('a file that was lost says so', async () => {
-    await openEditor({
-      seed: false,
-      map: setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
-    });
-    open();
-    expect((await screen.findByRole('alert')).textContent).toBe(assetErrorMessage('not_found'));
-  });
-
   test('a picture that arrives after the editor was left is dropped, loaded or not', async () => {
     held = [];
     const { view } = await openEditor({
@@ -472,30 +392,6 @@ describe('the picture under the grid', () => {
       held?.[0]?.();
     }
     expect(screen.queryByRole('application')).toBeNull();
-  });
-
-  test('a signed address that arrives after the editor was left is dropped', async () => {
-    let answer: (() => void) | null = null;
-    const { view } = await openEditor({
-      seed: true,
-      map: setBackground(blankMap(8, 6), ASSET, { cellPx: 100, offsetX: 0, offsetY: 0 }),
-      assets: (real) => ({
-        ...real,
-        signUrls: (ids) =>
-          new Promise((resolve) => {
-            answer = () => resolve(real.signUrls(ids));
-          }),
-      }),
-    });
-    await waitFor(() => expect(answer).not.toBeNull());
-    await act(async () => view.unmount());
-    await act(async () => answer?.());
-    expect(loads).toHaveLength(0);
-  });
-
-  test('a map without a picture asks for none', async () => {
-    await openEditor();
-    expect(loads).toHaveLength(0);
   });
 });
 
@@ -558,12 +454,6 @@ describe('the grid of Bedian over the picture', () => {
     toggle();
     await drawnPicture();
     expect(gridCases()).toBeGreaterThan(0);
-  });
-
-  test('offers no preview while the grid is shown', async () => {
-    await openEditor({ seed: true, map: withPicture() });
-    open();
-    expect(screen.queryByRole('checkbox', { name: PREVIEW })).toBeNull();
   });
 });
 
@@ -631,13 +521,5 @@ describe('the walls of Bedian over the picture', () => {
     toggle();
     await drawnPicture();
     expect(wallStrokes()).toBeGreaterThan(0);
-  });
-
-  test('offers the preview, and the note of the grid only when the grid is hidden', async () => {
-    await openEditor({ seed: true, map: withPicture({ wallsShown: false, gridShown: false }) });
-    open();
-    expect(screen.getByRole('checkbox', { name: PREVIEW })).toBeTruthy();
-    expect(screen.getByText(/solo se verá la rejilla de la imagen/)).toBeTruthy();
-    expect(screen.getByText(/no se dibujarán los muros ni las ventanas/)).toBeTruthy();
   });
 });

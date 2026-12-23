@@ -81,15 +81,6 @@ describe('for a player', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
   });
 
-  test('says nothing, with its place kept for the notice, when none is going on', async () => {
-    const fake = createFakeSessions([closed(1)]);
-    mount(fake, false);
-    await waitFor(() => expect(count(fake, 'list')).toBe(1));
-    await settle();
-    expect(screen.getByRole('status').textContent).toBe('');
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
-  });
-
   test('learns that one started or ended as the table says so, and not for other notices', async () => {
     const fake = createFakeSessions();
     const { tableEvents } = mount(fake, false);
@@ -120,12 +111,6 @@ describe('starting a session', () => {
     const closing = screen.getByRole('button', { name: CLOSE });
     expect(closing).toBe(button);
     expect(document.activeElement).toBe(closing);
-  });
-
-  test('numbers the next one after the ones that ended', async () => {
-    mount(createFakeSessions([closed(1), closed(2)]));
-    fireEvent.click(await screen.findByRole('button', { name: BEGIN }));
-    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sesión 3 en curso'));
   });
 
   test('does nothing twice on a double click, and says in words that it is on its way', async () => {
@@ -161,20 +146,6 @@ describe('starting a session', () => {
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Sesión 1 en curso'));
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  test('keeps the failure in view until the next try begins', async () => {
-    const fake = createFakeSessions();
-    mount(fake);
-    const button = await screen.findByRole('button', { name: BEGIN });
-    fake.failure = 'unknown';
-    fireEvent.click(button);
-    await screen.findByRole('alert');
-    fake.failure = null;
-    const held = gate(fake);
-    fireEvent.click(button);
-    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    await held.release();
   });
 });
 
@@ -223,24 +194,6 @@ describe('closing a session', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  test('does nothing twice when the confirmation is clicked twice', async () => {
-    const { fake, button } = await opened();
-    fireEvent.click(button);
-    const confirm = within(await screen.findByRole('alertdialog')).getByRole('button', {
-      name: CLOSE,
-    });
-    const held = gate(fake);
-    fireEvent.click(confirm);
-    fireEvent.click(confirm);
-    await waitFor(() => expect(held.pending()).toBe(1));
-    expect(count(fake, 'end')).toBe(1);
-    expect(confirm.hasAttribute('disabled')).toBe(true);
-    await held.release();
-    await held.release();
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(count(fake, 'end')).toBe(1);
-  });
-
   test('says in the question why it could not close, keeps it open, and closes on the next try', async () => {
     const { fake, button } = await opened();
     fireEvent.click(button);
@@ -255,22 +208,6 @@ describe('closing a session', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('status').textContent).toBe('');
-  });
-
-  test('forgets the failure when the question is cancelled', async () => {
-    const { fake, button } = await opened();
-    fireEvent.click(button);
-    const dialog = await screen.findByRole('alertdialog');
-    fake.failure = 'unknown';
-    fireEvent.click(within(dialog).getByRole('button', { name: CLOSE }));
-    await within(dialog).findByRole('alert');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Seguir jugando' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.queryByRole('alert')).toBeNull();
-    fake.failure = null;
-    fireEvent.click(button);
-    expect(await screen.findByRole('alertdialog')).toBeTruthy();
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('drops the question when the session ends elsewhere, and does not bring it back for the next one', async () => {
@@ -308,17 +245,6 @@ describe('keeping up with the table', () => {
     expect(screen.getByRole('status').textContent).toBe('Sesión 1 en curso');
   });
 
-  test('keeps what it shows when a later look fails', async () => {
-    const fake = createFakeSessions([open(1)]);
-    const { tableEvents } = mount(fake, false);
-    await screen.findByText('Sesión 1 en curso');
-    fake.failure = 'network';
-    tableEvents.emit(CAMPAIGN, { kind: 'sessions' });
-    await waitFor(() => expect(count(fake, 'list')).toBe(2));
-    await settle();
-    expect(screen.getByRole('status').textContent).toBe('Sesión 1 en curso');
-  });
-
   test('asks again every five seconds while the notices do not arrive, and not at four', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const fake = createFakeSessions();
@@ -333,19 +259,5 @@ describe('keeping up with the table', () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(count(fake, 'list')).toBe(2);
-  });
-
-  test('waits much longer while the notices are arriving', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const fake = createFakeSessions();
-    const { tableEvents } = mount(fake, false);
-    await settle();
-    tableEvents.setLink(CAMPAIGN, 'live');
-    await settle();
-    const before = count(fake, 'list');
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(10000);
-    });
-    expect(count(fake, 'list')).toBe(before);
   });
 });

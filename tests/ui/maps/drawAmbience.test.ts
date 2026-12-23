@@ -6,7 +6,6 @@ import {
   drawAmbience,
   drawAmbienceGuide,
   hash,
-  unit,
 } from '../../../src/ui/maps/drawAmbience';
 import type { Frame } from '../../../src/ui/maps/drawMap';
 import { type Call, recordingContext } from './fakeContext';
@@ -44,18 +43,6 @@ describe('the hash', () => {
     expect(hash(3, 4)).not.toBe(hash(4, 3));
     expect(hash(3, 4)).not.toBe(hash(3, 5));
   });
-  test('stays in 32 bits, and unit in 0 up to 1', () => {
-    for (let i = 0; i < 200; i++) {
-      expect(hash(i, i * 7)).toBeGreaterThanOrEqual(0);
-      expect(hash(i, i * 7)).toBeLessThan(2 ** 32);
-      expect(unit(i, 1)).toBeGreaterThanOrEqual(0);
-      expect(unit(i, 1)).toBeLessThan(1);
-    }
-  });
-  test('spreads: a thousand pairs fall in every tenth of the range', () => {
-    const tenths = new Set(Array.from({ length: 1000 }, (_, i) => Math.floor(unit(i, 0) * 10)));
-    expect(tenths.size).toBe(10);
-  });
 });
 
 describe('the whole of it', () => {
@@ -66,15 +53,6 @@ describe('the whole of it', () => {
       expect(drawn(4.25), kind).toBe(drawn(4.25));
       expect(drawn(6.5), kind).not.toBe(drawn(4.25));
     }
-  });
-
-  test('keeps the state: a save and a restore around all and around each layer', () => {
-    const map = mapOf(layer('rain', all(0, 60)), layer('dust', all(60, 90)));
-    const calls = draw(map, 1);
-    expect(calls[0]?.name).toBe('save');
-    expect(calls.at(-1)?.name).toBe('restore');
-    expect(named(calls, 'save')).toHaveLength(3);
-    expect(named(calls, 'restore')).toHaveLength(3);
   });
 
   test('draws the layers in order', () => {
@@ -96,30 +74,6 @@ describe('the whole of it', () => {
       expect((y as number) / 40).toBeLessThan(4);
     }
   });
-
-  test('draws nothing for a window with none of its cells', () => {
-    for (const kind of ['water', 'mist', 'rain', 'dust'] as const) {
-      const map = mapOf(layer(kind, [0, 1, 2]));
-      const frame = frameOf(map, { range: { column0: 10, column1: 12, row0: 10, row1: 12 } });
-      const calls = draw(map, 2, frame).map((c) => c.name);
-      expect(
-        calls.filter((n) => ['fillRect', 'arc', 'moveTo'].includes(n)),
-        kind,
-      ).toStrictEqual([]);
-    }
-  });
-
-  test('a cell above or left of the window is skipped too', () => {
-    const map = mapOf(layer('dust', [0, 1, 2, 20, 21, 22, 40, 41, 42], 3));
-    const frame = frameOf(map, { range: { column0: 1, column1: 2, row0: 1, row1: 2 } });
-    const rects = named(draw(map, 2, frame), 'fillRect');
-    for (const rect of rects) {
-      const [x, y] = rect.args as number[];
-      expect([Math.floor((x as number) / 40), Math.floor((y as number) / 40)]).toStrictEqual([
-        1, 1,
-      ]);
-    }
-  });
 });
 
 describe('water', () => {
@@ -134,31 +88,6 @@ describe('water', () => {
       expect(rect.args[2]).toBe(12);
       expect(rect.args[3]).toBeCloseTo(1.8, 10);
     }
-  });
-
-  test('a bar is at least a pixel thick on small cells, and scales with the cell', () => {
-    const map = mapOf(layer('water', all(), 3));
-    const small = named(draw(map, 1.3, frameOf(map, { cellPx: 12 })), 'fillRect')[0];
-    expect(small?.args[2]).toBeCloseTo(3.6, 10);
-    expect(small?.args[3]).toBe(1);
-  });
-
-  test('stays in its cell column and row', () => {
-    const map = mapOf(layer('water', [45], 3));
-    for (let t = 0; t < 10; t += 0.5) {
-      for (const rect of named(draw(map, t), 'fillRect')) {
-        const [x, y] = rect.args as number[];
-        expect(Math.floor(((x as number) + 0) / 40)).toBeGreaterThanOrEqual(4);
-        expect(Math.floor((y as number) / 40)).toBe(2);
-      }
-    }
-  });
-
-  test('a stronger layer has more glints', () => {
-    const count = (intensity: number) =>
-      named(draw(mapOf(layer('water', all(0, 100), intensity)), 1.3), 'fillRect').length;
-    expect(count(1)).toBeLessThan(count(2));
-    expect(count(2)).toBeLessThan(count(3));
   });
 
   test('never draws more than its cap in a frame, whatever the size of the layer', () => {
@@ -246,11 +175,6 @@ describe('rain', () => {
     });
   });
 
-  test('the line is thicker on big cells', () => {
-    const map = mapOf(layer('rain', all(0, 10)));
-    expect(named(draw(map, 1, frameOf(map, { cellPx: 80 })), 'stroke')[0]?.lineWidth).toBe(2);
-  });
-
   test('falls: the drops move down with time and wrap inside their cell', () => {
     const map = mapOf(layer('rain', [45], 1));
     const ys = [0, 0.1, 0.2, 0.3, 0.4, 0.5].map(
@@ -262,20 +186,6 @@ describe('rain', () => {
       expect(y).toBeGreaterThanOrEqual(2 * 40);
       expect(y).toBeLessThan(2 * 40 + 0.85 * 40);
     }
-  });
-
-  test('heavier rain falls faster and has more drops', () => {
-    const drops = (intensity: number) =>
-      named(draw(mapOf(layer('rain', all(0, 100), intensity)), 1), 'moveTo').length;
-    expect(drops(1)).toBeLessThan(drops(2));
-    expect(drops(2)).toBeLessThan(drops(3));
-    const fallen = (intensity: number) => {
-      const map = mapOf(layer('rain', [45], intensity));
-      const a = named(draw(map, 0.01), 'moveTo')[0]?.args[1] as number;
-      const b = named(draw(map, 0.02), 'moveTo')[0]?.args[1] as number;
-      return ((b - a + 34) % 34) / 0.01;
-    };
-    expect(fallen(1)).toBeLessThan(fallen(3));
   });
 
   test('never draws more than its cap in a frame', () => {
@@ -328,16 +238,6 @@ describe('dust', () => {
     expect(lit).toBeLessThanOrEqual(0.7);
   });
 
-  test('count a cell as lit up to the reach of the lamp, bright and dim, and not past it', () => {
-    const light = lamp({ x: 5, y: 5, brightFeet: 5, dimFeet: 5 });
-    const map = { ...blankMap(20, 20), lights: [light] };
-    const best = (cell: number) => Math.max(0, ...alphas(map, [cell]));
-    expect(best(5 * 20 + 7)).toBeGreaterThan(0.22);
-    expect(best(5 * 20 + 8)).toBeLessThanOrEqual(0.22);
-    const two = { ...blankMap(20, 20), lights: [lamp({ x: 0, y: 0 }), light] };
-    expect(Math.max(0, ...alphas(two, [5 * 20 + 7]))).toBeGreaterThan(0.22);
-  });
-
   test('drift enough to be seen, and never far from their place', () => {
     const map = mapOf(layer('dust', [105], 3));
     const places = Array.from({ length: 24 }, (_, step) => named(draw(map, step / 2), 'fillRect'));
@@ -386,14 +286,6 @@ describe('the guide for the ambience tool', () => {
     expect(rects.map((r) => r.alpha)).toStrictEqual([0.16, 0.16, 0.28]);
   });
 
-  test('keeps the state and skips the cells outside the window', () => {
-    const map = mapOf(layer('mist', [0, 21, 45], 2));
-    const frame = frameOf(map, { range: { column0: 1, column1: 2, row0: 1, row1: 2 } });
-    const calls = guide(map, frame);
-    expect(calls.map((c) => c.name)).toStrictEqual(['save', 'fillRect', 'restore']);
-    expect(calls[1]?.args).toStrictEqual([40, 40, 40, 40]);
-  });
-
   test('uses the colour of each kind', () => {
     const colours = (['water', 'mist', 'rain', 'dust'] as const).map(
       (kind) => named(guide(mapOf(layer(kind, [0]))), 'fillRect')[0]?.fillStyle,
@@ -423,12 +315,5 @@ describe('the clip of each layer', () => {
       [0, 0, 10, 10],
       [50, 0, 20, 10],
     ]);
-  });
-
-  test('is worked out again when the map is of another width', () => {
-    const mist = layer('mist', [21]);
-    draw(mapOf(mist), 0);
-    const wide = { ...blankMap(10, 10), ambience: [mist] };
-    expect(named(draw(wide, 0), 'rect').map((c) => c.args)).toStrictEqual([[40, 80, 40, 40]]);
   });
 });

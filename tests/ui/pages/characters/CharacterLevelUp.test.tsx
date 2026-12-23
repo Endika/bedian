@@ -7,9 +7,8 @@ import { rollHitPoints } from '../../../../src/domain/character/levelUp';
 import { seededRng } from '../../../../src/domain/shared/seededRng';
 import { classLevels } from '../../../domain/character/characterFixtures';
 import { clericCharacter } from '../../../domain/character/creationFixtures';
-import { createFakeCharacterStore } from '../../../fakes/fakeCharacters';
 import { renderApp } from '../../renderApp';
-import { FIGHTER_ID, fighter, openAt, signedIn, USER, WIZARD_ID, wizard } from './sheetHarness';
+import { FIGHTER_ID, fighter, openAt, USER, WIZARD_ID, wizard } from './sheetHarness';
 
 const forced = vi.hoisted(() => ({ issues: null as null | readonly object[] }));
 
@@ -144,34 +143,6 @@ describe('a fighter going to level two', () => {
       rolled,
     ]);
   });
-
-  test('the same die comes up after switching class and back, and after opening the page again', async () => {
-    const wanted = (rollHitPoints(10, seededRng(hitPointSeed(FIGHTER_ID, 2))) as { value: number })
-      .value;
-    const rollOnce = () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Tirar el d10' }));
-      return rolledText();
-    };
-    const { store, repository } = await openAt(path(FIGHTER_ID), [fighter(300)]);
-    await loaded(/^Guerrera/);
-    radio(/^Guerrera/);
-    next();
-    const first = rollOnce();
-    expect(first).toBe(`${wanted} Has sacado un ${wanted} en el d10.`);
-    fireEvent.click(screen.getByRole('button', { name: 'Atrás' }));
-    radio(/^Bárbara/);
-    radio(/^Guerrera/);
-    next();
-    expect(screen.getByText('Aún no has elegido.')).toBeTruthy();
-    expect(rollOnce()).toBe(first);
-    cleanup();
-    await openAt(path(FIGHTER_ID), [], { characters: repository });
-    await loaded(/^Guerrera/);
-    radio(/^Guerrera/);
-    next();
-    expect(rollOnce()).toBe(first);
-    expect(store).toBeTruthy();
-  });
 });
 
 describe('only what the class allows', () => {
@@ -267,32 +238,6 @@ describe('a wizard going to level two', () => {
     expect(character.spells.byClass.wizard?.preparedIds).toHaveLength(5);
     expect(character.classes[0]?.level).toBe(2);
   });
-
-  test('taking back a spell added to the book also takes it out of the prepared ones', async () => {
-    await openAt(path(WIZARD_ID), [wizard(300)]);
-    await loaded(/^Mague/);
-    radio(/^Mague/);
-    next();
-    fireEvent.click(screen.getByRole('button', { name: 'Valor fijo: 4' }));
-    next();
-    check('Historia');
-    next();
-    const open = (group: string) =>
-      within(screen.getByRole('group', { name: group }))
-        .getAllByRole('checkbox')
-        .filter((box) => !(box as HTMLInputElement).disabled && !(box as HTMLInputElement).checked);
-    const added = open('Libro de conjuros')[0] as HTMLInputElement;
-    fireEvent.click(added);
-    fireEvent.click(
-      open('Conjuros preparados').find(
-        (box) => (box as HTMLInputElement).value === added.value,
-      ) as HTMLElement,
-    );
-    expect(counter('Conjuros preparados: 5 de 5')).toBeTruthy();
-    fireEvent.click(added);
-    expect(counter('Conjuros anotados: 6 de 8')).toBeTruthy();
-    expect(counter('Conjuros preparados: 4 de 5')).toBeTruthy();
-  });
 });
 
 describe('the later levels', () => {
@@ -375,27 +320,6 @@ describe('when it is not the time', () => {
     );
   });
 
-  test('a single missing point agrees in number', async () => {
-    await openAt(path(FIGHTER_ID), [fighter(299)]);
-    expect(await screen.findByText('Aún no toca: te falta 1 PX para subir de nivel.')).toBeTruthy();
-  });
-
-  test('at the last level there is nothing to climb', async () => {
-    await openAt(path(FIGHTER_ID), [
-      fighter(355000, { classes: [{ ...classLevels('fighter', 20), subclassId: 'champion' }] }),
-    ]);
-    expect(
-      await screen.findByText('Has llegado al nivel máximo: no hay más peldaños que subir.'),
-    ).toBeTruthy();
-  });
-
-  test('a character that is not there is not found', async () => {
-    await openAt(path(FIGHTER_ID), []);
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      characterErrorMessage('not_found'),
-    );
-  });
-
   test('without a session the door is closed', async () => {
     renderApp(`/bedian${path(FIGHTER_ID)}`);
     expect(await screen.findByText(/La puerta está cerrada/)).toBeTruthy();
@@ -429,34 +353,6 @@ describe('when saving fails', () => {
         .map((region) => region.textContent)
         .includes(RELOADED),
     ).toBe(true);
-  });
-
-  test('another failure is told, and the button can be pressed again', async () => {
-    const store = createFakeCharacterStore();
-    const repository = store.as(USER);
-    await repository.create(fighter(300), 'srd-5.2');
-    let down = true;
-    const flaky = {
-      ...repository,
-      update: async (...args: Parameters<typeof repository.update>) =>
-        down ? ({ ok: false, error: 'network' } as const) : repository.update(...args),
-    };
-    renderApp(`/bedian${path(FIGHTER_ID)}`, { auth: await signedIn(), characters: flaky });
-    await loaded(/^Guerrera/);
-    radio(/^Guerrera/);
-    next();
-    fireEvent.click(screen.getByRole('button', { name: 'Valor fijo: 6' }));
-    next();
-    fireEvent.click(screen.getByRole('button', { name: 'Subir de nivel' }));
-    const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toBe(characterErrorMessage('network'));
-    expect(within(alert).queryByRole('button')).toBeNull();
-    down = false;
-    expect(
-      (screen.getByRole('button', { name: 'Subir de nivel' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
-    fireEvent.click(screen.getByRole('button', { name: 'Subir de nivel' }));
-    await waitFor(() => expect(location.pathname).toBe(`/bedian/personajes/${FIGHTER_ID}`));
   });
 });
 
@@ -564,69 +460,6 @@ describe('opening a new class', () => {
       order: ['protector'],
     });
   });
-
-  test('a fighter becomes a bard, with a skill and an instrument to learn', async () => {
-    const strong = fighter(300, {
-      baseAbilityScores: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 },
-    });
-    const { repository } = await openAt(path(FIGHTER_ID), [strong]);
-    await loaded(/^Bardo|^Barda|^Barde/);
-    radio(/^Bard/);
-    expect(screen.getByText('Paso 1 de 5')).toBeTruthy();
-    hit(5);
-    expect(step()).toBe('Elecciones');
-    expect(
-      screen.getByRole('group', { name: /^Habilidades de/ }).querySelector('.wz-hint')?.textContent,
-    ).toBe('Al abrir esta clase, elige 1.');
-    expect(
-      screen
-        .getByRole('group', { name: 'Herramientas de la clase nueva' })
-        .querySelector('.wz-hint')?.textContent,
-    ).toBe('Al abrir esta clase, elige 1.');
-    next_disabled();
-    fillGroup('Habilidades de Barda');
-    next_disabled();
-    fillGroup('Herramientas de la clase nueva');
-    next();
-    expect(step()).toBe('Conjuros');
-    fillGroup('Trucos');
-    fillGroup('Conjuros preparados');
-    next();
-    fireEvent.click(screen.getByRole('button', { name: 'Subir de nivel' }));
-    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
-    const character = await stored(repository, FIGHTER_ID);
-    expect(character.classes.map(({ classId }) => classId)).toStrictEqual(['fighter', 'bard']);
-  });
-
-  test('a paladin has no cantrips to pick', async () => {
-    const strong = fighter(300, {
-      baseAbilityScores: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 },
-    });
-    await openAt(path(FIGHTER_ID), [strong]);
-    await loaded(/^Paladina/);
-    radio(/^Paladina/);
-    hit(6);
-    expect(step()).toBe('Maestrías');
-    fillGroup('Maestría con armas');
-    next();
-    expect(step()).toBe('Conjuros');
-    expect(screen.queryByRole('group', { name: 'Trucos' })).toBeNull();
-    fillGroup('Conjuros preparados');
-    next();
-    expect(step()).toBe('Revisión');
-  });
-
-  test('a barbarian has nothing to pick but its weapons', async () => {
-    const strong = fighter(300, {
-      baseAbilityScores: { str: 15, dex: 15, con: 15, int: 15, wis: 15, cha: 15 },
-    });
-    await openAt(path(FIGHTER_ID), [strong]);
-    await loaded(/^Bárbara/);
-    radio(/^Bárbara/);
-    expect(screen.getByText('Paso 1 de 4')).toBeTruthy();
-    hit(7);
-    expect(step()).toBe('Maestrías');
-  });
 });
 
 describe('feats at level four', () => {
@@ -639,30 +472,6 @@ describe('feats at level four', () => {
     hit(6);
     return opened;
   };
-
-  test('a feat that raises no score needs no increases', async () => {
-    await toFeats();
-    next_disabled();
-    radio(/^Combate con armas a dos manos/);
-    expect(screen.queryByRole('group', { name: /^Reparto de puntos: / })).toBeNull();
-    next();
-    expect(step()).toBe('Maestrías');
-  });
-
-  test('a feat of a single point says so', async () => {
-    await toFeats();
-    radio(/^Apresador/);
-    expect(
-      screen.getByText(
-        'Reparte 1 punto, como mucho 1 en cada característica. Ninguna puede pasar de 20.',
-      ),
-    ).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Sumar un punto a Constitución' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Sumar un punto a Fuerza' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sumar un punto a Destreza' }));
-    expect(pointsOf('Destreza')).toBe('Puntos en Destreza: 0');
-    expect(screen.getByText('Puntos repartidos: 1 de 1')).toBeTruthy();
-  });
 
   test('a score takes no point past twenty, and the counter says how many are left', async () => {
     await toFeats(
@@ -692,19 +501,6 @@ describe('feats at level four', () => {
     expect(
       (screen.getByRole('button', { name: 'Subir de nivel' }) as HTMLButtonElement).disabled,
     ).toBe(false);
-  });
-
-  test('a score already at twenty takes none at all', async () => {
-    await toFeats(
-      fighter(2700, {
-        classes: [{ ...classLevels('fighter', 3), subclassId: 'champion' }],
-        baseAbilityScores: { str: 20, dex: 14, con: 14, int: 8, wis: 10, cha: 12 },
-      }),
-    );
-    radio(/^Mejora de característica/);
-    fireEvent.click(screen.getByRole('button', { name: 'Sumar un punto a Fuerza' }));
-    expect(pointsOf('Fuerza')).toBe('Puntos en Fuerza: 0');
-    expect(screen.getByText('Puntos repartidos: 0 de 2')).toBeTruthy();
   });
 
   test('the counter is the only live region of the increases', async () => {

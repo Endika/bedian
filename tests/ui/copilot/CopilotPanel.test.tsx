@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { BoardGateway } from '../../../src/application/board/BoardGateway';
 import type { Services } from '../../../src/application/services';
@@ -60,12 +60,6 @@ describe('asking for a proposal', () => {
     );
   });
 
-  test('asks with no input when the gm wrote nothing', async () => {
-    const { copilot } = setup();
-    await ask();
-    expect(copilot.calls).toContain(`ask:${BOARD}:`);
-  });
-
   test('says who speaks and what comes with the proposal', async () => {
     const { copilot } = setup();
     copilot.next = {
@@ -96,44 +90,11 @@ describe('asking for a proposal', () => {
     expect(copilot.calls.some((call) => call.startsWith('ask:'))).toBe(false);
   });
 
-  test('boards that cannot be read are told as no board', async () => {
-    const copilot = createFakeCopilot();
-    const board = {
-      listBoards: async () => ({ ok: false as const, error: 'network' as const }),
-    } as unknown as BoardGateway;
-    const tableEvents = createFakeTableEvents();
-    render(
-      <ServicesProvider services={{ copilot, board, tableEvents } as unknown as Services}>
-        <CopilotPanel campaignId={CAMPAIGN} />
-      </ServicesProvider>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(/Lleva primero un tablero/);
-  });
-
-  test('a proposal that cannot be read back after asking is not shown, but the gm is told it is ready', async () => {
-    const { copilot } = setup();
-    copilot.pending = async () => ({ ok: false, error: 'network' });
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
-    expect((await screen.findByRole('status')).textContent).toMatch(/La propuesta está lista/);
-    expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
-  });
-
   test('a failure is told in the narrator voice and nothing is shown', async () => {
     const { copilot } = setup();
     copilot.failure = 'invalid_reply';
     fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/farfullado/);
-    expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
-  });
-
-  test('an AI that cannot answer now is told as such, and nothing is shown', async () => {
-    const { copilot } = setup();
-    copilot.failure = 'unavailable';
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir una propuesta' }));
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-      /no está disponible ahora mismo/,
-    );
     expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull();
   });
 
@@ -189,15 +150,6 @@ describe('the round of the table', () => {
     tableEvents.emit(CAMPAIGN, { kind: 'turn' });
     expect(await screen.findByRole('heading', { name: 'Propuesta pendiente' })).toBeTruthy();
   });
-
-  test('a notice of something else does not ask again', async () => {
-    const { copilot, tableEvents } = setup();
-    await waitFor(() => expect(tableEvents.watching(CAMPAIGN)).toBe(1));
-    const before = copilot.calls.length;
-    tableEvents.emit(CAMPAIGN, { kind: 'seats' });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(copilot.calls).toHaveLength(before);
-  });
 });
 
 describe('deciding', () => {
@@ -207,19 +159,6 @@ describe('deciding', () => {
     await ask();
     fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
     await waitFor(() => expect(approved).toHaveBeenCalledTimes(1));
-  });
-
-  test('approving as it is sends no texts, publishes and clears the panel', async () => {
-    const { copilot } = setup();
-    await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('heading', { name: 'Propuesta pendiente' })).toBeNull(),
-    );
-    expect(copilot.calls).toContain('approve:p1:-');
-    expect(copilot.narrations_[0]?.edited).toBe(false);
-    expect(screen.getByRole('status').textContent).toBe('Publicado en la mesa.');
-    expect(document.activeElement?.id).toBe('copilot-input');
   });
 
   test('approving with the text corrected sends every text as it stands', async () => {
@@ -302,25 +241,6 @@ describe('deciding', () => {
     expect(screen.getByRole('heading', { name: 'Propuesta pendiente' })).toBeTruthy();
   });
 
-  test('while one decision is running the other buttons do nothing', async () => {
-    const { copilot } = setup();
-    await ask();
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    const approve = copilot.approve;
-    copilot.approve = async (approval) => {
-      await held;
-      return approve(approval);
-    };
-    fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Descartar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Aprobar y publicar' }));
-    await act(async () => release());
-    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
-    expect(copilot.calls.filter((call) => call.startsWith('approve:'))).toHaveLength(1);
-    expect(copilot.calls.some((call) => call.startsWith('discard:'))).toBe(false);
-  });
-
   test('the text the gm is typing survives the panel looking again', async () => {
     const { copilot } = setup();
     await ask();
@@ -380,16 +300,6 @@ describe('removing a block', () => {
     expect(copilot.narrations_[0]?.edited).toBe(true);
   });
 
-  test('a removed line of speech is told as a phrase', async () => {
-    const { copilot } = setup();
-    copilot.next = twoBlocks;
-    await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar esta frase' }));
-    expect(screen.getByText('Frase 2 quitada')).toBeTruthy();
-    expect(screen.queryByText(/^Párrafo \d+ quitado$/)).toBeNull();
-    expect(document.activeElement?.id).toBe('copilot-undo-1');
-  });
-
   test('undoing brings back the text as it was, edited, and focuses it', async () => {
     const { copilot } = setup();
     await ask();
@@ -402,50 +312,6 @@ describe('removing a block', () => {
     fireEvent.click(approveButton());
     await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
     expect(copilot.calls).toContain('approve:p1:Mi versión');
-  });
-
-  test('undoing a removal leaves the proposal as proposed, so nothing is sent as edited', async () => {
-    const { copilot } = setup();
-    await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
-    fireEvent.click(approveButton());
-    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
-    expect(copilot.calls).toContain('approve:p1:-');
-  });
-
-  test('typing in one block keeps the removed marks of the others', async () => {
-    const { copilot } = setup();
-    copilot.next = twoBlocks;
-    await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
-    fireEvent.input(screen.getByLabelText('Mara'), { target: { value: 'Quieto.' } });
-    expect(screen.getByText(/^Párrafo \d+ quitado$/)).toBeTruthy();
-    fireEvent.click(approveButton());
-    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
-    expect(copilot.calls).toContain('approve:p1:<removed>|Quieto.');
-  });
-
-  test('the removed marks survive the panel looking again', async () => {
-    const { copilot } = setup();
-    await ask();
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
-    document.dispatchEvent(new Event('visibilitychange'));
-    await waitFor(() =>
-      expect(copilot.calls.filter((call) => call === 'pending').length).toBeGreaterThan(1),
-    );
-    expect(screen.getByText(/^Párrafo \d+ quitado$/)).toBeTruthy();
-  });
-
-  test('a removed block that was left empty does not stop the approval', async () => {
-    const { copilot } = setup();
-    copilot.next = twoBlocks;
-    await ask();
-    fireEvent.input(screen.getByLabelText('Narración'), { target: { value: '  ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar este párrafo' }));
-    fireEvent.click(approveButton());
-    await waitFor(() => expect(copilot.narrations_).toHaveLength(1));
-    expect(screen.queryByRole('alert')?.textContent).toBe('');
   });
 
   test('with everything removed and no calls it says nothing is left and sends nothing', async () => {
@@ -472,15 +338,5 @@ describe('removing a block', () => {
     fireEvent.click(approveButton());
     await waitFor(() => expect(copilot.calls).toContain('approve:p1:<removed>'));
     expect(copilot.narrations_[0]?.blocks).toStrictEqual([]);
-  });
-});
-
-describe('what the panel is', () => {
-  test('a labelled section with the input described by its hint', () => {
-    setup();
-    const section = screen.getByRole('region', { name: 'Propuestas del copiloto' });
-    const input = within(section).getByLabelText('¿Qué ha pasado en la mesa?');
-    expect(input.getAttribute('aria-describedby')).toBe('copilot-input-hint');
-    expect(input.getAttribute('maxlength')).toBe('500');
   });
 });

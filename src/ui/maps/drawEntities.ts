@@ -21,7 +21,7 @@ const ZONE_FILL_ALPHA = 0.24;
 const HIDDEN_FILL_ALPHA = 0.75;
 const TOKEN_INSET = 3;
 /** How much tokens and lights step back while another layer (the walls) is being worked on. */
-export const DIM_ALPHA = 0.55;
+const DIM_ALPHA = 0.55;
 const BORDER_DASH = [5, 3];
 /** The zone name is only written when a cell is big enough to hold a few letters. */
 const NAME_MIN_CELL = 40;

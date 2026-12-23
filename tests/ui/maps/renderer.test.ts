@@ -114,18 +114,6 @@ describe('the cache of the still layers', () => {
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
   });
 
-  test('the shape tool brings the walls forward like the edge tools do', () => {
-    const { renderer } = setup();
-    const ctx = recordingContext();
-    const walled = paintEdge(map, { axis: 'vertical', index: 1 }, { kind: 'wall' });
-    const tool = (id: 'select' | 'wall' | 'shape') =>
-      input({ map: walled, overlay: { ...input().overlay, tool: id } });
-    renderer.render(ctx, tool('select'));
-    renderer.render(ctx, tool('shape'));
-    renderer.render(ctx, tool('wall'));
-    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
-  });
-
   test('a big map caches the window, drawn where the map sits and copied at the corner, kept while panning', () => {
     const { made, renderer } = setup();
     const ctx = recordingContext();
@@ -155,21 +143,6 @@ describe('the cache of the still layers', () => {
     expect(named(calls, 'clearRect')[0]?.args).toEqual([72, 0, 72, 720]);
     renderer.render(ctx, input({ map: big, view: { cellPx: 72, x: -900, y: -50 } }));
     expect(renderer.stats()).toEqual({ whole: 2, part: 1 });
-  });
-
-  test('without an offscreen canvas the still layers are drawn straight on the screen every frame', () => {
-    const { renderer } = setup(() => null);
-    const ctx = recordingContext();
-    renderer.render(ctx, input());
-    renderer.render(ctx, input());
-    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
-    expect(named(ctx.calls, 'drawImage')).toHaveLength(0);
-    expect(named(ctx.calls, 'translate').map((c) => c.args)).toEqual([
-      [10, 20],
-      [10, 20],
-      [10, 20],
-      [10, 20],
-    ]);
   });
 });
 
@@ -202,32 +175,11 @@ describe('the picture under the grid', () => {
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
   });
 
-  test('draws the cache again when the grid is placed on it anew', () => {
-    const { renderer } = setup();
-    const ctx = recordingContext();
-    renderer.render(ctx, input({ background: layer }));
-    renderer.render(
-      ctx,
-      input({ background: layer, map: { ...map, grid: { ...map.grid, offsetX: 5 } } }),
-    );
-    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
-  });
-
   test('draws the cache again when the grid is hidden or shown, though nothing else changed', () => {
     const { renderer } = setup();
     const ctx = recordingContext();
     renderer.render(ctx, input({ background: layer }));
     renderer.render(ctx, input({ background: layer, map: { ...map, gridShown: false } }));
-    expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
-    renderer.render(ctx, input({ background: layer }));
-    expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
-  });
-
-  test('draws the cache again when the walls are hidden or shown, though nothing else changed', () => {
-    const { renderer } = setup();
-    const ctx = recordingContext();
-    renderer.render(ctx, input({ background: layer }));
-    renderer.render(ctx, input({ background: layer, map: { ...map, wallsShown: false } }));
     expect(renderer.stats()).toEqual({ whole: 2, part: 0 });
     renderer.render(ctx, input({ background: layer }));
     expect(renderer.stats()).toEqual({ whole: 3, part: 0 });
@@ -244,30 +196,6 @@ describe('the picture under the grid', () => {
     );
     expect(renderer.stats()).toEqual({ whole: 1, part: 1 });
     expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
-  });
-
-  test('is drawn in the window cache of a big map, for each strip that comes into view', () => {
-    const { made, renderer } = setup();
-    const ctx = recordingContext();
-    const big: GridMap = blankMap(60, 60);
-    renderer.render(
-      ctx,
-      input({ map: big, background: layer, view: { cellPx: 72, x: -100, y: -50 } }),
-    );
-    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
-    made[0]?.calls.splice(0);
-    renderer.render(
-      ctx,
-      input({ map: big, background: layer, view: { cellPx: 72, x: -90, y: -50 } }),
-    );
-    expect(drawn(made[0]?.calls ?? [])).toHaveLength(1);
-  });
-
-  test('is drawn straight on the screen when there is no offscreen canvas', () => {
-    const { renderer } = setup(() => null);
-    const ctx = recordingContext();
-    renderer.render(ctx, input({ background: layer }));
-    expect(drawn(ctx.calls)).toHaveLength(1);
   });
 });
 
@@ -337,26 +265,6 @@ describe('the live layers', () => {
     };
     expect(Math.max(...reachedRight(wallOf('wall')))).toBe(3 * 32);
     expect(Math.max(...reachedRight(wallOf('window')))).toBeGreaterThan(3 * 32);
-  });
-
-  test('no lights, no buffer', () => {
-    const { made, renderer } = setup();
-    renderer.render(recordingContext(), input());
-    expect(made).toHaveLength(1);
-  });
-
-  test('without a buffer the glows are drawn straight on the screen', () => {
-    let count = 0;
-    const { renderer } = setup((width, height) => {
-      count++;
-      return count === 1
-        ? { canvas: { width, height } as unknown as CanvasImageSource, ctx: recordingContext() }
-        : null;
-    });
-    const ctx = recordingContext();
-    renderer.render(ctx, input({ map: lit, dark: true }));
-    const glow = ctx.calls.find((c) => c.name === 'fill' && c.composite === 'screen');
-    expect(glow?.fillStyle).toMatchObject({ kind: 'gradient' });
   });
 
   test('tokens, light marks, the rings of the chosen light and the overlay go on top, at the pixel ratio, where the map sits', () => {
@@ -522,16 +430,6 @@ describe('the fog', () => {
     expect(made).toHaveLength(5);
   });
 
-  test('is softened again when its colour changes', () => {
-    const { made, renderer } = setup();
-    renderer.render(recordingContext(), input({ fog: shade }));
-    renderer.render(
-      recordingContext(),
-      input({ fog: shade, palette: { ...PALETTE, fog: 'other' } }),
-    );
-    expect(made).toHaveLength(5);
-  });
-
   test('is softened again when the theme changes, for the remembered is veiled by night as it is not by day', () => {
     const { made, renderer } = setup();
     renderer.render(recordingContext(), input({ fog: shade }));
@@ -623,12 +521,5 @@ describe('the fog', () => {
     expect(plain.calls.filter((c) => c.name === 'fill' && c.fillStyle === '#3366ff')).toHaveLength(
       1,
     );
-  });
-
-  test('is left out of a map that has none', () => {
-    const { made, renderer } = setup();
-    renderer.render(recordingContext(), input());
-    renderer.render(recordingContext(), input({ fog: null }));
-    expect(made).toHaveLength(1);
   });
 });

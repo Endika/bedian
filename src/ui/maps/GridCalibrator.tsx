@@ -39,7 +39,7 @@ const MIN_DRAG = 6;
 const BIG_STEP = 10;
 
 export const SIZE_RANGE_MESSAGE = `El tamaño de la casilla va de ${MIN_CELL_PX} a ${MAX_CELL_PX} píxeles de la imagen.`;
-export const OFFSET_WHOLE_MESSAGE = 'El desplazamiento ha de ser un número entero de píxeles.';
+const OFFSET_WHOLE_MESSAGE = 'El desplazamiento ha de ser un número entero de píxeles.';
 
 type Mode = 'box' | 'move';
 

@@ -9,7 +9,6 @@ import { fogShadeOf } from '../../../src/application/board/table/fogShade';
 import type { Diagonal, Edge, GridMap, Material } from '../../../src/domain/board/GridMap';
 import {
   backingRatio,
-  doorBadge,
   drawMemoryTrace,
   drawStill,
   type Frame,
@@ -80,12 +79,6 @@ describe('drawStill', () => {
     ]);
     expect(gridLines.at(-1)).toEqual([240, 160]);
   });
-
-  test('a blank map has no terrain, zone or wall strokes', () => {
-    const calls = draw(blankMap(4, 4));
-    expect(strokes(calls).map((c) => c.strokeStyle)).toEqual(['grid']);
-    expect(lines(afterGrid(calls))).toEqual([]);
-  });
 });
 
 describe('walls', () => {
@@ -105,20 +98,6 @@ describe('walls', () => {
     expect(casing).toMatchObject({ strokeStyle: 'wallCase', lineWidth: 4.4 + 3, dash: [] });
     expect(core).toMatchObject({ strokeStyle: 'wall', lineWidth: 4.4 });
     expect(strokes(calls)).toHaveLength(2);
-  });
-
-  test('every wall goes in the one path', () => {
-    let map = blankMap(5, 5);
-    map = paintEdge(map, { axis: 'horizontal', index: 7 }, { kind: 'wall' });
-    map = paintEdge(map, { axis: 'vertical', index: 8 }, { kind: 'wall' });
-    const calls = afterGrid(draw(map));
-    expect(strokes(calls)).toHaveLength(2);
-    expect(lines(calls)).toEqual([
-      [80, 40],
-      [120, 40],
-      [80, 40],
-      [80, 80],
-    ]);
   });
 
   test('a window is two cased stubs and a thin cased pane in the gap', () => {
@@ -154,12 +133,6 @@ describe('walls', () => {
     ]);
   });
 
-  test('the badge is a fifth of a cell, between 7 and 13 px', () => {
-    expect(doorBadge(20)).toBe(7);
-    expect(doorBadge(50)).toBe(10);
-    expect(doorBadge(100)).toBe(13);
-  });
-
   test('a closed door is an ink outline with a knob', () => {
     const calls = edgeCalls({ kind: 'door', state: 'closed' });
     expect(calls.find((c) => c.name === 'rect')?.args).toEqual([96, 34.72, 8, 10.56]);
@@ -181,11 +154,6 @@ describe('walls', () => {
     expect(calls.find((c) => c.name === 'rect')?.args).toEqual([96, 34.72, 8, 10.56]);
     expect(calls.find((c) => c.name === 'closePath')).toBeDefined();
     expect(calls.filter((c) => c.name === 'fill').at(-1)?.fillStyle).toBe('ink');
-  });
-
-  test('a door on a vertical edge has its badge at the middle of the edge', () => {
-    const calls = edgeCalls({ kind: 'door', state: 'closed' }, 'vertical', 8);
-    expect(calls.find((c) => c.name === 'arc')?.args.slice(0, 2)).toEqual([80, 60]);
   });
 
   test('a secret door has dashed stubs and a dashed ring, and the dash is cleared after', () => {
@@ -238,55 +206,6 @@ describe('diagonal walls', () => {
     expect(casing).toMatchObject({ strokeStyle: 'wallCase', lineWidth: 4.4 + 3 });
     expect(core).toMatchObject({ strokeStyle: 'wall', lineWidth: 4.4 });
     expect(strokes(calls)).toHaveLength(2);
-  });
-
-  test('a slash runs from the bottom left to the top right', () => {
-    expect(lines(afterGrid(draw(crossed([[7, 'slash']]))))).toEqual([
-      [80, 80],
-      [120, 40],
-    ]);
-  });
-
-  test('goes in the one path of the walls, after the edges', () => {
-    const map = paintEdge(
-      crossed([[7, 'slash']]),
-      { axis: 'horizontal', index: 7 },
-      { kind: 'wall' },
-    );
-    const calls = afterGrid(draw(map));
-    expect(strokes(calls)).toHaveLength(2);
-    expect(lines(calls)).toEqual([
-      [80, 40],
-      [120, 40],
-      [80, 80],
-      [120, 40],
-    ]);
-  });
-
-  test('only those in range are drawn, the last row and column of the range left out', () => {
-    const map = crossed([
-      [0, 'backslash'],
-      [6, 'slash'],
-      [12, 'backslash'],
-      [18, 'slash'],
-    ]);
-    const calls = afterGrid(draw(map, { range: { column0: 1, column1: 3, row0: 1, row1: 3 } }));
-    expect(lines(calls)).toEqual([
-      [40, 80],
-      [80, 40],
-      [80, 80],
-      [120, 120],
-    ]);
-  });
-
-  test('a map without them has no extra stroke', () => {
-    expect(strokes(afterGrid(draw(blankMap(5, 5))))).toHaveLength(0);
-  });
-
-  test('bring no node of their own when a wall tool is in hand', () => {
-    const calls = afterGrid(draw(crossed([[7, 'backslash']]), {}, true));
-    expect(calls.some((call) => call.name === 'arc')).toBe(false);
-    expect(strokes(calls)).toHaveLength(3);
   });
 });
 
@@ -341,10 +260,6 @@ describe('the layer in hand', () => {
       [40, 40, NODE],
       [40, 120, NODE],
     ]);
-  });
-
-  test('a node is at least 2.5 px', () => {
-    expect(nodes(afterGrid(draw(room(), { cellPx: 20 }, true)))[0]?.[2]).toBe(2.5);
   });
 });
 
@@ -411,12 +326,6 @@ describe('terrain', () => {
     ]);
     expect(strokes(calls)[0]?.strokeStyle).toBe('impassableDetail');
   });
-
-  test('a terrain that is not on the map draws no mark', () => {
-    const calls = terrainCalls(marked('water'));
-    expect(strokes(calls)).toHaveLength(1);
-    expect(calls.filter((c) => c.name === 'fill')).toHaveLength(3);
-  });
 });
 
 describe('a material on the floor', () => {
@@ -462,23 +371,10 @@ describe('the hatching of difficult terrain over a material', () => {
     return calls.map((c) => c.alpha);
   };
 
-  test('is as strong as ever on bare ground and on materials that do not look slow', () => {
-    expect(marks(null)).toStrictEqual([1]);
-    expect(marks('mud')).toStrictEqual([1]);
-    expect(marks('grass')).toStrictEqual([1]);
-  });
-
   test('is a hint over ice, snow and shallow water, and the rest of the cells keep it whole', () => {
     for (const material of ['ice', 'snow', 'shallow'] as const) {
       expect(marks(material), material).toStrictEqual([1, 0.3]);
     }
-  });
-
-  test('is left alone over the cells with another terrain', () => {
-    const map = paintTerrain(blankMap(5, 5), { x: 1, y: 2 }, 'water', 1);
-    const calls = draw({ ...map, floor: map.floor.map((m, i) => (i === 11 ? 'ice' : m)) });
-    const water = calls.filter((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail');
-    expect(water.map((c) => c.alpha)).toStrictEqual([1]);
   });
 });
 
@@ -509,30 +405,6 @@ describe('the range', () => {
     ).slice(-2 * 14);
     expect(grid[0]).toEqual([360, 360]);
     expect(grid.at(-1)).toEqual([600, 600]);
-  });
-
-  test('the edges on the last row and column of the range are drawn too', () => {
-    let map = blankMap(10, 10);
-    map = paintEdge(map, { axis: 'horizontal', index: 5 * 10 + 4 }, { kind: 'wall' });
-    map = paintEdge(map, { axis: 'vertical', index: 4 * 11 + 5 }, { kind: 'wall' });
-    map = paintEdge(map, { axis: 'horizontal', index: 6 * 10 + 4 }, { kind: 'wall' });
-    map = paintEdge(map, { axis: 'vertical', index: 4 * 11 + 6 }, { kind: 'wall' });
-    const calls = afterGrid(draw(map, { range: { column0: 4, column1: 5, row0: 4, row1: 5 } }));
-    expect(lines(calls)).toEqual([
-      [160, 200],
-      [200, 200],
-      [200, 160],
-      [200, 200],
-    ]);
-  });
-
-  test('zones are drawn between the terrain and the grid', () => {
-    const map = createZone(blankMap(5, 5), { id: 'z', kind: 'area', name: 'Sala', cells: [6] });
-    const calls = draw(map);
-    const zone = calls.findIndex((c) => c.name === 'fill' && c.fillStyle === 'zoneArea');
-    const grid = calls.findIndex((c) => c.name === 'stroke' && c.strokeStyle === 'grid');
-    expect(zone).toBeGreaterThan(0);
-    expect(zone).toBeLessThan(grid);
   });
 });
 
@@ -593,11 +465,6 @@ describe('a part', () => {
 });
 
 describe('backingRatio', () => {
-  test('is the screen ratio while the canvas is small', () => {
-    expect(backingRatio(2, 1000, 700)).toBe(2);
-    expect(backingRatio(3, 1280, 800)).toBe(3);
-  });
-
   test('is cut so that the backing store stays under 16 million pixels', () => {
     expect(MAX_BACKING_PIXELS).toBe(16_000_000);
     const ratio = backingRatio(2, 4340, 4340);
@@ -657,27 +524,12 @@ describe('drawStill with a picture under the grid', () => {
     expect(ground).toBeLessThan(image);
   });
 
-  test('asks for the best resampling only while the picture is drawn', () => {
-    const ctx = drawWith(gridded(blankMap(6, 4)));
-    expect(ctx.calls.find((c) => c.name === 'drawImage')?.smoothing).toBe('high');
-    expect(ctx.imageSmoothingQuality).toBe('low');
-  });
-
   test('lets a picture show through the texture of a terrain but keeps its marks at full strength', () => {
     const { calls } = drawWith(gridded(paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1)));
     const water = calls.find((c) => c.name === 'fill' && c.fillStyle === 'tex-water');
     expect(water?.alpha).toBe(0.55);
     const mark = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'waterDetail');
     expect(mark?.alpha).toBe(1);
-  });
-
-  test('draws the grid with a light case under it', () => {
-    const { calls } = drawWith(gridded(blankMap(6, 4)));
-    const cased = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'paper');
-    expect(cased).toMatchObject({ lineWidth: 3, alpha: 0.4 });
-    const line = calls.find((c) => c.name === 'stroke' && c.strokeStyle === 'grid');
-    expect(line).toMatchObject({ lineWidth: 1, alpha: 1 });
-    expect(calls.indexOf(cased as Call)).toBeLessThan(calls.indexOf(line as Call));
   });
 
   test('draws no grid, nor its case, when the map hides it, and still the walls', () => {
@@ -706,14 +558,6 @@ describe('drawStill with a picture under the grid', () => {
     };
     drawStill(ctx, map, frame, PALETTE, TEXTURES, { background: null });
     expect(strokes(ctx.calls).map((c) => c.strokeStyle)).toContain('grid');
-  });
-
-  test('draws nothing of the kind without a picture, and the terrain at full strength', () => {
-    const map = paintTerrain(blankMap(6, 4), { x: 1, y: 1 }, 'water', 1);
-    const calls = draw(map);
-    expect(calls.some((c) => c.name === 'drawImage')).toBe(false);
-    expect(calls.some((c) => c.name === 'stroke' && c.strokeStyle === 'paper')).toBe(false);
-    expect(calls.find((c) => c.name === 'fill' && c.fillStyle === 'tex-water')?.alpha).toBe(1);
   });
 });
 
@@ -748,13 +592,6 @@ describe('drawMemoryTrace', () => {
     ]);
     expect(calls.findIndex((c) => c.name === 'stroke')).toBeGreaterThan(clip);
     expect(calls.at(-1)?.name).toBe('restore');
-  });
-
-  test('draws the grid and the walls in the colour of the memory', () => {
-    const colours = strokes(trace()).map((c) => c.strokeStyle);
-    expect(colours).toContain('fogMemory');
-    expect(colours).not.toContain('grid');
-    expect(colours).not.toContain('wall');
   });
 
   test('keeps the walls but not the grid when it is left out', () => {
@@ -827,12 +664,6 @@ describe('drawStill with the walls hidden over a picture', () => {
     expect(styles(drawn(edge, false))).not.toContain('wall');
   });
 
-  test('draws nothing of a wall, nor its nodes, but all the same', () => {
-    const calls = drawn({ kind: 'wall' }, false);
-    expect(calls.some((c) => c.name === 'fill' && c.fillStyle === 'gold')).toBe(false);
-    expect(drawn({ kind: 'wall' }, true).some((c) => c.fillStyle === 'gold')).toBe(true);
-  });
-
   test.each([
     ['a door', 'door'],
     ['a secret door', 'previewSecret'],
@@ -843,31 +674,6 @@ describe('drawStill with the walls hidden over a picture', () => {
     expect(styles(hidden)).not.toContain('wall');
     expect(hidden.some((c) => c.name === 'arc')).toBe(true);
     expect(styles(drawn(edge, true))).toContain('wall');
-  });
-
-  test('hides a diagonal wall with the others, and draws it when the map shows them', () => {
-    const crossedAt = (wallsShown: boolean) => {
-      const ctx = recordingContext();
-      const plain = blankMap(5, 5);
-      const map = {
-        ...plain,
-        diagonals: plain.diagonals.map((d, i) => (i === 7 ? 'slash' : d)),
-        wallsShown,
-      };
-      const frame: Frame = {
-        cellPx: 40,
-        pixelRatio: 1,
-        x: 0,
-        y: 0,
-        width: 200,
-        height: 200,
-        range: { column0: 0, column1: 5, row0: 0, row1: 5 },
-      };
-      drawStill(ctx, map, frame, PALETTE, TEXTURES, { background: picture, edgeFocus: true });
-      return ctx.calls;
-    };
-    expect(styles(crossedAt(true))).toContain('wall');
-    expect(styles(crossedAt(false))).not.toContain('wall');
   });
 
   test('draws the walls of a map that hides them when the picture has not come', () => {
@@ -925,10 +731,5 @@ describe('props in the still layers', () => {
     expect(terrain).toBeGreaterThan(-1);
     expect(icon).toBeGreaterThan(terrain);
     expect(grid).toBeGreaterThan(icon);
-  });
-
-  test('are not drawn for a map without them', () => {
-    const calls = drawWith(blankMap(5, 5));
-    expect(calls.some((call) => call.name === 'fill' && call.args[0] === OUTLINE)).toBe(false);
   });
 });

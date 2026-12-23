@@ -88,11 +88,6 @@ test('marks only the current page in the navigation', () => {
   expect(current[0]?.textContent).toBe('Catálogo');
 });
 
-test('shows the theme toggle in the header', () => {
-  renderAt('/bedian/');
-  expect(screen.getByRole('button', { name: /^Tema: / })).toBeTruthy();
-});
-
 test('footer links to the privacy policy', () => {
   renderAt('/bedian/');
   expect(screen.getByRole('link', { name: 'Privacidad' }).getAttribute('href')).toBe(

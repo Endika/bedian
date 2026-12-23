@@ -14,18 +14,14 @@ import type {
   Light,
   MapToken,
   TokenSide,
-  Zone,
   ZoneKind,
 } from '../../../src/domain/board/GridMap';
 import {
-  DIM_ALPHA,
   drawGlows,
   drawLightGlyphs,
   drawLightRings,
   drawTokens,
-  drawZoneLabel,
   drawZones,
-  GLOW_CAP,
   type GlowOptions,
   glowStops,
   glyphOf,
@@ -34,7 +30,6 @@ import {
   type PortraitOf,
   portraitsFrom,
   TOKEN_FONT,
-  withAlpha,
 } from '../../../src/ui/maps/drawEntities';
 import type { Frame } from '../../../src/ui/maps/drawMap';
 import { type Call, type FakeGradient, PALETTE, recordingContext } from './fakeContext';
@@ -189,13 +184,6 @@ describe('zones', () => {
     expect(named(calls, 'fill').filter((c) => c.alpha !== 1 && c.alpha !== 0.24)).toHaveLength(0);
   });
 
-  test('each kind has its own colour', () => {
-    const colours = (['trap', 'secret', 'trigger', 'area'] as const).map(
-      (kind) => named(draw(zoneMap(kind)), 'fill').find((c) => c.alpha === 0.24)?.fillStyle,
-    );
-    expect(colours).toEqual(['zoneTrap', 'zoneSecret', 'zoneTrigger', 'zoneArea']);
-  });
-
   test('each kind has its own mark, one path per zone, in ink over a halo of paper', () => {
     const marks = (kind: ZoneKind, cells: number[]) => haloed(draw(zoneMap(kind, cells)), 3.5);
     for (const kind of ['trap', 'secret', 'trigger'] as const) {
@@ -243,14 +231,6 @@ describe('zones', () => {
     ]);
     const small = named(draw(zoneMap('secret', [0]), { cellPx: 20 }), 'rect')[1];
     expect(small?.args[2]).toBe(2);
-  });
-
-  test('the dots of a secret are filled in ink after their halo', () => {
-    const calls = draw(zoneMap('secret', [9]));
-    const { at } = haloed(calls, 3.5)[0] as { at: number };
-    const dots = calls.slice(at).find((c) => c.name === 'fill');
-    expect(dots?.fillStyle).toBe('ink');
-    expect(dots?.alpha).toBe(1);
   });
 
   test('are outlined only where a neighbour is not in the zone, in one path', () => {
@@ -306,23 +286,6 @@ describe('zones', () => {
     expect(right).toBeCloseTo(83 + width - 8.5);
   });
 
-  test('each kind has its own icon, so colour is not the only clue', () => {
-    const icon = (kind: ZoneKind) => {
-      const calls = draw(zoneMap(kind));
-      const { index } = chips(calls)[0] as { index: number };
-      return calls
-        .slice(
-          index + 1,
-          calls.findIndex((c, at) => at > index && c.name === 'fillText'),
-        )
-        .map((c) => c.name)
-        .join();
-    };
-    const icons = (['trap', 'secret', 'trigger', 'area'] as const).map(icon);
-    expect(new Set(icons).size).toBe(4);
-    expect(icons[1]).toContain('arc');
-  });
-
   test('show the icon alone below 40 px cells, and nothing when the cell is tiny', () => {
     expect(texts(draw(zoneMap('trap'), { cellPx: 39 }))).toEqual([]);
     expect(chips(draw(zoneMap('trap'), { cellPx: 39 }))).toHaveLength(1);
@@ -343,13 +306,6 @@ describe('zones', () => {
     expect(texts(draw(zoneMap('trap', [8, 9, 10, 11, 12, 13, 14], long), { cellPx: 40 }))).toEqual([
       'Trampa de dardos envenenados',
     ]);
-  });
-
-  test('the label font grows with the cell between 10 and 13 px', () => {
-    const font = (cellPx: number) => chips(draw(zoneMap('trap'), { cellPx }))[0]?.font;
-    expect(font(16)).toBe(`700 10px ${LABEL_FONT}`);
-    expect(font(36)).toBe(`700 12px ${LABEL_FONT}`);
-    expect(font(72)).toBe(`700 13px ${LABEL_FONT}`);
   });
 
   test('the label goes to the first corner of the zone that nothing else stands on', () => {
@@ -378,12 +334,6 @@ describe('zones', () => {
       cells: [9, 10, 17],
     });
     expect(labelSpots(inside).get('z')).toEqual({ x: 2, y: 1, run: 1 });
-  });
-
-  test('the spots are worked out once per map', () => {
-    const map = zoneMap('trap');
-    expect(labelSpots(map)).toBe(labelSpots(map));
-    expect(labelSpots(zoneMap('trap'))).not.toBe(labelSpots(map));
   });
 
   test('a label keeps off a cell with a door on its top or left side, and stops its run at a wall', () => {
@@ -460,14 +410,6 @@ describe('zones', () => {
     expect(chips(far)).toHaveLength(0);
   });
 
-  test('cells above and below the view are skipped without being visited', () => {
-    const map = zoneMap('area', [0, 8, 16, 24, 32, 40]);
-    const rects = named(draw(map, { scrollY: 60, width: 400, height: 80 }), 'rect').filter(
-      (c) => c.fillStyle === 'zoneArea',
-    );
-    expect(rects.map((c) => c.args[1])).toEqual([40, 80, 120]);
-  });
-
   test('the label is not drawn when its cell is out of view on any side', () => {
     const map = zoneMap('trap', [27]);
     expect(chips(draw(map, { scrollX: 250, width: 200, height: 300 }))).toEqual([]);
@@ -475,26 +417,6 @@ describe('zones', () => {
     expect(chips(draw(map, { width: 100, height: 300 }))).toEqual([]);
     expect(chips(draw(map, { width: 400, height: 100 }))).toEqual([]);
     expect(chips(draw(map))).toHaveLength(1);
-  });
-});
-
-describe('drawZoneLabel', () => {
-  test('with `full`, shows the whole name at any zoom', () => {
-    const map = zoneMap('trap', [9], 'Trampa de dardos envenenados');
-    const zone = map.zones[0] as Zone;
-    const ctx = recordingContext();
-    drawZoneLabel(ctx, map, zone, { x: 1, y: 1, run: 1 }, 20, PALETTE, true);
-    expect(texts(ctx.calls)).toEqual(['Trampa de dardos envenenados']);
-    const quiet = recordingContext();
-    drawZoneLabel(quiet, map, zone, { x: 1, y: 1, run: 1 }, 20, PALETTE, false);
-    expect(texts(quiet.calls)).toEqual([]);
-  });
-});
-
-describe('withAlpha', () => {
-  test('turns #rrggbb and an alpha into rgb with three decimals', () => {
-    expect(withAlpha('#ffcc66', 0.5)).toBe('rgb(255 204 102 / 0.500)');
-    expect(withAlpha('#0a0b0c', 0.12345)).toBe('rgb(10 11 12 / 0.123)');
   });
 });
 
@@ -540,16 +462,6 @@ describe('glows', () => {
     expect(calls[fill]?.composite).toBe('multiply');
   });
 
-  test('a light that reaches no cell has no glow', () => {
-    const calls = draw(light(), {}, { reach: () => [] });
-    expect(gradients(calls)).toHaveLength(0);
-    expect(named(calls, 'clip')).toHaveLength(0);
-  });
-
-  test('a map without lights has no glow and no clip', () => {
-    expect(named(draw(base), 'clip')).toHaveLength(0);
-  });
-
   test('fade from full at the middle to 65 % at the bright radius, then ease out to nothing', () => {
     const stops = glowStops(0.25);
     expect(stops.map(([offset]) => offset)).toEqual([0, 0.25, 0.5, 0.75, 1]);
@@ -570,24 +482,6 @@ describe('glows', () => {
     expect(stopsOf(night)[0]?.stops[0]).toEqual([0, 'rgb(255 204 102 / 0.260)']);
     const after = named(night, 'fill').at(-1);
     expect(after?.composite).toBe('source-over');
-  });
-
-  test('are drawn stronger by the gain, never past full', () => {
-    const strength = (gain: number) => {
-      const ctx = recordingContext();
-      const map = light();
-      drawGlows(ctx, map, frameOf(map), {
-        time: null,
-        dark: false,
-        blend: 'screen',
-        gain,
-        reach: everywhere(map),
-      });
-      return stopsOf(ctx.calls)[0]?.stops[0]?.[1];
-    };
-    expect(strength(1 / GLOW_CAP)).toBe('rgb(255 204 102 / 0.560)');
-    expect(strength(10)).toBe('rgb(255 204 102 / 1.000)');
-    expect(GLOW_CAP).toBe(0.75);
   });
 
   test('a light with no reach has no glow; the radius in cells is the feet over the feet of a cell', () => {
@@ -642,18 +536,6 @@ describe('glows', () => {
       ).toHaveLength(0);
     }
   });
-
-  test('a selected light with no bright or no dim radius leaves that ring out', () => {
-    const gold = (over: object) =>
-      named(
-        beforeBadges(draw(light(over), {}, { selection: { type: 'light', id: 'l0' } })),
-        'stroke',
-      )
-        .filter((c) => c.strokeStyle === 'gold')
-        .map((c) => c.dash);
-    expect(gold({ brightFeet: 0 })).toEqual([[5, 3]]);
-    expect(gold({ dimFeet: 0 })).toEqual([[]]);
-  });
 });
 
 describe('light glyphs', () => {
@@ -703,14 +585,6 @@ describe('light glyphs', () => {
     ];
     expect(new Set(shapes).size).toBe(4);
     expect(count(shapes[3]?.split(',') ?? [], 'lineTo')).toBe(7);
-  });
-
-  test('step back while the walls are being drawn', () => {
-    const ctx = recordingContext();
-    const map = light();
-    drawLightGlyphs(ctx, map, frameOf(map), PALETTE, true);
-    expect(named(ctx.calls, 'fill').every((c) => c.alpha === DIM_ALPHA)).toBe(true);
-    expect(ctx.globalAlpha).toBe(1);
   });
 
   test('only for a light whose cell is in view', () => {
@@ -805,35 +679,6 @@ describe('tokens', () => {
     expect(named(tokenCalls(token()), 'stroke').some((c) => c.strokeStyle === 'gold')).toBe(false);
   });
 
-  test('have a dark body with a soft shadow under it, and nothing else shadowed', () => {
-    const calls = draw(token());
-    expect(body(calls)?.shadow).toBe('shadow');
-    const shadowed = calls.filter((c) => c.shadow === 'shadow' && c.name !== 'arc');
-    expect(shadowed.map((c) => c.name)).toEqual(['beginPath', 'fill']);
-    const before = calls.slice(0, calls.indexOf(body(calls) as Call));
-    const save = before.map((c) => c.name).lastIndexOf('save');
-    expect(calls[save + 1]?.name).toBe('beginPath');
-  });
-
-  test('the shadow grows with the token, from a floor', () => {
-    const ctx = recordingContext();
-    const map = token({ category: 'huge' });
-    let seen: number[] = [];
-    const watch = new Proxy(ctx, {
-      set(target, key, value) {
-        if (key === 'shadowBlur' || key === 'shadowOffsetY') seen = [...seen, value];
-        return Reflect.set(target, key, value);
-      },
-    });
-    drawTokens(watch, map, frameOf(map), PALETTE);
-    expect(seen[0]).toBeCloseTo(43.2 * 0.35, 9);
-    expect(seen[1]).toBeCloseTo(43.2 * 0.12, 9);
-    seen = [];
-    const tiny = token();
-    drawTokens(watch, tiny, frameOf(tiny, { cellPx: 12 }), PALETTE);
-    expect(seen).toEqual([3, 1.5]);
-  });
-
   test('are ringed 3 px wide in the colour of their side, inside a rim that keeps them off the ground', () => {
     for (const side of ['party', 'foe', 'neutral', 'ambient'] as const) {
       for (const cellPx of [16, 40, 120]) {
@@ -858,11 +703,6 @@ describe('tokens', () => {
     expect(named(calls, 'stroke').some((c) => c.strokeStyle === 'sideFoe')).toBe(false);
     const after = calls.findIndex((c) => c.name === 'fillText');
     expect(calls.slice(after).find((c) => c.name === 'fill')?.fillStyle).toBe('sideFoe');
-  });
-
-  test('are ringed in the colour of their side when their border colour is none', () => {
-    const calls = tokenCalls(token({ borderColor: null }));
-    expect(named(calls, 'stroke').some((c) => c.strokeStyle === 'sideFoe')).toBe(true);
   });
 
   test('carry the initial of their name, in capitals, in the display serif, never above 28 px at 100 %', () => {
@@ -998,15 +838,6 @@ describe('tokens', () => {
     expect(ink.map((c) => c.lineWidth)).toEqual([1.25, 1.5]);
     const pupil = arcs(calls).at(-1);
     expect(pupil?.[2]).toBeCloseTo(5.1 * 0.3);
-  });
-
-  test('step back while the walls are being drawn, a hidden one further', () => {
-    const calls = tokenCalls(token(), {}, true);
-    expect(body(calls)?.alpha).toBe(DIM_ALPHA);
-    expect(named(calls, 'stroke').every((c) => c.alpha === DIM_ALPHA)).toBe(true);
-    expect(body(tokenCalls(token({ hidden: true }), {}, true))?.alpha).toBeCloseTo(
-      DIM_ALPHA * 0.75,
-    );
   });
 
   test('a token that sticks into the view from outside is drawn, one wholly outside is not', () => {

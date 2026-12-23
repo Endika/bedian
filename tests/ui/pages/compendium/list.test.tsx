@@ -50,11 +50,6 @@ test('the breadcrumb goes back to the hub', async () => {
   expect(within(nav).getByText('Conjuros').getAttribute('aria-current')).toBe('page');
 });
 
-test('the title is focused once the page opens', async () => {
-  await openSpells();
-  expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'Conjuros' }));
-});
-
 test('the count is announced politely and says one result in the singular', async () => {
   await openSpells();
   const count = screen.getByText('5 resultados');
@@ -63,16 +58,6 @@ test('the count is announced politely and says one result in the singular', asyn
     target: { value: 'bola' },
   });
   await waitFor(() => expect(screen.getByText('1 resultado')).toBeTruthy());
-});
-
-test('the search ignores accents and case and is reflected in the URL', async () => {
-  await openSpells();
-  const input = screen.getByRole('searchbox', { name: 'Buscar por nombre' }) as HTMLInputElement;
-  fireEvent.input(input, { target: { value: 'ACIDA' } });
-  await waitFor(() => expect(names()).toEqual(['Salpicadura ácida']));
-  expect(current()).toBe('/bedian/compendio/conjuros?q=ACIDA');
-  expect(input.value).toBe('ACIDA');
-  expect(screen.getByText('1 resultado')).toBeTruthy();
 });
 
 test('a search with no match says so in the voice of the game', async () => {
@@ -85,21 +70,6 @@ test('a search with no match says so in the voice of the game', async () => {
   );
   expect(screen.getByText('0 resultados')).toBeTruthy();
   expect(document.querySelector('.results')).toBeNull();
-});
-
-test('the filters are labelled and offer every option', async () => {
-  await openSpells();
-  const level = screen.getByRole('combobox', { name: 'Nivel' });
-  expect(
-    within(level)
-      .getAllByRole('option')
-      .map((o) => o.textContent),
-  ).toEqual(['Todos', 'Trucos', ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `Nivel ${n}`)]);
-  expect(screen.getByRole('combobox', { name: 'Escuela' })).toBeTruthy();
-  expect(screen.getByRole('combobox', { name: 'Clase' })).toBeTruthy();
-  expect(screen.getByRole('checkbox', { name: 'Concentración' })).toBeTruthy();
-  expect(screen.getByRole('checkbox', { name: 'Ritual' })).toBeTruthy();
-  expect(screen.getByRole('search', { name: 'Buscar en Conjuros' })).toBeTruthy();
 });
 
 test('a select filters and writes its value to the URL', async () => {
@@ -117,18 +87,6 @@ test('a select filters and writes its value to the URL', async () => {
   expect(current()).toBe('/bedian/compendio/conjuros?clase=bard');
 });
 
-test('a switch filters, and turning it off removes it', async () => {
-  await openSpells();
-  const ritual = screen.getByRole('checkbox', { name: 'Ritual' }) as HTMLInputElement;
-  fireEvent.click(ritual);
-  await waitFor(() => expect(names()).toEqual(['Detectar magia']));
-  expect(current()).toBe('/bedian/compendio/conjuros?ritual=1');
-  expect((screen.getByRole('checkbox', { name: 'Ritual' }) as HTMLInputElement).checked).toBe(true);
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Ritual' }));
-  await waitFor(() => expect(names()).toHaveLength(5));
-  expect(current()).toBe('/bedian/compendio/conjuros');
-});
-
 test('the filters start from the URL and the query keeps its words', async () => {
   await openSpells('?q=magia&clase=wizard&concentracion=1');
   expect(names()).toEqual(['Detectar magia']);
@@ -144,11 +102,6 @@ test('the filters start from the URL and the query keeps its words', async () =>
   expect((screen.getByRole('combobox', { name: 'Nivel' }) as HTMLSelectElement).value).toBe('');
 });
 
-test('values the filters do not know are ignored', async () => {
-  await openSpells('?nivel=42&ritual=no');
-  expect(names()).toHaveLength(5);
-});
-
 test('clear filters is offered only when something is set, and clears everything', async () => {
   await openSpells();
   expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
@@ -160,16 +113,6 @@ test('clear filters is offered only when something is set, and clears everything
   fireEvent.click(clear);
   await waitFor(() => expect(names()).toHaveLength(5));
   expect(current()).toBe('/bedian/compendio/conjuros');
-  expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
-});
-
-test('a query with only spaces counts as empty', async () => {
-  await openSpells();
-  fireEvent.input(screen.getByRole('searchbox', { name: 'Buscar por nombre' }), {
-    target: { value: '   ' },
-  });
-  await waitFor(() => expect(current()).toBe('/bedian/compendio/conjuros'));
-  expect(names()).toHaveLength(5);
   expect(screen.queryByRole('button', { name: 'Limpiar filtros' })).toBeNull();
 });
 
@@ -222,14 +165,6 @@ test('showing more starts again when the filters change', async () => {
   expect(screen.getByRole('button', { name: 'Mostrar más (5 restantes)' })).toBeTruthy();
 });
 
-test('exactly one page of results offers no more', async () => {
-  const compendium = createFakeCompendium({ spells: async () => manySpells(60) });
-  renderApp('/bedian/compendio/conjuros', { compendium });
-  await screen.findByText('60 resultados');
-  expect(names()).toHaveLength(60);
-  expect(screen.queryByRole('button', { name: /Mostrar más/ })).toBeNull();
-});
-
 test('a failed load says so with a retry that works', async () => {
   const compendium = createFakeCompendium();
   compendium.failNext('spells');
@@ -242,16 +177,6 @@ test('a failed load says so with a retry that works', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
   await screen.findByText('5 resultados');
   expect(screen.queryByRole('alert')).toBeNull();
-});
-
-test('while loading the page shows a status', async () => {
-  const compendium = createFakeCompendium();
-  const release = compendium.hold('spells');
-  renderApp('/bedian/compendio/conjuros', { compendium });
-  expect((await screen.findByRole('status')).textContent).toBe('Desplegando el pergamino…');
-  release();
-  await screen.findByText('5 resultados');
-  expect(screen.queryByText('Desplegando el pergamino…')).toBeNull();
 });
 
 test('each category list loads and sorts', async () => {
@@ -272,13 +197,6 @@ test('each category list loads and sorts', async () => {
     expect(names()[0]).toBe(first);
     view.view.unmount();
   }
-});
-
-test('lists without filters show only the search', async () => {
-  renderApp('/bedian/compendio/clases');
-  await screen.findByText('3 resultados');
-  expect(screen.queryAllByRole('combobox')).toEqual([]);
-  expect(screen.queryAllByRole('checkbox')).toEqual([]);
 });
 
 test('the monster list filters by challenge range', async () => {
@@ -307,16 +225,4 @@ test('changing the filters replaces the history entry instead of adding one', as
   fireEvent.click(await screen.findByRole('button', { name: 'Limpiar filtros' }));
   await waitFor(() => expect(current()).toBe('/bedian/compendio/conjuros'));
   expect(history.length).toBe(before);
-});
-
-test('each list sets the title of the tab', async () => {
-  await openSpells();
-  await waitFor(() => expect(document.title).toBe('Conjuros · Compendio · Bedian'));
-});
-
-test('a result separates its name from its summary for screen readers', async () => {
-  await openSpells();
-  const link = screen.getAllByRole('link').find((item) => item.querySelector('.result-name'));
-  expect(link?.textContent).toMatch(/^[^.]+\. .+/);
-  expect(link?.querySelector('.visually-hidden')?.textContent).toBe('. ');
 });

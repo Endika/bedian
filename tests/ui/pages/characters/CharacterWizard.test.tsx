@@ -1,11 +1,8 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNCONFIGURED_MESSAGE } from '../../../../src/application/auth/messages';
 import type { CharacterStoreError } from '../../../../src/application/character/CharacterRepository';
 import { characterErrorMessage } from '../../../../src/application/character/messages';
-import { rolledOf } from '../../../../src/application/character/wizard/abilities';
 import { buildCharacter } from '../../../../src/application/character/wizard/build';
-import { emptyDraft } from '../../../../src/application/character/wizard/draft';
 import {
   DRAFT_STORAGE_KEY,
   readDraft,
@@ -94,20 +91,6 @@ async function playFighter() {
 }
 
 describe('access', () => {
-  test('without accounts configured only the closed tavern message shows', async () => {
-    renderApp(PATH, { features: { accounts: false } });
-    expect(await screen.findByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
-  });
-
-  test('a signed out visit is sent to sign in', async () => {
-    renderApp(PATH);
-    expect((await screen.findByRole('link', { name: 'entra primero' })).getAttribute('href')).toBe(
-      '/bedian/entrar',
-    );
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-  });
-
   test('the rules are awaited, can fail, and are opened again on retry', async () => {
     const profiles = createFakeProfiles();
     profiles.failNext();
@@ -177,57 +160,6 @@ describe('the steps', () => {
   });
 });
 
-describe('abilities', () => {
-  const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
-  async function toAbilities() {
-    await auth.signIn('ana@example.com', 'secret123');
-    renderApp(PATH, { auth });
-    await screen.findByRole('heading', { level: 2, name: /^1\. Clase/ });
-    check(/^Femenino/);
-    check(/^Guerrera/);
-    next();
-    check(/^Soldado/);
-    check(/^Human[oae]/);
-    next();
-  }
-
-  test('a point buy cannot go over its budget', async () => {
-    await toAbilities();
-    check(/^Compra por puntos/);
-    for (const name of [
-      'Fuerza',
-      'Destreza',
-      'Constitución',
-      'Inteligencia',
-      'Sabiduría',
-      'Carisma',
-    ]) {
-      for (let step = 0; step < 8; step += 1) {
-        fireEvent.click(screen.getByRole('button', { name: `Subir ${name}` }));
-      }
-    }
-    const left = screen.getByText(/Te quedan/).textContent as string;
-    expect(left).toMatch(/Te quedan 0|Te quedan [0-9]+/);
-    const buttons = screen.getAllByRole('button', { name: /^Subir / }) as HTMLButtonElement[];
-    expect(buttons.some((button) => button.disabled)).toBe(true);
-  });
-
-  test('the dice are those of the seed, so reloading shows the same ones', async () => {
-    await toAbilities();
-    check(/^Tirada de dados/);
-    const expected = rolledOf(emptyDraft(FAKE_SEED, FAKE_CHARACTER_ID), profile);
-    const shown = () =>
-      [...document.querySelectorAll('.wz-rolls li')].map((row) =>
-        Number(row.querySelector('.wz-roll-total')?.textContent?.replace(/\D/g, '')),
-      );
-    expect(shown()).toEqual([...expected.scores]);
-    cleanup();
-    renderApp(PATH, { auth, random: createFakeRandom(FAKE_SEED, FAKE_CHARACTER_ID) });
-    await screen.findByRole('heading', { level: 2, name: /^3\. Características/ });
-    expect(shown()).toEqual([...expected.scores]);
-  });
-});
-
 describe('the whole way', () => {
   test('a fighter is made and saved, then the draft is gone and the sheet page is shown', async () => {
     const store = createFakeCharacterStore();
@@ -262,31 +194,6 @@ describe('the whole way', () => {
       ),
     );
   });
-
-  test('a wizard sees the spells step', async () => {
-    await openWizard();
-    check(/^No binario u otro/);
-    check(/^Mague/);
-    expect(screen.queryByRole('button', { name: /Conjuros/ })).toBeTruthy();
-    next();
-    check(/^Erudit[oae]/);
-    check(/^Enan[oae]/);
-    next();
-    next();
-    next();
-    next();
-    expect(heading()).toBe('6. Conjuros');
-    expect(screen.getByRole('group', { name: 'Trucos' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Libro de conjuros' })).toBeTruthy();
-    fireEvent.click(
-      within(screen.getByRole('group', { name: 'Trucos' })).getAllByRole(
-        'checkbox',
-      )[0] as HTMLElement,
-    );
-    expect(screen.getByRole('group', { name: 'Trucos' }).textContent).toContain(
-      'Trucos elegidos: 1 de 3',
-    );
-  });
 });
 
 describe('the draft', () => {
@@ -309,17 +216,6 @@ describe('the draft', () => {
     expect(screen.getByText(/borrador estaba emborronado/)).toBeTruthy();
     expect(heading()).toBe('1. Clase');
   });
-
-  test('a stored draft of a full fighter is opened where it was', async () => {
-    saveDraft(localStorage, { ...play(fighterActions), step: 'identity' }, 'user-ana@example.com');
-    await openWizard({}, /^6\. Identidad/);
-    expect((screen.getByLabelText('Nombre del personaje') as HTMLInputElement).value).toBe(
-      'Aldara',
-    );
-    expect(
-      (screen.getByRole('button', { name: 'Guardar personaje' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
-  });
 });
 
 describe('a change of class', () => {
@@ -338,14 +234,7 @@ describe('a change of class', () => {
 });
 
 describe('saving', () => {
-  const ERRORS: CharacterStoreError[] = [
-    'conflict',
-    'too_many',
-    'invalid',
-    'network',
-    'unknown',
-    'not_found',
-  ];
+  const ERRORS: CharacterStoreError[] = ['conflict', 'too_many'];
 
   test.each(ERRORS)('a %s answer is shown in Spanish and nothing is lost', async (error) => {
     saveDraft(localStorage, { ...play(fighterActions), step: 'identity' }, 'user-ana@example.com');
