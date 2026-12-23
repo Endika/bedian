@@ -1,9 +1,9 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { reloadBoard, type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
@@ -56,13 +56,6 @@ async function moveOrc(world: TableWorld) {
   key('ArrowRight');
   await waitFor(() => expect(token(world, ORC)?.x).toBe(5));
   await waitFor(() => expect(enabled()).toBe(true));
-}
-
-async function reloaded(world: TableWorld) {
-  const asked = world.gateway.views.length;
-  await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
-  await waitFor(() => expect(world.gateway.views.length).toBeGreaterThan(asked));
-  await act(async () => {});
 }
 
 describe('undoing the last move of the game master', () => {
@@ -118,7 +111,7 @@ describe('undoing the last move of the game master', () => {
     await fake(world)
       .as(USER)
       .remove({ boardId: A, version: fake(world).store.board.version, tokenId: ORC });
-    await reloaded(world);
+    await reloadBoard(world);
     fireEvent.click(undoButton() as HTMLElement);
     expect(status()).toBe('Esa ficha ya no está sobre el tablero: recargando la mesa.');
   });
@@ -141,7 +134,7 @@ describe('undoing the last move of the game master', () => {
           hidden: false,
         },
       });
-    await reloaded(world);
+    await reloadBoard(world);
     fireEvent.click(undoButton() as HTMLElement);
     expect(status()).toBe('No hay camino hasta ahí.');
     expect(undoButton()?.getAttribute('aria-disabled')).toBe('true');

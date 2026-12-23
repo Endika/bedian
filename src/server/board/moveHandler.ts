@@ -9,8 +9,8 @@ import { validateMove } from '../../domain/board/validateMove';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseMoveBody } from './boardBody';
-import { createNoticing, type NoticeDeps } from './moveNoticing';
 import { createWalkTraps } from './moveTraps';
+import { createNoticing, type NoticeDeps } from './noticing';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView';
 import type {
   BoardStore,

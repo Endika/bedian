@@ -1,8 +1,8 @@
 // Generated from src/server/board/edgesHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { applyEdgeChanges } from '../../domain/board/edgeChanges.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import { loadBoardForGm } from './boardAccess.ts';
 import { parseEdgesBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
 import { projectMapForPlayers } from './playerView.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
 import { observe } from './sight.ts';

@@ -1,3 +1,5 @@
+import { act, waitFor } from '@testing-library/preact';
+import { expect } from 'vitest';
 import type {
   BoardFailure,
   BoardGateway,
@@ -316,4 +318,12 @@ export async function tableWorld(
       [...fakes.values()][0]?.as(USER).goToMap(campaignId, mapId) as never,
   };
   return { gateway, fakes, campaignId, auth, campaignStore, characters, seats, seat, cast };
+}
+
+/** Reads the board again, as when the page comes back to sight, until what the server answers is on the screen. */
+export async function reloadBoard(world: TableWorld): Promise<void> {
+  const asked = world.gateway.views.length;
+  await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+  await waitFor(() => expect(world.gateway.views.length).toBeGreaterThan(asked));
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }

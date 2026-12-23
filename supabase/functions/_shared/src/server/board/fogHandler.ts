@@ -1,5 +1,6 @@
 // Generated from src/server/board/fogHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isExplored, paintFogCells } from '../../domain/board/fog/FogMemory.ts';
+import { boardFor } from './boardAccess.ts';
 import type { FogBody } from './boardBody.ts';
 import { parseFogBody } from './boardBody.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
@@ -25,11 +26,9 @@ async function paint(
   userId: string,
   request: FogBody,
 ): Promise<Attempt> {
-  const board = await store.load(request.boardId);
-  const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-  if (!board || !role || (role === 'player' && !board.active)) {
-    return { ok: false, error: 'board_not_found' };
-  }
+  const entered = await boardFor({ store, roles }, userId, request.boardId);
+  if (!entered) return { ok: false, error: 'board_not_found' };
+  const { board, role } = entered;
   if (role !== 'gm') return { ok: false, error: 'forbidden' };
   const { width, height, fog: hasFog } = board.map;
   if (!hasFog) return { ok: false, error: 'invalid_request' };

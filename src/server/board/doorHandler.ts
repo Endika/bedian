@@ -9,6 +9,7 @@ import {
 import type { EdgeAddress } from '../../domain/board/edges';
 import type { DoorState } from '../../domain/board/GridMap';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { boardFor } from './boardAccess';
 import { parseDoorBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
 import type { BoardStore, CampaignRoles } from './ports';
@@ -56,11 +57,9 @@ export function createDoorHandler({ store, roles, visionFor }: DoorHandlerDeps) 
   return async (userId: string, body: unknown): Promise<DoorReply> => {
     const request = parseDoorBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || !role || (role === 'player' && !board.active)) {
-      return { ok: false, error: 'board_not_found' };
-    }
+    const entered = await boardFor({ store, roles }, userId, request.boardId);
+    if (!entered) return { ok: false, error: 'board_not_found' };
+    const { board, role } = entered;
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
 

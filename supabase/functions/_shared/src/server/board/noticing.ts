@@ -1,12 +1,13 @@
-// Generated from src/server/board/moveNoticing.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+// Generated from src/server/board/noticing.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, looksForParty, toMapToken } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
+import type { Zone } from '../../domain/board/GridMap.ts';
 import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
 import { noticeAlong, type ZoneNotice } from '../../domain/board/secrets/noticeAlong.ts';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { betterMarks } from './betterMarks.ts';
-import type { BoardStore, LoadedBoard, SkillBonusSource, ZoneMark } from './ports.ts';
+import type { BoardStore, LoadedBoard, SkillBonusSource, StoredMark, ZoneMark } from './ports.ts';
 
 /** What a token of the party notices as it walks, and where its skills come from. */
 export type NoticeDeps = {
@@ -14,6 +15,37 @@ export type NoticeDeps = {
   perceptionFor(profileId: string): PerceptionPolicy | null;
   skills: SkillBonusSource;
 };
+
+/** What is known of a token before it looks: its skills and the marks of the board, or null when they cannot be read. */
+export const readSenses = (
+  store: Pick<BoardStore, 'marksOf'>,
+  skills: SkillBonusSource,
+  board: LoadedBoard,
+  token: BoardToken,
+): Promise<[ReadonlyMap<string, number>, StoredMark[]] | null> =>
+  Promise.all([skills.of(board.profileId, token), store.marksOf(board.id)]).catch(() => null);
+
+/** What `token` makes of the zones of the map and of `hiders` from where it stands and along `cells`. */
+export const lookAlong = (
+  board: LoadedBoard,
+  token: BoardToken,
+  cells: readonly Cell[],
+  hiders: readonly Zone[],
+  skillBonuses: ReadonlyMap<string, number>,
+  rules: Parameters<typeof noticeAlong>[3],
+): ZoneNotice[] =>
+  noticeAlong(
+    { ...board.map, tokens: board.tokens.map(toMapToken), zones: [...board.map.zones, ...hiders] },
+    [{ x: token.x, y: token.y }, ...cells],
+    {
+      size: token.size,
+      senses: { darkvisionFeet: token.darkvisionFeet },
+      conditions: token.conditions,
+      exhaustion: token.exhaustion,
+      skillBonuses,
+    },
+    rules,
+  );
 
 export type Noticed = { noticed: ZoneNotice[]; marks: ZoneMark[] };
 
@@ -33,29 +65,11 @@ export function createNoticing(
     if (!notice) return null;
     const perception = notice.perceptionFor(board.profileId);
     if (!perception || !looksForParty(token)) return null;
-    const read = await Promise.all([
-      notice.skills.of(board.profileId, token),
-      store.marksOf(board.id),
-    ]).catch(() => null);
-    if (read === null) return null;
-    const [skillBonuses, stored] = read;
+    const senses = await readSenses(store, notice.skills, board, token);
+    if (senses === null) return null;
+    const [skills, stored] = senses;
     const hiders = hidingZones(board.tokens, board.map.width);
-    const noticed = noticeAlong(
-      {
-        ...board.map,
-        tokens: board.tokens.map(toMapToken),
-        zones: [...board.map.zones, ...hiders],
-      },
-      [{ x: token.x, y: token.y }, ...cells],
-      {
-        size: token.size,
-        senses: { darkvisionFeet: token.darkvisionFeet },
-        conditions: token.conditions,
-        exhaustion: token.exhaustion,
-        skillBonuses,
-      },
-      { vision: vision, perception },
-    );
+    const noticed = lookAlong(board, token, cells, hiders, skills, { vision, perception });
     return { noticed, marks: betterMarks(noticed, stored, token.id, hiders) };
   };
 }

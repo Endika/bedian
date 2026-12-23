@@ -1,5 +1,6 @@
 import type { Cell } from '../../domain/board/edges';
 import { openGroundOf } from '../../domain/board/openGround';
+import { boardOfGm } from './boardAccess';
 import { parseRouteBody } from './boardBody';
 import type { BoardStore, CampaignRoles, WalkStore } from './ports';
 
@@ -34,10 +35,8 @@ export function createRouteHandler({ store, roles, walks, patrolling }: RouteHan
   return async (userId: string, body: unknown): Promise<RouteReply> => {
     const request = parseRouteBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    if (!board || (await roles.roleOf(board.campaignId, userId)) !== 'gm') {
-      return { ok: false, error: 'board_not_found' };
-    }
+    const board = await boardOfGm({ store, roles }, userId, request.boardId);
+    if (!board) return { ok: false, error: 'board_not_found' };
     const token = board.tokens.find(({ id }) => id === request.tokenId);
     if (!token) return { ok: false, error: 'token_not_found' };
     if (!patrolling.has(token.ambientScript)) return { ok: false, error: 'invalid_request' };

@@ -150,7 +150,7 @@ import { createAmbientWalk } from '../server/board/ambientWalk';
 import { createBoardMaker } from '../server/board/createHandler';
 import { createGoToMapHandler } from '../server/board/goToMapHandler';
 import { createMoveCore } from '../server/board/moveHandler';
-import type { NoticeDeps } from '../server/board/moveNoticing';
+import type { NoticeDeps } from '../server/board/noticing';
 import { createPatchHandler } from '../server/board/patchHandler';
 import type { LoadedBoard } from '../server/board/ports';
 import {

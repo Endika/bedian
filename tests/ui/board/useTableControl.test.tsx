@@ -11,7 +11,7 @@ import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettin
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { reloadBoard, type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
@@ -338,11 +338,6 @@ describe('dragging a token', () => {
   });
 });
 
-const reloaded = async (world: TableWorld) => {
-  const asked = world.gateway.views.length;
-  await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
-  await waitFor(() => expect(world.gateway.views.length).toBeGreaterThan(asked));
-};
 const STALE = boardFailureMessage({ ok: false, error: 'stale_version' });
 
 describe('a board that changes under the hand', () => {
@@ -352,7 +347,7 @@ describe('a board that changes under the hand', () => {
     const mine = store(world).board.tokens[0] as { x: number; y: number };
     mine.y = 2;
     store(world).board.version += 1;
-    await reloaded(world);
+    await reloadBoard(world);
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 1) });
     expect(overlay('.piece-carry')).toBeNull();
     expect(status()).toBe(STALE);
@@ -365,7 +360,7 @@ describe('a board that changes under the hand', () => {
     fireEvent.pointerDown(canvas(), { ...mouse, ...cell(1, 1) });
     store(world).board.tokens.shift();
     store(world).board.version += 1;
-    await reloaded(world);
+    await reloadBoard(world);
     fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 1) });
     expect(overlay('.piece-carry')).toBeNull();
     expect(status()).toBe(STALE);
@@ -376,7 +371,7 @@ describe('a board that changes under the hand', () => {
     const move = vi.spyOn(world.gateway, 'move');
     carry([1, 1], [3, 1]);
     store(world).board.version += 1;
-    await reloaded(world);
+    await reloadBoard(world);
     await drop([3, 1]);
     await waitFor(() => expect(status()).toBe(STALE));
     expect(move).toHaveBeenCalledWith(expect.objectContaining({ version: 7 }));

@@ -2,6 +2,7 @@
 import { looksForParty } from '../../domain/board/BoardToken.ts';
 import type { Clue, GridMap, Zone, ZoneKind } from '../../domain/board/GridMap.ts';
 import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
+import { boardFor, canBeSeenAs } from './boardAccess.ts';
 import { parseSecretsBody } from './boardBody.ts';
 import type {
   BoardStore,
@@ -232,22 +233,13 @@ export function createSecretsHandler({ store, roles, seats, traps }: SecretsHand
   return async (userId: string, body: unknown): Promise<SecretsReply> => {
     const request = parseSecretsBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (
-      !board ||
-      role === null ||
-      (role === 'player' && (request.viewer !== 'party' || !board.active))
-    ) {
+    const entered = await boardFor({ store, roles }, userId, request.boardId);
+    if (!entered || (entered.role === 'player' && request.viewer !== 'party')) {
       return { ok: false, error: 'board_not_found' };
     }
+    const { board, role } = entered;
     const { viewer } = request;
-    if (
-      viewer !== 'gm' &&
-      viewer !== 'party' &&
-      (await roles.roleOf(board.campaignId, viewer)) !== 'player' &&
-      !(await seats.holdsSeat(board.campaignId, viewer))
-    ) {
+    if (!(await canBeSeenAs({ roles, seats }, board.campaignId, request.viewer))) {
       return { ok: false, error: 'player_not_found' };
     }
     const person = role === 'player' ? userId : viewer;
