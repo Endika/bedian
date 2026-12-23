@@ -5,18 +5,19 @@ import {
   MAX_REQUEST_LENGTH,
 } from '../../domain/campaign/dossier/draftRequest';
 import { parseUnfinishedDossier } from '../../domain/campaign/dossier/parseDossier';
-import { integer, Mismatch, type Parser } from '../../domain/shared/schema';
 import {
   between,
   fields,
+  integer,
+  Mismatch,
   mapped,
   optional,
+  type Parser,
   reader,
-  uuid,
   where,
   whole,
-  writtenOrBlank,
-} from '../body';
+} from '../../domain/shared/schema';
+import { uuid, writtenOrBlank } from '../body';
 
 const unfinished: Parser<Dossier> = (value) => {
   const read = parseUnfinishedDossier(value);

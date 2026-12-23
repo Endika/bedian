@@ -1,19 +1,22 @@
 // Generated from src/server/rest/restBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Intake } from '../../domain/mechanics/NeedsPolicy.ts';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy.ts';
-import { boolean, isObject, literal, Mismatch, type Parser } from '../../domain/shared/schema.ts';
 import {
-  type Body,
   between,
+  boolean,
   distinct,
   fields,
+  isObject,
+  literal,
+  Mismatch,
   mapped,
   optional,
+  type Parser,
   reader,
-  uuid,
   where,
   whole,
-} from '../body.ts';
+} from '../../domain/shared/schema.ts';
+import { type Body, uuid } from '../body.ts';
 
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;

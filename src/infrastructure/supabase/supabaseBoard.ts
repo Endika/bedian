@@ -7,7 +7,6 @@ import {
 import {
   activatedBoardFromJson,
   boardSummariesFromRows,
-  copyAnswerFromJson,
   createdBoardFromJson,
   doorAnswerFromJson,
   edgesAnswerFromJson,
@@ -15,12 +14,12 @@ import {
   gatheredPartyFromJson,
   moveAnswerFromJson,
   placeAnswerFromJson,
-  placeManyAnswerFromJson,
   routeAnswerFromJson,
   searchAnswerFromJson,
   secretActAnswerFromJson,
   secretsAnswerFromJson,
   tokensAnswerFromJson,
+  tokensMadeFromJson,
   transferredGroupFromJson,
   viewAnswerFromJson,
   wentToMapFromJson,
@@ -232,7 +231,7 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
           tokens: tokens.map(tokenBody),
           ignoring,
         },
-        placeManyAnswerFromJson,
+        tokensMadeFromJson,
       ),
     activate: (boardId) => call('board/activate', { boardId }, activatedBoardFromJson),
     deleteBoard: (boardId) =>
@@ -265,7 +264,7 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         tokensAnswerFromJson,
       ),
     copy: ({ boardId, tokenId, version, count }) =>
-      call('board/copy', { boardId, tokenId, version, count }, copyAnswerFromJson),
+      call('board/copy', { boardId, tokenId, version, count }, tokensMadeFromJson),
     disguise: ({ boardId, tokenId, version, label, side, portrait }) =>
       call(
         'board/disguise',

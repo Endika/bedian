@@ -1,4 +1,5 @@
-import { between, fields, mapped, reader, uuid } from '../body';
+import { between, fields, mapped, reader } from '../../domain/shared/schema';
+import { uuid } from '../body';
 import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } from './rules';
 
 export const MAX_SIGN_IDS = 50;

@@ -1,6 +1,16 @@
 import { MAX_DICE } from '../../domain/dice/DiceSpec';
-import { integer, literal, string } from '../../domain/shared/schema';
-import { type Body, between, fields, mapped, optional, reader, uuid, where } from '../body';
+import {
+  between,
+  fields,
+  integer,
+  literal,
+  mapped,
+  optional,
+  reader,
+  string,
+  where,
+} from '../../domain/shared/schema';
+import { type Body, uuid } from '../body';
 
 const CONTROL = /\p{C}/u;
 
