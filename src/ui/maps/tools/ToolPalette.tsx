@@ -7,6 +7,7 @@ import {
   type ToolId,
   type ToolSettings,
 } from '../../../application/board/editor/tools';
+import { counted } from '../../../application/shared/plural';
 import type { DoorState, Terrain } from '../../../domain/board/GridMap';
 import { EditorIcon } from '../icons';
 
@@ -157,7 +158,7 @@ export function ToolPalette({
               <p class="tool-hint" id="secret-door-find-hint">
                 {unfindable === 0
                   ? 'Cada puerta secreta tiene ya una zona que la deja encontrar.'
-                  : `${unfindable} ${unfindable === 1 ? 'puerta secreta aún no se puede' : 'puertas secretas aún no se pueden'} encontrar. Se crea una zona de secreto con CD 15 a cada lado de la puerta; la CD y la pista se cambian después.`}
+                  : `${counted(unfindable, 'puerta secreta aún no se puede', 'puertas secretas aún no se pueden')} encontrar. Se crea una zona de secreto con CD 15 a cada lado de la puerta; la CD y la pista se cambian después.`}
               </p>
             </div>
           ) : null}

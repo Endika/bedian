@@ -1,5 +1,6 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { DOSSIER_SECTIONS } from '../../../domain/campaign/dossier/parseDossier';
+import { plural } from '../../shared/plural';
 import { describeIssue } from './dossierIssueMessages';
 import {
   type DossierNotice,
@@ -9,8 +10,6 @@ import {
   WARNINGS,
 } from './dossierStatus';
 import { pendingKey } from './dossierSummaryMessages';
-
-const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
 const isRequired = (entry: DossierPending): entry is DossierProblem => entry.kind === 'required';
 

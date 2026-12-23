@@ -1,15 +1,14 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { MAX_DOSSIER_BYTES } from '../../../domain/campaign/dossier/parseDossier';
-
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+import { counted } from '../../shared/plural';
 
 const CLEANED_PATH = /^(encounters|scenes)\[(\d+)\]/;
 
 /** The notice for the encounters whose creatures were linked by their text, one path each, or null when none were. */
 export function linkedNotice(paths: readonly string[]): string | null {
   if (paths.length === 0) return null;
-  return `Hemos enlazado ${count(paths.length, 'encuentro', 'encuentros')} con sus enemigos a partir del texto. Revisa y guarda.`;
+  return `Hemos enlazado ${counted(paths.length, 'encuentro', 'encuentros')} con sus enemigos a partir del texto. Revisa y guarda.`;
 }
 
 const INVALID =
@@ -49,8 +48,8 @@ export function removePlaceQuestion(place: {
   scenes: number;
 }): string {
   const used = [
-    place.encounters > 0 ? count(place.encounters, 'encuentro', 'encuentros') : null,
-    place.scenes > 0 ? count(place.scenes, 'escena', 'escenas') : null,
+    place.encounters > 0 ? counted(place.encounters, 'encuentro', 'encuentros') : null,
+    place.scenes > 0 ? counted(place.scenes, 'escena', 'escenas') : null,
   ]
     .filter(Boolean)
     .join(' y ');
@@ -62,7 +61,7 @@ export function removePlaceQuestion(place: {
 export function monsterResultsText(shown: number, total: number): string {
   if (total === 0) return 'Ningún monstruo se llama así.';
   if (total > shown) return `Mostrando ${shown} de ${total}: escribe más para acotar.`;
-  return `${total} ${total === 1 ? 'resultado' : 'resultados'}.`;
+  return `${counted(total, 'resultado', 'resultados')}.`;
 }
 
 /** The same, for a dossier that was opened with them already gone. */

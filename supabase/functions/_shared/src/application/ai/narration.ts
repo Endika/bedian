@@ -1,5 +1,6 @@
 // Generated from src/application/ai/narration.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isCleanText } from '../../domain/board/cleanText.ts';
+import { isObject } from '../../domain/shared/schema.ts';
 
 export const MAX_BLOCKS = 40;
 export const MAX_NARRATION_LENGTH = 2000;
@@ -13,9 +14,6 @@ export type SpokeEvent = { type: 'Spoke'; speakerId: string; text: string };
 
 export type NarrationVerdict =
   { ok: true; blocks: NarrationBlock[] } | { ok: false; error: string };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const refuse = (index: number, reason: string): NarrationVerdict => ({
   ok: false,
@@ -42,7 +40,7 @@ export function validateNarration(
   if (raw.length > MAX_BLOCKS) return { ok: false, error: `at most ${MAX_BLOCKS} blocks` };
   const blocks: NarrationBlock[] = [];
   for (const [index, block] of raw.entries()) {
-    if (!isRecord(block)) return refuse(index, 'must be an object');
+    if (!isObject(block)) return refuse(index, 'must be an object');
     if (block.kind === 'narration') {
       if (Object.keys(block).some((key) => key !== 'kind' && key !== 'text')) {
         return refuse(index, 'unexpected field');

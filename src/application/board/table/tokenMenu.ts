@@ -3,6 +3,7 @@ import { COVER_SIDES, type TokenCover } from '../../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import { ATTACK_WITH, END_TURN, SAVE_WITH } from '../../combat/combatTexts';
+import { counted } from '../../shared/plural';
 import type { PatchTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
 import { PIECE_KINDS } from './pieces';
@@ -137,7 +138,7 @@ const quoted = (token: BoardToken): string => `La ficha «${token.label}»`;
 /** How many copies the menu offers to make at once: more are made in more goes. */
 const COPY_CHOICES = [1, 2, 3, 4] as const;
 
-const copiesWord = (count: number): string => (count === 1 ? '1 copia' : `${count} copias`);
+const copiesWord = (count: number): string => counted(count, 'copia', 'copias');
 
 /** Whether the token is a copy or has copies: a difference between them would tell which is real. */
 export const isLinked = (token: BoardToken, tokens: readonly BoardToken[]): boolean =>

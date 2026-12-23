@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { AMBIENT_CATEGORY_LABELS, findAmbient } from '../../application/ambient/findAmbient';
 import { ambientPiece } from '../../application/board/table/pieces';
+import { counted } from '../../application/shared/plural';
 import { AMBIENT_CATEGORIES, type AmbientScript } from '../../domain/ambient/AmbientScript';
 import { useServices } from '../services/ServicesProvider';
 import { Draggable, type PieceHandlers } from './Draggable';
@@ -24,7 +25,7 @@ function useAmbientScripts(): Library {
   return library;
 }
 
-const countText = (count: number): string => (count === 1 ? '1 personaje' : `${count} personajes`);
+const countText = (count: number): string => counted(count, 'personaje', 'personajes');
 
 /** The background characters of the library, to filter by category and search by name, and to put on the board as any other piece. */
 export function AmbientSection({ handlers }: { handlers: PieceHandlers }) {

@@ -1,4 +1,5 @@
 // Generated from src/domain/board/plan/parseRoomPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { isObject } from '../../shared/schema.ts';
 import { isCleanText } from '../cleanText.ts';
 import {
   AMBIENT_LIGHTS,
@@ -38,9 +39,6 @@ export type PlanResult =
 
 const ID = /^[A-Za-z0-9_-]+$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 
@@ -64,7 +62,7 @@ function records(
     return [];
   }
   return value.flatMap((item, index) => {
-    if (isRecord(item)) return [item];
+    if (isObject(item)) return [item];
     issues.push({ path: `${path}[${index}]`, reason: 'expected_an_object' });
     return [];
   });
@@ -351,7 +349,7 @@ export function parseRoomPlan(
   raw: unknown,
   { secrets: withSecrets = false }: { secrets?: boolean } = {},
 ): PlanResult {
-  if (!isRecord(raw)) return { ok: false, issues: [{ path: '', reason: 'expected_an_object' }] };
+  if (!isObject(raw)) return { ok: false, issues: [{ path: '', reason: 'expected_an_object' }] };
   const issues: PlanIssue[] = [];
   const name = line(raw.name, PLAN_LIMITS.mapName);
   if (name === null) issues.push({ path: 'name', reason: 'invalid_name' });

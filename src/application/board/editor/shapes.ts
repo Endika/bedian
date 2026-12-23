@@ -10,6 +10,7 @@ import {
 } from '../../../domain/board/edgeShapes';
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import type { Diagonal, GridMap } from '../../../domain/board/GridMap';
+import { clamp } from '../../../domain/shared/clamp';
 import { paintDiagonalCells, paintShape, paintTerrainCells } from './EditorCommand';
 import type { Layout, Point } from './snapToEdge';
 
@@ -54,13 +55,11 @@ export type ShapeOutcome = { map: GridMap; message: string };
 
 export const NOTHING_TO_DRAW_MESSAGE = 'Arrastra más lejos para trazar la forma.';
 
-const clamp = (value: number, max: number): number => Math.min(Math.max(value, 0), max);
-
 /** The corner of the grid nearest to a point in map pixels, kept on the map. */
 export function cornerAt(point: Point, { width, height, cellPx }: Layout): Cell {
   return {
-    x: clamp(Math.round(point.x / cellPx), width),
-    y: clamp(Math.round(point.y / cellPx), height),
+    x: clamp(Math.round(point.x / cellPx), 0, width),
+    y: clamp(Math.round(point.y / cellPx), 0, height),
   };
 }
 
@@ -69,8 +68,8 @@ export function cornerAt(point: Point, { width, height, cellPx }: Layout): Cell 
  * nearer, so a press inside a cell centres the shape on it and a press by a corner centres it there.
  */
 export function centreAt(point: Point, { width, height, cellPx }: Layout): Centre {
-  const u = clamp(point.x / cellPx, width);
-  const v = clamp(point.y / cellPx, height);
+  const u = clamp(point.x / cellPx, 0, width);
+  const v = clamp(point.y / cellPx, 0, height);
   const corner = { x2: 2 * Math.round(u), y2: 2 * Math.round(v) };
   const middle = { x2: 2 * Math.floor(u) + 1, y2: 2 * Math.floor(v) + 1 };
   const away = (centre: Centre) => (2 * u - centre.x2) ** 2 + (2 * v - centre.y2) ** 2;
@@ -110,8 +109,8 @@ const staircase = (edges: EdgeAddress[]): SmoothShape => ({ edges, diagonals: []
 
 /** The cell under a point in map pixels, kept on the map. */
 const cellUnder = (point: Point, { width, height, cellPx }: Layout): Cell => ({
-  x: clamp(Math.floor(point.x / cellPx), width - 1),
-  y: clamp(Math.floor(point.y / cellPx), height - 1),
+  x: clamp(Math.floor(point.x / cellPx), 0, width - 1),
+  y: clamp(Math.floor(point.y / cellPx), 0, height - 1),
 });
 
 function crossedCells(

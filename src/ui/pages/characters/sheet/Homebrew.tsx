@@ -12,6 +12,7 @@ import {
   withNewHomebrew,
   withoutHomebrew,
 } from '../../../../application/character/sheet/homebrewEdits';
+import { counted } from '../../../../application/shared/plural';
 import type { Character } from '../../../../domain/character/Character';
 import type { HomebrewItem } from '../../../../domain/character/Homebrew';
 import { rollHealing } from '../../../../domain/mechanics/homebrewHealing';
@@ -58,7 +59,7 @@ export function HomebrewItems({ model, profile, character, change, origin, gifts
     act(
       card,
       (found, id) => adjustHitPoints(withHomebrewUseSpent(found, id), maximum, healed),
-      `${card.name} te cura ${healed} ${healed === 1 ? 'punto' : 'puntos'} de golpe.`,
+      `${card.name} te cura ${counted(healed, 'punto', 'puntos')} de golpe.`,
       healed,
     );
   };

@@ -1,5 +1,6 @@
 // Generated from src/domain/character/companionPersonality.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { removeUncleanText } from '../board/cleanText.ts';
+import { isObject } from '../shared/schema.ts';
 import { trimSpaces } from '../shared/trimSpaces.ts';
 import type { Personality } from './Character.ts';
 
@@ -27,9 +28,6 @@ export type PersonalityIssue = {
 export type PersonalityParse =
   { ok: true; personality: CompanionPersonality } | { ok: false; issues: PersonalityIssue[] };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 const cleaned = (text: string): string =>
   trimSpaces(removeUncleanText(text.replace(/[\t\n]/g, ' ')));
 
@@ -52,7 +50,7 @@ function readText(raw: unknown, path: string): TextRead {
  * none longer than `MAX_COMPANION_TEXT`. Every text that is wrong is reported.
  */
 export function parseCompanionPersonality(value: unknown): PersonalityParse {
-  const source = isRecord(value) ? value : {};
+  const source = isObject(value) ? value : {};
   const read = COMPANION_PERSONALITY_FIELDS.map((field) => ({
     field,
     ...readText(source[field], `personality.${field}`),

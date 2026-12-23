@@ -1,5 +1,6 @@
 import type { Character, EquipmentEntry, Personality } from '../../../domain/character/Character';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
+import { clamp } from '../../../domain/shared/clamp';
 import {
   MAX_NAME_LENGTH,
   MAX_NOTES_LENGTH,
@@ -18,9 +19,6 @@ const NO_PERSONALITY: Personality = {
   flaws: '',
   relationships: '',
 };
-
-const clamp = (value: number, low: number, high: number): number =>
-  Math.min(high, Math.max(low, value));
 
 /** The whole number a text holds, or null for anything else: the fields of the sheet never take a sign or a decimal. */
 export function parseCount(text: string): number | null {

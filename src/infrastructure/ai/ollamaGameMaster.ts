@@ -1,6 +1,7 @@
 import type { GameMasterAI, GameMasterResult } from '../../application/ai/GameMasterAI';
+import { isObject } from '../../domain/shared/schema';
 import { buildPrompt, readReply, replySchema } from './jsonReply';
-import { count, isRecord } from './jsonShape';
+import { count } from './jsonShape';
 import { callOllama, type OllamaConfig, type OllamaFetch } from './ollamaChat';
 
 const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
@@ -12,7 +13,7 @@ function readTurn(text: string, model: string): GameMasterResult {
   } catch {
     // Not JSON: there is no payload, and it is refused as invalid below.
   }
-  if (!isRecord(payload) || !isRecord(payload.message)) return invalid;
+  if (!isObject(payload) || !isObject(payload.message)) return invalid;
   const reply =
     typeof payload.message.content === 'string' ? readReply(payload.message.content) : null;
   if (reply === null) return invalid;

@@ -1,4 +1,5 @@
 import { removeUncleanText } from '../../board/cleanText';
+import { isObject } from '../../shared/schema';
 import { trimSpaces } from '../../shared/trimSpaces';
 import type { Dossier } from './Dossier';
 
@@ -77,9 +78,6 @@ const encoder = new TextEncoder();
 const clean = (text: string): string =>
   trimSpaces(text.replaceAll('\t', ' ').split('\n').map(removeUncleanText).join('\n'));
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const bad = (path: string, reason: DossierIssueReason) =>
   ({ ok: false, issue: { path, reason } }) as const;
 
@@ -130,7 +128,7 @@ function readFoes(value: unknown, path: string): Read {
   const foes: { monsterId: string; count: number }[] = [];
   for (const [index, foe] of value.entries()) {
     const at = `${path}[${index}]`;
-    if (!isRecord(foe)) return bad(at, 'not_an_object');
+    if (!isObject(foe)) return bad(at, 'not_an_object');
     const { monsterId, count } = foe;
     if (
       typeof monsterId !== 'string' ||
@@ -181,7 +179,7 @@ function readItems(value: unknown, section: Section, name: string, bound: Bound)
   const ids = new Set<string>();
   for (const [index, written] of value.entries()) {
     const at = `${name}[${index}]`;
-    if (!isRecord(written)) return bad(at, 'not_an_object');
+    if (!isObject(written)) return bad(at, 'not_an_object');
     const entry = name === 'encounters' ? placeInNotes(written) : written;
     if (!isDossierId(entry.id)) return bad(`${at}.id`, 'bad_id');
     if (ids.has(entry.id)) return bad(`${at}.id`, 'repeated_id');
@@ -273,7 +271,7 @@ export const parseDossier = (input: unknown): DossierParse =>
   readDossier(input, (bounds) => bounds);
 
 function readDossier(input: unknown, bound: Bound): DossierParse {
-  if (!isRecord(input)) return bad('', 'not_an_object');
+  if (!isObject(input)) return bad('', 'not_an_object');
   const title = readText(input.title, bound(TITLE_BOUNDS), 'title');
   if (!title.ok) return title;
   const premise = readText(input.premise, bound(PREMISE_BOUNDS), 'premise');

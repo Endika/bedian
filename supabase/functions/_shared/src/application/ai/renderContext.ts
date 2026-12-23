@@ -17,6 +17,7 @@ import { feetToMeters, metersToFeet } from '../../domain/shared/units.ts';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew.ts';
 import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
+import { counted } from '../shared/plural.ts';
 
 /** `companion` marks a character that an AI plays, so the game master and the other companions know whom they may speak for. */
 export type PartyMember = {
@@ -253,7 +254,7 @@ function renderFound(scene: SceneView): string[] {
           ? `, found by ${by.map(quote).join(', ')}`
           : ', went off in front of everybody';
       const words = clue ? `: ${quote(clue.text)} (${clue.sense})` : '';
-      return `- ${id} ${kind} at ${first % scene.mapWidth},${Math.floor(first / scene.mapWidth)}, ${cells.length} ${cells.length === 1 ? 'cell' : 'cells'}${finders}${words}`;
+      return `- ${id} ${kind} at ${first % scene.mapWidth},${Math.floor(first / scene.mapWidth)}, ${counted(cells.length, 'cell', 'cells')}${finders}${words}`;
     }),
   ];
 }

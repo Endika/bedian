@@ -1,6 +1,7 @@
 import { assertGridMap } from '../../../domain/board/assertGridMap';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { GridMapError } from '../../../domain/board/GridMapError';
+import { isObject } from '../../../domain/shared/schema';
 import { dossierDraftPrefix } from '../../campaign/dossier/dossierDraftStore';
 import { chatDraftPrefix } from '../../gamelog/chatDraft';
 import {
@@ -37,9 +38,6 @@ type Envelope = {
   baseUpdatedAt: string;
   columns: Pick<MapRecord, 'schemaVersion' | 'data' | 'backgroundAssetId'>;
 };
-
-// An array passes here and fails every check of the fields that follows.
-const isObject = (value: unknown): value is Record<string, unknown> => value instanceof Object;
 
 /**
  * The local draft of each map of one person, in the storage of the browser, in the same data as the

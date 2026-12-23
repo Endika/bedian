@@ -1,5 +1,6 @@
 import type { DoorState } from '../../../domain/board/GridMap';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
+import { counted } from '../../shared/plural';
 
 /** What the table says aloud, and shows, of a move or a door that the server accepted. */
 /** `mover` names the token when it is not the person's own, as when the game master moves it. */
@@ -121,7 +122,7 @@ const plurals = new Intl.PluralRules('es');
 /** Whether a count above zero is one: the grammar says it, so no comparison is left to get wrong. */
 const isOne = (count: number): boolean => plurals.select(count) === 'one';
 
-const fichas = (count: number): string => (count === 1 ? '1 ficha' : `${count} fichas`);
+const fichas = (count: number): string => counted(count, 'ficha', 'fichas');
 
 export const chosenMessage = (count: number): string =>
   count === 0
@@ -186,7 +187,7 @@ export const FOG_OUTDATED_MESSAGE =
   'La mesa aún no sabe pintar niebla: recarga la página dentro de unos minutos.';
 export const FOG_PARTIAL_MESSAGE = 'Solo se ha aplicado una parte de la niebla: repite el trazo.';
 
-const casillas = (count: number): string => (count === 1 ? '1 casilla' : `${count} casillas`);
+const casillas = (count: number): string => counted(count, 'casilla', 'casillas');
 
 export const fogMarkedMessage = (count: number): string =>
   `${casillas(count)} ${count === 1 ? 'marcada' : 'marcadas'}. Intro las aplica.`;
@@ -204,7 +205,7 @@ export const fogModeMessage = (mode: 'cover' | 'reveal'): string =>
 export const fogCursorMessage = (cell: { x: number; y: number }): string =>
   `Columna ${cell.x + 1}, fila ${cell.y + 1}.`;
 
-const tramos = (count: number): string => (count === 1 ? '1 tramo' : `${count} tramos`);
+const tramos = (count: number): string => counted(count, 'tramo', 'tramos');
 
 export const EDGES_ON_MESSAGE =
   'Editar paredes: elige muro, puerta, ventana, puerta secreta o goma y arrastra sobre las líneas de la cuadrícula; al soltar se aplica. Con el teclado, las flechas mueven el cursor, Mayús y flecha marca un lado, Intro aplica y Escape sale.';

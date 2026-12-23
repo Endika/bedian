@@ -1,18 +1,19 @@
 import type { TextModel, TextResult } from '../../application/ai/TextModel';
+import { isObject } from '../../domain/shared/schema';
 import { type BedrockConfig, type BedrockFetch, callConverse } from './bedrockConverse';
-import { count, isRecord } from './jsonShape';
+import { count } from './jsonShape';
 
 const invalid: TextResult = { ok: false, error: 'invalid_reply' };
 
 function readText(payload: unknown, model: string): TextResult {
-  if (!isRecord(payload)) return invalid;
+  if (!isObject(payload)) return invalid;
   const { output, usage } = payload;
   // The answer was cut off, so it is not a whole dossier: the call is paid, but never asked again.
   if (payload.stopReason === 'max_tokens') return invalid;
-  const content = isRecord(output) && isRecord(output.message) ? output.message.content : null;
+  const content = isObject(output) && isObject(output.message) ? output.message.content : null;
   if (
     !Array.isArray(content) ||
-    !isRecord(usage) ||
+    !isObject(usage) ||
     typeof usage.inputTokens !== 'number' ||
     typeof usage.outputTokens !== 'number'
   ) {
@@ -20,7 +21,7 @@ function readText(payload: unknown, model: string): TextResult {
   }
   let text = '';
   for (const item of content) {
-    if (!isRecord(item)) return invalid;
+    if (!isObject(item)) return invalid;
     if (typeof item.text === 'string') text += item.text;
   }
   return {

@@ -1,4 +1,6 @@
 import { type GridMap, MAX_CELL_PX, MIN_CELL_PX } from '../../../domain/board/GridMap';
+import { clamp } from '../../../domain/shared/clamp';
+import { counted } from '../../shared/plural';
 
 export type Grid = GridMap['grid'];
 
@@ -25,9 +27,6 @@ export const CALIBRATION_MESSAGES: Readonly<Record<CalibrationProblem, string>> 
 
 /** `value` brought into [0, period) by whole periods: the grid repeats, so a line a period away is the same line. */
 const wrap = (value: number, period: number): number => ((value % period) + period) % period;
-
-const clamp = (value: number, low: number, high: number): number =>
-  Math.min(Math.max(value, low), high);
 
 /** The box between two points of the picture, whichever way it was dragged, kept inside the picture. */
 export function rectBetween(a: ImagePoint, b: ImagePoint, image: ImageSize): Rect {
@@ -120,9 +119,6 @@ export function placeBackground(grid: Grid, cellPx: number, image: ImageSize): R
   };
 }
 
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
-
 /** The grid in words, for whoever cannot see the lines. */
 export const describeGrid = (grid: Grid): string =>
   `Casillas de ${grid.cellPx} píxeles; la primera línea está a ${grid.offsetX} píxeles del borde izquierdo y a ${grid.offsetY} del superior.`;
@@ -130,8 +126,8 @@ export const describeGrid = (grid: Grid): string =>
 /** What a map that goes past the picture loses, in words; null when the picture covers the whole map. */
 export function describeMissing(missing: { columns: number; rows: number }): string | null {
   const parts = [
-    missing.columns > 0 ? plural(missing.columns, 'columna', 'columnas') : null,
-    missing.rows > 0 ? plural(missing.rows, 'fila', 'filas') : null,
+    missing.columns > 0 ? counted(missing.columns, 'columna', 'columnas') : null,
+    missing.rows > 0 ? counted(missing.rows, 'fila', 'filas') : null,
   ].filter((part) => part !== null);
   return parts.length === 0
     ? null

@@ -1,6 +1,6 @@
 // Generated from src/infrastructure/supabase/serverAiLedger.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { isObject } from '../../domain/shared/schema.ts';
 import type { SpendReserver } from '../../server/ai/ports.ts';
-import { isRecord } from '../../server/record.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
@@ -45,7 +45,7 @@ export function createServerSpendReserver(api: ServerSpendApi): SpendReserver {
         p_daily_cap: limits.dailyPerPersonMicrousd,
         p_monthly_cap: limits.monthlyTotalMicrousd,
       });
-      if (error || !isRecord(data)) return unavailable;
+      if (error || !isObject(data)) return unavailable;
       const { id, refused } = data;
       if (typeof id === 'string') return { ok: true, id };
       if (refused === 'daily' || refused === 'monthly') {

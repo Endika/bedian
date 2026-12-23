@@ -3,12 +3,10 @@ import type { Diagonal, Edge, GridMap, Material, Terrain } from '../../../domain
 import { type PropDefinition, propById } from '../../../domain/board/propCatalog';
 import { propCells, propsOf } from '../../../domain/board/props';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
+import { counted } from '../../shared/plural';
 import { describeAmbience } from '../ambience/AmbienceLayer';
 import { CATEGORY_LABELS, SIDE_LABELS, ZONE_KIND_LABELS } from './entities';
 import { MATERIAL_LABELS } from './floor';
-
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
 
 function countEdges(map: GridMap, match: (edge: Edge) => boolean): number {
   return [...map.edges.horizontal, ...map.edges.vertical].filter(match).length;
@@ -27,7 +25,7 @@ export function describeMap(map: GridMap): string {
   const kind = (wanted: Edge['kind']) => countEdges(map, (edge) => edge.kind === wanted);
   const parts: string[] = [];
   const add = (count: number, one: string, many: string) => {
-    if (count > 0) parts.push(plural(count, one, many));
+    if (count > 0) parts.push(counted(count, one, many));
   };
   add(kind('wall'), 'muro', 'muros');
   add(

@@ -1,5 +1,6 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { compactDossier, placeInNotes } from '../../../domain/campaign/dossier/parseDossier';
+import { isObject } from '../../../domain/shared/schema';
 import { type DraftStorage, guarded } from '../../shared/draftStorage';
 import { ITEM_FIELDS, ITEM_SECTIONS, NO_LINKS } from './dossierEditor';
 
@@ -11,9 +12,6 @@ const KEY_PREFIX = 'bedian.dossierDraft.v1';
 export const dossierDraftPrefix = (ownerId: string): string => `${KEY_PREFIX}.${ownerId}.`;
 
 type Envelope = { campaignId: string; ownerId: string; baseVersion: number; dossier: unknown };
-
-// An array passes here and fails every check of the fields that follows.
-const isObject = (value: unknown): value is Record<string, unknown> => value instanceof Object;
 
 const hasTexts = (value: unknown, names: readonly string[]): value is Record<string, string> =>
   isObject(value) && names.every((name) => typeof value[name] === 'string');

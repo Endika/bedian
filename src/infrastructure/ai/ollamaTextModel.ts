@@ -1,5 +1,6 @@
 import type { TextModel, TextResult } from '../../application/ai/TextModel';
-import { count, isRecord } from './jsonShape';
+import { isObject } from '../../domain/shared/schema';
+import { count } from './jsonShape';
 import { callOllama, type OllamaConfig, type OllamaFetch } from './ollamaChat';
 
 const invalid: TextResult = { ok: false, error: 'invalid_reply' };
@@ -11,7 +12,7 @@ function readText(text: string, model: string): TextResult {
   } catch {
     // Not JSON: there is no payload, and it is refused as invalid below.
   }
-  if (!isRecord(payload) || !isRecord(payload.message)) return invalid;
+  if (!isObject(payload) || !isObject(payload.message)) return invalid;
   if (typeof payload.message.content !== 'string' || payload.done_reason === 'length') {
     return invalid;
   }

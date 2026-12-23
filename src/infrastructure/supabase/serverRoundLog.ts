@@ -1,8 +1,7 @@
 import { COMBAT_BODIES, type CombatContent } from '../../application/gamelog/combatEvents';
 import { called, combatSpeech } from '../../application/gamelog/combatLines';
-import { type Parser, readOrNull } from '../../domain/shared/schema';
+import { isObject, type Parser, readOrNull } from '../../domain/shared/schema';
 import type { TurnLine } from '../../server/ai/gmPorts';
-import { isRecord } from '../../server/record';
 import type { RoundLog } from '../../server/turn/turnPorts';
 import { UNNAMED_AUTHOR } from './serverSceneSource';
 
@@ -98,7 +97,7 @@ const textOf = (body: Record<string, unknown>): string | null =>
 
 /** What a line of the record says to the model, or null for one that is no part of the scene. */
 function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | null {
-  if (!isRecord(row.body)) return null;
+  if (!isObject(row.body)) return null;
   const { body } = row;
   const text = textOf(body);
   if (row.kind === 'message' && text !== null) {
@@ -134,7 +133,7 @@ function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | nu
 function oneOfEachTwin(rows: readonly EventRow[]): EventRow[] {
   // A line with no twin has the empty one, which no game master line claims.
   const twinOf = ({ body }: EventRow): string =>
-    isRecord(body) && typeof body.twin === 'string' ? body.twin : NO_TWIN;
+    isObject(body) && typeof body.twin === 'string' ? body.twin : NO_TWIN;
   const mastered = new Set<string>();
   for (const row of rows) {
     if (row.visibility === 'gm') mastered.add(twinOf(row));
@@ -187,7 +186,7 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
               )
             ).flatMap(({ seat_id, characters }) => {
               const data = characters.data;
-              return isRecord(data) && typeof data.name === 'string'
+              return isObject(data) && typeof data.name === 'string'
                 ? [[seat_id, data.name] as const]
                 : [];
             }),

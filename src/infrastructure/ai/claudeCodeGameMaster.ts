@@ -1,6 +1,7 @@
 import type { GameMasterAI, GameMasterResult, TokenUsage } from '../../application/ai/GameMasterAI';
+import { isObject } from '../../domain/shared/schema';
 import { buildPrompt, type JsonReply, readReply, replySchema } from './jsonReply';
-import { count, isRecord } from './jsonShape';
+import { count } from './jsonShape';
 
 /** How a `claude` process ended: its exit code (null if it was killed), what it wrote and whether the timeout killed it. */
 export type ClaudeRunResult = { exitCode: number | null; stdout: string; timedOut: boolean };
@@ -33,7 +34,7 @@ const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
 
 /** The tokens `claude` reports in its JSON answer; what it did not report is 0. */
 export function claudeUsage(reported: unknown): TokenUsage {
-  const usage = isRecord(reported) ? reported : {};
+  const usage = isObject(reported) ? reported : {};
   return {
     inputTokens: count(usage.input_tokens),
     outputTokens: count(usage.output_tokens),
@@ -50,7 +51,7 @@ function readTurn(stdout: string): GameMasterResult {
   } catch {
     // Not JSON: there is no payload, and it is refused as invalid below.
   }
-  if (!isRecord(payload)) return invalid;
+  if (!isObject(payload)) return invalid;
   if (payload.is_error === true) return { ok: false, error: 'unavailable' };
   const reply: JsonReply | null =
     typeof payload.result === 'string' ? readReply(payload.result) : null;

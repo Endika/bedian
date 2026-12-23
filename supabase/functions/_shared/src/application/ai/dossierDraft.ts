@@ -6,6 +6,7 @@ import {
   isDossierId,
   parseDossier,
 } from '../../domain/campaign/dossier/parseDossier.ts';
+import { isObject } from '../../domain/shared/schema.ts';
 import {
   buildDossierPrompt,
   buildRetryPrompt,
@@ -33,15 +34,12 @@ export type Attempt =
       issues: readonly DraftIssue[];
     };
 
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** The list with each of its items changed; what is not a list or an item stays, for `parseDossier` to refuse. */
 const eachItem = (
   list: unknown,
   change: (item: Record<string, unknown>) => Record<string, unknown>,
 ): unknown =>
-  Array.isArray(list) ? list.map((item) => (isRecord(item) ? change(item) : item)) : list;
+  Array.isArray(list) ? list.map((item) => (isObject(item) ? change(item) : item)) : list;
 
 /**
  * Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot
@@ -54,7 +52,7 @@ export function withIds(
   newId: () => string,
   known: ReadonlyMap<string, string> = new Map(),
 ): unknown {
-  if (!isRecord(draft)) return draft;
+  if (!isObject(draft)) return draft;
   const seen = new Set<string>();
   const renamed = new Map(known);
   const sections = Object.fromEntries(
