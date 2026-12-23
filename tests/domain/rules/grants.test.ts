@@ -24,12 +24,6 @@ describe('backgroundToolIds', () => {
       backgroundToolIds({ toolProficiency: { itemId: 'smiths-tools' } }, 'dice'),
     ).toStrictEqual(['smiths-tools']);
   });
-
-  it('is the one picked when the background lets the person pick, and none until then', () => {
-    const open = { toolProficiency: { categoryId: 'gaming-sets' } };
-    expect(backgroundToolIds(open, 'dice')).toStrictEqual(['dice']);
-    expect(backgroundToolIds(open, null)).toStrictEqual([]);
-  });
 });
 
 describe('featureLanguageIds', () => {

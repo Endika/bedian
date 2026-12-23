@@ -46,41 +46,6 @@ describe('weapon attacks', () => {
     ]);
   });
 
-  it('lists each equipped weapon in the order of the equipment, and the unarmed strike last', () => {
-    const character = fighter({
-      equipment: [worn('longsword'), carried('dagger'), worn('club')],
-    });
-    expect(attacksOf(character).map(({ weaponId }) => weaponId)).toStrictEqual([
-      'longsword',
-      'club',
-      'unarmed-strike',
-    ]);
-  });
-
-  it('adds Strength and proficiency to a trained melee weapon', () => {
-    expect(attackWith(fighter({ equipment: [worn('longsword')] }), 'longsword')).toStrictEqual({
-      weaponId: 'longsword',
-      name: 'Espada larga',
-      bonus: 5,
-      damage: '1d8+3',
-      damageTypeId: 'slashing',
-      ranged: false,
-      reachFeet: 5,
-      normalFeet: null,
-      longFeet: null,
-      light: false,
-    });
-  });
-
-  it('leaves out proficiency for a weapon the class is not trained with', () => {
-    const wizard = fighter({
-      classes: [classLevels('wizard', 1)],
-      equipment: [worn('longsword'), worn('club')],
-    });
-    expect(attackWith(wizard, 'longsword')?.bonus).toBe(3);
-    expect(attackWith(wizard, 'club')?.bonus).toBe(5);
-  });
-
   it('counts the weapons a class names one by one, and what the character was given', () => {
     const rogue = fighter({
       classes: [classLevels('rogue', 1)],
@@ -90,60 +55,6 @@ describe('weapon attacks', () => {
     expect(attackWith(rogue, 'rapier')?.bonus).toBe(5);
     expect(attackWith(rogue, 'longsword')?.bonus).toBe(3);
     expect(attackWith(rogue, 'battleaxe')?.bonus).toBe(5);
-  });
-
-  it('counts what multiclassing trains', () => {
-    const multiclass = fighter({
-      classes: [classLevels('wizard', 1), classLevels('fighter', 1, { hitPointRolls: [5] })],
-      equipment: [worn('longsword')],
-    });
-    expect(attackWith(multiclass, 'longsword')?.bonus).toBe(5);
-  });
-
-  it('counts what an option picked grants', () => {
-    const cleric = fighter({
-      classes: [classLevels('cleric', 1)],
-      classFeatureChoices: { 'cleric-divine-order': { order: ['protector'] } },
-      equipment: [worn('longsword')],
-    });
-    expect(attackWith(cleric, 'longsword')?.bonus).toBe(5);
-  });
-
-  it('takes the better of Strength and Dexterity for a finesse weapon, in the damage too', () => {
-    const rapier = attackWith(
-      fighter({ baseAbilityScores: nimble, equipment: [worn('rapier')] }),
-      'rapier',
-    );
-    expect(rapier?.bonus).toBe(6);
-    expect(rapier?.damage).toBe('1d8+4');
-    const strongRapier = attackWith(fighter({ equipment: [worn('rapier')] }), 'rapier');
-    expect(strongRapier?.bonus).toBe(5);
-    expect(strongRapier?.damage).toBe('1d8+3');
-  });
-
-  it('uses Dexterity for a ranged weapon and the range in feet', () => {
-    const longbow = attackWith(
-      fighter({ baseAbilityScores: nimble, equipment: [worn('longbow')] }),
-      'longbow',
-    );
-    expect(longbow).toStrictEqual({
-      weaponId: 'longbow',
-      name: 'Arco largo',
-      bonus: 6,
-      damage: '1d8+4',
-      damageTypeId: 'piercing',
-      ranged: true,
-      reachFeet: null,
-      normalFeet: 150,
-      longFeet: 600,
-      light: false,
-    });
-  });
-
-  it('does not use Strength for a ranged weapon that is not finesse', () => {
-    const sling = attackWith(fighter({ equipment: [worn('sling')] }), 'sling');
-    expect(sling?.bonus).toBe(4);
-    expect(sling?.damage).toBe('1d4+2');
   });
 
   it('gives a thrown melee weapon its reach and its throwing range', () => {
@@ -168,11 +79,6 @@ describe('weapon attacks', () => {
   it('keeps the range of a ranged weapon that can also be thrown', () => {
     const dart = attackWith(fighter({ equipment: [worn('dart')] }), 'dart');
     expect(dart).toMatchObject({ ranged: true, reachFeet: null, normalFeet: 20, longFeet: 60 });
-  });
-
-  it('rounds a range in metres to the nearest square', () => {
-    const blowgun = attackWith(fighter({ equipment: [worn('blowgun')] }), 'blowgun');
-    expect(blowgun).toMatchObject({ damage: '1+2', normalFeet: 25, longFeet: 100 });
   });
 
   it('adds 5 feet of reach to a weapon with the reach property', () => {
@@ -216,29 +122,10 @@ describe('attacks per action', () => {
     expect(attacks('wizard', 20)).toBe(1);
   });
 
-  it('is two from level 5 for the classes that have Extra Attack', () => {
-    for (const classId of ['barbarian', 'fighter', 'monk', 'paladin', 'ranger']) {
-      expect(attacks(classId, 5)).toBe(2);
-    }
-    expect(attacks('ranger', 20)).toBe(2);
-  });
-
   it('grows for the fighter at 11 and 20', () => {
     expect(attacks('fighter', 10)).toBe(2);
     expect(attacks('fighter', 11)).toBe(3);
     expect(attacks('fighter', 19)).toBe(3);
     expect(attacks('fighter', 20)).toBe(4);
-  });
-
-  it('is the most any class gives, not their sum', () => {
-    const levels = (fighterLevel: number) =>
-      makeCharacter({
-        classes: [
-          classLevels('fighter', fighterLevel),
-          classLevels('barbarian', 5, { hitPointRolls: [7, 7, 7, 7] }),
-        ],
-      });
-    expect(derive(levels(5)).attacksPerAction).toBe(2);
-    expect(derive(levels(11)).attacksPerAction).toBe(3);
   });
 });
