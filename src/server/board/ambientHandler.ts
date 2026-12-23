@@ -1,6 +1,7 @@
 import { parseAmbientBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
-import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure, WriteResult } from './ports';
+import type { BoardStore, CampaignRoles, LoadedBoard, WriteResult } from './ports';
+import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type AmbientError =
   'invalid_request' | 'board_not_found' | 'stale_version' | 'in_combat' | 'unavailable';
@@ -15,12 +16,6 @@ export type AmbientHandlerDeps = {
   /** Whether the campaign is in a combat. */
   fighting(campaignId: string): Promise<boolean>;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'board_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, AmbientError>;
 
 /**
  * Sets the townsfolk of a board walking for the game master of its campaign, once for each press: the walk is
@@ -38,6 +33,6 @@ export function createAmbientHandler({ store, roles, walk, fighting }: AmbientHa
     const written = await walk(loaded.board, true);
     return written.ok
       ? { ok: true, version: written.version }
-      : { ok: false, error: WRITE_ERRORS[written.error] };
+      : { ok: false, error: BOARD_WRITE_ERRORS[written.error] };
   };
 }

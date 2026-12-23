@@ -1,25 +1,17 @@
 // Generated from src/server/board/moveHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
-import {
-  allegianceOf,
-  isShownToPlayers,
-  looksForParty,
-  toMapToken,
-} from '../../domain/board/BoardToken.ts';
+import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { refusalToPlace } from '../../domain/board/footprint.ts';
 import type { MoveReason } from '../../domain/board/MoveError.ts';
 import { openGroundOf } from '../../domain/board/openGround.ts';
-import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
-import { noticeAlong, type ZoneNotice } from '../../domain/board/secrets/noticeAlong.ts';
+import type { ZoneNotice } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
-import { newTriggers, type TrapCut, trapCut } from '../../domain/board/secrets/walkSecrets.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
-import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
-import { betterMarks } from './betterMarks.ts';
 import { parseMoveBody } from './boardBody.ts';
+import { createNoticing, type NoticeDeps } from './moveNoticing.ts';
+import { createWalkTraps } from './moveTraps.ts';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView.ts';
 import type {
   BoardStore,
@@ -28,17 +20,15 @@ import type {
   LoadedBoard,
   MoveSpend,
   MoveWriteResult,
-  SkillBonusSource,
-  SpringTrap,
-  TrapRead,
-  TrapState,
+  TurnStanding,
+  WalkReaction,
   WalkReactions,
+  WalkReply,
   WalkSecrets,
-  ZoneMark,
 } from './ports.ts';
 import { observe } from './sight.ts';
-import { createTrapFinisher, pendingOf, type TrapDeps, type TrapFinisher } from './trapFinish.ts';
-import { hasEffect, trapKeys, trapText } from './trapPlay.ts';
+import { shownToken, WRITE_ERRORS } from './tokenControl.ts';
+import type { TrapDeps } from './trapFinish.ts';
 
 export type MoveError =
   | 'invalid_request'
@@ -71,13 +61,6 @@ export type MoveOutcome =
   | (Extract<MoveReply, { ok: true }> & { noticed: ZoneNotice[]; stopped: Stopped | null })
   | Extract<MoveReply, { ok: false }>;
 
-/** What a token of the party notices as it walks, and where its skills come from. */
-export type NoticeDeps = {
-  /** How a rule profile turns senses into what a creature notices, or null for a profile this server does not know. */
-  perceptionFor(profileId: string): PerceptionPolicy | null;
-  skills: SkillBonusSource;
-};
-
 export type MoveHandlerDeps = {
   store: BoardStore;
   roles: CampaignRoles;
@@ -100,12 +83,63 @@ const FREE_REFUSALS = {
   occupied: 'occupied',
 } as const satisfies Record<string, MoveReason>;
 
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-  turn_moved: 'turn_moved',
-} as const satisfies Record<Extract<MoveWriteResult, { ok: false }>['error'], MoveError>;
+const MOVE_ERRORS = { ...WRITE_ERRORS, turn_moved: 'turn_moved' } as const satisfies Record<
+  Extract<MoveWriteResult, { ok: false }>['error'],
+  MoveError
+>;
+
+const NO_REACTION = { ok: true, walk: null } as const satisfies WalkReply;
+
+/** Who moves what: the board as it was read, the token, and the person who asks. */
+type Mover = { board: LoadedBoard; role: BoardRole; token: BoardToken; userId: string };
+type Policies = { movement: MovementPolicy; vision: VisionPolicy };
+type TurnOfToken = Extract<TurnStanding, { kind: 'turn' }>;
+
+/** How a walk ends: where, after which cells and at what cost, and what is written with it. */
+type Ending = {
+  end: Cell;
+  cells: readonly Cell[];
+  cost: number;
+  spend?: MoveSpend | undefined;
+  secrets?: WalkSecrets | undefined;
+};
+
+const refused = (reason: MoveReason, step = 0) =>
+  ({ ok: false, error: 'move_refused', reason, step }) as const;
+
+/** Why the game master cannot put `token` on `end`, or null when it can stand there. */
+function refusalToStand({ map, tokens }: LoadedBoard, token: BoardToken, end: Cell) {
+  const others = tokens.filter(({ id }) => id !== token.id);
+  const refusal = refusalToPlace(map, others, token.size, end);
+  if (refusal) return FREE_REFUSALS[refusal];
+  return openGroundOf(map)(token.size, end.x, end.y) ? null : 'impassable_terrain';
+}
+
+/** What walking `path` comes to for the token of `mover`, with only `tokens` on the board. */
+const judgeWalk =
+  ({ board, token }: Mover, movement: MovementPolicy, turn: TurnOfToken | null) =>
+  (tokens: readonly BoardToken[], path: readonly Cell[]) =>
+    validateMove(
+      { ...board.map, tokens: tokens.map(toMapToken) },
+      toMapToken(token),
+      path,
+      movement,
+      {
+        remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
+        allegiance: allegianceOf(token.side),
+        occupants: new Map<string, Allegiance>(
+          tokens.map((other) => [other.id, allegianceOf(other.side)]),
+        ),
+      },
+    );
+
+const spendOf = (turn: TurnOfToken, feet: number, walk: WalkReaction | null): MoveSpend => ({
+  combatId: turn.combatId,
+  round: turn.round,
+  position: turn.position,
+  feet,
+  ...(walk ? { attack: walk.attack } : {}),
+});
 
 /**
  * Moves a token for a signed-in person. The server loads the whole map, with its secret doors, and
@@ -166,59 +200,19 @@ export function createMoveCore({
   reactions,
   traps,
 }: MoveHandlerDeps) {
-  const finishing = traps && createTrapFinisher(traps);
-  /** What `token` notices as it walks `cells` from where it stands, or null when it does not look for the board's party or its reads fail. */
-  async function noticing(
-    board: LoadedBoard,
-    token: BoardToken,
-    cells: readonly Cell[],
-  ): Promise<{ noticed: ZoneNotice[]; marks: ZoneMark[] } | null> {
-    if (!notice) return null;
-    const perception = notice.perceptionFor(board.profileId);
-    if (!perception || !looksForParty(token)) return null;
-    const read = await Promise.all([
-      notice.skills.of(board.profileId, token),
-      store.marksOf(board.id),
-    ]).catch(() => null);
-    if (read === null) return null;
-    const [skillBonuses, stored] = read;
-    const hiders = hidingZones(board.tokens, board.map.width);
-    const noticed = noticeAlong(
-      {
-        ...board.map,
-        tokens: board.tokens.map(toMapToken),
-        zones: [...board.map.zones, ...hiders],
-      },
-      [{ x: token.x, y: token.y }, ...cells],
-      {
-        size: token.size,
-        senses: { darkvisionFeet: token.darkvisionFeet },
-        conditions: token.conditions,
-        exhaustion: token.exhaustion,
-        skillBonuses,
-      },
-      { vision: visionFor(board.profileId) as VisionPolicy, perception },
-    );
-    return { noticed, marks: betterMarks(noticed, stored, token.id, hiders) };
-  }
+  const noticing = createNoticing(store, notice);
+  const trapsAlong = traps && createWalkTraps(traps);
 
-  /** Writes the token on `end` with the sight that follows from it, and answers with what `role` is shown. */
+  /** Writes the token where its walk ends, with the sight that follows from it, and answers with what the person is shown. */
   async function save(
-    board: LoadedBoard,
-    token: BoardToken,
-    end: Cell,
-    cells: readonly Cell[],
-    cost: number,
-    role: BoardRole,
-    userId: string,
-    spend?: MoveSpend,
-    secrets?: WalkSecrets,
+    { board, role, token, userId }: Mover,
+    vision: VisionPolicy,
+    { end, cells, cost, spend, secrets }: Ending,
   ): Promise<MoveOutcome> {
-    const vision = visionFor(board.profileId) as VisionPolicy;
     const moved = board.tokens.map((other) =>
       other.id === token.id ? { ...other, ...end } : other,
     );
-    const seen = await noticing(board, token, cells);
+    const seen = await noticing(board, token, cells, vision);
     const found = seen && revealFoundDoors(board.map, seen.noticed);
     const { tokens, sight } = observe(found ?? board.map, moved, vision);
     const saved = await store.moveToken(
@@ -232,7 +226,7 @@ export function createMoveCore({
       found ? { whole: found, shown: projectMapForPlayers(found) } : undefined,
       secrets,
     );
-    if (!saved.ok) return { ok: false, error: WRITE_ERRORS[saved.error] };
+    if (!saved.ok) return { ok: false, error: MOVE_ERRORS[saved.error] };
     return {
       ok: true,
       version: saved.version,
@@ -244,197 +238,108 @@ export function createMoveCore({
     };
   }
 
-  /** What the zones that act when somebody goes into them are, or nothing when the token does not look for the party's, there is no way to read them or the read fails: the token just moves. */
-  async function readTraps(board: LoadedBoard, token: BoardToken): Promise<TrapRead | undefined> {
-    if (!traps || !looksForParty(token)) return undefined;
-    return traps.states.read(board.id).catch(() => undefined);
+  async function putFreely(
+    mover: Mover,
+    vision: VisionPolicy,
+    path: readonly Cell[],
+  ): Promise<MoveOutcome> {
+    if (mover.role !== 'gm') return { ok: false, error: 'forbidden' };
+    const end = path.at(-1) as Cell;
+    const refusal = refusalToStand(mover.board, mover.token, end);
+    return refusal ? refused(refusal) : save(mover, vision, { end, cells: [end], cost: 0 });
   }
 
-  /** The trap that goes off with the move of `token`, written as the zone says, with the lines and the keys of this time. */
-  async function springing(
-    board: LoadedBoard,
-    token: BoardToken,
-    { zone }: TrapCut,
-    states: ReadonlyMap<string, TrapState>,
-  ): Promise<SpringTrap> {
-    const deps = traps as TrapDeps;
-    const count = (states.get(zone.id)?.timesSprung ?? 0) + 1;
-    const keys = await trapKeys(deps.sha256, board.id, zone.id, count);
-    return {
-      zoneId: zone.id,
-      count,
-      rearms: zone.trap.rearms,
-      effectKey: hasEffect(zone.trap) ? keys.effectKey : null,
-      lineKey: keys.lineKey,
-      lines: [{ actor: await deps.authorOf(board.campaignId), text: trapText(token, zone) }],
+  /** The turn the walk is taken from, or null when it is taken from none, unless the token may not walk now. */
+  async function turnFor({
+    board,
+    role,
+    token,
+  }: Mover): Promise<
+    | { ok: true; turn: TurnOfToken | null }
+    | { ok: false; error: 'unavailable' | 'not_your_turn' | 'must_stand' }
+  > {
+    const standing = await turns?.standing(board, token);
+    if (standing?.kind === 'unavailable') return { ok: false, error: 'unavailable' };
+    if (role === 'player' && (standing?.kind === 'outside' || standing?.kind === 'waiting')) {
+      return { ok: false, error: 'not_your_turn' };
+    }
+    if (standing?.kind !== 'turn') return { ok: true, turn: null };
+    return standing.prone ? { ok: false, error: 'must_stand' } : { ok: true, turn: standing };
+  }
+
+  async function walk(
+    mover: Mover,
+    { movement, vision }: Policies,
+    path: readonly Cell[],
+    key: string | undefined,
+  ): Promise<MoveOutcome> {
+    const { board, role, token, userId } = mover;
+    const standing = await turnFor(mover);
+    if (!standing.ok) return standing;
+    const { turn } = standing;
+
+    const judge = judgeWalk(mover, movement, turn);
+    const shown = judge(tokensFor(role, board.tokens, userId), path);
+    if (!shown.ok) return refused(shown.error.reason, shown.error.step);
+    if (!judge(board.tokens, path).ok) return { ok: false, error: 'move_blocked' };
+
+    /** Where a walker stops after `steps` cells: the last of them it may stand on (it may have crossed a friend), else where it was. */
+    const stoppedAt = (steps: number) => {
+      for (let count = steps; ; count -= 1) {
+        const cells = path.slice(0, count);
+        const prefix = judge(board.tokens, cells);
+        if (prefix.ok) return { end: prefix.end, cost: prefix.cost, cells };
+      }
     };
+
+    const met = trapsAlong ? await trapsAlong(board, token, path) : null;
+    const open = path.slice(0, met?.cut?.steps);
+    const along =
+      turn && reactions ? await reactions.along({ board, token, cells: open, key }) : NO_REACTION;
+    if (!along.ok) return { ok: false, error: 'unavailable' };
+    const reaction = along.walk;
+    const steps = reaction?.steps ?? met?.cut?.steps;
+    const reached =
+      steps === undefined ? { end: shown.end, cost: shown.cost, cells: path } : stoppedAt(steps);
+    const secrets = await met?.met(reached.cells);
+    const sprung = secrets?.trap ?? null;
+
+    const outcome = await save(
+      reaction ? { ...mover, board: { ...board, tokens: reaction.tokens } } : mover,
+      vision,
+      { ...reached, spend: turn ? spendOf(turn, reached.cost, reaction) : undefined, secrets },
+    );
+    if (!outcome.ok) return outcome;
+    const felled = reaction !== null && reaction.steps < open.length;
+    const why: Stopped['why'] = sprung ? 'trap' : felled ? 'attack' : null;
+    const walked = {
+      ...outcome,
+      stopped: reached.cells.length < path.length ? { ...reached.end, why } : null,
+    };
+    if (!(await met?.finish(sprung))) return walked;
+    const fresh = await store.load(board.id).catch(() => undefined);
+    return fresh
+      ? { ...walked, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }
+      : walked;
   }
 
   return async (userId: string, body: unknown, key?: string): Promise<MoveOutcome> => {
     const request = parseMoveBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || !role || (role === 'player' && !board.active)) {
-      return { ok: false, error: 'board_not_found' };
-    }
-    if (board.version !== request.version) return { ok: false, error: 'stale_version' };
-
-    const token = board.tokens.find((candidate) => candidate.id === request.tokenId);
-    if (!token || (role === 'player' && !isShownToPlayers(token))) {
-      return { ok: false, error: 'token_not_found' };
-    }
+    const shown = await shownToken({ store, roles }, userId, request);
+    if (!shown.ok) return shown;
+    const { board, role, token } = shown;
     if (role === 'player' && (token.ownerId !== userId || token.copyOf !== null)) {
       return { ok: false, error: 'not_your_token' };
     }
-    const policy = movementFor(board.profileId);
+    const movement = movementFor(board.profileId);
     const vision = visionFor(board.profileId);
-    if (!policy || !vision) return { ok: false, error: 'unavailable' };
+    if (!movement || !vision) return { ok: false, error: 'unavailable' };
 
-    if (request.free) {
-      if (role !== 'gm') return { ok: false, error: 'forbidden' };
-      const end = request.path.at(-1) as Cell;
-      const standing = board.tokens.filter((other) => other.id !== token.id);
-      const refusal = refusalToPlace(board.map, standing, token.size, end);
-      if (refusal) {
-        return { ok: false, error: 'move_refused', reason: FREE_REFUSALS[refusal], step: 0 };
-      }
-      if (!openGroundOf(board.map)(token.size, end.x, end.y)) {
-        return { ok: false, error: 'move_refused', reason: 'impassable_terrain', step: 0 };
-      }
-      return save(board, token, end, [end], 0, role, userId);
-    }
-
-    const standing = turns ? await turns.standing(board, token) : ({ kind: 'none' } as const);
-    if (standing.kind === 'unavailable') return { ok: false, error: 'unavailable' };
-    if (role === 'player' && (standing.kind === 'outside' || standing.kind === 'waiting')) {
-      return { ok: false, error: 'not_your_turn' };
-    }
-    const turn = standing.kind === 'turn' ? standing : null;
-    if (turn?.prone) return { ok: false, error: 'must_stand' };
-
-    const check = (tokens: readonly BoardToken[], path: readonly Cell[] = request.path) =>
-      validateMove(
-        { ...board.map, tokens: tokens.map(toMapToken) },
-        toMapToken(token),
-        path,
-        policy,
-        {
-          remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
-          allegiance: allegianceOf(token.side),
-          occupants: new Map<string, Allegiance>(
-            tokens.map((other) => [other.id, allegianceOf(other.side)]),
-          ),
-        },
-      );
-    const checked = check(tokensFor(role, board.tokens, userId));
-    if (!checked.ok) {
-      const { reason, step } = checked.error;
-      return { ok: false, error: 'move_refused', reason, step };
-    }
-    if (!check(board.tokens).ok) return { ok: false, error: 'move_blocked' };
-
-    /** Where a walker stops after `steps` cells: the last of them it may stand on (it may have crossed a friend), else where it was. */
-    const stoppedAt = (steps: number) => {
-      for (let cells = steps; ; cells -= 1) {
-        const prefix = check(board.tokens, request.path.slice(0, cells));
-        if (prefix.ok) return { ...prefix, cells };
-      }
-    };
-
-    const walking = await readTraps(board, token);
-    const states = new Map(walking?.states.map((state) => [state.zoneId, state]));
-    const start = { x: token.x, y: token.y };
-    const cut = walking
-      ? trapCut(
-          board.map,
-          (zoneId) => {
-            const state = states.get(zoneId);
-            return !state || (state.armed && state.pendingKey === null);
-          },
-          start,
-          request.path,
-          token.size,
-        )
-      : null;
-    const path = cut ? request.path.slice(0, cut.steps) : request.path;
-    const along =
-      turn && reactions
-        ? await reactions.along({
-            board,
-            token,
-            cells: path,
-            key,
-          })
-        : ({ ok: true, walk: null } as const);
-    if (!along.ok) return { ok: false, error: 'unavailable' };
-    const { walk } = along;
-    const reached = walk
-      ? stoppedAt(walk.steps)
-      : cut
-        ? stoppedAt(cut.steps)
-        : { ...checked, cells: request.path.length };
-    const spend = turn
-      ? {
-          combatId: turn.combatId,
-          round: turn.round,
-          position: turn.position,
-          feet: reached.cost,
-          ...(walk ? { attack: walk.attack } : {}),
-        }
-      : undefined;
-    const afterAttacks = walk ? { ...board, tokens: walk.tokens } : board;
-    const cells = request.path.slice(0, reached.cells);
-    const sprung =
-      cut && reached.cells === cut.steps ? await springing(board, token, cut, states) : null;
-    const steps = walking
-      ? newTriggers(
-          board.map,
-          new Set(walking.stepped.map(({ zoneId }) => zoneId)),
-          start,
-          cells,
-          token.size,
-        )
-      : [];
-    const outcome = await save(
-      afterAttacks,
-      token,
-      reached.end,
-      cells,
-      reached.cost,
-      role,
-      userId,
-      spend,
-      steps.length > 0 || sprung ? { steps, trap: sprung } : undefined,
-    );
-    if (!outcome.ok) return outcome;
-    const walked = {
-      ...outcome,
-      stopped:
-        cells.length < request.path.length
-          ? {
-              ...reached.end,
-              why: sprung
-                ? ('trap' as const)
-                : walk && walk.steps < path.length
-                  ? ('attack' as const)
-                  : null,
-            }
-          : null,
-    };
-    if (!walking) return walked;
-    const pending = [
-      ...walking.states.flatMap(pendingOf),
-      ...(sprung?.effectKey
-        ? [{ zoneId: sprung.zoneId, tokenId: token.id, key: sprung.effectKey }]
-        : []),
-    ];
-    if (pending.length === 0) return walked;
-    await (finishing as TrapFinisher)(board, pending);
-    const fresh = await store.load(board.id).catch(() => undefined);
-    return fresh
-      ? { ...walked, version: fresh.version, tokens: tokensFor(role, fresh.tokens, userId) }
-      : walked;
+    const mover = { board, role, token, userId };
+    return request.free
+      ? putFreely(mover, vision, request.path)
+      : walk(mover, { movement, vision }, request.path, key);
   };
 }
 

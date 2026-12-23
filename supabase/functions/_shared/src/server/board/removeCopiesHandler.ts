@@ -3,8 +3,9 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseRemoveCopiesBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports.ts';
+import type { BoardStore, CampaignRoles } from './ports.ts';
 import { observe } from './sight.ts';
+import { WRITE_ERRORS } from './tokenControl.ts';
 
 export type RemoveCopiesError =
   'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
@@ -18,12 +19,6 @@ export type RemoveCopiesHandlerDeps = {
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, RemoveCopiesError>;
 
 /**
  * Takes the illusory copies off a board for the game master of its campaign, all at once and in one

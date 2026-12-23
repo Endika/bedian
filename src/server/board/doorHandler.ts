@@ -11,8 +11,9 @@ import type { DoorState } from '../../domain/board/GridMap';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseDoorBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles } from './ports';
 import { observe } from './sight';
+import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type DoorError =
   | 'invalid_request'
@@ -41,12 +42,6 @@ const REFUSALS = {
   locked: 'door_locked',
   not_secret: 'not_a_secret_door',
 } as const satisfies Record<Extract<DoorResult, { ok: false }>['reason'], DoorError>;
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'board_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, DoorError>;
 
 /**
  * Opens or closes a door for a signed-in person: a player needs a token of their own against it, on the
@@ -96,6 +91,6 @@ export function createDoorHandler({ store, roles, visionFor }: DoorHandlerDeps) 
     );
     return saved.ok
       ? { ok: true, version: saved.version, edge: request.edge, state }
-      : { ok: false, error: WRITE_ERRORS[saved.error] };
+      : { ok: false, error: BOARD_WRITE_ERRORS[saved.error] };
   };
 }

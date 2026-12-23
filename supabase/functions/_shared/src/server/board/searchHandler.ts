@@ -15,7 +15,7 @@ import { idsFromKey } from '../combat/uuidFromKey.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { betterMarks, foundNew } from './betterMarks.ts';
 import { parseSearchBody, type SearchBody } from './boardBody.ts';
-import type { NoticeDeps } from './moveHandler.ts';
+import type { NoticeDeps } from './moveNoticing.ts';
 import { type BoardRole, projectMapForPlayers } from './playerView.ts';
 import type { BoardStore, CampaignRoles, LoadedBoard, SearchStore, SearchWrite } from './ports.ts';
 import { observe } from './sight.ts';

@@ -6,8 +6,9 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { planArrivalAtCentre } from './arrivalAtCentre';
 import { parseTransferBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
-import type { BoardStore, CampaignRoles, PartyLocator, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles, PartyLocator } from './ports';
 import { observe } from './sight';
+import { WRITE_ERRORS } from './tokenControl';
 
 export type TransferError =
   | 'invalid_request'
@@ -33,12 +34,6 @@ export type TransferHandlerDeps = {
   /** The id of a light that is new. */
   newId(): string;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, TransferError>;
 
 /** The tokens that go with the party: its own, and the copies of them, which cannot stand apart from what they copy. */
 const goesWithParty = (tokens: readonly BoardToken[]): BoardToken[] => {

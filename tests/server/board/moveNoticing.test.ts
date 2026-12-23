@@ -3,11 +3,8 @@ import type { GridMap, Zone } from '../../../src/domain/board/GridMap';
 import * as noticing from '../../../src/domain/board/secrets/noticeAlong';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../../../src/domain/mechanics/srd/srdPerception';
-import {
-  createMoveCore,
-  createMoveHandler,
-  type NoticeDeps,
-} from '../../../src/server/board/moveHandler';
+import { createMoveCore, createMoveHandler } from '../../../src/server/board/moveHandler';
+import type { NoticeDeps } from '../../../src/server/board/moveNoticing';
 import type { CombatTurns, SkillBonusSource, StoredMark } from '../../../src/server/board/ports';
 import { createSecretsHandler } from '../../../src/server/board/secretsHandler';
 import { openMap } from '../../domain/board/moveFixtures';

@@ -1,7 +1,8 @@
 import { isExplored, paintFogCells } from '../../domain/board/fog/FogMemory';
 import type { FogBody } from './boardBody';
 import { parseFogBody } from './boardBody';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles } from './ports';
+import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type FogError =
   | 'invalid_request'
@@ -14,12 +15,6 @@ export type FogError =
 export type FogReply = { ok: true; version: number } | { ok: false; error: FogError };
 
 export type FogHandlerDeps = { store: BoardStore; roles: CampaignRoles };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'board_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, FogError>;
 
 /** What one reading of the board and one write of its fog come to: `retry` is a board that changed in between. */
 type Attempt = FogReply | 'retry';
@@ -53,7 +48,7 @@ async function paint(
     board.version,
   );
   if (saved.ok) return { ok: true, version: saved.version };
-  return saved.error === 'stale' ? 'retry' : { ok: false, error: WRITE_ERRORS[saved.error] };
+  return saved.error === 'stale' ? 'retry' : { ok: false, error: BOARD_WRITE_ERRORS[saved.error] };
 }
 
 /**

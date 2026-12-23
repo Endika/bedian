@@ -149,7 +149,8 @@ import { createFoundReader, type FoundReader } from '../server/board/aiFound';
 import { createAmbientWalk } from '../server/board/ambientWalk';
 import { createBoardMaker } from '../server/board/createHandler';
 import { createGoToMapHandler } from '../server/board/goToMapHandler';
-import { createMoveCore, type NoticeDeps } from '../server/board/moveHandler';
+import { createMoveCore } from '../server/board/moveHandler';
+import type { NoticeDeps } from '../server/board/moveNoticing';
 import { createPatchHandler } from '../server/board/patchHandler';
 import type { LoadedBoard } from '../server/board/ports';
 import {
