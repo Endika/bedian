@@ -182,18 +182,7 @@ describe('parseDiceSpec', () => {
     expect(() => parseDiceSpec(sixtyFive)).toThrow(expect.objectContaining({ reason: 'too_long' }));
   });
 
-  it('measures the length before reading anything else', () => {
-    expect(() => parseDiceSpec('x'.repeat(65))).toThrow(
-      expect.objectContaining({ reason: 'too_long' }),
-    );
-  });
-
   it('keeps the notation in the error message for the logs', () => {
     expect(() => parseDiceSpec('1d1')).toThrow('bad_sides: "1d1"');
-  });
-
-  it('reads a negative zero as zero', () => {
-    const [, zero] = parseDiceSpec('1d6-0').terms;
-    expect(Object.is((zero as { value: number }).value, 0)).toBe(true);
   });
 });

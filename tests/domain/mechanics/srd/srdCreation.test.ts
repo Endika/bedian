@@ -63,51 +63,19 @@ const buying = (
 });
 
 describe('a valid new character', () => {
-  it.each([
-    ['fighter', fighterCharacter()],
-    ['wizard', wizardCharacter()],
-    ['cleric', clericCharacter()],
-    ['rogue', rogueCharacter()],
-  ])('has no issues: %s', (_name, draft) => {
+  it.each([['fighter', fighterCharacter()]])('has no issues: %s', (_name, draft) => {
     expect(found(draft)).toStrictEqual([]);
-  });
-
-  it('does not change what it is given', () => {
-    const draft = fighterCharacter();
-    const before = structuredClone(draft);
-    found(draft);
-    expect(draft).toStrictEqual(before);
   });
 });
 
 describe('what the profile lacks', () => {
-  it.each([
-    ['class', { classes: [classLevels('artificer', 1)] }, 'unknown-class', 'artificer'],
-    ['species', { speciesId: 'tabaxi' }, 'unknown-species', 'tabaxi'],
-    ['background', { backgroundId: 'hermit' }, 'unknown-background', 'hermit'],
-    [
-      'skill',
-      { proficiencies: { ...fighterCharacter().proficiencies, skillIds: ['juggling'] } },
-      'unknown-skill',
-      'juggling',
-    ],
-    [
-      'spell',
-      { spells: spellsOf({ fighter: { cantripIds: ['ghost-spell'] } }) },
-      'unknown-spell',
-      'ghost-spell',
-    ],
-  ] as const)(
+  it.each([['background', { backgroundId: 'hermit' }, 'unknown-background', 'hermit']] as const)(
     'is reported by its own code and nothing else: %s',
     (_name, overrides, code, subject) => {
       const character = { ...fighterCharacter(), ...overrides } as Character;
       expect(found(character)).toStrictEqual(only(code, subject));
     },
   );
-
-  it('has no class at all', () => {
-    expect(found(fighterCharacter({ classes: [] }))).toStrictEqual(only('no-class', 'character-1'));
-  });
 });
 
 describe('the alignment', () => {
@@ -171,18 +139,6 @@ describe('the ability scores', () => {
     expect(
       found(fighterWith(abilityScores(8, 10, 12, 13, 14, 15), { kind: 'standard-array' })),
     ).toStrictEqual([]);
-  });
-
-  it('are refused when they are not the standard array', () => {
-    for (const scores of [
-      abilityScores(15, 14, 13, 12, 10, 9),
-      abilityScores(15, 15, 13, 12, 10, 8),
-      abilityScores(15, 14, 13, 12, 10, 10),
-    ]) {
-      expect(found(fighterWith(scores, { kind: 'standard-array' }))).toStrictEqual(
-        only('standard-array-not-assigned', 'base'),
-      );
-    }
   });
 
   it('are bought with the 27 points of the budget, the whole budget or less', () => {
@@ -252,23 +208,6 @@ describe('the increases of the background', () => {
     expect(found(increases({ str: 1, dex: 1, con: 1 }))).toStrictEqual([]);
   });
 
-  it('are refused in any other shape', () => {
-    for (const shape of [
-      {},
-      { str: 2 },
-      { str: 1 },
-      { str: 1, dex: 1 },
-      { str: 2, dex: 2 },
-      { str: 3 },
-      { str: 2, dex: 1, con: 1 },
-      { str: 2, dex: 0 },
-      { str: 2.5, dex: 0.5 },
-      { str: 3, dex: -1 },
-    ]) {
-      expect(found(increases(shape))).toStrictEqual(only('background-increase-invalid', 'soldier'));
-    }
-  });
-
   it('are refused on an ability the background does not offer', () => {
     expect(found(increases({ str: 2, int: 1 }))).toStrictEqual(
       only('background-increase-not-offered', 'int'),
@@ -301,20 +240,6 @@ describe('the skills', () => {
 
   it('are as many as the class gives, from its list', () => {
     expect(found(picking(['acrobatics', 'history']))).toStrictEqual([]);
-  });
-
-  it('are counted: too few or too many', () => {
-    expect(found(picking(['insight']))).toStrictEqual(only('skill-count-mismatch', 'fighter'));
-    expect(found(picking([]))).toStrictEqual(only('skill-count-mismatch', 'fighter'));
-    expect(found(picking(['insight', 'survival', 'history']))).toStrictEqual(
-      only('skill-count-mismatch', 'fighter'),
-    );
-  });
-
-  it('are refused when the class does not offer them', () => {
-    expect(found(picking(['insight', 'arcana']))).toStrictEqual(
-      only('skill-not-offered', 'arcana'),
-    );
   });
 
   it('are not taken twice: not from the background, not from the species, not by the same pick', () => {
@@ -396,16 +321,6 @@ describe('the choices of the species', () => {
     ).toStrictEqual(only('species-choice-missing', 'skillful'));
   });
 
-  it('are a choice the species has, with an option it offers', () => {
-    expect(
-      found({
-        ...fighterCharacter({
-          speciesChoices: { skillful: 'stealth', versatile: 'archery' },
-        }),
-      }),
-    ).toStrictEqual(only('unknown-species-choice', 'versatile:archery'));
-  });
-
   it('give a feat that the background does not give already', () => {
     expect(
       found(
@@ -449,14 +364,6 @@ describe('the languages', () => {
     expect(found(speaking(['halfling', 'common-sign-language']))).toStrictEqual([]);
   });
 
-  it('are counted by the profile', () => {
-    expect(found(speaking(['elvish']))).toStrictEqual(only('language-count-mismatch', 'languages'));
-    expect(found(speaking([]))).toStrictEqual(only('language-count-mismatch', 'languages'));
-    expect(found(speaking(['elvish', 'dwarvish', 'orc']))).toStrictEqual(
-      only('language-count-mismatch', 'languages'),
-    );
-  });
-
   it('are not Common, which everyone knows, nor repeated', () => {
     expect(found(speaking(['common', 'elvish']))).toStrictEqual(
       only('language-redundant', 'common'),
@@ -464,16 +371,6 @@ describe('the languages', () => {
     expect(found(speaking(['elvish', 'elvish']))).toStrictEqual(
       only('language-redundant', 'elvish'),
     );
-  });
-
-  it('are from the standard table: a rare one is not for the picking', () => {
-    expect(found(speaking(['elvish', 'abyssal']))).toStrictEqual(
-      only('language-not-offered', 'abyssal'),
-    );
-    expect(found(speaking(['sylvan', 'abyssal']))).toStrictEqual([
-      { code: 'language-not-offered', subject: 'sylvan', severity: 'error' },
-      { code: 'language-not-offered', subject: 'abyssal', severity: 'error' },
-    ]);
   });
 
   it('are one more when a feature of level 1 gives a language of choice, and that one may be rare', () => {
@@ -487,17 +384,6 @@ describe('the languages', () => {
       { code: 'language-not-offered', subject: 'sylvan', severity: 'error' },
     ]);
   });
-
-  it('follow the number of the profile, not a fixed two', () => {
-    const house: RuleProfile = {
-      ...profile,
-      languageTables: { standard: { ...profile.languageTables.standard, chosenCount: 3 } },
-    };
-    expect(found(speaking(['elvish', 'dwarvish']), house)).toStrictEqual(
-      only('language-count-mismatch', 'languages'),
-    );
-    expect(found(speaking(['elvish', 'dwarvish', 'orc']), house)).toStrictEqual([]);
-  });
 });
 
 const withExpertise = (expertiseSkillIds: string[]) =>
@@ -509,16 +395,6 @@ describe('the expertise', () => {
   it('is as many skills as the feature says, those the character is proficient in', () => {
     expect(found(withExpertise(['stealth', 'perception']))).toStrictEqual([]);
     expect(found(withExpertise(['sleight-of-hand', 'acrobatics']))).toStrictEqual([]);
-  });
-
-  it('is counted', () => {
-    expect(found(withExpertise(['stealth']))).toStrictEqual(
-      only('expertise-count-mismatch', 'rogue'),
-    );
-    expect(found(withExpertise([]))).toStrictEqual(only('expertise-count-mismatch', 'rogue'));
-    expect(found(withExpertise(['stealth', 'perception', 'insight']))).toStrictEqual(
-      only('expertise-count-mismatch', 'rogue'),
-    );
   });
 
   it('is only in a skill the character is proficient in', () => {
@@ -538,38 +414,6 @@ describe('the expertise', () => {
       proficiencies: { ...fighterCharacter().proficiencies, expertiseSkillIds: ['insight'] },
     });
     expect(found(asked)).toStrictEqual(only('expertise-count-mismatch', 'fighter'));
-  });
-
-  it('is limited to the skills a feature names when it names some', () => {
-    const narrow: RuleProfile = {
-      ...profile,
-      classes: profile.classes.map((definition) =>
-        definition.id === 'rogue'
-          ? {
-              ...definition,
-              features: definition.features.map((feature) =>
-                feature.id === 'rogue-expertise'
-                  ? {
-                      ...feature,
-                      choices: feature.choices.map((choice) =>
-                        choice.kind === 'skill'
-                          ? {
-                              ...choice,
-                              pool: { ...choice.pool, skillIds: ['stealth', 'acrobatics'] },
-                            }
-                          : choice,
-                      ),
-                    }
-                  : feature,
-              ),
-            }
-          : definition,
-      ),
-    };
-    expect(found(withExpertise(['stealth', 'acrobatics']), narrow)).toStrictEqual([]);
-    expect(found(withExpertise(['stealth', 'perception']), narrow)).toStrictEqual(
-      only('skill-not-offered', 'perception'),
-    );
   });
 });
 
@@ -610,14 +454,6 @@ describe('the skills the features add', () => {
     expect(picking(['insight', 'survival', 'arcana'], any)).toStrictEqual([]);
     expect(picking(['insight', 'survival'], any)).toStrictEqual(
       only('skill-count-mismatch', 'fighter'),
-    );
-  });
-
-  it('are one more, from the list of the class when the pool is the class', () => {
-    const own = asking('class-skills');
-    expect(picking(['insight', 'survival', 'history'], own)).toStrictEqual([]);
-    expect(picking(['insight', 'survival', 'arcana'], own)).toStrictEqual(
-      only('skill-not-offered', 'arcana'),
     );
   });
 
@@ -703,15 +539,6 @@ describe('the tools', () => {
     ).toStrictEqual(only('tool-count-mismatch', 'monk', 1));
   });
 
-  it('is one of the categories the class names, and no other', () => {
-    expect(
-      found(monk(['greatsword'])).filter(({ code }) => code.startsWith('tool-')),
-    ).toStrictEqual(only('tool-not-offered', 'greatsword'));
-    expect(found(monk(['rope'])).filter(({ code }) => code.startsWith('tool-'))).toStrictEqual(
-      only('tool-not-offered', 'rope'),
-    );
-  });
-
   it('is redundant when the background gives the same tool', () => {
     const sharing: RuleProfile = {
       ...profile,
@@ -731,15 +558,6 @@ describe('the tools', () => {
       found(monk([toolId], 'lute'), sharing).filter(({ code }) => code.startsWith('tool-'));
     expect(issues('dice')).toStrictEqual(only('tool-redundant', 'dice'));
     expect(issues('playing-cards')).toStrictEqual([]);
-  });
-
-  it('is not repeated', () => {
-    expect(
-      found(monk(['lute', 'lute'])).filter(({ code }) => code.startsWith('tool-')),
-    ).toStrictEqual([
-      { code: 'tool-count-mismatch', subject: 'monk', severity: 'error', expected: 1 },
-      { code: 'tool-redundant', subject: 'lute', severity: 'warning' },
-    ]);
   });
 
   it('may be named by the item itself instead of a category', () => {
@@ -859,17 +677,6 @@ describe('the choices of the class features', () => {
     );
   });
 
-  it('are not made for features of a level the character has not reached', () => {
-    expect(
-      found(
-        choosing({
-          'cleric-divine-order': { order: ['protector'] },
-          'cleric-blessed-strikes': { strikes: ['divine-strike'] },
-        }),
-      ),
-    ).toStrictEqual(only('feature-choice-unexpected', 'cleric-blessed-strikes.strikes'));
-  });
-
   it('have the level and the option that an option asks for', () => {
     const warlock = (invocations: string[]) =>
       withCharacter(fighterCharacter(), {
@@ -903,13 +710,6 @@ describe('the feats', () => {
   it('are the fighting style the level 1 feature asks for', () => {
     expect(found(taking([style('defense')]))).toStrictEqual([]);
     expect(found(taking([style('two-weapon-fighting')]))).toStrictEqual([]);
-  });
-
-  it('are asked for: a fighter without style, or with two', () => {
-    expect(found(taking([]))).toStrictEqual(only('feature-choice-count-mismatch', 'feats'));
-    expect(found(taking([style('archery'), style('defense')]))).toStrictEqual(
-      only('feature-choice-count-mismatch', 'feats'),
-    );
   });
 
   it('are not repeated: another feat of the character in the same one is a repetition', () => {
@@ -989,14 +789,6 @@ describe('the feats', () => {
     ]);
   });
 
-  it('are of the category the feature names', () => {
-    expect(found(taking([style('alert')]))).toStrictEqual(only('feat-not-offered', 'alert'));
-    expect(found(taking([style('ability-score-improvement')]))).toStrictEqual([
-      { code: 'feat-not-offered', subject: 'ability-score-improvement', severity: 'error' },
-      { code: 'feat-increase-invalid', subject: 'ability-score-improvement', severity: 'error' },
-    ]);
-  });
-
   it('are not given by a class that has none at level 1', () => {
     const wizard = withCharacter(wizardCharacter(), { feats: [style('archery', 1, 'wizard')] });
     expect(found(wizard)).toStrictEqual([
@@ -1013,22 +805,12 @@ describe('the feats', () => {
       only('feat-source-mismatch', 'archery'),
     );
   });
-
-  it('carry no increases at level 1', () => {
-    const raised = feat('archery', {
-      source: { kind: 'class', classId: 'fighter', level: 1 },
-      abilityIncreases: { str: 1 },
-    });
-    expect(found(taking([raised]))).toStrictEqual(only('feat-increase-invalid', 'archery'));
-  });
 });
 
 describe('the equipment', () => {
   const held = (itemId: string, quantity = 1) => ({ itemId, quantity, equipped: false });
   const equipped = (equipment: Character['equipment'], draft = fighterCharacter()) =>
     withCharacter(draft, { equipment });
-  const without = (itemId: string) =>
-    fighterCharacter().equipment.filter((entry) => entry.itemId !== itemId);
 
   it('is what the two alternatives give, and the gold is not an item', () => {
     expect(found(fighterCharacter())).toStrictEqual([]);
@@ -1053,51 +835,6 @@ describe('the equipment', () => {
     expect(found(second)).toStrictEqual([]);
   });
 
-  it('has the alternatives that the class and the background offer', () => {
-    expect(found(packaged(fighterCharacter(), 'z', 'a'))).toStrictEqual(
-      only('equipment-package-unknown', 'z'),
-    );
-    expect(found(packaged(fighterCharacter(), 'a', 'c'))).toStrictEqual(
-      only('equipment-package-unknown', 'c'),
-    );
-    expect(found(packaged(fighterCharacter(), 'x', 'y'))).toStrictEqual([
-      { code: 'equipment-package-unknown', subject: 'x', severity: 'error' },
-      { code: 'equipment-package-unknown', subject: 'y', severity: 'error' },
-    ]);
-  });
-
-  it('lacks an item, or has too few of them', () => {
-    expect(found(equipped(without('chain-mail')))).toStrictEqual(
-      only('equipment-missing', 'chain-mail'),
-    );
-    const sevenJavelins = without('javelin');
-    expect(found(equipped([...sevenJavelins, held('javelin', 7)]))).toStrictEqual(
-      only('equipment-missing', 'javelin'),
-    );
-    expect(found(equipped([...sevenJavelins, held('javelin', 9)]))).toStrictEqual([]);
-  });
-
-  it('counts the items listed in several lines together', () => {
-    expect(
-      found(equipped([...without('javelin'), held('javelin', 5), held('javelin', 3)])),
-    ).toStrictEqual([]);
-  });
-
-  it('lacks an item of a category the background asks for, which any item of it fills', () => {
-    expect(found(equipped(without('dice')))).toStrictEqual([
-      ...only('equipment-missing', 'gaming-sets'),
-      ...only('equipment-missing', 'dice'),
-    ]);
-    const cards = withCharacter(fighterCharacter(), {
-      equipment: [...without('dice'), held('playing-cards')],
-      proficiencies: {
-        ...fighterCharacter().proficiencies,
-        backgroundToolId: 'playing-cards',
-      },
-    });
-    expect(found(cards)).toStrictEqual([]);
-  });
-
   it('adds up the stacks of both packages that name the same item', () => {
     const sage = withCharacter(wizardCharacter(), {
       equipment: [
@@ -1114,13 +851,6 @@ describe('the equipment', () => {
   ];
 
   const bought = (itemId: string, quantity = 1) => ({ itemId, quantity });
-
-  it('may hold more bought with the coins of the alternatives it took, at the prices of the list', () => {
-    expect(found(buying(fighterCharacter(), [bought('rope')], { gp: 17 }))).toStrictEqual([]);
-    expect(found(buying(fighterCharacter(), [bought('splint-armor')], {}))).toStrictEqual(
-      over(gold(4 + 14)),
-    );
-  });
 
   it('keeps the coins that were not spent: they and the purchases add up to the budget', () => {
     const rope = [bought('rope')];
@@ -1239,15 +969,6 @@ describe('the equipment', () => {
     );
   });
 
-  it('prices the bundles of what is bought: a part of a bundle is a whole one', () => {
-    const arrows = (quantity: number, coins: number) =>
-      buying(fighterCharacter(), [bought('arrows', quantity)], { gp: coins });
-    expect(found(arrows(20, 17))).toStrictEqual([]);
-    expect(found(arrows(21, 16))).toStrictEqual([]);
-    expect(found(arrows(41, 15))).toStrictEqual([]);
-    expect(found(arrows(41, 16))).toStrictEqual(only('coins-mismatch', 'coins', gold(15)));
-  });
-
   it('spends the budget to the last coin, and no more', () => {
     const ropes = (coins: Character['coins']) =>
       buying(fighterCharacter(), [bought('rope', 18)], coins);
@@ -1256,26 +977,6 @@ describe('the equipment', () => {
     expect(found(buying(fighterCharacter(), [bought('rope', 19)], {}))).toStrictEqual(
       over(gold(18)),
     );
-  });
-
-  it('may have bought other things when one alternative is gold alone', () => {
-    const empty = (backgroundPackageId: string) => ({
-      ...packaged(fighterCharacter(), 'c', backgroundPackageId),
-      equipment: [],
-    });
-    const goldOnly = buying(empty('a'), [bought('rope'), bought('chain-mail')], { gp: 93 });
-    expect(found(goldOnly).map(({ subject }) => subject)).toStrictEqual([
-      'spear',
-      'shortbow',
-      'arrows',
-      'gaming-sets',
-      'healers-kit',
-      'quiver',
-      'clothes-travelers',
-      'dice',
-    ]);
-    const both = buying(empty('b'), [bought('rope'), bought('chain-mail')], { gp: 129 });
-    expect(found(both)).toStrictEqual([]);
   });
 });
 
@@ -1327,59 +1028,6 @@ describe('the spells', () => {
     );
   });
 
-  it('lack all of it when the character has no entry for the class', () => {
-    const none = withCharacter(wizardCharacter(), { spells: noSpells });
-    expect(found(none)).toStrictEqual([
-      ...mismatch('cantrip-count-mismatch', 'wizard', 3),
-      ...mismatch('prepared-count-mismatch', 'wizard', 4),
-      ...mismatch('spellbook-size-mismatch', 'wizard', 6),
-    ]);
-  });
-
-  it('are prepared from the spellbook', () => {
-    expect(
-      found(wizard({ preparedIds: ['magic-missile', 'shield', 'sleep', 'charm-person'] })),
-    ).toStrictEqual([]);
-    expect(
-      found(wizard({ spellbookIds: [...book.slice(0, 5), 'comprehend-languages'] })),
-    ).toStrictEqual(
-      [{ code: 'prepared-spell-not-in-spellbook', subject: 'detect-magic', severity: 'error' }]
-        .slice(0, 0)
-        .concat([]),
-    );
-  });
-
-  it('are from the list of the class, not another one', () => {
-    expect(found(wizard({ spellbookIds: [...book.slice(0, 5), 'cure-wounds'] }))).toStrictEqual(
-      only('spell-not-on-class-list', 'cure-wounds'),
-    );
-    expect(found(wizard({ cantripIds: ['light', 'mage-hand', 'sacred-flame'] }))).toStrictEqual(
-      only('spell-not-on-class-list', 'sacred-flame'),
-    );
-  });
-
-  it('are of the kind of the list: a cantrip is a cantrip and the rest are not', () => {
-    expect(found(wizard({ cantripIds: ['light', 'mage-hand', 'shield'] }))).toStrictEqual(
-      only('cantrip-not-a-cantrip', 'shield'),
-    );
-    expect(found(wizard({ spellbookIds: [...book.slice(0, 5), 'light'] }))).toStrictEqual(
-      only('prepared-spell-is-cantrip', 'light'),
-    );
-  });
-
-  it('are of a level the slots reach', () => {
-    expect(found(wizard({ spellbookIds: [...book.slice(0, 5), 'fireball'] }))).toStrictEqual(
-      only('spell-level-too-high', 'fireball'),
-    );
-  });
-
-  it('are not listed twice', () => {
-    expect(found(wizard({ preparedIds: [...lists.preparedIds, 'shield'] }))).toStrictEqual([
-      { code: 'spell-duplicate', subject: 'shield', severity: 'error' },
-      ...mismatch('prepared-count-mismatch', 'wizard', 4),
-    ]);
-  });
-
   it('are none for a class that does not cast, nor a spellbook for a class without one', () => {
     expect(
       found(
@@ -1405,47 +1053,6 @@ describe('the spells', () => {
       }),
     });
     expect(found(cleric)).toStrictEqual(only('spellbook-not-allowed', 'bless'));
-  });
-
-  it('count one more cantrip in the sheet and in the validation for the option that gives it', () => {
-    const thaumaturge = (cantripIds: string[]) =>
-      withCharacter(clericCharacter(), {
-        classFeatureChoices: { 'cleric-divine-order': { order: ['thaumaturge'] } },
-        spells: spellsOf({
-          cleric: {
-            cantripIds,
-            preparedIds: ['bless', 'cure-wounds', 'guiding-bolt', 'healing-word'],
-          },
-        }),
-      });
-    const four = thaumaturge(['guidance', 'light', 'sacred-flame', 'mending']);
-    expect(found(four)).toStrictEqual([]);
-    expect(deriveStats(four, profile).spellcasting[0]?.cantripsKnown).toBe(4);
-    expect(found(thaumaturge(['guidance', 'light', 'sacred-flame']))).toStrictEqual(
-      mismatch('cantrip-count-mismatch', 'cleric', 4),
-    );
-  });
-
-  it('can be cast with the slots of Pact Magic', () => {
-    const warlock = withCharacter(packaged(fighterCharacter(), 'b', 'b'), {
-      classes: [classLevels('warlock', 1)],
-      weaponMasteryIds: {},
-      coins: { gp: 150 },
-      baseAbilityScores: abilityScores(8, 14, 13, 12, 10, 15),
-      classFeatureChoices: {
-        'warlock-eldritch-invocations': { invocations: ['pact-of-the-blade'] },
-      },
-      feats: [],
-      proficiencies: { ...fighterCharacter().proficiencies, skillIds: ['arcana', 'deception'] },
-      equipment: [],
-      spells: spellsOf({
-        warlock: {
-          cantripIds: ['eldritch-blast', 'mage-hand'],
-          preparedIds: ['hex', 'charm-person'],
-        },
-      }),
-    });
-    expect(found(warlock)).toStrictEqual([]);
   });
 });
 

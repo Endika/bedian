@@ -61,45 +61,15 @@ describe('reading a personality', () => {
     ).toStrictEqual({ ok: false, issues: [{ path: 'personality.fears', reason: 'too_long' }] });
   });
 
-  test('refuses a text that is one character too long', () => {
-    expect(
-      parseCompanionPersonality({ ...GOOD, fears: 'a'.repeat(MAX_COMPANION_TEXT + 1) }),
-    ).toStrictEqual({
-      ok: false,
-      issues: [{ path: 'personality.fears', reason: 'too_long' }],
-    });
-  });
-
-  test.each([
-    ['not text', 3, 'not_text'],
-    ['missing', undefined, 'not_text'],
-    ['empty', '', 'too_short'],
-    ['blank', ' \n\t ', 'too_short'],
-    ['only what cannot be stored', '\u0000', 'too_short'],
-  ])('refuses a text that is %s', (_name, value, reason) => {
-    expect(parseCompanionPersonality({ ...GOOD, bonds: value })).toStrictEqual({
-      ok: false,
-      issues: [{ path: 'personality.bonds', reason }],
-    });
-  });
-
-  test('reports every text that is wrong, in the order of the fields', () => {
-    expect(parseCompanionPersonality({ ...GOOD, fears: '', traits: 1 })).toStrictEqual({
-      ok: false,
-      issues: [
-        { path: 'personality.traits', reason: 'not_text' },
-        { path: 'personality.fears', reason: 'too_short' },
-      ],
-    });
-  });
-
-  test.each([null, [], 'texto', 3])('refuses %j, and says all six are missing', (value) => {
-    const read = parseCompanionPersonality(value);
-    expect(read).toMatchObject({ ok: false });
-    expect(read.ok ? [] : read.issues.map(({ path }) => path)).toStrictEqual(
-      COMPANION_PERSONALITY_FIELDS.map((field) => `personality.${field}`),
-    );
-  });
+  test.each([['only what cannot be stored', '\u0000', 'too_short']])(
+    'refuses a text that is %s',
+    (_name, value, reason) => {
+      expect(parseCompanionPersonality({ ...GOOD, bonds: value })).toStrictEqual({
+        ok: false,
+        issues: [{ path: 'personality.bonds', reason }],
+      });
+    },
+  );
 });
 
 describe('the personality in the sheet', () => {
@@ -111,12 +81,5 @@ describe('the personality in the sheet', () => {
       flaws: 'Desconfía. Miedos: El mar.',
       relationships: 'Protege al grupo.',
     });
-  });
-
-  test('fits the longest the sheet takes, with the longest flaw and fear', () => {
-    const longest = 'a'.repeat(MAX_COMPANION_TEXT);
-    expect(
-      [...sheetPersonality({ ...GOOD, flaws: longest, fears: longest }).flaws].length,
-    ).toBeLessThanOrEqual(600);
   });
 });

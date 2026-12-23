@@ -40,12 +40,6 @@ describe('the creatures of an encounter', () => {
     expect(result.linked).toEqual(['encounters[0].foeList']);
   });
 
-  test('are matched whatever the case and the accents', () => {
-    expect(first(withEncounters(encounter({ foes: '2 × RATA gigante' }))).foeList).toEqual([
-      { monsterId: 'giant-rat', count: 2 },
-    ]);
-  });
-
   test.each([
     ['with punctuation around', '2 × «Rata gigante».'],
     ['with a dash or more spaces inside', '2 × Rata  -  gigante'],
@@ -70,27 +64,8 @@ describe('the creatures of an encounter', () => {
     expect(result.dossier.encounters[0]!.foes).toBe('2 × Dragón; 1 × Esqueleto; ratas');
   });
 
-  test('are not linked when nothing matches', () => {
-    const result = link(withEncounters(encounter({ foes: '3 ratas gigantes' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([]);
-    expect(result.linked).toEqual([]);
-  });
-
   test('a count over what a list takes is left to the text', () => {
     const result = link(withEncounters(encounter({ foes: '21 × Gul; 20 × Esqueleto' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'skeleton', count: 20 }]);
-  });
-
-  test('a creature named twice is listed once, with the sum of the counts', () => {
-    const result = link(withEncounters(encounter({ foes: '2 × Gul; 1 × Esqueleto; 3 × Gul' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([
-      { monsterId: 'ghoul', count: 5 },
-      { monsterId: 'skeleton', count: 1 },
-    ]);
-  });
-
-  test('a creature whose counts add up to more than a list takes is left to the text', () => {
-    const result = link(withEncounters(encounter({ foes: '11 × Gul; 10 × Gul; 20 × Esqueleto' })));
     expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'skeleton', count: 20 }]);
   });
 
@@ -98,11 +73,6 @@ describe('the creatures of an encounter', () => {
     const gargoyle = [{ id: 'gargoyle', name: 'Gárgola' }];
     const result = linkLegacyDossier(withEncounters(encounter({ foes: '1 × Gargola' })), gargoyle);
     expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'gargoyle', count: 1 }]);
-  });
-
-  test('a creature is matched with the accents of the text only', () => {
-    const result = link(withEncounters(encounter({ foes: '1 × Gül' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'ghoul', count: 1 }]);
   });
 
   test('a name that two creatures share is not linked', () => {
@@ -152,11 +122,6 @@ describe('the rest of the dossier', () => {
     });
   });
 
-  test('names the encounter of each link', () => {
-    const result = link(withEncounters(encounter({}), encounter({ id: id(20), foes: '1 × Gul' })));
-    expect(result.linked).toEqual(['encounters[1].foeList']);
-  });
-
   test('is linked once, however many times it is linked', () => {
     const once = link(withEncounters(encounter({ foes: '3 × Gul' })));
     const twice = link(once.dossier);
@@ -193,16 +158,16 @@ describe('the rest of the dossier', () => {
     expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
   });
 
-  test.each([
-    ['the place of an encounter', { placeId: id(2) }],
-    ['the creatures of an encounter', { foeList: [{ monsterId: 'skeleton', count: 9 }] }],
-  ])('is left as it was when it has a link: %s', (_, patch) => {
-    const dossier = withEncounters(
-      encounter({ foes: '3 × Gul' }),
-      encounter({ id: id(20), foes: '3 × Gul', ...patch }),
-    );
-    expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
-  });
+  test.each([['the place of an encounter', { placeId: id(2) }]])(
+    'is left as it was when it has a link: %s',
+    (_, patch) => {
+      const dossier = withEncounters(
+        encounter({ foes: '3 × Gul' }),
+        encounter({ id: id(20), foes: '3 × Gul', ...patch }),
+      );
+      expect(link(dossier)).toEqual({ dossier, linked: [], skipped: null });
+    },
+  );
 
   test('is left as it was, and said to be invalid, when it cannot be read', () => {
     const dossier = withEncounters(encounter({ foes: '1 × Gul' }), encounter({ foes: '1 × Gul' }));

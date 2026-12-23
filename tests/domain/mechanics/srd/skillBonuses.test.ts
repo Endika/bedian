@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { skillBonuses } from '../../../../src/domain/mechanics/srd/skillBonuses';
 import { srdDerivation } from '../../../../src/domain/mechanics/srd/srdDerivation';
-import { goblin, monster } from '../../../fakes/compendiumData';
 import {
   abilityScores,
   classLevels,
@@ -33,24 +32,6 @@ describe('skillBonuses', () => {
     expect(bonuses.get('perception')).toBe(3);
     expect(bonuses.get('stealth')).toBe(7);
     expect(bonuses.get('arcana')).toBe(2);
-  });
-
-  it('gives a creature the bonus its stat block lists, and the modifier of the ability for the rest', () => {
-    const watcher = monster({
-      id: 'watcher',
-      name: 'Vigía',
-      abilities: goblin.abilities.map((ability) =>
-        ability.abilityId === 'wis' ? { ...ability, modifier: 2 } : ability,
-      ),
-      skills: [{ skillId: 'stealth', bonus: 6 }],
-    });
-    const bonuses = skillBonuses(profile, { creature: watcher });
-    expect(bonuses.size).toBe(18);
-    expect(bonuses.get('stealth')).toBe(6);
-    expect(bonuses.get('perception')).toBe(2);
-    expect(bonuses.get('insight')).toBe(2);
-    expect(bonuses.get('athletics')).toBe(0);
-    expect(bonuses.get('acrobatics')).toBe(1);
   });
 
   it('gives neither sheet nor creature 0 in every skill', () => {

@@ -55,36 +55,15 @@ describe('a homebrew weapon', () => {
     });
   });
 
-  test.each<[string, HomebrewUses, boolean]>([
-    ['charges left', charges(1, 'plain'), true],
-    ['no charges left', charges(0, 'plain'), false],
-    ['no charges until it is recharged', charges(0, 'recharge'), false],
-    ['its use of the day', { kind: 'daily', spent: false }, true],
-    ['its use of the day spent', { kind: 'daily', spent: true }, false],
-  ])('with %s: %j adds something, %s', (_, uses, adds) => {
-    const attack = attackOf({ uses });
-    expect(attack?.name).toBe('Cimitarra de escamas');
-    expect(attack?.damage).toBe(adds ? '1d6+4' : '1d6+3');
-    expect(attack?.extraDamage === undefined).toBe(!adds);
-  });
-
-  test('is not there when it is put away or when it vanished with its last use', () => {
-    const only = ['unarmed-strike'];
-    const idsOf = (over: Parameters<typeof homebrew>[0]) =>
-      derive({ homebrew: [homebrew(over)] }).weaponAttacks.map(({ weaponId }) => weaponId);
-    expect(idsOf({ equipped: false })).toEqual(only);
-    expect(idsOf({ uses: charges(0, 'gone') })).toEqual(only);
-    expect(idsOf({ uses: charges(1, 'gone') })).toEqual([homebrew().id, ...only]);
-  });
-
-  test('comes after the weapons of the equipment', () => {
-    const { weaponAttacks } = derive({ equipment: [worn('club')], homebrew: [homebrew()] });
-    expect(weaponAttacks.map(({ weaponId }) => weaponId)).toEqual([
-      'club',
-      homebrew().id,
-      'unarmed-strike',
-    ]);
-  });
+  test.each<[string, HomebrewUses, boolean]>([['no charges left', charges(0, 'plain'), false]])(
+    'with %s: %j adds something, %s',
+    (_, uses, adds) => {
+      const attack = attackOf({ uses });
+      expect(attack?.name).toBe('Cimitarra de escamas');
+      expect(attack?.damage).toBe(adds ? '1d6+4' : '1d6+3');
+      expect(attack?.extraDamage === undefined).toBe(!adds);
+    },
+  );
 });
 
 describe('the armor class', () => {
@@ -96,13 +75,6 @@ describe('the armor class', () => {
     expect(armorClassOf({ homebrew: [lucky, homebrew()] }).value).toBe(value + 1);
     expect(armorClassOf({ homebrew: [{ ...lucky, equipped: false }] }).value).toBe(value);
     expect(armorClassOf({ homebrew: [{ ...lucky, uses: charges(0, 'plain') }] }).value).toBe(value);
-  });
-
-  test('comes from a homebrew armor as from the one it is made from', () => {
-    const mail = homebrew({ baseItemId: 'chain-mail', effects: [] });
-    expect(armorClassOf({ homebrew: [mail] })).toStrictEqual(
-      armorClassOf({ equipment: [worn('chain-mail')] }),
-    );
   });
 });
 

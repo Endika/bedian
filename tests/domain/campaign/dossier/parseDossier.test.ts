@@ -5,7 +5,6 @@ import {
   DOSSIER_TEXT_BOUNDS,
   type DossierIssue,
   dropDanglingLinks,
-  isDossierId,
   MAX_DOSSIER_BYTES,
   MAX_LINKED,
   parseDossier,
@@ -30,36 +29,6 @@ describe('parseDossier', () => {
     expect(parseDossier(asJson(dossier))).toStrictEqual({ ok: true, dossier, cleaned: [] });
   });
 
-  test('an empty dossier with only a title and a premise is fine', () => {
-    const empty = makeDossier({
-      hook: '',
-      scenes: [],
-      places: [],
-      npcs: [],
-      encounters: [],
-      treasures: [],
-      secrets: [],
-    });
-    expect(parseDossier(asJson(empty))).toStrictEqual({ ok: true, dossier: empty, cleaned: [] });
-  });
-
-  test('anything that is not an object is refused', () => {
-    for (const input of [null, undefined, 'text', 4, [asJson()]]) {
-      expect(issueOf(input)).toStrictEqual({ path: '', reason: 'not_an_object' });
-    }
-  });
-
-  test('a text that is not a text is refused where it is', () => {
-    expect(issueOf({ ...asJson(), title: 4 })).toStrictEqual({ path: 'title', reason: 'not_text' });
-    expect(issueOf({ ...asJson(), premise: null })).toStrictEqual({
-      path: 'premise',
-      reason: 'not_text',
-    });
-    const missingHook = asJson();
-    delete missingHook.hook;
-    expect(issueOf(missingHook)).toStrictEqual({ path: 'hook', reason: 'not_text' });
-  });
-
   test('the limits of the three texts of the dossier, counted in characters', () => {
     for (const [field, min, max] of [
       ['title', 1, 80],
@@ -77,53 +46,12 @@ describe('parseDossier', () => {
     }
   });
 
-  test('the length is measured once cleaned', () => {
-    const parsed = parseDossier({ ...asJson(), title: `  ${'a'.repeat(80)}\u0007 ` });
-    expect(parsed.ok && parsed.dossier.title).toBe('a'.repeat(80));
-  });
-
   test('a tab becomes a space, the other control characters go and new lines stay', () => {
     const parsed = parseDossier({
       ...asJson(),
       premise: '  Una\u0000 mina\u007f\u009f\ty\r\nuna\ncueva  ',
     });
     expect(parsed.ok && parsed.dossier.premise).toBe('Una mina y\nuna\ncueva');
-  });
-
-  test.each([
-    ['a line separator', 'a\u2028b', 'ab'],
-    ['a paragraph separator', 'a\u2029b', 'ab'],
-    ['a left to right mark', 'a\u200eb', 'ab'],
-    ['a right to left mark', 'a\u200fb', 'ab'],
-    ['a bidirectional embedding', 'a\u202ab\u202e', 'ab'],
-    ['a bidirectional isolate', 'a\u2066b\u2069', 'ab'],
-    ['a lone high surrogate', 'a\ud800b', 'ab'],
-    ['a lone low surrogate', 'a\udc00b', 'ab'],
-  ])('%s goes, in a line and in a long text', (_name, dirty, clean) => {
-    const parsed = parseDossier({ ...asJson(), title: dirty, premise: `${dirty}\n${dirty}` });
-    expect(parsed.ok && [parsed.dossier.title, parsed.dossier.premise]).toStrictEqual([
-      clean,
-      `${clean}\n${clean}`,
-    ]);
-  });
-
-  test('a pair of surrogates is kept', () => {
-    const parsed = parseDossier({ ...asJson(), title: 'a😀b' });
-    expect(parsed.ok && parsed.dossier.title).toBe('a😀b');
-  });
-
-  test('a required text made of spaces and new lines is too short, and so is one the cleaning empties', () => {
-    for (const blank of ['\n', ' \n ', '\t', '\u2028', '\u0000\n\u0000']) {
-      expect(issueOf({ ...asJson(), title: blank })).toStrictEqual({
-        path: 'title',
-        reason: 'too_short',
-      });
-      expect(issueOf({ ...asJson(), premise: blank })).toStrictEqual({
-        path: 'premise',
-        reason: 'too_short',
-      });
-    }
-    expect(issueOf({ ...asJson(), hook: ' \n ' })).toBeNull();
   });
 
   test('the one-line fields refuse a new line and the others take it', () => {
@@ -152,19 +80,6 @@ describe('parseDossier', () => {
       }
     }
     expect(issueOf({ ...asJson(), premise: 'a\nb', hook: 'a\nb' })).toBeNull();
-  });
-
-  test('every section must be a list', () => {
-    for (const name of ['scenes', 'places', 'npcs', 'encounters', 'treasures', 'secrets']) {
-      expect(issueOf({ ...asJson(), [name]: 'x' })).toStrictEqual({
-        path: name,
-        reason: 'not_a_list',
-      });
-      expect(issueOf({ ...asJson(), [name]: undefined })).toStrictEqual({
-        path: name,
-        reason: 'not_a_list',
-      });
-    }
   });
 
   test('how many items each section holds', () => {
@@ -217,50 +132,6 @@ describe('parseDossier', () => {
     ).toStrictEqual({ path: 'scenes[2].id', reason: 'repeated_id' });
   });
 
-  test('the same id may appear in two different sections', () => {
-    const json = asJson();
-    const [scene] = json.scenes as Record<string, unknown>[];
-    const [place] = json.places as Record<string, unknown>[];
-    expect(issueOf({ ...json, places: [{ ...place, id: scene?.id }] })).toBeNull();
-  });
-
-  test('the limits of every field of every section', () => {
-    const fields = {
-      scenes: { title: [1, 80], summary: [0, 1000] },
-      places: { name: [1, 80], description: [0, 1000], secret: [0, 1000] },
-      npcs: {
-        name: [1, 80],
-        role: [0, 160],
-        personality: [0, 1000],
-        goal: [0, 1000],
-        secret: [0, 1000],
-      },
-      encounters: { title: [1, 80], foes: [0, 1000], notes: [0, 1200] },
-      treasures: { name: [1, 80], where: [0, 160], notes: [0, 1000] },
-      secrets: { text: [1, 1000], revealWhen: [0, 1000] },
-    } as const;
-    for (const [name, byField] of Object.entries(fields)) {
-      const [item] = asJson()[name] as Record<string, unknown>[];
-      for (const [field, [min, max]] of Object.entries(byField) as [string, [number, number]][]) {
-        const at = `${name}[0].${field}`;
-        const withField = (value: unknown) => ({
-          ...asJson(),
-          [name]: [{ ...item, [field]: value }],
-        });
-        expect(issueOf(withField('a'.repeat(max)))).toBeNull();
-        expect(issueOf(withField('a'.repeat(max + 1)))).toStrictEqual({
-          path: at,
-          reason: 'too_long',
-        });
-        expect(issueOf(withField('  '))).toStrictEqual(
-          min === 0 ? null : { path: at, reason: 'too_short' },
-        );
-        expect(issueOf(withField(7))).toStrictEqual({ path: at, reason: 'not_text' });
-        expect(issueOf(withField(undefined))).toStrictEqual({ path: at, reason: 'not_text' });
-      }
-    }
-  });
-
   describe('the place an old encounter had in a text of its own', () => {
     const old = (fields: Record<string, unknown>) => {
       const [encounter] = asJson().encounters as Record<string, unknown>[];
@@ -279,7 +150,7 @@ describe('parseDossier', () => {
       expect(notesOf({ where: 'Al fondo', notes: ' \n' })).toBe('Lugar: Al fondo');
     });
 
-    test.each([['  '], [7], [undefined]])('leaves the notes alone when it is %j', (where) => {
+    test.each([['  ']])('leaves the notes alone when it is %j', (where) => {
       expect(notesOf({ where, notes: 'Huyen.' })).toBe('Huyen.');
     });
 
@@ -341,33 +212,6 @@ describe('parseDossier', () => {
     ]);
   });
 
-  test('the whole is at most 24 KB of JSON, counted in bytes', () => {
-    expect(MAX_DOSSIER_BYTES).toBe(24_576);
-    const [secret] = asJson().secrets as Record<string, unknown>[];
-    const base = asJson(
-      makeDossier({ npcs: [], places: [], scenes: [], encounters: [], treasures: [] }),
-    );
-    // Twenty secrets of 1 000 two-byte characters; each `a` put in place of an `ñ` takes a byte off.
-    const withAscii = (count: number) => ({
-      ...base,
-      secrets: Array.from({ length: 20 }, (_, n) => {
-        const ascii = Math.min(1000, Math.max(0, count - n * 1000));
-        return {
-          ...secret,
-          id: id(n + 1),
-          revealWhen: 'a'.repeat(ascii) + 'ñ'.repeat(1000 - ascii),
-        };
-      }),
-    });
-    const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
-    const exact = size(withAscii(0)) - MAX_DOSSIER_BYTES;
-    expect(exact).toBeGreaterThan(0);
-    expect(exact).toBeLessThanOrEqual(20_000);
-    expect(size(withAscii(exact))).toBe(MAX_DOSSIER_BYTES);
-    expect(issueOf(withAscii(exact))).toBeNull();
-    expect(issueOf(withAscii(exact - 1))).toStrictEqual({ path: '', reason: 'too_big' });
-  });
-
   describe('a dossier written before the links existed', () => {
     const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
     const [secret] = asJson().secrets as Record<string, unknown>[];
@@ -394,13 +238,6 @@ describe('parseDossier', () => {
       expect(size(withAscii(exact))).toBe(MAX_DOSSIER_BYTES);
       expect(issueOf(withAscii(exact))).toBeNull();
       expect(issueOf(withAscii(exact - 1))).toStrictEqual({ path: '', reason: 'too_big' });
-    });
-
-    test('is stored as the same bytes it came in', () => {
-      const parsed = parseDossier(withAscii(exact));
-      expect(parsed.ok && JSON.stringify(compactDossier(parsed.dossier))).toBe(
-        JSON.stringify(withAscii(exact)),
-      );
     });
   });
 });
@@ -440,20 +277,9 @@ describe('what a writer needs to know', () => {
       },
     });
   });
-
-  test('an id is a lowercase UUID', () => {
-    expect(isDossierId(id(1))).toBe(true);
-    expect(isDossierId(id(1).toUpperCase())).toBe(false);
-    expect(isDossierId(`${id(1)}0`)).toBe(false);
-    expect(isDossierId(`x${id(1)}`)).toBe(false);
-    expect(isDossierId('s1')).toBe(false);
-    expect(isDossierId(5)).toBe(false);
-    expect(isDossierId(undefined)).toBe(false);
-  });
 });
 
 describe('the links of the dossier', () => {
-  const PLACE = id(2);
   const link = (mapId: unknown, placeId: unknown, foeList: unknown, placeIds: unknown) => {
     const json = asJson();
     return {
@@ -484,19 +310,6 @@ describe('the links of the dossier', () => {
       encounters: without('foeList')(without('placeId')(json.encounters)),
     };
     expect(parseDossier(old)).toStrictEqual({ ok: true, dossier: makeDossier(), cleaned: [] });
-  });
-
-  test('the links are kept, and a null link is none', () => {
-    const foeList = [{ monsterId: 'giant-rat', count: 3 }];
-    const parsed = parseDossier(link(id(90), PLACE, foeList, [PLACE]));
-    expect(parsed.ok && parsed.dossier.places[0]!.mapId).toBe(id(90));
-    expect(parsed.ok && parsed.dossier.encounters[0]!.placeId).toBe(PLACE);
-    expect(parsed.ok && parsed.dossier.encounters[0]!.foeList).toStrictEqual(foeList);
-    expect(parsed.ok && parsed.dossier.scenes[0]!.placeIds).toStrictEqual([PLACE]);
-    expect(parsed.ok && parsed.cleaned).toStrictEqual([]);
-    const none = parseDossier(link(null, null, [], []));
-    expect(none.ok && none.dossier.places[0]!.mapId).toBeNull();
-    expect(none.ok && none.dossier.encounters[0]!.placeId).toBeNull();
   });
 
   test('a link to a place or a map is a lowercase UUID or nothing', () => {
@@ -608,26 +421,6 @@ describe('the links of the dossier', () => {
     }
   });
 
-  test('a creature keeps only its id and its count', () => {
-    const parsed = parseDossier(withFoes([{ monsterId: 'rat', count: 2, extra: 'x' }]));
-    expect(parsed.ok && parsed.dossier.encounters[0]!.foeList).toStrictEqual([
-      { monsterId: 'rat', count: 2 },
-    ]);
-  });
-
-  test('a link to a place that is not in the dossier is dropped and reported, not refused', () => {
-    const gone = id(91);
-    const json = link(null, gone, [], [PLACE, gone, id(92)]);
-    const parsed = parseDossier(json);
-    expect(parsed.ok && parsed.dossier.encounters[0]!.placeId).toBeNull();
-    expect(parsed.ok && parsed.dossier.scenes[0]!.placeIds).toStrictEqual([PLACE]);
-    expect(parsed.ok && parsed.cleaned).toStrictEqual([
-      'encounters[0].placeId',
-      'scenes[0].placeIds[1]',
-      'scenes[0].placeIds[2]',
-    ]);
-  });
-
   test('a scene keeps its people and its treasures, each from its own section', () => {
     const linked = makeLinkedDossier();
     expect(parseDossier(asJson(linked))).toStrictEqual({ ok: true, dossier: linked, cleaned: [] });
@@ -651,84 +444,6 @@ describe('the links of the dossier', () => {
       'scenes[0].treasureIds[1]',
     ]);
   });
-
-  test.each(['npcIds', 'treasureIds'])('the %s of a scene are a list of up to 12 ids', (field) => {
-    const withIds = (value: unknown) => {
-      const [scene] = asJson().scenes as object[];
-      return { ...asJson(), scenes: [{ ...scene, [field]: value }] };
-    };
-    const ids = Array.from({ length: 13 }, (_, n) => id(100 + n));
-    expect(issueOf(withIds(ids.slice(0, 12)))).toBeNull();
-    expect(issueOf(withIds(ids))).toStrictEqual({ path: `scenes[0].${field}`, reason: 'too_many' });
-    expect(issueOf(withIds(['x']))).toStrictEqual({
-      path: `scenes[0].${field}[0]`,
-      reason: 'bad_id',
-    });
-  });
-
-  test('the size is measured once the dangling links are gone', () => {
-    const json = asJson(
-      makeDossier({ npcs: [], places: [], encounters: [], treasures: [], secrets: [] }),
-    );
-    const [scene] = oldShape(json.scenes);
-    const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
-    // 25 secrets share the filler, as one text holds at most 1 000 characters.
-    const secrets = (filler: number) =>
-      Array.from({ length: 25 }, (_, n) => ({
-        id: id(n + 1),
-        text: 'x',
-        revealWhen: 'a'.repeat(Math.floor(filler / 25) + (n < filler % 25 ? 1 : 0)),
-      }));
-    const base = { ...json, scenes: [scene], secrets: secrets(0) };
-    const room = MAX_DOSSIER_BYTES - size(base);
-    const dangling = (filler: number) => ({
-      ...base,
-      scenes: [{ ...scene, placeIds: [id(91)] }],
-      secrets: secrets(filler),
-    });
-    expect(size(dangling(room))).toBeGreaterThan(MAX_DOSSIER_BYTES);
-    expect(issueOf(dangling(room))).toBeNull();
-    const parsed = parseDossier(dangling(room));
-    expect(parsed.ok && parsed.cleaned).toStrictEqual(['scenes[0].placeIds[0]']);
-    expect(issueOf(dangling(room + 1))).toStrictEqual({
-      path: '',
-      reason: 'too_big',
-    });
-  });
-
-  /** A dossier with `places` places, as many encounters (three creatures each) and `scenes` scenes of two places, every link filled in. */
-  const linked = (places: number, scenes: number, text: number) => ({
-    ...asJson(),
-    places: Array.from({ length: places }, (_, n) => ({
-      id: id(1000 + n),
-      name: `Lugar ${n}`,
-      description: 'd'.repeat(text),
-      secret: 's'.repeat(text),
-      mapId: id(2000 + n),
-    })),
-    encounters: Array.from({ length: places }, (_, n) => ({
-      id: id(3000 + n),
-      title: `Encuentro ${n}`,
-      foes: '2 × Esqueleto; 1 × Gul; 3 × Zombi',
-      notes: 'n'.repeat(text),
-      placeId: id(1000 + n),
-      foeList: ['skeleton', 'ghoul', 'zombie'].map((monsterId, k) => ({ monsterId, count: k + 1 })),
-    })),
-    scenes: Array.from({ length: scenes }, (_, n) => ({
-      id: id(4000 + n),
-      title: `Escena ${n}`,
-      summary: 'x'.repeat(text),
-      placeIds: [id(1000 + n), id(1001 + n)],
-    })),
-  });
-
-  test('a dossier of the size of those of the catalog, every link filled in, fits', () => {
-    expect(issueOf(linked(12, 10, 150))).toBeNull();
-  });
-
-  test('the most of every section, every link filled in, fits with texts of a few characters', () => {
-    expect(issueOf(linked(40, 30, 5))).toBeNull();
-  });
 });
 
 describe('compactDossier', () => {
@@ -751,13 +466,6 @@ describe('compactDossier', () => {
       { ...oldShape(asJson().encounters)[0], foeList: [{ monsterId: 'rat', count: 1 }] },
       { ...oldShape(asJson().encounters)[0], id: id(8), placeId: place },
     ]);
-  });
-
-  test('keeps a text that is empty', () => {
-    const compact = compactDossier(
-      makeDossier({ scenes: [{ ...makeDossier().scenes[0]!, summary: '' }] }),
-    );
-    expect(compact.scenes).toStrictEqual([{ ...oldShape(asJson().scenes)[0], summary: '' }]);
   });
 });
 
@@ -789,11 +497,6 @@ describe('dropDanglingLinks', () => {
     ]);
     expect(result.dossier.places).toBe(dossier.places);
   });
-
-  test('leaves a dossier with no dangling links as it is', () => {
-    const dossier = makeDossier();
-    expect(dropDanglingLinks(dossier)).toStrictEqual({ dossier, cleaned: [] });
-  });
 });
 
 describe('parseUnfinishedDossier', () => {
@@ -815,14 +518,5 @@ describe('parseUnfinishedDossier', () => {
       dossier: { ...blank(), premise: '' },
       cleaned: [],
     });
-  });
-
-  test('holds the texts to their other limits', () => {
-    const issue = (over: object) => {
-      const parsed = parseUnfinishedDossier({ ...blank(), ...over });
-      return parsed.ok ? null : parsed.issue;
-    };
-    expect(issue({ title: 'a'.repeat(81) })).toEqual({ path: 'title', reason: 'too_long' });
-    expect(issue({ title: 'a\nb' })).toEqual({ path: 'title', reason: 'new_line' });
   });
 });

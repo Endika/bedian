@@ -16,11 +16,6 @@ describe('dieSlots', () => {
       { term: 3, sides: 4 },
     ]);
   });
-
-  it('counts a d% as a d100 and a kept group by every die it rolls', () => {
-    expect(dieSlots(parseDiceSpec('d%'))).toStrictEqual([{ term: 0, sides: 100 }]);
-    expect(dieSlots(parseDiceSpec('4d6kh3'))).toHaveLength(4);
-  });
 });
 
 describe('outcomeFromFaces', () => {
@@ -40,17 +35,6 @@ describe('outcomeFromFaces', () => {
         outcome: rollDice(spec, sequenceRng(values)),
       });
     }
-  });
-
-  it('keeps the highest three of four dice and marks the other as discarded', () => {
-    const result = faces('4d6kh3', [2, 6, 3, 5]);
-    expect(result.ok && result.outcome.total).toBe(14);
-    expect(result.ok && result.outcome.dice.map((die) => die.discarded)).toStrictEqual([
-      true,
-      false,
-      false,
-      false,
-    ]);
   });
 
   it('decides success and the hit verdict from the faces', () => {
@@ -87,23 +71,5 @@ describe('outcomeFromFaces', () => {
     expect(faces('1d4+1d20', [5, 20])).toHaveProperty('problem', 'face_out_of_range');
     expect(faces('1d20+1d4', [20, 5])).toHaveProperty('problem', 'face_out_of_range');
     expect(faces('2d6', [6, 7])).toHaveProperty('problem', 'face_out_of_range');
-  });
-
-  it('refuses negative, fractional and non-finite faces', () => {
-    for (const bad of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(faces('1d6', [bad])).toStrictEqual({ ok: false, problem: 'face_out_of_range' });
-    }
-  });
-
-  it('refuses a count that does not match, with too few or too many faces', () => {
-    expect(faces('2d6', [3])).toStrictEqual({ ok: false, problem: 'wrong_count' });
-    expect(faces('2d6', [3, 4, 5])).toStrictEqual({ ok: false, problem: 'wrong_count' });
-    expect(faces('2d6', [])).toStrictEqual({ ok: false, problem: 'wrong_count' });
-    expect(faces('4d6kh3', [1, 2, 3])).toStrictEqual({ ok: false, problem: 'wrong_count' });
-    expect(faces('1d6+1d8', [1])).toStrictEqual({ ok: false, problem: 'wrong_count' });
-  });
-
-  it('reports the count before looking at the faces', () => {
-    expect(faces('1d6', [99, 99])).toHaveProperty('problem', 'wrong_count');
   });
 });

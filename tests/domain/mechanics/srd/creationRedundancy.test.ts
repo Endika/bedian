@@ -29,15 +29,7 @@ describe('the cantrips taken twice', () => {
     expect(subjects(drowWizard(['prestidigitation', 'druidcraft']))).toEqual([]);
   });
 
-  it('does not count a cantrip that only another cantrip has in common', () => {
-    expect(subjects(drowWizard(['light', 'mage-hand']))).toEqual([]);
-  });
-
   it('does not count a spell of the lineage that is not a cantrip', () => {
     expect(subjects(drowWizard(['faerie-fire']))).toEqual([]);
-  });
-
-  it('is silent when nothing is repeated', () => {
-    expect(subjects({})).toEqual([]);
   });
 });

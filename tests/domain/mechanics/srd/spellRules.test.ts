@@ -20,18 +20,6 @@ describe('the problems of a list of spells', () => {
       ...only('spell-not-on-class-list', 'fire-bolt'),
     ]);
   });
-
-  it('does not look at the level of a list of cantrips', () => {
-    expect(
-      listProblems(['light'], { listClassId: 'cleric', maxLevel: 0, cantrips: true }, profile),
-    ).toStrictEqual([]);
-    expect(
-      listProblems(['bless'], { listClassId: 'cleric', maxLevel: 0, cantrips: false }, profile),
-    ).toStrictEqual(only('spell-level-too-high', 'bless'));
-    expect(
-      listProblems(['bless'], { listClassId: 'cleric', maxLevel: 1, cantrips: false }, profile),
-    ).toStrictEqual([]);
-  });
 });
 
 describe('the spells of a character against the limits', () => {

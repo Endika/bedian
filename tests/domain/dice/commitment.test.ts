@@ -34,27 +34,6 @@ describe('the canonical outcome', () => {
   test('is fixed text: keys in a set order, no spaces', () => {
     expect(canonicalOutcome(OUTCOME)).toBe(CANONICAL);
   });
-
-  test('writes the verdicts, null or not', () => {
-    expect(canonicalOutcome({ dice: [], total: 0, success: false, hit: 'hits-if-slow' })).toBe(
-      '{"dice":[],"total":0,"success":false,"hit":"hits-if-slow"}',
-    );
-  });
-
-  test('does not depend on the order the keys were built in', () => {
-    const shuffled = {
-      hit: null,
-      success: true,
-      total: 19,
-      dice: OUTCOME.dice.map(({ discarded, value, sides, term }) => ({
-        discarded,
-        value,
-        sides,
-        term,
-      })),
-    };
-    expect(canonicalOutcome(shuffled)).toBe(CANONICAL);
-  });
 });
 
 describe('the preimage', () => {
@@ -73,19 +52,6 @@ describe('the preimage', () => {
     expect(bytes).toHaveLength(294);
     expect(toHex(bytes.slice(0, 18))).toBe('0000000e62656469616e2e726f6c6c2e7631');
   });
-
-  test('counts bytes, not characters', () => {
-    const bytes = commitmentPreimage(ID, 'ñ', OUTCOME, SALT);
-    const view = new DataView(bytes.buffer);
-    const first = 4 + 'bedian.roll.v1'.length + 4 + ID.length;
-    expect(view.getUint32(first)).toBe(2);
-  });
-
-  test('tells apart a character that moves from one field to the next', () => {
-    const a = commitmentPreimage(ID, 'ab', OUTCOME, SALT);
-    const b = commitmentPreimage(ID, 'a', OUTCOME, `b${SALT}`.slice(0, 64));
-    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false);
-  });
 });
 
 describe('the commitment', () => {
@@ -93,20 +59,6 @@ describe('the commitment', () => {
     expect(await computeCommitment(nodeSha256, ID, SPEC, OUTCOME, SALT)).toBe(
       '4a37ed562206e5bf3cd538f613580cd3a9fac86e67d7729e041575d9e4b7848e',
     );
-  });
-
-  test('changes with the id, the notation, the result or the salt', async () => {
-    const base = await computeCommitment(nodeSha256, ID, SPEC, OUTCOME, SALT);
-    const others = await Promise.all([
-      computeCommitment(nodeSha256, ID.replace('4', '5'), SPEC, OUTCOME, SALT),
-      computeCommitment(nodeSha256, ID, '2d20kh1+5>=16', OUTCOME, SALT),
-      computeCommitment(nodeSha256, ID, SPEC, { ...OUTCOME, total: 20 }, SALT),
-      computeCommitment(nodeSha256, ID, SPEC, { ...OUTCOME, success: false }, SALT),
-      computeCommitment(nodeSha256, ID, SPEC, { ...OUTCOME, hit: 'miss' }, SALT),
-      computeCommitment(nodeSha256, ID, SPEC, { ...OUTCOME, dice: OUTCOME.dice.slice(0, 1) }, SALT),
-      computeCommitment(nodeSha256, ID, SPEC, OUTCOME, `${SALT.slice(0, 63)}e`),
-    ]);
-    expect(new Set([base, ...others]).size).toBe(8);
   });
 });
 

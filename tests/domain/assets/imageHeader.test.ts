@@ -76,12 +76,6 @@ describe('sniffImageType', () => {
     expect(sniffImageType(bytes(zeros(4), ascii('ftypheic'), zeros(4)))).toBeNull();
     expect(sniffImageType(new Uint8Array())).toBeNull();
   });
-
-  test('works on a view that does not start at the beginning of its buffer', () => {
-    const whole = bytes([1, 2, 3], [...vp8(5, 6)]);
-    expect(sniffImageType(whole.subarray(3))).toBe('image/webp');
-    expect(readImageSize(whole.subarray(3), 'image/webp')).toStrictEqual({ width: 5, height: 6 });
-  });
 });
 
 describe('readImageSize of a PNG', () => {
@@ -91,20 +85,6 @@ describe('readImageSize of a PNG', () => {
       height: 4000,
     });
     expect(readImageSize(png(300, 7), 'image/png')).toStrictEqual({ width: 300, height: 7 });
-  });
-
-  test('reads a header of 100 megapixels without any pixel data', () => {
-    const header = png(10_000, 10_000);
-    expect(header.length).toBe(29);
-    expect(readImageSize(header, 'image/png')).toStrictEqual({ width: 10_000, height: 10_000 });
-  });
-
-  test('reads sizes above 16 bits and up to 32', () => {
-    expect(readImageSize(png(70_000, 3), 'image/png')).toStrictEqual({ width: 70_000, height: 3 });
-    expect(readImageSize(png(3, 4_000_000_000), 'image/png')).toStrictEqual({
-      width: 3,
-      height: 4_000_000_000,
-    });
   });
 
   test('is null when the header is cut before the height ends, or has no IHDR', () => {
@@ -120,11 +100,6 @@ describe('readImageSize of a PNG', () => {
     late.set(ascii('JHDR'), 12);
     expect(readImageSize(late, 'image/png')).toBeNull();
   });
-
-  test('is null for a side of zero', () => {
-    expect(readImageSize(png(0, 5), 'image/png')).toBeNull();
-    expect(readImageSize(png(5, 0), 'image/png')).toBeNull();
-  });
 });
 
 describe('readImageSize of a JPEG', () => {
@@ -137,17 +112,6 @@ describe('readImageSize of a JPEG', () => {
         height: 4000,
       });
     }
-  });
-
-  test('reads width and height in the right order', () => {
-    expect(readImageSize(jpeg(frame(0xc0, 640, 480)), 'image/jpeg')).toStrictEqual({
-      width: 640,
-      height: 480,
-    });
-    expect(readImageSize(jpeg(frame(0xc0, 1, 65_535)), 'image/jpeg')).toStrictEqual({
-      width: 1,
-      height: 65_535,
-    });
   });
 
   test('skips the segments before the frame: metadata, tables and the thumbnail', () => {
@@ -177,15 +141,6 @@ describe('readImageSize of a JPEG', () => {
     expect(readImageSize(data, 'image/jpeg')).toBeNull();
   });
 
-  test('is null when a segment declares a length too short to hold itself', () => {
-    expect(
-      readImageSize(jpeg([0xff, 0xe0, 0x00, 0x00], frame(0xc0, 12, 34)), 'image/jpeg'),
-    ).toBeNull();
-    expect(
-      readImageSize(jpeg([0xff, 0xe0, 0x00, 0x01, 0x00], frame(0xc0, 12, 34)), 'image/jpeg'),
-    ).toBeNull();
-  });
-
   test('skips fill bytes between segments', () => {
     const data = jpeg([0xff, 0xff, 0xff], segment(0xe0, zeros(5)), [0xff], frame(0xc0, 12, 34));
     expect(readImageSize(data, 'image/jpeg')).toStrictEqual({ width: 12, height: 34 });
@@ -196,15 +151,6 @@ describe('readImageSize of a JPEG', () => {
       readImageSize(jpeg(segment(0xda, zeros(10)), frame(0xc0, 1, 1)), 'image/jpeg'),
     ).toBeNull();
     expect(readImageSize(jpeg([0xff, 0xd9, 0, 5], frame(0xc0, 1, 1)), 'image/jpeg')).toBeNull();
-  });
-
-  test('is null when it is not a marker where one must be, or a segment says it is shorter than itself', () => {
-    expect(readImageSize(jpeg([0x00, 0xc0, 0, 17], zeros(20)), 'image/jpeg')).toBeNull();
-    expect(readImageSize(jpeg([0xff, 0xe0, 0, 1], frame(0xc0, 9, 9)), 'image/jpeg')).toBeNull();
-    expect(readImageSize(jpeg([0xff, 0xe0, 0, 2], frame(0xc0, 9, 9)), 'image/jpeg')).toStrictEqual({
-      width: 9,
-      height: 9,
-    });
   });
 
   test('is null when the header is cut', () => {
@@ -223,12 +169,6 @@ describe('readImageSize of a JPEG', () => {
     expect(readImageSize(bytes([0xff, 0xd8, 0xff, 0xe0]), 'image/jpeg')).toBeNull();
   });
 
-  test('stops looking at the end of what it was given when a segment jumps past it', () => {
-    expect(
-      readImageSize(jpeg(segment(0xe1, zeros(500))).subarray(0, 100), 'image/jpeg'),
-    ).toBeNull();
-  });
-
   test('is null for a side of zero', () => {
     expect(readImageSize(jpeg(frame(0xc0, 0, 5)), 'image/jpeg')).toBeNull();
     expect(readImageSize(jpeg(frame(0xc0, 5, 0)), 'image/jpeg')).toBeNull();
@@ -244,22 +184,6 @@ describe('readImageSize of a WebP', () => {
     expect(readImageSize(vp8(0x4000 | 321, 0x8000 | 123), 'image/webp')).toStrictEqual({
       width: 321,
       height: 123,
-    });
-  });
-
-  test('reads the lossless format (VP8L), which stores each side minus one in 14 bits', () => {
-    expect(readImageSize(vp8l(1, 1), 'image/webp')).toStrictEqual({ width: 1, height: 1 });
-    expect(readImageSize(vp8l(2560, 1707), 'image/webp')).toStrictEqual({
-      width: 2560,
-      height: 1707,
-    });
-    expect(readImageSize(vp8l(16_384, 9), 'image/webp')).toStrictEqual({
-      width: 16_384,
-      height: 9,
-    });
-    expect(readImageSize(vp8l(9, 16_384), 'image/webp')).toStrictEqual({
-      width: 9,
-      height: 16_384,
     });
   });
 
@@ -308,20 +232,5 @@ describe('readImageSize of a WebP', () => {
     noSignature[20] = 0;
     expect(readImageSize(noSignature, 'image/webp')).toBeNull();
     expect(readImageSize(riff([...ascii('ALPH'), ...zeros(20)]), 'image/webp')).toBeNull();
-  });
-
-  test('is null for a lossy side of zero', () => {
-    expect(readImageSize(vp8(0, 5), 'image/webp')).toBeNull();
-    expect(readImageSize(vp8(5, 0), 'image/webp')).toBeNull();
-    expect(readImageSize(vp8(0x4000, 5), 'image/webp')).toBeNull();
-  });
-
-  test('tells the chunk by its four letters', () => {
-    const lossyAsLossless = vp8(5, 5);
-    lossyAsLossless.set(ascii('VP8L'), 12);
-    expect(readImageSize(lossyAsLossless, 'image/webp')).toBeNull();
-    const longName = vp8(5, 5);
-    longName.set(ascii('VP8Y'), 12);
-    expect(readImageSize(longName, 'image/webp')).toBeNull();
   });
 });

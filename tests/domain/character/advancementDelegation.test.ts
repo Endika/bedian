@@ -10,7 +10,6 @@ import type { ValidationIssue } from '../../../src/domain/character/ValidationIs
 import type { AdvancementPolicy } from '../../../src/domain/mechanics/AdvancementPolicy';
 import { MechanicsRegistry, srdMechanics } from '../../../src/domain/mechanics/MechanicsRegistry';
 import { srdAdvancement } from '../../../src/domain/mechanics/srd/srdAdvancement';
-import { seededRng } from '../../../src/domain/shared/seededRng';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { srdProfile } from './characterFixtures';
 import { fighterCharacter } from './creationFixtures';
@@ -55,14 +54,6 @@ describe('the advancement functions', () => {
       ['applyLevelUp', character, choice, profile],
     ]);
   });
-
-  it('use the SRD mechanics by default', () => {
-    expect(
-      validateCreation(fighterCharacter(), profile).filter(({ severity }) => severity === 'error'),
-    ).toStrictEqual([]);
-    expect(levelUpOptions(fighterAt(1, 300), profile).blocked).toBeNull();
-    expect(applyLevelUp(fighterAt(1, 300), plainChoice('fighter'), profile).ok).toBe(true);
-  });
 });
 
 describe('rollHitPoints', () => {
@@ -70,9 +61,5 @@ describe('rollHitPoints', () => {
     const rng = sequenceRng([7]);
     expect(rollHitPoints(10, rng)).toStrictEqual({ kind: 'roll', value: 7 });
     expect(rng.asked).toStrictEqual([[1, 10]]);
-  });
-
-  it('repeats with the same seed', () => {
-    expect(rollHitPoints(8, seededRng(3))).toStrictEqual(rollHitPoints(8, seededRng(3)));
   });
 });

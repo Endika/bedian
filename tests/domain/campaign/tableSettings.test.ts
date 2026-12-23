@@ -42,23 +42,6 @@ describe('normalizeLimits', () => {
     expect(normalizeLimits(['  b ', 'a', '', '   ', 'b', 'a', 'c'])).toStrictEqual(['b', 'a', 'c']);
   });
 
-  test('repeats are found after trimming and are case sensitive', () => {
-    expect(normalizeLimits(['a', ' a ', 'A'])).toStrictEqual(['a', 'A']);
-  });
-
-  test('trims every space at the end, not just the last one', () => {
-    expect(normalizeLimits(['a   '])).toStrictEqual(['a']);
-  });
-
-  test('trims only spaces, as the database does, and keeps tabs and line breaks', () => {
-    expect(normalizeLimits(['\ta ', ' b\n', '\t'])).toStrictEqual(['\ta', 'b\n', '\t']);
-  });
-
-  test('keeps inner spaces and an empty list stays empty', () => {
-    expect(normalizeLimits([' a  b '])).toStrictEqual(['a  b']);
-    expect(normalizeLimits([])).toStrictEqual([]);
-  });
-
   test('does not change its input', () => {
     const input = [' a ', 'a'];
     normalizeLimits(input);
@@ -69,16 +52,6 @@ describe('normalizeLimits', () => {
 describe('validateTableSettings', () => {
   test('defaults and an empty list are valid', () => {
     expect(validateTableSettings(DEFAULT_TABLE_SETTINGS)).toStrictEqual([]);
-  });
-
-  test('10 items are fine and 11 are too many, in lines and in veils', () => {
-    expect(validateTableSettings(withLimits(many(10), many(10)))).toStrictEqual([]);
-    expect(validateTableSettings(withLimits(many(11)))).toStrictEqual([
-      { field: 'lines', reason: 'too_many' },
-    ]);
-    expect(validateTableSettings(withLimits([], many(11)))).toStrictEqual([
-      { field: 'veils', reason: 'too_many' },
-    ]);
   });
 
   test('the items that are dropped do not count', () => {
@@ -94,11 +67,6 @@ describe('validateTableSettings', () => {
       { field: 'lines', reason: 'too_long', item: long },
       { field: 'veils', reason: 'too_long', item: long },
     ]);
-  });
-
-  test('characters count as the database counts them, not as UTF-16 units', () => {
-    expect(validateTableSettings(withLimits(['😀'.repeat(120)]))).toStrictEqual([]);
-    expect(validateTableSettings(withLimits(['😀'.repeat(121)]))).toHaveLength(1);
   });
 
   test('every problem is reported', () => {

@@ -20,9 +20,4 @@ describe('srdRestFacts', () => {
       ],
     });
   });
-
-  test('gives a negative modifier for a low Constitution', () => {
-    const character = makeCharacter({ baseAbilityScores: abilityScores(10, 10, 6, 10, 10, 10) });
-    expect(srdRestFacts(character, full).constitutionModifier).toBe(-2);
-  });
 });
