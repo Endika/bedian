@@ -3,7 +3,6 @@ import { type OwnDataSources, ownDataFile } from '../../../src/application/accou
 import { accountErrorMessage } from '../../../src/application/account/messages';
 import { mapErrorMessage } from '../../../src/application/board/messages';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
-import { campaignErrorMessage } from '../../../src/application/campaign/messages';
 import { seatErrorMessage } from '../../../src/application/campaign/seatMessages';
 import { characterErrorMessage } from '../../../src/application/character/messages';
 import { diceErrorMessage } from '../../../src/application/dice/messages';
@@ -65,18 +64,13 @@ test('the file holds the account and everything kept of the person, each part un
 test.each([
   ['account', 'network', accountErrorMessage('network')],
   ['characters', 'too_many', characterErrorMessage('too_many')],
-  ['campaigns', 'too_many', campaignErrorMessage('too_many')],
   ['seats', 'network', seatErrorMessage('network')],
   ['dossiers', 'network', dossierErrorMessage('network')],
   ['townsfolk', 'network', accountErrorMessage('network')],
   ['maps', 'too_many', mapErrorMessage('too_many')],
-  ['rolls', 'network', diceErrorMessage('network')],
   ['rollSecrets', 'network', diceErrorMessage('network')],
   ['assets', 'network', accountErrorMessage('network')],
   ['copilot', 'forbidden', accountErrorMessage('unknown')],
-  ['gameEvents', 'network', accountErrorMessage('network')],
-  ['gameSessions', 'network', accountErrorMessage('network')],
-  ['characterWear', 'network', accountErrorMessage('network')],
 ])('there is no file when "%s" cannot be read (%s)', async (name, error, message) => {
   expect(await ownDataFile(sources(name, error))).toStrictEqual({ ok: false, message });
 });

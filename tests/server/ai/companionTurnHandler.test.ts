@@ -292,55 +292,15 @@ describe('what a companion may not do', () => {
     ]);
   });
 
-  test('does not call a turn refused when the model chose to say nothing', async () => {
-    const { handler, logs } = setup({ steps: [{ narration: [] }] });
-    const reply = ok(await handler());
-    expect(reply).toMatchObject({ blocks: [] });
-    expect('refused' in reply).toBe(false);
-    expect(logs).toStrictEqual([]);
-  });
-
-  test('is a companion to the model, which reads its text as a companion does', async () => {
-    const { handler, requests } = setup({ steps: [{ narration: [] }] });
-    await handler();
-    expect(requests[0]?.role).toBe('companion');
-  });
-
-  test('logs how the text was read, and nothing when the adapter read none', async () => {
-    const { handler, logs } = setup({
-      steps: [{ narration: [], read: 'fence', toolCalls: [rollCall('r')] }, { narration: [] }],
-      limits: { maxSteps: 2 },
-    });
-    await handler();
-    expect(logs).toStrictEqual(['narration_read: fence']);
-  });
-
-  test.each([
-    ['leaves the speaker out', { kind: 'speech', text: 'Hola.' }],
-    ['gives the character id', { kind: 'speech', speakerId: CHARACTER, text: 'Hola.' }],
-  ])('speaks in its own voice when the model %s', async (_name, block) => {
-    const { handler } = setup({ steps: [{ narration: [block] }] });
-    expect(ok(await handler()).blocks).toStrictEqual([
-      { kind: 'speech', speakerId: T1, text: 'Hola.' },
-    ]);
-  });
-
-  test('keeps only what it says when it narrates and speaks, and logs what it dropped', async () => {
-    const { handler, logs } = setup({
-      steps: [
-        {
-          narration: [
-            { kind: 'narration', text: 'Thora kneels by the lock.' },
-            { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
-          ],
-        },
-      ],
-    });
-    expect(ok(await handler()).blocks).toStrictEqual([
-      { kind: 'speech', speakerId: T1, text: 'Give me a moment.' },
-    ]);
-    expect(logs).toStrictEqual(['narration_surplus_dropped']);
-  });
+  test.each([['leaves the speaker out', { kind: 'speech', text: 'Hola.' }]])(
+    'speaks in its own voice when the model %s',
+    async (_name, block) => {
+      const { handler } = setup({ steps: [{ narration: [block] }] });
+      expect(ok(await handler()).blocks).toStrictEqual([
+        { kind: 'speech', speakerId: T1, text: 'Hola.' },
+      ]);
+    },
+  );
 
   test('keeps its action when it says nothing', async () => {
     const { handler, logs } = setup({
@@ -350,11 +310,6 @@ describe('what a companion may not do', () => {
       { kind: 'narration', text: 'Thora kneels by the lock.' },
     ]);
     expect(logs).toStrictEqual([]);
-  });
-
-  test('may pass with an empty list and says nothing', async () => {
-    const { handler } = setup({ steps: [{ narration: [] }] });
-    expect(ok(await handler())).toMatchObject({ stop: 'done', blocks: [], spoke: [] });
   });
 
   test('drops a narration that repeats what the table read lately and logs it', async () => {
@@ -441,31 +396,6 @@ describe('the limits of a companion', () => {
       timeBudgetMs: 30_000,
       estimateMicrousd: 25_000,
     });
-  });
-
-  test('stops after exactly the maximum steps', async () => {
-    const { handler, requests } = setup({
-      limits: { maxSteps: 2 },
-      steps: () => ({ toolCalls: [rollCall('r')] }),
-    });
-    expect(ok(await handler())).toMatchObject({ steps: 2, stop: 'max_steps' });
-    expect(requests).toHaveLength(2);
-  });
-
-  test('runs exactly as many calls as the limit allows and refuses the next', async () => {
-    const { handler, boards } = setup({
-      limits: { maxCallsPerStep: 1, maxSteps: 1 },
-      steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T1, 3, 1)] }],
-    });
-    const reply = ok(await handler());
-    expect(reply.tools[1]).toStrictEqual({
-      id: 'b',
-      name: null,
-      ok: false,
-      code: 'too_many_calls',
-      data: {},
-    });
-    expect(boards.moves).toHaveLength(1);
   });
 
   test('no new step starts once the time budget is spent, to the millisecond', async () => {

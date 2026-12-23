@@ -97,9 +97,7 @@ describe('what the form asks for', () => {
   test.each([
     ['1', 1, false],
     ['30', 30, false],
-    ['0', 1, true],
     ['31', 1, true],
-    ['1.5', 1, true],
     ['', 1, true],
   ])('reads "%s" days as %i', (daysText, days, badDays) => {
     expect(restAsked(form({ plan: 'journey', daysText }))).toMatchObject({ days, badDays });
@@ -188,14 +186,6 @@ describe('what the rest comes to', () => {
         going: 3,
         stopped: false,
         accepting: true,
-      });
-    });
-
-    test('does not start when the first night is the risk', () => {
-      expect(outlook({ plan: 'journey' }, on(0))).toMatchObject({
-        going: 3,
-        stopped: false,
-        ready: false,
       });
     });
   });

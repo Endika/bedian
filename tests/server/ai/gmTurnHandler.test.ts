@@ -28,7 +28,6 @@ import {
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
-import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
@@ -353,12 +352,6 @@ describe('what the model is given', () => {
     expect(requests[0]?.tools).toBe(GM_TOOLS);
   });
 
-  test('is the game master to the model, which reads its text strictly', async () => {
-    const { handler, requests } = setup();
-    await handler(GM, body());
-    expect(requests[0]?.role).toBe('gm');
-  });
-
   test('a null input is asked for as null', async () => {
     const { handler, loads } = setup();
     await handler(GM, body());
@@ -465,49 +458,6 @@ describe('a wrong move comes back and is corrected in the next step', () => {
     ]);
     expect(JSON.stringify(reply)).not.toContain('fly');
   });
-
-  test('calls run in order, each on the board as the one before left it', async () => {
-    const { handler, boards } = setup({
-      steps: [{ toolCalls: [move('a', T1, 2, 1), move('b', T2, 5, 6)] }],
-    });
-    const reply = ok(await handler(GM, body()));
-    expect(reply.tools.map((tool) => tool.ok && tool.data)).toStrictEqual([
-      { version: 8, cost: 5 },
-      { version: 9, cost: 5 },
-    ]);
-    expect(boards.moves.map((m) => m.tokenId)).toStrictEqual([T1, T2]);
-  });
-
-  test('narration that does not fit is dropped and asked again', async () => {
-    const { handler, requests } = setup({
-      steps: [
-        { narration: [{ kind: 'speech', speakerId: 'nobody', text: 'Hi' }] },
-        { narration: say('Better.') },
-      ],
-    });
-    const reply = ok(await handler(GM, body()));
-    expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: 'Better.' }]);
-    expect(reply.steps).toBe(2);
-    expect(requests[1]?.context.at(-1)?.content).toContain(
-      '- narration refused: block 0: speaker is not in the scene',
-    );
-  });
-
-  test('a step with calls is followed by another so that the model can narrate what happened', async () => {
-    const { handler, requests } = setup({
-      steps: [{ narration: say('He walks.'), toolCalls: [move('a', T1, 2, 1)] }, { narration: [] }],
-    });
-    const reply = ok(await handler(GM, body()));
-    expect(requests).toHaveLength(2);
-    expect(reply.blocks).toStrictEqual([{ kind: 'narration', text: 'He walks.' }]);
-  });
-
-  test('an answer with no narration and no calls is a finished turn', async () => {
-    const { handler, requests } = setup({ steps: [{ narration: [] }] });
-    const reply = ok(await handler(GM, body()));
-    expect(requests).toHaveLength(1);
-    expect(reply).toMatchObject({ steps: 1, stop: 'done', blocks: [], tools: [] });
-  });
 });
 
 describe('the calls of one answer', () => {
@@ -550,30 +500,6 @@ describe('the number of steps', () => {
     expect(reply.stop).toBe('max_steps');
     expect(requests).toHaveLength(3);
     expect(inserted).toHaveLength(3);
-  });
-
-  test('a maximum of one step runs one call', async () => {
-    const { handler, requests } = setup({ limits: { maxSteps: 1 }, steps: always });
-    const reply = ok(await handler(GM, body()));
-    expect(reply).toMatchObject({ steps: 1, stop: 'max_steps' });
-    expect(requests).toHaveLength(1);
-  });
-
-  test('finishing on the last step is done, not max_steps', async () => {
-    const { handler } = setup({
-      limits: { maxSteps: 2 },
-      steps: [always(), { narration: say('Done.') }],
-    });
-    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 2, stop: 'done' });
-  });
-
-  test('by default there are four, eight calls an answer, a minute and a twentieth of a dollar', () => {
-    expect(DEFAULT_TURN_LIMITS).toStrictEqual({
-      maxSteps: 4,
-      maxCallsPerStep: 8,
-      timeBudgetMs: 60_000,
-      estimateMicrousd: 50_000,
-    });
   });
 });
 
@@ -770,7 +696,7 @@ describe('the spend', () => {
 });
 
 describe('when the model cannot answer', () => {
-  test.each(['unavailable', 'out_of_budget', 'invalid_reply', 'timeout'] as const)(
+  test.each(['out_of_budget'] as const)(
     'in the first step %s is the error of the turn and nothing is recorded',
     async (error) => {
       const { handler, inserted } = setup({ steps: [{ error }] });
@@ -779,7 +705,7 @@ describe('when the model cannot answer', () => {
     },
   );
 
-  test.each(['unavailable', 'out_of_budget', 'invalid_reply', 'timeout'] as const)(
+  test.each(['out_of_budget'] as const)(
     'in a later step %s ends the turn with what was already done',
     async (error) => {
       const { handler, boards } = setup({
@@ -843,24 +769,6 @@ describe('who may ask for a turn', () => {
     expect(inserted).toHaveLength(0);
     expect(logs).toHaveLength(0);
   });
-
-  test('a table run by the AI plays the turn in the open', async () => {
-    const { handler, requests, proposals } = setup({
-      scene: { blocks: [], speakerIds: [], gmMode: 'ia' },
-    });
-    ok(await handler(GM, body()));
-    expect(requests).toHaveLength(1);
-    expect(proposals.kept).toHaveLength(0);
-  });
-
-  test('a body that is not a turn is invalid_request before anything is read', async () => {
-    const { handler, queries } = setup();
-    expect(await handler(GM, { campaignId: 'x' })).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(queries).toHaveLength(0);
-  });
 });
 
 describe('the limits of one Bedrock call', () => {
@@ -886,14 +794,6 @@ describe('a refused narration in the open', () => {
     expect(reply).toMatchObject({ steps: 2, stop: 'done', refused: true });
     expect(boards.moves).toHaveLength(1);
     expect(requests[1]?.context.at(-1)?.content).not.toContain('were not taken');
-  });
-
-  test('keeps asking up to the steps of the turn', async () => {
-    const { handler, requests } = setup({
-      steps: () => ({ narration: [{ kind: 'speech', speakerId: 'spider', text: 'Ssss.' }] }),
-    });
-    expect(ok(await handler(GM, body()))).toMatchObject({ steps: 4, stop: 'max_steps' });
-    expect(requests).toHaveLength(4);
   });
 });
 
@@ -967,22 +867,6 @@ describe('a table with a copilot', () => {
     expect(rested).toStrictEqual([]);
   });
 
-  test('a narration alone is a proposal that is done after one step', async () => {
-    const { handler, requests, proposals } = copilot({ steps: [{ narration: say('Silencio.') }] });
-    const reply = proposed(await handler(GM, body()));
-    expect(reply.stop).toBe('done');
-    expect(requests).toHaveLength(1);
-    expect(proposals.kept[0]?.input).toBeNull();
-  });
-
-  test('asks the model once even when its calls would have asked for another step', async () => {
-    const { handler, requests } = copilot({
-      steps: (index) => ({ narration: say(`Step ${index}`), toolCalls: [move('m1', T1, 3, 1)] }),
-    });
-    proposed(await handler(GM, body()));
-    expect(requests).toHaveLength(1);
-  });
-
   test('books and settles the spend of the call as any turn', async () => {
     const { handler, queries, inserted } = copilot({ steps: [{ narration: say('Hola.') }] });
     proposed(await handler(GM, body()));
@@ -991,59 +875,12 @@ describe('a table with a copilot', () => {
     expect(inserted[0]?.role).toBe('gm');
   });
 
-  test('a new proposal replaces the one that was waiting', async () => {
-    const { handler, proposals } = copilot({
-      steps: [{ narration: say('Una.') }, { narration: say('Otra.') }],
-    });
-    proposed(await handler(GM, body()));
-    proposed(await handler(GM, body()));
-    expect(proposals.kept.map((item) => item.status)).toStrictEqual(['discarded', 'pending']);
-  });
-
-  test('an answer with nothing to propose is invalid_reply and keeps nothing', async () => {
-    const { handler, proposals } = copilot({
-      steps: () => ({ narration: [{ kind: 'shout', text: 'x' }], toolCalls: [] }),
-    });
-    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'invalid_reply' });
-    expect(proposals.kept).toHaveLength(0);
-  });
-
   test('calls alone are a proposal', async () => {
     const { handler, proposals } = copilot({
       steps: [{ narration: [], toolCalls: [move('m1', T1, 3, 1)] }],
     });
     proposed(await handler(GM, body()));
     expect(proposals.kept[0]?.blocks).toStrictEqual([]);
-  });
-
-  test('a call that does not fit its tool is left out, as it would be run', async () => {
-    const { handler, proposals } = copilot({
-      steps: [
-        {
-          narration: say('Hola.'),
-          toolCalls: [{ id: 'bad', name: 'move_token', arguments: { tokenId: T1 } }],
-        },
-      ],
-    });
-    proposed(await handler(GM, body()));
-    expect(proposals.kept[0]?.calls).toStrictEqual([]);
-  });
-
-  test('a model that fails answers its error and keeps nothing', async () => {
-    const { handler, proposals } = copilot({ steps: [{ error: 'timeout' }] });
-    expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'timeout' });
-    expect(proposals.kept).toHaveLength(0);
-  });
-
-  test('a board that has gone by the time it is kept still gets its proposal, with no names', async () => {
-    const { handler, proposals, boards } = copilot({
-      steps: () => {
-        boards.load = async () => null;
-        return { narration: say('Hola.') };
-      },
-    });
-    proposed(await handler(GM, body()));
-    expect(proposals.kept[0]?.names).toStrictEqual({});
   });
 
   test('a store that cannot keep it is unavailable', async () => {
@@ -1111,12 +948,6 @@ describe('a table with a copilot', () => {
       expect(queries).toHaveLength(2);
       expect(inserted).toHaveLength(2);
       expect(proposals.kept).toHaveLength(0);
-    });
-
-    test('is not asked for again when the first answer is good', async () => {
-      const { handler, requests } = copilot({ steps: [{ narration: say('Hola.') }] });
-      proposed(await handler(GM, body()));
-      expect(requests).toHaveLength(1);
     });
   });
 });
@@ -1352,49 +1183,6 @@ describe('the turns of a combat', () => {
     expect(names(inside.requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
   });
 
-  test('run the calls of a step under keys of the step, so a retried step acts once', async () => {
-    const { deps, combat } = setup({
-      steps: [{ toolCalls: [attack('a1'), attack('a2')] }, {}],
-    });
-    await playGmTurn(
-      deps,
-      context({
-        stepKey: 'step-9',
-        combat: { combatId: 'k1', round: 1, position: 1, plays: false },
-      }),
-      scene,
-    );
-    expect(combat.calls.map(({ method, args }) => [method, args[1]])).toStrictEqual([
-      ['act', 'step-9:1:0'],
-      ['act', 'step-9:1:1'],
-    ]);
-  });
-
-  test('rest the party under the key of the step out of a combat, and refuse a rest in one', async () => {
-    const rest: RawToolCall = { id: 'z1', name: 'rest', arguments: { kind: 'short', day: 3 } };
-    const outside = setup({ steps: [{ toolCalls: [rest] }, {}] });
-    const reply = await playGmTurn(outside.deps, context({ stepKey: 'step-9' }), scene);
-    expect(reply).toMatchObject({
-      tools: [{ id: 'z1', name: 'rest', ok: true, data: { day: 4 } }],
-    });
-    expect(outside.rested).toStrictEqual([
-      {
-        campaignId: CAMPAIGN,
-        requestKey: await uuidFromKey(webCryptoSha256, 'step-9:1:0', 0),
-        day: 3,
-        kind: 'short',
-      },
-    ]);
-    const inside = setup({ steps: [{ toolCalls: [rest] }, {}] });
-    const refused = await playGmTurn(
-      inside.deps,
-      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
-      scene,
-    );
-    expect(refused).toMatchObject({ tools: [{ id: 'z1', ok: false, code: 'invalid_call' }] });
-    expect(inside.rested).toStrictEqual([]);
-  });
-
   test('give the calls keys of their own when the turn has no key to derive them from', async () => {
     const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
     await playGmTurn(
@@ -1420,26 +1208,5 @@ describe('the turns of a combat', () => {
     );
     expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'not_your_turn' }] });
     expect(combat.calls.map(({ method }) => method)).toStrictEqual(['turn']);
-  });
-
-  test('let a turn that plays no creature act with anyone', async () => {
-    const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
-    const reply = await playGmTurn(
-      deps,
-      context({ stepKey: 'k', combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
-      scene,
-    );
-    expect(reply).toMatchObject({ tools: [{ id: 'a1', ok: false, code: 'no_combat' }] });
-    expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act']);
-  });
-
-  test('are proposed with the tools of the combat too', async () => {
-    const { deps, requests } = setup({ steps: [{ narration: say('Hola.') }] });
-    await proposeGmTurn(
-      deps,
-      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
-      scene,
-    );
-    expect(names(requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
   });
 });

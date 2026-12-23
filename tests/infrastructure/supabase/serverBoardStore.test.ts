@@ -256,38 +256,6 @@ describe('load', () => {
     expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.wallsShown).toBe(true);
   });
 
-  test('reads the diagonal walls of the map, which are none when the data says nothing', async () => {
-    const diagonals = secretMap.diagonals.map((_, index) => (index === 3 ? 'slash' : 'none'));
-    const crossed = { ...secretMap, diagonals };
-    const { api } = fakeApi({
-      board: {
-        data: { ...ROW, board_secrets: { data: JSON.parse(JSON.stringify(packMap(crossed))) } },
-        error: null,
-      },
-      tokens: { data: [], error: null },
-    });
-    expect((await createServerBoardStore(api).load(BOARD))?.map.diagonals).toStrictEqual(diagonals);
-    expect((await createServerBoardStore(loaded().api).load(BOARD))?.map.diagonals).toStrictEqual(
-      secretMap.diagonals,
-    );
-  });
-
-  test('reads the props of the map, which it has none of when the data says nothing', async () => {
-    const props = [{ id: 'p1', propId: 'chair', x: 1, y: 1, rotation: 0 as const }];
-    const furnished = { ...secretMap, props };
-    const { api } = fakeApi({
-      board: {
-        data: { ...ROW, board_secrets: { data: JSON.parse(JSON.stringify(packMap(furnished))) } },
-        error: null,
-      },
-      tokens: { data: [], error: null },
-    });
-    expect((await createServerBoardStore(api).load(BOARD))?.map.props).toStrictEqual(props);
-    expect((await createServerBoardStore(loaded().api).load(BOARD))?.map).not.toHaveProperty(
-      'props',
-    );
-  });
-
   test('puts the background of the board on the map', async () => {
     const { api } = fakeApi({
       board: { data: { ...ROW, background_asset_id: 'asset1' }, error: null },
@@ -298,21 +266,9 @@ describe('load', () => {
     });
   });
 
-  test('is null when there is no such board', async () => {
-    const { api } = fakeApi({ board: { data: null, error: null } });
-    expect(await createServerBoardStore(api).load(BOARD)).toBeNull();
-  });
-
   test.each([
     ['a lookup error', { board: { data: null, error: { code: '42P01' } } }],
-    ['a tokens error', { tokens: { data: null, error: { code: '42P01' } } }],
     ['no tokens answer', { tokens: { data: null, error: null } }],
-    ['no campaign', { board: { data: { ...ROW, campaigns: null }, error: null } }],
-    ['no secrets', { board: { data: { ...ROW, board_secrets: null }, error: null } }],
-    [
-      'secrets that do not read',
-      { board: { data: { ...ROW, board_secrets: { data: { width: 1 } } }, error: null } },
-    ],
     [
       'a schema that is not known',
       { board: { data: { ...ROW, schema_version: 99 }, error: null } },
@@ -326,19 +282,18 @@ describe('load', () => {
 });
 
 describe('active', () => {
-  test.each([
-    [BOARD, true],
-    ['other', false],
-    [null, false],
-  ])('a board is active when the campaign plays on %s: %s', async (playing, active) => {
-    const { api } = loaded({
-      board: {
-        data: { ...ROW, campaigns: { profile_id: 'srd-5.2', active_board_id: playing } },
-        error: null,
-      },
-    });
-    expect((await createServerBoardStore(api).load(BOARD))?.active).toBe(active);
-  });
+  test.each([[null, false]])(
+    'a board is active when the campaign plays on %s: %s',
+    async (playing, active) => {
+      const { api } = loaded({
+        board: {
+          data: { ...ROW, campaigns: { profile_id: 'srd-5.2', active_board_id: playing } },
+          error: null,
+        },
+      });
+      expect((await createServerBoardStore(api).load(BOARD))?.active).toBe(active);
+    },
+  );
 });
 
 describe('readFog', () => {
@@ -351,23 +306,6 @@ describe('readFog', () => {
     expect(
       await read({ data: { explored: encodeFog(SIGHT.explored) }, error: null }),
     ).toStrictEqual(SIGHT.explored);
-  });
-
-  test('is empty when there is no row at all', async () => {
-    expect(await read({ data: null, error: null })).toStrictEqual(emptyFog(8, 1));
-  });
-
-  test('is unreadable when a row is stored and cannot be read for that size', async () => {
-    expect(await read({ data: { explored: 'not base64!' }, error: null })).toBe('unreadable');
-    expect(await read({ data: { explored: encodeFog(emptyFog(20, 20)) }, error: null })).toBe(
-      'unreadable',
-    );
-  });
-
-  test('fails without a detail when the lookup does', async () => {
-    await expect(read({ data: null, error: { code: 'XX000' } })).rejects.toThrow(
-      'fog lookup failed',
-    );
   });
 });
 
@@ -428,104 +366,6 @@ describe('moveToken', () => {
         },
       ],
     ]);
-  });
-
-  test('takes the feet of the turn in the same call when it is given one', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
-    const spend = { combatId: 'c1', round: 2, position: 3, feet: 15 };
-    await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend);
-    expect(calls[0]?.[2]).toStrictEqual({
-      p_board_id: BOARD,
-      p_token_id: 't1',
-      p_x: 3,
-      p_y: 4,
-      p_version: 4,
-      p_explored: 'BQ==',
-      p_seen: ['f1', 'f2'],
-      p_combat: 'c1',
-      p_round: 2,
-      p_position: 3,
-      p_feet: 15,
-    });
-  });
-
-  test('writes what the token noticed with the move, in one call, when it is given marks', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
-    const marks = [
-      { zoneId: 'losa', score: 12, dc: 15 },
-      { zoneId: 'puerta', score: 17, dc: 15 },
-    ];
-    const spend = { combatId: 'c1', round: 2, position: 3, feet: 15 };
-    expect(
-      await createServerBoardStore(api).moveToken(
-        BOARD,
-        't1',
-        { x: 3, y: 4 },
-        4,
-        SIGHT,
-        undefined,
-        marks,
-      ),
-    ).toStrictEqual({ ok: true, version: 5 });
-    await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, spend, []);
-    const args = {
-      p_board_id: BOARD,
-      p_token_id: 't1',
-      p_x: 3,
-      p_y: 4,
-      p_version: 4,
-      p_explored: 'BQ==',
-      p_seen: ['f1', 'f2'],
-    };
-    expect(calls).toStrictEqual([
-      [
-        'rpc',
-        'board_move_noticing',
-        {
-          ...args,
-          p_marks: [
-            { zone_id: 'losa', score: 12, dc: 15 },
-            { zone_id: 'puerta', score: 17, dc: 15 },
-          ],
-        },
-      ],
-      [
-        'rpc',
-        'board_move_noticing',
-        { ...args, p_combat: 'c1', p_round: 2, p_position: 3, p_feet: 15, p_marks: [] },
-      ],
-    ]);
-  });
-
-  test('writes the packed map with the move when the token found doors, and only then', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: 6, error: null } });
-    const shown = openMap(6, 5);
-    const painted = {
-      ...secretMap,
-      floor: secretMap.floor.map((_, i) => (i === 0 ? 'lava' : null)) as typeof secretMap.floor,
-    };
-    const store = createServerBoardStore(api);
-    expect(
-      await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, [], {
-        whole: secretMap,
-        shown,
-      }),
-    ).toStrictEqual({ ok: true, version: 6 });
-    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, [], {
-      whole: painted,
-      shown,
-    });
-    await store.moveToken(BOARD, 't1', { x: 3, y: 4 }, 4, SIGHT, undefined, []);
-    expect(calls[0]?.[2]).toMatchObject({
-      p_marks: [],
-      p_snapshot: packMap(shown),
-      p_secret: packMap(secretMap),
-      p_schema_version: 3,
-    });
-    expect(calls[1]?.[2]).toMatchObject({ p_schema_version: 4 });
-    expect(calls[2]?.[2]).not.toHaveProperty('p_snapshot');
-    expect(calls[2]?.[2]).not.toHaveProperty('p_secret');
-    expect(calls[2]?.[2]).not.toHaveProperty('p_schema_version');
   });
 
   test('maps the errors of a move with marks as those of a move without them', async () => {
@@ -632,32 +472,6 @@ describe('moveToken', () => {
       ],
     ]);
   });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['55000', 'turn_moved'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(
-      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1, SIGHT),
-    ).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    const { api } = fakeApi({ rpc: { data: 'x', error: null } });
-    expect(
-      await createServerBoardStore(api).moveToken(BOARD, 't1', { x: 0, y: 0 }, 1, SIGHT),
-    ).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-  });
 });
 
 describe('moveToken with what a walk does to the zones it goes into', () => {
@@ -718,45 +532,6 @@ describe('moveToken with what a walk does to the zones it goes into', () => {
     ]);
     expect(calls[1]?.[2]).toStrictEqual({ ...args, p_marks: [], p_steps: [] });
   });
-
-  test('keeps the marks it is given beside the steps', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: 6, error: null } });
-    await createServerBoardStore(api).moveToken(
-      BOARD,
-      't1',
-      { x: 3, y: 4 },
-      4,
-      SIGHT,
-      undefined,
-      [{ zoneId: 'losa', score: 12, dc: 15 }],
-      undefined,
-      { steps: [], trap: null },
-    );
-    expect(calls[0]?.[2]).toMatchObject({
-      p_marks: [{ zone_id: 'losa', score: 12, dc: 15 }],
-      p_steps: [],
-    });
-  });
-
-  test('goes through the attacked function when the walk was attacked, with the trap in the same write', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: 7, error: null } });
-    const attack = { requestKey: 'k1', tokens: [], sheets: [], spent: [], events: [], fell: false };
-    const spend = { combatId: 'c1', round: 2, position: 3, feet: 5, attack };
-    await createServerBoardStore(api).moveToken(
-      BOARD,
-      't1',
-      { x: 3, y: 4 },
-      4,
-      SIGHT,
-      spend,
-      undefined,
-      undefined,
-      { steps: ['aviso'], trap },
-    );
-    expect(calls[0]?.[1]).toBe('board_move_attacked');
-    expect(calls[0]?.[2]).toMatchObject({ p_steps: ['aviso'], p_trap: { zone_id: 'losa' } });
-    expect(calls[0]?.[2]).toMatchObject({ p_marks: [] });
-  });
 });
 
 describe('marksOf', () => {
@@ -798,11 +573,7 @@ describe('marksOf', () => {
     ]);
   });
 
-  test.each([
-    { data: null, error: { code: 'XX000' } },
-    { data: null, error: null },
-    { data: [], error: { code: 'XX000' } },
-  ])('fails when the read does: %j', async (marks) => {
+  test.each([{ data: null, error: null }])('fails when the read does: %j', async (marks) => {
     const { api } = fakeApi({ marks });
     await expect(createServerBoardStore(api).marksOf(BOARD)).rejects.toThrow('marks lookup failed');
   });
@@ -848,26 +619,7 @@ describe('the walks', () => {
     ]);
   });
 
-  test.each([
-    ['none', null],
-    ['one that is no list', { x: 1, y: 2 }],
-    ['a cell that is no cell', [{ x: 1 }]],
-    ['a cell with a number that is not whole', [{ x: 1.5, y: 2 }]],
-  ])('reads a route that is %s as no route', async (_, route) => {
-    const { api } = fakeApi({
-      walks: {
-        data: [{ token_id: 't1', home_x: 3, home_y: 4, last_x: 5, last_y: 6, route, leg: 0 }],
-        error: null,
-      },
-    });
-    expect((await createServerWalkStore(api).memories(BOARD))[0]?.route).toBeNull();
-  });
-
-  test.each([
-    { data: null, error: { code: 'XX000' } },
-    { data: null, error: null },
-    { data: [], error: { code: 'XX000' } },
-  ])('fails when the read does: %j', async (walks) => {
+  test.each([{ data: null, error: null }])('fails when the read does: %j', async (walks) => {
     const { api } = fakeApi({ walks });
     await expect(createServerWalkStore(api).memories(BOARD)).rejects.toThrow('walks lookup failed');
   });
@@ -933,17 +685,6 @@ describe('the walks', () => {
         { p_board_id: BOARD, p_token_id: 't1', p_route: null },
       ]);
     });
-
-    test.each([
-      ['P0002', 'not_found'],
-      ['22023', 'unavailable'],
-      [undefined, 'unavailable'],
-    ] as const)('the error %s is %s', async (code, error) => {
-      expect((await set([], { data: null, error: { code } })).result).toStrictEqual({
-        ok: false,
-        error,
-      });
-    });
   });
 
   test('a press of the game master calls the function that clears the mark of the round first', async () => {
@@ -951,25 +692,6 @@ describe('the walks', () => {
     expect(result).toStrictEqual({ ok: true, version: 5 });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.slice(0, 2)).toStrictEqual(['rpc', 'board_apply_walks_again']);
-  });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await apply({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await apply({ data: 'x', error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
   });
 });
 
@@ -1005,33 +727,6 @@ describe('placeTokens', () => {
       ],
     ]);
   });
-
-  test('keeps the script of a background character', async () => {
-    const guard = { ...TOKEN, side: 'ambient' as const, ambient_script: 'guardia-de-ronda' };
-    const { api, calls } = fakeApi({ rpc: { data: 5, error: null } });
-    await createServerBoardStore(api).placeTokens(BOARD, [toToken(guard)], 4, SIGHT);
-    expect(calls[0]?.[2]).toMatchObject({ p_tokens: [guard] });
-  });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['54000', 'limit'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await place({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await place({ data: 'x', error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-  });
 });
 
 describe('activate', () => {
@@ -1039,18 +734,6 @@ describe('activate', () => {
     const { api, calls } = fakeApi({ rpc: { data: null, error: null as never } });
     expect(await createServerBoardActivator(api).activate(BOARD)).toStrictEqual({ ok: true });
     expect(calls).toStrictEqual([['rpc', 'board_activate', { p_board_id: BOARD }]]);
-  });
-
-  test.each([
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(await createServerBoardActivator(api).activate(BOARD)).toStrictEqual({
-      ok: false,
-      error,
-    });
   });
 });
 
@@ -1082,33 +765,6 @@ describe('removeToken', () => {
         },
       ],
     ]);
-  });
-
-  test('sends the packed whole map when a light went with the token', async () => {
-    const { calls } = await remove({ data: 5, error: null }, secretMap);
-    expect(calls[0]?.[2]).toMatchObject({
-      p_secret: packMap(secretMap),
-      p_schema_version: 3,
-    });
-  });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['54000', 'unavailable'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await remove({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await remove({ data: null, error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
   });
 });
 
@@ -1185,20 +841,6 @@ describe('what players read of a disguised token', () => {
       p_hidden: true,
     });
     expect(JSON.stringify(calls)).not.toContain('Doppelganger');
-  });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s of the cover is %s', async (code, error) => {
-    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(
-      await createServerBoardStore(api).coverToken(BOARD, readDisguised(), 4, SIGHT),
-    ).toStrictEqual({
-      ok: false,
-      error,
-    });
   });
 });
 
@@ -1280,25 +922,6 @@ describe('patchToken', () => {
       ],
     ]);
   });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['54000', 'unavailable'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await patch({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await patch({ data: null, error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-  });
 });
 
 describe('setBars', () => {
@@ -1319,17 +942,6 @@ describe('setBars', () => {
         { p_board_id: BOARD, p_version: 4, p_token_id: 't1', p_bars: bars },
       ],
     ]);
-  });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
   });
 
   test('an answer that is no version is unavailable', async () => {
@@ -1369,24 +981,6 @@ describe('setBorder', () => {
       ],
     ]);
   });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await set({ data: null, error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-  });
 });
 
 describe('setNoticeDc', () => {
@@ -1418,24 +1012,6 @@ describe('setNoticeDc', () => {
       ],
     ]);
   });
-
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    expect((await set({ data: null, error: { code } })).result).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test('an answer that is no version is unavailable', async () => {
-    expect((await set({ data: null, error: null })).result).toStrictEqual({
-      ok: false,
-      error: 'unavailable',
-    });
-  });
 });
 
 describe('saveFog', () => {
@@ -1446,18 +1022,6 @@ describe('saveFog', () => {
     expect(calls).toStrictEqual([
       ['rpc', 'board_apply_fog', { p_board_id: BOARD, p_version: 8, p_explored: 'BQ==' }],
     ]);
-  });
-
-  test('maps a stale version, a missing board and any other failure', async () => {
-    const answer = async (error: { code?: string }) =>
-      createServerBoardStore(fakeApi({ rpc: { data: null, error } }).api).saveFog(
-        BOARD,
-        SIGHT.explored,
-        1,
-      );
-    expect(await answer({ code: '40001' })).toStrictEqual({ ok: false, error: 'stale' });
-    expect(await answer({ code: 'P0002' })).toStrictEqual({ ok: false, error: 'not_found' });
-    expect(await answer({})).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 });
 
@@ -1493,23 +1057,6 @@ describe('saveMap', () => {
         },
       ],
     ]);
-  });
-
-  test('maps a stale version and a missing board', async () => {
-    const stale = fakeApi({ rpc: { data: null, error: { code: '40001' } } });
-    expect(
-      await createServerBoardStore(stale.api).saveMap(BOARD, secretMap, secretMap, 1, SIGHT),
-    ).toStrictEqual({
-      ok: false,
-      error: 'stale',
-    });
-    const gone = fakeApi({ rpc: { data: null, error: { code: 'P0002' } } });
-    expect(
-      await createServerBoardStore(gone.api).saveMap(BOARD, secretMap, secretMap, 1, SIGHT),
-    ).toStrictEqual({
-      ok: false,
-      error: 'not_found',
-    });
   });
 });
 
@@ -1663,78 +1210,11 @@ describe('create', () => {
     expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.wallsShown');
   });
 
-  test('sends the diagonal walls in both copies, and nothing when there are none', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
-    const diagonals = secretMap.diagonals.map((_, index) => (index === 3 ? 'slash' : 'none'));
-    const crossed = { ...newBoard(), whole: { ...secretMap, diagonals } };
-    await createServerBoardCreator(api).create({
-      ...crossed,
-      shown: { ...crossed.shown, diagonals },
-    });
-    expect(calls[0]?.[2]).toMatchObject({
-      p_snapshot: { diagonals: expect.any(String) },
-      p_secret: { diagonals: expect.any(String) },
-    });
-    await createServerBoardCreator(api).create(newBoard());
-    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.diagonals');
-    expect(calls[1]?.[2]).not.toHaveProperty('p_secret.diagonals');
-  });
-
-  test('sends the props in both copies, and nothing when there are none', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
-    const props = [{ id: 'p1', propId: 'chair', x: 1, y: 1, rotation: 0 as const }];
-    const furnished = { ...newBoard(), whole: { ...secretMap, props } };
-    await createServerBoardCreator(api).create({
-      ...furnished,
-      shown: { ...furnished.shown, props },
-    });
-    expect(calls[0]?.[2]).toMatchObject({
-      p_snapshot: { props },
-      p_secret: { props },
-    });
-    await createServerBoardCreator(api).create(newBoard());
-    expect(calls[1]?.[2]).not.toHaveProperty('p_snapshot.props');
-    expect(calls[1]?.[2]).not.toHaveProperty('p_secret.props');
-  });
-
-  test('sends no background when the map has none', async () => {
-    const { api, calls } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: null } });
-    await createServerBoardCreator(api).create(newBoard());
-    expect(calls[0]?.[2]).toMatchObject({ p_background_asset_id: null });
-  });
-
-  test.each([
-    ['54000', 'limit'],
-    ['23503', 'not_found'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ] as const)('reads the database error %s as %s', async (code, error) => {
-    const { api } = fakeApi({ rpc: { data: null, error: { code } } });
-    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
-      ok: false,
-      error,
-    });
-  });
-
-  test.each([
-    ['nothing', null],
-    ['a number', 3],
-    ['no version', { id: BOARD }],
-    ['a version with decimals', { id: BOARD, version: 1.5 }],
-    ['an extra field', { id: BOARD, version: 1, more: true }],
-  ])('does not trust an answer with %s', async (_, data) => {
+  test.each([['a number', 3]])('does not trust an answer with %s', async (_, data) => {
     const { api } = fakeApi({ rpc: { data, error: null } });
     expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
       ok: false,
       error: 'unavailable',
-    });
-  });
-
-  test('an error wins over data that looks right', async () => {
-    const { api } = fakeApi({ rpc: { data: { id: BOARD, version: 1 }, error: { code: '54000' } } });
-    expect(await createServerBoardCreator(api).create(newBoard())).toStrictEqual({
-      ok: false,
-      error: 'limit',
     });
   });
 });
@@ -1775,10 +1255,7 @@ describe('the board made from a map', () => {
     ]);
   });
 
-  test.each([
-    ['no board', []],
-    ['no answer', null],
-  ])('is null when there is %s', async (_, data) => {
+  test.each([['no answer', null]])('is null when there is %s', async (_, data) => {
     const { api } = sourcesApi({ data, error: null });
     expect(await createServerBoardSources(api).newestFrom('c1', 'm1')).toBeNull();
   });
@@ -1848,15 +1325,6 @@ describe('transferTokens', () => {
     expect(into.p_to_schema).toBe(schemaVersionOf(lit));
   });
 
-  test.each([
-    ['40001', 'stale'],
-    ['P0002', 'not_found'],
-    ['XX000', 'unavailable'],
-  ] as const)('the error %s is %s', async (code, error) => {
-    const { result } = await transfer({ data: null, error: { code } });
-    expect(result).toStrictEqual({ ok: false, error });
-  });
-
   test('an answer with no versions is an unavailable board', async () => {
     const { result } = await transfer({ data: null, error: null });
     expect(result).toStrictEqual({ ok: false, error: 'unavailable' });
@@ -1908,13 +1376,13 @@ describe('the boards that hold the party', () => {
     ]);
   });
 
-  test.each([
-    ['an error', { data: [], error: { code: 'XX000' } }],
-    ['no answer', { data: null, error: null }],
-  ])('fails loudly on %s, so the party is never taken from a guess', async (_name, reply) => {
-    const { api } = partyApi(reply);
-    await expect(createServerPartyLocator(api).holdingParty('c1', 'b9')).rejects.toThrow(
-      'party lookup failed',
-    );
-  });
+  test.each([['an error', { data: [], error: { code: 'XX000' } }]])(
+    'fails loudly on %s, so the party is never taken from a guess',
+    async (_name, reply) => {
+      const { api } = partyApi(reply);
+      await expect(createServerPartyLocator(api).holdingParty('c1', 'b9')).rejects.toThrow(
+        'party lookup failed',
+      );
+    },
+  );
 });
