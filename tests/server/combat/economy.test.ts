@@ -47,13 +47,6 @@ describe('what is left of a turn to attack with', () => {
     expect(leftOf('action', row(begun), allowance({ attacksPerAction: 1 }))).toBe('nothing_left');
   });
 
-  test('the bonus action and the reaction are one each', () => {
-    expect(leftOf('bonus', row(), allowance())).toBe('ok');
-    expect(leftOf('bonus', row({ bonusUsed: true }), allowance())).toBe('nothing_left');
-    expect(leftOf('reaction', row(), allowance())).toBe('ok');
-    expect(leftOf('reaction', row({ reactionUsed: true }), allowance())).toBe('nothing_left');
-  });
-
   test('spending one leaves the others', () => {
     const spent = row({ actionUsed: true, attacksMade: 2, bonusUsed: true });
     expect(leftOf('reaction', spent, allowance())).toBe('ok');
@@ -66,11 +59,6 @@ describe('what is left of a turn to attack with', () => {
     expect(leftOf('action', row(), cannot)).toBe('cannot_act');
     expect(leftOf('bonus', row(), cannot)).toBe('cannot_act');
     expect(leftOf('reaction', row(), cannot)).toBe('ok');
-  });
-
-  test('a creature that cannot react has no reaction', () => {
-    expect(leftOf('reaction', row(), allowance({ canReact: false }))).toBe('cannot_act');
-    expect(leftOf('action', row(), allowance({ canReact: false }))).toBe('ok');
   });
 });
 

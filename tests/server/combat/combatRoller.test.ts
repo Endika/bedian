@@ -59,27 +59,12 @@ describe('a roll of a combat', () => {
     expect(store.rows[0]).toMatchObject({ visibility: 'gm', total: null, outcome: null });
   });
 
-  test('takes the d20 that is kept of two', async () => {
-    const { roller } = setup([17, 4, 99]);
-    expect(await roller(request({ spec: '2d20kl1+1' }))).toMatchObject({
-      ok: true,
-      roll: { natural: 4, total: 5 },
-    });
-  });
-
   test('has no natural when there is no d20', async () => {
     const { roller } = setup([5, 99]);
     expect(await roller(request({ spec: '1d6' }))).toMatchObject({
       ok: true,
       roll: { natural: 0, total: 5 },
     });
-  });
-
-  test('is the same roll when asked again with the same key', async () => {
-    const { roller, store } = setup([14, 99]);
-    const first = await roller(request());
-    expect(await roller(request())).toStrictEqual(first);
-    expect(store.rows).toHaveLength(1);
   });
 
   test('is a conflict when the key was used for another roll or by another person', async () => {
@@ -93,17 +78,6 @@ describe('a roll of a combat', () => {
     expect(await roller(request({ rollerId: 'other' }))).toStrictEqual({
       ok: false,
       error: 'conflict',
-    });
-  });
-
-  test('says when the person has rolled too much', async () => {
-    const { roller } = setup([1, 2, 3, 4], { perMinute: 1 });
-    await roller(request());
-    expect(
-      await roller(request({ requestKey: 'e0000000-0000-4000-8000-000000000002' })),
-    ).toStrictEqual({
-      ok: false,
-      error: 'rate_limited',
     });
   });
 

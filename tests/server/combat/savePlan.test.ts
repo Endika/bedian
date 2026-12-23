@@ -126,6 +126,7 @@ describe('the condition of a saving throw', () => {
     w.roll(1);
     await w.cast([ARIA], frightening({ dc: 30, damage: '5', damageTypeId: 'fire' }));
     expect(w.token(ARIA).conditions).toStrictEqual(['frightened', 'unconscious']);
+    expect(conditionLines(w)).toStrictEqual(['unconscious']);
   });
 
   test('is not told twice when the fall gives it as well', async () => {

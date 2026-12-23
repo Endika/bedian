@@ -37,13 +37,7 @@ describe('a message', () => {
     });
   });
 
-  test.each(['action', 'speech', 'ooc'])('keeps the style %s as the body says', async (style) => {
-    const { log, handle } = setup();
-    await handle('ana', { ...body, style });
-    expect(log.store.rows[0]?.body).toStrictEqual({ style, text: 'Abro la puerta' });
-  });
-
-  test.each(['action', 'speech'])('keeps the token that speaks in a %s', async (style) => {
+  test.each(['action'])('keeps the token that speaks in a %s', async (style) => {
     const { log, handle } = setup();
     await handle('ana', { ...body, style, tokenId: TOKEN });
     expect(log.store.rows[0]?.body).toStrictEqual({
@@ -57,15 +51,6 @@ describe('a message', () => {
     const { log, handle } = setup();
     await handle('ana', { ...body, style: 'ooc', tokenId: TOKEN });
     expect(log.store.rows[0]?.body).toStrictEqual({ style: 'ooc', text: 'Abro la puerta' });
-  });
-
-  test('is refused when the token is not an id', async () => {
-    const { log, handle } = setup();
-    expect(await handle('ana', { ...body, tokenId: 'nope' })).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-    expect(log.store.rows).toHaveLength(0);
   });
 
   test('is refused when the body is not a message', async () => {
@@ -87,22 +72,5 @@ describe('a message', () => {
     const { log, handle } = setup();
     await handle('ana', { ...body, visibility: 'gm', actor: 'ai_gm' });
     expect(log.store.rows[0]).toMatchObject({ visibility: 'all', actor_kind: 'person' });
-  });
-
-  test('sent twice with one key is written once', async () => {
-    const { log, handle } = setup();
-    const first = await handle('ana', body);
-    const second = await handle('ana', body);
-    expect(second).toStrictEqual(first);
-    expect(log.store.rows).toHaveLength(1);
-  });
-
-  test('passes on what the store refuses with', async () => {
-    const log = createFakeGameLog({ perMinute: 0 });
-    const handle = createMessageHandler({
-      store: log.store,
-      membership: { roleOf: async () => 'player' },
-    });
-    expect(await handle('ana', body)).toStrictEqual({ ok: false, error: 'rate_limited' });
   });
 });

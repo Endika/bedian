@@ -35,6 +35,23 @@ describe('readLimited', () => {
     expect(await readLimited(post(null), 4)).toBe('');
   });
 
+  test('reads a letter whose bytes come in two pieces', async () => {
+    const [first, second] = new TextEncoder().encode('ñ');
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(Uint8Array.of(first as number));
+        controller.enqueue(Uint8Array.of(second as number));
+        controller.close();
+      },
+    });
+    const request = new Request('https://x', {
+      method: 'POST',
+      body,
+      duplex: 'half',
+    } as RequestInit);
+    expect(await readLimited(request, 4)).toBe('ñ');
+  });
+
   test('refuses one byte more, declared or read', async () => {
     expect(await readLimited(post('abcde'), 4)).toBeNull();
     expect(await readLimited(post('a', { 'Content-Length': '5' }), 4)).toBeNull();
@@ -81,6 +98,6 @@ describe('isUuid', () => {
     expect(isUuid('a0000000-0000-4000-8000-00000000000')).toBe(false);
     expect(isUuid('xa0000000-0000-4000-8000-000000000001')).toBe(false);
     expect(isUuid('a0000000-0000-4000-8000-000000000001x')).toBe(false);
-    expect(isUuid(5)).toBe(false);
+    expect(isUuid(['a0000000-0000-4000-8000-000000000001'])).toBe(false);
   });
 });

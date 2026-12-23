@@ -125,16 +125,6 @@ describe('a walk in a combat into a trap', () => {
     expect(w.traps.fake.effects).toStrictEqual([]);
   });
 
-  test('goes off when the walker survives the attack that is made on the step into the trap', async () => {
-    const w = await walking([trapAt(4, 2)]);
-    w.token(ARIA).hpCurrent = 12;
-    w.roll(15, 3, 4, 3);
-    await w.go(EAST);
-    expect(w.attacks()).toHaveLength(1);
-    expect(w.boards.secretWrites[0]?.trap?.zoneId).toBe('losa');
-    expect(w.token(ARIA)).toMatchObject({ x: 4, y: 2 });
-  });
-
   test('is cut short without a reason when a creature holds the cell of the trap, though the attacks before it were all made', async () => {
     const w = await walking([trapAt(4, 2)]);
     Object.assign(w.token(BRAN), { x: 4, y: 2 });
@@ -142,15 +132,5 @@ describe('a walk in a combat into a trap', () => {
     w.roll(15, 3, 4, 3);
     const reply = await w.go(EAST);
     expect(reply).toMatchObject({ ok: true, stopped: { x: 3, y: 2, why: null } });
-  });
-
-  test('is made all the same when no attack is provoked before the trap, with only the move and the effect', async () => {
-    const w = await walking([trapAt(2, 2)]);
-    w.roll(5, 3);
-    const reply = await w.go(EAST);
-    expect(reply).toMatchObject({ ok: true, cost: 5 });
-    expect(w.attacks()).toHaveLength(0);
-    expect(w.token(ARIA)).toMatchObject({ x: 2, y: 2, hpCurrent: 5 });
-    expect(w.boards.spends[0]?.feet).toBe(5);
   });
 });

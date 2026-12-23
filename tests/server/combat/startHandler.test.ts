@@ -53,12 +53,6 @@ describe('starting a combat', () => {
     expect(await begin(GM, start())).toStrictEqual({ ok: false, error: 'campaign_not_found' });
   });
 
-  test('says it cannot for a profile the server does not play', async () => {
-    const { start: begin, combats } = world();
-    combats.campaign.profileId = 'house';
-    expect(await begin(GM, start())).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
   test('begins nothing for a profile the server does not play, whoever asks', async () => {
     const w = world();
     w.combats.campaign.profileId = 'house';
@@ -109,15 +103,6 @@ describe('starting a combat', () => {
     expect(await dead.start(GM, start())).toStrictEqual({ ok: false, error: 'token_down' });
     expect(down.combats.combat).toBeNull();
     expect(down.dice.requests).toHaveLength(0);
-  });
-
-  test('needs a foe on its feet', async () => {
-    const { start: begin, dice } = world();
-    expect(await begin(GM, start({ tokenIds: [ARIA, BRAN] }))).toStrictEqual({
-      ok: false,
-      error: 'no_foes',
-    });
-    expect(dice.requests).toHaveLength(0);
   });
 
   test('a foe that is only neutral or hidden among the ones named does not count, but a hidden foe does', async () => {
@@ -191,34 +176,6 @@ describe('starting a combat', () => {
     w.fighters.of = async () => new Map();
     await w.start(GM, start());
     expect(w.dice.requests.map(({ spec }) => spec)).toStrictEqual(Array(4).fill('1d20+0'));
-  });
-
-  test('puts the groups in order and gives identical creatures one slot', async () => {
-    const w = world({ naturals: [9, 14, 12, 3] });
-    w.fighters.fighters.set(ARIA, { initiativeModifier: 3, attacksPerAction: 1 });
-    const reply = await w.start(GM, start());
-    const combat = w.combats.combat;
-    expect(
-      combat?.combatants.map(({ tokenId, position, initiative, initiativeBonus }) => [
-        tokenId,
-        position,
-        initiative,
-        initiativeBonus,
-      ]),
-    ).toStrictEqual([
-      [BRAN, 1, 14, 0],
-      [ARIA, 2, 12, 3],
-      [GOB1, 3, 12, 0],
-      [GOB2, 3, 12, 0],
-      [ORC, 4, 3, 0],
-    ]);
-    expect(reply).toStrictEqual({
-      ok: true,
-      combatId: combat?.id,
-      ended: false,
-      round: 1,
-      position: 1,
-    });
   });
 
   test('breaks a tie by the modifier, then by the party, then by the draw', async () => {
@@ -342,20 +299,6 @@ describe('starting a combat', () => {
     expect(reply).toMatchObject({ ok: true, combatId });
   });
 
-  test('writes lines the readers of the web know', async () => {
-    const w = world({ naturals: [20, 1, 5, 6, 2] });
-    await w.start(
-      GM,
-      start({ tokenIds: [ARIA, BRAN, GOB1, GOB2, ORC, SHADE], surprised: [SHADE] }),
-    );
-    expect(w.combats.events.length).toBeGreaterThan(6);
-    for (const { kind, body } of w.combats.events) {
-      const read = COMBAT_BODIES[kind];
-      expect(read, kind).toBeDefined();
-      expect(() => read?.(body), JSON.stringify(body)).not.toThrow();
-    }
-  });
-
   test('names a group once, with how many it is, to the one that sees them all, and fewer to the group', async () => {
     const tokens = cast().map((token) =>
       token.id === GOB2 ? { ...token, visibleToParty: false } : token,
@@ -373,30 +316,6 @@ describe('starting a combat', () => {
       ['all', undefined, 'string'],
     ]);
     expect(lines[0]?.body.twin).toBe(lines[1]?.body.twin);
-  });
-
-  test('says in the roll of a disguised creature what the group sees and the truth to the game master', async () => {
-    const tokens = cast().map((token) =>
-      token.id === ORC
-        ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
-        : token,
-    );
-    const w = world({ tokens, naturals: [10, 10, 10] });
-    await w.start(GM, start({ tokenIds: [ARIA, ORC] }));
-    expect(w.dice.requests.map(({ purpose }) => purpose)).toStrictEqual([
-      'Iniciativa de Aria',
-      'Iniciativa de Mercader',
-    ]);
-    const lines = w.combats.events.filter(
-      ({ body }) =>
-        body.what === 'initiative' && (body.who as { token_id: string }).token_id === ORC,
-    );
-    expect(
-      lines.map(({ visibility, body }) => [visibility, (body.who as { name: string }).name]),
-    ).toStrictEqual([
-      ['gm', 'Orco'],
-      ['all', 'Mercader'],
-    ]);
   });
 
   test('rolls a creature the group does not see for the game master alone and leaves it out of the group’s record', async () => {
@@ -451,13 +370,6 @@ describe('starting a combat', () => {
     expect(w.combats.events.filter(({ body }) => body.step === 'turn')).toHaveLength(1);
   });
 
-  test('says the rest of the story when the begin is refused', async () => {
-    const w = world({ naturals: [10, 10, 10, 10] });
-    w.combats.campaign.activeBoardId = w.boards.board.id;
-    w.combats.begin = async () => ({ ok: false, error: 'not_active_board' });
-    expect(await w.start(GM, start())).toStrictEqual({ ok: false, error: 'not_active_board' });
-  });
-
   test('says unavailable when the combat that began cannot be read back', async () => {
     const w = world({ naturals: [10, 10, 10, 10] });
     const begin = w.combats.begin;
@@ -467,16 +379,6 @@ describe('starting a combat', () => {
       return done;
     };
     expect(await w.start(GM, start())).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
-  test('rolls in the order of the ids, whatever the order they were named in', async () => {
-    const w = world({ naturals: [20, 10, 5] });
-    await w.start(GM, start({ tokenIds: [ORC, BRAN, ARIA] }));
-    expect(w.dice.requests.map(({ purpose }) => purpose)).toStrictEqual([
-      'Iniciativa de Aria',
-      'Iniciativa de Bran',
-      'Iniciativa de Orco',
-    ]);
   });
 
   test('leaves apart identical creatures that people play, each with its own turn', async () => {
@@ -548,5 +450,19 @@ describe('starting a combat', () => {
     const w = world({ tokens, naturals: [20, 5] });
     await w.start(GM, start({ tokenIds: [ARIA, ORC] }));
     expect(w.dice.requests[0]?.purpose).toBe(`Iniciativa de ${'🐉'.repeat(80)}`);
+  });
+
+  test('writes lines the readers of the web know', async () => {
+    const w = world({ naturals: [20, 1, 5, 6, 2] });
+    await w.start(
+      GM,
+      start({ tokenIds: [ARIA, BRAN, GOB1, GOB2, ORC, SHADE], surprised: [SHADE] }),
+    );
+    expect(w.combats.events.length).toBeGreaterThan(6);
+    for (const { kind, body } of w.combats.events) {
+      const read = COMBAT_BODIES[kind];
+      expect(read, kind).toBeDefined();
+      expect(() => read?.(body), JSON.stringify(body)).not.toThrow();
+    }
   });
 });

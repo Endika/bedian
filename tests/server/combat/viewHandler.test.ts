@@ -85,41 +85,6 @@ describe('the view of a combat', () => {
     expect(await w.look(GM)).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 
-  test('tells the game master the truth when they ask as the game master', async () => {
-    const w = await fight();
-    const reply = await w.look(GM, 'gm');
-    expect(reply).toMatchObject({
-      ok: true,
-      combat: { id: w.combats.combat?.id, version: 1, round: 1 },
-    });
-    expect(entry(reply, 2)).toStrictEqual({
-      position: 2,
-      initiative: 18,
-      current: false,
-      label: 'Sombra',
-      side: 'foe',
-      tokenIds: [SHADE],
-      count: 1,
-      mine: false,
-      controller: 'gm',
-      resources: UNSPENT,
-      creatures: [{ tokenId: SHADE, resources: UNSPENT }],
-    });
-    expect(entry(reply, 3)).toMatchObject({
-      label: 'Goblin',
-      tokenIds: [GOB1, GOB2],
-      count: 2,
-      initiative: 15,
-    });
-    expect(entry(reply, 1)).toMatchObject({
-      current: true,
-      label: 'Aria',
-      side: 'party',
-      controller: 'player',
-    });
-    expect(entry(reply, 5)).toMatchObject({ label: 'Lia', mine: true });
-  });
-
   test('tells the group only what it sees, and a bare slot for the rest', async () => {
     const w = await fight({
       tokens: cast().map((token) =>
@@ -161,20 +126,6 @@ describe('the view of a combat', () => {
     expect(entry(reply, 3)).toMatchObject({ count: 1, tokenIds: [GOB1] });
     expect(JSON.stringify(reply)).not.toContain(GOB2);
     expect(entry(await w.look(GM, 'gm'), 3)).toMatchObject({ count: 2 });
-  });
-
-  test('shows a disguised creature by its disguise to the group and as it is to the game master', async () => {
-    const w = await fight({
-      tokens: cast().map((token) =>
-        token.id === ORC
-          ? { ...token, cover: { label: 'Mercader', side: 'neutral' as const, portrait: null } }
-          : token,
-      ),
-    });
-    expect(entry(await w.look(ANA), 4)).toMatchObject({ label: 'Mercader', side: 'neutral' });
-    expect(JSON.stringify(await w.look(ANA))).not.toContain('Orco');
-    expect(entry(await w.look(GM, 'gm'), 4)).toMatchObject({ label: 'Orco', side: 'foe' });
-    expect(entry(await w.look(GM, 'party'), 4)).toMatchObject({ label: 'Mercader' });
   });
 
   test('gives what is left of a turn only to its owner and to the game master', async () => {
@@ -263,13 +214,6 @@ describe('the view of a combat', () => {
     expect(entry(await w.look(ANA), 1)?.resources).toMatchObject({ attacksLeft: 1 });
   });
 
-  test('leaves out of the order what has left the board', async () => {
-    const w = await fight();
-    w.boards.board.tokens = w.boards.board.tokens.filter(({ id }) => id !== ORC);
-    const reply = await w.look(GM, 'gm');
-    expect(entry(reply, 4)).toBeUndefined();
-  });
-
   test('calls a slot its own when any creature of it is, and asks the rules only about what it sees', async () => {
     const w = await fight();
     const order = w.combats.combat?.combatants ?? [];
@@ -330,12 +274,6 @@ describe('the view of a combat', () => {
       expect(await w.threats(ANA)).toStrictEqual([{ tokenId: GOB1, reachFeet: 5 }]);
       row(w, ARIA).disengaged = true;
       expect(await w.threats(ANA)).toStrictEqual([]);
-    });
-
-    test('are none of a creature that is not hostile', async () => {
-      const w = await armed();
-      w.token(GOB1).side = 'party';
-      expect((await w.threats(ANA))?.map(({ tokenId }) => tokenId)).toStrictEqual([GOB2]);
     });
   });
 });

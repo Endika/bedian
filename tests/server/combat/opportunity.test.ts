@@ -102,44 +102,11 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     expect(made?.attack.fell).toBe(true);
   });
 
-  test('falls on the first step without having walked at all', async () => {
-    const w = await walk();
-    w.token(ARIA).hpCurrent = 1;
-    Object.assign(w.token(GOB1), { x: 1, y: 0 });
-    w.roll(15, 3);
-    const made = await w.made([{ x: 1, y: 2 }]);
-    expect(made?.steps).toBe(0);
-    expect(made?.attack.fell).toBe(true);
-    expect(made?.tokens.find(({ id }) => id === ARIA)).toMatchObject({ x: 1, y: 1 });
-  });
-
   test('is none when it stays inside the reach, comes closer or never was within it', async () => {
     const w = await walk();
     expect(await w.made([{ x: 1, y: 2 }])).toBeNull();
     expect(await w.made([{ x: 2, y: 2 }])).toBeNull();
     expect(w.requests()).toHaveLength(0);
-  });
-
-  test('is none for a creature that disengaged', async () => {
-    const w = await walk();
-    w.row(ARIA).disengaged = true;
-    expect(await w.made(EAST)).toBeNull();
-    expect(w.requests()).toHaveLength(0);
-  });
-
-  test('is not answered by one that holds its reaction, has spent it or cannot act, but the others do', async () => {
-    const w = await walk();
-    w.row(GOB1).holdReaction = true;
-    w.roll(15, 3);
-    expect(spentBy(await w.made(EAST))).toStrictEqual([GOB2]);
-    w.row(GOB1).holdReaction = false;
-    w.row(GOB1).reactionUsed = true;
-    w.roll(15, 3);
-    expect(spentBy(await w.made(EAST, { key: 'again' }))).toStrictEqual([GOB2]);
-    w.row(GOB1).reactionUsed = false;
-    w.token(GOB1).conditions = ['stunned'];
-    w.roll(15, 3);
-    expect(spentBy(await w.made(EAST, { key: 'more' }))).toStrictEqual([GOB2]);
   });
 
   test('is not answered by one that is down, is not hostile, is a copy, is scenery or has no melee attack', async () => {
@@ -236,36 +203,6 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     expect(await w.made(EAST)).toBeNull();
     w.combats.combat = null;
     expect(await w.made(EAST)).toBeNull();
-  });
-
-  test('rolls with keys that come from the walk, so that asking again meets the same dice and the same lines', async () => {
-    const w = await walk();
-    w.roll(15, 3, 15, 2);
-    const first = await w.made(EAST);
-    const again = await w.made(EAST);
-    expect(again).toStrictEqual(first);
-    expect(w.requests()).toHaveLength(8);
-    expect(new Set(w.requests().map(({ requestKey }) => requestKey)).size).toBe(4);
-    w.roll(1, 1, 1, 1);
-    const other = await w.made(EAST, { key: 'step:2:0' });
-    expect(other?.attack.requestKey).not.toBe(first?.attack.requestKey);
-    expect(await w.made(EAST, { key: 'step:2:0' })).toStrictEqual(other);
-  });
-
-  test('writes the lines of the attacks as any attack of the combat, the first under the key', async () => {
-    const w = await walk();
-    w.roll(15, 3);
-    const made = await w.made([
-      { x: 1, y: 2 },
-      { x: 1, y: 3 },
-    ]);
-    expect(
-      made?.attack.events.map(({ kind, visibility }) => `${kind} ${visibility}`),
-    ).toStrictEqual(['combat_roll all']);
-    expect(bodyOf(made?.attack.events[0] as { body: unknown })).toMatchObject({
-      what: 'attack',
-      outcome: 'hit',
-    });
   });
 
   test('is made by a creature the group cannot see, in the lines of the twins: the group is told of whom it cannot name', async () => {

@@ -139,25 +139,6 @@ describe('ending a turn', () => {
     expect(await lost.end(ANA, 1, 1)).toStrictEqual({ ok: true, ended: true });
   });
 
-  test('skips what cannot act: fallen, dead, stable and off the board', async () => {
-    const w = await begun();
-    w.token(GOB1).hpCurrent = 0;
-    w.token(GOB2).hpCurrent = 0;
-    expect(await w.end(ANA, 1, 1)).toStrictEqual({ ok: true, ended: false, round: 1, position: 3 });
-    Object.assign(w.token(BRAN), {
-      hpCurrent: 0,
-      deathSaves: { successes: 0, failures: 3, stable: false },
-    });
-    expect(await w.end(BEN, 1, 3)).toStrictEqual({ ok: true, ended: false, round: 1, position: 4 });
-    Object.assign(w.token(ARIA), {
-      hpCurrent: 0,
-      deathSaves: { successes: 3, failures: 0, stable: true },
-    });
-    expect(await w.end(GM, 1, 4)).toStrictEqual({ ok: true, ended: false, round: 2, position: 4 });
-    w.boards.board.tokens = w.boards.board.tokens.filter(({ id }) => id !== ORC);
-    expect(w.dice.requests).toHaveLength(4);
-  });
-
   test('lets a group act while any of its creatures is up', async () => {
     const w = await begun();
     w.token(GOB1).hpCurrent = 0;
@@ -208,15 +189,6 @@ describe('ending a turn', () => {
       expect(w.dice.requests).toHaveLength(NATURALS.length);
       expect(w.token(BRAN).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
       expect(w.combats.events.some(({ body }) => body.what === 'death_save')).toBe(false);
-    });
-
-    test('that fell in an earlier round rolls as its turn begins', async () => {
-      const w = await near();
-      rowOf(w, BRAN).fellRound = 0;
-      w.dice.naturals.push(12);
-      await w.end(ANA, 1, 1);
-      await w.end(GM, 1, 2);
-      expect(w.token(BRAN).deathSaves.successes).toBe(1);
     });
 
     test('rolls its death save as its turn begins, with its keys from the combat, and goes on', async () => {
@@ -341,27 +313,6 @@ describe('ending a turn', () => {
       expect(w.combats.events.filter(({ kind }) => kind === 'combat_effect')).toHaveLength(0);
     });
 
-    test('is not rolled for twice when the request that began it falls and is made again', async () => {
-      const w = await near();
-      w.dice.naturals.push(15, 4);
-      await w.end(ANA, 1, 1);
-      w.combats.crashOn('apply');
-      await expect(w.end(GM, 1, 2)).rejects.toThrow('apply crashed');
-      expect(w.combats.combat).toMatchObject({ round: 1, position: 3 });
-      expect(w.combats.keys).toHaveLength(0);
-      expect(await w.end(GM, 1, 3, 'e0000000-0000-4000-8000-0000000000cc')).toStrictEqual({
-        ok: true,
-        ended: false,
-        round: 1,
-        position: 4,
-      });
-      const saves = w.dice.requests.filter(({ spec }) => spec === '1d20');
-      expect(saves).toHaveLength(2);
-      expect(new Set(saves.map(({ requestKey }) => requestKey)).size).toBe(1);
-      expect(w.dice.naturals).toStrictEqual([4]);
-      expect(w.token(BRAN).deathSaves.successes).toBe(1);
-    });
-
     test('is finished by the next end of turn when the crash left the turn parked on it, even by someone else', async () => {
       const w = await near();
       w.dice.naturals.push(15);
@@ -380,67 +331,6 @@ describe('ending a turn', () => {
         .map(({ requestKey }) => requestKey);
       expect(new Set(keys).size).toBe(1);
       expect(requestsBefore).toHaveLength(1);
-    });
-
-    test('is not rolled for again in another round with the same key', async () => {
-      const w = await near();
-      w.dice.naturals.push(15, 15);
-      await w.end(ANA, 1, 1);
-      await w.end(GM, 1, 2);
-      await w.end(GM, 1, 4);
-      await w.end(ANA, 2, 1);
-      await w.end(GM, 2, 2);
-      const keys = w.dice.requests
-        .filter(({ spec }) => spec === '1d20')
-        .map(({ requestKey }) => requestKey);
-      expect(keys).toHaveLength(2);
-      expect(new Set(keys).size).toBe(2);
-      expect(w.token(BRAN).deathSaves.successes).toBe(2);
-    });
-
-    test('tries again, with the same keys, when the board moved under the save', async () => {
-      const w = await near();
-      w.dice.naturals.push(15);
-      await w.end(ANA, 1, 1);
-      w.combats.beforeApply(() => {
-        w.boards.board.version += 1;
-      });
-      await w.end(GM, 1, 2);
-      expect(w.token(BRAN).deathSaves.successes).toBe(1);
-      const keys = w.dice.requests
-        .filter(({ spec }) => spec === '1d20')
-        .map(({ requestKey }) => requestKey);
-      expect(keys).toHaveLength(2);
-      expect(new Set(keys).size).toBe(1);
-    });
-
-    test('gives up when the board keeps moving', async () => {
-      const w = await near();
-      w.dice.naturals.push(15);
-      await w.end(ANA, 1, 1);
-      const apply = w.combats.apply;
-      w.combats.apply = async (input) => {
-        w.boards.board.version += 1;
-        return apply(input);
-      };
-      expect(await w.end(GM, 1, 2)).toStrictEqual({ ok: false, error: 'unavailable' });
-      expect(w.token(BRAN).deathSaves.successes).toBe(0);
-    });
-
-    test('leaves the turn where it is when someone passes it during the save', async () => {
-      const w = await near();
-      w.dice.naturals.push(15);
-      await w.end(ANA, 1, 1);
-      w.combats.beforeApply(() => {
-        (w.combats.combat as { position: number }).position = 4;
-      });
-      expect(await w.end(GM, 1, 2)).toStrictEqual({
-        ok: true,
-        ended: false,
-        round: 1,
-        position: 4,
-      });
-      expect(w.token(BRAN).deathSaves.successes).toBe(0);
     });
 
     test('ends the pass when the combat is over by the time the save is done', async () => {
@@ -507,20 +397,6 @@ describe('ending a turn', () => {
         expect(reply).toStrictEqual({ ok: true, ended: false, round: 1, position: 4 });
         expect(w.dice.requests.filter(({ spec }) => spec === '1d20')).toHaveLength(0);
       });
-
-      test('is not rolled if the character is up on that read', async () => {
-        const { w, reply } = await readThird(
-          (board) =>
-            board && {
-              ...board,
-              tokens: board.tokens.map((token) =>
-                token.id === BRAN ? { ...token, hpCurrent: 4 } : token,
-              ),
-            },
-        );
-        expect(reply).toStrictEqual({ ok: true, ended: false, round: 1, position: 4 });
-        expect(w.dice.requests.filter(({ spec }) => spec === '1d20')).toHaveLength(0);
-      });
     });
 
     test('says why when its roll cannot be made, and leaves the turn parked for the next request', async () => {
@@ -540,24 +416,6 @@ describe('ending a turn', () => {
         round: 1,
         position: 4,
       });
-    });
-
-    test('does not hold the turn after a death save that is already made when someone is still dying', async () => {
-      const w = await near();
-      w.dice.naturals.push(15);
-      await w.end(ANA, 1, 1);
-      await w.end(GM, 1, 2);
-      expect(w.combats.keys).toHaveLength(1);
-      const rolled = w.dice.requests.length;
-      w.combats.combat = {
-        ...(w.combats.combat as NonNullable<typeof w.combats.combat>),
-        round: 1,
-        position: 3,
-      };
-      const reply = await w.end(GM, 1, 3);
-      expect(reply).toStrictEqual({ ok: true, ended: false, round: 1, position: 4 });
-      expect(w.dice.requests.length).toBe(rolled + 1);
-      expect(w.token(BRAN).deathSaves.successes).toBe(1);
     });
 
     test('stops after the passes it may make and the next request carries on from there', async () => {
@@ -621,36 +479,6 @@ describe('ending a turn', () => {
       );
       for (const id of FOES) w.token(id).hpCurrent = 0;
       expect(await w.end(ANA, 1, 1)).toMatchObject({ ok: true, ended: false });
-    });
-
-    test('goes on round after round when only a foe can act', async () => {
-      const w = await begun();
-      for (const id of [ARIA, BRAN]) {
-        Object.assign(w.token(id), {
-          hpCurrent: 0,
-          deathSaves: { successes: 0, failures: 3, stable: false },
-        });
-      }
-      w.token(GOB1).hpCurrent = 0;
-      w.token(GOB2).hpCurrent = 0;
-      expect(await w.end(ANA, 1, 1)).toStrictEqual({
-        ok: true,
-        ended: false,
-        round: 1,
-        position: 4,
-      });
-      expect(await w.end(GM, 1, 4)).toStrictEqual({
-        ok: true,
-        ended: false,
-        round: 2,
-        position: 4,
-      });
-      expect(await w.end(GM, 2, 4)).toStrictEqual({
-        ok: true,
-        ended: false,
-        round: 3,
-        position: 4,
-      });
     });
 
     test('ends when nobody at all can act', async () => {

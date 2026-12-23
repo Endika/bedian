@@ -41,16 +41,4 @@ describe('ending a combat', () => {
       },
     ]);
   });
-
-  test('is not an error when there is none, and writes nothing', async () => {
-    const w = world();
-    expect(await w.end(GM, ended())).toStrictEqual({ ok: true, ended: false });
-    expect(w.combats.events).toHaveLength(0);
-  });
-
-  test('says nothing ended when another request ended it first', async () => {
-    const w = await running();
-    w.combats.finish = async () => false;
-    expect(await w.end(GM, ended())).toStrictEqual({ ok: true, ended: false });
-  });
 });

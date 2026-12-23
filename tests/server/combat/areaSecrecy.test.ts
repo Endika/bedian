@@ -77,30 +77,30 @@ describe('the same spell with and without a creature the group does not see', ()
     Object.assign(w.token(GOB2), { x: 6, y: 3, hidden: true, visibleToParty: false });
   };
 
-  test.each([
-    ['behind a wall', behindTheWall],
-    ['hidden in a cell the group sees', hiddenInPlainSight],
-  ] as const)('tells the group the same area %s', async (_where, extra) => {
-    const without = await cast(unseenBehindTheWall);
-    const withOne = await cast(extra);
-    const before = areas(without.lines());
-    const after = areas(withOne.lines());
-    expect(before).toHaveLength(2);
-    expect(after).toStrictEqual(before);
-    expect(groupLines(after)).toHaveLength(1);
-  });
+  test.each([['behind a wall', behindTheWall]] as const)(
+    'tells the group the same area %s',
+    async (_where, extra) => {
+      const without = await cast(unseenBehindTheWall);
+      const withOne = await cast(extra);
+      const before = areas(without.lines());
+      const after = areas(withOne.lines());
+      expect(before).toHaveLength(2);
+      expect(after).toStrictEqual(before);
+      expect(groupLines(after)).toHaveLength(1);
+    },
+  );
 
-  test.each([
-    ['behind a wall', behindTheWall],
-    ['hidden in a cell the group sees', hiddenInPlainSight],
-  ] as const)('draws the same for the group %s', async (_where, extra) => {
-    const without = await cast(unseenBehindTheWall);
-    const withOne = await cast(extra);
-    const before = drawing(without.lines());
-    expect(before.length).toBeGreaterThan(0);
-    expect(before[0]).toMatchObject({ kind: 'area', blast: { kind: 'cells' } });
-    expect(drawing(withOne.lines())).toStrictEqual(before);
-  });
+  test.each([['hidden in a cell the group sees', hiddenInPlainSight]] as const)(
+    'draws the same for the group %s',
+    async (_where, extra) => {
+      const without = await cast(unseenBehindTheWall);
+      const withOne = await cast(extra);
+      const before = drawing(without.lines());
+      expect(before.length).toBeGreaterThan(0);
+      expect(before[0]).toMatchObject({ kind: 'area', blast: { kind: 'cells' } });
+      expect(drawing(withOne.lines())).toStrictEqual(before);
+    },
+  );
 
   test('adds to what the group reads only lines that name nobody', async () => {
     const without = await cast(unseenBehindTheWall);

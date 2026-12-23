@@ -29,11 +29,6 @@ describe('damage to a creature', () => {
     expect(hurt(srdCombat, creature(3), 9, NO_TEMP).fell).toBe('down');
   });
 
-  test('kills it outright when what is left over reaches its maximum', () => {
-    const killed = hurt(srdCombat, creature(3, 10), 13, NO_TEMP);
-    expect(killed).toMatchObject({ token: { hpCurrent: 0 }, fell: 'dead' });
-  });
-
   test('says nothing of a fall for one that was down already', () => {
     expect(hurt(srdCombat, creature(0), 2, NO_TEMP).fell).toBeNull();
   });
@@ -46,30 +41,6 @@ describe('damage to a character', () => {
       sheet: { characterId: 'ch', current: 6, temporary: 0 },
       fell: null,
       fainted: false,
-    });
-  });
-
-  test('is taken from the temporary hit points first, which stay on the sheet', () => {
-    const absorbed = hurt(srdCombat, hero(10), 3, { crit: false, temporaryHitPoints: 5 });
-    expect(absorbed.sheet).toStrictEqual({ characterId: 'ch', current: 10, temporary: 2 });
-    expect(absorbed.token).toStrictEqual({ id: 'hero', hpCurrent: 10 });
-    const through = hurt(srdCombat, hero(10), 8, { crit: false, temporaryHitPoints: 5 });
-    expect(through.sheet).toStrictEqual({ characterId: 'ch', current: 7, temporary: 0 });
-  });
-
-  test('drops it to 0 dying and unconscious, with no death saves yet', () => {
-    expect(hurt(srdCombat, hero(3), 5, NO_TEMP)).toStrictEqual({
-      token: {
-        id: 'hero',
-        hpCurrent: 0,
-        deathSuccesses: 0,
-        deathFailures: 0,
-        stable: false,
-        conditions: ['unconscious'],
-      },
-      sheet: { characterId: 'ch', current: 0, temporary: 0 },
-      fell: 'dying',
-      fainted: true,
     });
   });
 

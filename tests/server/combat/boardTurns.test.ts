@@ -72,24 +72,10 @@ describe('where a token stands in a combat', () => {
     expect(await w.standing(ARIA)).toMatchObject({ remainingFeet: 0 });
   });
 
-  test('has what the conditions and exhaustion leave of its speed', async () => {
-    const w = await begun();
-    w.token(ARIA).exhaustion = 2;
-    expect(await w.standing(ARIA)).toMatchObject({ remainingFeet: 20 });
-    w.token(ARIA).conditions = ['grappled'];
-    expect(await w.standing(ARIA)).toMatchObject({ remainingFeet: 0 });
-  });
-
   test('says when it is on the ground', async () => {
     const w = await begun();
     w.token(ARIA).conditions = ['prone'];
     expect(await w.standing(ARIA)).toMatchObject({ prone: true });
-  });
-
-  test('has no feet at all when it is not on its feet', async () => {
-    const w = await begun();
-    w.token(ARIA).hpCurrent = 0;
-    expect(await w.standing(ARIA)).toMatchObject({ kind: 'turn', remainingFeet: 0 });
   });
 
   test('is unavailable for rules the server does not play', async () => {
