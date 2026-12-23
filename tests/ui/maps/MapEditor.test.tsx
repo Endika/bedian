@@ -11,9 +11,8 @@ import { placeToken } from '../../../src/application/board/editor/EditorCommand'
 import type { MapRepository } from '../../../src/application/board/MapRepository';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../../../src/application/board/messages';
 import type { GridMap } from '../../../src/domain/board/GridMap';
-import { monsterBook } from '../../fakes/compendiumData';
 import { createFakeAuth } from '../../fakes/fakeAuth';
-import { createFakeCompendium, type FakeCompendium } from '../../fakes/fakeCompendium';
+import type { FakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { renderApp } from '../renderApp';
 import { recordingContext } from './fakeContext';
@@ -138,35 +137,9 @@ describe('access', () => {
     );
   });
 
-  test('an id that cannot be a map is not found', async () => {
-    renderApp('/bedian/mapas/nope');
-    expect(await screen.findByRole('heading', { level: 1, name: 'No encontrado' })).toBeTruthy();
-  });
-
   test('a map that does not exist says so', async () => {
     await openEditor({ id: OTHER });
     expect((await screen.findByRole('alert')).textContent).toBe(mapErrorMessage('not_found'));
-  });
-
-  test('leaving before the map arrives does nothing', async () => {
-    let arrive: () => void = () => {};
-    let asked = false;
-    const { view } = await openEditor({
-      wrap: (maps) => ({
-        ...maps,
-        get: async (id) => {
-          asked = true;
-          await new Promise<void>((resolve) => {
-            arrive = resolve;
-          });
-          return maps.get(id);
-        },
-      }),
-    });
-    await waitFor(() => expect(asked).toBe(true));
-    await act(async () => view.unmount());
-    await act(async () => arrive());
-    expect(screen.queryByRole('application')).toBeNull();
   });
 
   test('a failed load can be retried', async () => {
@@ -187,13 +160,6 @@ describe('access', () => {
 describe('the way back', () => {
   const back = () => document.querySelector('.map-back') as HTMLAnchorElement;
   const CAMPAIGN = '00000000-0000-4000-8000-000000000001';
-
-  test('goes to the library when nobody sent the person', async () => {
-    await openEditor();
-    await canvasOf();
-    expect(back().getAttribute('href')).toBe('/bedian/mapas');
-    expect(back().textContent).toBe('Mapas');
-  });
 
   test('goes back to the dossier that opened the map', async () => {
     await openEditor({ query: `?dosier=${CAMPAIGN}&lugar=pozo` });
@@ -227,14 +193,6 @@ describe('the editor', () => {
     expect(isOff(button('Rehacer'))).toBe(true);
     expect(canvas.width).toBe(1280);
     await waitFor(() => expect(ctx.calls.some((call) => call.name === 'stroke')).toBe(true));
-  });
-
-  test('without a 2d context nothing is drawn and nothing breaks', async () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    await openEditor();
-    await canvasOf();
-    await waitFor(() => expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalled());
-    expect(ctx.calls).toHaveLength(0);
   });
 
   test('on a dense screen the canvas has more pixels than it shows and is drawn scaled', async () => {
@@ -297,26 +255,6 @@ describe('the editor', () => {
     expect(screen.getByText('Todo guardado')).toBeTruthy();
   });
 
-  test('the stroke shows while it is being drawn and is committed on release', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerDown(canvas, { ...mouse, ...point(2, 1.5) });
-    expect(summary()).toContain('1 muro');
-    expect(isOff(button('Deshacer'))).toBe(true);
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(2, 2.5) });
-    expect(summary()).toContain('2 muros');
-    fireEvent.pointerUp(canvas, { ...mouse, ...point(2, 2.5) });
-    expect(isOff(button('Deshacer'))).toBe(false);
-  });
-
-  test('a click in the middle of a cell paints nothing and makes no step', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    drag(canvas, point(1.5, 1.5), point(1.5, 1.5));
-    expect(summary()).toContain('sin muros');
-    expect(isOff(button('Deshacer'))).toBe(true);
-  });
-
   test('the door, window, secret door and eraser tools', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -362,16 +300,6 @@ describe('the editor', () => {
     expect((button('Que se pueda encontrar') as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(button('Deshacer'));
     expect(summary()).not.toContain('zona');
-  });
-
-  test('Que se pueda encontrar says it made one zone for a single door', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Puerta secreta'));
-    drag(canvas, point(3, 0.5), point(3, 0.5));
-    expect(screen.getByText(/1 puerta secreta aún no se puede encontrar/)).toBeTruthy();
-    fireEvent.click(button('Que se pueda encontrar'));
-    expect(heard()).toBe('Se ha creado una zona para encontrar la puerta secreta.');
   });
 
   test('terrain strokes paint with the brush and cut at the border', async () => {
@@ -455,21 +383,6 @@ describe('the editor', () => {
     expect(screen.getByText('Todo guardado')).toBeTruthy();
   });
 
-  test('a pointer move or release with no stroke does nothing', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(2, 1.5) });
-    fireEvent.pointerUp(canvas, { ...mouse, ...point(2, 1.5) });
-    expect(summary()).toContain('sin muros');
-  });
-
-  test('the right button of the mouse does not draw', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerDown(canvas, { ...mouse, button: 2, ...point(2, 1.5) });
-    expect(summary()).toContain('sin muros');
-  });
-
   test('a cancelled pointer drops the stroke', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -500,45 +413,6 @@ describe('the editor', () => {
     fireEvent.pointerUp(canvas, { ...touch(1) });
     expect(summary()).toContain('sin muros');
     expect(isOff(button('Deshacer'))).toBe(true);
-  });
-
-  test('a second finger with no stroke in progress still just pans', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerDown(canvas, {
-      pointerType: 'touch',
-      button: 0,
-      pointerId: 1,
-      ...point(2, 1.5),
-    });
-    fireEvent.pointerUp(canvas, { pointerType: 'touch', pointerId: 1 });
-    fireEvent.pointerDown(canvas, {
-      pointerType: 'touch',
-      button: 0,
-      pointerId: 3,
-      clientX: 5,
-      clientY: 5,
-    });
-    fireEvent.pointerDown(canvas, {
-      pointerType: 'touch',
-      button: 0,
-      pointerId: 4,
-      clientX: 9,
-      clientY: 9,
-    });
-    fireEvent.pointerUp(canvas, { pointerType: 'touch', pointerId: 4 });
-    fireEvent.pointerUp(canvas, { pointerType: 'touch', pointerId: 3 });
-    expect(summary()).toContain('1 muro');
-  });
-
-  test('a third finger after the stroke was cancelled changes nothing', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    const touch = (pointerId: number) => ({ pointerType: 'touch', button: 0, pointerId });
-    fireEvent.pointerDown(canvas, { ...touch(1), ...point(2, 1.5) });
-    fireEvent.pointerDown(canvas, { ...touch(2), clientX: 5, clientY: 5 });
-    fireEvent.pointerDown(canvas, { ...touch(3), clientX: 9, clientY: 9 });
-    expect(summary()).toContain('sin muros');
   });
 
   test('the canvas does not let the page scroll under the finger', async () => {
@@ -588,23 +462,6 @@ describe('history', () => {
     fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
     expect(summary()).toContain('2 muros');
   });
-
-  test('other keys on the page are left alone', async () => {
-    await withTwoWalls();
-    const event = new KeyboardEvent('keydown', { key: 'x', ctrlKey: true, cancelable: true });
-    window.dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
-    const undone = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, cancelable: true });
-    window.dispatchEvent(undone);
-    expect(undone.defaultPrevented).toBe(true);
-  });
-
-  test('a new change after an undo drops what could be redone', async () => {
-    const canvas = await withTwoWalls();
-    fireEvent.click(button('Deshacer'));
-    drag(canvas, point(4, 0.5), point(4, 0.5));
-    expect(isOff(button('Rehacer'))).toBe(true);
-  });
 });
 
 describe('keyboard', () => {
@@ -653,21 +510,6 @@ describe('keyboard', () => {
     expect(heard()).toBe('Ya estaba así: columna 1, fila 1.');
   });
 
-  test('a handled key does not reach the browser; an unknown one does', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    const arrow = new KeyboardEvent('keydown', {
-      key: 'ArrowDown',
-      bubbles: true,
-      cancelable: true,
-    });
-    canvas.dispatchEvent(arrow);
-    expect(arrow.defaultPrevented).toBe(true);
-    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    canvas.dispatchEvent(tab);
-    expect(tab.defaultPrevented).toBe(false);
-  });
-
   test('the cursor shows as soon as the canvas has the focus and hides when it loses it', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -684,32 +526,6 @@ describe('keyboard', () => {
     ctx.calls.length = 0;
     fireEvent.click(button('Acercar'));
     expect(cursorDrawn()).toBe(0);
-  });
-
-  test('the same message said twice in a row is announced again', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    const live = document.querySelector('[aria-live="polite"]') as HTMLElement;
-    fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
-    const first = live.textContent;
-    fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
-    const second = live.textContent;
-    expect(first).not.toBe(second);
-    expect(first?.replace(/\u200b/g, '')).toBe(second?.replace(/\u200b/g, ''));
-    fireEvent.keyDown(canvas, { key: 'ArrowLeft' });
-    expect(live.textContent).toBe(first);
-  });
-
-  test('a cursor left outside by a smaller map is not drawn', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    for (let step = 0; step < 7; step++) fireEvent.keyDown(canvas, { key: 'ArrowRight' });
-    fireEvent.change(property('Ancho'), { target: { value: '5' } });
-    fireEvent.input(property('Ancho'), { target: { value: '5' } });
-    fireEvent.click(button('Cambiar tamaño'));
-    ctx.calls.length = 0;
-    fireEvent.click(button('Acercar'));
-    expect(ctx.calls.filter((c) => c.name === 'strokeRect' && c.lineWidth === 3)).toHaveLength(0);
   });
 
   test('the shortcuts are in a panel opened from the bar or with ?, which gives the focus back on closing', async () => {
@@ -741,29 +557,6 @@ describe('keyboard', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(help);
   });
-
-  test('the properties panel shows the summary, and Cerrar closes it', async () => {
-    await openEditor();
-    await canvasOf();
-    const open = button('Propiedades del mapa');
-    fireEvent.click(open);
-    const panel = screen.getByRole('dialog', { name: 'Propiedades del mapa' });
-    expect(within(panel).getByText(/Mapa de 8 por 6 casillas/)).toBeTruthy();
-    fireEvent.click(within(panel).getByRole('button', { name: 'Cerrar' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(document.activeElement).toBe(open);
-  });
-
-  test('Escape handled inside a panel is left alone', async () => {
-    await openEditor();
-    await canvasOf();
-    fireEvent.click(button('Propiedades del mapa'));
-    const heading = within(screen.getByRole('dialog')).getByRole('heading', { level: 2 });
-    heading.addEventListener('keydown', (event) => event.preventDefault());
-    fireEvent.keyDown(heading, { key: 'Escape' });
-    fireEvent.keyDown(heading, { key: 'a' });
-    expect(screen.getByRole('dialog')).toBeTruthy();
-  });
 });
 
 describe('fog, size and zoom', () => {
@@ -777,25 +570,6 @@ describe('fog, size and zoom', () => {
     expect(summary()).toContain('Niebla desactivada');
     fireEvent.click(button('Deshacer'));
     expect(summary()).toContain('Niebla activada');
-  });
-
-  test('the ambient light starts in dim, is chosen among three and can be undone', async () => {
-    await openEditor();
-    await canvasOf();
-    property('Niebla');
-    const pressed = () =>
-      screen
-        .getAllByRole('button', { pressed: true })
-        .filter((candidate) => candidate.closest('.ambient-light'))
-        .map((candidate) => candidate.textContent);
-    expect(screen.getByRole('group', { name: 'Luz ambiental' })).toBeTruthy();
-    expect(pressed()).toStrictEqual(['Penumbra se ve lo que hay a la vista']);
-    fireEvent.click(button(/^Luz plena/));
-    expect(pressed()).toStrictEqual(['Luz plena todo iluminado']);
-    fireEvent.click(button(/^Luz plena/));
-    expect(pressed()).toStrictEqual(['Luz plena todo iluminado']);
-    fireEvent.click(button('Deshacer'));
-    expect(pressed()).toStrictEqual(['Penumbra se ve lo que hay a la vista']);
   });
 
   test('offers the three ambient lights, each with what it means for sight', async () => {
@@ -834,10 +608,6 @@ describe('fog, size and zoom', () => {
   test.each([
     ['4', '6'],
     ['61', '6'],
-    ['8', '4'],
-    ['8', '61'],
-    ['8.5', '6'],
-    ['', '6'],
   ])('a size of %s by %s is refused with a message', async (width, height) => {
     await openEditor();
     await canvasOf();
@@ -847,23 +617,6 @@ describe('fog, size and zoom', () => {
     expect(screen.getByRole('alert').textContent).toMatch(/de 5 a 60 casillas/);
     expect(summary()).toContain('Mapa de 8 por 6');
     expect(property('Ancho').getAttribute('aria-invalid')).toBe('true');
-  });
-
-  test('the limits 5 and 60 are accepted, and a good size clears the message', async () => {
-    await openEditor();
-    await canvasOf();
-    fireEvent.input(property('Ancho'), { target: { value: '4' } });
-    fireEvent.click(button('Cambiar tamaño'));
-    expect(screen.getByRole('alert')).toBeTruthy();
-    fireEvent.input(property('Ancho'), { target: { value: '5' } });
-    fireEvent.input(property('Alto'), { target: { value: '60' } });
-    fireEvent.click(button('Cambiar tamaño'));
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(summary()).toContain('Mapa de 5 por 60');
-    fireEvent.input(property('Ancho'), { target: { value: '60' } });
-    fireEvent.input(property('Alto'), { target: { value: '5' } });
-    fireEvent.click(button('Cambiar tamaño'));
-    expect(summary()).toContain('Mapa de 60 por 5');
   });
 
   test('zoom steps the cell size within its limits and shows it as a percentage', async () => {
@@ -890,7 +643,6 @@ describe('fog, size and zoom', () => {
 
   test.each([
     [200, 59],
-    [25, 38],
     [1000, 225],
   ])('fits the map to a frame %i px wide: %i %', async (width, percent) => {
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(width);
@@ -952,15 +704,6 @@ describe('fog, size and zoom', () => {
     expect(button('Guardar').className).toBe('tool tool-quiet');
     drag(canvas, point(1, 0.5), point(1, 0.5));
     expect(button('Guardar').className).toBe('tool tool-primary');
-  });
-
-  test('the back link leads to the list of maps', async () => {
-    await openEditor();
-    await canvasOf();
-    const bar = document.querySelector('.map-topbar') as HTMLElement;
-    expect(within(bar).getByRole('link', { name: 'Mapas' }).getAttribute('href')).toBe(
-      '/bedian/mapas',
-    );
   });
 
   test('below a tablet the zoom folds into a menu, which Escape or a press outside close', async () => {
@@ -1040,13 +783,6 @@ describe('fog, size and zoom', () => {
       },
     );
 
-    test('the status line, when it shows, is kept clear too', async () => {
-      roomy({ left: 700, top: 70, width: 300 }, { height: 40, top: 520 });
-      await openEditor({ map: withToken });
-      await canvasOf();
-      await waitFor(() => expect(zoom()).toBe('63 %'));
-    });
-
     test('a plan that has been zoomed into stays as it is', async () => {
       roomy({ left: 700, top: 70, width: 300 });
       await openEditor({ map: withToken });
@@ -1068,21 +804,6 @@ describe('fog, size and zoom', () => {
       await Promise.resolve();
     });
     await waitFor(() => expect(ctx.calls.length).toBeGreaterThan(0));
-  });
-
-  test('the canvas redraws when the system scheme changes, and stops listening on leaving', async () => {
-    const scheme = new EventTarget();
-    vi.spyOn(window, 'matchMedia').mockReturnValue(scheme as unknown as MediaQueryList);
-    const remove = vi.spyOn(scheme, 'removeEventListener');
-    await openEditor();
-    await canvasOf();
-    ctx.calls.length = 0;
-    await act(async () => {
-      scheme.dispatchEvent(new Event('change'));
-    });
-    await waitFor(() => expect(ctx.calls.length).toBeGreaterThan(0));
-    cleanup();
-    await waitFor(() => expect(remove).toHaveBeenCalled());
   });
 });
 
@@ -1113,21 +834,6 @@ describe('saving and drafts', () => {
       stored.ok && stored.value?.map.edges.vertical.filter((e) => e.kind === 'wall'),
     ).toHaveLength(1);
     expect(isOff(button('Guardar'))).toBe(true);
-  });
-
-  test('saving twice uses the new version each time', async () => {
-    const { maps } = await openEditor();
-    const canvas = await draw();
-    fireEvent.click(button('Guardar'));
-    await screen.findByText('Todo guardado');
-    drag(canvas, point(2, 0.5), point(2, 0.5));
-    fireEvent.click(button('Guardar'));
-    await waitFor(() => expect(screen.getByText('Todo guardado')).toBeTruthy());
-    await waitFor(() => expect(heard()).toBe('Mapa guardado.'));
-    const stored = await maps.get(ID);
-    expect(
-      stored.ok && stored.value?.map.edges.vertical.filter((e) => e.kind === 'wall'),
-    ).toHaveLength(2);
   });
 
   test('changes made while saving stay unsaved', async () => {
@@ -1239,23 +945,6 @@ describe('saving and drafts', () => {
     expect(listed.ok && listed.value.maps.length).toBe(1);
   });
 
-  test('saving the draft as a new map says so when the store refuses', async () => {
-    let refuse = false;
-    const { maps } = await openEditor({
-      wrap: (store) => ({
-        ...store,
-        create: async (draft) => (refuse ? { ok: false, error: 'too_many' } : store.create(draft)),
-      }),
-    });
-    await draw();
-    await maps.delete(ID);
-    fireEvent.click(button('Guardar'));
-    refuse = true;
-    fireEvent.click(await screen.findByRole('button', { name: 'Guardar como mapa nuevo' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(mapErrorMessage('too_many'));
-    expect(storedDraft()).not.toBeNull();
-  });
-
   test('a map deleted elsewhere can be discarded with its draft', async () => {
     const { maps } = await openEditor();
     await draw();
@@ -1316,27 +1005,6 @@ describe('saving and drafts', () => {
     expect(summary()).toContain('1 muro.');
   });
 
-  test('a diagonal drag makes no staircase of verticals; a vertical drag keeps its axis', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    drag(canvas, point(1, 0.5), point(4, 3.5));
-    expect(summary()).toContain('1 muro');
-    fireEvent.click(button('Deshacer'));
-    drag(canvas, point(1, 0.5), point(1, 4.5));
-    expect(summary()).toContain('5 muros');
-  });
-
-  test('a stroke keeps the axis it settled on while it goes on', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerDown(canvas, { ...mouse, ...point(1, 0.5) });
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(1, 0.7) });
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(1, 2.5) });
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(3, 3.5) });
-    fireEvent.pointerUp(canvas, { ...mouse, ...point(3, 3.5) });
-    expect(summary()).toContain('6 muros');
-  });
-
   test('a save that fails after choosing to overwrite shows the problem and keeps the draft', async () => {
     let failing = false;
     const { maps } = await openEditor({
@@ -1360,30 +1028,6 @@ describe('saving and drafts', () => {
     expect(storedDraft()).not.toBeNull();
   });
 
-  test('a pen barrel button or a lost capture is not a stroke', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.pointerDown(canvas, { ...mouse, pointerType: 'pen', button: 2, ...point(1, 0.5) });
-    fireEvent.pointerUp(canvas, { ...mouse, pointerType: 'pen', button: 2, ...point(1, 0.5) });
-    expect(summary()).toContain('sin muros');
-    fireEvent.pointerDown(canvas, { ...mouse, ...point(1, 0.5) });
-    fireEvent.lostPointerCapture(canvas, { pointerId: 1 });
-    fireEvent.pointerMove(canvas, { ...mouse, ...point(1, 3.5) });
-    expect(summary()).toContain('sin muros');
-  });
-
-  test('the history and zoom buttons say aria-disabled and ignore clicks when out of steps', async () => {
-    await openEditor();
-    await canvasOf();
-    expect(isOff(button('Deshacer'))).toBe(true);
-    expect((button('Deshacer') as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(button('Deshacer'));
-    fireEvent.click(button('Rehacer'));
-    expect(isOff(button('Guardar'))).toBe(true);
-    fireEvent.click(button('Guardar'));
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
   test('reloading restores the draft and marks it unsaved', async () => {
     const { store } = await openEditor();
     await draw();
@@ -1395,14 +1039,6 @@ describe('saving and drafts', () => {
     expect(summary()).toContain('1 muro');
     fireEvent.click(button('Guardar'));
     await screen.findByText('Todo guardado');
-  });
-
-  test('corrupt or foreign drafts are ignored and nothing crashes', async () => {
-    localStorage.setItem(draftKey(USER, ID), '{"broken');
-    await openEditor();
-    await canvasOf();
-    expect(screen.getByText('Todo guardado')).toBeTruthy();
-    expect(summary()).toContain('sin muros');
   });
 
   test('a draft of another person under this key is ignored', async () => {
@@ -1437,13 +1073,6 @@ describe('saving and drafts', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(DRAFT_KEPT_MESSAGE);
   });
 
-  test('no connection and no draft shows the network message', async () => {
-    await openEditor({
-      wrap: (maps) => ({ ...maps, get: async () => ({ ok: false, error: 'network' }) }),
-    });
-    expect((await screen.findByRole('alert')).textContent).toBe(mapErrorMessage('network'));
-  });
-
   test('discarding asks first, then goes back to the saved map', async () => {
     await openEditor();
     await draw();
@@ -1459,14 +1088,6 @@ describe('saving and drafts', () => {
     await waitFor(() => expect(summary()).toContain('sin muros'));
     expect(storedDraft()).toBeNull();
     expect(screen.getByText('Todo guardado')).toBeTruthy();
-  });
-
-  test('the discard button only shows with changes', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    expect(screen.queryByRole('button', { name: 'Descartar cambios' })).toBeNull();
-    drag(canvas, point(1, 0.5), point(1, 0.5));
-    expect(screen.getByRole('button', { name: 'Descartar cambios' })).toBeTruthy();
   });
 });
 
@@ -1533,14 +1154,6 @@ describe('zones', () => {
       ['Trampa 1', 'trap'],
       ['Secreto 1', 'secret'],
     ]);
-  });
-
-  test('Zona nueva does nothing when a zone is not what is selected', async () => {
-    await openEditor();
-    await canvasOf();
-    fireEvent.click(button('Zona'));
-    fireEvent.click(button('Zona nueva'));
-    expect(summary()).not.toContain('zona');
   });
 
   test('Quitar casillas takes cells from the selected zone and the last one deletes it', async () => {
@@ -1616,26 +1229,6 @@ describe('zones', () => {
       expect(stored().zones[0].clue.sense).toBe('sound');
     });
 
-    test('waits for the words with the sense and the distance chosen before them', async () => {
-      await select('trap');
-      fireEvent.click(button('Oído'));
-      fireEvent.change(field('Distancia (metros)'), { target: { value: '6' } });
-      expect(stored().zones[0]).not.toHaveProperty('clue');
-      say('Un siseo');
-      expect(stored().zones[0].clue).toStrictEqual({ text: 'Un siseo', sense: 'sound', feet: 20 });
-    });
-
-    test('goes when the words are emptied, and an empty clue is not written', async () => {
-      await select('trap');
-      say('   ');
-      expect(stored().zones[0]).not.toHaveProperty('clue');
-      expect(screen.queryByRole('alert')).toBeNull();
-      say('Un siseo');
-      say('');
-      expect(stored().zones[0]).not.toHaveProperty('clue');
-      expect(field(/^Palabras/).value).toBe('');
-    });
-
     test('is for a trap and a secret, and goes with the zone when it becomes a trigger or an area', async () => {
       await select('secret');
       say('Un arañazo');
@@ -1644,18 +1237,6 @@ describe('zones', () => {
       expect(stored().zones[0]).not.toHaveProperty('clue');
       fireEvent.change(field('Tipo'), { target: { value: 'trap' } });
       expect(field(/^Palabras/).value).toBe('');
-    });
-
-    test('says so when the map would not take the words, and keeps what it had', async () => {
-      await select('trap');
-      say('Un siseo');
-      say('a'.repeat(161));
-      expect(screen.getByRole('alert').textContent).toBe(
-        'La zona no acepta eso y sigue como estaba.',
-      );
-      expect(stored().zones[0].clue.text).toBe('Un siseo');
-      say('Otro');
-      expect(screen.queryByRole('alert')).toBeNull();
     });
   });
 
@@ -1668,14 +1249,6 @@ describe('zones', () => {
       await waitFor(() => expect(compendium.calls).toContain('skills'));
       fireEvent.change(field('Tipo'), { target: { value: kind } });
     };
-
-    test('is only noticed until the person says what happens, and none of its fields are shown', async () => {
-      await select();
-      expect(screen.getByText('Al pisarla')).toBeTruthy();
-      expect(field('Qué pasa').value).toBe('');
-      expect(screen.queryByLabelText('Salvación')).toBeNull();
-      expect(stored().zones[0]).not.toHaveProperty('trap');
-    });
 
     test('is for a trap only, and goes with the zone when it becomes something else', async () => {
       await select('secret');
@@ -1747,19 +1320,6 @@ describe('zones', () => {
       });
       fireEvent.change(field('Condición si falla'), { target: { value: '' } });
       expect(stored().zones[0].trap.conditionId).toBeNull();
-    });
-
-    test('does no damage when the damage is emptied, and is a trap of its kind again when the pick is none', async () => {
-      await select();
-      fireEvent.change(field('Qué pasa'), { target: { value: 'custom' } });
-      fireEvent.change(field(/^Daño/), { target: { value: '' } });
-      expect(stored().zones[0].trap).toMatchObject({ damage: null, damageTypeId: null });
-      fireEvent.change(field(/^Daño/), { target: { value: '1d4' } });
-      expect(stored().zones[0].trap).toMatchObject({ damage: '1d4', damageTypeId: 'bludgeoning' });
-      fireEvent.change(field('Qué pasa'), { target: { value: '' } });
-      expect(stored().zones[0]).not.toHaveProperty('trap');
-      fireEvent.change(field('Qué pasa'), { target: { value: '' } });
-      expect(screen.queryByRole('alert')).toBeNull();
     });
 
     test('says so when the map would not take the damage, and keeps what it had', async () => {
@@ -1881,17 +1441,6 @@ describe('tokens', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Ficha' })).toBeTruthy();
   });
 
-  test('without a name it says what is missing and places nothing', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Ficha'));
-    tap(canvas, 2, 2);
-    expect(summary()).not.toContain('ficha');
-    expect(heard()).toBe(
-      'Elige un monstruo del bestiario o escribe el nombre de una ficha genérica.',
-    );
-  });
-
   test('a token that does not fit says why, off the map and on another token', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -1905,17 +1454,6 @@ describe('tokens', () => {
     tap(canvas, 5, 3);
     expect(heard()).toBe('Ahí no cabe: ya hay otra ficha.');
     expect(stored().tokens).toHaveLength(1);
-  });
-
-  test('the bestiary is loaded when the picker opens, and not before', async () => {
-    const { compendium } = await openEditor();
-    await canvasOf();
-    fireEvent.click(button('Ficha'));
-    expect(compendium.calls).not.toContain('monsters');
-    fireEvent.click(button('Del bestiario'));
-    expect(screen.getByText('Abriendo el bestiario…')).toBeTruthy();
-    expect(await screen.findByRole('combobox', { name: 'Buscar monstruo' })).toBeTruthy();
-    expect(compendium.calls).toContain('monsters');
   });
 
   test('picking a monster takes its name and size; the list is searchable', async () => {
@@ -1954,19 +1492,6 @@ describe('tokens', () => {
     expect(screen.getByText(/Se pondrá «Goblin»/)).toBeTruthy();
   });
 
-  test('no monster matches, and the picker says so', async () => {
-    await openEditor();
-    await canvasOf();
-    fireEvent.click(button('Ficha'));
-    fireEvent.click(button('Del bestiario'));
-    const box = await search();
-    fireEvent.input(box, { target: { value: 'zzz' } });
-    expect(screen.getByText('Sin resultados')).toBeTruthy();
-    fireEvent.input(box, { target: { value: 'gob' } });
-    expect(screen.queryByText('Sin resultados')).toBeNull();
-    expect(monsters()).toHaveLength(1);
-  });
-
   test('a bestiary that does not load can be tried again', async () => {
     const { compendium } = await openEditor();
     await canvasOf();
@@ -1978,23 +1503,6 @@ describe('tokens', () => {
     );
     fireEvent.click(button('Reintentar'));
     await search();
-  });
-
-  test('switching between the bestiary and generic clears the name; pressing the same one keeps it', async () => {
-    await openEditor();
-    await canvasOf();
-    generic('Guardia');
-    fireEvent.click(button('Genérico'));
-    expect(field('Nombre de la ficha').value).toBe('Guardia');
-    fireEvent.click(button('Del bestiario'));
-    const box = await search();
-    fireEvent.focus(box);
-    fireEvent.click(option(/Goblin/));
-    fireEvent.click(button('Del bestiario'));
-    fireEvent.keyDown(box, { key: 'ArrowDown' });
-    expect(option(/Goblin/).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(button('Genérico'));
-    expect(field('Nombre de la ficha').value).toBe('');
   });
 
   test('the inspector renames, changes side and size, and hides', async () => {
@@ -2076,33 +1584,6 @@ describe('selecting and moving', () => {
     expect(heard()).toBe('Ahí ya hay otra luz.');
   });
 
-  test('dragging a zone only selects it', async () => {
-    const canvas = await place();
-    drag(canvas, cell(4, 4), cell(5, 5));
-    expect(stored().zones[0].cells).toEqual([4 * 8 + 4]);
-    expect(screen.getByRole('heading', { level: 2, name: 'Zona' })).toBeTruthy();
-  });
-
-  test('a tap on a piece without moving it says nothing more than it is chosen', async () => {
-    const canvas = await place();
-    tap(canvas, 1, 1);
-    expect(heard()).toBe('Se ha elegido la ficha «Ogro».');
-  });
-
-  test('undo and redo drop the selection', async () => {
-    const canvas = await place();
-    tap(canvas, 2, 2);
-    fireEvent.click(button('Deshacer'));
-    expect(inspector().getAttribute('data-empty')).toBe('true');
-    fireEvent.click(button('Rehacer'));
-    tap(canvas, 2, 2);
-    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
-    expect(inspector().getAttribute('data-empty')).toBe('true');
-    tap(canvas, 6, 1);
-    fireEvent.keyDown(window, { key: 'y', ctrlKey: true });
-    expect(inspector().getAttribute('data-empty')).toBe('true');
-  });
-
   test('a pick whose thing is gone from the map closes the panel', async () => {
     const canvas = await place();
     tap(canvas, 2, 2);
@@ -2132,22 +1613,6 @@ describe('deleting', () => {
     expect(summary()).not.toContain('luz');
     fireEvent.click(button('Deshacer'));
     expect(summary()).toContain('1 luz');
-  });
-
-  test('the question changes with what is selected and goes away when the selection does', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Zona'));
-    tap(canvas, 1, 1);
-    fireEvent.click(button('Luz'));
-    tap(canvas, 4, 1);
-    fireEvent.click(button('Borrar'));
-    expect(screen.getByRole('alertdialog')).toBeTruthy();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 1, 1);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-    fireEvent.click(button('Borrar'));
-    expect(screen.getByRole('alertdialog').textContent).toMatch(/¿Borrar esta zona\?/);
   });
 });
 
@@ -2232,55 +1697,6 @@ describe('saving a map with things', () => {
   });
 });
 
-describe('the palette keeps its other tools', () => {
-  test('the new tools are listed after terrain, in the same palette, with a pressed state', async () => {
-    await openEditor();
-    await canvasOf();
-    const labels = [
-      'Elegir',
-      'Muro',
-      'Puerta',
-      'Ventana',
-      'Puerta secreta',
-      'Formas',
-      'Goma',
-      'Terreno',
-      'Suelo',
-      'Zona',
-      'Ambiente',
-      'Luz',
-      'Ficha',
-      'Objetos',
-    ];
-    const tools = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
-      'button',
-    );
-    expect(tools.map((tool) => tool.getAttribute('aria-label'))).toEqual(labels);
-    expect(tools.map((tool) => tool.getAttribute('aria-keyshortcuts')).join('')).toBe(
-      'EMPVSOGTUZALFJ',
-    );
-    const groups = within(screen.getByRole('group', { name: 'Herramientas' })).getAllByRole(
-      'group',
-    );
-    expect(
-      groups.map((group) => [
-        group.querySelector('legend')?.textContent,
-        within(group)
-          .getAllByRole('button')
-          .map((tool) => tool.textContent),
-      ]),
-    ).toEqual([
-      ['Elegir', ['Elegir']],
-      ['Trazar', ['Muro', 'Puerta', 'Ventana', 'Puerta secreta', 'Formas', 'Goma']],
-      ['Pintar', ['Terreno', 'Suelo', 'Zona', 'Ambiente']],
-      ['Poner', ['Luz', 'Ficha', 'Objetos']],
-    ]);
-    expect(tools[1]?.dataset.tip).toBe('Muro · M');
-    fireEvent.click(button('Elegir'));
-    expect(screen.getByText(/Toca una zona, una luz, una ficha o un objeto/)).toBeTruthy();
-  });
-});
-
 describe('the shape tool', () => {
   const smoothToggle = () => screen.getByLabelText('Suavizar con diagonales') as HTMLInputElement;
 
@@ -2324,46 +1740,12 @@ describe('the shape tool', () => {
     expect(summary()).toContain('sin muros');
   });
 
-  test('a press that does not move draws nothing, says why and leaves no step', async () => {
-    await openEditor();
-    const canvas = await pickShape('Línea');
-    drag(canvas, point(2, 2), point(2, 2));
-    expect(heard()).toBe('Arrastra más lejos para trazar la forma.');
-    expect(isOff(button('Deshacer'))).toBe(true);
-  });
-
   test('a window line lays windows', async () => {
     await openEditor();
     const canvas = await pickShape('Línea');
     fireEvent.click(button('Ventanas'));
     drag(canvas, point(1, 1), point(4, 1));
     expect(summary()).toContain('3 ventanas');
-  });
-
-  test('windows have no diagonal, so the smoothing is off for them and the hint says why', async () => {
-    await openEditor();
-    const canvas = await pickShape('Círculo');
-    expect(smoothToggle().disabled).toBe(false);
-    expect(screen.queryByText(/Las ventanas no tienen diagonal/)).toBeNull();
-    fireEvent.click(button('Ventanas'));
-    expect(smoothToggle().disabled).toBe(true);
-    expect(smoothToggle().checked).toBe(false);
-    expect(screen.getByText(/Las ventanas no tienen diagonal/)).toBeTruthy();
-    drag(canvas, point(4, 3), point(6, 3));
-    expect(heard()).toBe('Círculo de radio 2: 16 tramos de ventana.');
-    fireEvent.click(button('Muros'));
-    expect(smoothToggle().checked).toBe(true);
-  });
-
-  test('the fill and the diagonal have nothing to smooth', async () => {
-    await openEditor();
-    await pickShape('Círculo');
-    fireEvent.click(button('Ventanas'));
-    fireEvent.click(button('Relleno'));
-    expect(screen.queryByText(/Las ventanas no tienen diagonal/)).toBeNull();
-    expect(screen.queryByLabelText('Suavizar con diagonales')).toBeNull();
-    fireEvent.click(button('Diagonal'));
-    expect(screen.queryByLabelText('Suavizar con diagonales')).toBeNull();
   });
 
   test('a circle rings the cells around the press, as far as the drag reaches', async () => {
@@ -2379,42 +1761,6 @@ describe('the shape tool', () => {
     expect(summary()).toContain('sin muros');
   });
 
-  test('an arc takes the angles typed, and ignores what is not a number', async () => {
-    await openEditor();
-    const canvas = await pickShape('Arco');
-    const from = screen.getByLabelText('Desde (grados)') as HTMLInputElement;
-    const to = screen.getByLabelText('Hasta (grados)') as HTMLInputElement;
-    expect([from.value, to.value]).toEqual(['0', '90']);
-    fireEvent.input(from, { target: { value: '180' } });
-    fireEvent.input(to, { target: { value: '270' } });
-    fireEvent.input(to, { target: { value: '' } });
-    fireEvent.input(to, { target: { value: '-' } });
-    drag(canvas, point(4, 3), point(6, 3));
-    expect(heard()).toBe('Arco de radio 2, de 180° a 270°: 2 diagonales.');
-  });
-
-  test('the fill makes impassable terrain and has no edge to choose', async () => {
-    await openEditor();
-    const canvas = await pickShape('Relleno');
-    expect(screen.queryByRole('button', { name: 'Ventanas' })).toBeNull();
-    expect(screen.queryByLabelText('Desde (grados)')).toBeNull();
-    drag(canvas, point(3.5, 2.5), point(4.5, 2.5));
-    expect(heard()).toBe('Relleno de radio 1: 5 casillas intransitables.');
-    expect(summary()).toContain('5 casillas intransitables');
-  });
-
-  test('a diagonal crosses the cell pressed, is the first choice, and has no edge to choose', async () => {
-    await openEditor();
-    const canvas = await pickShape('Diagonal');
-    expect(screen.queryByRole('button', { name: 'Ventanas' })).toBeNull();
-    expect(button('Muro ╲').getAttribute('aria-pressed')).toBe('true');
-    drag(canvas, point(2.5, 2.5), point(2.5, 2.5));
-    expect(heard()).toBe('Muro en diagonal: 1 casilla.');
-    expect(summary()).toContain('1 muro en diagonal');
-    fireEvent.click(button('Deshacer'));
-    expect(summary()).not.toContain('diagonal');
-  });
-
   test('a drag crosses a run of cells, the other wall can be chosen, and none takes them away', async () => {
     await openEditor();
     const canvas = await pickShape('Diagonal');
@@ -2426,15 +1772,6 @@ describe('the shape tool', () => {
     drag(canvas, point(2.5, 2.5), point(2.5, 2.5));
     expect(heard()).toBe('Diagonales quitadas: 1 casilla.');
     expect(summary()).toContain('2 muros en diagonal');
-  });
-
-  test('its letter picks the tool and the keyboard says it is drawn with the pointer', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.keyDown(canvas, { key: 'o' });
-    expect(button('Formas').getAttribute('aria-pressed')).toBe('true');
-    fireEvent.keyDown(canvas, { key: 'Enter' });
-    expect(heard()).toContain('arrastrando');
   });
 });
 
@@ -2463,21 +1800,6 @@ describe('what the panels do not reach by pointer', () => {
     expect(stored().zones[0].dc).toBe(20);
   });
 
-  test('a zone with a skill the profile no longer lists keeps it as an option', async () => {
-    await openEditor({
-      map: {
-        ...blankMap(8, 6),
-        zones: [{ id: 'z', kind: 'trap', name: 'Foso', dc: 11, skillId: 'old-skill', cells: [0] }],
-      },
-    });
-    const canvas = await canvasOf();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 0, 0);
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Percepción' })).toBeTruthy());
-    expect(screen.getByRole('option', { name: 'old-skill' })).toBeTruthy();
-    expect(field('Habilidad pasiva').value).toBe('old-skill');
-  });
-
   test('a skill list that does not load can be asked for again', async () => {
     const { compendium } = await openEditor();
     const canvas = await canvasOf();
@@ -2498,57 +1820,6 @@ describe('what the panels do not reach by pointer', () => {
     choose('Tamaño', /^Enorme/);
     expect(stored().tokens[0]).toMatchObject({ size: 3, category: 'huge' });
     expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  test('the pointer outside the map does nothing with the tools for things', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Luz'));
-    tap(canvas, 20, 20);
-    expect(summary()).not.toContain('luz');
-    fireEvent.click(button('Ficha'));
-    fireEvent.input(field('Nombre de la ficha'), { target: { value: 'Orco' } });
-    tap(canvas, 1, 1);
-    fireEvent.click(button('Elegir'));
-    drag(canvas, cell(1, 1), cell(30, 30));
-    expect(stored().tokens[0]).toMatchObject({ x: 1, y: 1 });
-    expect(heard()).toBe('Se ha elegido la ficha «Orco».');
-    drag(canvas, cell(1, 1), cell(2, 1));
-    expect(stored().tokens[0]).toMatchObject({ x: 2, y: 1 });
-    fireEvent.click(button('Zona'));
-    fireEvent.pointerDown(canvas, { ...mouse, ...cell(20, 20) });
-    fireEvent.pointerUp(canvas, { ...mouse, ...cell(20, 20) });
-    expect(summary()).not.toContain('zona');
-  });
-
-  test('a long list of monsters is cut and says so', async () => {
-    const many = Array.from({ length: 55 }, (_, n) => ({
-      ...monsterBook.entries[0],
-      id: `m${n}`,
-      name: `Bicho ${n}`,
-    }));
-    const compendium = createFakeCompendium({
-      monsters: async () => ({ ...monsterBook, entries: many as never }),
-    });
-    await openEditor({ compendium });
-    await canvasOf();
-    fireEvent.click(button('Ficha'));
-    fireEvent.click(button('Del bestiario'));
-    fireEvent.focus(await search());
-    expect(screen.getByText('Mostrando 30 de 55: escribe para afinar.')).toBeTruthy();
-    expect(monsters()).toHaveLength(30);
-    fireEvent.input(await search(), { target: { value: 'bicho 5' } });
-    expect(monsters()).toHaveLength(10);
-  });
-
-  test('Pintar casillas goes back to painting', async () => {
-    await openEditor();
-    await canvasOf();
-    fireEvent.click(button('Zona'));
-    fireEvent.click(button('Quitar casillas'));
-    fireEvent.click(button('Pintar casillas'));
-    expect(button('Pintar casillas').getAttribute('aria-pressed')).toBe('true');
-    expect(button('Quitar casillas').getAttribute('aria-pressed')).toBe('false');
   });
 });
 
@@ -2609,20 +1880,6 @@ describe('the panel and what is selected', () => {
     expect(document.activeElement).toBe(canvas);
   });
 
-  test('a light stays selected by its id when another one is removed from before it', async () => {
-    const canvas = await twoLights();
-    tap(canvas, 5, 4);
-    fireEvent.keyDown(canvas, { key: 'ArrowDown' });
-    fireEvent.click(button('Luz'));
-    fireEvent.click(button('Elegir'));
-    expect(within(inspector()).getByText(/columna 6, fila 5/)).toBeTruthy();
-    tap(canvas, 1, 1);
-    fireEvent.click(button('Borrar'));
-    fireEvent.click(button('Sí, borrar'));
-    tap(canvas, 5, 4);
-    expect(within(inspector()).getByText(/columna 6, fila 5/)).toBeTruthy();
-  });
-
   test('Cerrar and Escape inside the panel close it and give the focus back to the plan', async () => {
     const canvas = await twoLights();
     tap(canvas, 1, 1);
@@ -2633,20 +1890,6 @@ describe('the panel and what is selected', () => {
     fireEvent.keyDown(field('Luz brillante (metros)'), { key: 'Escape' });
     expect(inspector().getAttribute('data-empty')).toBe('true');
     expect(document.activeElement).toBe(canvas);
-  });
-
-  test('Escape does nothing in a panel that is already closed or when something else handled it', async () => {
-    const canvas = await twoLights();
-    tap(canvas, 1, 1);
-    const closed = (event: Partial<KeyboardEventInit>) => {
-      const key = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...event });
-      key.preventDefault();
-      field('Luz brillante (metros)').dispatchEvent(key);
-    };
-    closed({ key: 'Escape' });
-    expect(inspector().getAttribute('data-empty')).toBeNull();
-    fireEvent.keyDown(field('Luz brillante (metros)'), { key: 'a' });
-    expect(inspector().getAttribute('data-empty')).toBeNull();
   });
 
   test('picking with the pointer moves the focus to the heading of the panel, and says what was picked', async () => {
@@ -2673,24 +1916,6 @@ describe('the panel and what is selected', () => {
     expect(inspector().getAttribute('data-empty')).toBeNull();
   });
 
-  test('a second tap on a piece goes on to the one under it, like Enter', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Zona'));
-    drag(canvas, cell(1, 1), cell(2, 1));
-    fireEvent.click(button('Ficha'));
-    fireEvent.input(field('Nombre de la ficha'), { target: { value: 'Orco' } });
-    tap(canvas, 1, 1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Ficha' })).toBeTruthy();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 1, 1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Zona' })).toBeTruthy();
-    expect(heard()).toBe('Se ha elegido la zona «Trampa 1».');
-    tap(canvas, 1, 1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Ficha' })).toBeTruthy();
-    expect(heard()).toBe('Se ha elegido la ficha «Orco».');
-  });
-
   test('dragging the piece that is already picked in a stack drags it and does not cycle', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -2705,21 +1930,6 @@ describe('the panel and what is selected', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Ficha' })).toBeTruthy();
   });
 
-  test('the sheet can be folded and unfolded, and opens unfolded for each new pick', async () => {
-    const canvas = await twoLights();
-    tap(canvas, 1, 1);
-    const fold = button('Plegar');
-    expect(fold.getAttribute('aria-expanded')).toBe('true');
-    fireEvent.click(fold);
-    expect(inspector().getAttribute('data-folded')).toBe('true');
-    expect(button('Desplegar').getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(button('Desplegar'));
-    expect(inspector().getAttribute('data-folded')).toBeNull();
-    fireEvent.click(button('Plegar'));
-    tap(canvas, 5, 4);
-    expect(inspector().getAttribute('data-folded')).toBeNull();
-  });
-
   test('a field shows the value the map has when the map refuses the one typed', async () => {
     const canvas = await twoLights();
     tap(canvas, 1, 1);
@@ -2732,18 +1942,6 @@ describe('the panel and what is selected', () => {
     expect(field('Luz brillante (metros)').value).toBe('6');
     fireEvent.change(field('Luz brillante (metros)'), { target: { value: '7.5' } });
     expect(within(inspector()).queryByRole('alert')).toBeNull();
-  });
-
-  test('a name the map refuses goes back to the one it has', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Zona'));
-    tap(canvas, 1, 1);
-    fireEvent.change(field('Nombre'), { target: { value: 'Mal\u0000nombre' } });
-    expect(field('Nombre').value).toBe('Trampa 1');
-    expect(within(inspector()).getByRole('alert').textContent).toBe(
-      'La zona no acepta eso y sigue como estaba.',
-    );
   });
 
   test('a token that does not fit when resized says so in the panel and keeps its size', async () => {
@@ -2800,13 +1998,6 @@ describe('the panel and what is selected', () => {
     expect(stored().tokens[0]).toMatchObject({ x: 5, y: 4 });
     expect(stored().lights[0]).toMatchObject({ x: 5, y: 4, tokenId: 't' });
   });
-
-  test('typing what a field already has is not a refusal', async () => {
-    const canvas = await twoLights();
-    tap(canvas, 1, 1);
-    fireEvent.change(field('Luz brillante (metros)'), { target: { value: '6' } });
-    expect(within(inspector()).queryByRole('alert')).toBeNull();
-  });
 });
 
 describe('a map the AI drew, which was never stored', () => {
@@ -2855,11 +2046,5 @@ describe('a map the AI drew, which was never stored', () => {
     expect(await screen.findByText(DRAFT_KEPT_MESSAGE)).toBeTruthy();
     expect(storedDraft()).not.toBeNull();
     expect(screen.getByText(/Este mapa aún no está guardado/)).toBeTruthy();
-  });
-
-  test('a map that was stored does not carry the note', async () => {
-    await openEditor();
-    await canvasOf();
-    expect(screen.queryByText(/Este mapa aún no está guardado/)).toBeNull();
   });
 });

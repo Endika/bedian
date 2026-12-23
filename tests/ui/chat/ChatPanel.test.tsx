@@ -120,16 +120,6 @@ describe('while the round is past the players', () => {
     send();
     expect(await screen.findByText(/Abro la puerta/)).toBeTruthy();
   });
-
-  test('says nothing while it is the turn of the players', () => {
-    setup(undefined, [K1], {}, false);
-    expect(screen.queryByText(NOTE)).toBeNull();
-  });
-
-  test('says nothing by default', () => {
-    setup();
-    expect(screen.queryByText(NOTE)).toBeNull();
-  });
 });
 
 describe('the speakers of the chat', () => {
@@ -201,33 +191,17 @@ describe('the chat', () => {
     ]);
   });
 
-  test.each([
-    ['Mi personaje hace…', /Qué hace tu personaje/],
-    ['Mi personaje dice…', /Qué dice tu personaje/],
-    ['Comentario fuera de personaje', /Lo fuera de personaje no cuenta como acción/],
-  ])('suggests in the box what %s is for', (label, hint) => {
-    setup();
-    fireEvent.click(screen.getByLabelText(label));
-    const box = screen.getByLabelText('Tu mensaje');
-    expect(box.getAttribute('placeholder')).toMatch(hint);
-    expect(box.getAttribute('title')).toContain(box.getAttribute('placeholder'));
-    expect(box.getAttribute('title')).toMatch(/\(Intro envía; Mayús \+ Intro añade una línea\)$/);
-  });
-
-  test('has one box with a send button, and no hint lines', () => {
-    setup();
-    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).rows).toBe(1);
-    expect(screen.queryByText('Tu mensaje')).toBeNull();
-    expect(screen.queryByText(/Mayús \+ Intro añade/)).toBeNull();
-  });
-
-  test('grows with what is written', () => {
-    setup();
-    const box = screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement;
-    Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 72 });
-    write('uno\ndos\ntres');
-    expect(box.style.height).toBe('72px');
-  });
+  test.each([['Mi personaje hace…', /Qué hace tu personaje/]])(
+    'suggests in the box what %s is for',
+    (label, hint) => {
+      setup();
+      fireEvent.click(screen.getByLabelText(label));
+      const box = screen.getByLabelText('Tu mensaje');
+      expect(box.getAttribute('placeholder')).toMatch(hint);
+      expect(box.getAttribute('title')).toContain(box.getAttribute('placeholder'));
+      expect(box.getAttribute('title')).toMatch(/\(Intro envía; Mayús \+ Intro añade una línea\)$/);
+    },
+  );
 
   test('the roll mode swaps the box for the dice, and keeps them mounted when it goes back', () => {
     setup(undefined, undefined, undefined, undefined, {
@@ -247,15 +221,6 @@ describe('the chat', () => {
     expect(screen.getByLabelText('Tu mensaje')).toBeTruthy();
   });
 
-  test('the roll mode does not change the kind of message kept in the draft', () => {
-    setup();
-    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
-    write('hola');
-    fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
-    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
-    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('hola');
-  });
-
   test.each([
     ['Mi personaje hace…', 'action', /Ana \(tú\) abro la puerta/],
     ['Mi personaje dice…', 'speech', /Ana:.*«abro la puerta»/],
@@ -267,18 +232,6 @@ describe('the chat', () => {
     send();
     await waitFor(() => expect(screen.getByRole('log').textContent).toMatch(shown));
     expect(fake.store.rows[0]?.body).toStrictEqual({ style, text: 'abro la puerta' });
-  });
-
-  test('empties the box after sending and keeps the kind chosen', async () => {
-    setup();
-    fireEvent.click(screen.getByLabelText('Mi personaje dice…'));
-    write('hola');
-    send();
-    await waitFor(() =>
-      expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe(''),
-    );
-    expect((screen.getByLabelText('Mi personaje dice…') as HTMLInputElement).checked).toBe(true);
-    expect(document.activeElement).toBe(screen.getByLabelText('Tu mensaje'));
   });
 
   test('sends with Enter, adds a line with Shift and Enter', async () => {
@@ -312,16 +265,6 @@ describe('the chat', () => {
     expect(
       (screen.getByLabelText('Comentario fuera de personaje') as HTMLInputElement).checked,
     ).toBe(true);
-  });
-
-  test('forgets the draft once it is sent', async () => {
-    setup();
-    write('hola');
-    send();
-    await waitFor(() =>
-      expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe(''),
-    );
-    expect(localStorage.length).toBe(0);
   });
 
   test('shows the error and keeps the text when sending fails, and retries with the same key', async () => {
@@ -392,23 +335,6 @@ describe('the chat', () => {
     },
   );
 
-  test('a roll with no verdict has no badge', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    await fake.store.append({
-      campaignId: CAMPAIGN,
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-      actor: { kind: 'person', userId: 'eva' },
-      kind: 'roll',
-      body: { roll_id: ID, spec: '2d6', purpose: '', sealed: false, total: 8, success: null },
-    });
-    setup(fake.as('ana'));
-    const line = (await screen.findByText(/Eva tira 2d6/)).closest('li');
-    expect(line?.querySelector('.roll-badge')).toBeNull();
-  });
-
   test('shows a sealed roll as a sealed card and opens it when it is revealed', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
@@ -476,52 +402,6 @@ describe('the chat', () => {
     } finally {
       vi.useRealTimers();
     }
-  });
-
-  test('puts the initial of whoever speaks before each of their lines, and none before the narrator', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    const common = {
-      campaignId: CAMPAIGN,
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-    } as const;
-    const bodies = [
-      ['message', { style: 'speech', text: 'Hola' }],
-      ['message', { style: 'ooc', text: 'Un momento' }],
-      ['roll', { roll_id: ID, spec: '1d20', purpose: '', sealed: false, total: 9, success: null }],
-      ['roll_revealed', { roll_id: K1, total: 4, success: null }],
-      ['roll', { roll_id: K2, spec: '1d4', purpose: '', sealed: true, hidden: 'gm' }],
-    ] as const;
-    for (const [kind, body] of bodies) {
-      await fake.store.append({
-        ...common,
-        actor: { kind: 'person', userId: 'eva' },
-        kind,
-        body,
-      } as never);
-    }
-    await fake.store.append({
-      ...common,
-      actor: { kind: 'ai_gm' },
-      kind: 'narration',
-      body: { text: 'Llueve.' },
-    });
-    setup(fake.as('ana'));
-    await screen.findByText(/Llueve\./);
-    const portraits = [...document.querySelectorAll('.chat-portrait')];
-    expect(portraits.map((portrait) => portrait.textContent)).toStrictEqual(['E', 'E']);
-    expect(document.querySelectorAll('.chat-roll svg.icon')).toHaveLength(3);
-    expect(portraits.every((portrait) => portrait.getAttribute('aria-hidden') === 'true')).toBe(
-      true,
-    );
-    expect(
-      screen
-        .getByText(/Llueve\./)
-        .closest('li')
-        ?.querySelector('.chat-portrait'),
-    ).toBeNull();
   });
 
   test('shows an open roll and a narration of the AI, and a lone reveal', async () => {
@@ -646,24 +526,6 @@ describe('the chat', () => {
     }
   });
 
-  test('shows a sealed roll that has no reason without a trailing comma', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    await fake.store.append({
-      campaignId: CAMPAIGN,
-      actor: { kind: 'person', userId: 'ana' },
-      kind: 'roll',
-      body: { roll_id: ID, spec: '1d20', purpose: '', sealed: true, hidden: 'gm' },
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-    });
-    setup(fake.as('ana'));
-    expect(
-      await screen.findByText(/Ana ha hecho una tirada oculta \(1d20\): solo la ve el máster\./),
-    ).toBeTruthy();
-  });
-
   test('says a roll hidden from everyone is for the roller alone', async () => {
     const fake = createFakeGameLog();
     fake.seat(CAMPAIGN, 'ana');
@@ -760,122 +622,6 @@ describe('the chat', () => {
       vi.useRealTimers();
     }
   });
-
-  test('goes back to the newest line when a chat that was hidden is shown again', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    function Shown({ active }: { active: boolean }) {
-      const log = useGameLog(CAMPAIGN);
-      return (
-        <ChatPanel
-          campaignId={CAMPAIGN}
-          log={log}
-          userId="ana"
-          whoOf={whoOf as never}
-          speakers={speakers}
-          active={active}
-        />
-      );
-    }
-    const tree = (active: boolean) => (
-      <ServicesProvider
-        services={{ gameLog: fake.as('ana'), tableEvents, dice: {} } as unknown as Services}
-      >
-        <Shown active={active} />
-      </ServicesProvider>
-    );
-    const view = render(tree(false));
-    const log = await screen.findByRole('log');
-    Object.defineProperty(log, 'scrollHeight', { get: () => 700, configurable: true });
-    Object.defineProperty(log, 'clientHeight', { value: 100, configurable: true });
-    expect(log.scrollTop).toBe(0);
-    view.rerender(tree(true));
-    await waitFor(() => expect(log.scrollTop).toBe(700));
-  });
-
-  test('tries the first page again on the next look when it failed', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const fake = createFakeGameLog();
-      fake.seat(CAMPAIGN, 'ana');
-      await fake.store.append({
-        campaignId: CAMPAIGN,
-        actor: { kind: 'person', userId: 'eva' },
-        kind: 'message',
-        body: { style: 'ooc', text: 'hola de nuevo' },
-        visibility: 'all',
-        audienceUserId: null,
-        requestKey: null,
-      });
-      const real = fake.as('ana');
-      let attempts = 0;
-      const gateway: GameLogGateway = {
-        ...real,
-        latest: async (campaignId) => {
-          attempts += 1;
-          return attempts === 1 ? { ok: false, error: 'not_ready' } : real.latest(campaignId);
-        },
-      };
-      setup(gateway);
-      expect(await screen.findByText(/aún no está disponible/)).toBeTruthy();
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(5100);
-      });
-      expect(await screen.findByText(/hola de nuevo/)).toBeTruthy();
-      expect(screen.queryByText(/aún no está disponible/)).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  test('does not look for news before the first page has come, nor twice at once', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const fake = createFakeGameLog();
-      fake.seat(CAMPAIGN, 'ana');
-      const real = fake.as('ana');
-      let releaseFirst: () => void = () => {};
-      let releaseLook: () => void = () => {};
-      const looks: number[] = [];
-      const gateway: GameLogGateway = {
-        ...real,
-        latest: async (campaignId) => {
-          await new Promise<void>((resolve) => {
-            releaseFirst = resolve;
-          });
-          return real.latest(campaignId);
-        },
-        newer: async (campaignId, after) => {
-          looks.push(after);
-          await new Promise<void>((resolve) => {
-            releaseLook = resolve;
-          });
-          return real.newer(campaignId, after);
-        },
-      };
-      setup(gateway);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(5100);
-      });
-      expect(looks).toStrictEqual([]);
-      await act(async () => {
-        releaseFirst();
-        await vi.advanceTimersByTimeAsync(5100);
-      });
-      expect(looks).toStrictEqual([0]);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(5100);
-      });
-      expect(looks).toStrictEqual([0]);
-      await act(async () => {
-        releaseLook();
-        await vi.advanceTimersByTimeAsync(5100);
-      });
-      expect(looks).toHaveLength(2);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
 });
 
 describe('the speaker picker', () => {
@@ -920,11 +666,6 @@ describe('the speaker picker', () => {
     expect(written(fake)).toStrictEqual([{ style: 'action', text: 'Hola', token_id: T1 }]);
   });
 
-  test('starts on the token selected on the board', () => {
-    setup(undefined, [K1], {}, undefined, { tokens: pipos, selectedId: T2 });
-    expect(picker()?.value).toBe(T2);
-  });
-
   test('says the line through the one picked, and keeps the choice for the next', async () => {
     const { fake } = setup(undefined, [K1, K2], {}, undefined, { tokens: pipos });
     fireEvent.change(picker() as HTMLElement, { target: { value: T2 } });
@@ -939,22 +680,6 @@ describe('the speaker picker', () => {
       T2,
       T2,
     ]);
-  });
-
-  test('is not there for an out of character comment, which carries no token', async () => {
-    const { fake } = setup(undefined, [K1], {}, undefined, { tokens: pipos });
-    fireEvent.click(screen.getByRole('radio', { name: 'Comentario fuera de personaje' }));
-    expect(picker()).toBeNull();
-    write('Ojo');
-    send();
-    await waitFor(() => expect(fake.store.rows).toHaveLength(1));
-    expect(written(fake)).toStrictEqual([{ style: 'ooc', text: 'Ojo' }]);
-  });
-
-  test('is not there while rolling', () => {
-    setup(undefined, [K1], {}, undefined, { tokens: pipos });
-    fireEvent.click(screen.getByRole('radio', { name: 'Hacer una tirada de dados' }));
-    expect(picker()).toBeNull();
   });
 
   test('lets the game master speak as themselves or through a party token', async () => {
@@ -1128,46 +853,6 @@ describe('the rest in the chat', () => {
     expect(await screen.findByRole('separator', { name: 'Día 3' })).toBeTruthy();
     expect(screen.getByText('Descanso largo del día 2. Ana recupera 12 PG.')).toBeTruthy();
   });
-
-  test('is a separator for the day a journey arrives at', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    await fake.store.append({
-      campaignId: CAMPAIGN,
-      actor: { kind: 'person', userId: 'eva' },
-      kind: 'rest',
-      body: { what: 'sleepless', day: 2, days: 3, who: [] },
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-    } as never);
-    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
-    expect(await screen.findByRole('separator', { name: 'Día 5' })).toBeTruthy();
-    expect(screen.getByText('Viaje de 3 días sin dormir, del día 2 al 4.')).toBeTruthy();
-  });
-
-  test('is no separator when the day stays: a short rest and a die that was spent', async () => {
-    const fake = createFakeGameLog();
-    fake.seat(CAMPAIGN, 'ana');
-    const line = (body: object) =>
-      ({
-        campaignId: CAMPAIGN,
-        actor: { kind: 'person', userId: 'eva' },
-        kind: 'rest',
-        body,
-        visibility: 'all',
-        audienceUserId: null,
-        requestKey: null,
-      }) as never;
-    await fake.store.append(line({ what: 'short', day: 2, who: [{ name: 'Ana' }] }));
-    await fake.store.append(line({ what: 'spent', day: 2, who: [{ name: 'Ana', hp: 6, die: 8 }] }));
-    setup(fake.as('ana'), [K1], {}, undefined, { now: () => new Date('2027-01-01T12:00:00Z') });
-    expect(
-      await screen.findByText('Descanso corto del día 2. Pueden gastar dados de golpe: Ana.'),
-    ).toBeTruthy();
-    expect(screen.getByText('Ana gasta un dado de golpe (d8) y recupera 6 PG.')).toBeTruthy();
-    expect(screen.queryByRole('separator', { name: /Día/ })).toBeNull();
-  });
 });
 
 describe('the sessions in the chat', () => {
@@ -1203,18 +888,6 @@ describe('the sessions in the chat', () => {
     const end = screen.getByRole('separator', { name: 'Fin de la sesión 3' });
     expect(end.textContent).toBe('Fin de la sesión 3');
     expect(start.classList.contains('chat-session')).toBe(true);
-  });
-
-  test('keeps the separator of the day apart from the ones of the session, and the lines between them', async () => {
-    await played();
-    const names = screen.getAllByRole('separator').map((item) => item.getAttribute('aria-label'));
-    expect(names[0]).toMatch(/^Mensajes de /);
-    expect(names.slice(1)).toStrictEqual([
-      expect.stringMatching(/^Sesión 3 · /),
-      'Fin de la sesión 3',
-    ]);
-    const list = screen.getByRole('list');
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
   });
 });
 

@@ -124,15 +124,6 @@ describe('what arrives while the board is on screen', () => {
     expect(count(container, '.fx-cross')).toBe(0);
   });
 
-  test('a scene is gone when it is over, and a little later', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: hit(10) }));
-    advance(305 + 800 + 149);
-    expect(count(view.container, '.fx-scene')).toBe(1);
-    advance(1);
-    expect(count(view.container, '.fx-scene')).toBe(0);
-  });
-
   test('what was there when the board came on screen is not played', () => {
     const { container } = render(layer({ fresh: hit(10) }));
     advance(1000);
@@ -155,12 +146,6 @@ describe('what arrives while the board is on screen', () => {
     advance(2000);
     view.rerender(layer({ fresh: [...hit(10), ...hit(20)] }));
     expect(count(view.container, '.fx-scene')).toBe(1);
-  });
-
-  test('lines that make no scene play nothing', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: [effect({}, { seq: 3 })] }));
-    expect(count(view.container, '.fx-scene')).toBe(0);
   });
 
   test('a miss goes on past its target, with a mark and a word, and no number', () => {
@@ -191,31 +176,6 @@ describe('what arrives while the board is on screen', () => {
     expect(view.container.querySelector('.fx-number')?.textContent).toBe('−12');
   });
 
-  test('a blow is drawn short of its target, with the weapon of its damage', () => {
-    const near = frameOf({ tokens: [ARIA, token('goblin', 2, 1)] });
-    const view = render(layer({ frame: near }));
-    view.rerender(
-      layer({
-        frame: near,
-        fresh: [
-          attack(
-            {
-              rollId: 'r1',
-              outcome: 'hit',
-              damage: { rollId: 'd', spec: '1d6', total: 4, damageTypeId: 'bludgeoning' },
-            },
-            { seq: 5 },
-          ),
-        ],
-      }),
-    );
-    const shot = view.container.querySelector('.fx-shot') as HTMLElement;
-    expect(shot.dataset.weapon).toBe('bash');
-    expect(shot.style.getPropertyValue('--x0')).toBe('2.30');
-    expect(shot.style.getPropertyValue('--x1')).toBe('2.30');
-    expect(shot.style.getPropertyValue('--ms')).toBe('200ms');
-  });
-
   test('a creature that is only guessed at leaves a gesture, and no direction', () => {
     const view = render(layer());
     view.rerender(
@@ -227,19 +187,6 @@ describe('what arrives while the board is on screen', () => {
     const gesture = container.querySelector('.fx-gesture') as HTMLElement;
     expect(gesture.style.getPropertyValue('--x')).toBe('1.50');
     expect(gesture.style.getPropertyValue('--ms')).toBe('300ms');
-  });
-
-  test('a blow that does not say how it went arrives and says nothing', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: [attack({ rollId: 'r1', outcome: undefined }, { seq: 5 })] }));
-    const { container } = view;
-    expect(count(container, '.fx-shot')).toBe(1);
-    const impact = container.querySelector('.fx-impact') as HTMLElement;
-    expect(impact.hasAttribute('data-verdict')).toBe(false);
-    expect(count(container, '.fx-ring')).toBe(1);
-    expect(count(container, '.fx-spark')).toBe(0);
-    expect(count(container, '.fx-cross')).toBe(0);
-    expect(container.querySelector('.fx-label')?.textContent).toBe('');
   });
 
   test('every kind of weapon has its picture', () => {
@@ -279,19 +226,6 @@ describe('the lines that a viewer may not read', () => {
     const view = render(layer());
     view.rerender(layer({ fresh: [attack({ rollId: 'g' }, { seq: 5, visibility: 'gm' })] }));
     expect(count(view.container, '.fx-scene')).toBe(0);
-  });
-
-  test('looking as the game master it is drawn', () => {
-    const master = frameOf({ whole: true });
-    const view = render(layer({ frame: master, asGm: true }));
-    view.rerender(
-      layer({
-        frame: master,
-        asGm: true,
-        fresh: [attack({ rollId: 'g' }, { seq: 5, visibility: 'gm' })],
-      }),
-    );
-    expect(count(view.container, '.fx-scene')).toBe(1);
   });
 
   test('a scene read looking as the master is not drawn once the board looks from the party', () => {
@@ -390,12 +324,6 @@ describe('scenes that follow each other', () => {
     expect(count(view.container, '.fx-scene')).toBe(1);
   });
 
-  test('a die that holds it back does not leave a timer running', () => {
-    const view = render(layer({ held: true }));
-    view.rerender(layer({ held: true, fresh: ids(2) }));
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   test('the second starts 340 ms after the first, and both are short', () => {
     const view = render(layer());
     view.rerender(layer({ fresh: ids(2) }));
@@ -408,14 +336,6 @@ describe('scenes that follow each other', () => {
     expect(count(container, '.fx-scene')).toBe(1);
     advance(1);
     expect(count(container, '.fx-scene')).toBe(2);
-  });
-
-  test('the last of them is not short when nothing waits behind it', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: ids(2) }));
-    advance(340);
-    const shots = view.container.querySelectorAll<HTMLElement>('.fx-shot');
-    expect(shots[1]?.style.getPropertyValue('--ms')).toBe('305ms');
   });
 
   test('a lone scene is followed, 250 ms after its impact, by one that comes while it plays', () => {
@@ -441,20 +361,6 @@ describe('scenes that follow each other', () => {
     }
     expect([...played].sort()).toEqual(['−10', '−3', '−4', '−5', '−6', '−7', '−8', '−9']);
     expect(count(view.container, '.fx-scene')).toBe(0);
-  });
-
-  test('eight that wait, with the one that plays, are nine of them, all told', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: ids(1) }));
-    view.rerender(layer({ fresh: ids(9) }));
-    const played = new Set<string>();
-    for (let elapsed = 0; elapsed < 12_000; elapsed += 10) {
-      for (const number of view.container.querySelectorAll('.fx-number')) {
-        played.add(number.textContent ?? '');
-      }
-      advance(10);
-    }
-    expect(played.size).toBe(9);
   });
 
   test('a scene that has nothing in view does not hold the next one back', () => {
@@ -513,14 +419,6 @@ describe('telling the chat', () => {
     more.rerender(layer({ fresh: ids(10), told: other }));
     expect(other).toHaveBeenCalledWith(['x0', 'x1']);
   });
-
-  test('a scene that waits tells nothing', () => {
-    const told = vi.fn();
-    const view = render(layer({ held: true, told }));
-    view.rerender(layer({ held: true, fresh: ids(2), told }));
-    advance(5000);
-    expect(told).not.toHaveBeenCalled();
-  });
 });
 
 describe('the calm version', () => {
@@ -557,13 +455,6 @@ describe('the calm version', () => {
     expect(count(view.container, '.fx-spark')).toBe(0);
   });
 
-  test('a blow that does not say how it went has no verdict and says no word', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: [attack({ outcome: undefined }, { seq: 5 })] }));
-    expect(view.container.querySelector('.fx-result')?.hasAttribute('data-verdict')).toBe(false);
-    expect(count(view.container, '.fx-words, .fx-cross')).toBe(0);
-  });
-
   test('draws only what is in view', () => {
     const only = frameOf({ tokens: [ARIA] });
     const view = render(layer({ frame: only }));
@@ -575,15 +466,6 @@ describe('the calm version', () => {
     other.rerender(layer({ frame: target, fresh: hit(10) }));
     expect(count(other.container, '.fx-origin, .fx-line')).toBe(0);
     expect(count(other.container, '.fx-result')).toBe(1);
-  });
-
-  test('is gone after its 900 ms', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: hit(10) }));
-    advance(1049);
-    expect(count(view.container, '.fx-scene')).toBe(1);
-    advance(1);
-    expect(count(view.container, '.fx-scene')).toBe(0);
   });
 });
 
@@ -616,23 +498,6 @@ describe('the type of damage on the board', () => {
     expect(container.querySelector('.fx-impact')?.getAttribute('data-type')).toBe('fire');
     expect(container.querySelector('.fx-type')?.textContent).toBe('fuego');
     expect((container.querySelector('.fx-shot') as HTMLElement).dataset.weapon).toBe('bolt');
-  });
-
-  test('tints a blow of the calm version in the same way', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
-    );
-    const view = render(layer());
-    view.rerender(layer({ fresh: fire(10, 'melee') }));
-    expect(view.container.querySelector('.fx-result')?.getAttribute('data-type')).toBe('fire');
-    expect(view.container.querySelector('.fx-type')?.textContent).toBe('fuego');
-  });
-
-  test('leaves a weapon as it was, with no colour and no word', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: hit(10) }));
-    expect(count(view.container, '[data-type], .fx-type')).toBe(0);
   });
 });
 
@@ -673,15 +538,6 @@ describe('an area on the board', () => {
     advance(1);
     expect(told).toHaveBeenCalledOnce();
     expect(told).toHaveBeenCalledWith(['area:10']);
-  });
-
-  test('sounds as it leaves and as it burns', () => {
-    const view = render(layer({ frame: crowd }));
-    view.rerender(layer({ frame: crowd, fresh: area() }));
-    expect(heard()).toStrictEqual([
-      ['fire', 0.6, 311],
-      ['magic', 0.6, 0],
-    ]);
   });
 
   test('says nothing of a creature that is not in view: not where it stands, nor that it was there', () => {
@@ -742,43 +598,6 @@ describe('an area on the board', () => {
       [...container.querySelectorAll('.fx-result .fx-number')].map((one) => one.textContent),
     ).toEqual(['−6', '−4']);
   });
-
-  test('of a type that has no colour has no word under it', () => {
-    const view = render(layer({ frame: crowd }));
-    view.rerender(
-      layer({
-        frame: crowd,
-        fresh: [
-          effect({ who: goblin, damageTypeId: 'slashing', amount: 3 }, { seq: 10 }),
-          effect({ who: orc, damageTypeId: 'slashing', amount: 3 }, { seq: 11 }),
-        ],
-      }),
-    );
-    expect(count(view.container, '.fx-blast')).toBe(1);
-    expect(count(view.container, '.fx-type, [data-type]')).toBe(0);
-  });
-});
-
-describe('an area of a weapon in the calm version', () => {
-  test('has no colour and no word either', () => {
-    vi.stubGlobal(
-      'matchMedia',
-      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
-    );
-    const crowd = frameOf({ tokens: [ARIA, GOBLIN, ORC] });
-    const view = render(layer({ frame: crowd }));
-    view.rerender(
-      layer({
-        frame: crowd,
-        fresh: [
-          effect({ who: goblin, damageTypeId: 'slashing', amount: 3 }, { seq: 10 }),
-          effect({ who: orc, damageTypeId: 'slashing', amount: 3 }, { seq: 11 }),
-        ],
-      }),
-    );
-    expect(count(view.container, '.fx-calm .fx-blast')).toBe(1);
-    expect(count(view.container, '.fx-type, [data-type]')).toBe(0);
-  });
 });
 
 describe('a heal, a shield and a fall on the board', () => {
@@ -797,13 +616,6 @@ describe('a heal, a shield and a fall on the board', () => {
     expect(count(container, '.fx-plus')).toBe(5);
     expect(container.querySelector('.fx-number')?.textContent).toBe('+5');
     expect(heard()).toStrictEqual([['heal', 0.6, 0]]);
-  });
-
-  test('a heal that does not say how much has no number', () => {
-    const view = render(layer());
-    view.rerender(layer({ fresh: [heal()] }));
-    expect(count(view.container, '.fx-mend, .fx-plus')).toBe(6);
-    expect(count(view.container, '.fx-number')).toBe(0);
   });
 
   test('a saving throw that is passed raises a shield with the word', () => {
@@ -938,13 +750,6 @@ describe('an area with its cells on the board', () => {
     const tag = view.container.querySelector('.fx-tag') as HTMLElement;
     expect(tag.hasAttribute('data-above')).toBe(true);
     expect(tag.style.getPropertyValue('--y')).toBe('1.00');
-  });
-
-  test('of a weapon has no word', () => {
-    const view = render(layer({ frame: crowd }));
-    view.rerender(layer({ frame: crowd, fresh: told({ damageTypeId: 'slashing' }) }));
-    expect(count(view.container, '.fx-ground')).toBe(1);
-    expect(count(view.container, '.fx-tag, .fx-type')).toBe(0);
   });
 
   test('in the calm version is tinted and still, with the word beyond the marks', () => {

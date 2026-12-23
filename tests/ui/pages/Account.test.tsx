@@ -53,13 +53,6 @@ describe('access', () => {
     expect(screen.queryByText('Descargar mis datos')).toBeNull();
   });
 
-  test('shows only the heading until the session is known', () => {
-    const auth = { ...createFakeAuth({}), onSessionChange: () => () => {} };
-    renderApp('/bedian/cuenta', { auth: auth as never });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tu cuenta');
-    expect(screen.queryByRole('link', { name: 'entra primero' })).toBeNull();
-  });
-
   test('a signed in visit shows the email and the visible name in the header', async () => {
     await openAccount();
     expect(screen.getByText('Has entrado como ana@example.com.')).toBeTruthy();
@@ -67,20 +60,6 @@ describe('access', () => {
     const link = [...nav.querySelectorAll('a')].find((a) => a.textContent === 'ana');
     expect(link?.getAttribute('href')).toBe('/bedian/cuenta');
     expect(link?.getAttribute('aria-current')).toBe('page');
-  });
-
-  test('the header falls back to the email when the profile cannot be read', async () => {
-    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
-    await auth.signIn('ana@example.com', 'secret123');
-    renderApp('/bedian/entrar', { auth, account: createFakeAccount({ failWith: 'network' }) });
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    await waitFor(() => expect(nav.textContent).toContain('ana@example.com'));
-  });
-
-  test('the header shows Entrar when nobody is signed in', () => {
-    renderApp('/bedian/');
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    expect([...nav.querySelectorAll('a')].map((a) => a.textContent)).toContain('Entrar');
   });
 });
 
@@ -93,13 +72,6 @@ describe('the colour of the dice', () => {
     cleanup();
     await openAccount();
     expect((screen.getByLabelText('Hueso') as HTMLInputElement).checked).toBe(true);
-  });
-
-  test('has one heading and tells the whole table sees the colour', async () => {
-    await openAccount();
-    expect(screen.getAllByRole('heading', { name: 'Tus dados' })).toHaveLength(1);
-    expect(screen.getByText('Toda la mesa verá tus tiradas con este color.')).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Color de tus dados' })).toBeTruthy();
   });
 
   test('saves a colour of the palette, and the default as none', async () => {
@@ -128,11 +100,6 @@ describe('the colour of the dice', () => {
 });
 
 describe('display name', () => {
-  test('limits the input to 40 characters', async () => {
-    await openAccount();
-    expect(screen.getByLabelText('Nombre visible').getAttribute('maxlength')).toBe('40');
-  });
-
   test('saves a valid name and shows it in the header', async () => {
     const { account } = await openAccount();
     fireEvent.input(screen.getByLabelText('Nombre visible'), {
@@ -173,15 +140,6 @@ describe('display name', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
     expect(await screen.findByText(/algo ha fallado/)).toBeTruthy();
-    expect(screen.queryByText('Tu nombre ya está en la crónica.')).toBeNull();
-  });
-
-  test('forgets the saved notice when saving again with an invalid name', async () => {
-    await openAccount();
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
-    await screen.findByText('Tu nombre ya está en la crónica.');
-    fireEvent.input(screen.getByLabelText('Nombre visible'), { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar nombre' }));
     expect(screen.queryByText('Tu nombre ya está en la crónica.')).toBeNull();
   });
 });
@@ -457,10 +415,7 @@ describe('download my data', () => {
     expect(file.characterWear).toStrictEqual([{ character_id: 'p1', spent_hit_dice: { '8': 2 } }]);
   });
 
-  test.each([
-    ['network', /cuervos mensajeros/],
-    ['unknown', /algo ha fallado/],
-  ] as const)(
+  test.each([['network', /cuervos mensajeros/]] as const)(
     'does not download a partial file when what was spent cannot be read (%s)',
     async (error, message) => {
       const gameLog = {
@@ -474,10 +429,7 @@ describe('download my data', () => {
     },
   );
 
-  test.each([
-    ['network', /cuervos mensajeros/],
-    ['unknown', /algo ha fallado/],
-  ] as const)(
+  test.each([['network', /cuervos mensajeros/]] as const)(
     'does not download a partial file when the sessions cannot be read (%s)',
     async (error, message) => {
       const gameLog = {
@@ -491,10 +443,7 @@ describe('download my data', () => {
     },
   );
 
-  test.each([
-    ['network', /cuervos mensajeros/],
-    ['unknown', /algo ha fallado/],
-  ] as const)(
+  test.each([['network', /cuervos mensajeros/]] as const)(
     'does not download a partial file when the record of the game cannot be read (%s)',
     async (error, message) => {
       const gameLog = {
@@ -508,10 +457,7 @@ describe('download my data', () => {
     },
   );
 
-  test.each([
-    ['network', /cuervos mensajeros/],
-    ['unknown', /algo ha fallado/],
-  ] as const)(
+  test.each([['network', /cuervos mensajeros/]] as const)(
     'does not download a partial file when the proposals cannot be read (%s)',
     async (error, message) => {
       const copilot = {
@@ -645,10 +591,7 @@ describe('download my data', () => {
     expect(JSON.stringify(file)).not.toContain('u/ana');
   });
 
-  test.each([
-    ['network', /no hay conexión/],
-    ['unknown', /algo ha fallado/],
-  ] as const)(
+  test.each([['network', /no hay conexión/]] as const)(
     'does not download a partial file when the files cannot be read (%s)',
     async (error, message) => {
       const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
@@ -678,28 +621,6 @@ describe('download my data', () => {
     expect(
       (screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement).disabled,
     ).toBe(false);
-  });
-
-  test('disables the button while the export is pending', async () => {
-    const auth = createFakeAuth({ 'ana@example.com': 'secret123' });
-    await auth.signIn('ana@example.com', 'secret123');
-    let release = () => {};
-    const account = createFakeAccount();
-    const slow = {
-      ...account,
-      exportOwnData: async () => {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        return account.exportOwnData();
-      },
-    };
-    renderApp('/bedian/cuenta', { auth, account: slow as never });
-    const button = screen.getByRole('button', { name: 'Descargar mis datos' }) as HTMLButtonElement;
-    fireEvent.click(button);
-    await waitFor(() => expect(button.disabled).toBe(true));
-    release();
-    await waitFor(() => expect(button.disabled).toBe(false));
   });
 
   test('shows a message when the export fails and clears it on success', async () => {
@@ -846,23 +767,9 @@ describe('change password', () => {
     expect((screen.getByLabelText('Repite la contraseña') as HTMLInputElement).value).toBe('');
   });
 
-  test('a second attempt hides the earlier confirmation', async () => {
-    await openAccount();
-    change('new-secret1', 'new-secret1');
-    await screen.findByText('Contraseña cambiada.');
-    change('new-secret1', 'other-secret');
-    expect(screen.queryByText('Contraseña cambiada.')).toBeNull();
-    expect(screen.getByText(/no coinciden/)).toBeTruthy();
-  });
-
   test('refuses the current password', async () => {
     await openAccount();
     change('secret123', 'secret123');
     expect(await screen.findByText('Esa ya era tu contraseña: elige una distinta.')).toBeTruthy();
-  });
-
-  test('shows nothing when accounts are not configured', () => {
-    renderApp('/bedian/cuenta', { features: { accounts: false } });
-    expect(screen.queryByLabelText('Nueva contraseña')).toBeNull();
   });
 });

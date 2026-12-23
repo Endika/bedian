@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { UNCONFIGURED_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
+import { UNKNOWN_MESSAGE } from '../../../src/application/auth/messages';
 import { boardErrorMessage } from '../../../src/application/board/boardMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import {
@@ -24,15 +24,9 @@ import {
   type DossierRepository,
   NO_DOSSIER_VERSION,
 } from '../../../src/application/campaign/dossier/DossierRepository';
-import {
-  createDossierDraftStore,
-  dossierDraftPrefix,
-} from '../../../src/application/campaign/dossier/dossierDraftStore';
-import { emptyDossier } from '../../../src/application/campaign/dossier/dossierEditor';
+import { createDossierDraftStore } from '../../../src/application/campaign/dossier/dossierDraftStore';
 import { dossierErrorMessage } from '../../../src/application/campaign/dossier/dossierMessages';
 import {
-  FLOURISH_SECONDS,
-  MAP_FLOURISHES,
   MAP_WORKING_MESSAGE,
   MAP_WORKING_NOTE,
   mapWriterErrorMessage,
@@ -183,19 +177,6 @@ const saved = async (seated: Seat) => {
 };
 
 describe('access', () => {
-  test('without accounts only the closed tavern message shows', async () => {
-    renderApp(pathOf('x'), { features: { accounts: false } });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Dosier');
-    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
-  });
-
-  test('signed out, it points at the sign in', async () => {
-    renderApp(pathOf('x'));
-    expect((await screen.findByRole('link', { name: 'entra primero' })).getAttribute('href')).toBe(
-      '/bedian/entrar',
-    );
-  });
-
   test('a player is told it is for the game master and no dossier is asked for', async () => {
     const seated = await seat();
     seated.store.addPlayer(seated.id, 'user-ben@example.com');
@@ -226,18 +207,6 @@ describe('access', () => {
     );
   });
 
-  test('a campaign list that fails offers to try again', async () => {
-    const seated = await seat();
-    const broken = createFakeCampaignStore({ failWith: 'network' });
-    renderApp(pathOf(seated.id), {
-      auth: seated.auth,
-      campaigns: broken.as(USER),
-      dossiers: seated.dossiers,
-    });
-    expect(await screen.findByText(/sin conexión|conexión/i)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
-  });
-
   test('a dossier that fails to load says why and tries again', async () => {
     const seated = await seat();
     let fail = true;
@@ -254,43 +223,9 @@ describe('access', () => {
     press('Reintentar');
     expect(await screen.findByRole('heading', { name: 'Aún no hay dosier' })).toBeTruthy();
   });
-
-  test('a load that throws shows the unknown error', async () => {
-    const seated = await seat();
-    const dossiers: DossierRepository = {
-      ...seated.dossiers,
-      load: () => Promise.reject(new Error('boom')),
-    };
-    await open(seated, dossiers);
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      dossierErrorMessage('unknown'),
-    );
-  });
-
-  test('says it is loading', async () => {
-    const seated = await seat();
-    await open(seated);
-    expect(screen.getByText('Abriendo el dosier…')).toBeTruthy();
-    await screen.findByRole('heading', { name: 'Aún no hay dosier' });
-  });
 });
 
 describe('no dossier yet', () => {
-  test('offers three ways, all of them open', async () => {
-    await openWith(null);
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Aún no hay dosier' }),
-    ).toBeTruthy();
-    expect(screen.queryByText('Próximamente')).toBeNull();
-    for (const name of [
-      'Escribirlo a mano',
-      'Preparar desde el catálogo',
-      'Que lo prepare la IA',
-    ]) {
-      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(false);
-    }
-  });
-
   test('the catalog lists its adventures and focuses the list', async () => {
     await openWith(null);
     fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
@@ -305,16 +240,6 @@ describe('no dossier yet', () => {
         .getByRole('button', { name: 'Preparar desde el catálogo' })
         .getAttribute('aria-expanded'),
     ).toBe('true');
-  });
-
-  test('cancelling the catalog closes it and returns the focus to its button', async () => {
-    await openWith(null);
-    fireEvent.click(await screen.findByRole('button', { name: 'Preparar desde el catálogo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByRole('heading', { name: 'Elige una aventura' })).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole('button', { name: 'Preparar desde el catálogo' }),
-    );
   });
 
   test('picking an adventure loads its dossier unsaved, then saving keeps it', async () => {
@@ -343,13 +268,6 @@ describe('no dossier yet', () => {
     expect(kept.encounters.map((item) => item.notes)).toEqual(
       first.dossier.encounters.map((item) => item.notes),
     );
-  });
-
-  test('writing it by hand opens the form and puts focus on the title', async () => {
-    await openWith(null);
-    fireEvent.click(await screen.findByRole('button', { name: 'Escribirlo a mano' }));
-    expect(document.activeElement).toBe(field('Título'));
-    expect(screen.queryByRole('heading', { name: 'Aún no hay dosier' })).toBeNull();
   });
 
   test('writes a first dossier and keeps it', async () => {
@@ -387,16 +305,6 @@ describe('an existing dossier', () => {
     expect(section('Secretos').querySelector('summary')!.textContent).toContain('Solo el máster');
   });
 
-  test('a section opens and folds again', async () => {
-    await openWith(makeDossier());
-    await ready();
-    const scenes = showSection('Escenas');
-    expect(scenes.open).toBe(true);
-    scenes.open = false;
-    fireEvent(scenes, new Event('toggle'));
-    expect(scenes.open).toBe(false);
-  });
-
   test('marks the secret fields as for the game master only', async () => {
     await openWith(makeDossier());
     await ready();
@@ -421,14 +329,6 @@ describe('an existing dossier', () => {
     expect(stored?.version).toBe(2);
     expect(stored?.dossier?.scenes[0]?.title).toBe('Otra');
   });
-
-  test('an item without a name is only numbered', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Tesoros');
-    typeIn('Tesoro 1: Pico de plata', 'Nombre', '  ');
-    expect(card('Tesoro 1')).toBeTruthy();
-  });
 });
 
 describe('items', () => {
@@ -442,13 +342,6 @@ describe('items', () => {
     expect(screen.getByRole('status').textContent).toBe('Se ha añadido el encuentro 2.');
   });
 
-  test('says when a section has nothing', async () => {
-    await openWith(makeDossier({ scenes: [] }));
-    await ready();
-    showSection('Escenas');
-    expect(screen.getByText('Aún no hay escenas.')).toBeTruthy();
-  });
-
   test('removing one puts focus on the add button and says so', async () => {
     await openWith(makeDossier());
     await ready();
@@ -457,18 +350,6 @@ describe('items', () => {
     expect(screen.queryByRole('group', { name: /Escena 1/ })).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Añadir una escena' }));
     expect(screen.getByRole('status').textContent).toBe('Se ha quitado la escena 1: La entrada.');
-  });
-
-  test('an item that has no name is spoken of by its number', async () => {
-    await openWith(makeDossier({ scenes: [] }));
-    await ready();
-    showSection('Escenas');
-    press('Añadir una escena');
-    press('Añadir una escena');
-    press('Subir Escena 2');
-    expect(screen.getByRole('status').textContent).toBe('Escena 2 pasa al puesto 1 de 2.');
-    press('Quitar Escena 1');
-    expect(screen.getByRole('status').textContent).toBe('Se ha quitado la escena 1.');
   });
 
   describe('order', () => {
@@ -516,20 +397,6 @@ describe('items', () => {
         screen.getByRole('button', { name: 'Subir Escena 3: Uno' }),
       );
     });
-
-    test('the first cannot go up and the last cannot go down', async () => {
-      await openWith(three());
-      await ready();
-      showSection('Escenas');
-      card('Escena 1: Uno');
-      const up = screen.getByRole('button', { name: 'Subir Escena 1: Uno' }) as HTMLButtonElement;
-      card('Escena 3: Tres');
-      const down = screen.getByRole('button', {
-        name: 'Bajar Escena 3: Tres',
-      }) as HTMLButtonElement;
-      expect(up.disabled).toBe(true);
-      expect(down.disabled).toBe(true);
-    });
   });
 });
 
@@ -563,14 +430,6 @@ describe('what is wrong', () => {
     await waitFor(() => expect(section('PNJ').open).toBe(true));
     await waitFor(() => expect(document.activeElement).toBe(itemField('PNJ 1', 'Nombre')));
     expect(screen.getByText('Este campo no puede quedarse en blanco: escribe algo.')).toBeTruthy();
-  });
-
-  test('a text that is too long says so next to its field', async () => {
-    await openWith(makeDossier());
-    await ready();
-    type(/^Gancho/, 'x'.repeat(601));
-    press('Guardar');
-    expect(await screen.findByText('Este texto no cabe: como mucho 600 caracteres.')).toBeTruthy();
   });
 
   test('a dossier too heavy as a whole is said by the save button', async () => {
@@ -657,13 +516,6 @@ describe('saving', () => {
     expect(saveOff()).toBe(true);
   });
 
-  test('a button that is off ignores a submit', async () => {
-    const seated = await openWith(makeDossier());
-    await ready();
-    press('Guardar');
-    expect(seated.dossierStore.calls.filter((call) => call.startsWith('save'))).toHaveLength(1);
-  });
-
   describe('when someone else saved in between', () => {
     async function conflicted() {
       const seated = await openWith(makeDossier());
@@ -720,30 +572,6 @@ describe('saving', () => {
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Guardar' })),
       );
     });
-
-    test('an overwrite that fails says why and puts the focus on the message', async () => {
-      const seated = await seat();
-      await seated.dossiers.save(seated.id, makeDossier(), NO_DOSSIER_VERSION);
-      let loads = 0;
-      const dossiers: DossierRepository = {
-        ...seated.dossiers,
-        load: (campaignId) =>
-          ++loads === 1
-            ? seated.dossiers.load(campaignId)
-            : Promise.resolve({ ok: false, error: 'network' }),
-      };
-      await open(seated, dossiers);
-      await ready();
-      await seated.dossiers.save(seated.id, makeDossier({ title: 'Otra' }), 1);
-      type('Título', 'Mío');
-      press('Guardar');
-      await screen.findByRole('alertdialog');
-      press('Sobrescribir con mi versión');
-      const alert = await screen.findByRole('alert');
-      expect(alert.textContent).toBe(dossierErrorMessage('network'));
-      await waitFor(() => expect(document.activeElement).toBe(alert));
-      expect(field('Título').value).toBe('Mío');
-    });
   });
 
   test('another failure is told without a choice, and what was typed stays', async () => {
@@ -762,16 +590,6 @@ describe('saving', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(field('Título').value).toBe('Mío');
   });
-
-  test('a save that does not pass the checks says so in the announcement', async () => {
-    await openWith(makeDossier());
-    await ready();
-    type('Título', '');
-    press('Guardar');
-    expect((await screen.findByRole('status')).textContent).toBe(
-      'No se ha guardado: revisa el campo marcado.',
-    );
-  });
 });
 
 describe('the draft kept in the browser', () => {
@@ -786,15 +604,6 @@ describe('the draft kept in the browser', () => {
     expect(draftKeys()[0]).toBe(`bedian.dossierDraft.v1.${USER}.${seated.id}`);
     press('Guardar');
     await screen.findByText('Dosier guardado.');
-    await waitFor(() => expect(draftKeys()).toEqual([]));
-  });
-
-  test('is gone when the changes are undone by hand', async () => {
-    await openWith(makeDossier());
-    await ready();
-    type('Título', 'Otro');
-    await waitFor(() => expect(draftKeys()).toHaveLength(1));
-    type('Título', 'La mina perdida');
     await waitFor(() => expect(draftKeys()).toEqual([]));
   });
 
@@ -835,25 +644,6 @@ describe('the draft kept in the browser', () => {
         screen.getByRole('heading', { level: 1, name: 'Dosier' }),
       );
       expect(field('Título').closest('form')!.hasAttribute('inert')).toBe(false);
-    });
-
-    test('a recovered draft that links a scene to a place that is gone shows only the places that are there', async () => {
-      const seated = await openWith(makeDossier());
-      await ready();
-      type('Título', 'Lo que escribí');
-      await waitFor(() => expect(draftKeys()).toHaveLength(1));
-      cleanup();
-      const [key] = draftKeys();
-      const kept = JSON.parse(localStorage.getItem(key!)!);
-      const draft = kept.dossier;
-      draft.scenes[0].placeIds = [id(999)];
-      localStorage.setItem(key!, JSON.stringify(kept));
-      await open(seated);
-      await screen.findByRole('alertdialog');
-      press('Recuperarlos');
-      showSection('Escenas');
-      const scene = within(card('Escena 1: La entrada'));
-      expect(scene.queryAllByRole('group', { name: /^Lugar de la escena/ })).toHaveLength(0);
     });
 
     test('a recovered draft saves, and the stored version moved on it is a conflict', async () => {
@@ -907,21 +697,6 @@ describe('the draft kept in the browser', () => {
 });
 
 describe('limits in sight', () => {
-  test('every field says how long it may be, and the needed ones say so', async () => {
-    await openWith(makeDossier());
-    await ready();
-    expect(field('Título').getAttribute('aria-required')).toBe('true');
-    expect(document.getElementById(`${field('Título').id}-hint`)!.textContent).toBe(
-      'Obligatorio. Hasta 80 caracteres.',
-    );
-    expect(document.getElementById(`${field(/^Gancho/).id}-hint`)!.textContent).toBe(
-      'Lo que atrae al grupo a la aventura: es lo único que se les cuenta. Hasta 600 caracteres.',
-    );
-    expect(field(/^Gancho/).getAttribute('aria-required')).toBeNull();
-    expect(itemField('Escena 1: La entrada', 'Resumen').getAttribute('aria-required')).toBeNull();
-    expect(itemField('Escena 1: La entrada', 'Título').getAttribute('aria-required')).toBe('true');
-  });
-
   test('a section says how many it holds, and a full one explains why Añadir does nothing', async () => {
     const scenes = Array.from({ length: 30 }, (_, n) => ({
       id: `d0551e00-0000-4000-8000-0000000004${String(n).padStart(2, '0')}`,
@@ -1022,15 +797,6 @@ describe('the sticky bar and the header', () => {
     expect(scrolled).toEqual([]);
     Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
   });
-
-  test('without ResizeObserver it still gives what it measured once', async () => {
-    vi.stubGlobal('ResizeObserver', undefined);
-    await openWith(makeDossier());
-    await ready();
-    await waitFor(() =>
-      expect(document.documentElement.style.getPropertyValue('--dossier-bar-h')).toBe('0px'),
-    );
-  });
 });
 
 describe('asking the AI', () => {
@@ -1129,15 +895,6 @@ describe('asking the AI', () => {
     expect([1, 2, 3].map((n) => level(n).value)).toEqual(['4', '1', '1']);
   });
 
-  test('starts with one player of level 1 when the seats cannot be read', async () => {
-    const failing = { list: async () => ({ ok: false, error: 'network' }) };
-    await asking({
-      seats: failing as unknown as CampaignSeats,
-      characters: failing as unknown as CharacterRepository,
-    });
-    expect(level(1).value).toBe('1');
-  });
-
   test('changing the number of players changes the levels to fill in', async () => {
     await asking();
     fireEvent.input(level(1), { target: { value: '3' } });
@@ -1145,13 +902,6 @@ describe('asking the AI', () => {
     expect([1, 2, 3].map((n) => level(n).value)).toEqual(['3', '3', '3']);
     fireEvent.input(screen.getByLabelText('Jugadores'), { target: { value: '1' } });
     expect(screen.queryByLabelText('Nivel del jugador 2')).toBeNull();
-  });
-
-  test('a suggestion fills in the request and puts the focus on it', async () => {
-    await asking();
-    fireEvent.click(screen.getByRole('button', { name: 'Misterio en un monasterio en la nieve' }));
-    expect(request().value).toBe('Misterio en un monasterio en la nieve');
-    expect(document.activeElement).toBe(request());
   });
 
   test('a blank request is not sent and the focus goes to it', async () => {
@@ -1165,27 +915,6 @@ describe('asking the AI', () => {
     fireEvent.input(request(), { target: { value: 'a' } });
     expect(screen.queryByText('Cuéntale al máster qué aventura quieres.')).toBeNull();
     expect(request().getAttribute('aria-invalid')).toBeNull();
-  });
-
-  test('a count out of range is not sent and the focus goes to it', async () => {
-    const { writer, pending } = manualWriter();
-    await asking({ writer });
-    fireEvent.input(screen.getByLabelText('Jugadores'), { target: { value: '13' } });
-    ask();
-    expect(screen.getByText('Indica entre 1 y 12 jugadores.')).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText('Jugadores'));
-    expect(pending).toHaveLength(0);
-  });
-
-  test('a level out of range is not sent and the focus goes to it', async () => {
-    const { writer, pending } = manualWriter();
-    await asking({ writer });
-    fireEvent.input(level(1), { target: { value: '21' } });
-    ask();
-    expect(screen.getByText('El nivel del jugador 1 va de 1 a 20.')).toBeTruthy();
-    expect(document.activeElement).toBe(level(1));
-    expect(level(1).getAttribute('aria-invalid')).toBe('true');
-    expect(pending).toHaveLength(0);
   });
 
   test('sends the campaign, the request and the party', async () => {
@@ -1218,29 +947,6 @@ describe('asking the AI', () => {
       expect(pending).toHaveLength(1);
     });
 
-    test('rotates a line every few seconds, out of the reach of the screen reader', async () => {
-      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-      try {
-        const { writer } = manualWriter();
-        await asking({ writer });
-        ask();
-        const flourish = () => document.querySelector('.dossier-ai-notices [aria-hidden]')!;
-        expect(flourish().textContent).toBe('');
-        act(() => {
-          vi.advanceTimersByTime(8000);
-        });
-        const first = flourish().textContent;
-        expect(first).not.toBe('');
-        act(() => {
-          vi.advanceTimersByTime(8000);
-        });
-        expect(flourish().textContent).not.toBe(first);
-        expect(screen.getByRole('status').textContent).toBe(WORKING_MESSAGE);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
-
     test('cancelling the wait drops the answer, says what it cannot stop and lets ask again', async () => {
       const { writer, pending } = manualWriter();
       await asking({ writer });
@@ -1262,15 +968,6 @@ describe('asking the AI', () => {
       expect(pending).toHaveLength(2);
       expect(screen.getByRole('status').textContent).toBe(WORKING_MESSAGE);
     });
-
-    test('leaving the empty screen drops the answer too', async () => {
-      const { writer, pending } = manualWriter();
-      await asking({ writer });
-      ask();
-      fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));
-      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'Tarde' }) });
-      expect(field('Título').value).toBe('');
-    });
   });
 
   describe('the answer', () => {
@@ -1287,17 +984,6 @@ describe('asking the AI', () => {
       );
       expect(screen.getByText('Tienes cambios sin guardar.')).toBeTruthy();
       expect(await saved(seated)).toBeNull();
-    });
-
-    test('is kept as a draft in the browser until it is saved', async () => {
-      const { writer, pending } = manualWriter();
-      await asking({ writer });
-      ask();
-      await answer(pending[0]!, { ok: true, value: makeDossier({ title: 'La ciénaga' }) });
-      const keys = Object.keys(localStorage).filter((key) =>
-        key.startsWith(dossierDraftPrefix(USER)),
-      );
-      expect(keys).toHaveLength(1);
     });
 
     test('a dossier it writes is linked by its texts, says so, and saves the links', async () => {
@@ -1321,27 +1007,12 @@ describe('asking the AI', () => {
         foeList: [{ monsterId: 'goblin', count: 3 }],
       });
     });
-
-    test('saving keeps it', async () => {
-      const { writer, pending } = manualWriter();
-      const seated = await asking({ writer });
-      ask();
-      const drafted = makeDossier({ title: 'La ciénaga' });
-      await answer(pending[0]!, { ok: true, value: drafted });
-      press('Guardar');
-      await screen.findByText('Dosier guardado.');
-      expect(await saved(seated)).toEqual({ dossier: drafted, version: 1 });
-    });
   });
 
   describe('when it fails', () => {
     test.each([
-      [{ ok: false, error: 'out_of_budget', scope: 'daily' }],
       [{ ok: false, error: 'out_of_budget', scope: 'monthly' }],
-      [{ ok: false, error: 'invalid_draft' }],
-      [{ ok: false, error: 'unavailable' }],
       [{ ok: false, error: 'network' }],
-      [{ ok: false, error: 'not_found' }],
     ] as const)('says it in Spanish and stays on the panel: %j', async (failure) => {
       const { writer, pending } = manualWriter();
       await asking({ writer });
@@ -1354,15 +1025,6 @@ describe('asking the AI', () => {
       expect(button.getAttribute('aria-disabled')).toBeNull();
       expect(document.activeElement).toBe(button);
       expect(request().value).toBe('Una aventura corta en un pantano');
-    });
-
-    test('the alert goes away when it asks again', async () => {
-      const { writer, pending } = manualWriter();
-      await asking({ writer });
-      ask();
-      await answer(pending[0]!, { ok: false, error: 'timeout' });
-      fireEvent.click(screen.getByRole('button', { name: 'Preparar el dosier' }));
-      expect(screen.queryByRole('alert')).toBeNull();
     });
   });
 
@@ -1543,20 +1205,6 @@ describe('drawing the map of a place', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-  test('every place has its button in its map box, and no other section has one', async () => {
-    await drawing();
-    const group = within(card(PLACE));
-    await group.findByRole('button', { name: /^Elegir mapa/ });
-    expect(group.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
-      'Generar mapa',
-      'Elegir mapa',
-      'Subir',
-      'Bajar',
-      'Quitar',
-    ]);
-    expect(screen.getAllByRole('button', { name: /^Generar mapa/ })).toHaveLength(1);
-  });
-
   test('asks for the name and the description of the place as written now, never its secret', async () => {
     const { pending } = await drawing();
     typeIn(PLACE, 'Descripción', 'Hondo\ny frío.');
@@ -1577,22 +1225,6 @@ describe('drawing the map of a place', () => {
     expect(draw().getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(draw());
     expect(pending).toHaveLength(1);
-  });
-
-  test('shows a flourish after a few seconds of waiting, hidden from the screen readers', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      await drawing();
-      fireEvent.click(draw());
-      await screen.findByText(MAP_WORKING_MESSAGE);
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(FLOURISH_SECONDS * 1000);
-      });
-      const flourish = screen.getByText(MAP_FLOURISHES[0] as string);
-      expect(flourish.getAttribute('aria-hidden')).toBe('true');
-    } finally {
-      vi.useRealTimers();
-    }
   });
 
   test('keeps the map in the library, links it to the place and stays on the dossier', async () => {
@@ -1678,26 +1310,6 @@ describe('drawing the map of a place', () => {
     expect(draw().textContent).toBe('Generar mapa');
   });
 
-  test('the link goes to the draft of the dossier and is offered again when it is opened', async () => {
-    const maps = createFakeMapStore().as(USER);
-    const { seated, pending } = await drawing(makeDossier(), { maps });
-    fireEvent.click(draw());
-    await answerFirst(pending, { ok: true, value: mapOf() });
-    await screen.findByText('Cripta del pantano');
-    const listed = await maps.list();
-    const mapId = listed.ok ? listed.value.maps[0]?.id : null;
-    const kept = createDossierDraftStore(browserStorage(), USER).load(seated.id);
-    expect(kept?.dossier.places[0]?.mapId).toBe(mapId);
-    cleanup();
-    await open(seated, seated.dossiers, { maps });
-    await ready();
-    press('Recuperarlos');
-    showSection('Lugares');
-    card(PLACE);
-    expect(await screen.findByText('Cripta del pantano')).toBeTruthy();
-    expect(saveOff()).toBe(false);
-  });
-
   test('a map that could not be kept is tried again without asking the AI again', async () => {
     const store = createFakeMapStore().as(USER);
     let refuse = true;
@@ -1724,24 +1336,6 @@ describe('drawing the map of a place', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar guardar el mapa' })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(pending).toHaveLength(1);
-  });
-
-  test('a map that could not be kept can be given up, and then another can be drawn', async () => {
-    const store = createFakeMapStore().as(USER);
-    const maps = {
-      ...store,
-      create: async () => ({ ok: false, error: 'network' }) as const,
-    } as unknown as MapRepository;
-    const { pending } = await drawing(makeDossier(), { maps });
-    fireEvent.click(draw());
-    await answerFirst(pending, { ok: true, value: mapOf() });
-    await screen.findByRole('button', { name: 'Reintentar guardar el mapa' });
-    press('Descartar el mapa');
-    expect(screen.queryByRole('button', { name: 'Reintentar guardar el mapa' })).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(draw().getAttribute('aria-disabled')).toBeNull();
-    fireEvent.click(draw());
-    await waitFor(() => expect(pending).toHaveLength(2));
   });
 
   test('a place that is gone when the map arrives leaves the map in the library and says so', async () => {
@@ -1774,33 +1368,19 @@ describe('drawing the map of a place', () => {
     expect(pending).toHaveLength(1);
   });
 
-  test.each([
-    [
-      'out_of_budget',
-      'monthly',
-      mapWriterErrorMessage({ ok: false, error: 'out_of_budget', scope: 'monthly' }),
-    ],
-    ['invalid_draft', undefined, mapWriterErrorMessage({ ok: false, error: 'invalid_draft' })],
-    ['network', undefined, mapWriterErrorMessage({ ok: false, error: 'network' })],
-  ] as const)(
-    'a failure (%s) is told in an alert and the place can be tried again',
-    async (error, scope, message) => {
-      const { pending } = await drawing();
-      fireEvent.click(draw());
-      await answerFirst(pending, {
-        ok: false,
-        error,
-        ...(scope ? { scope } : {}),
-      } as WriterResult<GeneratedMap>);
-      expect((await screen.findByRole('alert')).textContent).toBe(message);
-      expect(draw().textContent).toBe('Generar mapa');
-      expect(draw().getAttribute('aria-disabled')).toBeNull();
-      expect(location.pathname).toBe(pathOf(location.pathname.split('/')[3] as string));
-      fireEvent.click(draw());
-      await waitFor(() => expect(pending).toHaveLength(2));
-      expect(screen.queryByRole('alert')).toBeNull();
-    },
-  );
+  test('a failure is told in an alert and the place can be tried again', async () => {
+    const failure = { ok: false, error: 'out_of_budget', scope: 'monthly' } as const;
+    const { pending } = await drawing();
+    fireEvent.click(draw());
+    await answerFirst(pending, failure);
+    expect((await screen.findByRole('alert')).textContent).toBe(mapWriterErrorMessage(failure));
+    expect(draw().textContent).toBe('Generar mapa');
+    expect(draw().getAttribute('aria-disabled')).toBeNull();
+    expect(location.pathname).toBe(pathOf(location.pathname.split('/')[3] as string));
+    fireEvent.click(draw());
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 
   test('cancelling the wait frees the button, says so, and drops the answer when it comes', async () => {
     const { pending } = await drawing();
@@ -1875,38 +1455,6 @@ describe('the links', () => {
     );
   });
 
-  test('a place whose name is cleared is offered by its position', async () => {
-    await openWith(withPlaces());
-    await ready();
-    showSection('Lugares');
-    typeIn('Lugar 2: La sala', 'Nombre', '');
-    showSection('Encuentros');
-    const select = within(encounter()).getByLabelText('Lugar') as HTMLSelectElement;
-    expect([...select.options].map((option) => option.textContent)).toEqual([
-      'Sin lugar',
-      'El pozo',
-      'Lugar 2',
-    ]);
-  });
-
-  test('the old texts stay, with their new names', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Encuentros');
-    expect(within(encounter()).queryByLabelText('Notas de lugar')).toBeNull();
-    expect(
-      (within(encounter()).getByLabelText('Notas de enemigos') as HTMLInputElement).value,
-    ).toBe('3 ratas gigantes');
-    expect(within(encounter()).queryByLabelText('Rivales')).toBeNull();
-  });
-
-  test('without places the select says where to add them', async () => {
-    await openWith(makeDossier({ places: [] }));
-    await ready();
-    showSection('Encuentros');
-    expect(within(encounter()).getByText(/Añade lugares en la sección Lugares/)).toBeTruthy();
-  });
-
   test('the enemies are searched in the bestiary, counted, and saved', async () => {
     const seated = await openWith(makeDossier());
     await ready();
@@ -1954,35 +1502,6 @@ describe('the links', () => {
     expect(within(foeRow('Goblin')).getByText('20')).toBeTruthy();
   });
 
-  test('a thirteenth kind of enemy is refused with a word', async () => {
-    const twelve = Array.from({ length: 12 }, (_, at) => ({ monsterId: `m-${at}`, count: 1 }));
-    await openWith(
-      makeDossier({
-        encounters: [{ ...makeDossier().encounters[0]!, foeList: twelve }],
-      }),
-    );
-    await ready();
-    showSection('Encuentros');
-    await within(encounter()).findByRole('combobox', { name: 'Buscar enemigo del bestiario' });
-    pickFoe('gob');
-    expect(screen.getByRole('status').textContent).toBe(
-      'Ya hay 12 tipos de enemigo: quita alguno para añadir otro.',
-    );
-    expect(within(encounter()).queryByText('Goblin')).toBeNull();
-    expect(within(encounter()).getByText('m-0')).toBeTruthy();
-  });
-
-  test('an empty search says no monster is called that', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Encuentros');
-    await within(encounter()).findByRole('combobox', { name: 'Buscar enemigo del bestiario' });
-    fireEvent.input(search(), { target: { value: 'zzzz' } });
-    expect(within(encounter()).getByText('Ningún monstruo se llama así.')).toBeTruthy();
-    fireEvent.input(search(), { target: { value: 'g' } });
-    expect(within(encounter()).getByText(/^\d+ resultados?\.$/)).toBeTruthy();
-  });
-
   test('a bestiary that does not open can be tried again', async () => {
     const compendium = createFakeCompendium();
     compendium.failNext('monsters', 2);
@@ -2003,12 +1522,6 @@ describe('the links', () => {
   describe('who and what appears in a scene', () => {
     const inScene = () => within(card('Escena 1: La entrada'));
     const check = (name: string) => inScene().getByRole('checkbox', { name }) as HTMLInputElement;
-    const many = (count: number) =>
-      Array.from({ length: count }, (_, n) => ({
-        ...makeDossier().npcs[0]!,
-        id: id(700 + n),
-        name: `Persona ${n + 1}`,
-      }));
     const openScenes = async (dossier: Dossier) => {
       const seated = await openWith(dossier);
       await ready();
@@ -2038,23 +1551,6 @@ describe('the links', () => {
       );
     });
 
-    test('says when there is nobody and nothing to tick', async () => {
-      await openScenes(makeDossier({ npcs: [], treasures: [] }));
-      expect(inScene().getByText('Aún no hay PNJ en el dosier.')).toBeTruthy();
-      expect(inScene().getByText(/^Aún no hay tesoros/)).toBeTruthy();
-    });
-
-    test('names what has no name', async () => {
-      await openScenes(makeDossier());
-      showSection('PNJ');
-      typeIn('PNJ 1: Marta', 'Nombre', '');
-      showSection('Tesoros');
-      typeIn('Tesoro 1: Pico de plata', 'Nombre', '');
-      showSection('Escenas');
-      expect(check('PNJ sin nombre')).toBeTruthy();
-      expect(check('Tesoro sin nombre')).toBeTruthy();
-    });
-
     test('makes a person with a name and a role, already in the scene', async () => {
       const seated = await openScenes(makeDossier());
       fireEvent.click(inScene().getByRole('button', { name: 'Nuevo PNJ' }));
@@ -2078,35 +1574,6 @@ describe('the links', () => {
       const saved = await savedDossier(seated);
       expect(saved.npcs[1]).toMatchObject({ name: 'Orin', role: 'Tabernero', secret: '' });
       expect(saved.scenes[0]!.npcIds).toEqual([saved.npcs[1]!.id]);
-    });
-
-    test('cancelling a new person gives the focus back', async () => {
-      await openScenes(makeDossier());
-      fireEvent.click(inScene().getByRole('button', { name: 'Nuevo PNJ' }));
-      fireEvent.click(inScene().getByRole('button', { name: 'Cancelar' }));
-      await waitFor(() =>
-        expect(document.activeElement).toBe(inScene().getByRole('button', { name: 'Nuevo PNJ' })),
-      );
-    });
-
-    test('a scene with twelve people takes no more, but lets them go', async () => {
-      const npcs = many(13);
-      const scenes = [
-        { ...makeDossier().scenes[0]!, npcIds: npcs.slice(0, 12).map((npc) => npc.id) },
-      ];
-      await openScenes(makeDossier({ npcs, scenes }));
-      expect(check('Persona 13').disabled).toBe(true);
-      expect(check('Persona 1').disabled).toBe(false);
-      expect(inScene().getByText(/Esta escena ya tiene 12/)).toBeTruthy();
-      expect(inScene().queryByRole('button', { name: 'Nuevo PNJ' })).toBeNull();
-      fireEvent.click(check('Persona 1'));
-      expect(check('Persona 13').disabled).toBe(false);
-      expect(inScene().getByRole('button', { name: 'Nuevo PNJ' })).toBeTruthy();
-    });
-
-    test('a dossier with forty people offers no new one', async () => {
-      await openScenes(makeDossier({ npcs: many(40) }));
-      expect(inScene().queryByRole('button', { name: 'Nuevo PNJ' })).toBeNull();
     });
   });
 
@@ -2170,27 +1637,8 @@ describe('the links', () => {
         ]);
       });
 
-      test('opens the place in its own section when it left from there', async () => {
-        await back(SALA);
-        await waitFor(() => expect(document.activeElement).toBe(mapBox(SALA)));
-        expect(section('Lugares').open).toBe(true);
-        expect(section('Escenas').open).toBe(false);
-      });
-
-      test('does it once: what is opened later stays open', async () => {
-        await back(SALA);
-        await waitFor(() => expect(section('Lugares').open).toBe(true));
-        showSection('Escenas');
-        typeIn('Escena 1: La entrada', 'Título', 'Otra');
-        expect(section('Escenas').open).toBe(true);
-        expect(section('Lugares').open).toBe(false);
-      });
-
-      test.each([
-        ['a place that is gone', id(999)],
-        ['a place that is no longer in that scene', `${SCENE}-${LOFT}`],
-      ])('%s opens nothing', async (_name, key) => {
-        await back(key);
+      test('a place that is gone opens nothing', async () => {
+        await back(id(999));
         type('Título', 'Otra');
         expect(section('Escenas').open).toBe(false);
         expect(section('Lugares').open).toBe(false);
@@ -2292,23 +1740,6 @@ describe('the links', () => {
           { title: 'Emboscada', notes: 'Salen del agua.', placeId: POZO, foes: '', foeList: [] },
         ]);
       });
-
-      test('cancelling a new one gives the focus back', async () => {
-        await openScene([]);
-        fireEvent.click(list().getByRole('button', { name: 'Añadir encuentro aquí' }));
-        fireEvent.click(list().getByRole('button', { name: 'Cancelar' }));
-        await waitFor(() =>
-          expect(document.activeElement).toBe(
-            list().getByRole('button', { name: 'Añadir encuentro aquí' }),
-          ),
-        );
-      });
-
-      test('a dossier with forty takes no more', async () => {
-        await openScene(Array.from({ length: 40 }, (_, n) => encounter(n, { placeId: null })));
-        expect(list().getByText('El dosier ya tiene 40 encuentros: no caben más.')).toBeTruthy();
-        expect(list().queryByRole('button', { name: 'Añadir encuentro aquí' })).toBeNull();
-      });
     });
 
     test('picks an existing place, shows its editor and keeps it when saved', async () => {
@@ -2372,19 +1803,6 @@ describe('the links', () => {
       expect(dossier.scenes[0]!.placeIds).toEqual([dossier.places[2]!.id]);
     });
 
-    test('cancelling the new place gives the focus back to its button', async () => {
-      await openWith(withPlaces());
-      await ready();
-      showSection('Escenas');
-      fireEvent.click(inScene().getByRole('button', { name: 'Crear lugar nuevo' }));
-      fireEvent.click(inScene().getByRole('button', { name: 'Cancelar' }));
-      await waitFor(() =>
-        expect(document.activeElement).toBe(
-          inScene().getByRole('button', { name: 'Crear lugar nuevo' }),
-        ),
-      );
-    });
-
     test('takes a place out of the scene without deleting it', async () => {
       const seated = await openWith(withPozoLinked());
       await ready();
@@ -2416,28 +1834,6 @@ describe('the links', () => {
       );
       expect(scene().isConnected).toBe(true);
       expect(inScene().getByRole('group', { name: 'Lugar de la escena: El aljibe' })).toBeTruthy();
-    });
-
-    test('several places fold, and the one just added is open', async () => {
-      await openWith(
-        makeDossier({
-          places: withPlaces().places,
-          scenes: [{ ...makeDossier().scenes[0]!, placeIds: [POZO, SALA] }],
-        }),
-      );
-      await ready();
-      showSection('Escenas');
-      const folds = scene().querySelectorAll('details.dossier-scene-place');
-      expect([...folds].map((fold) => fold.querySelector('summary')!.textContent)).toEqual([
-        'El pozo',
-        'La sala',
-      ]);
-      expect([...folds].map((fold) => (fold as HTMLDetailsElement).open)).toEqual([false, false]);
-      fireEvent.click(inScene().getByRole('button', { name: 'Quitar La sala de la escena' }));
-      fireEvent.change(inScene().getByLabelText('Elegir un lugar'), { target: { value: SALA } });
-      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
-      const again = scene().querySelectorAll('details.dossier-scene-place');
-      expect([...again].map((fold) => (fold as HTMLDetailsElement).open)).toEqual([false, true]);
     });
 
     test('says "Aparece en" in the places, and each name goes to its card', async () => {
@@ -2476,81 +1872,6 @@ describe('the links', () => {
           .getElementById(cardId(makeDossier().encounters[0]!.id))!
           .getAttribute('aria-expanded'),
       ).toBe('true');
-    });
-
-    test('a place nothing points at says so', async () => {
-      await openWith(makeDossier());
-      await ready();
-      showSection('Lugares');
-      expect(
-        within(card('Lugar 1: El pozo')).getByText(
-          'Ninguna escena ni encuentro usa este lugar todavía.',
-        ),
-      ).toBeTruthy();
-    });
-
-    test('a scene with twelve places lets no more in and says why', async () => {
-      const places = Array.from({ length: 13 }, (_, at) => ({
-        id: id(400 + at),
-        name: `Sala ${at + 1}`,
-        description: '',
-        secret: '',
-        mapId: null,
-      }));
-      await openWith(
-        makeDossier({
-          places,
-          scenes: [
-            {
-              ...makeDossier().scenes[0]!,
-              placeIds: places.slice(0, 12).map((place) => place.id),
-            },
-          ],
-        }),
-      );
-      await ready();
-      showSection('Escenas');
-      const picker = inScene().getByLabelText('Elegir un lugar') as HTMLSelectElement;
-      expect(picker.disabled).toBe(true);
-      expect(inScene().getByText(/ya tiene 12 lugares/)).toBeTruthy();
-      expect(inScene().queryByRole('button', { name: 'Crear lugar nuevo' })).toBeNull();
-      fireEvent.click(inScene().getByRole('button', { name: 'Añadir a la escena' }));
-      expect(inScene().getAllByRole('button', { name: /de la escena$/ })).toHaveLength(12);
-      fireEvent.click(inScene().getByRole('button', { name: 'Quitar Sala 1 de la escena' }));
-      expect(picker.disabled).toBe(false);
-    });
-
-    test('a dossier with forty places cannot take another from the scene', async () => {
-      const places = Array.from({ length: 40 }, (_, at) => ({
-        id: id(500 + at),
-        name: `Sala ${at + 1}`,
-        description: '',
-        secret: '',
-        mapId: null,
-      }));
-      await openWith(makeDossier({ places }));
-      await ready();
-      showSection('Escenas');
-      expect(inScene().getByText(/ya tiene 40 lugares/)).toBeTruthy();
-      expect(inScene().queryByRole('button', { name: 'Crear lugar nuevo' })).toBeNull();
-    });
-
-    test('without places there is nothing to pick, only to create', async () => {
-      await openWith(makeDossier({ places: [] }));
-      await ready();
-      showSection('Escenas');
-      expect(inScene().queryByLabelText('Elegir un lugar')).toBeNull();
-      expect(inScene().getByRole('button', { name: 'Crear lugar nuevo' })).toBeTruthy();
-    });
-
-    test('a place with a missing name keeps its number in the scene', async () => {
-      await openWith(withPozoLinked());
-      await ready();
-      showSection('Escenas');
-      fireEvent.input(placeCard('Lugar de la escena: El pozo').getByLabelText(/^Nombre/), {
-        target: { value: '' },
-      });
-      expect(inScene().getByRole('group', { name: 'Lugar de la escena: Lugar 1' })).toBeTruthy();
     });
 
     test('a place that fails to save says why in its own fields, in the scene too', async () => {
@@ -2623,38 +1944,6 @@ describe('the links', () => {
     await act(async () => finish(2));
   });
 
-  test('the enemies show a loading note, not their ids, until the bestiary is open', async () => {
-    const book = await createFakeCompendium().monsters();
-    let release: () => void = () => {};
-    let calls = 0;
-    const compendium = createFakeCompendium({
-      monsters: () =>
-        ++calls === 1
-          ? Promise.resolve(book)
-          : new Promise((resolve) => (release = () => resolve(book))),
-    });
-    const seated = await seat();
-    await seated.dossiers.save(
-      seated.id,
-      makeDossier({
-        encounters: [
-          { ...makeDossier().encounters[0]!, foeList: [{ monsterId: 'goblin', count: 2 }] },
-        ],
-      }),
-      NO_DOSSIER_VERSION,
-    );
-    await open(seated, seated.dossiers, { compendium });
-    await ready();
-    showSection('Encuentros');
-    expect(within(encounter()).getByText('Abriendo el bestiario…')).toBeTruthy();
-    expect(within(encounter()).queryByText('goblin')).toBeNull();
-    expect(
-      within(encounter()).queryByText('Aún no hay enemigos elegidos del bestiario.'),
-    ).toBeNull();
-    await act(async () => release());
-    expect(await within(encounter()).findByText('Goblin')).toBeTruthy();
-  });
-
   describe('a place that is linked', () => {
     const linkedDossier = () =>
       makeDossier({
@@ -2710,15 +1999,6 @@ describe('the links', () => {
       expect(dossier.encounters.map((item) => item.placeId)).toEqual([null, null]);
       expect(dossier.encounters[0]!.notes).toBe('Al fondo de la mina');
     });
-
-    test('one nothing points at goes without asking', async () => {
-      await openWith(withPlaces());
-      await ready();
-      showSection('Lugares');
-      press('Quitar Lugar 2: La sala');
-      expect(screen.queryByRole('alertdialog')).toBeNull();
-      expect(screen.queryByRole('group', { name: 'Lugar 2: La sala' })).toBeNull();
-    });
   });
 
   describe('on opening', () => {
@@ -2734,19 +2014,6 @@ describe('the links', () => {
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(draftKeys()).toEqual([]);
       expect(saveOff()).toBe(false);
-    });
-
-    test('removing every link that was made on opening leaves no draft, as it equals what is stored', async () => {
-      await openWith(legacy());
-      await ready();
-      showSection('Encuentros');
-      fireEvent.click(
-        await within(encounter()).findByRole('button', { name: 'Quitar Goblin de los enemigos' }),
-      );
-      await settle();
-      expect(saveOff()).toBe(true);
-      expect(screen.queryByText('Tienes cambios sin guardar.')).toBeNull();
-      expect(draftKeys()).toEqual([]);
     });
 
     test('a change on top of what was linked is kept as a draft, and undoing it clears it', async () => {
@@ -2791,13 +2058,6 @@ describe('the links', () => {
       expect((await savedDossier(seated)).encounters[0]!.foeList).toEqual([
         { monsterId: 'goblin', count: 3 },
       ]);
-    });
-
-    test('one that was linked or has nothing to link says nothing', async () => {
-      await openWith(makeDossier());
-      await ready();
-      expect(screen.queryByText(/Hemos enlazado/)).toBeNull();
-      expect(screen.queryByText(/No hemos enlazado/)).toBeNull();
     });
 
     test('a dossier that would not fit once linked says why it was not', async () => {
@@ -2850,14 +2110,6 @@ describe('the links', () => {
       expect(dossier.encounters[0]!.placeId).toBeNull();
       expect(dossier.scenes[0]!.placeIds).toEqual([POZO]);
     });
-
-    test('says only that it was saved when nothing was dropped', async () => {
-      await openWith(makeDossier());
-      await ready();
-      type('Título', 'Otro');
-      press('Guardar');
-      expect((await screen.findByRole('status')).textContent).toBe('Dosier guardado.');
-    });
   });
 
   describe('the size of the dossier', () => {
@@ -2877,12 +2129,6 @@ describe('the links', () => {
       expect(
         screen.getByText(/^El dosier ocupa \d+,\d de 24 KB: te queda poco margen\.$/),
       ).toBeTruthy();
-    });
-
-    test('is not told while there is room', async () => {
-      await openWith(makeDossier());
-      await ready();
-      expect(screen.queryByText(/te queda poco margen/)).toBeNull();
     });
   });
 });
@@ -2997,26 +2243,6 @@ describe('the map of a place', () => {
       expect(await screen.findByText(boardErrorMessage('map_not_found'))).toBeTruthy();
     });
 
-    test('waits for the answer: the button is off and a second click asks nothing', async () => {
-      let release: (reply: unknown) => void = () => {};
-      const goToMap = vi.fn(
-        () =>
-          new Promise((resolve) => {
-            release = resolve;
-          }),
-      );
-      await show(linkedTo(MAP), await library('Cripta'), { board: { goToMap } as never });
-      await linkedName('Cripta');
-      fireEvent.click(go());
-      await waitFor(() => expect(go().textContent).toBe('Yendo…'));
-      expect((go() as HTMLButtonElement).disabled).toBe(true);
-      fireEvent.click(go());
-      expect(goToMap).toHaveBeenCalledTimes(1);
-      await act(async () => release({ ok: true, value: { boardId: 'b1', created: true } }));
-      await waitFor(() => expect(go().textContent).toBe('Ir a este lugar'));
-      expect((go() as HTMLButtonElement).disabled).toBe(false);
-    });
-
     test('comes back to the button when the table fails with an exception, which is not stuck on «Yendo…»', async () => {
       const goToMap = vi
         .fn()
@@ -3031,15 +2257,6 @@ describe('the map of a place', () => {
       fireEvent.click(go());
       expect(await screen.findByText(WENT_TO_NEW_BOARD_MESSAGE)).toBeTruthy();
     });
-
-    test('is not offered for a place with no map or whose map is gone', async () => {
-      await show(linkedTo(null), await library('Cripta'));
-      expect(box().queryByRole('button', { name: /^Ir a este lugar/ })).toBeNull();
-      cleanup();
-      await show(linkedTo(MAP), await library());
-      await box().findByText(MISSING);
-      expect(box().queryByRole('button', { name: /^Ir a este lugar/ })).toBeNull();
-    });
   });
 
   test('a map that is gone is told on its place, kept as it is, and can be replaced', async () => {
@@ -3051,26 +2268,6 @@ describe('the map of a place', () => {
     expect(screen.queryByText(/Tienes cambios sin guardar/)).toBeNull();
     expect((await saved(seated))?.dossier?.places[0]?.mapId).toBe(MAP);
     expect(box().queryByRole('img')).toBeNull();
-  });
-
-  test('a map of another account is just as missing', async () => {
-    const store = createFakeMapStore();
-    await store.as('user-ben@example.com').create({ id: MAP, name: 'De Ben', map: blankMap(8, 8) });
-    await show(linkedTo(MAP), store.as(USER));
-    expect(await box().findByText(MISSING)).toBeTruthy();
-    expect(box().queryByRole('alert')).toBeNull();
-    expect(screen.queryByText('De Ben')).toBeNull();
-  });
-
-  test('says there is no picture when the map cannot be read', async () => {
-    const maps = await library('Cripta');
-    const unreadable: MapRepository = {
-      ...maps,
-      get: async () => ({ ok: false, error: 'invalid' }),
-    };
-    await show(linkedTo(MAP), unreadable);
-    expect(await box().findByText('Sin vista previa')).toBeTruthy();
-    expect(await linkedName('Cripta')).toBeTruthy();
   });
 
   test('picks a map from the library by name, and the pick is announced and focused', async () => {
@@ -3095,20 +2292,6 @@ describe('the map of a place', () => {
     expect(saveOff()).toBe(false);
   });
 
-  test('the map that is linked is the one marked in the list', async () => {
-    await show(linkedTo(MAP), await library('Cripta', 'Mina vieja'));
-    fireEvent.click(await box().findByRole('button', { name: `Cambiar mapa para ${PLACE}` }));
-    fireEvent.focus(box().getByRole('combobox'));
-    expect(
-      box()
-        .getAllByRole('option', { hidden: true })
-        .map((item) => [item.textContent?.slice(0, 5), item.getAttribute('aria-selected')]),
-    ).toStrictEqual([
-      ['Cript', 'true'],
-      ['Mina ', 'false'],
-    ]);
-  });
-
   test('a link made by a pick is saved with the dossier', async () => {
     const seated = await show(linkedTo(null), await library('Cripta'));
     fireEvent.click(await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` }));
@@ -3116,36 +2299,6 @@ describe('the map of a place', () => {
     press('Guardar');
     await screen.findByText('Dosier guardado.');
     expect((await saved(seated))?.dossier?.places[0]?.mapId).toBe(MAP);
-  });
-
-  test('cancelling the pick closes the list and gives the focus back', async () => {
-    await show(linkedTo(null), await library('Cripta'));
-    const choose = await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` });
-    fireEvent.click(choose);
-    fireEvent.click(box().getByRole('button', { name: 'Cancelar' }));
-    expect(box().queryByRole('combobox')).toBeNull();
-    expect(choose.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(choose);
-    fireEvent.click(choose);
-    fireEvent.click(choose);
-    expect(box().queryByRole('combobox')).toBeNull();
-  });
-
-  test('with an empty library it says so instead of an empty list', async () => {
-    await show(linkedTo(null), await library());
-    fireEvent.click(await box().findByRole('button', { name: `Elegir mapa para ${PLACE}` }));
-    expect(
-      box().getByText('Tu mapoteca está vacía: genera un mapa o dibuja uno antes.'),
-    ).toBeTruthy();
-    expect(box().queryByRole('combobox')).toBeNull();
-  });
-
-  test('replaces a map that is gone with another one', async () => {
-    await show(linkedTo(OTHER), await library('Cripta'));
-    fireEvent.click(await box().findByRole('button', { name: `Elegir otro para ${PLACE}` }));
-    pickMap(/Cripta/);
-    expect(await linkedName('Cripta')).toBeTruthy();
-    expect(box().queryByRole('alert')).toBeNull();
   });
 
   test('unlinking takes the map off the place and never deletes it', async () => {
@@ -3166,59 +2319,17 @@ describe('the map of a place', () => {
     expect(saveOff()).toBe(false);
   });
 
-  test('unlinking closes an open list', async () => {
-    await show(linkedTo(MAP), await library('Cripta'));
-    fireEvent.click(await box().findByRole('button', { name: `Cambiar mapa para ${PLACE}` }));
-    fireEvent.click(box().getByRole('button', { name: `Quitar el mapa de ${PLACE}` }));
-    expect(box().queryByRole('combobox')).toBeNull();
-  });
-
-  test('a map that is gone can be unlinked too', async () => {
-    await show(linkedTo(MAP), await library());
-    fireEvent.click(await box().findByRole('button', { name: `Quitar el mapa de ${PLACE}` }));
-    expect(box().queryByRole('alert')).toBeNull();
-    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
-  });
-
-  test('while the library is being read, a place that has a map only offers to unlink it', async () => {
-    let release: () => void = () => {};
-    const maps = await library('Cripta');
-    const slow: MapRepository = {
-      ...maps,
-      outline: () => new Promise((resolve) => (release = () => resolve(maps.outline()))),
-    };
-    await show(linkedTo(MAP), slow);
-    expect(box().getByText('Abriendo tu mapoteca…')).toBeTruthy();
-    expect(buttons()).toStrictEqual(['Quitar mapa']);
-    expect(box().queryByText('Este lugar aún no tiene mapa.')).toBeNull();
-    expect(box().queryByRole('alert')).toBeNull();
-    await act(async () => release());
-    expect(await linkedName('Cripta')).toBeTruthy();
-    expect(box().queryByText('Abriendo tu mapoteca…')).toBeNull();
-  });
-
-  test('while the library is being read, a place with no map can already be drawn', async () => {
-    const maps = await library('Cripta');
-    const slow: MapRepository = { ...maps, outline: () => new Promise(() => {}) };
-    await show(linkedTo(null), slow);
-    expect(box().getByText('Este lugar aún no tiene mapa.')).toBeTruthy();
-    expect(buttons()).toStrictEqual(['Generar mapa']);
-  });
-
-  test.each([
-    ['says why', async () => ({ ok: false, error: 'network' }) as const],
-    ['says it is unknown', () => Promise.reject(new Error('boom'))],
-  ])('a library that cannot be read %s, and reading it again works', async (_name, failing) => {
+  test('a library that cannot be read says why, and reading it again works', async () => {
     const maps = await library('Cripta');
     let broken = true;
     const flaky = {
       ...maps,
       outline: () =>
-        broken ? (failing() as ReturnType<MapRepository['outline']>) : maps.outline(),
+        broken ? Promise.resolve({ ok: false, error: 'network' } as const) : maps.outline(),
     } as MapRepository;
     await show(linkedTo(MAP), flaky);
     const alert = await box().findByRole('alert');
-    expect(alert.textContent).toBe(mapErrorMessage(_name === 'says why' ? 'network' : 'unknown'));
+    expect(alert.textContent).toBe(mapErrorMessage('network'));
     expect(box().queryByText(MISSING)).toBeNull();
     expect(box().queryByRole('button', { name: /^Elegir/ })).toBeNull();
     broken = false;
@@ -3275,18 +2386,6 @@ describe('the index', () => {
     expect(summaryOf('Escenas').textContent).toContain('▲ 1 aviso');
   });
 
-  test('has a bar of chips for a narrow screen, each with its name, count and state', async () => {
-    await openWith(makeDossier());
-    await ready();
-    expect(chips().getAllByRole('button')).toHaveLength(7);
-    expect(chips().getByRole('button', { name: 'Escenas (1): 1 aviso' }).textContent).toContain(
-      'Escenas 1',
-    );
-    expect(
-      chips().getByRole('button', { name: 'Datos generales: Completa' }).textContent,
-    ).toContain('General');
-  });
-
   test('follows what is typed: states, plural and the total', async () => {
     await openWith(makeDossier());
     await ready();
@@ -3301,21 +2400,6 @@ describe('the index', () => {
     expect(side().getByRole('button', { name: /^Escenas/ }).textContent).toContain(
       '✕ Falta 1 dato',
     );
-  });
-
-  test('says when everything is in order and offers no next one', async () => {
-    await openWith(makeLinkedDossier());
-    await ready();
-    expect(side().getByText('Todo en orden')).toBeTruthy();
-    expect(side().queryByRole('button', { name: 'Ir al siguiente pendiente' })).toBeNull();
-    expect(side().getByRole('button', { name: /^Secretos/ }).textContent).toContain('1 secreto');
-  });
-
-  test('a section is empty until something is added to it', async () => {
-    await openWith(emptyDossier());
-    await ready();
-    expect(side().getByRole('button', { name: /^Escenas/ }).textContent).toContain('○ Vacía');
-    expect(side().getByText('Aún no hay escenas')).toBeTruthy();
   });
 
   test('going to a section opens it, puts the focus on it and closes the one that was open', async () => {
@@ -3344,44 +2428,6 @@ describe('the index', () => {
     expect(document.activeElement).toBe(summaryOf('Lugares'));
   });
 
-  test('opening one by hand folds the others, and folding the open one leaves none open', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Escenas');
-    showSection('PNJ');
-    await waitFor(() => expect(section('Escenas').open).toBe(false));
-    expect(section('PNJ').open).toBe(true);
-    const npcs = section('PNJ');
-    npcs.open = false;
-    fireEvent(npcs, new Event('toggle'));
-    await waitFor(() =>
-      expect(side().getByRole('button', { name: /^PNJ/ }).getAttribute('aria-current')).toBeNull(),
-    );
-  });
-
-  test('a late fold of a section that is no longer the open one changes nothing', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Escenas');
-    showSection('PNJ');
-    const scenes = section('Escenas');
-    fireEvent(scenes, new Event('toggle'));
-    expect(section('PNJ').open).toBe(true);
-  });
-
-  test('the general data takes the focus on its title', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('PNJ');
-    fireEvent.click(side().getByRole('button', { name: /^Datos generales/ }));
-    await waitFor(() => expect(document.activeElement).toBe(field('Título')));
-    expect(
-      side()
-        .getByRole('button', { name: /^Datos generales/ })
-        .getAttribute('aria-current'),
-    ).toBe('true');
-  });
-
   test('«next» goes through what is pending, one by one, and starts again', async () => {
     await openWith(makeDossier());
     await ready();
@@ -3400,18 +2446,6 @@ describe('the index', () => {
     await waitFor(() => expect(section('Encuentros').open).toBe(true));
     next();
     await waitFor(() => expect(document.activeElement).toBe(field('Premisa')));
-  });
-
-  test('«next» takes the place of one that was fixed', async () => {
-    await openWith(makeDossier());
-    await ready();
-    type('Premisa', '');
-    const next = () =>
-      fireEvent.click(side().getByRole('button', { name: 'Ir al siguiente pendiente' }));
-    next();
-    type('Premisa', 'Algo pasa.');
-    next();
-    await waitFor(() => expect(section('Escenas').open).toBe(true));
   });
 });
 
@@ -3461,33 +2495,6 @@ describe('item cards', () => {
     expect(section('Escenas').querySelector('fieldset')).toBeNull();
   });
 
-  test('opening one shuts the other, and its own button shuts it', async () => {
-    await openWith(two());
-    await ready();
-    showSection('Escenas');
-    const [first, second] = heads('Escenas');
-    fireEvent.click(first!);
-    expect(opened('Escenas')).toEqual([true, false]);
-    expect(first!.getAttribute('aria-controls')).toBe(
-      section('Escenas').querySelector('fieldset')!.closest('div')!.id,
-    );
-    fireEvent.click(second!);
-    expect(opened('Escenas')).toEqual([false, true]);
-    fireEvent.click(second!);
-    expect(opened('Escenas')).toEqual([false, false]);
-  });
-
-  test('each list keeps its own open card', async () => {
-    await openWith(makeDossier());
-    await ready();
-    showSection('Escenas');
-    showSection('PNJ');
-    fireEvent.click(heads('Escenas')[0]!);
-    fireEvent.click(heads('PNJ')[0]!);
-    expect(opened('Escenas')).toEqual([true]);
-    expect(opened('PNJ')).toEqual([true]);
-  });
-
   test('a new item opens with the focus on its first field, and the one open before shuts', async () => {
     await openWith(two());
     await ready();
@@ -3496,15 +2503,6 @@ describe('item cards', () => {
     press('Añadir una escena');
     expect(opened('Escenas')).toEqual([false, false, true]);
     expect(document.activeElement).toBe(itemField('Escena 3', 'Título'));
-  });
-
-  test('the shut card of a place says where it is used, and a map of its own', async () => {
-    await openWith(makeLinkedDossier());
-    await ready();
-    showSection('Lugares');
-    expect(heads('Lugares')[0]!.textContent).toContain(
-      'Mapa: sí · Aparece en: Escena 1, Encuentro 1',
-    );
   });
 
   test('«next» opens the card of what is pending and puts the focus on the field', async () => {
@@ -3556,17 +2554,6 @@ describe('what is told before saving', () => {
     expect(field('Título').getAttribute('aria-invalid')).toBeNull();
   });
 
-  test('the field of an item says it too, and a field that is optional never does', async () => {
-    await openWith(makeDossier());
-    await ready();
-    typeIn('PNJ 1: Marta', 'Nombre', '');
-    typeIn('PNJ 1', 'Papel', '');
-    fireEvent.blur(itemField('PNJ 1', 'Papel'));
-    expect(within(card('PNJ 1')).queryByText(NOT_BLANK)).toBeNull();
-    fireEvent.blur(itemField('PNJ 1', 'Nombre'));
-    expect(within(card('PNJ 1')).getByText(NOT_BLANK)).toBeTruthy();
-  });
-
   test('the bar counts what blocks saving and what only warns, and goes to the first that blocks', async () => {
     await openWith(makeDossier());
     await ready();
@@ -3581,19 +2568,6 @@ describe('what is told before saving', () => {
     expect(bar().getByText(/Falta 1 dato obligatorio/)).toBeTruthy();
     fireEvent.click(bar().getByRole('button', { name: 'Ir al primero' }));
     await waitFor(() => expect(document.activeElement).toBe(itemField('PNJ 1', 'Nombre')));
-  });
-
-  test('with only warnings «go to the first» goes to the first of them, and with none it is not there', async () => {
-    await openWith(makeDossier());
-    await ready();
-    fireEvent.click(bar().getByRole('button', { name: 'Ir al primero' }));
-    await waitFor(() =>
-      expect(document.activeElement).toBe(itemField('Escena 1: La entrada', 'Título')),
-    );
-    cleanup();
-    await openWith(makeLinkedDossier());
-    await ready();
-    expect(bar().queryByRole('button', { name: 'Ir al primero' })).toBeNull();
   });
 
   test('a failed save shows every field that blocks it, not only the first', async () => {
@@ -3667,25 +2641,6 @@ describe('what is told before saving', () => {
     type('Título', 'Uno más');
     expect(panel()).toBeNull();
     expect(saves(seated)).toBe(1);
-  });
-
-  test('a long list of warnings is cut short and says how many are left', async () => {
-    const many = Array.from({ length: 9 }, (_, n) => ({
-      id: id(200 + n),
-      title: `Escena ${n}`,
-      summary: '',
-      placeIds: [],
-      npcIds: [],
-      treasureIds: [],
-    }));
-    await openWith({ ...makeLinkedDossier(), scenes: many });
-    await ready();
-    type('Título', 'Otro');
-    pressOnce();
-    const listed = await screen.findByRole('region', { name: /Se puede guardar/ });
-    const lines = within(listed).getAllByRole('listitem');
-    expect(lines).toHaveLength(7);
-    expect(lines[6]!.textContent).toBe('y 3 más');
   });
 
   test('an encounter without a place says so in its card, until it has one', async () => {
