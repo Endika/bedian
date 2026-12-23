@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.290.1](https://github.com/Endika/bedian/compare/v0.290.0...v0.290.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deps:** override css-select to 7 to clear the domutils advisories ([883e679](https://github.com/Endika/bedian/commit/883e6797f3b1c7dbcf342499a4f905ca7b5a41d9))
+
 ## [0.290.0](https://github.com/Endika/bedian/compare/v0.289.0...v0.290.0) (2026-12-23)
 
 
