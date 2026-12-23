@@ -395,6 +395,13 @@ describe('a saving throw nobody causes', () => {
     expect(whats(none.combats.events)).toStrictEqual(['save']);
   });
 
+  test('adds the condition of a failure to those the creature already has', async () => {
+    const w = world({ naturals: [3] });
+    Object.assign(w.token(GOB1), { conditions: ['frightened'] });
+    await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { conditionId: 'prone' }));
+    expect(w.token(GOB1).conditions).toStrictEqual(['frightened', 'prone']);
+  });
+
   test('rolls the damage dice once, before the save, and in the open when the group sees the creature', async () => {
     const w = world({ naturals: [4, 3] });
     const reply = await w.ai.effect(CAMPAIGN, EFFECT, save(GOB1, { damage: '1d6' }));

@@ -146,9 +146,8 @@ async function suffer(
   const harm = harmTo(policy, token, fighter, amount);
   if (harm) events.push(...(await fallLines(actor, harm, token, source, nextId)));
 
-  const conditionId = save.conditionId ?? null;
-  const given =
-    failed && conditionId !== null && !token.conditions.includes(conditionId) ? conditionId : null;
+  const asked = failed ? save.conditionId : null;
+  const given = token.conditions.some((id) => id === asked) ? null : (asked ?? null);
   if (given !== null) {
     const effect = { what: 'condition_on', conditionId: given } as const;
     events.push(...(await effectLines(actor, effect, token, source, nextId)));
