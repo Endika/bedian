@@ -1142,3 +1142,6 @@ The `gm` function reports each call to a model (task, model, tokens, cost, time)
 reports the route and the fixed code of each fault of the server, through the `Telemetry` port of `src/server/telemetry`. It never sends a text, a person or a
 campaign. It is off without `POSTHOG_KEY`, which the deploy takes from the variable of the repository with that name.
 The ledger of the spend is still the `ai_calls` table.
+
+The web tells the errors that nothing caught, with `VITE_POSTHOG_KEY`: the kind, the file and the line, the page
+without its ids and the version. The message stays out, and so does whoever asks their browser not to be tracked.

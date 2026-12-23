@@ -30,12 +30,13 @@ test('an event goes to the European Union as one of the app, with nobody behind 
   expect(url).toBe('https://eu.i.posthog.com/i/v0/e/');
   expect(init).toMatchObject({
     method: 'POST',
+    keepalive: true,
     headers: { 'Content-Type': 'application/json' },
   });
   expect(JSON.parse(init.body as string)).toStrictEqual({
     api_key: 'phc_test',
     event: 'bedian_ai_failure',
-    distinct_id: 'bedian-server',
+    distinct_id: 'bedian-board',
     properties: {
       task: 'gm',
       code: 'timeout',
@@ -43,6 +44,7 @@ test('an event goes to the European Union as one of the app, with nobody behind 
       source: 'board',
       $process_person_profile: false,
       $geoip_disable: true,
+      $ip: '0.0.0.0',
     },
   });
 });
