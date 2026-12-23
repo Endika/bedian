@@ -10,7 +10,7 @@ import type {
   TurnRole,
 } from './gmPorts';
 import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner';
-import { shapeBlocks } from './turnShape';
+import { shapeBlocks, supersede } from './turnShape';
 
 type BudgetScope = 'daily' | 'monthly';
 
@@ -172,7 +172,7 @@ export async function playTurn<Tool extends { name: string }>(
   const { limits } = deps;
   const { userId, campaignId } = play;
   const now = () => deps.clock.now().getTime();
-  const blocks: NarrationBlock[] = [];
+  let blocks: NarrationBlock[] = [];
   const tools: ToolResult[] = [];
   const feedback: string[] = [];
   let refused = false;
@@ -235,7 +235,7 @@ export async function playTurn<Tool extends { name: string }>(
     // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
     const narration = proposed ?? play.validateNarration(turn.narration);
     if (narration.ok) {
-      blocks.push(...narration.blocks);
+      blocks = supersede(blocks, narration.blocks);
     } else {
       refused = true;
       deps.log(`narration_refused: ${narration.error}`);

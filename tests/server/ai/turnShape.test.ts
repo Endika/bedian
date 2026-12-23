@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { NarrationBlock } from '../../../src/server/ai/gmPorts';
-import { repeats, shapeBlocks } from '../../../src/server/ai/turnShape';
+import { repeats, shapeBlocks, supersede } from '../../../src/server/ai/turnShape';
 
 const say = (text: string): NarrationBlock => ({ kind: 'narration', text });
 const speak = (text: string, speakerId = 'npc'): NarrationBlock => ({
@@ -87,6 +87,27 @@ describe('what a game master turn keeps', () => {
       repeated: 0,
       surplus: 0,
     });
+  });
+});
+
+describe('one more answer in a turn', () => {
+  test('is the only one where the creatures that speak in it are heard', () => {
+    expect(
+      supersede(
+        [
+          speak('Arriba solo hay ruedas.', 'maelis'),
+          say('Suena un golpe.'),
+          speak('¡Alto!', 'guard'),
+        ],
+        [speak('Son ruedas gastadas.', 'maelis'), speak('Váyanse.', 'maelis'), say('Sonríe.')],
+      ),
+    ).toStrictEqual([
+      say('Suena un golpe.'),
+      speak('¡Alto!', 'guard'),
+      speak('Son ruedas gastadas.', 'maelis'),
+      speak('Váyanse.', 'maelis'),
+      say('Sonríe.'),
+    ]);
   });
 });
 
