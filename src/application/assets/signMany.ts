@@ -1,7 +1,7 @@
 import type { AssetGateway } from './AssetGateway';
 
 /** The most files the server signs in one request. */
-export const SIGN_BATCH = 50;
+const SIGN_BATCH = 50;
 
 /**
  * The addresses to read these files from, asked in as many requests as it takes. A file the person may not see,

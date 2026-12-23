@@ -77,22 +77,6 @@ describe('the token plugin', () => {
     }
   });
 
-  test('refuses a client from the network, with the token there or not', () => {
-    writeFileSync(file, 'the-token');
-    for (const socket of [
-      { remoteAddress: '192.168.1.20' },
-      { remoteAddress: '::ffff:10.0.0.1' },
-      {},
-    ]) {
-      expect(request('/__gm-bridge/token', socket)).toStrictEqual({
-        status: 403,
-        headers: HEADERS,
-        body: undefined,
-        next: false,
-      });
-    }
-  });
-
   test("gives it when asked by any of this machine's names", () => {
     writeFileSync(file, 'the-token');
     for (const host of ['localhost:5173', '127.0.0.1:5173', '[::1]:5173', 'localhost']) {

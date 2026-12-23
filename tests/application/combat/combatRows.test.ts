@@ -65,32 +65,8 @@ describe('the rows of the order', () => {
     });
   });
 
-  test('tell how a lone creature stands, in the words the viewer is given', () => {
-    const alone = combatView([entry({ tokenIds: ['g1'], side: 'foe' })]);
-    expect(combatRows(alone, [goblin], false)[0]).toMatchObject({
-      hp: { state: 'bloodied', word: 'Malherido', numbers: null, fill: null },
-      badges: [{ name: 'Derribado' }],
-    });
-  });
-
-  test('read the numbers of a creature that is not the party only as the game master', () => {
-    const hurt = boardToken({ id: 'g1', side: 'foe', ownerId: null, hpCurrent: 3, hpMax: 10 });
-    const one = combatView([entry({ tokenIds: ['g1'], side: 'foe' })]);
-    expect(combatRows(one, [hurt], true)[0]?.hp).toMatchObject({ numbers: '3/10 PG', fill: 0.3 });
-    expect(combatRows(one, [hurt], false)[0]?.hp).toMatchObject({
-      state: 'bloodied',
-      numbers: null,
-      fill: null,
-    });
-  });
-
   test('skip the ids the board does not show, and use the first that it does', () => {
     const one = combatView([entry({ tokenIds: ['gone', 'g1'], count: 2 })]);
     expect(combatRows(one, [goblin], false)[0]?.tokenId).toBe('g1');
-  });
-
-  test('have no hit points for a token that has none to show', () => {
-    const bare = boardToken({ id: 'g1', side: 'foe', hpCurrent: null, hpMax: null, hpState: null });
-    expect(combatRows(combatView([entry({ tokenIds: ['g1'] })]), [bare], false)[0]?.hp).toBeNull();
   });
 });

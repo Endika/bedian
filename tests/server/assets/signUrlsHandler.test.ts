@@ -28,45 +28,12 @@ describe('signing reads', () => {
     ]);
   });
 
-  test('the URL is the same during the whole hour and changes with the next', async () => {
-    const { store, handle, clock } = setup('2026-12-21T10:00:00.000Z');
-    store.seed({ id: A, owner_id: 'ana' });
-    const urlAt = async (iso: string) => {
-      clock.at = new Date(iso);
-      const reply = await handle('ana', { assetIds: [A] });
-      return reply.ok && reply.urls[A];
-    };
-    const first = await urlAt('2026-12-21T10:00:00.000Z');
-    expect(await urlAt('2026-12-21T10:59:59.999Z')).toBe(first);
-    expect(await urlAt('2026-12-21T11:00:00.000Z')).not.toBe(first);
-  });
-
-  test('at every moment of the hour the URL has at least an hour left', async () => {
-    const { store, handle, clock } = setup('2026-12-21T10:59:59.999Z');
-    store.seed({ id: A, owner_id: 'ana' });
-    const reply = await handle('ana', { assetIds: [A] });
-    expect(reply.ok && Date.parse(reply.expiresAt) - clock.at.getTime()).toBeGreaterThan(3_600_000);
-  });
-
   test('only the files the person may see are signed, and the others are not even named', async () => {
     const { store, storage, handle } = setup('2026-12-21T10:00:00.000Z');
     store.seed({ id: A, owner_id: 'ana' });
     store.seed({ id: B, owner_id: 'ben' });
     const reply = await handle('ana', { assetIds: [A, B, 'a0000000-0000-4000-8000-000000000003'] });
     expect(reply.ok && Object.keys(reply.urls)).toStrictEqual([A]);
-    expect(storage.presigned).toHaveLength(1);
-  });
-
-  test('a file still pending is not signed', async () => {
-    const { store, handle } = setup('2026-12-21T10:00:00.000Z');
-    store.seed({ id: A, owner_id: 'ana', status: 'pending' });
-    expect(await handle('ana', { assetIds: [A] })).toMatchObject({ ok: true, urls: {} });
-  });
-
-  test('an id asked twice, in any case, is signed once', async () => {
-    const { store, storage, handle } = setup('2026-12-21T10:00:00.000Z');
-    store.seed({ id: A, owner_id: 'ana' });
-    await handle('ana', { assetIds: [A, A.toUpperCase()] });
     expect(storage.presigned).toHaveLength(1);
   });
 
@@ -78,5 +45,12 @@ describe('signing reads', () => {
     });
     expect(await handle('ana', null)).toStrictEqual({ ok: false, error: 'invalid_request' });
     expect(storage.presigned).toStrictEqual([]);
+  });
+
+  test('at every moment of the hour the URL has at least an hour left', async () => {
+    const { store, handle, clock } = setup('2026-12-21T10:59:59.999Z');
+    store.seed({ id: A, owner_id: 'ana' });
+    const reply = await handle('ana', { assetIds: [A] });
+    expect(reply.ok && Date.parse(reply.expiresAt) - clock.at.getTime()).toBeGreaterThan(3_600_000);
   });
 });

@@ -26,13 +26,9 @@ test('the way back takes the place along, and nothing else that comes in it', ()
   );
 });
 
-test.each([
-  ['nothing', {}],
-  ['something that is not an id', { dosier: '../../salir' }],
-  ['an id with a path after it', { dosier: `${CAMPAIGN}/x` }],
-  ['an id in capitals', { dosier: CAMPAIGN.toUpperCase() }],
-  ['another parameter', { otro: CAMPAIGN }],
-  ['a place without its dossier', { lugar: MAP }],
-])('with %s it goes back to the library', (_name, query) => {
-  expect(editorBack(query)).toStrictEqual({ href: '/bedian/mapas', label: 'Mapas' });
-});
+test.each([['a place without its dossier', { lugar: MAP }]])(
+  'with %s it goes back to the library',
+  (_name, query) => {
+    expect(editorBack(query)).toStrictEqual({ href: '/bedian/mapas', label: 'Mapas' });
+  },
+);

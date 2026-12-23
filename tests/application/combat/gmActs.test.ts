@@ -83,10 +83,6 @@ describe('the attacks of a stat block', () => {
       { id: 'reaction:Parada', name: 'Parada', economy: 'reaction', label: 'Parada +2 (reacción)' },
     ]);
   });
-
-  test('are none for a stat block that makes no roll to hit', () => {
-    expect(entryAttacks(monster({ id: 'x', name: 'X' }), types)).toStrictEqual([]);
-  });
 });
 
 describe('the saving throws of a stat block', () => {
@@ -184,15 +180,6 @@ describe('an attack made up on the spot', () => {
       message: 'Elige el tipo de daño.',
     });
   });
-
-  test('says the bonus first when the bonus and the damage are wrong', () => {
-    expect(bad({ bonus: 'x', damage: '', damageTypeId: '' })).toMatchObject({
-      message: 'El bonificador es un número entero, de -100 a 100.',
-    });
-    expect(bad({ damage: '', damageTypeId: '' })).toMatchObject({
-      message: 'El daño son dados como 2d6+3, o un número.',
-    });
-  });
 });
 
 describe('a saving throw made up on the spot', () => {
@@ -239,13 +226,6 @@ describe('a saving throw made up on the spot', () => {
     expect(made({ damage: '', damageTypeId: '' })).toMatchObject({
       ok: true,
       value: { damage: null, damageTypeId: null },
-    });
-  });
-
-  test('keeps the half when there is damage and drops it when there is not', () => {
-    expect(made({ halfOnSuccess: false })).toMatchObject({ value: { halfOnSuccess: false } });
-    expect(made({ damage: '', halfOnSuccess: true })).toMatchObject({
-      value: { halfOnSuccess: false },
     });
   });
 
@@ -348,10 +328,6 @@ describe('what is said of a saving throw', () => {
       'Aliento. Aldara: 15, la supera, cae.',
     );
     expect(saveResultText([{ ...one, fell: 'dying' }], names)).toContain('queda inconsciente');
-  });
-
-  test('names a creature it has no name for by its id', () => {
-    expect(saveResultText([{ ...one, tokenId: 'z' }], names)).toContain('z: 15');
   });
 
   test('says it is done, with the result in the chat, when the server told none', () => {

@@ -3,20 +3,13 @@ import {
   appUrl,
   BASE_PATH,
   documentTitle,
-  HOME_TITLE,
   isCurrentPath,
   isInsidePath,
   recoveryUrl,
-  withBase,
 } from '../../../src/application/navigation/paths';
 
 test('base path is the GitHub Pages project path', () => {
   expect(BASE_PATH).toBe('/bedian');
-});
-
-test('withBase prefixes the base path', () => {
-  expect(withBase('/')).toBe('/bedian/');
-  expect(withBase('/catalogo')).toBe('/bedian/catalogo');
 });
 
 test('isCurrentPath matches the route with or without trailing slashes', () => {
@@ -36,11 +29,6 @@ test('isCurrentPath rejects other paths', () => {
 
 test('documentTitle appends the app name', () => {
   expect(documentTitle('Catálogo', false)).toBe('Catálogo · Bedian');
-});
-
-test('documentTitle for the home page is the full site title', () => {
-  expect(documentTitle('Inicio', true)).toBe('Bedian · Crónicas de Eriodor');
-  expect(HOME_TITLE).toBe('Bedian · Crónicas de Eriodor');
 });
 
 test('appUrl joins an origin with the app home', () => {

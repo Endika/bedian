@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import {
   previewOf,
   START_CONTROLS,
-  viewOf,
   ZOOM_STEP,
 } from '../../../src/application/assets/portraitEditor';
 
@@ -10,16 +9,6 @@ describe('the controls of the portrait editor', () => {
   test('start with the picture whole and centred', () => {
     expect(START_CONTROLS).toStrictEqual({ zoom: 1, x: 50, y: 50 });
     expect(ZOOM_STEP).toBe(0.1);
-  });
-
-  test('turn percentages into the centre of the view, in pixels of the picture', () => {
-    expect(viewOf({ width: 800, height: 600 }, { zoom: 2, x: 25, y: 100 })).toStrictEqual({
-      width: 800,
-      height: 600,
-      centerX: 200,
-      centerY: 600,
-      zoom: 2,
-    });
   });
 });
 

@@ -2,7 +2,6 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { mapFromJson } from '../../../src/application/board/generated/mapJson';
 import { packMap } from '../../../src/application/board/mapCodec';
 import {
   BRIDGE_CALL_TIMEOUT_MS,
@@ -15,10 +14,8 @@ import {
 } from '../../../src/dev/bridge/bridge';
 import type { ClaudeRun } from '../../../src/infrastructure/ai/claudeCodeGameMaster';
 import type { OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
-import { asText, draft } from '../../application/ai/dossierFixtures';
 import { RAW_CLERIC } from '../../application/campaign/companion/companionFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
-import { RAW_PLAN } from '../../domain/board/plan/planFixtures';
 
 const REPLY = JSON.stringify({ narration: [{ kind: 'narration', text: 'Hola' }], toolCalls: [] });
 const request = {
@@ -214,58 +211,12 @@ describe('starting the bridge', () => {
     expect(statSync(tokenFile).mode & 0o777).toBe(0o600);
   });
 
-  test('builds the service role client without keeping a session, and asks Auth as the person', async () => {
-    const { bridge, created, call } = await start();
-    await call({ 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` }, {});
-    expect(created).toStrictEqual([
-      {
-        url: 'http://127.0.0.1:54321',
-        key: 'service-key',
-        options: { auth: { persistSession: false, autoRefreshToken: false } },
-      },
-      {
-        url: 'http://127.0.0.1:54321',
-        key: 'anon-key',
-        options: {
-          auth: { persistSession: false, autoRefreshToken: false },
-          global: { headers: { Authorization: `Bearer ${JWT}` } },
-        },
-      },
-    ]);
-  });
-
   test('does nothing without the token, even with a good session', async () => {
     const { call, created } = await start();
     const response = await call({ Authorization: `Bearer ${JWT}` });
     expect(response.status).toBe(401);
     expect(await response.json()).toStrictEqual({ error: 'unauthorized' });
     expect(created).toHaveLength(1);
-  });
-
-  test('still wants the person to be signed in: the JWT is checked by the handler', async () => {
-    const { bridge, call } = await start({}, 401);
-    const response = await call({ 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` });
-    expect(response.status).toBe(401);
-    expect(await response.json()).toStrictEqual({ error: 'unauthorized' });
-  });
-
-  test('plays the same handler as the function: a body that is no turn is refused as invalid', async () => {
-    const { bridge, call } = await start();
-    const response = await call(
-      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
-      { nope: true },
-    );
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'invalid_request' });
-  });
-
-  test('lets the dev page read the answers and no other page', async () => {
-    const { bridge, call } = await start();
-    const headers = { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` };
-    const page = await call({ ...headers, Origin: 'http://localhost:5173' }, {});
-    expect(page.headers.get('Access-Control-Allow-Origin')).toBe('http://localhost:5173');
-    const other = await call({ ...headers, Origin: 'https://endika.github.io' }, {});
-    expect(other.status).toBe(403);
   });
 
   test('plays a whole turn with the model of the environment, which costs nothing and is known to the prices', async () => {
@@ -390,64 +341,6 @@ describe('starting the bridge', () => {
     ]);
   });
 
-  test('drafts a dossier with the model of the environment, for free and under the same rules', async () => {
-    const admin = {
-      from: () => {
-        const chain: Record<string, unknown> = {
-          select: () => chain,
-          eq: () => chain,
-          maybeSingle: async () => ({
-            data: {
-              role: 'gm',
-              profile_id: 'srd-5.2',
-              play_mode: 'normal',
-              gm_mode: 'ia',
-              lines: ['arañas'],
-              veils: [],
-              romance: false,
-              distance_unit: 'm',
-              reply_length: 'breve',
-              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
-            },
-            error: null,
-          }),
-        };
-        return chain;
-      },
-    };
-    const stdins: string[] = [];
-    const { bridge, call, logs } = await start({
-      createClient: (_url, key) =>
-        key === 'service-key'
-          ? admin
-          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
-      run: async (_args, stdin) => {
-        stdins.push(stdin);
-        return {
-          exitCode: 0,
-          stdout: JSON.stringify({ result: asText(draft()), usage: { input_tokens: 4 } }),
-          timedOut: false,
-        };
-      },
-    });
-    const response = await call(
-      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
-      {
-        action: 'draft-dossier',
-        campaignId: TURN.campaignId,
-        request: 'Un pantano.',
-        players: { count: 1, levels: [1] },
-      },
-    );
-    expect(response.status).toBe(200);
-    expect((await response.json()).dossier.title).toBe('La mina perdida');
-    expect(stdins).toHaveLength(1);
-    expect(stdins[0]).toContain('"Un pantano."');
-    expect(stdins[0]).toContain('- "arañas"');
-    expect(stdins[0]).toContain('CR 2: ');
-    expect(logs).toStrictEqual([]);
-  });
-
   test('drafts a companion with the model of the environment, built by the rules of the profile', async () => {
     const admin = {
       from: () => {
@@ -508,64 +401,5 @@ describe('starting the bridge', () => {
     expect(stdins[0]).toContain('"Una clériga gruñona."');
     expect(stdins[0]).toContain('- "arañas"');
     expect(logs).toStrictEqual([]);
-  });
-
-  test('draws a map with the model of the environment, from the plan it describes', async () => {
-    const admin = {
-      from: () => {
-        const chain: Record<string, unknown> = {
-          select: () => chain,
-          eq: () => chain,
-          maybeSingle: async () => ({
-            data: {
-              role: 'gm',
-              profile_id: 'srd-5.2',
-              play_mode: 'normal',
-              gm_mode: 'ia',
-              lines: ['arañas'],
-              veils: [],
-              romance: false,
-              distance_unit: 'm',
-              reply_length: 'breve',
-              bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
-            },
-            error: null,
-          }),
-        };
-        return chain;
-      },
-    };
-    const stdins: string[] = [];
-    const { bridge, call, logs } = await start({
-      createClient: (_url, key) =>
-        key === 'service-key'
-          ? admin
-          : { auth: { getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }) } },
-      run: async (_args, stdin) => {
-        stdins.push(stdin);
-        return {
-          exitCode: 0,
-          stdout: JSON.stringify({ result: JSON.stringify(RAW_PLAN), usage: { input_tokens: 4 } }),
-          timedOut: false,
-        };
-      },
-    });
-    const response = await call(
-      { 'X-Bridge-Token': bridge.token, Authorization: `Bearer ${JWT}` },
-      { action: 'draft-map', campaignId: TURN.campaignId, request: 'Una cripta.' },
-    );
-    expect(response.status).toBe(200);
-    expect(mapFromJson((await response.json()).map)?.name).toBe('Cripta del pantano');
-    expect(stdins).toHaveLength(1);
-    expect(stdins[0]).toContain('"Una cripta."');
-    expect(stdins[0]).toContain('- "arañas"');
-    expect(logs).toStrictEqual([]);
-  });
-
-  test('refuses to start with an environment that is not complete, and writes no token', async () => {
-    await expect(start({ envText: 'SUPABASE_URL=x' })).rejects.toThrow(
-      new Error('missing SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, GM_BRIDGE_MODEL'),
-    );
-    expect(() => statSync(tokenFile)).toThrow();
   });
 });

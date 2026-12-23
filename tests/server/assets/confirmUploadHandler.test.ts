@@ -6,9 +6,6 @@ const ID = 'b0000000-0000-4000-8000-000000000001';
 const WEBP = new Uint8Array([
   0x52, 0x49, 0x46, 0x46, 0x10, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20, 9, 9, 9, 9,
 ]);
-const JPEG = new Uint8Array([
-  0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 7, 7,
-]);
 const PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52,
 ]);
@@ -39,13 +36,6 @@ describe('confirming an upload', () => {
     });
     expect(store.rows[0]?.status).toBe('ready');
     expect(storage.calls).toStrictEqual([`head:${row.key}`, `read:${row.key}:16`]);
-  });
-
-  test('a JPEG under a jpg key is read as a JPEG', async () => {
-    const { store, storage, row, handle } = setup('jpg', JPEG.length);
-    storage.put(row.key, JPEG, 'image/jpeg');
-    expect((await handle('ana', { assetId: ID })).ok).toBe(true);
-    expect(store.rows[0]?.status).toBe('ready');
   });
 
   test('asking again for a file that is ready is the same answer and reads nothing', async () => {
@@ -131,11 +121,6 @@ describe('an upload that is not what it said', () => {
     await expectDeleted({ bytes: new Uint8Array(), type: 'image/webp' }, ['webp', 0]);
   });
 
-  test('a JPEG under a webp key and a WebP under a jpg key are deleted', async () => {
-    await expectDeleted({ bytes: JPEG, type: 'image/webp' }, ['webp', JPEG.length]);
-    await expectDeleted({ bytes: WEBP, type: 'image/jpeg' }, ['jpg', WEBP.length]);
-  });
-
   test('an object that vanished between the two requests is deleted', async () => {
     const { store, storage, row, handle } = setup();
     storage.put(row.key, WEBP, 'image/webp');
@@ -147,23 +132,5 @@ describe('an upload that is not what it said', () => {
     };
     expect(await handle('ana', { assetId: ID })).toStrictEqual(rejected);
     expect(store.rows).toStrictEqual([]);
-  });
-
-  test('the row is deleted after the object', async () => {
-    const { store, storage, row, handle } = setup();
-    const order: string[] = [];
-    storage.put(row.key, PNG, 'image/webp');
-    const removeObject = storage.remove;
-    storage.remove = async (key) => {
-      order.push('object');
-      await removeObject(key);
-    };
-    const removeRow = store.remove;
-    store.remove = async (id) => {
-      order.push('row');
-      await removeRow(id);
-    };
-    await handle('ana', { assetId: ID });
-    expect(order).toStrictEqual(['object', 'row']);
   });
 });

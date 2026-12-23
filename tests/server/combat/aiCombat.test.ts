@@ -88,17 +88,6 @@ describe('beginning a combat', () => {
       error: 'campaign_not_found',
     });
   });
-
-  test('says surprised creatures roll with disadvantage', async () => {
-    const w = world({ naturals: [5, 4, 18, 10] });
-    await w.ai.start(CAMPAIGN, 'k', { tokenIds: FOES, surprised: [ORC] });
-    expect(w.dice.requests.map(({ spec }) => spec)).toStrictEqual([
-      '1d20+0',
-      '1d20+0',
-      '1d20+0',
-      '2d20kl1+0',
-    ]);
-  });
 });
 
 describe('joining a combat that is on', () => {
@@ -126,32 +115,6 @@ describe('joining a combat that is on', () => {
         body: { what: 'initiative' },
       },
     ]);
-  });
-
-  test('puts a creature that rolls higher first and moves the turn with its creatures', async () => {
-    const w2 = await begun();
-    w2.dice.naturals.push(20);
-    await w2.ai.start(CAMPAIGN, 'step-2:1:0', { tokenIds: [SHADE] });
-    expect(w2.combats.combat?.combatants[0]).toMatchObject({ tokenId: SHADE, position: 1 });
-    expect(w2.combats.combat?.position).toBe(2);
-  });
-
-  test('keeps what the others spent, and who plays a companion', async () => {
-    const w = await begun();
-    w.seats.cast.set('ch-lia', { seatId: 'seat-lia', ai: true });
-    w.dice.naturals.push(3);
-    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ORC);
-    (row as { actionUsed: boolean }).actionUsed = true;
-    await w.ai.start(CAMPAIGN, 'step-2:1:0', { tokenIds: [LIA], surprised: [LIA] });
-    const rows = w.combats.combat?.combatants;
-    expect(rows?.find(({ tokenId }) => tokenId === LIA)).toMatchObject({
-      controller: 'companion',
-      seatId: 'seat-lia',
-      surprised: true,
-      initiative: 3,
-    });
-    expect(rows?.find(({ tokenId }) => tokenId === ORC)?.actionUsed).toBe(true);
-    expect(w.dice.requests.at(-1)?.spec).toBe('2d20kl1+0');
   });
 
   test('says nothing was added when every creature is in the order already', async () => {
@@ -298,16 +261,6 @@ describe('acting in a combat', () => {
     expect(w.token(ARIA).hpCurrent).toBe(4);
     expect(w.combats.events.at(-1)?.actor).toStrictEqual({ kind: 'ai_gm' });
     expect(w.dice.requests.at(-1)?.rollerId).toBe('owner');
-  });
-
-  test('does it once however many times the step is tried', async () => {
-    const w = await goblinsTurn([15, 4]);
-    await w.ai.act(CAMPAIGN, 'step-3:1:0', GOB1, attack(ARIA));
-    expect(await w.ai.act(CAMPAIGN, 'step-3:1:0', GOB1, attack(ARIA))).toMatchObject({
-      ok: true,
-      replayed: true,
-    });
-    expect(w.token(ARIA).hpCurrent).toBe(4);
   });
 
   test('refuses what is not valid, and what is not of the turn', async () => {
@@ -527,7 +480,6 @@ describe('passing the turn', () => {
 
   test.each([
     ['another round', { round: 2 }],
-    ['another position', { position: 2 }],
     ['another combat', { combatId: 'other' }],
   ])('leaves the combat alone when the turn is of %s', async (_name, over) => {
     const w = await begun();

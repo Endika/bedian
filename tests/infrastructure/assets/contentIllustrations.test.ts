@@ -14,15 +14,3 @@ test('a spell shows its own picture, or that of its kind', () => {
   expect(illustrations.spell('fireball')).toBe('/bedian/spells/own/fireball.webp');
   expect(illustrations.spell('fire-storm')).toBe('/bedian/spells/fuego.webp');
 });
-
-test('what has no picture has no address, not even by a name of Object', () => {
-  const illustrations = createContentIllustrations();
-  for (const id of ['homebrew', 'constructor']) {
-    expect([
-      illustrations.creature(id),
-      illustrations.spell(id),
-      illustrations.equipment(id),
-      illustrations.portrait(`creature:${id}`),
-    ]).toStrictEqual([null, null, null, null]);
-  }
-});

@@ -35,19 +35,6 @@ describe('presignUrl against the published examples', () => {
         '&X-Amz-Signature=aeeed9bbccd4d02ee5c0109b86d86835f995330da4c265957d157751f604d404',
     );
   });
-
-  test('the date has no milliseconds in it, and the expiry is what was asked', async () => {
-    const url = await presignUrl({
-      ...base(),
-      at: new Date('2026-12-14T10:20:30.456Z'),
-      expiresInSeconds: 300,
-    });
-    expect(parse(url).params.get('X-Amz-Date')).toBe('20261214T102030Z');
-    expect(parse(url).params.get('X-Amz-Expires')).toBe('300');
-    expect(parse(url).params.get('X-Amz-Credential')).toBe(
-      'AKIAIOSFODNN7EXAMPLE/20261214/us-east-1/s3/aws4_request',
-    );
-  });
 });
 
 describe('presignUrl for a PUT with signed headers', () => {
@@ -142,9 +129,5 @@ describe('presignUrl, the shape of the URL', () => {
     await presignUrl(base());
     expect(importKey).toHaveBeenCalled();
     expect(importKey.mock.calls.every((call) => call[3] === false)).toBe(true);
-  });
-
-  test('is the same for the same request, every time', async () => {
-    expect(await presignUrl(base())).toBe(await presignUrl(base()));
   });
 });

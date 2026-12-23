@@ -21,7 +21,7 @@ export function isInsidePath(currentPath: string, routePath: string): boolean {
   );
 }
 
-export const HOME_TITLE = 'Bedian · Crónicas de Eriodor';
+const HOME_TITLE = 'Bedian · Crónicas de Eriodor';
 
 export function documentTitle(pageTitle: string, isHome: boolean): string {
   return isHome ? HOME_TITLE : `${pageTitle} · ${APP_NAME}`;

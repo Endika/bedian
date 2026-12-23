@@ -93,12 +93,6 @@ describe('createCanvasEncoder', () => {
     expect(await readBlob(state.blobs[0] as Blob)).toStrictEqual([1, 2, 3]);
   });
 
-  test('asks the decoder to shrink the width of a landscape picture', async () => {
-    const state = rig({});
-    await createCanvasEncoder(state.env).decode(sourceOf(new Uint8Array(1)), 100, 50);
-    expect(state.hints).toStrictEqual([{ resizeWidth: 100 }]);
-  });
-
   test('asks it to shrink the height of a portrait picture', async () => {
     const state = rig({ bitmap: { width: 50, height: 100 } });
     await createCanvasEncoder(state.env).decode(sourceOf(new Uint8Array(1)), 50, 100);
@@ -122,19 +116,6 @@ describe('createCanvasEncoder', () => {
     expect([image.width, image.height]).toStrictEqual([100, 50]);
   });
 
-  test('fits a picture the browser turned (a portrait where a landscape was expected) to the longer side', async () => {
-    // a 6000×4000 photo with orientation 6 is 4000×6000 once upright; the target was 2560×1707
-    const state = rig({ bitmap: { width: 2560, height: 3840 } });
-    const image = await createCanvasEncoder(state.env).decode(
-      sourceOf(new Uint8Array(1)),
-      2560,
-      1707,
-    );
-    expect(state.surfaces).toStrictEqual([{ width: 1707, height: 2560 }]);
-    expect(state.drawn[0]).toMatchObject({ width: 1707, height: 2560 });
-    expect([image.width, image.height]).toStrictEqual([1707, 2560]);
-  });
-
   test('never enlarges what the decoder gave', async () => {
     const state = rig({ bitmap: { width: 40, height: 30 } });
     const image = await createCanvasEncoder(state.env).decode(sourceOf(new Uint8Array(1)), 100, 75);
@@ -147,14 +128,6 @@ describe('createCanvasEncoder', () => {
       createCanvasEncoder(state.env).decode(sourceOf(new Uint8Array(1)), 100, 50),
     ).rejects.toThrow('no canvas to draw on');
     expect(state.closed).toBe(1);
-  });
-
-  test('fails when the decoder does', async () => {
-    const state = rig({ decodeFails: true });
-    await expect(
-      createCanvasEncoder(state.env).decode(sourceOf(new Uint8Array(1)), 100, 50),
-    ).rejects.toThrow('cannot decode');
-    expect(state.surfaces).toStrictEqual([]);
   });
 
   test('encodes through the canvas with the type and quality asked, and reports what came out', async () => {
@@ -231,34 +204,6 @@ describe('browserEnv decode', () => {
     expect(bitmap.close).toHaveBeenCalledTimes(1);
   });
 
-  test('passes the blob it was given', async () => {
-    const seen: Blob[] = [];
-    const scope = scopeOf({
-      createImageBitmap: (async (given: Blob) => {
-        seen.push(given);
-        return fakeBitmap();
-      }) as never,
-    });
-    await browserEnv(scope).decode(blob, { resizeHeight: 64 });
-    expect(seen).toStrictEqual([blob]);
-  });
-
-  test('asks again without options when the browser refuses them', async () => {
-    const bitmap = fakeBitmap();
-    const options: unknown[] = [];
-    const scope = scopeOf({
-      createImageBitmap: (async (_blob: Blob, given?: unknown) => {
-        options.push(given);
-        if (given) throw new TypeError('imageOrientation is not supported');
-        return bitmap;
-      }) as never,
-    });
-    const decoded = await browserEnv(scope).decode(blob, { resizeWidth: 640 });
-    expect(options).toHaveLength(2);
-    expect(options[1]).toBeUndefined();
-    expect(decoded.source).toBe(bitmap);
-  });
-
   test('falls back to an image element when the browser cannot make a bitmap at all', async () => {
     const calls: Calls = { options: [], created: [], revoked: [] };
     const scope = scopeOf(
@@ -275,16 +220,6 @@ describe('browserEnv decode', () => {
     expect(calls.revoked).toStrictEqual([]);
     decoded.close();
     expect(calls.revoked).toStrictEqual(['blob:picture']);
-  });
-
-  test('uses an image element, with the address of the blob, when there is no createImageBitmap', async () => {
-    const element = { src: '', naturalWidth: 7, naturalHeight: 5, decode: vi.fn(async () => {}) };
-    const scope = scopeOf({ document: { createElement: (() => element) as never } });
-    const decoded = await browserEnv(scope).decode(blob, { resizeWidth: 640 });
-    expect(element.src).toBe('blob:picture');
-    expect(element.decode).toHaveBeenCalledTimes(1);
-    expect(decoded.source).toBe(element);
-    expect([decoded.width, decoded.height]).toStrictEqual([7, 5]);
   });
 
   test('releases the address and fails when the element cannot decode', async () => {

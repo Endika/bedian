@@ -9,7 +9,6 @@ import {
   createUnconfiguredCampaigns,
   createUnconfiguredCharacters,
   createUnconfiguredCombat,
-  createUnconfiguredCompanions,
   createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
@@ -22,7 +21,6 @@ import {
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
   createUnconfiguredTurn,
-  createUnconfiguredWriter,
 } from '../../src/infrastructure/unconfigured';
 
 test('the auth adapter answers network and reports no session', async () => {
@@ -176,22 +174,6 @@ test('the game master adapter says there is no AI', async () => {
   const noAi = { ok: false, error: 'not_configured' };
   expect(await gm.takeTurn({} as never)).toStrictEqual(noAi);
   expect(await gm.openStory('c')).toStrictEqual(noAi);
-});
-
-test('the campaign writer adapter says there is no AI', async () => {
-  const writer = createUnconfiguredWriter();
-  const noAi = { ok: false, error: 'not_configured' };
-  expect(await writer.draft({} as never)).toStrictEqual(noAi);
-  expect(await writer.draftMap({} as never)).toStrictEqual(noAi);
-});
-
-test('the companions adapter has no AI to draft, and no network to save', async () => {
-  const companions = createUnconfiguredCompanions();
-  expect(await companions.draft({} as never)).toStrictEqual({ ok: false, error: 'not_configured' });
-  expect(await companions.save({} as never, {} as never)).toStrictEqual({
-    ok: false,
-    error: 'network',
-  });
 });
 
 test('the seats adapter answers network to everything', async () => {

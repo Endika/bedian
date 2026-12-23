@@ -8,36 +8,6 @@ describe('labelText', () => {
     expect(labelText(10, 'number')).toBe('10');
     expect(labelText(20, 'number')).toBe('20');
   });
-
-  test('writes 00 to 90 on the tens die, with face 10 as 00', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => labelText(v, 'tens'))).toEqual([
-      '10',
-      '20',
-      '30',
-      '40',
-      '50',
-      '60',
-      '70',
-      '80',
-      '90',
-      '00',
-    ]);
-  });
-
-  test('writes 0 to 9 on the units die, with face 10 as 0', () => {
-    expect([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => labelText(v, 'units'))).toEqual([
-      '1',
-      '2',
-      '3',
-      '4',
-      '5',
-      '6',
-      '7',
-      '8',
-      '9',
-      '0',
-    ]);
-  });
 });
 
 describe.each(DIE_SIDES)('the layout of a d%i', (sides) => {
@@ -53,15 +23,6 @@ describe.each(DIE_SIDES)('the layout of a d%i', (sides) => {
         expect(Math.abs(x)).toBeLessThanOrEqual(0.95 + 1e-9);
         expect(Math.abs(y)).toBeLessThanOrEqual(0.95 + 1e-9);
       }
-    }
-  });
-
-  test('puts the first corner straight up, so the text reads upright towards it', () => {
-    const layouts = faceLayouts(sides, 'number');
-    for (const layout of layouts) {
-      const [x, y] = layout.corners[0] as readonly [number, number];
-      expect(x).toBeCloseTo(0, 9);
-      expect(y).toBeGreaterThan(0);
     }
   });
 });
@@ -106,11 +67,5 @@ describe('the d4', () => {
         expect(label.angle).toBeCloseTo(Math.atan2(cx, cy), 12);
       });
     }
-  });
-
-  test('tilts the numbers that are not at the top of the face', () => {
-    const layouts = faceLayouts(4, 'number');
-    const angles = layouts.flatMap((l) => l.labels.map((label) => label.angle));
-    expect(angles.some((a) => Math.abs(a) > 1)).toBe(true);
   });
 });

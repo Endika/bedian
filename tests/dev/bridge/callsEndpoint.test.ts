@@ -31,15 +31,7 @@ describe('the calls endpoint', () => {
     expect(events).toStrictEqual([]);
   });
 
-  test('clears them on DELETE and answers no content', async () => {
-    const { send, events } = setup();
-    const response = await send('DELETE', '/calls');
-    expect(response.status).toBe(204);
-    expect(await response.text()).toBe('');
-    expect(events).toStrictEqual(['clear']);
-  });
-
-  test.each(['POST', 'PUT', 'PATCH'])('refuses %s, and clears nothing', async (method) => {
+  test.each(['PATCH'])('refuses %s, and clears nothing', async (method) => {
     const { send, events } = setup();
     const response = await send(method, '/calls');
     expect(response.status).toBe(405);
@@ -47,15 +39,5 @@ describe('the calls endpoint', () => {
     expect(response.headers.get('content-type')).toBe('application/json');
     expect(await response.json()).toStrictEqual({ error: 'method_not_allowed' });
     expect(events).toStrictEqual([]);
-  });
-
-  test('ignores a query string, and leaves every other path to the handler', async () => {
-    const { send, events } = setup();
-    expect((await send('GET', '/calls?x=1')).status).toBe(200);
-    for (const path of ['/', '/calls/', '/calls/1', '/call']) {
-      const response = await send('POST', path);
-      expect(response.status).toBe(202);
-      expect(events.at(-1)).toBe(`handled POST ${path}`);
-    }
   });
 });

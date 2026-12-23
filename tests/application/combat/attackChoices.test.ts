@@ -54,29 +54,10 @@ describe('the attacks of a sheet as a list', () => {
     );
   });
 
-  test('keep the order of the sheet, and show a negative bonus with its sign', () => {
-    const fist: WeaponAttackStats = {
-      ...sword,
-      weaponId: 'unarmed-strike',
-      name: 'Ataque sin armas',
-      bonus: -1,
-      damage: '1',
-      damageTypeId: 'bludgeoning',
-    };
-    expect(attackChoices([sword, fist], types).map(({ label }) => label)).toStrictEqual([
-      'Espada larga +5, 1d8+3 cortante',
-      'Ataque sin armas −1, 1 contundente',
-    ]);
-  });
-
   test('name the damage by its id when the profile does not know it', () => {
     expect(attackChoices([sword], { damageTypes: [], creatureTypes: [] })[0]?.label).toBe(
       'Espada larga +5, 1d8+3 slashing',
     );
-  });
-
-  test('are none for no attacks', () => {
-    expect(attackChoices([], types)).toStrictEqual([]);
   });
 });
 

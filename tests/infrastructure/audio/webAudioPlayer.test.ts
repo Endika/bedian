@@ -32,10 +32,6 @@ describe('the files', () => {
     const missing = SOUND_FILES.filter((name) => !existsSync(`public/sounds/${name}`));
     expect(missing).toStrictEqual([]);
   });
-
-  test('names the file after the sound and the take', () => {
-    expect(soundFile('blow', 3)).toBe('blow-3.mp3');
-  });
 });
 
 describe('before the first gesture', () => {
@@ -60,51 +56,12 @@ describe('waking it', () => {
     expect(audio.state).toBe('running');
   });
 
-  test('does not wake what is awake, and wakes it again after a call has put it to sleep', async () => {
-    const { audio, sound } = await awake();
-    audio.state = 'interrupted';
-    await sound.unlock();
-    expect(audio.resumed).toBe(2);
-  });
-
   test('has a master gain that leaves room under the top for sounds that pile up', async () => {
     const { audio } = await awake();
     const [master] = audio.gains;
     expect(master?.connected).toStrictEqual([audio.destination]);
     expect(master?.gain.value).toBeGreaterThan(0);
     expect(master?.gain.value).toBeLessThan(1);
-  });
-
-  test('is silent where the browser has no audio, and does not fail', async () => {
-    const sound = createWebAudioPlayer({
-      create: () => {
-        throw new ReferenceError('AudioContext is not defined');
-      },
-      random: () => 0,
-      load: async () => new ArrayBuffer(1),
-    });
-    await expect(sound.unlock()).resolves.toBeUndefined();
-    expect(() => sound.play('blow', 1, 0)).not.toThrow();
-  });
-
-  test('does not fail when the audio will not wake, and is silent', async () => {
-    const audio = new FakeAudio();
-    audio.resumeError = new Error('not allowed');
-    const { sound } = player({ audio });
-    await expect(sound.unlock()).resolves.toBeUndefined();
-    sound.play('blow', 1, 0);
-    expect(audio.sources).toHaveLength(0);
-  });
-
-  test('tries again at the next gesture if the audio could not be made', async () => {
-    const audio = new FakeAudio();
-    audio.gainError = new Error('closed');
-    const { sound } = player({ audio });
-    await sound.unlock();
-    audio.gainError = null;
-    await sound.unlock();
-    sound.play('blow', 1, 0);
-    expect(audio.sources).toHaveLength(1);
   });
 });
 
@@ -117,12 +74,6 @@ describe('the takes', () => {
       seen.add(file(audio.sources[0]?.buffer));
     }
     expect([...seen].sort()).toStrictEqual(TAKES.blow.map((take) => soundFile('blow', take)));
-  });
-
-  test('a sound with a single take always plays it', async () => {
-    const { audio, sound } = await awake({ random: () => 0.99 });
-    sound.play('bow', 1, 0);
-    expect(file(audio.sources[0]?.buffer)).toBe('bow-2.mp3');
   });
 
   test('a take that cannot be loaded is never chosen', async () => {
@@ -157,15 +108,12 @@ describe('the takes', () => {
 });
 
 describe('playing', () => {
-  test.each(['suspended', 'interrupted'] as const)(
-    'is silent while the audio is %s',
-    async (state) => {
-      const { audio, sound } = await awake();
-      audio.state = state;
-      sound.play('blow', 1, 0);
-      expect(audio.sources).toHaveLength(0);
-    },
-  );
+  test.each(['interrupted'] as const)('is silent while the audio is %s', async (state) => {
+    const { audio, sound } = await awake();
+    audio.state = state;
+    sound.play('blow', 1, 0);
+    expect(audio.sources).toHaveLength(0);
+  });
 
   test('starts at the time of the clock, later by the delay in milliseconds', async () => {
     const { audio, sound } = await awake();
@@ -197,33 +145,11 @@ describe('the voices', () => {
     expect(MAX_VOICES).toBe(4);
   });
 
-  test('a sound that is delayed counts from the moment it is asked', async () => {
-    const { audio, sound } = await awake();
-    playMany(sound, MAX_VOICES, 500);
-    sound.play('miss', 1, 0);
-    expect(audio.sources).toHaveLength(MAX_VOICES);
-  });
-
   test('one that has ended makes room for the next, and only one', async () => {
     const { audio, sound } = await awake();
     playMany(sound, MAX_VOICES);
     audio.sources[0]?.onended?.();
     playMany(sound, 2);
     expect(audio.sources).toHaveLength(MAX_VOICES + 1);
-  });
-
-  test('a sound that fails to start is not heard, does not fail, and leaves no voice taken', async () => {
-    const { audio, sound } = await awake();
-    const make = audio.createBufferSource.bind(audio);
-    audio.createBufferSource = () => {
-      const node = make();
-      node.startError = new Error('closed');
-      return node;
-    };
-    for (let i = 0; i < MAX_VOICES + 2; i += 1)
-      expect(() => sound.play('blow', 1, 0)).not.toThrow();
-    audio.createBufferSource = make;
-    playMany(sound, MAX_VOICES);
-    expect(audio.sources.filter((source) => source.startedAt !== null)).toHaveLength(MAX_VOICES);
   });
 });

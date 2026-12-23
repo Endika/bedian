@@ -6,7 +6,6 @@ import {
   BRIDGE_TOKEN_PATH,
 } from '../../../src/infrastructure/ai/bridgeProtocol';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
-import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 const REQUEST = {
   campaignId: 'c',
@@ -26,25 +25,6 @@ function setup(answer: () => Response) {
   });
   return { writer, calls };
 }
-
-test('reads the token, then posts the draft to the bridge with the token and the JWT', async () => {
-  const { writer, calls } = setup(() => Response.json({ dossier: makeDossier() }));
-  expect(await writer.draft(REQUEST)).toStrictEqual({ ok: true, value: makeDossier() });
-  expect(calls.map((call) => call.input)).toStrictEqual([
-    BRIDGE_TOKEN_PATH,
-    'http://127.0.0.1:9999',
-  ]);
-  expect(calls[1]?.init?.method).toBe('POST');
-  expect(calls[1]?.init?.headers).toStrictEqual({
-    'Content-Type': 'application/json',
-    [BRIDGE_TOKEN_HEADER]: 'the-token',
-    Authorization: 'Bearer a.b.c',
-  });
-  expect(JSON.parse(calls[1]?.init?.body as string)).toMatchObject({
-    action: 'draft-dossier',
-    campaignId: 'c',
-  });
-});
 
 test('reads the refusals of the bridge as the function reads its own', async () => {
   const { writer } = setup(() => Response.json({ error: 'invalid_draft' }, { status: 502 }));

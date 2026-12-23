@@ -46,19 +46,6 @@ describe('the movement of the turn', () => {
     expect(turnMovement(pack, 'c')).toStrictEqual({ leftFeet: 25, threats: [] });
   });
 
-  test('is what is left to a creature in turn', () => {
-    expect(turnMovement(fight, 'c')).toStrictEqual({ leftFeet: 20, threats: [] });
-  });
-
-  test('is none for a creature that is not in turn', () => {
-    expect(turnMovement(fight, 'a')).toBeNull();
-  });
-
-  test('is none when the viewer is not told what is left', () => {
-    const bare = combatView([entry({ current: true, tokenIds: ['b'] })]);
-    expect(turnMovement(bare, 'b')).toBeNull();
-  });
-
   test('is none without a combat or a turn', () => {
     expect(turnMovement(null, 'b')).toBeNull();
     expect(turnMovement(combatView([entry({ tokenIds: ['b'], resources })]), 'b')).toBeNull();

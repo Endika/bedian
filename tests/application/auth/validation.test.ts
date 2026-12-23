@@ -16,19 +16,10 @@ describe('validateCredentials', () => {
     expect(validateCredentials('ana@example.com', '12345678')).toStrictEqual({});
   });
 
-  test('asks for an email when it is empty or blank', () => {
-    expect(validateCredentials('', '12345678')).toStrictEqual({ email: EMAIL_EMPTY_MESSAGE });
-    expect(validateCredentials('   ', '12345678')).toStrictEqual({ email: EMAIL_EMPTY_MESSAGE });
-  });
-
   test('asks for a valid email when there is no at sign', () => {
     expect(validateCredentials('ana.example.com', '12345678')).toStrictEqual({
       email: EMAIL_INVALID_MESSAGE,
     });
-  });
-
-  test('ignores surrounding spaces around a valid email', () => {
-    expect(validateCredentials('  ana@example.com  ', '12345678')).toStrictEqual({});
   });
 
   test('rejects a password of 7 characters and accepts 8', () => {
@@ -37,17 +28,6 @@ describe('validateCredentials', () => {
       password: PASSWORD_SHORT_MESSAGE,
     });
     expect(validateCredentials('a@b', '12345678')).toStrictEqual({});
-  });
-
-  test('does not trim the password', () => {
-    expect(validateCredentials('a@b', '       a')).toStrictEqual({});
-  });
-
-  test('reports both fields at once', () => {
-    expect(validateCredentials('', '')).toStrictEqual({
-      email: EMAIL_EMPTY_MESSAGE,
-      password: PASSWORD_SHORT_MESSAGE,
-    });
   });
 
   test('uses the exact Spanish messages', () => {

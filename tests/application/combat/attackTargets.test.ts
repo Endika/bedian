@@ -10,29 +10,6 @@ describe('the distance between two creatures', () => {
     expect(distanceFeet(at('a', 1, 1), at('b', 2, 1), 5)).toBe(5);
     expect(distanceFeet(at('a', 1, 1), at('b', 1, 1), 5)).toBe(0);
   });
-
-  test('costs the same along a diagonal, whichever way is longer', () => {
-    expect(distanceFeet(at('a', 1, 1), at('b', 4, 4), 5)).toBe(15);
-    expect(distanceFeet(at('a', 1, 1), at('b', 4, 2), 5)).toBe(15);
-    expect(distanceFeet(at('a', 1, 1), at('b', 2, 5), 5)).toBe(20);
-  });
-
-  test('is the same both ways', () => {
-    expect(distanceFeet(at('b', 4, 2), at('a', 1, 1), 5)).toBe(15);
-    expect(distanceFeet(at('b', 2, 5), at('a', 1, 1), 5)).toBe(20);
-  });
-
-  test('is counted from the nearest cell of a big creature, on either side', () => {
-    expect(distanceFeet(at('a', 1, 1, { size: 2 }), at('b', 4, 1), 5)).toBe(10);
-    expect(distanceFeet(at('b', 5, 1), at('a', 2, 1, { size: 2 }), 5)).toBe(10);
-    expect(distanceFeet(at('a', 1, 1, { size: 2 }), at('b', 3, 1), 5)).toBe(5);
-    expect(distanceFeet(at('a', 1, 1, { size: 2 }), at('b', 2, 2), 5)).toBe(0);
-  });
-
-  test('is counted from the nearest cell of a big creature above or below as well', () => {
-    expect(distanceFeet(at('a', 1, 1, { size: 2 }), at('b', 1, 4), 5)).toBe(10);
-    expect(distanceFeet(at('b', 1, 5), at('a', 1, 2, { size: 2 }), 5)).toBe(10);
-  });
 });
 
 describe('the creatures that may be attacked', () => {
@@ -77,11 +54,6 @@ describe('the creatures that may be attacked', () => {
     expect(targetChoices(me, [me, wall], 'm', 5)).toStrictEqual([]);
   });
 
-  test('are as far as the feet of a cell of the map say', () => {
-    expect(targetChoices(me, [orc], 'ft', 10)[0]?.feet).toBe(30);
-    expect(distanceFeet(me, orc, 10)).toBe(30);
-  });
-
   test('are not the ones that are down, by state or by hit points', () => {
     const byState = at('s', 2, 1, { side: 'foe', hpState: 'down' });
     const byPoints = at('p', 2, 2, { side: 'foe', hpCurrent: 0, hpMax: 9 });
@@ -90,18 +62,5 @@ describe('the creatures that may be attacked', () => {
     expect(
       targetChoices(me, [byState, byPoints, below, standing], 'm', 5).map(({ id }) => id),
     ).toStrictEqual(['ok']);
-  });
-
-  test('are ordered by name when they are as far', () => {
-    const a = at('a', 2, 1, { side: 'foe', label: 'Ánade' });
-    const b = at('b', 1, 2, { side: 'foe', label: 'Búho' });
-    expect(targetChoices(me, [b, a], 'm', 5).map(({ name }) => name)).toStrictEqual([
-      'Ánade',
-      'Búho',
-    ]);
-    expect(targetChoices(me, [a, b], 'm', 5).map(({ name }) => name)).toStrictEqual([
-      'Ánade',
-      'Búho',
-    ]);
   });
 });

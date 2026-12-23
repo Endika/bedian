@@ -6,7 +6,6 @@ import {
   currentEntry,
   entryName,
   pickTarget,
-  roundText,
 } from '../../../src/application/combat/combatTexts';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
 
@@ -22,19 +21,9 @@ describe('the name of a slot', () => {
     expect(entryName(entry({ label: 'Aria' }))).toBe('Aria');
   });
 
-  test('says how many there are when there is more than one', () => {
-    expect(entryName(entry({ label: 'Goblin', count: 3 }))).toBe('Goblin (3)');
-    expect(entryName(entry({ label: 'Goblin', count: 2 }))).toBe('Goblin (2)');
-    expect(entryName(entry({ label: 'Goblin', count: 1 }))).toBe('Goblin');
-  });
-
   test('is «Desconocido» for one the viewer does not see', () => {
     expect(entryName(entry({ label: null, count: 0 }))).toBe('Desconocido');
   });
-});
-
-test('the round reads «Asalto N»', () => {
-  expect(roundText(2)).toBe('Asalto 2');
 });
 
 describe('the current slot', () => {

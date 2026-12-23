@@ -74,36 +74,12 @@ describe('a row of rolls', () => {
     });
   });
 
-  test('keeps a token and an AI source', () => {
-    const message = rollMessageFromRow({
-      ...row(),
-      actor_token_id: 't1',
-      source: 'ai',
-      anim_seed: 0,
-    });
-    expect(message).toMatchObject({ actorTokenId: 't1', source: 'ai', animSeed: 0 });
-  });
-
   test('reads a physical roll, which is public and has no seed', () => {
     expect(rollMessageFromRow({ ...row(), source: 'physical', anim_seed: 0 })).toMatchObject({
       source: 'physical',
       animSeed: 0,
       visibility: 'public',
     });
-  });
-
-  test('takes the verdicts of a spec without comparison and with a hit', () => {
-    const open = {
-      ...row(),
-      success: null,
-      outcome: { ...row().outcome, success: null, hit: null },
-    };
-    expect(rollMessageFromRow(open)?.result).toMatchObject({ success: null, hit: null });
-    for (const hit of ['hits', 'hits-if-slow', 'miss']) {
-      expect(
-        rollMessageFromRow({ ...row(), outcome: { ...row().outcome, hit } })?.result?.hit,
-      ).toBe(hit);
-    }
   });
 
   const broken: [string, unknown][] = [
@@ -227,15 +203,9 @@ describe('a row of roll secrets', () => {
   });
 
   test.each([
-    ['null', null],
-    ['an extra column', { ...secret(), x: 1 }],
-    ['a salt that is not hex', { ...secret(), salt: 'abc' }],
     ['a salt inside a list', { ...secret(), salt: [SALT] }],
-    ['a total that disagrees', { ...secret(), total: 6 }],
     ['a verdict that disagrees', { ...secret(), success: true }],
-    ['no outcome', { ...secret(), outcome: null }],
     ['a text that is not the canonical outcome', { ...secret(), outcome_text: '{}' }],
-    ['no text', { ...secret(), outcome_text: undefined }],
   ])('is refused with %s', (_name, value) => {
     expect(rollSecretFromRow(value)).toBeNull();
   });

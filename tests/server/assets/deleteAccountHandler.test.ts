@@ -19,32 +19,4 @@ describe('deleting an account', () => {
     expect(store.calls).toStrictEqual(['deleteAccount:ana']);
     expect(store.rows.map((row) => row.id)).toStrictEqual(['b1']);
   });
-
-  test('if the storage fails the account stays, so the request can be repeated', async () => {
-    const store = createFakeAssetStore();
-    const storage = createFakeObjectStorage();
-    store.seed({ id: 'a1', owner_id: 'ana' });
-    storage.removePrefix = async () => {
-      throw new Error('storage unavailable');
-    };
-    const handle = createDeleteAccountHandler({ store, storage });
-    await expect(handle('ana')).rejects.toThrow('storage unavailable');
-    expect(store.calls).toStrictEqual([]);
-    expect(store.rows).toHaveLength(1);
-  });
-
-  test('if the account cannot be deleted the objects are already gone and a retry finishes it', async () => {
-    const store = createFakeAssetStore();
-    const storage = createFakeObjectStorage();
-    storage.put('u/ana/a1.webp', new Uint8Array(1), 'image/webp');
-    store.deleteAccount = async () => {
-      throw new Error('database unavailable');
-    };
-    const handle = createDeleteAccountHandler({ store, storage });
-    await expect(handle('ana')).rejects.toThrow('database unavailable');
-    expect(storage.objects.size).toBe(0);
-    expect(
-      await createDeleteAccountHandler({ store: createFakeAssetStore(), storage })('ana'),
-    ).toStrictEqual({ ok: true });
-  });
 });

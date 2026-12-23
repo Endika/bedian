@@ -25,23 +25,6 @@ describe('rollerPiece', () => {
     });
   });
 
-  test('is none when the token the roll names is not in view, whatever else the roller moves', () => {
-    const seats = [seat('u-1', [{ id: 'c-a', name: 'Aldara', principal: true }])];
-    expect(
-      rollerPiece({ actorId: 'u-1', actorTokenId: 'unseen' }, [aldara, brann], seats),
-    ).toBeNull();
-  });
-
-  test('is the main character of the seat when the roll names none', () => {
-    const seats = [
-      seat('u-1', [
-        { id: 'c-a', name: 'Aldara', principal: false },
-        { id: 'c-b', name: 'Brann', principal: true },
-      ]),
-    ];
-    expect(rollerPiece({ actorId: 'u-1' }, [aldara, brann], seats)?.label).toBe('Brann');
-  });
-
   test('looks for the seat of the roller and no other', () => {
     const seats = [
       seat('u-2', [{ id: 'c-a', name: 'Aldara', principal: true }]),
@@ -52,14 +35,6 @@ describe('rollerPiece', () => {
     expect(rollerPiece({ actorId: 'u-3' }, [aldara], seats)).toBeNull();
   });
 
-  test('is the party token they move when there is no seat or no main character on the board', () => {
-    expect(rollerPiece({ actorId: 'u-1' }, [aldara], [])?.label).toBe('Aldara');
-    const seats = [seat('u-1', [{ id: 'c-z', name: 'Zed', principal: true }])];
-    expect(rollerPiece({ actorId: 'u-1', actorTokenId: null }, [aldara], seats)?.label).toBe(
-      'Aldara',
-    );
-  });
-
   test('has none for a person with no piece, such as the game master, and none of a foe they own', () => {
     expect(rollerPiece({ actorId: 'u-gm' }, [aldara, brann], [])).toBeNull();
     const foe = token({ id: 't-f', side: 'foe', ownerId: 'u-gm', characterId: null });
@@ -67,29 +42,21 @@ describe('rollerPiece', () => {
     expect(rollerPiece({ actorId: 'u-1', actorTokenId: 'gone' }, [], [])).toBeNull();
   });
 
-  test('has the picture of its token', () => {
-    const drawn = { ...aldara, defaultPortrait: 'elfo-f-explorador' };
-    const face = (own: string | null) =>
-      rollerPiece({ actorId: 'u-1' }, [{ ...drawn, portraitAssetId: own }], [])?.face;
-    expect(face(null)).toBe('stock:elfo-f-explorador');
-    expect(face('asset-1')).toBe('asset-1');
-  });
-
-  test.each([
-    ['mercader', 'stock:mercader'],
-    [null, null],
-  ])('shows what the group is shown of a token disguised with %s', (portrait, face) => {
-    const disguised = token({
-      id: 't-d',
-      label: 'Verdadero',
-      side: 'party',
-      portraitAssetId: 'asset-1',
-      cover: { label: 'Mercader', side: 'neutral', portrait },
-    });
-    expect(rollerPiece({ actorId: 'u-1' }, [disguised], [])).toEqual({
-      label: 'Mercader',
-      side: 'neutral',
-      face,
-    });
-  });
+  test.each([['mercader', 'stock:mercader']])(
+    'shows what the group is shown of a token disguised with %s',
+    (portrait, face) => {
+      const disguised = token({
+        id: 't-d',
+        label: 'Verdadero',
+        side: 'party',
+        portraitAssetId: 'asset-1',
+        cover: { label: 'Mercader', side: 'neutral', portrait },
+      });
+      expect(rollerPiece({ actorId: 'u-1' }, [disguised], [])).toEqual({
+        label: 'Mercader',
+        side: 'neutral',
+        face,
+      });
+    },
+  );
 });

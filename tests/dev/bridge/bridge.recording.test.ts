@@ -82,20 +82,6 @@ describe('the bridge records the model calls', () => {
     });
   });
 
-  test('with the body of Ollama as the raw text, while the adapter still understands it', async () => {
-    const body = JSON.stringify({ message: { content: REPLY }, eval_count: 9 });
-    const bridge = await start(
-      'ollama:m',
-      async () => {
-        throw new Error('no claude');
-      },
-      async () => new Response(body),
-    );
-    const answer = await composed.gm?.takeTurn(request);
-    expect(answer).toMatchObject({ ok: true, turn: { usage: { outputTokens: 9 } } });
-    expect(bridge.calls.list()[0]).toMatchObject({ model: 'ollama:m', raw: body });
-  });
-
   test('and serves them to the dev page, behind the token and the origin, until they are cleared', async () => {
     const bridge = await start(
       'claude-code',

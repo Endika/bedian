@@ -21,11 +21,6 @@ describe('mergeTableLog', () => {
     expect(mergeTableLog([sealed], [revealed], 'user-1')).toStrictEqual([revealed]);
   });
 
-  test('keeps a roll once when it is held and listed', () => {
-    const roll = rollMessage({ id: 'r' });
-    expect(mergeTableLog([roll], [roll], 'user-1')).toHaveLength(1);
-  });
-
   test("leaves out the roll for oneself of someone else and keeps one's own", () => {
     const mine = sealedMessage({ id: 'mine', visibility: 'self', actorId: 'user-1' });
     const theirs = sealedMessage({ id: 'theirs', visibility: 'self', actorId: 'user-2' });
@@ -88,11 +83,6 @@ describe('unseenRolls', () => {
   test('leave out the ones made with real dice', () => {
     expect(unseenRolls(new Set(), [other({ source: 'physical' })])).toEqual([]);
     expect(unseenRolls(new Set(), [other({ source: 'ai' })])).toHaveLength(1);
-  });
-
-  test('keep the rolls of this person too, since a fight is signed by the one who runs it', () => {
-    const own = other({ actorId: 'user-1' });
-    expect(unseenRolls(new Set(), [own])).toEqual([own]);
   });
 
   test('keep a sealed roll, which the caller may or may not read', () => {

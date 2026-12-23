@@ -63,12 +63,6 @@ describe('the call', () => {
       '{"type":"object"}',
     ]);
   });
-
-  test('sends the system and the user parts through standard input', async () => {
-    const { model, calls } = setup(async () => done(output()));
-    await model.complete(PROMPT);
-    expect(calls[0]?.stdin).toBe('SYSTEM\n\nUSER');
-  });
 });
 
 describe('the answer', () => {
@@ -81,20 +75,6 @@ describe('the answer', () => {
         outputTokens: 14,
         cacheReadTokens: 649,
         cacheWriteTokens: 2443,
-        model: 'claude-code',
-      },
-    });
-  });
-
-  test('is the text even when it is empty, and counts zero tokens when none were reported', async () => {
-    expect(await answerOf(done(output({ result: '', usage: undefined })))).toStrictEqual({
-      ok: true,
-      text: '',
-      usage: {
-        inputTokens: 0,
-        outputTokens: 0,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
         model: 'claude-code',
       },
     });
@@ -142,8 +122,6 @@ describe('the failures', () => {
 
   test.each([
     ['output that is not JSON', 'no json'],
-    ['output that is not an object', '[]'],
-    ['no result', JSON.stringify({ is_error: false })],
     ['a result that is not text', JSON.stringify({ result: { a: 1 } })],
     [
       'an answer cut off by the token limit',

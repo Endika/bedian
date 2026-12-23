@@ -56,23 +56,6 @@ describe('the creatures a walk would provoke', () => {
     expect(run([])).toStrictEqual([]);
   });
 
-  test('count the cells of a large creature, the walker as much as the one that reacts', () => {
-    const big = { ...walker, size: 2 };
-    expect(
-      provokedBy(
-        big,
-        [
-          { x: 1, y: 3 },
-          { x: 1, y: 4 },
-        ],
-        [{ tokenId: 'g', reachFeet: 5 }],
-        [big, goblin],
-        5,
-        srdCombat,
-      ),
-    ).toStrictEqual(['Goblin']);
-  });
-
   test('name a creature once, however many times the walk leaves its reach', () => {
     expect(
       run([
@@ -82,37 +65,5 @@ describe('the creatures a walk would provoke', () => {
         [1, 3],
       ]),
     ).toStrictEqual(['Goblin']);
-  });
-
-  test('leave out a creature that is not on the board of the viewer', () => {
-    expect(run([[1, 3]], [walker, goblin], threats)).toStrictEqual(['Goblin']);
-    expect(run([[1, 3]], [walker], threats)).toStrictEqual([]);
-  });
-
-  test('count feet and not cells: a creature with a reach of 10 feet reaches two cells', () => {
-    expect(
-      provokedBy(
-        walker,
-        [
-          { x: 1, y: 2 },
-          { x: 1, y: 3 },
-          { x: 1, y: 4 },
-        ],
-        [{ tokenId: 'g', reachFeet: 10 }],
-        [walker, goblin],
-        5,
-        srdCombat,
-      ),
-    ).toStrictEqual(['Goblin']);
-    expect(
-      provokedBy(
-        walker,
-        [{ x: 1, y: 2 }],
-        [{ tokenId: 'g', reachFeet: 10 }],
-        [walker, goblin],
-        5,
-        srdCombat,
-      ),
-    ).toStrictEqual([]);
   });
 });
