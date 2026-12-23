@@ -6,6 +6,7 @@ import {
   placeToken,
 } from '../../../../src/application/board/editor/EditorCommand';
 import {
+  anchorOf,
   CATEGORY_LABELS,
   entitiesAt,
   isNewZone,
@@ -80,6 +81,28 @@ describe('isNewZone', () => {
     expect(isNewZone(before, { type: 'light', id: 'fresh' })).toBe(false);
     expect(isNewZone(before, { type: 'token', id: 'fresh' })).toBe(false);
     expect(isNewZone(before, null)).toBe(false);
+  });
+});
+
+describe('anchorOf', () => {
+  test('is the cell of the piece, and the first of a zone', () => {
+    const map = withProps(
+      createZone(crowded(), { id: 'c', kind: 'area', name: 'Pozo', cells: [21] }),
+      [placed('table', 5, 4, 0, 'other'), placed('table', 3, 4, 0, 'desk')],
+    );
+    const lit = placeLight(map, {
+      id: 'far',
+      x: 6,
+      y: 2,
+      brightFeet: 5,
+      dimFeet: 5,
+      color: '#ffffff',
+      flicker: 'none',
+    });
+    expect(anchorOf(lit, { type: 'zone', id: 'c' })).toEqual({ x: 5, y: 2 });
+    expect(anchorOf(lit, { type: 'light', id: 'far' })).toEqual({ x: 6, y: 2 });
+    expect(anchorOf(lit, { type: 'prop', id: 'desk' })).toEqual({ x: 3, y: 4 });
+    expect(anchorOf(lit, { type: 'token', id: 't' })).toEqual({ x: 1, y: 1 });
   });
 });
 
