@@ -1,3 +1,4 @@
+import { isObject } from '../../domain/shared/schema';
 /** What the person chose for the effects of a fight, for this device. */
 export type EffectSettings = {
   /** From 0 to 1. */
@@ -30,9 +31,6 @@ function parsed(raw: string | null): unknown {
   }
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 const volumeOf = (value: unknown): number =>
   typeof value === 'number' && value >= 0 && value <= 1 ? value : DEFAULT_EFFECTS.volume;
 
@@ -42,7 +40,7 @@ const flagOf = (value: unknown, fallback: boolean): boolean =>
 /** What a text kept on the device says, field by field: what is missing or makes no sense is the default. */
 export function parseEffectSettings(raw: string | null): EffectSettings {
   const value = parsed(raw);
-  const stored = isRecord(value) ? value : {};
+  const stored = isObject(value) ? value : {};
   return {
     volume: volumeOf(stored.volume),
     muted: flagOf(stored.muted, DEFAULT_EFFECTS.muted),

@@ -1,3 +1,4 @@
+import { counted } from '../../shared/plural';
 export const NO_DOSSIER_MESSAGE =
   'Esta campaña aún no tiene dosier: escribe sus escenas allí y vuelve para jugarlas.';
 export const NO_SCENES_MESSAGE =
@@ -11,7 +12,7 @@ export const IMPROVISED_MADE_MESSAGE =
 export const NO_GROUP_MESSAGE = 'La mesa está en la escena. No había fichas del grupo que llevar.';
 
 export const groupArrivedMessage = (moved: number, elsewhere = 0): string =>
-  `La mesa está en la escena y el grupo ha llegado con ella (${moved} ${moved === 1 ? 'ficha' : 'fichas'}).${
+  `La mesa está en la escena y el grupo ha llegado con ella (${counted(moved, 'ficha', 'fichas')}).${
     elsewhere > 0
       ? ` Aún quedan fichas del grupo en ${elsewhere === 1 ? 'otro tablero' : `otros ${elsewhere} tableros`}: llévalas desde la mesa si hacen falta.`
       : ''

@@ -1,4 +1,5 @@
 import type { EventContent, RestedPerson } from '../gamelog/GameEvent';
+import { counted } from '../shared/plural';
 import type {
   HitDiceSize,
   HitDiceView,
@@ -84,7 +85,7 @@ export function finishLabel(
 ): string {
   if (interrupted) return 'Terminar el descanso interrumpido';
   if (kind === 'short') return 'Terminar el descanso corto';
-  if (stopped) return `Pasar ${plural(days, 'día', 'días')}`;
+  if (stopped) return `Pasar ${counted(days, 'día', 'días')}`;
   if (days > 1) return `Pasar ${days} días`;
   return kind === 'long' ? endDayLabel(day) : `Pasar el día ${day} sin dormir`;
 }
@@ -276,8 +277,7 @@ export function restedText({
   return `${name} ${parts.length === 0 ? 'descansa' : parts.join(', ')}`;
 }
 
-const rationsText = (rations: number): string =>
-  `${rations} ${rations === 1 ? 'ración' : 'raciones'}`;
+const rationsText = (rations: number): string => counted(rations, 'ración', 'raciones');
 
 /** What the chat says of the group's food and water for the day. */
 export function needsSummary({
@@ -403,9 +403,6 @@ export const foodLabel = (name: string): string => `Comida de ${name}`;
 
 export const waterLabel = (name: string): string => `Agua de ${name}`;
 
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
-
 const lacksOf = ({
   rations,
   waterskins,
@@ -414,8 +411,8 @@ const lacksOf = ({
   waterskins: number;
 }): string | null => {
   const lacks = [
-    ...(rations > 0 ? [plural(rations, 'ración', 'raciones')] : []),
-    ...(waterskins > 0 ? [plural(waterskins, 'cantimplora llena', 'cantimploras llenas')] : []),
+    ...(rations > 0 ? [counted(rations, 'ración', 'raciones')] : []),
+    ...(waterskins > 0 ? [counted(waterskins, 'cantimplora llena', 'cantimploras llenas')] : []),
   ];
   return lacks.length === 0 ? null : lacks.join(' y ');
 };
@@ -440,7 +437,7 @@ export function journeyMissingText(missing: {
 export const journeyHeadline = (days: number, from: number): string =>
   days === 0
     ? 'No se cierra ningún día.'
-    : `${days === 1 ? 'Se cierra' : 'Se cierran'} ${plural(days, 'día', 'días')}: llegan al día ${from + days}.`;
+    : `${days === 1 ? 'Se cierra' : 'Se cierran'} ${counted(days, 'día', 'días')}: llegan al día ${from + days}.`;
 
 /** Where the journey stops, and who could die in the night it does not close. */
 export function journeyStopText(
@@ -478,7 +475,7 @@ export function journeyRationsText(
   if (rations.length === 0) return null;
   const total = rations.reduce((sum, { count }) => sum + count, 0);
   const whose = rations.map(({ fromId, count }) => `${count} de ${nameOf(fromId)}`);
-  return `${total === 1 ? 'Se gasta' : 'Se gastan'} ${plural(total, 'ración', 'raciones')}: ${whose.join(', ')}.`;
+  return `${total === 1 ? 'Se gasta' : 'Se gastan'} ${counted(total, 'ración', 'raciones')}: ${whose.join(', ')}.`;
 }
 
 /** Who arrives tired and how much, or null when nobody does. */
@@ -495,11 +492,11 @@ export function tiredText(
 export function dinerText(diner: NeedsDiner, nameOf: (characterId: string) => string): string {
   const from = diner.rations.map(({ fromId, count }) =>
     fromId === diner.characterId
-      ? `${plural(count, 'ración propia', 'raciones propias')}`
-      : `${plural(count, 'ración', 'raciones')} de ${nameOf(fromId)}`,
+      ? counted(count, 'ración propia', 'raciones propias')
+      : `${counted(count, 'ración', 'raciones')} de ${nameOf(fromId)}`,
   );
   const drinks =
-    diner.waterskins > 0 ? [plural(diner.waterskins, 'cantimplora', 'cantimploras')] : [];
+    diner.waterskins > 0 ? [counted(diner.waterskins, 'cantimplora', 'cantimploras')] : [];
   const where = [...from, ...drinks];
   const eaten = eatenText(diner.food, diner.water);
   const said = where.length === 0 ? eaten : `${eaten} (${where.join(', ')})`;
@@ -546,7 +543,7 @@ export function needsBlockLines(view: NeedsView): string[] {
   return [
     `Raciones: ${view.rations} · ${waterskinsText(view.waterskins)}`,
     ...(view.daysWithoutFood > 0
-      ? [`Llevas ${plural(view.daysWithoutFood, 'día', 'días')} sin comer.`]
+      ? [`Llevas ${counted(view.daysWithoutFood, 'día', 'días')} sin comer.`]
       : []),
     ...(view.hungerLevels > 0
       ? ['Parte de tu cansancio es de hambre: no bajará hasta que comas un día entero.']

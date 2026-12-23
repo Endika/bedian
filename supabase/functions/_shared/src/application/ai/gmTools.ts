@@ -5,6 +5,7 @@ import { MAX_ID_LENGTH, MAX_LABEL_LENGTH, MAX_SIDE, TOKEN_SIDES } from '../../do
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError.ts';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec.ts';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy.ts';
+import { isObject } from '../../domain/shared/schema.ts';
 import {
   MAX_HOMEBREW_CHARGES,
   MAX_HOMEBREW_NAME,
@@ -529,9 +530,6 @@ export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [
   }),
 ];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value instanceof Object && !Array.isArray(value);
-
 const cleanString = (value: unknown, maxLength: number): string | null =>
   typeof value === 'string' &&
   value.trim() !== '' &&
@@ -620,7 +618,7 @@ export function validateToolCall(call: RawToolCall, catalogue: readonly GmTool[]
   const tool = catalogue.find((candidate) => candidate.name === call.name);
   if (!tool) return refuse(`unknown tool "${call.name}"`);
   const sent = call.arguments ?? {};
-  if (!isRecord(sent)) return refuse(`${tool.name}: arguments must be an object`);
+  if (!isObject(sent)) return refuse(`${tool.name}: arguments must be an object`);
   const extra = Object.keys(sent).find((key) => !Object.hasOwn(tool.args, key));
   if (extra !== undefined) return refuse(`${tool.name}: unexpected argument "${extra}"`);
   const args: Record<string, ArgValue> = {};

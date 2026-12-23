@@ -1,3 +1,4 @@
+import { plural } from '../../shared/plural';
 import type { ItemSection } from './dossierEditor';
 import type { DossierPending, DossierStatus, SectionState, SectionStatus } from './dossierStatus';
 
@@ -9,8 +10,6 @@ const ICONS: Readonly<Record<SectionState, string>> = {
   missing: '✕',
   empty: '○',
 };
-
-const plural = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 
 /** The icon and the words a state is shown with: never the colour alone. */
 export function stateBadge(

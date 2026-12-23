@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { counted } from '../../../application/shared/plural';
 import type { Dossier, DossierEncounter } from '../../../domain/campaign/dossier/Dossier';
 import { DOSSIER_SECTIONS } from '../../../domain/campaign/dossier/parseDossier';
 import { NewSceneItem } from './NewSceneItem';
@@ -21,7 +22,7 @@ export const openEncounterId = (idKey: string, encounterId: string): string =>
 
 function foesLine({ foeList, foes }: DossierEncounter): string {
   const total = foeList.reduce((sum, foe) => sum + foe.count, 0);
-  if (total > 0) return `${total} ${total === 1 ? 'enemigo' : 'enemigos'}`;
+  if (total > 0) return counted(total, 'enemigo', 'enemigos');
   return foes.trim() || 'Sin enemigos';
 }
 

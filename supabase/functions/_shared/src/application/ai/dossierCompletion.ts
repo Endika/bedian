@@ -7,19 +7,13 @@ import {
   parseDossier,
   parseUnfinishedDossier,
 } from '../../domain/campaign/dossier/parseDossier.ts';
+import { isObject } from '../../domain/shared/schema.ts';
 import {
   buildCompletionPrompt,
   type CompletionPromptInput,
   shortNames,
 } from './dossierCompletionPrompt.ts';
-import {
-  type Attempt,
-  askTwice,
-  type DraftOutcome,
-  foeIssues,
-  isRecord,
-  withIds,
-} from './dossierDraft.ts';
+import { type Attempt, askTwice, type DraftOutcome, foeIssues, withIds } from './dossierDraft.ts';
 import { type DraftIssue, offeredCreatures } from './dossierPrompt.ts';
 import { readJson } from './readJson.ts';
 import type { TextModel } from './TextModel.ts';
@@ -29,7 +23,7 @@ import type { TextModel } from './TextModel.ts';
  * the texts a new item leaves out are blank. It never says a map or a list of creatures.
  */
 function overlay(current: Dossier, answer: unknown): unknown {
-  if (!isRecord(answer)) return answer;
+  if (!isObject(answer)) return answer;
   const sections = DOSSIER_SECTION_NAMES.flatMap((section) => {
     const mine: readonly { id: string }[] = current[section];
     const theirs = answer[section] ?? [];
@@ -37,14 +31,14 @@ function overlay(current: Dossier, answer: unknown): unknown {
     const blank = Object.fromEntries(
       Object.keys(DOSSIER_SECTIONS[section].fields).map((field) => [field, '']),
     );
-    const said = (item: unknown) => (isRecord(item) ? item : {});
+    const said = (item: unknown) => (isObject(item) ? item : {});
     const items = [
       ...mine.map((item) => ({
         ...item,
         ...theirs.map(said).find((candidate) => candidate.id === item.id),
       })),
       ...theirs.filter((item) => !mine.some(({ id }) => id === said(item).id)),
-    ].map((item) => (isRecord(item) ? { ...blank, ...item, mapId: null, foeList: [] } : item));
+    ].map((item) => (isObject(item) ? { ...blank, ...item, mapId: null, foeList: [] } : item));
     return [[section, items] as const];
   });
   return { ...current, ...answer, ...Object.fromEntries(sections) };

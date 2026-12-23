@@ -29,6 +29,7 @@ import { GridMapError } from '../../domain/board/GridMapError';
 import {
   boolean,
   integer,
+  isObject,
   list,
   literal,
   nullable,
@@ -160,15 +161,12 @@ function unpackNibbles(text: string, count: number): number[] | null {
   return packNibbles(values) === text ? values : null;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const withDefaults = (
   items: unknown,
   fill: (item: Record<string, unknown>, index: number) => object,
 ) =>
   Array.isArray(items)
-    ? items.map((item, index) => (isRecord(item) ? fill(item, index) : item))
+    ? items.map((item, index) => (isObject(item) ? fill(item, index) : item))
     : items;
 
 /**
@@ -294,7 +292,7 @@ const parseMapDataV3: Parser<MapDataV3> = shape({
 });
 
 const parseMapDataV4: Parser<MapData> = (raw) => {
-  if (!isRecord(raw) || !Object.hasOwn(raw, 'floor')) return parseMapDataV3(raw);
+  if (!isObject(raw) || !Object.hasOwn(raw, 'floor')) return parseMapDataV3(raw);
   const { floor, ...rest } = raw;
   return { ...parseMapDataV3(rest), floor: string(floor) };
 };
@@ -391,7 +389,7 @@ type Optionals = {
  * a flag is not a boolean, the diagonals are not text or the props are not a list of props.
  */
 function splitFlags(raw: unknown): Optionals | null {
-  if (!isRecord(raw)) return null;
+  if (!isObject(raw)) return null;
   const { gridShown = true, wallsShown = true, diagonals, props, ...rest } = raw;
   const grid = readOrNull(boolean, gridShown);
   const walls = readOrNull(boolean, wallsShown);

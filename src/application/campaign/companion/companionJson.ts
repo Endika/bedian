@@ -1,10 +1,8 @@
 import { CHARACTER_SCHEMA_VERSION } from '../../../domain/character/Character';
 import { parseCompanionPersonality } from '../../../domain/character/companionPersonality';
+import { isObject } from '../../../domain/shared/schema';
 import { migrateCharacterData, toColumns } from '../../character/characterDto';
 import type { GeneratedCompanion } from './CompanionWriter';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
 
 /** What the `gm` function answers: the character as the store keeps it (id, schema version and data), and the personality. */
 export function companionToJson({ character, personality }: GeneratedCompanion): unknown {
@@ -13,7 +11,7 @@ export function companionToJson({ character, personality }: GeneratedCompanion):
 
 /** The companion an answer holds, or null when it is not one the current sheet and personality read. */
 export function companionFromJson(value: unknown): GeneratedCompanion | null {
-  if (!isRecord(value) || !isRecord(value.character)) return null;
+  if (!isObject(value) || !isObject(value.character)) return null;
   const { id, schemaVersion, data } = value.character;
   // A version that is not a number is no version the migrations know, so they answer null.
   const read = migrateCharacterData(data, schemaVersion as number);

@@ -1,5 +1,5 @@
+import { isObject } from '../../domain/shared/schema';
 import { isUuid } from '../../server/ids';
-import { isRecord } from '../../server/record';
 import type {
   AiGmMode,
   ClaimedCombat,
@@ -64,7 +64,7 @@ const PHASES: ReadonlySet<unknown> = new Set(['players', 'gm', 'companions']);
 const GM_STEPS: ReadonlySet<unknown> = new Set(['ai', 'review', 'person']);
 
 function positionOf(value: unknown, busy: boolean): TurnPosition {
-  if (!isRecord(value) || !PHASES.has(value.phase)) {
+  if (!isObject(value) || !PHASES.has(value.phase)) {
     return failed();
   }
   const { gm_step: gmStep, retry_at: retryAt } = value;
@@ -82,7 +82,7 @@ const COMBAT_KINDS: ReadonlySet<unknown> = new Set(['foe', 'answer', 'companion'
 function combatOf(value: unknown): ClaimedCombat | undefined {
   if (value === undefined) return undefined;
   if (
-    !isRecord(value) ||
+    !isObject(value) ||
     !isUuid(value.combat_id) ||
     typeof value.round !== 'number' ||
     typeof value.position !== 'number' ||
@@ -102,9 +102,9 @@ const aiModeOf = (mode: unknown): AiGmMode | null =>
   mode === 'ia' || mode === 'copiloto' ? mode : null;
 
 function claimOf(value: unknown): TurnClaim {
-  const gmMode = isRecord(value) ? aiModeOf(value.gm_mode) : null;
+  const gmMode = isObject(value) ? aiModeOf(value.gm_mode) : null;
   if (
-    !isRecord(value) ||
+    !isObject(value) ||
     typeof value.round !== 'number' ||
     typeof value.attempt !== 'number' ||
     !isUuid(value.lease_id) ||
@@ -192,7 +192,7 @@ export function createServerTurnStore(api: ServerTurnApi): TurnStore {
       );
       return data === null
         ? null
-        : positionOf(data, isRecord(data) && typeof data.busy_until === 'string');
+        : positionOf(data, isObject(data) && typeof data.busy_until === 'string');
     },
 
     async activeBoard(campaignId) {

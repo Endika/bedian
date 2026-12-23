@@ -1,7 +1,7 @@
 import type { SessionLine } from '../../application/ai/sessionTranscript';
 import { gameEventFromRow } from '../../application/gamelog/GameEvent';
+import { isObject } from '../../domain/shared/schema';
 import { isUuid } from '../../server/ids';
-import { isRecord } from '../../server/record';
 import type {
   ClaimResult,
   FinishedState,
@@ -61,7 +61,7 @@ const NOTHING_TO_DO: ReadonlySet<unknown> = new Set<NothingToDo>([
 ]);
 
 function claimOf(value: unknown): ClaimResult {
-  if (!isRecord(value)) return failed();
+  if (!isObject(value)) return failed();
   if (value.status === 'claimed') {
     if (
       !isUuid(value.lease_id) ||
@@ -137,7 +137,7 @@ export function createServerSessionLines(api: ServerSessionApi): SummaryLines<Se
       );
       if (!Array.isArray(rows)) return failed();
       return rows.flatMap((row) => {
-        if (!isRecord(row)) return [];
+        if (!isObject(row)) return [];
         const { author, author_runs_table: runsTable, ...columns } = row;
         const event = gameEventFromRow(columns);
         if (event === null) return [];

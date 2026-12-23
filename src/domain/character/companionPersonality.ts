@@ -1,4 +1,5 @@
 import { removeUncleanText } from '../board/cleanText';
+import { isObject } from '../shared/schema';
 import { trimSpaces } from '../shared/trimSpaces';
 import type { Personality } from './Character';
 
@@ -26,9 +27,6 @@ export type PersonalityIssue = {
 export type PersonalityParse =
   { ok: true; personality: CompanionPersonality } | { ok: false; issues: PersonalityIssue[] };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 const cleaned = (text: string): string =>
   trimSpaces(removeUncleanText(text.replace(/[\t\n]/g, ' ')));
 
@@ -51,7 +49,7 @@ function readText(raw: unknown, path: string): TextRead {
  * none longer than `MAX_COMPANION_TEXT`. Every text that is wrong is reported.
  */
 export function parseCompanionPersonality(value: unknown): PersonalityParse {
-  const source = isRecord(value) ? value : {};
+  const source = isObject(value) ? value : {};
   const read = COMPANION_PERSONALITY_FIELDS.map((field) => ({
     field,
     ...readText(source[field], `personality.${field}`),

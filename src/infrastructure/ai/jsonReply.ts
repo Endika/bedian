@@ -1,6 +1,6 @@
 import type { ContextBlock } from '../../application/ai/GameMasterAI';
 import type { GmTool, RawToolCall } from '../../application/ai/gmTools';
-import { isRecord } from './jsonShape';
+import { isObject } from '../../domain/shared/schema';
 import { type JsonSchema, toolInputSchema } from './toolSchema';
 
 /** What a model that has no tool calling of its own is asked to answer: the narration and the calls, as one JSON object. */
@@ -76,7 +76,7 @@ export function buildPrompt(
 }
 
 function readCall(item: unknown): RawToolCall | null {
-  if (!isRecord(item) || typeof item.id !== 'string' || typeof item.name !== 'string') return null;
+  if (!isObject(item) || typeof item.id !== 'string' || typeof item.name !== 'string') return null;
   return { id: item.id, name: item.name, arguments: item.arguments };
 }
 
@@ -88,7 +88,7 @@ export function readReply(text: string): JsonReply | null {
   } catch {
     // Not JSON: there is no reply.
   }
-  if (!isRecord(payload) || !Array.isArray(payload.toolCalls)) return null;
+  if (!isObject(payload) || !Array.isArray(payload.toolCalls)) return null;
   const toolCalls = payload.toolCalls.map(readCall);
   if (toolCalls.includes(null)) return null;
   return {

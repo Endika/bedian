@@ -1,3 +1,4 @@
+import { clamp } from '../../domain/shared/clamp';
 import type { CompressOptions } from './compressImage';
 
 export const PORTRAIT_SIDE = 256;
@@ -28,10 +29,6 @@ export type PortraitCrop = {
 };
 
 const isPositive = (value: number) => Number.isFinite(value) && value > 0;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /** The square to cut, always inside the picture; null if the picture or the view make no sense. */
 export function cropPortrait(view: PortraitView): PortraitCrop | null {

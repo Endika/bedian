@@ -8,6 +8,7 @@ import {
   type SeatError,
   UNNAMED_CHARACTER,
 } from '../../application/campaign/CampaignSeats';
+import { isObject } from '../../domain/shared/schema';
 import {
   attempt as attemptOf,
   type Failure,
@@ -68,14 +69,12 @@ const isController = (value: unknown): value is SeatController =>
 const isPosition = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
 
-const isRecord = (value: unknown): value is Record<string, unknown> => value instanceof Object;
-
 /** Reads the characters the database lists for a seat; one that does not fit makes the whole list unusable. */
 function toCast<Out>(value: unknown, convert: (item: Record<string, unknown>) => Out | null) {
   if (!Array.isArray(value)) return null;
   const cast: Out[] = [];
   for (const item of value) {
-    const converted = isRecord(item) ? convert(item) : null;
+    const converted = isObject(item) ? convert(item) : null;
     if (converted === null) return null;
     cast.push(converted);
   }

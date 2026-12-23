@@ -1,5 +1,5 @@
 import type { NarrationRead, TurnRole } from '../../application/ai/GameMasterAI';
-import { isRecord } from './jsonShape';
+import { isObject } from '../../domain/shared/schema';
 
 /** What a text reply was read as: the narration to validate, and how it was read. */
 export type NarrationReading = { narration: unknown; read: NarrationRead };
@@ -21,7 +21,7 @@ function parse(text: string): unknown {
 }
 
 const isBlock = (value: unknown): value is Record<string, unknown> =>
-  isRecord(value) && typeof value.kind === 'string';
+  isObject(value) && typeof value.kind === 'string';
 
 /** A lone block object is a list of one; a list is blocks only if it has some and all are. */
 function blocksOf(value: unknown): unknown[] | null {

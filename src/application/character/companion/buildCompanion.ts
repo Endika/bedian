@@ -6,6 +6,7 @@ import {
   sheetPersonality,
 } from '../../../domain/character/companionPersonality';
 import type { AbilityId, RuleProfile } from '../../../domain/rules/RuleProfile';
+import { isObject } from '../../../domain/shared/schema';
 import { trimSpaces } from '../../../domain/shared/trimSpaces';
 import type { DraftIssue } from '../../ai/dossierPrompt';
 import type { GeneratedCompanion } from '../../campaign/companion/CompanionWriter';
@@ -38,9 +39,6 @@ export type CompanionChoices = {
 };
 
 type Read<T> = { value: T; issues: DraftIssue[] };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const notOffered = (path: string, detail: unknown): DraftIssue => ({
   path,
@@ -102,7 +100,7 @@ export function readChoices(
   raw: unknown,
   profile: RuleProfile,
 ): { ok: true; choices: CompanionChoices } | { ok: false; issues: DraftIssue[] } {
-  if (!isRecord(raw)) return { ok: false, issues: [{ path: '', reason: 'not_an_object' }] };
+  if (!isObject(raw)) return { ok: false, issues: [{ path: '', reason: 'not_an_object' }] };
   const idsOf = (table: readonly { id: string }[]) => table.map(({ id }) => id);
   const name = readName(raw.name);
   const gender = readId(raw.gender, 'gender', GENDERS);
@@ -125,7 +123,7 @@ export function readChoices(
   const abilityOptions = profile.backgrounds
     .filter(({ id }) => id === background.value)
     .flatMap(({ abilityOptions: options }) => options);
-  const increases = isRecord(raw.increases) ? raw.increases : {};
+  const increases = isObject(raw.increases) ? raw.increases : {};
   const plusTwo = readId(increases.plusTwo, 'increases.plusTwo', abilityOptions);
   const plusOne = readId(increases.plusOne, 'increases.plusOne', abilityOptions);
   const same =

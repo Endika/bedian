@@ -6,8 +6,9 @@ import type {
   TurnRole,
 } from '../../application/ai/GameMasterAI';
 import type { GmTool, RawToolCall } from '../../application/ai/gmTools';
+import { isObject } from '../../domain/shared/schema';
 import { type BedrockConfig, type BedrockFetch, callConverse } from './bedrockConverse';
-import { count, isRecord } from './jsonShape';
+import { count } from './jsonShape';
 import { readNarration } from './narrationReply';
 import { toolInputSchema } from './toolSchema';
 
@@ -41,7 +42,7 @@ function converseBody(
 
 function readToolCall(item: Record<string, unknown>): RawToolCall | null {
   const use = item.toolUse;
-  if (!isRecord(use) || typeof use.toolUseId !== 'string' || typeof use.name !== 'string') {
+  if (!isObject(use) || typeof use.toolUseId !== 'string' || typeof use.name !== 'string') {
     return null;
   }
   return { id: use.toolUseId, name: use.name, arguments: use.input };
@@ -49,12 +50,12 @@ function readToolCall(item: Record<string, unknown>): RawToolCall | null {
 
 function readTurn(payload: unknown, model: string, role: TurnRole): GameMasterResult {
   const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
-  if (!isRecord(payload)) return invalid;
+  if (!isObject(payload)) return invalid;
   const { output, usage } = payload;
-  const content = isRecord(output) && isRecord(output.message) ? output.message.content : null;
+  const content = isObject(output) && isObject(output.message) ? output.message.content : null;
   if (
     !Array.isArray(content) ||
-    !isRecord(usage) ||
+    !isObject(usage) ||
     typeof usage.inputTokens !== 'number' ||
     typeof usage.outputTokens !== 'number'
   ) {
@@ -63,7 +64,7 @@ function readTurn(payload: unknown, model: string, role: TurnRole): GameMasterRe
   const texts: string[] = [];
   const toolCalls: RawToolCall[] = [];
   for (const item of content) {
-    if (!isRecord(item)) return invalid;
+    if (!isObject(item)) return invalid;
     if (typeof item.text === 'string') {
       texts.push(item.text);
     } else if ('toolUse' in item) {

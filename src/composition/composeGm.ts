@@ -32,6 +32,7 @@ import { srdHomebrew } from '../domain/mechanics/srd/srdHomebrew';
 import { srdMovement } from '../domain/mechanics/srd/srdMovement';
 import { srdPerception } from '../domain/mechanics/srd/srdPerception';
 import { srdVision } from '../domain/mechanics/srd/srdVision';
+import { isObject } from '../domain/shared/schema';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup';
 import {
@@ -171,7 +172,6 @@ import { createRollHandler } from '../server/dice/rollHandler';
 import { createEndpoint } from '../server/endpoint';
 import type { EventActor } from '../server/gamelog/ports';
 import { createRollEvents } from '../server/gamelog/rollEvents';
-import { isRecord } from '../server/record';
 import { createApplyHandler } from '../server/rest/restApply';
 import { createSummaryHandler } from '../server/session/summaryHandler';
 import { measuredCall, measuredLog, measuredReserver } from '../server/telemetry/measured';
@@ -618,7 +618,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     onFault: log,
     authenticate: (jwt) => createAuthenticator(deps.authApiFor(jwt))(jwt),
     handlers: (userId, body) => {
-      const action = isRecord(body) ? body.action : undefined;
+      const action = isObject(body) ? body.action : undefined;
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === DRAFT_MAP_ACTION) return map(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);

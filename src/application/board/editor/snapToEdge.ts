@@ -4,6 +4,7 @@ import {
   horizontalIndex,
   verticalIndex,
 } from '../../../domain/board/edges';
+import { clamp } from '../../../domain/shared/clamp';
 
 export type Point = { x: number; y: number };
 
@@ -14,8 +15,6 @@ export type Layout = { width: number; height: number; cellPx: number };
 export const SNAP_SHARE = 0.3;
 
 export const snapTolerance = (cellPx: number): number => cellPx * SNAP_SHARE;
-
-const clamp = (value: number, max: number): number => Math.min(Math.max(value, 0), max);
 
 /**
  * The edge nearest to a pointer position (in map pixels, the origin at the top left corner of the map),
@@ -49,12 +48,12 @@ export function snapToEdge(
   if (horizontal && (!vertical || nearer)) {
     return {
       axis: 'horizontal',
-      index: horizontalIndex(width, clamp(Math.floor(u), width - 1), clamp(row, height)),
+      index: horizontalIndex(width, clamp(Math.floor(u), 0, width - 1), clamp(row, 0, height)),
     };
   }
   return {
     axis: 'vertical',
-    index: verticalIndex(width, clamp(column, width), clamp(Math.floor(v), height - 1)),
+    index: verticalIndex(width, clamp(column, 0, width), clamp(Math.floor(v), 0, height - 1)),
   };
 }
 
