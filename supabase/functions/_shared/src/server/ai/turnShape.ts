@@ -14,15 +14,17 @@ const wordsOf = (text: string): Set<string> =>
       .match(/\p{L}{4,}/gu),
   );
 
-/** Whether `text` says again what `earlier` said: most of the words of the shorter one are in the other. Short lines are never judged. */
+/**
+ * Whether `text` says again what `earlier` said: most of its words were there. A long text that takes up the words of a
+ * short line, as the answer to what a player does, says something new. Short lines are never judged.
+ */
 export function repeats(text: string, earlier: string): boolean {
   const mine = wordsOf(text);
   const theirs = wordsOf(earlier);
-  const smaller = Math.min(mine.size, theirs.size);
-  if (smaller < MIN_WORDS) return false;
+  if (mine.size < MIN_WORDS) return false;
   let shared = 0;
   for (const word of mine) if (theirs.has(word)) shared += 1;
-  return shared / smaller >= OVERLAP;
+  return shared / mine.size >= OVERLAP;
 }
 
 export type ShapedBlocks = {
