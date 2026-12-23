@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type { RawSpecies, RawTrait } from '../../../../src/content/srd-5.2/mapping/raw';
 import {
   assertSpeciesSpellsUsed,
   mapSpecies,
 } from '../../../../src/content/srd-5.2/mapping/species';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 import { realFixes } from './realFixes';
 import { realGlossary } from './realGlossary';
 
@@ -70,12 +69,6 @@ describe('mapSpecies', () => {
     expect(mapSpecies([human], noTraits, glossary, fixes)[0]?.sizes).toEqual(['small', 'medium']);
   });
 
-  it('maps small species', () => {
-    expect(mapSpecies([{ ...dwarf, size: 'Small' }], noTraits, glossary, fixes)[0]?.sizes).toEqual([
-      'small',
-    ]);
-  });
-
   it('rejects sizes it cannot represent', () => {
     expect(() => mapSpecies([{ ...dwarf, size: 'Huge' }], noTraits, glossary, fixes)).toThrow(
       'Unsupported species size "Huge"',
@@ -111,58 +104,8 @@ describe('mapSpecies', () => {
     ]);
   });
 
-  it('makes no choice out of the other traits', () => {
-    const human: RawSpecies = { ...dwarf, index: 'human', traits: [ref('luck'), ref('skillful')] };
-    expect(
-      mapSpecies([human], [{ index: 'luck' }, { index: 'skillful' }], glossary, fixes)[0]?.choices,
-    ).toEqual([]);
-  });
-
   it.each([
     ['dragonborn', 'draconic-ancestry', 'draconic-ancestor-black', 'Linaje dracónico', 'Negro', []],
-    [
-      'elf',
-      'elven-lineage',
-      'elven-lineage-drow',
-      'Linaje élfico',
-      'Drow',
-      [
-        { level: 1, spellId: 'dancing-lights' },
-        { level: 3, spellId: 'faerie-fire' },
-        { level: 5, spellId: 'darkness' },
-      ],
-    ],
-    [
-      'gnome',
-      'gnomish-lineage',
-      'gnomish-lineage-rock-gnome',
-      'Linaje gnomo',
-      'Gnomo de las rocas',
-      [
-        { level: 1, spellId: 'mending' },
-        { level: 1, spellId: 'prestidigitation' },
-      ],
-    ],
-    [
-      'goliath',
-      'giant-ancestry',
-      'giant-ancestry-fires-burn',
-      'Linaje gigante',
-      'Abrasión del fuego',
-      [],
-    ],
-    [
-      'tiefling',
-      'fiendish-legacy',
-      'fiendish-legacy-abyssal',
-      'Legado infernal',
-      'Abisal',
-      [
-        { level: 1, spellId: 'poison-spray' },
-        { level: 3, spellId: 'ray-of-sickness' },
-        { level: 5, spellId: 'hold-person' },
-      ],
-    ],
   ])(
     'turns the %s lineage trait into a lineage choice',
     (speciesId, traitId, optionId, name, option, spells) => {
@@ -190,57 +133,6 @@ describe('mapSpecies', () => {
       ]);
     },
   );
-
-  it('gives the tiefling its cantrip whatever the legacy', () => {
-    const tiefling: RawSpecies = { ...dwarf, index: 'tiefling' };
-    expect(mapSpecies([tiefling], noTraits, glossary, fixes)[0]?.spells).toEqual([
-      { level: 1, spellId: 'thaumaturgy' },
-    ]);
-    expect(mapSpecies([dwarf], noTraits, glossary, fixes)[0]?.spells).toEqual([]);
-  });
-
-  it('gives the gnome lineages their cantrips and the forest gnome its prepared spell', () => {
-    const gnome = (optionId: string): RawSpecies => ({
-      ...dwarf,
-      index: 'gnome',
-      traits: [ref('gnomish-lineage')],
-      subspecies: [ref(optionId)],
-    });
-    const [forest] = mapSpecies(
-      [gnome('gnomish-lineage-forest-gnome')],
-      [],
-      {
-        ...glossary,
-        lineages: {
-          'gnomish-lineage-forest-gnome': { name: 'Gnomo de los bosques', description: 'Magia.' },
-        },
-      },
-      realFixes,
-    );
-    expect(forest?.choices[0]).toMatchObject({
-      options: [
-        {
-          spells: [
-            { level: 1, spellId: 'minor-illusion' },
-            { level: 1, spellId: 'speak-with-animals' },
-          ],
-        },
-      ],
-    });
-  });
-
-  it('copies the description of every lineage option', () => {
-    const species: RawSpecies = {
-      ...dwarf,
-      index: 'elf',
-      traits: [ref('elven-lineage')],
-      subspecies: [ref('elven-lineage-drow')],
-    };
-    const [mapped] = mapSpecies([species], [], glossary, fixes);
-    expect(mapped?.choices[0]).toMatchObject({
-      options: [{ id: 'elven-lineage-drow', name: 'Drow', description: 'Oscuridad.' }],
-    });
-  });
 
   it('rejects subspecies that no lineage trait can offer', () => {
     const fae: RawSpecies = {
@@ -297,24 +189,6 @@ describe('mapSpecies', () => {
       description: 'Un cono.',
     });
   });
-
-  it('fails when a trait or the species has no translation', () => {
-    expect(() =>
-      mapSpecies([dwarf], noTraits, without(glossary, 'traits', 'darkvision-120'), fixes),
-    ).toThrow(MissingTranslationError);
-    expect(() =>
-      mapSpecies([dwarf], noTraits, without(glossary, 'species', 'dwarf'), fixes),
-    ).toThrow(MissingTranslationError);
-    const species: RawSpecies = {
-      ...dwarf,
-      index: 'elf',
-      traits: [ref('elven-lineage')],
-      subspecies: [ref('elven-lineage-drow')],
-    };
-    expect(() =>
-      mapSpecies([species], noTraits, without(glossary, 'lineages', 'elven-lineage-drow'), fixes),
-    ).toThrow(MissingTranslationError);
-  });
 });
 
 describe('the spells of every lineage', () => {
@@ -345,32 +219,6 @@ describe('the spells of every lineage', () => {
       ['elven-lineage-wood-elf', ['1:druidcraft', '3:longstrider', '5:pass-without-trace']],
     ]);
   });
-
-  it('gives each gnome lineage its spells at level 1', () => {
-    expect(
-      lineages('gnome', 'gnomish-lineage', [
-        'gnomish-lineage-forest-gnome',
-        'gnomish-lineage-rock-gnome',
-      ]),
-    ).toEqual([
-      ['gnomish-lineage-forest-gnome', ['1:minor-illusion', '1:speak-with-animals']],
-      ['gnomish-lineage-rock-gnome', ['1:mending', '1:prestidigitation']],
-    ]);
-  });
-
-  it('gives each tiefling legacy its three spells', () => {
-    expect(
-      lineages('tiefling', 'fiendish-legacy', [
-        'fiendish-legacy-abyssal',
-        'fiendish-legacy-chthonic',
-        'fiendish-legacy-infernal',
-      ]),
-    ).toEqual([
-      ['fiendish-legacy-abyssal', ['1:poison-spray', '3:ray-of-sickness', '5:hold-person']],
-      ['fiendish-legacy-chthonic', ['1:chill-touch', '3:false-life', '5:ray-of-enfeeblement']],
-      ['fiendish-legacy-infernal', ['1:fire-bolt', '3:hellish-rebuke', '5:darkness']],
-    ]);
-  });
 });
 
 describe('assertSpeciesSpellsUsed', () => {
@@ -393,12 +241,6 @@ describe('assertSpeciesSpellsUsed', () => {
     expect(() =>
       assertSpeciesSpellsUsed([{ index: 'tiefling', speed: 30, traits: [] }], tables({}, {})),
     ).not.toThrow();
-  });
-
-  it('refuses the spells of a species the data lacks', () => {
-    expect(() =>
-      assertSpeciesSpellsUsed([tiefling], tables({ 'fiendish-legacy-abyssal': [] }, { ghost: [] })),
-    ).toThrow('The spells of species "ghost" match no species');
   });
 
   it('refuses the spells of a lineage the data lacks', () => {

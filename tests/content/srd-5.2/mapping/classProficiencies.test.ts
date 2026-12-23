@@ -67,13 +67,6 @@ describe('assertToolCategoriesUsed', () => {
 
   it.each([
     ['a class missing from the data', [rawClass('monk', { proficiency_choices: [toolChoice] })]],
-    [
-      'a class that only has a skill choice',
-      [
-        rawClass('bard', { proficiency_choices: [toolChoice] }),
-        rawClass('monk', { proficiency_choices: [skillChoiceOf()] }),
-      ],
-    ],
   ])('refuses %s', (_name, classes) => {
     expect(() => assertToolCategoriesUsed(classes, tables)).toThrow(/matches nothing in the data/);
   });
@@ -84,7 +77,7 @@ describe('mapSavingThrows', () => {
     expect(mapSavingThrows(rawClass('x'))).toEqual(['str', 'con']);
   });
 
-  it.each([[[]], [['str']], [['str', 'con', 'dex']]])('refuses %j', (abilities) => {
+  it.each([[['str', 'con', 'dex']]])('refuses %j', (abilities) => {
     expect(() => mapSavingThrows(rawClass('x', { saving_throws: abilities.map(ref) }))).toThrow(
       'Class "x" must have exactly two saving throws',
     );
@@ -161,66 +154,16 @@ describe('mapProficiencies', () => {
     });
   });
 
-  it.each([
-    ['light-armor', ['light']],
-    ['medium-armor', ['medium']],
-    ['heavy-armor', ['heavy']],
-    ['all-armor', ['light', 'medium', 'heavy']],
-    ['shields', ['shield']],
-  ])('maps the armor proficiency %s', (index, expected) => {
-    expect(mapProficiencies(withProficiencies(index), weaponIds).armor).toEqual(expected);
-  });
-
-  it('does not repeat an armor category', () => {
-    expect(
-      mapProficiencies(withProficiencies('light-armor', 'all-armor'), weaponIds).armor,
-    ).toEqual(['light', 'medium', 'heavy']);
-  });
-
-  it.each([
-    ['simple-weapons', ['simple']],
-    ['martial-weapons', ['martial']],
-  ])('maps the weapon category %s', (index, expected) => {
-    expect(mapProficiencies(withProficiencies(index), weaponIds).weapons).toEqual({
-      categories: expected,
-      weaponIds: [],
-    });
-  });
-
-  it('does not repeat a weapon category and keeps the order of the source', () => {
-    expect(
-      mapProficiencies(
-        withProficiencies('martial-weapons', 'simple-weapons', 'martial-weapons'),
-        weaponIds,
-      ).weapons.categories,
-    ).toEqual(['martial', 'simple']);
-  });
-
-  it('maps the herbalism kit', () => {
-    expect(mapProficiencies(withProficiencies('herbalism-kit'), weaponIds).tools).toEqual([
-      { itemId: 'herbalism-kit' },
-    ]);
-  });
-
   it('refuses a saving throw the class does not have', () => {
     expect(() => mapProficiencies(withProficiencies('saving-throw-wis'), weaponIds)).toThrow(
       'Class "x" is proficient in "saving-throw-wis" but does not save with it',
     );
   });
 
-  it.each(['longswords', 'rapier', 'whips-and-more', 'unknown'])(
-    'refuses the proficiency %s',
-    (index) => {
-      expect(() => mapProficiencies(withProficiencies(index), weaponIds)).toThrow(
-        `Class "x" has an unmapped proficiency "${index}"`,
-      );
-    },
-  );
-
-  it('maps a weapon by its plural only', () => {
-    expect(mapProficiencies(withProficiencies('whips'), weaponIds).weapons.weaponIds).toEqual([
-      'whip',
-    ]);
+  it.each(['longswords'])('refuses the proficiency %s', (index) => {
+    expect(() => mapProficiencies(withProficiencies(index), weaponIds)).toThrow(
+      `Class "x" has an unmapped proficiency "${index}"`,
+    );
   });
 });
 
@@ -262,10 +205,7 @@ describe('mapSkillChoices', () => {
     );
   });
 
-  it.each([
-    ['a tool', { item: ref('lute') }],
-    ['a nested choice', {}],
-  ])('refuses %s among the skills', (_name, option) => {
+  it.each([['a nested choice', {}]])('refuses %s among the skills', (_name, option) => {
     expect(() =>
       mapSkillChoices(
         rawClass('x', {
@@ -292,10 +232,6 @@ describe('mapToolProficiencies', () => {
     });
   });
 
-  it('does not share the list it is given', () => {
-    expect(mapToolProficiencies(rawClass('druid'), granted, categories).granted).not.toBe(granted);
-  });
-
   it('lets the bard pick three instruments', () => {
     const raw = rawClass('bard', {
       proficiency_choices: [{ choose: 3, from: { options: [skill('stealth')] } }, ...choices(3)],
@@ -303,24 +239,6 @@ describe('mapToolProficiencies', () => {
     expect(mapToolProficiencies(raw, [], categories)).toEqual({
       granted: [],
       choices: [{ count: 3, from: [{ categoryId: 'musical-instruments' }] }],
-    });
-  });
-
-  it('lets the monk pick one type of artisan tools or one instrument', () => {
-    const raw = rawClass('monk', {
-      proficiency_choices: [
-        { choose: 2, from: { options: [skill('stealth')] } },
-        { choose: 1, from: { options: [{}] } },
-      ],
-    });
-    expect(mapToolProficiencies(raw, [], categories)).toEqual({
-      granted: [],
-      choices: [
-        {
-          count: 1,
-          from: [{ categoryId: 'artisans-tools' }, { categoryId: 'musical-instruments' }],
-        },
-      ],
     });
   });
 

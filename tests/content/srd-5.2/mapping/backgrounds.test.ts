@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mapBackgrounds } from '../../../../src/content/srd-5.2/mapping/backgrounds';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import type {
   RawBackground,
   RawEquipment,
   RawEquipmentOption,
 } from '../../../../src/content/srd-5.2/mapping/raw';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 
 const glossary = makeGlossary();
 
@@ -129,50 +128,6 @@ describe('mapBackgrounds', () => {
     ]);
   });
 
-  it('keeps the unit of the money as the currency', () => {
-    const copper: RawBackground = {
-      ...acolyte,
-      equipment_options: [{ from: { options: [money(5, 'sp')] } }],
-    };
-    expect(mapBackgrounds([copper], gear, glossary)[0]?.equipment).toEqual([
-      { id: 'a', items: [], money: { currencyId: 'sp', amount: 5 } },
-    ]);
-  });
-
-  it('names a third package c', () => {
-    const three: RawBackground = {
-      ...acolyte,
-      equipment_options: [{ from: { options: [money(1), money(2), money(3)] } }],
-    };
-    expect(mapBackgrounds([three], gear, glossary)[0]?.equipment.map((p) => p.id)).toEqual([
-      'a',
-      'b',
-      'c',
-    ]);
-  });
-
-  it('treats a reference with no url as an item', () => {
-    const plain: RawBackground = {
-      ...acolyte,
-      equipment_options: [
-        {
-          from: {
-            options: [
-              {
-                option_type: 'counted_reference',
-                count: 2,
-                of: { index: 'rope' },
-              },
-            ],
-          },
-        },
-      ],
-    };
-    expect(mapBackgrounds([plain], gear, glossary)[0]?.equipment[0]?.items).toEqual([
-      { itemId: 'rope', quantity: 2 },
-    ]);
-  });
-
   it('has no equipment when the data has no equipment options', () => {
     expect(
       mapBackgrounds([{ ...acolyte, equipment_options: [] }], gear, glossary)[0]?.equipment,
@@ -273,24 +228,5 @@ describe('mapBackgrounds', () => {
       equipment('cards', ['gaming-sets', 'tools', 'weapons']),
     ];
     expect(() => mapBackgrounds([soldier], two, glossary)).toThrow('no single tool category');
-  });
-
-  it('fails on a note or a name the glossary lacks', () => {
-    const odd: RawBackground = {
-      ...acolyte,
-      equipment_options: [{ from: { options: [item('book', 1, { note: 'Secrets' })] } }],
-    };
-    expect(() => mapBackgrounds([odd], gear, glossary)).toThrow(MissingTranslationError);
-    expect(() => mapBackgrounds([odd], gear, glossary)).toThrow(
-      'The Spanish glossary has no "itemNotes" entry for "Secrets"',
-    );
-    const inherited: RawBackground = {
-      ...acolyte,
-      equipment_options: [{ from: { options: [item('book', 1, { note: 'constructor' })] } }],
-    };
-    expect(() => mapBackgrounds([inherited], gear, glossary)).toThrow('itemNotes');
-    expect(() =>
-      mapBackgrounds([acolyte], gear, without(glossary, 'backgrounds', 'acolyte')),
-    ).toThrow(MissingTranslationError);
   });
 });

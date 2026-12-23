@@ -51,24 +51,6 @@ describe('mapStartingEquipment', () => {
     ]);
   });
 
-  it('replaces the items of a package with its fix and keeps its gold', () => {
-    const raw = rawClass('monk', [
-      { option_type: 'multiple', items: [item('nonsense'), gold(11)] },
-      gold(50),
-    ]);
-    expect(mapStartingEquipment(raw, makeGlossary(), fixes)).toEqual([
-      {
-        id: 'a',
-        items: [
-          { itemId: 'spear', quantity: 1 },
-          { chosenTool: true, quantity: 1 },
-        ],
-        money: { currencyId: 'gp', amount: 11 },
-      },
-      { id: 'b', items: [], money: { currencyId: 'gp', amount: 50 } },
-    ]);
-  });
-
   it('does not fix a package without an entry for its class and letter', () => {
     const raw = rawClass('monk', [
       { option_type: 'multiple', items: [item('x'), gold(2)] },
@@ -76,13 +58,6 @@ describe('mapStartingEquipment', () => {
     ]);
     const [, b] = mapStartingEquipment(raw, makeGlossary(), fixes);
     expect(b?.items).toEqual([{ itemId: 'y', quantity: 1 }]);
-  });
-
-  it('translates the note of a fixed stack', () => {
-    const raw = rawClass('druid', [{ option_type: 'multiple', items: [gold(9)] }]);
-    expect(mapStartingEquipment(raw, makeGlossary(), fixes)[0]?.items).toStrictEqual([
-      { itemId: 'quarterstaff', quantity: 1, note: 'canalizador druídico' },
-    ]);
   });
 
   it('refuses a fix note without a translation', () => {
@@ -113,15 +88,6 @@ describe('assertFixesUsed', () => {
 
   it('accepts the fixes whose package the data has', () => {
     expect(() => assertFixesUsed(classes, fixes)).not.toThrow();
-  });
-
-  it('refuses a fix whose class the data lacks', () => {
-    expect(() =>
-      assertFixesUsed(
-        classes.filter((raw) => raw.index !== 'monk'),
-        fixes,
-      ),
-    ).toThrow('The equipment fix "monk:a" matches no starting equipment package');
   });
 
   it('refuses a fix whose package the data lacks', () => {

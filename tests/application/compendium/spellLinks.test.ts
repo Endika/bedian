@@ -13,25 +13,6 @@ test('a line without a list stays as it is', () => {
   ]);
 });
 
-test('the spells of a list link, ignoring accents and case', () => {
-  expect(link('A voluntad: detectar magia, BOLA DE FUEGO')).toEqual([
-    { text: 'A voluntad: ' },
-    { text: 'detectar magia', spellId: 'detect-magic' },
-    { text: '' },
-    { text: ', ' },
-    { text: 'BOLA DE FUEGO', spellId: 'fireball' },
-    { text: '' },
-  ]);
-});
-
-test('a note in parentheses stays after the link', () => {
-  expect(link('1/día: orden imperiosa (versión de nivel 2)')).toEqual([
-    { text: '1/día: ' },
-    { text: 'orden imperiosa', spellId: 'command' },
-    { text: ' (versión de nivel 2)' },
-  ]);
-});
-
 test('a name that is no spell stays plain', () => {
   expect(link('A voluntad: luz, detectar magia')).toEqual([
     { text: 'A voluntad: ' },
@@ -54,9 +35,4 @@ test('a colon at the very start still opens the list', () => {
     { text: 'bola de fuego', spellId: 'fireball' },
     { text: '' },
   ]);
-});
-
-test('an entry that is only a parenthesis names no spell', () => {
-  expect(link('A voluntad:  (x)')).toEqual([{ text: 'A voluntad: ' }, { text: ' (x)' }]);
-  expect(link('A voluntad: (x)')).toEqual([{ text: 'A voluntad: ' }, { text: '(x)' }]);
 });

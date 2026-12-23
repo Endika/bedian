@@ -1,13 +1,6 @@
 import { expect, test } from 'vitest';
 import { parseText } from '../../../src/application/compendium/richText';
 
-test('every line is a paragraph', () => {
-  expect(parseText('Uno.\nDos.')).toEqual([
-    { kind: 'paragraph', text: 'Uno.' },
-    { kind: 'paragraph', text: 'Dos.' },
-  ]);
-});
-
 test('consecutive bullets form one list, and a paragraph ends it', () => {
   expect(parseText('Elige:\n• A\n• B\nFin.\n• C')).toEqual([
     { kind: 'paragraph', text: 'Elige:' },

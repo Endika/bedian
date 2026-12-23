@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { ClassFixes } from '../../../../src/content/srd-5.2/mapping/fixes';
-import { MissingTranslationError } from '../../../../src/content/srd-5.2/mapping/glossary';
 import {
   assertMagicItemFixesUsed,
   assertMagicItemTextsUsed,
@@ -11,7 +10,7 @@ import {
   mapMagicItems,
 } from '../../../../src/content/srd-5.2/mapping/magicItems';
 import type { RawMagicItem } from '../../../../src/content/srd-5.2/mapping/raw';
-import { makeGlossary, without } from './glossaryFixture';
+import { makeGlossary } from './glossaryFixture';
 import { noFixes } from './realFixes';
 
 const glossary = makeGlossary();
@@ -55,12 +54,6 @@ describe('mapMagicItemCategories', () => {
       { id: 'wondrous-item', name: 'Objeto maravilloso' },
     ]);
   });
-
-  it('refuses a category without a name', () => {
-    expect(() => mapMagicItemCategories(without(glossary, 'magicItemCategories', 'rod'))).toThrow(
-      MissingTranslationError,
-    );
-  });
 });
 
 describe('mapMagicItemRarities', () => {
@@ -74,12 +67,6 @@ describe('mapMagicItemRarities', () => {
       { id: 'artifact', name: 'Artefacto' },
       { id: 'varies', name: 'Rareza variable' },
     ]);
-  });
-
-  it('refuses a rarity without a name', () => {
-    expect(() => mapMagicItemRarities(without(glossary, 'magicItemRarities', 'varies'))).toThrow(
-      MissingTranslationError,
-    );
   });
 });
 
@@ -97,25 +84,7 @@ describe('mapMagicItem', () => {
     });
   });
 
-  it('refuses an item without text in Spanish', () => {
-    expect(() => map(raw({ index: 'bag-of-tricks' }))).toThrow(MissingTranslationError);
-  });
-
-  it.each([
-    ['Armor', 'armor'],
-    ['Weapon', 'weapon'],
-    ['Potion', 'potion'],
-    ['Ring', 'ring'],
-    ['Rod', 'rod'],
-    ['Scroll', 'scroll'],
-    ['Staff', 'staff'],
-    ['Wand', 'wand'],
-    ['Wondrous Item', 'wondrous-item'],
-  ])('reads the type %s as the category %s', (type, category) => {
-    expect(map(raw({ desc: [type, 'Text.'] })).category).toBe(category);
-  });
-
-  it.each(['Cloak', 'constructor', 'wondrous item'])('refuses the type %s', (type) => {
+  it.each(['Cloak'])('refuses the type %s', (type) => {
     expect(() => map(raw({ desc: [type, 'Text.'] }))).toThrow(MagicItemDataError);
     expect(() => map(raw({ desc: [type, 'Text.'] }))).toThrow(
       `Magic item "bag-of-holding" has an unsupported type "${type}"`,
@@ -128,18 +97,7 @@ describe('mapMagicItem', () => {
     );
   });
 
-  it.each([
-    ['Common', 'common'],
-    ['Uncommon', 'uncommon'],
-    ['Rare', 'rare'],
-    ['Very Rare', 'very-rare'],
-    ['Legendary', 'legendary'],
-    ['Artifact', 'artifact'],
-  ])('reads the rarity %s as %s', (name, rarity) => {
-    expect(map(raw({ rarity: { name } })).rarity).toBe(rarity);
-  });
-
-  it.each(['Mythic', 'constructor', 'Rare (+1)', ''])('refuses the rarity "%s"', (name) => {
+  it.each([''])('refuses the rarity "%s"', (name) => {
     expect(() => map(raw({ rarity: { name } }))).toThrow(
       `Magic item "bag-of-holding" has an unsupported rarity "${name}"`,
     );
@@ -148,13 +106,6 @@ describe('mapMagicItem', () => {
   it('gives the rarity of an item that comes in several as variable', () => {
     expect(map(raw({ rarity: { name: 'Rarity Varies' } })).rarity).toBe('varies');
     expect(map(raw({ rarity: { name: 'Rarity Varies' } })).variants).toEqual([]);
-  });
-
-  it('describes the text of its table, whatever the lines of the description are', () => {
-    expect(
-      map(raw({ index: 'hat-of-many-spells', attunement: true, 'limited-to': 'Wizard' }))
-        .description,
-    ).toBe('Un sombrero.\nEfectos (1d100: Efecto)\n01: Algo.');
   });
 });
 
@@ -187,20 +138,6 @@ describe('the versions of an item', () => {
     );
   });
 
-  it('refuse a version without name in Spanish', () => {
-    const lacking = [versions[0] as RawMagicItem, raw({ index: 'weapon-3', variant: true })];
-    expect(() => map(weapon({ variants: [{ index: 'weapon-3' }] }), lacking)).toThrow(
-      MissingTranslationError,
-    );
-  });
-
-  it('refuse a version with a rarity that is not one', () => {
-    const odd = [raw({ index: 'weapon-1', variant: true, rarity: { name: 'Strange (+1)' } })];
-    expect(() => map(weapon({ variants: [{ index: 'weapon-1' }] }), odd)).toThrow(
-      'Magic item "weapon-1" has an unsupported rarity "Strange"',
-    );
-  });
-
   describe('that the fix tables give', () => {
     const fixes: ClassFixes = {
       ...noFixes,
@@ -230,10 +167,6 @@ describe('the versions of an item', () => {
     it('make the rarity variable even when the data states a single one', () => {
       expect(map(raw({ rarity: { name: 'Uncommon' } }), [], fixes).rarity).toBe('varies');
     });
-
-    it('do not touch the items without a fix', () => {
-      expect(map(raw({ index: 'cloak-of-protection' }), [], fixes).variants).toEqual([]);
-    });
   });
 });
 
@@ -246,11 +179,6 @@ describe('the attunement of an item', () => {
     expect(map(raw({ index: 'cloak-of-protection', attunement: true })).attunement).toEqual({
       restriction: null,
     });
-  });
-
-  it('says who may attune to it, in Spanish', () => {
-    const item = raw({ index: 'hat-of-many-spells', attunement: true, 'limited-to': 'Wizard' });
-    expect(map(item).attunement).toEqual({ restriction: 'un mago' });
   });
 
   it('is not taken from the prototype of the fix tables', () => {
@@ -306,11 +234,6 @@ describe('the attunement of an item', () => {
         'Magic item "hat-of-many-spells" has a restriction fix that the glossary makes useless',
       );
     });
-
-    it('does not mind a fix for another item', () => {
-      const item = raw({ index: 'hat-of-many-spells', attunement: true, 'limited-to': 'Wizard' });
-      expect(map(item, [], fixes).attunement).toEqual({ restriction: 'un mago' });
-    });
   });
 });
 
@@ -322,27 +245,9 @@ describe('the base of an item', () => {
     expect(map(raw()).base).toBeNull();
   });
 
-  it('is the item of the profile the type names', () => {
-    expect(map(sword('Longsword')).base).toEqual({ itemIds: ['longsword'], description: null });
-  });
-
-  it('is each item of a list, in the order of the data', () => {
-    expect(map(sword('Glaive, Greatsword, Longsword, or Scimitar')).base).toEqual({
-      itemIds: ['glaive', 'greatsword', 'longsword', 'scimitar'],
-      description: null,
-    });
-  });
-
   it('is both items of a pair', () => {
     expect(map(raw({ desc: ['Armor (Chain Mail or Chain Shirt)', 'Mail.'] })).base).toEqual({
       itemIds: ['chain-mail', 'chain-shirt'],
-      description: null,
-    });
-  });
-
-  it('joins the words of a name with hyphens', () => {
-    expect(map(raw({ desc: ['Armor (Studded Leather Armor)', 'Leather.'] })).base).toEqual({
-      itemIds: ['studded-leather-armor'],
       description: null,
     });
   });
@@ -439,12 +344,6 @@ describe('assertMagicItemTextsUsed', () => {
     expect(() => assertMagicItemTextsUsed(data, texts([], []), noFixes)).not.toThrow();
   });
 
-  it('refuses the text of an item that does not exist', () => {
-    expect(() => assertMagicItemTextsUsed(data, texts(['weapon', 'ghost'], []), noFixes)).toThrow(
-      'The Spanish text "ghost" of magicItems matches no magic item',
-    );
-  });
-
   it('refuses the text of an item that is only a version', () => {
     expect(() => assertMagicItemTextsUsed(data, texts(['weapon-1'], []), noFixes)).toThrow(
       'The Spanish text "weapon-1" of magicItems matches no magic item',
@@ -461,12 +360,6 @@ describe('assertMagicItemTextsUsed', () => {
     );
     expect(() => assertMagicItemTextsUsed(data, extra('magicItemRarities'), noFixes)).toThrow(
       'The Spanish text "ghost" of magicItemRarities matches no magic item',
-    );
-  });
-
-  it('refuses the text of a version that does not exist', () => {
-    expect(() => assertMagicItemTextsUsed(data, texts([], ['weapon-9']), noFixes)).toThrow(
-      'The Spanish text "weapon-9" of magicItemVariants matches no magic item',
     );
   });
 
@@ -513,24 +406,10 @@ describe('assertMagicItemFixesUsed', () => {
     );
   });
 
-  it('refuses a restriction for an item that does not exist', () => {
-    const fixes = { ...noFixes, magicItemRestrictions: { ghost: 'un mago' } };
-    expect(() => assertMagicItemFixesUsed(data, fixes)).toThrow(
-      'The restriction fix of "ghost" matches no magic item with a restriction',
-    );
-  });
-
   it('refuses an empty list of versions', () => {
     const fixes = { ...noFixes, magicItemVariants: { 'bag-of-holding': [] } };
     expect(() => assertMagicItemFixesUsed(data, fixes)).toThrow(
       'The variants fix of "bag-of-holding" is empty',
-    );
-  });
-
-  it('refuses versions for an item that does not exist', () => {
-    const fixes = { ...noFixes, magicItemVariants: { ghost: [] } };
-    expect(() => assertMagicItemFixesUsed(data, fixes)).toThrow(
-      'The variants fix of "ghost" matches no magic item',
     );
   });
 

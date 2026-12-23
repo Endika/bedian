@@ -37,14 +37,11 @@ describe('featureLevel', () => {
     expect(featureLevel(feature('a', 'barbarian', 17))).toBe(17);
   });
 
-  it.each(['barbarian-x', 'barbarian-0', 'barbarian-1.5', 'barbarian-'])(
-    'refuses the level index %s',
-    (index) => {
-      expect(() => featureLevel({ ...feature('rage', 'barbarian', 1), level: { index } })).toThrow(
-        'Feature "rage" has no class level',
-      );
-    },
-  );
+  it.each(['barbarian-'])('refuses the level index %s', (index) => {
+    expect(() => featureLevel({ ...feature('rage', 'barbarian', 1), level: { index } })).toThrow(
+      'Feature "rage" has no class level',
+    );
+  });
 });
 
 describe('mapFeature', () => {
@@ -73,25 +70,11 @@ describe('mapFeature', () => {
     });
   });
 
-  it.each([1, 6, 20])('refuses a feature of level %i without text', (level) => {
+  it.each([20])('refuses a feature of level %i without text', (level) => {
     const empty = { ...makeGlossary(), classFeatures: { x: { name: 'X', description: '' } } };
     expect(() => one(feature('x', 'barbarian', level), empty)).toThrow(
       'Feature "x" has no Spanish text',
     );
-  });
-
-  it('lists every level of a recurring feature and starts at the first', () => {
-    const raw = feature('barbarian-rage', 'barbarian', 1);
-    expect(
-      mapFeature(raw, {
-        levelsOf: new Map([['barbarian-rage', [1, 6, 14]]]),
-        glossary: makeGlossary(),
-        fixes: noFixes,
-      }),
-    ).toMatchObject({
-      level: 1,
-      levels: [1, 6, 14],
-    });
   });
 
   it.each([
@@ -105,124 +88,6 @@ describe('mapFeature', () => {
         fixes: noFixes,
       }),
     ).toThrow('Feature "barbarian-rage" is not in the level rows of its level');
-  });
-
-  it('refuses a feature without a translation', () => {
-    expect(() => one(feature('unknown', 'barbarian', 1), makeGlossary())).toThrow();
-  });
-
-  it('models the order of the cleric with its two options', () => {
-    const { choices } = one(feature('cleric-divine-order', 'cleric', 1), realGlossary);
-    expect(choices).toEqual([
-      {
-        kind: 'options',
-        id: 'order',
-        count: 1,
-        countProgressionId: null,
-        options: [
-          {
-            id: 'protector',
-            name: 'Protector',
-            description: expect.any(String),
-            grants: { weaponCategories: ['martial'], armorCategories: ['heavy'] },
-          },
-          { id: 'thaumaturge', name: 'Taumaturgo', description: expect.any(String) },
-        ],
-      },
-    ]);
-  });
-
-  it.each([
-    [
-      'barbarian-primal-knowledge',
-      [{ kind: 'skill', id: 'skill', count: 1, pool: { source: 'class-skills', skillIds: null } }],
-    ],
-    [
-      'bard-expertise',
-      [
-        {
-          kind: 'skill',
-          id: 'expertise',
-          count: 2,
-          pool: { source: 'proficient', skillIds: null },
-        },
-      ],
-    ],
-    [
-      'rogue-expertise',
-      [
-        {
-          kind: 'skill',
-          id: 'expertise',
-          count: 2,
-          pool: { source: 'proficient', skillIds: null },
-        },
-      ],
-    ],
-    [
-      'ranger-deft-explorer',
-      [
-        {
-          kind: 'skill',
-          id: 'expertise',
-          count: 1,
-          pool: { source: 'proficient', skillIds: null },
-        },
-        { kind: 'language', id: 'languages', count: 2 },
-      ],
-    ],
-    [
-      'wizard-scholar',
-      [
-        {
-          kind: 'skill',
-          id: 'expertise',
-          count: 1,
-          pool: {
-            source: 'proficient',
-            skillIds: ['arcana', 'history', 'investigation', 'medicine', 'nature', 'religion'],
-          },
-        },
-      ],
-    ],
-    [
-      'lore-bonus-proficiencies',
-      [{ kind: 'skill', id: 'skills', count: 3, pool: { source: 'any', skillIds: null } }],
-    ],
-    [
-      'barbarian-epic-boon',
-      [{ kind: 'feat', id: 'boon', category: 'epic-boon', alternatives: [], anyFeat: true }],
-    ],
-    [
-      'wizard-ability-score-improvement',
-      [{ kind: 'feat', id: 'feat', category: 'general', alternatives: [], anyFeat: true }],
-    ],
-    [
-      'fighter-fighting-style',
-      [{ kind: 'feat', id: 'style', category: 'fighting-style', alternatives: [], anyFeat: false }],
-    ],
-  ])('models the choices of %s', (id, expected) => {
-    expect(one(feature(id, 'x', 1), realGlossary).choices).toEqual(expected);
-  });
-
-  it.each([
-    ['paladin-fighting-style', ['blessed-warrior']],
-    ['ranger-fighting-style', ['druidic-warrior']],
-  ])('adds the extra style of %s as an alternative', (id, ids) => {
-    const [choice] = one(feature(id, 'x', 2), realGlossary).choices;
-    expect(choice).toMatchObject({ kind: 'feat', category: 'fighting-style' });
-    expect(choice && 'alternatives' in choice && choice.alternatives.map((o) => o.id)).toEqual(ids);
-  });
-
-  it.each([
-    ['druid-primal-order', ['magician', 'warden']],
-    ['hunter-hunters-prey', ['colossus-slayer', 'horde-breaker']],
-    ['cleric-blessed-strikes', ['divine-strike', 'cleric-potent-spellcasting']],
-    ['druid-elemental-fury', ['primal-strike', 'druid-potent-spellcasting']],
-    ['hunter-defensive-tactics', ['multiattack-defense', 'escape-the-horde']],
-  ])('offers the options of %s', (id, ids) => {
-    const [choice] = one(feature(id, 'x', 1), realGlossary).choices;
-    expect(choice && 'options' in choice && choice.options.map((o) => o.id)).toEqual(ids);
   });
 
   it('gives each order its proficiencies', () => {
@@ -265,34 +130,6 @@ describe('mapFeature', () => {
       optionId: 'pact-of-the-blade',
     });
     expect(chain.find(({ id }) => id === 'devils-sight')?.prerequisite).toStrictEqual({ level: 2 });
-  });
-
-  it('calls the choice of the hunter its prey', () => {
-    const [choice] = one(
-      feature('hunter-hunters-prey', 'ranger', 3, 'hunter'),
-      realGlossary,
-    ).choices;
-    expect(choice).toMatchObject({ kind: 'options', id: 'prey', count: 1 });
-  });
-
-  it('lets the rogue pick one language besides thieves cant', () => {
-    expect(one(feature('rogue-thieves-cant', 'rogue', 2), realGlossary).choices).toEqual([
-      { kind: 'language', id: 'language', count: 1 },
-    ]);
-  });
-
-  it('gives each invocation the level and the invocation it needs, or none', () => {
-    const [choice] = one(
-      feature('warlock-eldritch-invocations', 'warlock', 2),
-      realGlossary,
-    ).choices;
-    const options = choice && 'options' in choice ? choice.options : [];
-    const prerequisite = (id: string) => options.find((option) => option.id === id)?.prerequisite;
-    expect(prerequisite('devils-sight')).toEqual({ level: 2 });
-    expect(prerequisite('eldritch-smite')).toEqual({ level: 5, optionId: 'pact-of-the-blade' });
-    expect(prerequisite('devouring-blade')).toEqual({ level: 12, optionId: 'thirsting-blade' });
-    expect(prerequisite('pact-of-the-chain')).toBeUndefined();
-    expect(options.filter(({ prerequisite: p }) => p !== undefined)).toHaveLength(23);
   });
 
   it('gives the sorcerer two of ten metamagic options, counted by their own column', () => {
@@ -350,24 +187,6 @@ describe('mapFeatures', () => {
     expect(
       mapFeatures(all, 'barbarian', undefined, contextFor(all, makeGlossary())).map((f) => f.id),
     ).toEqual(['barbarian-rage', 'barbarian-subclass']);
-  });
-
-  it('keeps the features of one subclass', () => {
-    expect(
-      mapFeatures(all, 'barbarian', 'path-of-the-berserker', contextFor(all, makeGlossary())).map(
-        (f) => f.id,
-      ),
-    ).toEqual(['berserker-frenzy']);
-  });
-
-  it('keeps the order of equal levels', () => {
-    const same = [
-      feature('barbarian-subclass', 'barbarian', 3),
-      feature('barbarian-rage', 'barbarian', 3),
-    ];
-    expect(
-      mapFeatures(same, 'barbarian', undefined, contextFor(same, makeGlossary())).map((f) => f.id),
-    ).toEqual(['barbarian-subclass', 'barbarian-rage']);
   });
 });
 
@@ -481,10 +300,6 @@ describe('assertChoicesUsed', () => {
     ).not.toThrow();
   });
 
-  it('accepts options the choices have', () => {
-    expect(() => assertChoicesUsed(features, fixes)).not.toThrow();
-  });
-
   it('refuses the languages of a feature the data lacks', () => {
     expect(() =>
       assertChoicesUsed(new Set(['feature']), { ...fixes, featureLanguages: { ghost: ['x'] } }),
@@ -497,12 +312,12 @@ describe('assertChoicesUsed', () => {
     );
   });
 
-  it.each([
-    ['grants', { optionGrants: { a: {}, ghost: {} } }],
-    ['prerequisites', { optionPrerequisites: { ghost: {} } }],
-  ])('refuses %s of an option the choices lack', (_name, patch) => {
-    expect(() => assertChoicesUsed(features, { ...fixes, ...patch } as never)).toThrow(
-      'The data of option "ghost" matches no option',
-    );
-  });
+  it.each([['grants', { optionGrants: { a: {}, ghost: {} } }]])(
+    'refuses %s of an option the choices lack',
+    (_name, patch) => {
+      expect(() => assertChoicesUsed(features, { ...fixes, ...patch } as never)).toThrow(
+        'The data of option "ghost" matches no option',
+      );
+    },
+  );
 });

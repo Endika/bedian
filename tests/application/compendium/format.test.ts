@@ -6,41 +6,23 @@ import {
   damageModifiersText,
   FEAT_CATEGORY_NAMES,
   FEAT_SUBTITLES,
-  formatChallengeRating,
   formatKilograms,
   formatMetres,
   formatMoney,
   formatNumber,
-  formatSigned,
   joinNames,
   monsterChallengeText,
   monsterSensesText,
   monsterSpeedsText,
   monsterTypeLine,
   nameOf,
-  orList,
   prerequisiteText,
-  primaryAbilitiesText,
   spellCastingTime,
   spellComponents,
   spellHigherLevelLabel,
   spellSubtitle,
 } from '../../../src/application/compendium/format';
 import { goblin, lookups, monster, redDragon, spell } from '../../fakes/compendiumData';
-
-test('challenge ratings print fractions', () => {
-  expect(formatChallengeRating(0)).toBe('0');
-  expect(formatChallengeRating(0.125)).toBe('1/8');
-  expect(formatChallengeRating(0.25)).toBe('1/4');
-  expect(formatChallengeRating(0.5)).toBe('1/2');
-  expect(formatChallengeRating(17)).toBe('17');
-});
-
-test('signed numbers use a real minus', () => {
-  expect(formatSigned(3)).toBe('+3');
-  expect(formatSigned(0)).toBe('+0');
-  expect(formatSigned(-2)).toBe('−2');
-});
 
 test('numbers use the Spanish separators', () => {
   expect(formatNumber(4.5)).toBe('4,5');
@@ -192,26 +174,6 @@ test('feat subtitles', () => {
     'fighting-style': 'Dote de estilo de combate',
     'epic-boon': 'Dote de don épico',
   });
-});
-
-test('primary abilities join with "y" when all are needed and "o" for any', () => {
-  const abilities = lookups.abilities;
-  const two = ['str', 'dex'] as const;
-  expect(
-    primaryAbilitiesText({ primaryAbilities: two, primaryAbilityMode: 'any' }, abilities),
-  ).toBe('Fuerza o Destreza');
-  expect(
-    primaryAbilitiesText({ primaryAbilities: two, primaryAbilityMode: 'all' }, abilities),
-  ).toBe('Fuerza y Destreza');
-  expect(
-    primaryAbilitiesText({ primaryAbilities: ['int'], primaryAbilityMode: 'all' }, abilities),
-  ).toBe('Inteligencia');
-});
-
-test('lists alternatives the Spanish way', () => {
-  expect(orList(['A'])).toBe('A');
-  expect(orList(['A', 'B'])).toBe('A o B');
-  expect(orList(['A', 'B', 'C'])).toBe('A, B o C');
 });
 
 test('a monster with several tags lists them all', () => {

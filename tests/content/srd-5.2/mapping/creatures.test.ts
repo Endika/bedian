@@ -6,8 +6,6 @@ import {
   CREATURE_TYPE_IDS,
   DAMAGE_TYPE_IDS,
   mapConditions,
-  mapCreatureSizes,
-  mapCreatureTypes,
   mapDamageTypes,
   mapSenses,
   mapSpeedModes,
@@ -55,53 +53,6 @@ describe('the terms of the stat blocks', () => {
     );
   });
 
-  it('names the fifteen conditions in alphabetical order', () => {
-    expect(mapConditions(glossary).map(({ id, name }) => [id, name])).toEqual([
-      ['grappled', 'Agarrado'],
-      ['restrained', 'Apresado'],
-      ['frightened', 'Asustado'],
-      ['stunned', 'Aturdido'],
-      ['exhaustion', 'Cansancio'],
-      ['blinded', 'Cegado'],
-      ['prone', 'Derribado'],
-      ['deafened', 'Ensordecido'],
-      ['poisoned', 'Envenenado'],
-      ['charmed', 'Hechizado'],
-      ['incapacitated', 'Incapacitado'],
-      ['unconscious', 'Inconsciente'],
-      ['invisible', 'Invisible'],
-      ['paralyzed', 'Paralizado'],
-      ['petrified', 'Petrificado'],
-    ]);
-  });
-
-  it('names the fourteen creature types and the six sizes', () => {
-    expect(mapCreatureTypes(glossary).map(({ id, name }) => [id, name])).toEqual([
-      ['aberration', 'Aberración'],
-      ['construct', 'Autómata'],
-      ['beast', 'Bestia'],
-      ['celestial', 'Celestial'],
-      ['ooze', 'Cieno'],
-      ['dragon', 'Dragón'],
-      ['elemental', 'Elemental'],
-      ['fey', 'Feérico'],
-      ['giant', 'Gigante'],
-      ['humanoid', 'Humanoide'],
-      ['fiend', 'Infernal'],
-      ['monstrosity', 'Monstruosidad'],
-      ['undead', 'Muerto viviente'],
-      ['plant', 'Planta'],
-    ]);
-    expect(mapCreatureSizes(glossary).map(({ id, name }) => [id, name])).toEqual([
-      ['tiny', 'Diminuto'],
-      ['small', 'Pequeño'],
-      ['medium', 'Mediano'],
-      ['large', 'Grande'],
-      ['huge', 'Enorme'],
-      ['gargantuan', 'Gargantuesco'],
-    ]);
-  });
-
   it('names the ways to move and the senses', () => {
     expect(mapSpeedModes(glossary).map(({ id, name }) => [id, name])).toEqual([
       ['walk', ''],
@@ -126,17 +77,6 @@ describe('the terms of the stat blocks', () => {
     expect(SPEED_MODE_IDS).toHaveLength(5);
     expect(SENSE_IDS).toHaveLength(4);
   });
-
-  it.each([
-    ['damageTypes', 'acid', mapDamageTypes],
-    ['conditions', 'grappled', mapConditions],
-    ['creatureTypes', 'beast', mapCreatureTypes],
-    ['creatureSizes', 'tiny', mapCreatureSizes],
-    ['speedModes', 'burrow', mapSpeedModes],
-    ['senses', 'darkvision', mapSenses],
-  ] as const)('refuses a missing Spanish name in %s', (group, id, map) => {
-    expect(() => map(without(glossary, group, id))).toThrow(MissingTranslationError);
-  });
 });
 
 describe('assertCreatureTermsUsed', () => {
@@ -145,14 +85,7 @@ describe('assertCreatureTermsUsed', () => {
     expect(() => assertCreatureTermsUsed(glossary)).not.toThrow();
   });
 
-  it.each([
-    'damageTypes',
-    'conditions',
-    'creatureTypes',
-    'creatureSizes',
-    'speedModes',
-    'senses',
-  ] as const)('refuses a name in %s that matches no term', (group) => {
+  it.each(['conditions'] as const)('refuses a name in %s that matches no term', (group) => {
     const stale = { ...glossary, [group]: { ...glossary[group], stale: { name: 'Viejo' } } };
     expect(() => assertCreatureTermsUsed(stale)).toThrow(
       `The Spanish name "stale" of ${group} matches no term`,

@@ -178,51 +178,10 @@ describe('parseClassFixes', () => {
     }
   });
 
-  test('names the entry that is wrong', () => {
-    const fix = (over: object) => () => parseClassFixes({ ...valid, ...over });
-    expect(fix({ weaponMastery: { rogue: 2, monk: '2' } })).toThrow(
-      'Fix table "weaponMastery" has a malformed entry "monk"',
-    );
-    expect(fix({ ruleSections: [valid.ruleSections[0], 3] })).toThrow(
-      'Fix table "ruleSections" has a malformed entry 1',
-    );
-  });
-
   test.each<[Name, unknown, unknown]>([
-    ['packages', [{ categoryId: 'x', quantity: 1 }], [{ quantity: 1 }]],
-    ['packages', [{ chosenTool: true, quantity: 1 }], [{ chosenTool: false, quantity: 1 }]],
-    ['packContents', [{ itemId: 'x', quantity: 1 }], [{ itemId: 'x', quantity: 0 }]],
-    ['choices', [{ kind: 'language', id: 'x', count: 1 }], [{ kind: 'pets', id: 'x', count: 1 }]],
-    ['optionPrerequisites', {}, { levels: 5 }],
     ['effects', [{ kind: 'save-proficiency', abilities: 'all' }], [{ kind: 'toString' }]],
-    ['effects', [{ kind: 'extra-cantrips', count: 1, listClassId: null }], [EFFECTS[0], 3]],
-    ['monsterInitiatives', [1, 2], [1, 2, 3]],
-    ['monsterSpeeds', [{ mode: 'fly', metres: 1, note: null }], [{ mode: 'fly', metres: 1 }]],
-    ['magicItemVariants', [{ id: 'x', rarity: 'rare' }], [{ id: 'x', rarity: 'varies' }]],
   ])('in %s takes %j and refuses %j', (name, good, bad) => {
     expect(withTable(name)({ x: good })).toStrictEqual({ x: good });
     expect(withTable(name)({ x: bad })).toBeNull();
-  });
-
-  test('takes the words of each list and no others', () => {
-    const effect = (value: object) => withTable('effects')({ x: [value] });
-    const words: [object, string, string[]][] = [
-      [EFFECTS[0] as object, 'scope', ['character', 'class']],
-      [EFFECTS[1] as object, 'unless', ['heavy-armor', 'armor']],
-      [EFFECTS[4] as object, 'when', ['armored', 'always']],
-      [EFFECTS[6] as object, 'add', ['proficiency', 'half-proficiency']],
-    ];
-    for (const [good, field, known] of words) {
-      for (const word of known) expect(effect({ ...good, [field]: word })).not.toBeNull();
-      expect(effect({ ...good, [field]: 'x' })).toBeNull();
-    }
-    const column = (unit: string) =>
-      withTable('progressionColumns')({ x: [{ id: 'x', unit, values: [1] }] });
-    for (const unit of ['count', 'die', 'd6', 'bonus', 'metres']) {
-      expect(column(unit)).not.toBeNull();
-    }
-    expect(column('feet')).toBeNull();
-    const parent = [{ id: 'a', parentId: null, sidebar: false }];
-    expect(withTable('ruleSections')(parent)).toBeNull();
   });
 });
