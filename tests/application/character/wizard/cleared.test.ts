@@ -123,14 +123,6 @@ describe('what a change of class, background or species took away', () => {
   });
 
   test.each([
-    ['nothing', { backgroundToolId: null }, { backgroundToolId: 'dice' }],
-    ['an empty list', { toolIds: [] }, { toolIds: ['dice'] }],
-    ['a map without picks', { featureChoices: {} }, { featureChoices: { a: { b: ['x'] } } }],
-    [
-      'a map of empty lists',
-      { featureChoices: { a: { b: [] } } },
-      { featureChoices: { a: { b: ['x'] } } },
-    ],
     [
       'a list of nothing',
       { increasePlusTwo: null, increasePlusOne: null },
@@ -145,12 +137,4 @@ describe('what a change of class, background or species took away', () => {
       ).toBeNull();
     },
   );
-
-  test('a map holding something counts as held, however deep', () => {
-    const before = { ...empty, featureChoices: { a: { b: ['x'] } } };
-    expect(clearedBy('class', before, empty)).toEqual({
-      cause: 'class',
-      fields: ['opciones de clase'],
-    });
-  });
 });

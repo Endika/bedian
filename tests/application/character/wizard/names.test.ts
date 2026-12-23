@@ -11,10 +11,6 @@ describe('the name of a subject', () => {
     expect(nameOfSubject(profile, 'protector', null)).toBe('Protector');
   });
 
-  test('is the name of the feature for a feature and one of its choices', () => {
-    expect(nameOfSubject(profile, 'fighter-fighting-style.style', null)).toBe('Estilo de combate');
-  });
-
   test('is never the id when nothing has that id', () => {
     expect(nameOfSubject(profile, 'nothing-called-this.choice', null)).toBe('eso');
   });

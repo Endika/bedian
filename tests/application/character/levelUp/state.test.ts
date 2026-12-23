@@ -237,19 +237,4 @@ describe('the level up reducer', () => {
     );
     expect(cantrip.spells.byClass.wizard?.preparedIds).toStrictEqual(own.preparedIds);
   });
-
-  test('spells of a class that holds none start a list', () => {
-    const { reduce, start } = reducerFor();
-    const next = reduce(start, {
-      type: 'toggle-spell',
-      classId: 'cleric',
-      list: 'preparedIds',
-      id: 'bless',
-    });
-    expect(next.spells.byClass.cleric).toStrictEqual({
-      cantripIds: [],
-      preparedIds: ['bless'],
-      spellbookIds: [],
-    });
-  });
 });

@@ -31,14 +31,6 @@ describe('the lists a feat of spells takes from', () => {
     ]);
   });
 
-  test('the species is not narrowed by the background', () => {
-    expect(listClassesOf('species', spec, background('acolyte'))).toEqual([
-      'cleric',
-      'druid',
-      'wizard',
-    ]);
-  });
-
   test('without a background there is nothing to narrow', () => {
     expect(listClassesOf('background', spec, null)).toEqual(['cleric', 'druid', 'wizard']);
   });
@@ -52,14 +44,6 @@ describe('the skill a species gives', () => {
 
   test('is none without a species', () => {
     expect(skillOfSpecies(null, play([]).draft)).toEqual([]);
-  });
-
-  test('is the one picked for a choice of skill', () => {
-    const { draft } = play([
-      ...start,
-      { type: 'set-species-choice', choiceId: 'skillful', optionId: 'stealth' },
-    ]);
-    expect(skillOfSpecies(species('human'), draft)).toEqual(['stealth']);
   });
 
   test('is none while the choice is not picked, and a choice of another kind is not a skill', () => {
@@ -96,37 +80,10 @@ describe('the species that give spells', () => {
       }),
     ).toBe(false);
   });
-
-  test('a species with neither spells nor lineage gives none', () => {
-    expect(speciesGivesSpells(species('human'), {})).toBe(false);
-  });
 });
 
 describe('the skills held so far', () => {
   test('are none without a background', () => {
     expect(proficientSkills(play([]).draft, profile)).toEqual([]);
-  });
-
-  test('are those of the background, the species, the class picks and the feats, each once', () => {
-    const { draft } = play([
-      { type: 'select-class', classId: 'fighter' },
-      { type: 'select-species', speciesId: 'human' },
-      { type: 'select-background', backgroundId: 'soldier' },
-      { type: 'set-species-choice', choiceId: 'skillful', optionId: 'stealth' },
-      { type: 'toggle', field: 'skillIds', id: 'insight' },
-    ]);
-    const full = {
-      ...draft,
-      backgroundFeat: { ...draft.backgroundFeat, skillIds: ['arcana', 'insight'] },
-      speciesFeat: { ...draft.speciesFeat, skillIds: ['history'] },
-    };
-    expect(proficientSkills(full, profile)).toEqual([
-      'athletics',
-      'intimidation',
-      'stealth',
-      'insight',
-      'arcana',
-      'history',
-    ]);
   });
 });

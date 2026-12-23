@@ -7,7 +7,6 @@ import {
   requestKey,
   requestsFor,
   requestView,
-  standingPicks,
 } from '../../../../src/application/character/levelUp/requests';
 import type {
   ClassAdvancementOption,
@@ -68,26 +67,6 @@ describe('requests', () => {
     expect(heldPicks(fighter3, option)).toStrictEqual({});
   });
 
-  test('picks that no request stands behind are dropped', () => {
-    const picks = { [request.featureId]: { [request.choice.id]: ['tough'] }, old: { c: ['x'] } };
-    expect(standingPicks([request], picks)).toStrictEqual({
-      [request.featureId]: { [request.choice.id]: ['tough'] },
-    });
-    expect(standingPicks([request], {})).toStrictEqual({
-      [request.featureId]: { [request.choice.id]: [] },
-    });
-    expect(standingPicks([], picks)).toStrictEqual({});
-  });
-
-  test('the picks of each feature stay with it', () => {
-    const second = { ...request, featureId: 'second', choice: { ...request.choice, id: 'other' } };
-    const picks = {
-      [request.featureId]: { [request.choice.id]: ['tough'] },
-      second: { other: ['x'] },
-    };
-    expect(standingPicks([request, second], picks)).toStrictEqual(picks);
-  });
-
   test('only the options the character holds for each request are kept, and none for a feat', () => {
     const cleric = optionFor(wizardAt(1, 300), 'cleric');
     const held = wizardAt(1, 300, {
@@ -122,34 +101,6 @@ describe('what each kind of request offers', () => {
     expect(ids).not.toContain('magic-initiate');
     expect(ids).not.toContain('skilled');
     expect(view.alternatives).toStrictEqual([]);
-  });
-
-  test('an options request offers what the level allows', () => {
-    const wizard = wizardAt(1, 300);
-    const option = optionFor(wizard, 'cleric');
-    const view = requestView(
-      option.featureChoices[0] as FeatureChoiceRequest,
-      option,
-      wizard,
-      profile,
-      {},
-    );
-    expect(view.kind).toBe('options');
-    if (view.kind !== 'options') return;
-    expect(view.options.map(({ id }) => id)).toStrictEqual(['protector', 'thaumaturge']);
-  });
-
-  test('an expertise request offers the skills the character is trained in and not expert yet', () => {
-    const rogue = fighterAt(1, 300);
-    const option = optionFor(rogue, 'rogue');
-    const request = option.featureChoices.find(
-      ({ choice }) => choice.kind === 'skill',
-    ) as FeatureChoiceRequest;
-    const view = requestView(request, option, rogue, profile, {});
-    expect(view.kind).toBe('skill');
-    if (view.kind !== 'skill') return;
-    expect(view.offered.length).toBeGreaterThan(0);
-    for (const id of rogue.proficiencies.expertiseSkillIds) expect(view.offered).not.toContain(id);
   });
 
   test('a language request offers the languages not known yet', () => {

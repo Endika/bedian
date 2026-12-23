@@ -118,11 +118,10 @@ const ARMOR_SOURCES = {
   'unarmored-defense': 'Defensa sin armadura',
 } as const;
 
-export const UNTRAINED_ARMOR =
+const UNTRAINED_ARMOR =
   'Llevas una armadura que no sabes usar: no puedes lanzar conjuros y tienes desventaja en las pruebas de Fuerza y Destreza.';
 
-export const STEALTH_DISADVANTAGE =
-  'Tu armadura es ruidosa: tienes desventaja en las pruebas de Sigilo.';
+const STEALTH_DISADVANTAGE = 'Tu armadura es ruidosa: tienes desventaja en las pruebas de Sigilo.';
 
 function equipmentOf(character: Character, profile: RuleProfile): SheetItem[] {
   const catalogue = catalogueOf(profile);

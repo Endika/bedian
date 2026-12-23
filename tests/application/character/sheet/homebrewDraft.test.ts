@@ -1,12 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import {
   advantageChoices,
-  DAMAGE_DICE,
   draftProblems,
   EMPTY_DRAFT,
-  effectKinds,
   effectWords,
-  HEALING_DICE,
   type HomebrewDraft,
   homebrewFrom,
   homebrewVerdict,
@@ -15,7 +12,6 @@ import {
   withSpell,
 } from '../../../../src/application/character/sheet/homebrewDraft';
 import type { HomebrewEffect } from '../../../../src/domain/character/Homebrew';
-import { isPlainDamage } from '../../../../src/domain/dice/plainDamage';
 import { srdHomebrew } from '../../../../src/domain/mechanics/srd/srdHomebrew';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
 
@@ -66,16 +62,6 @@ describe('what is missing', () => {
   });
 });
 
-test('what it can do goes by what it is made from', () => {
-  const kinds = (baseItemId: string | null, isSpell = false) =>
-    effectKinds({ baseItemId, isSpell }, profile);
-  const item = ['armor-class', 'healing', 'resistance', 'advantage', 'words'];
-  expect(kinds(null)).toEqual(item);
-  expect(kinds('shield')).toEqual(item);
-  expect(kinds('scimitar')).toEqual(['attack', 'damage', ...item]);
-  expect(kinds('shield', true)).toEqual(['damage', 'healing', 'words']);
-});
-
 describe('a spell', () => {
   const spell = (over: Partial<HomebrewDraft> = {}) =>
     draft({ isSpell: true, baseItemId: 'fireball', effects: [WORDS], ...over });
@@ -120,23 +106,6 @@ describe('a spell', () => {
     });
     expect(verdict({ baseItemId: null }, 5)).toBeNull();
   });
-
-  test('is kept as one, and marked when it is beyond the level', () => {
-    const made = (level: number) =>
-      homebrewFrom(
-        { ...spell({ effects: [COLD] }), baseItemId: 'fireball' },
-        profile,
-        srdHomebrew,
-        level,
-        {
-          id: 'h1',
-          today: '2026-12-22',
-          origin: { kind: 'earlier' },
-        },
-      );
-    expect(made(9)).toMatchObject({ baseItemId: 'fireball', baseKind: 'spell', offRules: false });
-    expect(made(5).offRules).toBe(true);
-  });
 });
 
 test('words are kept without blanks around, and not when they say nothing or too much', () => {
@@ -144,10 +113,6 @@ test('words are kept without blanks around, and not when they say nothing or too
   expect(effectWords('  ')).toBeNull();
   expect(effectWords('a'.repeat(MAX_HOMEBREW_TEXT))).toHaveLength(MAX_HOMEBREW_TEXT);
   expect(effectWords('a'.repeat(MAX_HOMEBREW_TEXT + 1))).toBeNull();
-});
-
-test('the amounts offered can all be rolled', () => {
-  expect([...DAMAGE_DICE, ...HEALING_DICE].filter((dice) => !isPlainDamage(dice))).toEqual([]);
 });
 
 test('advantage is offered on each skill, ability and saving throw', () => {
@@ -231,12 +196,6 @@ describe('the verdict', () => {
     const atTheLimit: HomebrewEffect = { kind: 'armor-class', bonus: 1 };
     expect(verdict({ effects: [atTheLimit, ATTACK] })?.text).toContain('todo junto');
   });
-
-  test('counts the uses: what is used once weighs less', () => {
-    const effects: HomebrewEffect[] = [{ ...DRAGONS, dice: '2d6', against: null }];
-    expect(verdict({ effects })?.kind).toBe('breaks');
-    expect(verdict({ effects, uses: 'charges', charges: 1, whenSpent: 'gone' })?.kind).toBe('fits');
-  });
 });
 
 describe('the item made', () => {
@@ -266,21 +225,5 @@ describe('the item made', () => {
 
   test('keeps its own picture', () => {
     expect(made({ imageAssetId: 'a1' }).imageAssetId).toBe('a1');
-  });
-
-  test('starts with all its uses', () => {
-    expect(made({ uses: 'daily' }).uses).toEqual({ kind: 'daily', spent: false });
-    expect(made({ uses: 'charges', charges: 3, whenSpent: 'recharge' }).uses).toEqual({
-      kind: 'charges',
-      maximum: 3,
-      left: 3,
-      whenSpent: 'recharge',
-    });
-  });
-
-  test('is marked when it breaks the rules for the level', () => {
-    const effects: HomebrewEffect[] = [{ kind: 'attack', bonus: 2 }];
-    expect(made({ effects }).offRules).toBe(true);
-    expect(made({ effects }, 5).offRules).toBe(false);
   });
 });

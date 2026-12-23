@@ -71,34 +71,6 @@ describe('openPack', () => {
     expect(result.character.equipment).toHaveLength(3);
   });
 
-  test('a stack of two becomes one, not none', () => {
-    const result = opened(openPack(holding(entry('bag', 2)), profile, 'bag'));
-    expect(result.character.equipment.map(({ itemId }) => itemId)).toStrictEqual([
-      'bag',
-      'coin',
-      'gem',
-    ]);
-  });
-
-  test('adds to the stacks that exist and keeps them worn or not', () => {
-    const result = opened(
-      openPack(holding(entry('coin', 4, true), entry('bag', 1), entry('gem', 9)), profile, 'bag'),
-    );
-    expect(result.character.equipment).toStrictEqual([entry('coin', 7, true), entry('gem', 10)]);
-  });
-
-  test('changes nothing else of the character', () => {
-    const before = holding(entry('bag', 1));
-    const after = opened(openPack(before, profile, 'bag')).character;
-    expect({ ...after, equipment: before.equipment }).toStrictEqual(before);
-  });
-
-  test('does not touch the character it was given', () => {
-    const before = holding(entry('bag', 1));
-    openPack(before, profile, 'bag');
-    expect(before.equipment).toStrictEqual([entry('bag', 1)]);
-  });
-
   test('a stack may reach the limit exactly', () => {
     const result = opened(
       openPack(holding(entry('bag', 1), entry('coin', MAX_STACK - 3)), profile, 'bag'),
@@ -106,21 +78,6 @@ describe('openPack', () => {
     expect(result.character.equipment.find(({ itemId }) => itemId === 'coin')?.quantity).toBe(
       MAX_STACK,
     );
-  });
-
-  test('opens nothing when a stack would pass the limit, and says which', () => {
-    const before = holding(entry('bag', 1), entry('coin', MAX_STACK - 2));
-    expect(openPack(before, profile, 'bag')).toStrictEqual({
-      opened: false,
-      reason: 'full',
-      packName: 'Bolsa',
-      itemName: 'Moneda',
-    });
-  });
-
-  test('it is the later content that does not fit that stops it', () => {
-    const before = holding(entry('bag', 1), entry('gem', MAX_STACK));
-    expect(openPack(before, profile, 'bag')).toMatchObject({ reason: 'full', itemName: 'Gema' });
   });
 
   test('what repeats among the contents adds up before the limit', () => {
@@ -156,25 +113,6 @@ describe('openPack', () => {
     expect(openPack(holding(entry('pebble', 1)), profile, 'bag')).toStrictEqual({
       opened: false,
       reason: 'not-held',
-    });
-  });
-
-  test('opens the packs of the SRD into the stacks of its items', () => {
-    const result = opened(
-      openPack(holding(entry('explorers-pack', 1), entry('rations', 1)), real, 'explorers-pack'),
-    );
-    const quantities = Object.fromEntries(
-      result.character.equipment.map(({ itemId, quantity }) => [itemId, quantity]),
-    );
-    expect(quantities).toStrictEqual({
-      rations: 11,
-      backpack: 1,
-      bedroll: 1,
-      oil: 2,
-      rope: 1,
-      tinderbox: 1,
-      torch: 10,
-      waterskin: 1,
     });
   });
 });

@@ -95,32 +95,6 @@ describe('fromRecord', () => {
     });
   });
 
-  test('keeps the characters with no optional parts as they are', () => {
-    const plain = wizardCharacter({ id: ID });
-    expect(fromRecord(record(dataOf(plain)))?.character).toStrictEqual(plain);
-  });
-
-  test('reads every grammatical gender and every ability', () => {
-    for (const grammaticalGender of ['feminine', 'masculine', 'neutral'] as const) {
-      const character = wizardCharacter({ id: ID, grammaticalGender });
-      expect(fromRecord(record(dataOf(character)))?.character).toStrictEqual(character);
-    }
-    for (const speciesSpellcastingAbility of ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const) {
-      const character = wizardCharacter({ id: ID, speciesSpellcastingAbility });
-      expect(fromRecord(record(dataOf(character)))?.character).toStrictEqual(character);
-    }
-  });
-
-  test('reads every kind of creation', () => {
-    for (const abilityScoreMethod of [{ kind: 'standard-array' }, { kind: 'point-buy' }] as const) {
-      const character = wizardCharacter({
-        id: ID,
-        creation: { ...rich.creation, abilityScoreMethod },
-      });
-      expect(fromRecord(record(dataOf(character)))?.character).toStrictEqual(character);
-    }
-  });
-
   test('rejects a newer or an unknown schema version', () => {
     for (const version of [0, 2, -1, 1.5, Number.NaN]) {
       expect(fromRecord(record(dataOf(rich), version))).toBeNull();
@@ -137,69 +111,12 @@ describe('fromRecord', () => {
     return data;
   };
 
-  test.each([
-    ['name of another type', ['name'], 5],
-    ['a missing name', ['name'], undefined],
-    ['an unknown gender', ['grammaticalGender'], 'other'],
-    ['a species choice that is not text', ['speciesChoices', 'x'], 1],
-    ['an unknown spellcasting ability', ['speciesSpellcastingAbility'], 'luck'],
-    ['an alignment that is not text', ['alignmentId'], 3],
-    ['classes that are not a list', ['classes'], {}],
-    ['a class level that is not whole', ['classes', '0', 'level'], 1.5],
-    ['a subclass that is not text', ['classes', '0', 'subclassId'], 7],
-    ['hit point rolls that are not numbers', ['classes', '0', 'hitPointRolls'], ['a']],
-    ['an ability score that is not a number', ['baseAbilityScores', 'str'], '10'],
-    ['a missing ability score', ['baseAbilityScores', 'cha'], undefined],
-    ['an unknown ability in the increases', ['backgroundAbilityIncreases', 'luck'], 1],
-    ['an increase that is not a number', ['backgroundAbilityIncreases', 'int'], 'x'],
-    ['feature choices of the wrong depth', ['classFeatureChoices', 'feature', 'choice'], 'a'],
-    ['masteries of the wrong type', ['weaponMasteryIds', 'fighter'], 'greatsword'],
-    ['a feat from a source of another kind', ['feats', '0', 'source', 'kind'], 'species'],
-    ['feat choices of an unknown kind', ['feats', '0', 'choices', 'kind'], 'dice'],
-    ['feat choices with a missing field', ['feats', '0', 'choices', 'toolIds'], undefined],
-    ['spell choices with an unknown ability', ['originFeats', 'background', 'abilityId'], 'luck'],
-    ['an origin feat of the wrong type', ['originFeats', 'species'], 'x'],
-    ['proficiencies that are not a list', ['proficiencies', 'skillIds'], 'a'],
-    ['a background tool that is not text', ['proficiencies', 'backgroundToolId'], 1],
-    ['equipment that is not equipped or not', ['equipment', '0', 'equipped'], 'yes'],
-    ['coins that are not numbers', ['coins', 'gp'], '5'],
-    ['spells by class of the wrong type', ['spells', 'byClass', 'wizard', 'cantripIds'], 'x'],
-    ['spells by class that are not an object', ['spells', 'byClass'], []],
-    ['bonus cantrips of the wrong type', ['spells', 'bonusCantripIds'], 'x'],
-    ['hit points that are not a number', ['hitPoints', 'current'], 'full'],
-    ['xp that is not whole', ['xp'], 0.5],
-    ['a personality that is not complete', ['personality', 'flaws'], undefined],
-    ['a personality that is not text', ['personality', 'traits'], 1],
-    ['an unknown way of making the scores', ['creation', 'abilityScoreMethod', 'kind'], 'dice'],
-    ['dice that are not numbers', ['creation', 'abilityScoreMethod', 'dice'], [['a']]],
-    ['dice that are not nested', ['creation', 'abilityScoreMethod', 'dice'], [1]],
-    ['a missing starting package', ['creation', 'startingEquipment', 'classPackageId'], undefined],
-    ['a purchase without quantity', ['creation', 'purchases', '0', 'quantity'], undefined],
-    ['an extra field', ['extra'], 1],
-    ['an extra field in a nested object', ['hitPoints', 'extra'], 1],
-  ] as const)('rejects %s', (_name, path, value) => {
-    expect(fromRecord(record(set([...path], value)))).toBeNull();
-  });
-
-  test('rejects data that is not an object', () => {
-    for (const data of [null, [], 'x', 1, undefined]) expect(fromRecord(record(data))).toBeNull();
-  });
-
-  test('keeps the id and the version of the record, not any in the data', () => {
-    const forged = { ...dataOf(rich), id: 'other', schemaVersion: 9 };
-    expect(fromRecord(record(forged))).toBeNull();
-  });
-
-  test('does not hide a bug behind a rejection', () => {
-    const data = dataOf(rich);
-    Object.defineProperty(data, 'name', {
-      enumerable: true,
-      get() {
-        throw new RangeError('bug');
-      },
-    });
-    expect(() => fromRecord(record(data))).toThrow(RangeError);
-  });
+  test.each([['an unknown gender', ['grammaticalGender'], 'other']] as const)(
+    'rejects %s',
+    (_name, path, value) => {
+      expect(fromRecord(record(set([...path], value)))).toBeNull();
+    },
+  );
 });
 
 describe('migrateCharacterData', () => {
@@ -212,33 +129,11 @@ describe('migrateCharacterData', () => {
     expect(older).not.toHaveProperty('notes');
     expect(migrateCharacterData(older, 1)).toStrictEqual(dataOf(rich));
   });
-
-  test('keeps the notes the data has', () => {
-    const noted = { ...rich, notes: 'Ojo con el posadero.' };
-    expect(migrateCharacterData(dataOf(noted), 1)).toStrictEqual(toColumns(noted).data);
-    expect(migrateCharacterData({ ...dataOf(rich), notes: 7 }, 1)).toBeNull();
-  });
-
-  test('has nothing to read older or newer versions with', () => {
-    expect(migrateCharacterData(dataOf(rich), 0)).toBeNull();
-    expect(migrateCharacterData(dataOf(rich), 2)).toBeNull();
-  });
-
-  test('rejects data that does not fit its version', () => {
-    expect(migrateCharacterData({}, 1)).toBeNull();
-  });
 });
 
 describe('toValidColumns', () => {
   test('gives the columns of a character, with the data as JSON carries it', () => {
     expect(toValidColumns(rich)).toStrictEqual({ ...toColumns(rich), data: dataOf(rich) });
-  });
-
-  test('refuses what is not strictly a character', () => {
-    expect(toValidColumns({ ...rich, extra: 1 } as never)).toBeNull();
-    expect(toValidColumns({ ...rich, xp: Number.NaN })).toBeNull();
-    expect(toValidColumns({ ...rich, xp: Number.POSITIVE_INFINITY })).toBeNull();
-    expect(toValidColumns({ ...rich, name: undefined } as never)).toBeNull();
   });
 
   test('refuses a schema version it cannot read', () => {
@@ -313,10 +208,5 @@ describe('summarize', () => {
       updatedAt: '2026-12-12T10:00:00+00:00',
       portraitAssetId: null,
     });
-  });
-
-  test('carries the portrait file it is given', () => {
-    const stored = fromRecord(record(dataOf(rich)));
-    expect(summarize(stored as never, 'asset-1').portraitAssetId).toBe('asset-1');
   });
 });

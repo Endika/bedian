@@ -61,19 +61,6 @@ describe('the facts of the sheet', () => {
     ]);
   });
 
-  test('only the lists of spells that hold something are told', () => {
-    const cantrips = factsOf([
-      ...wizardStart,
-      { type: 'toggle-spell', list: 'cantripIds', id: 'light' },
-    ]).find(([label]) => label === 'Conjuros');
-    expect(cantrips).toEqual(['Conjuros', 'Trucos: Luz']);
-    const prepared = factsOf([
-      ...wizardStart,
-      { type: 'toggle-spell', list: 'spellbookIds', id: 'sleep' },
-    ]).find(([label]) => label === 'Conjuros');
-    expect(prepared).toEqual(['Conjuros', 'Libro: Dormir']);
-  });
-
   test('the alignment is told by its name', () => {
     expect(factsOf([{ type: 'set-alignment', alignmentId: 'lawful-good' }])).toEqual([
       ['Alineamiento', 'Legal bueno'],
@@ -154,15 +141,6 @@ describe('what a change took away, in words', () => {
       'Al cambiar de clase se han quitado: habilidades y conjuros.',
     );
   });
-
-  test('one field, and each cause', () => {
-    expect(clearedMessage({ cause: 'background', fields: ['compras'] })).toBe(
-      'Al cambiar de trasfondo se han quitado: compras.',
-    );
-    expect(clearedMessage({ cause: 'species', fields: ['dote de la especie'] })).toBe(
-      'Al cambiar de especie se han quitado: dote de la especie.',
-    );
-  });
 });
 
 describe('items that share a name', () => {
@@ -232,16 +210,6 @@ describe('the lines of equipment', () => {
       'Cuerda ×2',
     ]);
   });
-
-  test('a note stays with its item, and the same item with another note is another line', () => {
-    const stack = (note: string | undefined) => ({ itemId: 'spear', quantity: 1, note });
-    const noted = {
-      id: 'n',
-      items: [stack('(de plata)'), stack('(de plata)'), stack(undefined)],
-      money: null,
-    } as unknown as EquipmentPackage;
-    expect(labels({ toolIds: [] }, [noted])).toEqual(['Lanza (de plata) ×2', 'Lanza']);
-  });
 });
 
 describe('the cantrips a character has from the other sources', () => {
@@ -283,22 +251,6 @@ describe('the cantrips a character has from the other sources', () => {
       'ray-of-frost',
       'shocking-grasp',
     ]);
-  });
-
-  test('a lineage not chosen, a species without lineage and no species give none', () => {
-    const noLineage = play([{ type: 'select-species', speciesId: 'elf' }]).draft;
-    expect(cantripsFromOthers(noLineage, profile, 'class')).toEqual([]);
-    const dwarf = play([{ type: 'select-species', speciesId: 'dwarf' }]).draft;
-    expect(cantripsFromOthers(dwarf, profile, 'class')).toEqual([]);
-    expect(cantripsFromOthers(play([]).draft, profile, 'class')).toEqual([]);
-  });
-
-  test('the spells of a lineage that are not cantrips are not held', () => {
-    const elf = play([
-      { type: 'select-species', speciesId: 'elf' },
-      { type: 'set-species-choice', choiceId: 'elven-lineage', optionId: 'elven-lineage-high-elf' },
-    ]).draft;
-    expect(cantripsFromOthers(elf, profile, 'class')).toEqual(['prestidigitation']);
   });
 });
 

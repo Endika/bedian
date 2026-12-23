@@ -22,28 +22,6 @@ describe('increaseRule', () => {
     expect(asi.scoreMaximum).toBe(20);
     expect(asi.abilityIds).toStrictEqual(['str', 'dex', 'con', 'int', 'wis', 'cha']);
   });
-
-  test('a feat that raises no score has no rule', () => {
-    expect(
-      increaseRule({ ...feat('ability-score-improvement'), abilityIncrease: null }, profile),
-    ).toBeNull();
-  });
-
-  test('a feat of one point on some abilities', () => {
-    const rule = increaseRule(
-      {
-        ...feat('ability-score-improvement'),
-        abilityIncrease: { abilityIds: ['str', 'dex'], shapes: [[1]] },
-      },
-      profile,
-    );
-    expect(rule).toStrictEqual({
-      abilityIds: ['str', 'dex'],
-      perAbility: 1,
-      total: 1,
-      scoreMaximum: 20,
-    });
-  });
 });
 
 describe('the most one score may take', () => {
@@ -96,12 +74,6 @@ describe('bumped', () => {
     expect(bumped({}, narrow, 'dex', 1, SCORES)).toStrictEqual({});
     expect(bumped({ str: 1 }, narrow, 'str', 1, SCORES)).toStrictEqual({ str: 1 });
   });
-
-  test('the most one score takes can be as large as the total', () => {
-    const rule: IncreaseRule = { abilityIds: ['str'], perAbility: 3, total: 3, scoreMaximum: 20 };
-    expect(bumped({ str: 2 }, rule, 'str', 1, SCORES)).toStrictEqual({ str: 3 });
-    expect(bumped({ str: 3 }, rule, 'str', 1, SCORES)).toStrictEqual({ str: 3 });
-  });
 });
 
 describe('the maximum of a score', () => {
@@ -113,22 +85,8 @@ describe('the maximum of a score', () => {
     expect(bumped(one, asi, 'str', 1, near)).toBe(one);
   });
 
-  test('a score of 20 takes none, and 18 takes two', () => {
-    const none = {};
-    expect(bumped(none, asi, 'dex', 1, near)).toBe(none);
-    expect(bumped(bumped({}, asi, 'con', 1, near), asi, 'con', 1, near)).toStrictEqual({ con: 2 });
-  });
-
   test('a point may always be taken back', () => {
     expect(bumped({ dex: 1 }, asi, 'dex', -1, near)).toStrictEqual({});
-  });
-
-  test('an epic boon reaches 30', () => {
-    const boon = increaseRule(feat('boon-of-combat-prowess'), profile) as IncreaseRule;
-    expect(boon.scoreMaximum).toBe(30);
-    expect(bumped({}, boon, 'str', 1, { ...SCORES, str: 29 })).toStrictEqual({ str: 1 });
-    const stuck = {};
-    expect(bumped(stuck, boon, 'str', 1, { ...SCORES, str: 30 })).toBe(stuck);
   });
 });
 

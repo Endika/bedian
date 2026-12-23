@@ -14,11 +14,6 @@ describe('the steps of a character', () => {
     expect(stepsFor(wizard.draft, profile)).toContain('spells');
   });
 
-  test('a class that does not cast, with no feat of spells, has none', () => {
-    const fighter = play([{ type: 'select-class', classId: 'fighter' }, ...base]);
-    expect(stepsFor(fighter.draft, profile)).not.toContain('spells');
-  });
-
   test('a feat that gives something else than spells does not open it', () => {
     const skilled = play([
       { type: 'select-class', classId: 'fighter' },

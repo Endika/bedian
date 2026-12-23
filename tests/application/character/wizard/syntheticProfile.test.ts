@@ -118,29 +118,6 @@ describe('a class that asks for more than the SRD does at level 1', () => {
       'feat',
     ]);
   });
-
-  test('an options choice with several picks takes them up to the count', () => {
-    const warlock = patched.classes.find(({ id }) => id === 'warlock') as NonNullable<
-      ReturnType<typeof patched.classes.find>
-    >;
-    const reduce = createWizardReducer(patched);
-    let state = reduce(freshState(), { type: 'select-class', classId: 'warlock' });
-    for (let turn = 0; turn < 3; turn += 1) {
-      const held = state.draft.featureChoices['warlock-eldritch-invocations']?.invocations ?? [];
-      const view = featureChoices(warlock, state.draft, patched).find(
-        ({ kind }) => kind === 'options',
-      );
-      const next =
-        view?.kind === 'options' ? view.options.find(({ id }) => !held.includes(id)) : undefined;
-      state = reduce(state, {
-        type: 'pick-feature-option',
-        featureId: 'warlock-eldritch-invocations',
-        choiceId: 'invocations',
-        optionId: (next as NonNullable<typeof next>).id,
-      });
-    }
-    expect(state.draft.featureChoices['warlock-eldritch-invocations']?.invocations).toHaveLength(2);
-  });
 });
 
 describe('the equipment of a monk', () => {

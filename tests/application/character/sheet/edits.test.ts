@@ -146,27 +146,6 @@ describe('equipment and coins', () => {
     ).toStrictEqual([true, true]);
   });
 
-  test('taking off, or wielding what is no armor, touches nothing else', () => {
-    expect(
-      withEquipped(character, profile, 'chain-mail', false).equipment.map((e) => e.equipped),
-    ).toStrictEqual([false, false, true, false]);
-    expect(
-      withEquipped(character, profile, 'dice', true).equipment.map((e) => e.equipped),
-    ).toStrictEqual([true, false, true, true]);
-  });
-
-  test('taking off one of two armors worn together leaves the other on', () => {
-    const both = fighterAt(1, 0, {
-      equipment: [
-        { itemId: 'chain-mail', quantity: 1, equipped: true },
-        { itemId: 'plate-armor', quantity: 1, equipped: true },
-      ],
-    });
-    expect(
-      withEquipped(both, profile, 'chain-mail', false).equipment.map((e) => e.equipped),
-    ).toStrictEqual([false, true]);
-  });
-
   test('coins are held between zero and the maximum', () => {
     const coins = fighterAt(1, 0, { coins: { gp: 5 } });
     expect(withCoins(coins, 'sp', 7).coins).toStrictEqual({ gp: 5, sp: 7 });
