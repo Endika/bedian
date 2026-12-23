@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { GameMasterRequest } from '../../../src/application/ai/GameMasterAI';
-import type { GmTool } from '../../../src/application/ai/gmTools';
+import type { GmTool } from '../../../src/application/ai/toolSpec';
 import {
   CLAUDE_CODE_MODEL,
   type ClaudeRun,

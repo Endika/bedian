@@ -1,4 +1,4 @@
-import type { GmTool, RawToolCall } from './gmTools';
+import type { GmTool, RawToolCall } from './toolSpec';
 
 export type AiErrorCode = 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout';
 

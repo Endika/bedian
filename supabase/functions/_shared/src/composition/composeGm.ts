@@ -9,12 +9,12 @@ import {
   GM_COMBAT_TOOLS,
   GM_PROPOSABLE_TOOLS,
   GM_TOOLS_IN_PLAY,
-  validateToolCall,
 } from '../application/ai/gmTools.ts';
 import { homebrewOfCall } from '../application/ai/homebrewCall.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { summariseSession } from '../application/ai/sessionSummary.ts';
+import { validateToolCall } from '../application/ai/validateToolCall.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';

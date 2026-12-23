@@ -1,0 +1,92 @@
+// Generated from src/application/ai/partyTools.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy.ts';
+import {
+  MAX_HOMEBREW_CHARGES,
+  MAX_HOMEBREW_NAME,
+  MAX_HOMEBREW_TEXT,
+} from '../character/sheet/homebrewDraft.ts';
+import {
+  ABILITIES,
+  flag,
+  type GmTool,
+  id,
+  ids,
+  integer,
+  MAX_DICE_TEXT,
+  MAX_LIST_ITEMS,
+  MAX_QUANTITY,
+  MAX_XP,
+  oneOf,
+  text,
+} from './toolSpec.ts';
+
+/** What the party gets: rest, experience and treasure. */
+export const PARTY_TOOLS: readonly GmTool[] = [
+  {
+    name: 'rest',
+    description:
+      'Let the party rest, only when the players ask for it or agree to it and the place is safe. "long" is a night of sleep: it ends the day of the game, and everyone who rests recovers all their hit points and hit dice and loses a level of exhaustion. "short" is about an hour: it does not change the day, and then each character may spend hit dice, one at a time, which the server rolls. "sleepless" is a night with no sleep: it ends the day and gives nothing, and when the table asks for it every character that takes part rolls a Constitution saving throw, which the server rolls, and a failed one adds a level of exhaustion (you cannot turn that option on). For a journey of several days send "days" with "long" or "sleepless": the days go by one after another in one call, each with its night, and the journey stops before a night in which somebody could die of exhaustion (hunger, thirst or lack of sleep), so read in the result the day it reached. Send "interrupted": true when something stops the rest before it is over: a short rest then gives nothing and a long one only counts as a short one. The server decides who can rest and rolls every die: the day and the days of a journey are the only numbers you send. It is refused while a combat runs, while somebody is dying, when the day you send is over, and when somebody could die of exhaustion in the first night, which only the person who runs the table may decide.',
+    args: {
+      kind: oneOf(['short', 'long', 'sleepless'], 'The kind of rest', true),
+      day: integer('The day of the game, as the scene shows it', 1, MAX_DAY),
+      days: integer(
+        'For a journey, how many days go by; one when omitted. Not for a short or interrupted rest',
+        1,
+        MAX_JOURNEY_DAYS,
+        false,
+      ),
+      interrupted: flag('True if something stops the rest before it is over; false when omitted'),
+    },
+  },
+  {
+    name: 'grant_xp',
+    description: 'Give experience points to characters.',
+    args: {
+      amount: integer('Experience points each one gets', 1, MAX_XP),
+      characterIds: ids('Who gets it; the whole party when omitted', MAX_LIST_ITEMS, false),
+    },
+  },
+  {
+    name: 'give_item',
+    description: 'Put an item from the compendium in a character inventory.',
+    args: {
+      characterId: id('The character who receives it'),
+      itemId: id('The compendium item'),
+      quantity: integer('How many; one when omitted', 1, MAX_QUANTITY, false),
+    },
+  },
+  {
+    name: 'give_homebrew',
+    description:
+      'Make a special item for one character of the party and give it to them: a treasure, a reward, or what somebody forges or enchants for them in the story. Only when the story has earned it, never just because a player asks for power, and one item at a time. It is made from a plain item of the rules ("baseItemId") and does at least one of: "attackBonus" or "damageDice" (only on a weapon), "armorBonus", "healingDice", "resistance", "advantageSkill", "advantageSave" or "words". Prefer an effect the rules can work out; "words" is for what they cannot, and then it says what happens, small and clear, with no bonus, damage or healing in it. To teach a spell of their own, set "madeFrom" to "spell" and "baseItemId" to a spell of the rules: it is cast as that one, and may only add "damageDice", "healingDice" or "words". "inReturn" is what it asks from who uses it. The server refuses an item that is too strong for the level of the character. The player takes it from their sheet, under "Creaciones": tell them so.',
+    args: {
+      characterId: id('The character who receives it'),
+      name: text('Its name, in the language of the table', MAX_HOMEBREW_NAME),
+      madeFrom: oneOf(
+        ['item', 'spell'],
+        'Whether "baseItemId" is an item or a spell; an item when omitted',
+      ),
+      baseItemId: id(
+        'The item of the rules it is made from, such as "scimitar" or "rope", or the spell, such as "fireball"',
+      ),
+      attackBonus: integer('Added to its attack and damage rolls', 1, 3, false),
+      damageDice: text('Extra damage, such as 1d6', MAX_DICE_TEXT, false),
+      damageType: id('The type of the extra damage; that of the weapon when omitted', false),
+      damageAgainst: id('The only type of creature that takes it, such as "dragon"', false),
+      armorBonus: integer('Added to the armor class', 1, 3, false),
+      healingDice: text('Hit points it gives back, such as 2d4+2', MAX_DICE_TEXT, false),
+      resistance: id('The type of damage it gives resistance to, such as "fire"', false),
+      advantageSkill: id('The skill it gives advantage on, such as "stealth"', false),
+      advantageSave: oneOf(ABILITIES, 'The saving throw it gives advantage on'),
+      words: text('What it does when the rules cannot work it out', MAX_HOMEBREW_TEXT, false),
+      inReturn: text('What it asks in return', MAX_HOMEBREW_TEXT, false),
+      uses: oneOf(['always', 'daily', 'charges'], 'How often it works; always when omitted'),
+      charges: integer('How many charges, with "uses": "charges"', 1, MAX_HOMEBREW_CHARGES, false),
+      whenSpent: oneOf(
+        ['plain', 'gone', 'recharge'],
+        'With no charges left it is a plain item, vanishes, or can be recharged; plain when omitted',
+      ),
+      purpose: text('Why it was made and by whom, as its story tells it', MAX_HOMEBREW_TEXT),
+    },
+  },
+];

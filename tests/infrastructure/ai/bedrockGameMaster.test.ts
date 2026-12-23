@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GameMasterRequest } from '../../../src/application/ai/GameMasterAI';
-import { GM_TOOLS, type GmTool } from '../../../src/application/ai/gmTools';
+import { GM_TOOLS } from '../../../src/application/ai/gmTools';
+import type { GmTool } from '../../../src/application/ai/toolSpec';
 import type { BedrockConfig, BedrockFetch } from '../../../src/infrastructure/ai/bedrockConverse';
 import { createBedrockGameMaster } from '../../../src/infrastructure/ai/bedrockGameMaster';
 import { signHeaders } from '../../../src/server/aws/sigv4';

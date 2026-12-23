@@ -1,0 +1,115 @@
+// Generated from src/application/ai/sceneTools.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap.ts';
+import {
+  coordinate,
+  DICE,
+  flag,
+  type GmTool,
+  id,
+  integer,
+  MAX_AMOUNT,
+  MAX_TEXT_LENGTH,
+  oneOf,
+  text,
+} from './toolSpec.ts';
+
+const MAX_ROLL_REASON = 80;
+const VISIBILITY = oneOf(['public', 'gm', 'self'], 'Who sees the result; defaults to public');
+
+export const WALKING =
+  'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed. In a combat, walking out of the reach of a hostile creature that can still react provokes its opportunity attack unless the token has disengaged: the attack is made on the way, and a token that drops stops where it was hit.';
+const REPOSITIONING =
+  ' Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
+
+/** What happens to the creatures of the scene, in a fight or out of it. */
+export const SCENE_TOOLS: readonly GmTool[] = [
+  {
+    name: 'move_token',
+    description: `${WALKING}${REPOSITIONING}`,
+    args: {
+      tokenId: id('The token to move'),
+      x: coordinate('column', false),
+      y: coordinate('row', false),
+      near: id('The token to stand beside, instead of "x" and "y"', false),
+      free: flag(
+        'True to reposition the token on "x" and "y" ignoring walls and distance; needs "x" and "y"',
+      ),
+    },
+    exactlyOne: [['x', 'y'], ['near']],
+  },
+  {
+    name: 'search',
+    description:
+      'A token looks around on purpose: the server rolls a Perception check, d20 plus the bonus of the character, and answers the total and whether it found something. In a combat it spends the action of the turn. Finding nothing is no proof that there is nothing: when the answer says nothing was found, narrate only that the character finds nothing. What is found is listed in the scene from the next turn on; never invent it.',
+    args: { tokenId: id('The token that looks') },
+  },
+  {
+    name: 'request_roll',
+    description:
+      'Ask a character to roll dice, for example a check or a saving throw, and wait for the result.',
+    args: {
+      characterId: id('The character who rolls'),
+      dice: DICE,
+      reason: text('What the roll is for, for example "Stealth check"', MAX_TEXT_LENGTH),
+      visibility: VISIBILITY,
+    },
+  },
+  {
+    name: 'roll_passive',
+    description: 'Roll dice yourself for something the characters should not see being rolled.',
+    args: {
+      dice: DICE,
+      reason: text('What the roll is for', MAX_TEXT_LENGTH),
+      visibility: VISIBILITY,
+    },
+  },
+  {
+    name: 'apply_damage',
+    description:
+      'Subtract hit points from a token, for damage that no attack or saving throw of a combat deals (a trap, a fall, fire), with the amount already worked out: resistances are not applied again. A character that drops to 0 is dying and a creature that does is down.',
+    args: {
+      tokenId: id('The token that is hurt'),
+      amount: integer('Hit points lost', 1, MAX_AMOUNT),
+      damageType: text(
+        'The kind of damage as one lowercase word, for example "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
+    },
+  },
+  {
+    name: 'heal',
+    description:
+      'Give hit points back to a token, never beyond its maximum. A creature at 0 hit points is on its feet again.',
+    args: {
+      tokenId: id('The token that is healed'),
+      amount: integer('Hit points back', 1, MAX_AMOUNT),
+    },
+  },
+  {
+    name: 'set_condition',
+    description: 'Put a condition on a token, or take it off, for example "poisoned" or "prone".',
+    args: {
+      tokenId: id('The token'),
+      conditionId: id('The id of the condition, such as "poisoned"'),
+      on: flag('True to put it on, false to take it off', true),
+    },
+  },
+  {
+    name: 'stabilize',
+    description:
+      'Stabilise a character that is dying: it stays at 0 hit points and stops rolling death saves.',
+    args: { tokenId: id('The dying character') },
+  },
+  {
+    name: 'creature_roll',
+    description:
+      'Roll dice for a creature, signed with its token: a check, or anything else that is not an attack or a saving throw. The group is told what it was for only if it sees the creature.',
+    args: {
+      tokenId: id('The creature that rolls'),
+      dice: DICE,
+      reason: text('What the roll is for, for example "Stealth check"', MAX_ROLL_REASON),
+      visibility: oneOf(['public', 'gm'], 'Who sees the result; defaults to public'),
+    },
+  },
+];

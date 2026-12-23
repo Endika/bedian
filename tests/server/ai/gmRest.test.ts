@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { ToolCall } from '../../../src/application/ai/gmTools';
+import type { ToolCall } from '../../../src/application/ai/toolSpec';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';

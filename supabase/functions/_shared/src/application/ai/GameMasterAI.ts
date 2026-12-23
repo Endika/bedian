@@ -1,5 +1,5 @@
 // Generated from src/application/ai/GameMasterAI.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { GmTool, RawToolCall } from './gmTools.ts';
+import type { GmTool, RawToolCall } from './toolSpec.ts';
 
 export type AiErrorCode = 'unavailable' | 'out_of_budget' | 'invalid_reply' | 'timeout';
 

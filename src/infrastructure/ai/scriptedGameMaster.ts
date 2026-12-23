@@ -5,7 +5,7 @@ import type {
   GameMasterResult,
   GameMasterTurn,
 } from '../../application/ai/GameMasterAI';
-import type { RawToolCall } from '../../application/ai/gmTools';
+import type { RawToolCall } from '../../application/ai/toolSpec';
 
 export type ScriptedStep =
   { narration?: unknown; toolCalls?: RawToolCall[] } | { error: AiErrorCode };

@@ -8,12 +8,12 @@ import {
   GM_COMBAT_TOOLS,
   GM_PROPOSABLE_TOOLS,
   GM_TOOLS_IN_PLAY,
-  validateToolCall,
 } from '../application/ai/gmTools';
 import { homebrewOfCall } from '../application/ai/homebrewCall';
 import { draftMap } from '../application/ai/mapDraft';
 import { spokeEvents, validateNarration } from '../application/ai/narration';
 import { summariseSession } from '../application/ai/sessionSummary';
+import { validateToolCall } from '../application/ai/validateToolCall';
 import { mapToJson } from '../application/board/generated/mapJson';
 import { companionToJson } from '../application/campaign/companion/companionJson';
 import type { PriceTable } from '../domain/ai/CostLedger';

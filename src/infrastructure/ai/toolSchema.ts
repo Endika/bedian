@@ -1,4 +1,4 @@
-import type { ArgSpec, GmTool } from '../../application/ai/gmTools';
+import type { ArgSpec, GmTool } from '../../application/ai/toolSpec';
 import { MAX_ID_LENGTH } from '../../domain/board/GridMap';
 
 export type JsonSchema = Record<string, unknown>;
