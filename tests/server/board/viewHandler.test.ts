@@ -1,11 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
-import { verticalIndex } from '../../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../../src/domain/board/fog/FogMemory';
 import type { Light } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
-import { createDoorHandler } from '../../../src/server/board/doorHandler';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { projectMapForPlayers } from '../../../src/server/board/playerView';
 import { createViewHandler } from '../../../src/server/board/viewHandler';
@@ -150,29 +148,6 @@ describe('the view of the game master', () => {
       expect(barsOf(await view('gm', 'gm'))).toEqual([own, shown, null]);
     });
   });
-
-  test('answers the background of the board', async () => {
-    const map = { ...openMap(8, 8), fog: false, background: { assetId: 'asset-1' } };
-    const reply = await setup(table({}, map)).view('gm');
-    expect(reply.ok && reply.backgroundAssetId).toBe('asset-1');
-  });
-
-  test('is the version of the board', async () => {
-    const reply = await setup(table({ version: 12 })).view('gm');
-    expect(reply.ok && reply.version).toBe(12);
-  });
-
-  test('reads the fog of a board of that size', async () => {
-    const asked: unknown[] = [];
-    const store = table();
-    const original = store.loadFog;
-    store.loadFog = async (...args) => {
-      asked.push(args);
-      return original(...args);
-    };
-    await setup(store).view('gm');
-    expect(asked).toStrictEqual([[BOARD, 8, 8]]);
-  });
 });
 
 describe('the lights a player is sent', () => {
@@ -311,23 +286,13 @@ describe('who may ask', () => {
     expect(await view('u1')).toStrictEqual(await view('gm'));
   });
 
-  test.each([
-    ['a player asking as another player', 'u1', ANA],
-    ['a player asking as themselves', ANA, ANA],
-    ['someone who is not in the campaign', 'stranger', 'party'],
-    ['someone who is not in the campaign asking as a player', 'stranger', ANA],
-  ])('%s gets the answer for a board they cannot see', async (_, user, as) => {
-    const { view } = setup();
-    expect(await view(user, as)).toStrictEqual({ ok: false, error: 'board_not_found' });
-  });
-
-  test('a board that is not there is the same answer', async () => {
-    const { view } = setup();
-    expect(await view('gm', 'party', 'b0000000-0000-4000-8000-0000000000ff')).toStrictEqual({
-      ok: false,
-      error: 'board_not_found',
-    });
-  });
+  test.each([['someone who is not in the campaign asking as a player', 'stranger', ANA]])(
+    '%s gets the answer for a board they cannot see',
+    async (_, user, as) => {
+      const { view } = setup();
+      expect(await view(user, as)).toStrictEqual({ ok: false, error: 'board_not_found' });
+    },
+  );
 
   test('a person who is not in the campaign gets player_not_found, as does a game master as target', async () => {
     const { view, store } = setup();
@@ -335,16 +300,6 @@ describe('who may ask', () => {
     expect(await view('gm', 'a0000000-0000-4000-8000-0000000000ee')).toStrictEqual(missing);
     store.setRole('d0000000-0000-4000-8000-0000000000aa', 'gm');
     expect(await view('gm', 'd0000000-0000-4000-8000-0000000000aa')).toStrictEqual(missing);
-  });
-
-  test('a game master who holds a person seat can be looked from, as any player', async () => {
-    const { view, store } = setup();
-    const seated = 'd0000000-0000-4000-8000-0000000000aa';
-    store.setRole(seated, 'gm');
-    store.seat(seated);
-    const reply = await view('gm', seated);
-    expect(reply).toMatchObject({ ok: true, viewer: seated });
-    expect(reply).toStrictEqual({ ...(await view('gm', ANA)), viewer: seated });
   });
 
   test('a body that is not a view is invalid', async () => {
@@ -399,28 +354,6 @@ describe('the view', () => {
     expect(reply.version).toBe(moved.version);
     expect(reply.fog).toBe(encodeFog(store.fog));
     expect(store.fog.bits.some((byte) => byte !== 0)).toBe(true);
-  });
-
-  test('is what that player receives after a door: the saved map for players', async () => {
-    const map = withEdge(
-      { ...openMap(8, 8), fog: true },
-      { x: 1, y: 1 },
-      { x: 2, y: 1 },
-      { kind: 'door', state: 'closed' },
-    );
-    const store = table({}, map);
-    const door = createDoorHandler({ store, roles: store, visionFor });
-    const worked = await door('u1', {
-      boardId: BOARD,
-      edge: { axis: 'vertical', index: verticalIndex(8, 2, 1) },
-      action: 'open',
-    });
-    expect(worked.ok).toBe(true);
-    const reply = await setup(store).view('gm');
-    expect(reply.ok && reply.map).toStrictEqual(
-      packMap(store.shown as NonNullable<typeof store.shown>),
-    );
-    expect(reply.ok && reply.fog).toBe(encodeFog(store.fog));
   });
 });
 

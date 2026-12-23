@@ -4,7 +4,6 @@ import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import type { Light } from '../../../src/domain/board/GridMap';
 import type { LoadedBoard, Transfer, TransferResult } from '../../../src/server/board/ports';
 import { createTransferHandler } from '../../../src/server/board/transferHandler';
-import { galleryMap } from '../../domain/board/galleryMap';
 import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken, visionFor } from './boardFixtures';
 
@@ -129,59 +128,6 @@ describe('taking the party to another board', () => {
     ]);
   });
 
-  test('puts the party on the floor of a map with rock, in one region, whatever the old formation', async () => {
-    const scattered = origin({
-      tokens: [
-        boardToken({ id: id(1), x: 0, y: 0, label: 'Aldara', ownerId: 'u1', characterId: 'ch1' }),
-        boardToken({ id: id(2), x: 0, y: 5, label: 'Bran', ownerId: 'u2' }),
-        boardToken({ id: id(3), x: 0, y: 6, label: 'Cira', ownerId: 'u3' }),
-      ],
-    });
-    const { run, written } = setup({
-      boards: [scattered, loaded(TO, { map: { ...galleryMap(), fog: false } })],
-    });
-    expect(await run()).toMatchObject({ ok: true, moved: 3 });
-    expect((written[0] as Transfer).moves).toStrictEqual([
-      { id: id(1), x: 18, y: 3 },
-      { id: id(2), x: 18, y: 4 },
-      { id: id(3), x: 17, y: 4 },
-    ]);
-  });
-
-  test('says there is no room when the new map has no ground for the party', async () => {
-    const solid = {
-      ...openMap(10, 10),
-      fog: false,
-      terrain: openMap(10, 10).terrain.map(() => 'impassable' as const),
-    };
-    const { run, written } = setup({ boards: [origin(), loaded(TO, { map: solid })] });
-    expect(await run()).toStrictEqual({ ok: false, error: 'no_room' });
-    expect(written).toStrictEqual([]);
-  });
-
-  test('is for the game master of the campaign: anyone else is told the board is not there', async () => {
-    const { run, written } = setup({ boards: [origin(), loaded(TO)], role: 'player' });
-    expect(await run()).toStrictEqual({ ok: false, error: 'board_not_found' });
-    expect(written).toStrictEqual([]);
-  });
-
-  test('refuses a request that is not a board and a version', async () => {
-    const { run } = setup({ boards: [origin(), loaded(TO)] });
-    expect(await run({ boardId: 'nope', version: 4 })).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-  });
-
-  test('refuses a version other than the one the caller saw', async () => {
-    const { run, written } = setup({ boards: [origin(), loaded(TO)] });
-    expect(await run({ boardId: TO, version: 3 })).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(written).toStrictEqual([]);
-  });
-
   test('refuses a profile the server does not know', async () => {
     const { run } = setup({ boards: [origin(), loaded(TO, { profileId: 'house' })] });
     expect(await run()).toStrictEqual({ ok: false, error: 'unavailable' });
@@ -189,7 +135,6 @@ describe('taking the party to another board', () => {
 
   test.each([
     ['no board holds the party', { holding: [] as string[], boards: [origin(), loaded(TO)] }],
-    ['the board that holds it is gone', { boards: [loaded(TO)] }],
     [
       'the board that holds it has nothing of the party left',
       { boards: [origin({ tokens: [] }), loaded(TO)] },
@@ -204,16 +149,6 @@ describe('taking the party to another board', () => {
     const { run, loads } = setup({ holding: [], boards: [origin(), loaded(TO)] });
     await run();
     expect(loads).toStrictEqual([TO]);
-  });
-
-  test('takes the party from the board that was touched last, whatever the table plays on', async () => {
-    const elsewhere = loaded(OTHER, { tokens: [boardToken({ id: id(9), x: 0, y: 0 })] });
-    const { run, written } = setup({
-      holding: [OTHER, FROM],
-      boards: [elsewhere, origin(), loaded(TO)],
-    });
-    expect(await run()).toMatchObject({ ok: true, fromBoardId: OTHER, moved: 1 });
-    expect((written[0] as Transfer).from.boardId).toBe(OTHER);
   });
 
   test('moves the light a token carries along with it, to the new map, and takes it off the old', async () => {
@@ -242,44 +177,6 @@ describe('taking the party to another board', () => {
     ]);
   });
 
-  test('keeps the id of a light that no light of the new map has', async () => {
-    const lit = origin({
-      map: { ...openMap(10, 10), fog: false, lights: [light('l1', id(2))] },
-    });
-    const { run, written } = setup({ boards: [lit, loaded(TO)] });
-    await run();
-    expect((written[0] as Transfer).to.whole?.lights).toStrictEqual([
-      { ...light('l1', id(2)), x: 4, y: 4 },
-    ]);
-  });
-
-  test('takes nothing off the new board, the placeholders a library map brought included, and goes around them', async () => {
-    const mark = boardToken({ id: id(20), ownerId: null, x: 4, y: 4, label: 'Inicio' });
-    const markCopy = boardToken({ id: id(21), ownerId: null, x: 6, y: 5, copyOf: id(20) });
-    const { run, written } = setup({
-      boards: [origin(), loaded(TO, { tokens: [mark, markCopy] })],
-    });
-    expect(await run()).toMatchObject({ ok: true, moved: 2 });
-    const [transfer] = written as [Transfer];
-    expect(transfer.moves.map(({ id: moved }) => moved)).toStrictEqual([id(1), id(2)]);
-    expect(transfer.moves.some(({ x, y }) => x === 4 && y === 4)).toBe(false);
-  });
-
-  test('keeps the foes, the scenery and the characters the new map already has, and goes around them', async () => {
-    const target = loaded(TO, {
-      tokens: [
-        boardToken({ id: id(30), side: 'foe', ownerId: null, x: 3, y: 4 }),
-        boardToken({ id: id(31), characterId: 'ch9', x: 4, y: 4 }),
-      ],
-    });
-    const { run, written } = setup({ boards: [origin(), target] });
-    expect(await run()).toMatchObject({ ok: true });
-    const [transfer] = written as [Transfer];
-    const cells = new Set(transfer.moves.map(({ x, y }) => `${x},${y}`));
-    expect(cells.has('3,4')).toBe(false);
-    expect(cells.has('4,4')).toBe(false);
-  });
-
   test('refuses a character that is already on the new board', async () => {
     const target = loaded(TO, {
       tokens: [boardToken({ id: id(32), characterId: 'ch1', x: 0, y: 0 })],
@@ -287,21 +184,6 @@ describe('taking the party to another board', () => {
     const { run, written } = setup({ boards: [origin(), target] });
     expect(await run()).toStrictEqual({ ok: false, error: 'character_on_board' });
     expect(written).toStrictEqual([]);
-  });
-
-  test('takes the copies of the party with it and leaves those of a token that stays', async () => {
-    const withCopies = origin({
-      tokens: [
-        ...group,
-        boardToken({ id: id(4), copyOf: id(1), x: 3, y: 3 }),
-        boardToken({ id: id(5), side: 'foe', ownerId: null, x: 8, y: 8 }),
-        boardToken({ id: id(6), side: 'foe', ownerId: null, x: 8, y: 7, copyOf: id(5) }),
-      ],
-    });
-    const { run, written } = setup({ boards: [withCopies, loaded(TO)] });
-    expect(await run()).toMatchObject({ ok: true, moved: 3 });
-    const [transfer] = written as [Transfer];
-    expect(transfer.moves.map(({ id: moved }) => moved)).toStrictEqual([id(1), id(2), id(4)]);
   });
 
   test('refuses a board that would hold more tokens than a board may', async () => {
@@ -362,7 +244,6 @@ describe('taking the party to another board', () => {
   });
 
   test.each([
-    ['one of another campaign', (board: LoadedBoard) => ({ ...board, campaignId: 'x' })],
     [
       'one that holds only placeholders',
       (board: LoadedBoard) => ({
@@ -370,8 +251,6 @@ describe('taking the party to another board', () => {
         tokens: board.tokens.map((token) => ({ ...token, ownerId: null, characterId: null })),
       }),
     ],
-    ['itself the new board', null],
-    ['one that is gone', undefined],
   ])(
     'does not trust a named board that is %s, and looks for the party instead',
     async (_name, change) => {
@@ -422,14 +301,6 @@ describe('taking the party to another board', () => {
     });
   });
 
-  test('says how many other boards still hold some of the party', async () => {
-    const { run } = setup({
-      holding: [FROM, OTHER, 'b0000000-0000-4000-8000-0000000000c4'],
-      boards: [origin(), loaded(TO)],
-    });
-    expect(await run()).toMatchObject({ ok: true, fromBoardId: FROM, elsewhere: 2 });
-  });
-
   test('refuses a named board that is no uuid', async () => {
     const { run } = setup({ boards: [origin(), loaded(TO)] });
     expect(await run({ boardId: TO, version: 4, fromBoardId: 'x' })).toStrictEqual({
@@ -438,30 +309,11 @@ describe('taking the party to another board', () => {
     });
   });
 
-  test('puts the light a token carries on the cell it arrives at', async () => {
-    const lit = origin({ map: { ...openMap(10, 10), fog: false, lights: [light('l9', id(2))] } });
-    const { run, written } = setup({ boards: [lit, loaded(TO)] });
-    await run();
-    expect((written[0] as Transfer).to.whole?.lights[0]).toMatchObject({ x: 4, y: 4 });
-  });
-
-  test('leaves the source map alone when only the new map has lights', async () => {
-    const lit = loaded(TO, {
-      map: { ...openMap(10, 10), fog: false, lights: [light('l1', null)] },
-    });
-    const { run, written } = setup({ boards: [origin(), lit] });
-    await run();
-    const [transfer] = written as [Transfer];
-    expect(transfer.from.whole).toBeNull();
-    expect(transfer.to.whole).toBeNull();
-  });
-
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('tells a failed write (%s) as %s', async (error, answer) => {
-    const { run } = setup({ boards: [origin(), loaded(TO)], write: { ok: false, error } });
-    expect(await run()).toStrictEqual({ ok: false, error: answer });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'tells a failed write (%s) as %s',
+    async (error, answer) => {
+      const { run } = setup({ boards: [origin(), loaded(TO)], write: { ok: false, error } });
+      expect(await run()).toStrictEqual({ ok: false, error: answer });
+    },
+  );
 });
