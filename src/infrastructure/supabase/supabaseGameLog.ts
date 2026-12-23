@@ -1,4 +1,3 @@
-import { isObject } from '../../application/character/schema';
 import {
   EVENT_COLUMNS,
   EVENT_PAGE_SIZE,
@@ -13,6 +12,7 @@ import type {
   GameLogGateway,
   GameLogResult,
 } from '../../application/gamelog/GameLogGateway';
+import { isObject } from '../../domain/shared/schema';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

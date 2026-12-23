@@ -1,4 +1,3 @@
-import { list, nullable, readOrNull, shape, string } from '../../application/character/schema';
 import {
   type DiceError,
   type DiceGateway,
@@ -11,6 +10,7 @@ import {
   rollMessageFromRow,
   rollSecretFromRow,
 } from '../../application/dice/RollMessage';
+import { list, nullable, readOrNull, shape, string } from '../../domain/shared/schema';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

@@ -9,7 +9,7 @@ import {
   type Parser,
   readOrNull,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import type {
   Change,
   HitDiceSize,

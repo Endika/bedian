@@ -13,7 +13,7 @@ import {
   string,
   tagged,
   withOptional,
-} from '../../../src/application/character/schema';
+} from '../../../src/domain/shared/schema';
 
 const rejects = (parse: (value: unknown) => unknown, ...values: unknown[]) => {
   for (const value of values) expect(() => parse(value)).toThrow(Mismatch);

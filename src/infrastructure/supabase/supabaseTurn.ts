@@ -1,10 +1,3 @@
-import {
-  isObject,
-  literal,
-  Mismatch,
-  type Parser,
-  readOrNull,
-} from '../../application/character/schema';
 import type {
   Advanced,
   TurnError,
@@ -13,6 +6,7 @@ import type {
 } from '../../application/table/TurnGateway';
 import { IDLE_TURN, TURN_COLUMNS, turnStateFromRow } from '../../application/table/TurnState';
 import { ADVANCE_ACTION } from '../../domain/campaign/turn/turnRequest';
+import { isObject, literal, Mismatch, type Parser, readOrNull } from '../../domain/shared/schema';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

@@ -19,7 +19,7 @@ import {
   string,
   tagged,
   withOptional,
-} from './schema.ts';
+} from '../../domain/shared/schema.ts';
 
 const ability = literal<AbilityId>('str', 'dex', 'con', 'int', 'wis', 'cha');
 

@@ -26,7 +26,7 @@ import {
   string,
   tagged,
   withOptional,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 import type {
   ActivatedBoard,
   BoardSummary,

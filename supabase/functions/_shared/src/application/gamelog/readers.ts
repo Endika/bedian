@@ -1,6 +1,6 @@
 // Generated from src/application/gamelog/readers.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { Mismatch, type Parser, string } from '../../domain/shared/schema.ts';
 import { isUuid } from '../../domain/shared/uuid.ts';
-import { Mismatch, type Parser, string } from '../character/schema.ts';
 
 export const uuid: Parser<string> = (value) => {
   if (!isUuid(value)) throw new Mismatch();

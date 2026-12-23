@@ -1,12 +1,3 @@
-import {
-  boolean,
-  isObject,
-  literal,
-  Mismatch,
-  nullable,
-  type Parser,
-  readOrNull,
-} from '../../application/character/schema';
 import type {
   GameSession,
   SessionChange,
@@ -17,6 +8,15 @@ import type {
 } from '../../application/table/SessionGateway';
 import { SESSION_COLUMNS, sessionOf } from '../../application/table/sessions';
 import { SUMMARISE_ACTION } from '../../domain/campaign/sessionRequest';
+import {
+  boolean,
+  isObject,
+  literal,
+  Mismatch,
+  nullable,
+  type Parser,
+  readOrNull,
+} from '../../domain/shared/schema';
 import { mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;

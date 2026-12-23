@@ -5,8 +5,8 @@ import {
   toValidColumns,
 } from '../../../src/application/character/characterDto';
 import { parseHomebrewItem } from '../../../src/application/character/homebrewDto';
-import { readOrNull } from '../../../src/application/character/schema';
 import type { HomebrewItem } from '../../../src/domain/character/Homebrew';
+import { readOrNull } from '../../../src/domain/shared/schema';
 import { wizardCharacter } from '../../domain/character/creationFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 

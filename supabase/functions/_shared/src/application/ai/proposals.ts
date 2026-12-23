@@ -10,7 +10,7 @@ import {
   shape,
   string,
   tagged,
-} from '../character/schema.ts';
+} from '../../domain/shared/schema.ts';
 import type { NarrationBlock } from './narration.ts';
 
 export type ProposedCall = {

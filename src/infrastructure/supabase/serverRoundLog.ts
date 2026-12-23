@@ -1,6 +1,6 @@
-import { type Parser, readOrNull } from '../../application/character/schema';
 import { COMBAT_BODIES, type CombatContent } from '../../application/gamelog/combatEvents';
 import { called, combatSpeech } from '../../application/gamelog/combatLines';
+import { type Parser, readOrNull } from '../../domain/shared/schema';
 import type { TurnLine } from '../../server/ai/gmPorts';
 import { isRecord } from '../../server/record';
 import type { RoundLog } from '../../server/turn/turnPorts';

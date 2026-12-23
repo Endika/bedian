@@ -11,7 +11,7 @@ import {
   readOrNull,
   shape,
   string,
-} from '../../character/schema';
+} from '../../../domain/shared/schema';
 
 /** The tokens the game master copied or cut, and for a cut where they stand until they are pasted. */
 export type Clipboard = {

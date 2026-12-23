@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { Mismatch } from '../../../src/application/character/schema';
 import { COMBAT_BODIES } from '../../../src/application/gamelog/combatEvents';
 import { gameEventFromRow, readRows } from '../../../src/application/gamelog/GameEvent';
+import { Mismatch } from '../../../src/domain/shared/schema';
 
 const ID = '10000000-0000-4000-8000-000000000001';
 const FOE = '10000000-0000-4000-8000-000000000002';

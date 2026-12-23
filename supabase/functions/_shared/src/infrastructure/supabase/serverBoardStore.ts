@@ -6,19 +6,12 @@ import {
   packMap,
   schemaVersionOf,
 } from '../../application/board/mapCodec.ts';
-import {
-  integer,
-  list,
-  nullable,
-  readOrNull,
-  shape,
-  string,
-} from '../../application/character/schema.ts';
 import { shownFace } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { emptyFog, type FogMemory } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { TokenBars } from '../../domain/board/tokenBars.ts';
+import { integer, list, nullable, readOrNull, shape, string } from '../../domain/shared/schema.ts';
 import type { BoardRole } from '../../server/board/playerView.ts';
 import type {
   BoardActivator,

@@ -7,7 +7,7 @@ import {
   readOrNull,
   shape,
   string,
-} from '../character/schema';
+} from '../../domain/shared/schema';
 
 /** The columns of a row of `turn_states` the client reads: the ones granted to it, never the lease. */
 export const TURN_COLUMNS =
