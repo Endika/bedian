@@ -2,8 +2,9 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseRemoveBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles } from './ports';
 import { observe } from './sight';
+import { WRITE_ERRORS } from './tokenControl';
 
 export type RevealError =
   'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
@@ -17,12 +18,6 @@ export type RevealHandlerDeps = {
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, RevealError>;
 
 /**
  * Uncovers a disguised token for the game master of its campaign: from then on the group is shown its

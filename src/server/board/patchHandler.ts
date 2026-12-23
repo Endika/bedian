@@ -2,14 +2,9 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { type HitPointsChange, parsePatchBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
-import type {
-  BoardStore,
-  CampaignRoles,
-  ConditionCatalog,
-  PartyVitals,
-  WriteFailure,
-} from './ports';
+import type { BoardStore, CampaignRoles, ConditionCatalog, PartyVitals } from './ports';
 import { observe } from './sight';
+import { WRITE_ERRORS } from './tokenControl';
 
 export type PatchError =
   | 'invalid_request'
@@ -33,12 +28,6 @@ export type PatchHandlerDeps = {
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, PatchError>;
 
 const SHEET_ERRORS = {
   not_found: 'token_not_found',

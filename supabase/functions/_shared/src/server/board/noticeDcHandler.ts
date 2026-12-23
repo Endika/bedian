@@ -3,9 +3,10 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { hidingDc } from '../../domain/board/secrets/hidingCreatures.ts';
 import { parseNoticeDcBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
-import type { NoticeDeps } from './moveHandler.ts';
+import type { NoticeDeps } from './moveNoticing.ts';
 import { tokensFor } from './playerView.ts';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports.ts';
+import type { BoardStore, CampaignRoles } from './ports.ts';
+import { WRITE_ERRORS } from './tokenControl.ts';
 
 export type NoticeDcError =
   'invalid_request' | 'board_not_found' | 'token_not_found' | 'stale_version' | 'unavailable';
@@ -17,12 +18,6 @@ export type NoticeDcHandlerDeps = NoticeDeps & {
   store: BoardStore;
   roles: CampaignRoles;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, NoticeDcError>;
 
 /**
  * Sets how hard it is for the party to notice a token while it hides, for the game master of its campaign, or takes it

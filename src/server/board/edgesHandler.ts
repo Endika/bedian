@@ -3,8 +3,9 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseEdgesBody } from './boardBody';
 import { loadBoardForGm } from './gmBoard';
 import { projectMapForPlayers } from './playerView';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports';
+import type { BoardStore, CampaignRoles } from './ports';
 import { observe } from './sight';
+import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type EdgesError =
   'invalid_request' | 'board_not_found' | 'out_of_bounds' | 'stale_version' | 'unavailable';
@@ -19,12 +20,6 @@ export type EdgesHandlerDeps = {
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'board_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, EdgesError>;
 
 /**
  * Changes walls, windows and doors of a board for the game master of its campaign, judged against the
@@ -59,6 +54,6 @@ export function createEdgesHandler({ store, roles, visionFor }: EdgesHandlerDeps
     );
     return saved.ok
       ? { ok: true, version: saved.version, changed: applied.changed }
-      : { ok: false, error: WRITE_ERRORS[saved.error] };
+      : { ok: false, error: BOARD_WRITE_ERRORS[saved.error] };
   };
 }

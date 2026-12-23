@@ -3,8 +3,9 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseDisguiseBody } from './boardBody.ts';
 import { loadBoardForGm } from './gmBoard.ts';
-import type { BoardStore, CampaignRoles, WriteFailure } from './ports.ts';
+import type { BoardStore, CampaignRoles } from './ports.ts';
 import { observe } from './sight.ts';
+import { WRITE_ERRORS } from './tokenControl.ts';
 
 export type DisguiseError =
   | 'invalid_request'
@@ -25,12 +26,6 @@ export type DisguiseHandlerDeps = {
   /** The names of the stock portraits a cover may show. */
   portraits: ReadonlySet<string>;
 };
-
-const WRITE_ERRORS = {
-  stale: 'stale_version',
-  not_found: 'token_not_found',
-  unavailable: 'unavailable',
-} as const satisfies Record<WriteFailure, DisguiseError>;
 
 /**
  * Makes a token show the group another name, side and portrait (the innkeeper who is a doppelganger) for the game

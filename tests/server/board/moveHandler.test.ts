@@ -693,16 +693,22 @@ describe('tokens a player does not see', () => {
     expect(store.moves).toStrictEqual([]);
   });
 
-  test('a friend it does not see can be walked through, at the cost of the visible board', async () => {
-    const { store, move } = withUnseen({ side: 'neutral' }, [2, 1]);
-    expect(
-      await move('u1', T1, [
-        [2, 1],
-        [3, 1],
-      ]),
-    ).toMatchObject({ ok: true, cost: 10 });
-    expect(store.moves).toHaveLength(1);
-  });
+  test.each([
+    ['a friend', { side: 'neutral' as const }],
+    ['a tall foe, whose space is slow to cross,', { category: 'gargantuan' as const }],
+  ])(
+    '%s it does not see can be walked through, at the cost of the visible board',
+    async (_, unseen) => {
+      const { store, move } = withUnseen(unseen, [2, 1]);
+      expect(
+        await move('u1', T1, [
+          [2, 1],
+          [3, 1],
+        ]),
+      ).toMatchObject({ ok: true, cost: 10 });
+      expect(store.moves).toHaveLength(1);
+    },
+  );
 
   test('a rule broken in plain sight is reported as it is, whatever hides further on', async () => {
     const { store, move } = withUnseen({}, [3, 1]);
