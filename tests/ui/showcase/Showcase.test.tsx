@@ -10,8 +10,8 @@ import {
   type ShowcaseFrame,
 } from '../../../src/application/showcase/script';
 import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
-import type { LoadRenderer } from '../../../src/ui/dice/DieStage';
 import { FLAT_SETTLE_MS } from '../../../src/ui/dice/FlatDie';
+import type { LoadRenderer } from '../../../src/ui/dice/useDieRenderer';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { Showcase } from '../../../src/ui/showcase/Showcase';
 import { createFakeSound, type FakeSound } from '../../fakes/fakeSound';

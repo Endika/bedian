@@ -9,7 +9,9 @@ import {
   shakeFrames,
 } from '../../../src/application/dice/dieScene';
 import { ROLL_DURATION_MS } from '../../../src/application/dice/posePath';
-import { DieStage, FADE_MS, LINGER_MS, type LoadRenderer } from '../../../src/ui/dice/DieStage';
+import { DieStage } from '../../../src/ui/dice/DieStage';
+import type { LoadRenderer } from '../../../src/ui/dice/useDieRenderer';
+import { FADE_MS, LINGER_MS } from '../../../src/ui/dice/useLanding';
 import { rollMessage } from './fixtures';
 
 afterEach(() => {

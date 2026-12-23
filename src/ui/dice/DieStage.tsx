@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { type DieSides, isDieSides } from '../../application/dice/dieFaces';
 import {
   type DieFrame,
-  type DieRenderer,
   type FrameLoop,
   mainDie,
   playRoll,
@@ -16,21 +15,12 @@ import { FLAIR_LABELS, rollFlair } from '../../application/dice/rollFlair';
 import type { Portraits } from '../board/usePortraits';
 import { DieToken } from './DieToken';
 import { FlatDie } from './FlatDie';
+import { type LoadRenderer, useDieRenderer } from './useDieRenderer';
+import { useLanding } from './useLanding';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion';
-
-/** How long the result stays over the board once the die has landed, and how long it then takes to fade. */
-export const LINGER_MS = 1800;
-export const FADE_MS = 500;
 
 const FALLBACK_ASPECT = 1.5;
 const SPARKS = 12;
-
-export type LoadRenderer = (canvas: HTMLCanvasElement) => Promise<DieRenderer>;
-
-const loadThree: LoadRenderer = async (canvas) => {
-  const { createThreeDie } = await import('./three/createThreeDie');
-  return createThreeDie(canvas);
-};
 
 const browserLoop: FrameLoop = {
   request: (callback) => requestAnimationFrame(callback),
@@ -58,7 +48,7 @@ type DieStageProps = {
   portraits?: Portraits | undefined;
   /** Whether a throw scrolls the page to the die, which only the roll of this person's own hand does. */
   bringIntoView?: boolean;
-  loadRenderer?: LoadRenderer;
+  loadRenderer?: LoadRenderer | undefined;
   loop?: FrameLoop;
 };
 
@@ -73,22 +63,13 @@ export function DieStage({
   piece = null,
   portraits,
   bringIntoView = true,
-  loadRenderer = loadThree,
+  loadRenderer,
   loop = browserLoop,
 }: DieStageProps) {
   const reduced = usePrefersReducedMotion();
-  const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [landedId, setLandedId] = useState<string | null>(null);
-  const [fadingId, setFadingId] = useState<string | null>(null);
-  const [goneId, setGoneId] = useState<string | null>(null);
-  const [generation, setGeneration] = useState(0);
+  const { landed, fading, gone, land } = useLanding(roll, overlay);
   const tokenEl = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const renderer = useRef<DieRenderer | null>(null);
-  const loading = useRef(false);
-  const mounted = useRef(true);
   const settled = useRef(onSettled);
   settled.current = onSettled;
 
@@ -97,66 +78,18 @@ export function DieStage({
     [roll, color],
   );
   const shakeSides: DieSides | null = isDieSides(waitingSides) ? waitingSides : null;
-  const noCanvas = reduced || failed;
+  const throwing = waiting || roll !== null;
+  const { canvas, renderer, ready, noCanvas, generation } = useDieRenderer({
+    active: throwing && !gone,
+    reduced,
+    gone,
+    loadRenderer,
+  });
   const flat = noCanvas || (roll !== null && dice.length === 0) || (waiting && shakeSides === null);
-  // Once the overlay has faded the GPU context is given back: a browser keeps only a few, and the next roll makes a new one.
-  const gone = overlay && roll !== null && goneId === roll.id;
-  const active = (waiting || roll !== null) && !gone;
-
-  // Loaded once, and never cancelled by a change of state: a roll that fails early must not
-  // leave the next ones without a renderer.
-  useEffect(() => {
-    const element = canvas.current;
-    if (!active || noCanvas || loading.current || !element) return;
-    loading.current = true;
-    loadRenderer(element).then(
-      (made) => {
-        if (!mounted.current) {
-          made.dispose();
-          return;
-        }
-        renderer.current = made;
-        setReady(true);
-      },
-      () => {
-        if (mounted.current) setFailed(true);
-      },
-    );
-  }, [active, noCanvas, loadRenderer, generation]);
-
-  useEffect(() => {
-    if (!gone || !renderer.current) return;
-    renderer.current.dispose();
-    renderer.current = null;
-    loading.current = false;
-    setReady(false);
-    setGeneration((count) => count + 1);
-  }, [gone]);
-
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      renderer.current?.dispose();
-      renderer.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    const element = canvas.current;
-    const current = renderer.current;
-    if (!ready || !current || !element) return;
-    const syncSize = () => {
-      if (element.clientWidth > 0 && element.clientHeight > 0) {
-        current.resize(element.clientWidth, element.clientHeight);
-      }
-    };
-    syncSize();
-    if (typeof ResizeObserver !== 'function') return;
-    const observer = new ResizeObserver(syncSize);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [ready]);
+  const settle = ({ id }: OpenRoll) => {
+    land(id);
+    settled.current();
+  };
 
   const followDie = (frames: readonly DieFrame[]) => {
     const element = tokenEl.current;
@@ -180,16 +113,7 @@ export function DieStage({
     if (!ready || !current || flat) return;
     const onFrame = (frames: readonly DieFrame[]) => follow.current(frames);
     if (roll) {
-      return playRoll(
-        current,
-        dice,
-        loop,
-        () => {
-          setLandedId(roll.id);
-          settled.current();
-        },
-        onFrame,
-      );
+      return playRoll(current, dice, loop, () => settle(roll), onFrame);
     }
     if (waiting && shakeSides !== null) {
       return playShake(current, shakeSides, loop, waitingColor, onFrame);
@@ -197,23 +121,11 @@ export function DieStage({
   }, [ready, flat, roll, dice, waiting, shakeSides, waitingColor, loop]);
 
   // The tray is under the board: a roll started from there brings the die into sight.
-  const throwing = overlay && bringIntoView && (waiting || roll !== null);
+  const inSight = overlay && bringIntoView && throwing;
   useEffect(() => {
-    if (!throwing || typeof root.current?.scrollIntoView !== 'function') return;
+    if (!inSight || typeof root.current?.scrollIntoView !== 'function') return;
     root.current.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
-  }, [throwing, roll?.id, reduced]);
-
-  const landed = roll !== null && landedId === roll.id;
-  useEffect(() => {
-    if (!overlay || !roll || landedId !== roll.id) return;
-    const { id } = roll;
-    const fade = setTimeout(() => setFadingId(id), LINGER_MS);
-    const gone = setTimeout(() => setGoneId(id), LINGER_MS + FADE_MS);
-    return () => {
-      clearTimeout(fade);
-      clearTimeout(gone);
-    };
-  }, [overlay, roll, landedId]);
+  }, [inSight, roll?.id, reduced]);
 
   const main = roll ? mainDie(roll.result.dice) : undefined;
   const label = roll ? String(main?.value ?? roll.result.total) : null;
@@ -225,7 +137,7 @@ export function DieStage({
       ref={root}
       class={overlay ? 'die-overlay' : 'stage'}
       hidden={!visible}
-      data-fading={overlay && roll !== null && fadingId === roll.id ? 'true' : undefined}
+      data-fading={fading ? 'true' : undefined}
       data-flair={flair ?? undefined}
     >
       {noCanvas ? null : (
@@ -238,26 +150,19 @@ export function DieStage({
           hidden={flat}
         />
       )}
-      {piece && !flat && (roll || waiting) ? (
+      {piece && !flat && throwing ? (
         <DieToken
           piece={piece}
           picture={piece.face === null ? undefined : portraits?.get(piece.face)}
           elementRef={tokenEl}
         />
       ) : null}
-      {flat && (roll || waiting) ? (
+      {flat && throwing ? (
         <FlatDie
           key={roll?.id ?? 'waiting'}
           sides={roll ? (main?.sides ?? waitingSides) : waitingSides}
           label={label}
-          onSettled={
-            roll
-              ? () => {
-                  setLandedId(roll.id);
-                  settled.current();
-                }
-              : undefined
-          }
+          onSettled={roll ? () => settle(roll) : undefined}
         />
       ) : null}
       {!flat && landed ? (
@@ -271,7 +176,7 @@ export function DieStage({
         </p>
       ) : null}
       {flair === 'critical' && !reduced ? <Sparks /> : null}
-      {!overlay && !roll && !waiting ? <p class="stage-idle">La mesa espera tu tirada.</p> : null}
+      {!overlay && !throwing ? <p class="stage-idle">La mesa espera tu tirada.</p> : null}
     </div>
   );
 }
