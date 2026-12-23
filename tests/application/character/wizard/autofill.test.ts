@@ -158,6 +158,13 @@ describe('what it fills', () => {
       profile,
     );
     expect(skilled.speciesFeat.skillIds.length + skilled.speciesFeat.toolIds.length).toBe(3);
+    const others = [
+      ...skilled.skillIds,
+      ...(profile.backgrounds.find(({ id }) => id === skilled.backgroundId)?.skillProficiencies ??
+        []),
+    ];
+    expect(skilled.speciesFeat.skillIds).toHaveLength(3);
+    expect(skilled.speciesFeat.skillIds.filter((id) => others.includes(id))).toStrictEqual([]);
     expect(errorsOf(skilled).filter((code) => code.startsWith('feat-choice'))).toStrictEqual([]);
   });
 
