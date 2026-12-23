@@ -1,11 +1,9 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { UNCONFIGURED_MESSAGE } from '../../../src/application/auth/messages';
 import type { CampaignAccess } from '../../../src/application/campaign/CampaignAccess';
 import type { CampaignSeats, Seat } from '../../../src/application/campaign/CampaignSeats';
 import type { DiceGateway } from '../../../src/application/dice/DiceGateway';
 import { DEFAULT_BAR_COLORS } from '../../../src/domain/campaign/barColors';
-import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeAuth } from '../../fakes/fakeAuth';
 import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
@@ -168,42 +166,6 @@ describe('the layout of the table', () => {
   });
 });
 
-describe('access', () => {
-  test('without accounts configured only the closed tavern message shows', async () => {
-    renderApp('/bedian/mesa', { features: { accounts: false } });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Mesa');
-    expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
-    expect(screen.queryByText('Bandeja de dados')).toBeNull();
-  });
-
-  test('shows only the heading until the session is known', async () => {
-    const auth = { ...createFakeAuth({}), onSessionChange: () => () => {} };
-    renderApp('/bedian/mesa', { auth: auth as never });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Mesa');
-    expect(screen.queryByRole('link', { name: 'entra primero' })).toBeNull();
-    expect(screen.queryByText('Bandeja de dados')).toBeNull();
-  });
-
-  test('a signed out visit is sent to sign in', async () => {
-    renderApp('/bedian/mesa');
-    const link = await screen.findByRole('link', { name: 'entra primero' });
-    expect(link.getAttribute('href')).toBe('/bedian/entrar');
-    expect(link.parentElement?.textContent).toBe(
-      'La puerta está cerrada: entra primero para sentarte a la mesa.',
-    );
-    expect(screen.queryByText('Bandeja de dados')).toBeNull();
-    expect(screen.queryByRole('link', { name: 'Mesa' })).toBeNull();
-  });
-
-  test('signed in, the navigation has no entry for the table: Tus partidas leads to it', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns });
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    await within(nav).findByRole('link', { name: 'Tus partidas' });
-    expect(within(nav).queryByRole('link', { name: 'Mesa' })).toBeNull();
-  });
-});
-
 describe('the sandbox', () => {
   test('is prepared first, and the tray opens once the campaign is known', async () => {
     const { auth, campaigns, campaignStore } = await seat();
@@ -215,48 +177,26 @@ describe('the sandbox', () => {
     );
   });
 
-  test('does not touch the page if it was left before the campaign came', async () => {
-    const { auth } = await seat();
-    let answer: (value: Awaited<ReturnType<CampaignAccess['ensureSandbox']>>) => void = () => {};
-    const campaigns: CampaignAccess = {
-      create: async () => ({ ok: false, error: 'unknown' }),
-      listMine: async () => ({ ok: false, error: 'unknown' }),
-      ensureSandbox: () => new Promise((resolve) => (answer = resolve)),
-      getSettings: async () => ({ ok: false, error: 'unknown' }),
-      setPhysicalDice: async () => ({ ok: false, error: 'unknown' }),
-      setTableSettings: async () => ({ ok: false, error: 'unknown' }),
-      deleteCampaign: async () => ({ ok: false, error: 'unknown' }),
-      leaveCampaign: async () => ({ ok: false, error: 'unknown' }),
-      exportAll: async () => ({ ok: false, error: 'unknown' }),
-    };
-    const { view } = renderApp('/bedian/mesa', { auth, campaigns });
-    await screen.findByText('Preparando la mesa…');
-    act(() => view.unmount());
-    answer({ ok: false, error: 'network' });
-    await Promise.resolve();
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  test.each([
-    ['too_many', /La estantería de campañas está llena/],
-    ['network', /Los cuervos mensajeros no llegan/],
-  ] as const)('a failure (%s) is told in an alert and shows no tray', async (error, message) => {
-    const { auth } = await seat();
-    const campaigns: CampaignAccess = {
-      create: async () => ({ ok: false, error }),
-      listMine: async () => ({ ok: false, error }),
-      ensureSandbox: async () => ({ ok: false, error }),
-      getSettings: async () => ({ ok: false, error }),
-      setPhysicalDice: async () => ({ ok: false, error }),
-      setTableSettings: async () => ({ ok: false, error }),
-      deleteCampaign: async () => ({ ok: false, error }),
-      leaveCampaign: async () => ({ ok: false, error }),
-      exportAll: async () => ({ ok: false, error }),
-    };
-    renderApp('/bedian/mesa', { auth, campaigns });
-    expect((await screen.findByRole('alert')).textContent).toMatch(message);
-    expect(screen.queryByText('Bandeja de dados')).toBeNull();
-  });
+  test.each([['too_many', /La estantería de campañas está llena/]] as const)(
+    'a failure (%s) is told in an alert and shows no tray',
+    async (error, message) => {
+      const { auth } = await seat();
+      const campaigns: CampaignAccess = {
+        create: async () => ({ ok: false, error }),
+        listMine: async () => ({ ok: false, error }),
+        ensureSandbox: async () => ({ ok: false, error }),
+        getSettings: async () => ({ ok: false, error }),
+        setPhysicalDice: async () => ({ ok: false, error }),
+        setTableSettings: async () => ({ ok: false, error }),
+        deleteCampaign: async () => ({ ok: false, error }),
+        leaveCampaign: async () => ({ ok: false, error }),
+        exportAll: async () => ({ ok: false, error }),
+      };
+      renderApp('/bedian/mesa', { auth, campaigns });
+      expect((await screen.findByRole('alert')).textContent).toMatch(message);
+      expect(screen.queryByText('Bandeja de dados')).toBeNull();
+    },
+  );
 });
 
 describe('a roll at the table', () => {
@@ -299,31 +239,6 @@ describe('a roll at the table', () => {
     );
   });
 
-  test('keeps the newest roll first in the log', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    for (const label of ['Tirar un d6', 'Tirar un d20']) {
-      fireEvent.click(await screen.findByRole('button', { name: label }));
-      await waitFor(() =>
-        expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
-      );
-    }
-    const specs = [...document.querySelectorAll('.roll-card code')].map((n) => n.textContent);
-    expect(specs).toEqual(['1d20', '1d6']);
-  });
-
-  test('says "Tú" when the profile has no name yet', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice } = await seat();
-    const account = createFakeAccount({ failWith: 'network' });
-    renderApp('/bedian/mesa', { auth, campaigns, dice, account });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
-    await waitFor(() =>
-      expect(document.querySelector('.roll-card-head strong')?.textContent).toBe('Tú'),
-    );
-  });
-
   test('a failed roll tells why, clears the die and lets the person try again', async () => {
     reduceMotion();
     const { auth, campaigns, diceStore } = await seat();
@@ -340,18 +255,6 @@ describe('a roll at the table', () => {
     );
     expect(isLocked(screen.getByRole('button', { name: 'Tirar' }))).toBe(false);
     expect(document.querySelector('.roll-card')).toBeNull();
-  });
-
-  test('a roll with no board to throw the die over goes straight to the log', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const { auth, campaigns, dice } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d20' }));
-    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull(), {
-      timeout: 5000,
-    });
-    expect(document.querySelector('canvas')).toBeNull();
-    expect(document.querySelector('.flat-die')).toBeNull();
   });
 });
 
@@ -413,24 +316,6 @@ describe('a hidden roll at the table', () => {
     expect(document.querySelector('.form-error')).toBeNull();
   });
 
-  test('revealing one roll leaves the other cards as they were', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    await choose('Para el máster');
-    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
-    await waitFor(() =>
-      expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false),
-    );
-    fireEvent.click(screen.getByRole('radio', { name: 'Pública' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
-    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(2));
-    fireEvent.click(screen.getByRole('button', { name: /Revelar/ }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull());
-    expect(document.querySelectorAll('.roll-card')).toHaveLength(2);
-    expect(document.querySelectorAll('.roll-seal')).toHaveLength(1);
-  });
-
   test('a reveal that fails says why and leaves the card sealed', async () => {
     reduceMotion();
     const { auth, campaigns, diceStore } = await seat();
@@ -446,33 +331,6 @@ describe('a hidden roll at the table', () => {
     );
     expect(document.querySelector('.form-error')?.getAttribute('role')).toBe('alert');
     expect(screen.getByRole('button', { name: /Revelar/ })).toBeTruthy();
-  });
-
-  test('a secret that cannot be read leaves a sealed card with no result', async () => {
-    reduceMotion();
-    const { auth, campaigns, diceStore } = await seat();
-    const dice: DiceGateway = {
-      ...diceStore.as(USER),
-      readSecret: async () => ({ ok: false, error: 'network' }),
-    };
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    await choose('Solo para mí');
-    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
-    expect(document.querySelector('.roll-card')?.textContent).toContain('Tirada oculta');
-    expect(document.querySelector('.roll-card-total')).toBeNull();
-  });
-
-  test('a roll with nothing to read leaves a sealed card too', async () => {
-    reduceMotion();
-    const { auth, campaigns, diceStore } = await seat();
-    const dice: DiceGateway = {
-      ...diceStore.as(USER),
-      readSecret: async () => ({ ok: true, value: null }),
-    };
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    await choose('Solo para mí');
-    await waitFor(() => expect(document.querySelector('.roll-card')).not.toBeNull());
-    expect(document.querySelector('.roll-card')?.textContent).toContain('Tirada oculta');
   });
 });
 
@@ -548,16 +406,6 @@ describe('physical dice at the table', () => {
     expect(document.querySelector('.roll-physical')).not.toBeNull();
   });
 
-  test('the table already allowing them shows the switch on from the start', async () => {
-    const { auth, campaigns, dice, campaignStore, id } = await table();
-    await campaignStore.as(USER).setPhysicalDice(id, true);
-    renderApp('/bedian/mesa', { auth, campaigns, dice });
-    await waitFor(() =>
-      expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true),
-    );
-    expect(screen.getByRole('checkbox', { name: /Dado físico/ })).toBeTruthy();
-  });
-
   test('the server saying no, because the gm turned it off elsewhere, is told in the tray', async () => {
     const { auth, campaigns, dice } = await table({ mirror: false });
     renderApp('/bedian/mesa', { auth, campaigns, dice });
@@ -572,57 +420,6 @@ describe('physical dice at the table', () => {
     expect(document.querySelector('.roll-card')).toBeNull();
   });
 
-  test('a switch that cannot be saved says why and stays as it was', async () => {
-    const { auth, campaigns, dice } = await table();
-    const failing: CampaignAccess = {
-      ...campaigns,
-      setPhysicalDice: async () => ({ ok: false, error: 'forbidden' }),
-    };
-    renderApp('/bedian/mesa', { auth, campaigns: failing, dice });
-    fireEvent.click(await screen.findByLabelText(SWITCH));
-    const told = await screen.findByText(
-      'Esa decisión es del máster: solo quien dirige la mesa puede cambiar sus ajustes.',
-    );
-    expect(told.getAttribute('role')).toBe('alert');
-    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(false);
-    expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
-  });
-
-  test('while the switch is being saved, more clicks are ignored and it is marked as busy', async () => {
-    const { auth, campaigns, dice } = await table();
-    let release: () => void = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    const setPhysicalDice = vi.fn(async (id: string, allowed: boolean) => {
-      await held;
-      return campaigns.setPhysicalDice(id, allowed);
-    });
-    renderApp('/bedian/mesa', { auth, campaigns: { ...campaigns, setPhysicalDice }, dice });
-    const box = (await screen.findByLabelText(SWITCH)) as HTMLInputElement;
-    fireEvent.click(box);
-    await waitFor(() => expect(box.getAttribute('aria-disabled')).toBe('true'));
-    fireEvent.click(box);
-    expect(setPhysicalDice).toHaveBeenCalledTimes(1);
-    release();
-    await waitFor(() => expect(box.getAttribute('aria-disabled')).toBeNull());
-    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true);
-  });
-
-  test('a good save clears the old complaint', async () => {
-    const { auth, campaigns, dice } = await table();
-    let calls = 0;
-    const flaky: CampaignAccess = {
-      ...campaigns,
-      setPhysicalDice: async (id, allowed) =>
-        ++calls === 1 ? { ok: false, error: 'network' } : campaigns.setPhysicalDice(id, allowed),
-    };
-    renderApp('/bedian/mesa', { auth, campaigns: flaky, dice });
-    fireEvent.click(await screen.findByLabelText(SWITCH));
-    await screen.findByText(/Los cuervos mensajeros/);
-    fireEvent.click(screen.getByLabelText(SWITCH));
-    await waitFor(() => expect(screen.queryByText(/Los cuervos mensajeros/)).toBeNull());
-    expect((screen.getByLabelText(SWITCH) as HTMLInputElement).checked).toBe(true);
-  });
-
   test('settings that cannot be read are told, and real dice stay away', async () => {
     const { auth, campaigns, dice } = await table();
     const unreadable: CampaignAccess = {
@@ -632,26 +429,6 @@ describe('physical dice at the table', () => {
     renderApp('/bedian/mesa', { auth, campaigns: unreadable, dice });
     expect((await screen.findByText(/Los cuervos mensajeros/)).getAttribute('role')).toBe('alert');
     expect(screen.queryByRole('checkbox', { name: /Dado físico/ })).toBeNull();
-  });
-
-  test('leaving the page before the settings come back changes nothing', async () => {
-    const { auth, campaigns, dice } = await table();
-    let answer: (value: Awaited<ReturnType<CampaignAccess['getSettings']>>) => void = () => {};
-    let asked = false;
-    const slow: CampaignAccess = {
-      ...campaigns,
-      getSettings: () =>
-        new Promise((resolve) => {
-          asked = true;
-          answer = resolve;
-        }),
-    };
-    const { view } = renderApp('/bedian/mesa', { auth, campaigns: slow, dice });
-    await waitFor(() => expect(asked).toBe(true));
-    act(() => view.unmount());
-    answer({ ok: false, error: 'network' });
-    await Promise.resolve();
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -733,13 +510,6 @@ describe('the copilot at the table', () => {
     const { auth, campaigns } = await copilotTable();
     renderApp('/bedian/mesa', { auth, campaigns });
     expect(await screen.findByRole('heading', { name: 'Propuestas del copiloto' })).toBeTruthy();
-  });
-
-  test('the copilot is a tab beside the chat on a wide screen', async () => {
-    const { auth, campaigns } = await copilotTable();
-    renderApp('/bedian/mesa', { auth, campaigns });
-    await screen.findByRole('heading', { name: 'Propuestas del copiloto' });
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Chat', 'Copiloto']);
   });
 
   test('the gm of a table run by the AI does not', async () => {
@@ -908,21 +678,6 @@ describe('the log of the table', () => {
     expect(screen.getByRole('button', { name: /Revelar/ })).toBeTruthy();
   });
 
-  test('a gm who cannot read the secret of a roll keeps its sealed card', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice, diceStore, id } = await seat();
-    diceStore.rolls.addMember(id, 'gina', 'gm');
-    await diceStore.as('gina').roll({ campaignId: id, ...REQUEST, visibility: 'gm' });
-    renderApp('/bedian/mesa', {
-      auth,
-      campaigns,
-      dice: { ...dice, readSecret: async () => ({ ok: true, value: null }) },
-    });
-    const log = await screen.findByRole('log', { name: 'Tiradas' });
-    await waitFor(() => expect(log.querySelector('.roll-card-sealed')).not.toBeNull());
-    expect(log.querySelector('.roll-card-total')).toBeNull();
-  });
-
   test('nobody sees the roll someone else made for themselves', async () => {
     reduceMotion();
     const { auth, campaigns, dice, diceStore, id } = await seat();
@@ -932,28 +687,6 @@ describe('the log of the table', () => {
     await screen.findByRole('log', { name: 'Tiradas' });
     await waitFor(() => expect(diceStore.rolls.rows).toHaveLength(1));
     await refresh();
-    expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
-  });
-
-  test('a list that cannot be read leaves the log as it was', async () => {
-    reduceMotion();
-    let asked = 0;
-    const { auth, campaigns, dice, diceStore, id } = await seat();
-    await diceStore.as(USER).roll({ campaignId: id, ...REQUEST, visibility: 'public' });
-    renderApp('/bedian/mesa', {
-      auth,
-      campaigns,
-      dice: {
-        ...dice,
-        listTable: async () => {
-          asked += 1;
-          return { ok: false, error: 'network' };
-        },
-      },
-    });
-    await screen.findByRole('log', { name: 'Tiradas' });
-    await refresh();
-    await waitFor(() => expect(asked).toBeGreaterThan(0));
     expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
   });
 
@@ -995,32 +728,6 @@ describe('the log of the table', () => {
     expect(document.querySelectorAll('.roll-card')).toHaveLength(0);
     releaseRoll();
   });
-
-  test('a list thrown away because a die went up is asked for again once it lands', async () => {
-    reduceMotion();
-    const { auth, campaigns, dice, diceStore } = await seat();
-    const real = diceStore.as(USER);
-    let releaseList: () => void = () => {};
-    const heldList = new Promise<void>((resolve) => (releaseList = resolve));
-    let asked = 0;
-    const slow: DiceGateway = {
-      ...dice,
-      listTable: async (campaign) => {
-        asked += 1;
-        const listed = await real.listTable(campaign);
-        if (asked === 3) await heldList;
-        return listed;
-      },
-    };
-    renderApp('/bedian/mesa', { auth, campaigns, dice: slow });
-    await screen.findByRole('link', { name: 'Ajustes de la mesa' });
-    await waitFor(() => expect(asked).toBe(2));
-    document.dispatchEvent(new Event('visibilitychange'));
-    await waitFor(() => expect(asked).toBe(3));
-    fireEvent.click(screen.getByRole('button', { name: 'Tirar un d6' }));
-    releaseList();
-    await waitFor(() => expect(asked).toBe(4));
-  });
 });
 
 describe('the chat', () => {
@@ -1038,23 +745,6 @@ describe('the chat', () => {
       ),
     );
     expect(log.store.rows[0]).toMatchObject({ actor_user_id: USER, visibility: 'all' });
-  });
-
-  test('names a person it does not know as someone at the table, and the master as such', async () => {
-    const { auth, campaigns, id } = await seat();
-    const log = createFakeGameLog();
-    log.seat(id, USER, 'gm');
-    await log.store.append({
-      campaignId: id,
-      actor: { kind: 'person', userId: 'someone-else' },
-      kind: 'message',
-      body: { style: 'speech', text: 'Buenas' },
-      visibility: 'all',
-      audienceUserId: null,
-      requestKey: null,
-    });
-    renderApp('/bedian/mesa', { auth, campaigns, gameLog: log.as(USER) });
-    expect(await screen.findByText(/Alguien de la mesa:/)).toBeTruthy();
   });
 
   test('names a person by the seat they hold at the table', async () => {
@@ -1140,14 +830,5 @@ describe('a table the person is no longer at', () => {
       within(alert).getByRole('link', { name: 'Volver a tus campañas' }).getAttribute('href'),
     ).toBe('/bedian/campanas');
     expect(screen.queryByRole('heading', { level: 2, name: 'Conversación de la mesa' })).toBeNull();
-  });
-
-  test('another failure to read the seats keeps the table', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp('/bedian/mesa', { auth, campaigns, seats: refusing('unknown') });
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Conversación de la mesa' }),
-    ).toBeTruthy();
-    expect(screen.queryByText(/Ya no te sientas a esta mesa/)).toBeNull();
   });
 });

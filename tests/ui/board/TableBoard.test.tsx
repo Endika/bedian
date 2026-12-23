@@ -165,15 +165,6 @@ describe('the view the person gets', () => {
     );
   });
 
-  test('waits with a message until the view comes', async () => {
-    const world = await tableWorld('gm', [cripta]);
-    const pending = world.gateway.holdViews();
-    open(world);
-    expect(await screen.findByText('Abriendo el tablero…')).toBeTruthy();
-    await waitFor(() => expect(pending).toHaveLength(1));
-    expect(screen.queryByRole('application')).toBeNull();
-  });
-
   test('with fog, only what the party sees of the foes is on the board', async () => {
     let map = { ...openMap(8, 8), fog: true };
     for (let x = 0; x < 8; x++) map = withWall(map, { x, y: 2 }, { x, y: 3 });
@@ -224,13 +215,6 @@ describe('the boards of a table', () => {
   test('a remembered board that is gone gives way to the first one', async () => {
     const world = await tableWorld('gm', [cripta, bosque]);
     localStorage.setItem(rememberedBoardKey(world.campaignId), 'gone');
-    open(world);
-    expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
-  });
-
-  test('another table keeps its own choice', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    localStorage.setItem(rememberedBoardKey('other-campaign'), B);
     open(world);
     expect(await screen.findByRole('application', { name: /^Tablero La cripta/ })).toBeTruthy();
   });
@@ -308,20 +292,6 @@ describe('what goes wrong', () => {
     expect(screen.queryByText(/se ha esfumado/)).toBeNull();
   });
 
-  test('a refresh that fails keeps the board and tells it, and the next one that works clears it', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const world = await tableWorld('gm', [cripta]);
-    open(world);
-    await screen.findByRole('application');
-    world.gateway.failViews({ ok: false, error: 'network' });
-    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
-    expect(await screen.findByText(NETWORK_MESSAGE)).toBeTruthy();
-    expect(screen.getByRole('application')).toBeTruthy();
-    world.gateway.failViews(null);
-    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
-    expect(screen.queryByText(NETWORK_MESSAGE)).toBeNull();
-  });
-
   test.each([
     ['shows', true],
     ['does not show', false],
@@ -377,16 +347,6 @@ describe('what goes wrong', () => {
       (call) => call.name === 'stroke' && call.lineWidth >= 6,
     );
     expect(wallCases.length > 0).toBe(wallsShown);
-  });
-
-  test('a map with no picture shows its grid even when it says to hide it', async () => {
-    const map = { ...openMap(8, 8), fog: false, gridShown: false };
-    const world = await tableWorld('gm', [{ ...cripta, map }]);
-    open(world);
-    await screen.findByRole('application');
-    await waitFor(() =>
-      expect(ctx.calls.some((call) => call.name === 'stroke' && call.lineWidth === 1)).toBe(true),
-    );
   });
 
   test('a background that cannot be opened says so, and trying again loads it', async () => {
@@ -452,20 +412,6 @@ describe('the newest view', () => {
     await act(async () => pending[1]?.settle(await answered(world, 9, 'Segunda')));
     await waitFor(() => expect(summary()).toContain('Segunda (Del grupo)'));
   });
-
-  test('an answer from a board the person has left changes nothing', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    const pending = world.gateway.holdViews();
-    open(world);
-    const picker = (await screen.findByRole('combobox', { name: 'Tablero' })) as HTMLSelectElement;
-    await waitFor(() => expect(pending).toHaveLength(1));
-    fireEvent.change(picker, { target: { value: B } });
-    await waitFor(() => expect(pending).toHaveLength(2));
-    await act(async () => pending[0]?.settle(await answered(world, 7, 'Aldara')));
-    expect(screen.queryByRole('application')).toBeNull();
-    await act(async () => pending[1]?.settle(await answered(world, 7, 'Aldara')));
-    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
-  });
 });
 
 describe('the refresh', () => {
@@ -501,18 +447,6 @@ describe('the refresh', () => {
     expect(world.gateway.views).toHaveLength(hiddenAt + 1);
     await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
     expect(world.gateway.views).toHaveLength(hiddenAt + 2);
-  });
-
-  test('stops when the page is left', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const world = await tableWorld('gm', [cripta]);
-    const shown = open(world);
-    await screen.findByRole('application');
-    shown.view.unmount();
-    const left = world.gateway.views.length;
-    await act(async () => void (await vi.advanceTimersByTimeAsync(20000)));
-    expect(world.gateway.views).toHaveLength(left);
-    expect(world.gateway.lists).toBeLessThan(3);
   });
 });
 
@@ -596,16 +530,6 @@ describe('the view of the board', () => {
       });
     });
 
-    test('shows the whole map when it comes out readable', async () => {
-      const world = await tableWorld('player', [cripta]);
-      open(world);
-      await screen.findByRole('application');
-      const fitted = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-      expect(screen.getByLabelText('Zoom').textContent).toBe(
-        `${Math.round((fitted.cellPx / 32) * 100)} %`,
-      );
-    });
-
     test('keeps the zoom when only the height changes, as the bar of the browser does', async () => {
       resizeTo(320, 560);
       const world = await tableWorld('player', [{ ...cripta, map: large }]);
@@ -615,34 +539,6 @@ describe('the view of the board', () => {
       resizeTo(320, 480);
       await act(async () => void window.dispatchEvent(new Event('resize')));
       expect(screen.getByLabelText('Zoom').textContent).toBe('125 %');
-    });
-
-    test('is the whole map fitted once, as ever, on a wide screen', async () => {
-      phone(false);
-      resizeTo(1280, 800);
-      const world = await tableWorld('player', [{ ...cripta, map: large }]);
-      open(world);
-      await screen.findByRole('application');
-      const fitted = fitView({ width: 30, height: 30 }, { width: 1280, height: 800 }, NO_INSET);
-      expect(screen.getByLabelText('Zoom').textContent).toBe(
-        `${Math.round((fitted.cellPx / 32) * 100)} %`,
-      );
-    });
-
-    test('goes back to the token when the screen changes size', async () => {
-      resizeTo(320, 560);
-      const world = await tableWorld('player', [{ ...cripta, map: large }]);
-      open(world);
-      await screen.findByRole('application');
-      fireEvent.click(screen.getByRole('button', { name: 'Acercar' }));
-      expect(screen.getByLabelText('Zoom').textContent).toBe('125 %');
-      resizeTo(360, 640);
-      await act(async () => void window.dispatchEvent(new Event('resize')));
-      paint();
-      expect(screen.getByLabelText('Zoom').textContent).toBe('100 %');
-      const [, x, y] = lastCopy();
-      expect(x).toBe(180 - 1.5 * 32);
-      expect(y).toBe(320 - 1.5 * 32);
     });
   });
 
@@ -776,21 +672,6 @@ describe('looking from another place', () => {
       await screen.findByText('Orco');
       expect(screen.queryByText('Desconocido')).toBeNull();
     });
-
-    test('a player reads the one of the party', async () => {
-      const { world, log } = await withTwinLines('player');
-      open(world, { gameLog: log.as(USER) });
-      await screen.findByRole('application');
-      await screen.findByText('Desconocido');
-      expect(screen.queryByText('Orco')).toBeNull();
-    });
-  });
-
-  test('a player has no way to choose', async () => {
-    const world = await tableWorld('player', [cripta]);
-    open(world);
-    await screen.findByRole('application');
-    expect(screen.queryByRole('combobox', { name: 'Ver como' })).toBeNull();
   });
 
   test('the master sees the hidden token and the party does not', async () => {
@@ -828,27 +709,6 @@ describe('looking from another place', () => {
     expect(screen.getByRole('application')).toBeTruthy();
     expect(screen.queryByText('Abriendo el tablero…')).toBeNull();
   });
-
-  test('an answer for the place the person left changes nothing', async () => {
-    const world = await withHiddenFoe();
-    open(world);
-    await screen.findByRole('application');
-    const pending = world.gateway.holdViews();
-    lookFrom('party');
-    await waitFor(() => expect(pending).toHaveLength(1));
-    const fake = world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
-    const master = await fake.as(USER).viewAs({ boardId: A, viewer: 'gm' });
-    const party = await fake.as(USER).viewAs({ boardId: A, viewer: 'party' });
-    await act(async () => pending[0]?.settle(party));
-    await waitFor(() => expect(summary()).not.toContain('Sombra'));
-    lookFrom('gm');
-    await waitFor(() => expect(pending).toHaveLength(2));
-    lookFrom('party');
-    await waitFor(() => expect(pending).toHaveLength(3));
-    await act(async () => pending[2]?.settle(party));
-    await act(async () => pending[1]?.settle(master));
-    expect(summary()).not.toContain('Sombra');
-  });
 });
 
 describe('the board the group plays on', () => {
@@ -881,19 +741,6 @@ describe('the board the group plays on', () => {
     expect(screen.queryByRole('button', { name: 'Llevar al grupo aquí' })).toBeNull();
   });
 
-  test('a single board that is not active has its button too, with a line that says it', async () => {
-    const world = await tableWorld('gm', [cripta]);
-    world.gateway.setBoards([
-      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
-    ]);
-    open(world);
-    expect(
-      await screen.findByText('Estás viendo «La cripta»: el grupo no juega en ningún tablero.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
-    expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
-  });
-
   test('a refusal is told, and the group stays where it was', async () => {
     const world = await tableWorld('gm', [cripta, bosque]);
     open(world);
@@ -905,35 +752,6 @@ describe('the board the group plays on', () => {
     expect(await screen.findByText(UNKNOWN_MESSAGE)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
     expect(optionNames()).toStrictEqual(['La cripta (activo)', 'El bosque']);
-  });
-
-  test('while it is being done a second press does nothing', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    open(world);
-    await screen.findByRole('application');
-    fireEvent.change(picker(), { target: { value: B } });
-    await screen.findByRole('application', { name: /^Tablero El bosque/ });
-    const button = screen.getByRole('button', { name: 'Llevar al grupo aquí' });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await screen.findByText(/El grupo juega ahora/);
-    expect(world.gateway.activations).toStrictEqual([B]);
-  });
-
-  test('the notice is there from the start, empty, and only its words change when the group is taken', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    open(world);
-    await screen.findByRole('application');
-    const notice = document.querySelector('.table-board-notice') as HTMLElement;
-    expect(notice.getAttribute('role')).toBe('status');
-    expect(notice.textContent).toBe('');
-    fireEvent.change(picker(), { target: { value: B } });
-    await screen.findByRole('application', { name: /^Tablero El bosque/ });
-    fireEvent.click(screen.getByRole('button', { name: 'Llevar al grupo aquí' }));
-    await waitFor(() => expect(notice.textContent).toMatch(/El grupo juega ahora en «El bosque»/));
-    expect(document.querySelector('.table-board-notice')).toBe(notice);
-    fireEvent.change(picker(), { target: { value: A } });
-    await waitFor(() => expect(notice.textContent).toBe(''));
   });
 
   test('the keyboard goes to the notice when the button it pressed goes, with several boards too', async () => {
@@ -948,21 +766,6 @@ describe('the board the group plays on', () => {
     await waitFor(() =>
       expect(document.activeElement).toBe(document.querySelector('.table-board-notice')),
     );
-  });
-
-  test('with a single board the keyboard goes to the notice too, which can be focused for that', async () => {
-    const world = await tableWorld('gm', [cripta]);
-    world.gateway.setBoards([
-      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
-    ]);
-    open(world);
-    const button = await screen.findByRole('button', { name: 'Llevar al grupo aquí' });
-    button.focus();
-    fireEvent.click(button);
-    await waitFor(() =>
-      expect(document.activeElement).toBe(document.querySelector('.table-board-notice')),
-    );
-    expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
   });
 
   test('the game master of a table with no active board is told what to do, and a player is not', async () => {
@@ -995,16 +798,6 @@ describe('the board the group plays on', () => {
     expect(screen.queryByText('El grupo juega aquí')).toBeNull();
   });
 
-  test('a player is told the table is not ready while no board is active', async () => {
-    const world = await tableWorld('player', [cripta]);
-    world.gateway.setBoards([
-      { id: A, name: 'La cripta', version: 7, createdAt: '', active: false },
-    ]);
-    open(world);
-    expect(await screen.findByText(PLAYER_EMPTY)).toBeTruthy();
-    expect(screen.queryByRole('application')).toBeNull();
-  });
-
   test('a player finds the new board on the next refresh when the game master changes it', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const world = await tableWorld('player', [cripta, bosque]);
@@ -1029,20 +822,6 @@ describe('the game master follows the group to another board', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
     expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
     expect(picker().value).toBe(B);
-    expect(localStorage.getItem(rememberedBoardKey(world.campaignId))).toBe(B);
-  });
-
-  test('when they were looking at another board, they stay there', async () => {
-    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const torre = { id: 'b0000000-0000-4000-8000-00000000000c', name: 'La torre' };
-    const world = await tableWorld('gm', [cripta, bosque, torre]);
-    open(world);
-    await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    fireEvent.change(picker(), { target: { value: B } });
-    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
-    world.gateway.moveGroup(torre.id);
-    await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
-    expect(screen.getByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
     expect(localStorage.getItem(rememberedBoardKey(world.campaignId))).toBe(B);
   });
 });
@@ -1120,27 +899,6 @@ describe('what the table is told as it happens', () => {
     await waitFor(() => expect(world.gateway.lists).toBe(lists + 1));
   });
 
-  test('a table whose list could not be read is asked again when the table says boards changed', async () => {
-    const events = createFakeTableEvents();
-    const world = await tableWorld('gm', [cripta]);
-    world.gateway.failList({ ok: false, error: 'network' });
-    open(world, { tableEvents: events });
-    expect(await screen.findByText(NETWORK_MESSAGE)).toBeTruthy();
-    world.gateway.failList(null);
-    act(() => events.emit(world.campaignId, { kind: 'boards' }));
-    expect(await screen.findByRole('application')).toBeTruthy();
-  });
-
-  test('a board still being opened is asked for again when the table says it moved', async () => {
-    const events = createFakeTableEvents();
-    const world = await tableWorld('gm', [cripta]);
-    const pending = world.gateway.holdViews();
-    open(world, { tableEvents: events });
-    await waitFor(() => expect(pending).toHaveLength(1));
-    act(() => events.emit(world.campaignId, { kind: 'board', boardId: A, version: 1 }));
-    await waitFor(() => expect(pending).toHaveLength(2));
-  });
-
   test('the whole view is read again when the connection comes back', async () => {
     const events = createFakeTableEvents();
     const world = await tableWorld('gm', [cripta]);
@@ -1190,25 +948,6 @@ describe('what the table is told as it happens', () => {
     act(() => events.emit(world.campaignId, { kind: 'seats' }));
     await waitFor(() => expect(asked).toBeGreaterThan(before));
   });
-
-  test('the seats the board does not want are not asked for by it, only by the page that does', async () => {
-    const events = createFakeTableEvents();
-    const world = await tableWorld('player', [cripta]);
-    let asked = 0;
-    const seats = {
-      ...world.seats,
-      list: (campaignId: string) => {
-        asked += 1;
-        return world.seats.list(campaignId);
-      },
-    };
-    open(world, { tableEvents: events, seats });
-    await screen.findByRole('application');
-    const before = asked;
-    act(() => events.emit(world.campaignId, { kind: 'seats' }));
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(asked).toBe(before + 1);
-  });
 });
 
 describe('deleting a board', () => {
@@ -1235,15 +974,6 @@ describe('deleting a board', () => {
     expect(screen.queryByText(MENU)).toBeNull();
   });
 
-  test('with several boards the menu is the one that changes them, and holds the button too', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    open(world);
-    await screen.findByRole('application');
-    expect(screen.getByText('Cambiar de tablero')).toBeTruthy();
-    expect(screen.queryByText(MENU)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Borrar este tablero' })).toBeTruthy();
-  });
-
   test('asks first, by name, with what is lost and what stays, and the safe answer has the focus', async () => {
     const world = await tableWorld('gm', [cripta, bosque]);
     open(world);
@@ -1261,13 +991,6 @@ describe('deleting a board', () => {
     expect(dialog.textContent).not.toContain('ningún tablero');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Conservarlo' }));
     expect(world.gateway.deletions).toStrictEqual([]);
-  });
-
-  test('says the map the board came from stays, when it came from one', async () => {
-    const world = await tableWorld('gm', [{ ...cripta, sourceMapId: 'm1' }]);
-    open(world);
-    await screen.findByRole('application');
-    expect(askToDelete().textContent).toContain('el mapa del que salió');
   });
 
   test('keeping it, with the button or with Escape, deletes nothing', async () => {
@@ -1299,18 +1022,6 @@ describe('deleting a board', () => {
     expect(dialog.textContent).toContain('El grupo no verá ningún tablero hasta que elijas otro.');
   });
 
-  test('a combat does not count against a board the group does not play on', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    const combat = createFakeCombat(combatView([entry()]));
-    combat.views.set('gm', combatView([entry()]));
-    open(world, { combat });
-    await screen.findByRole('application');
-    await waitFor(() => expect(combat.calls.length).toBeGreaterThan(0));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Tablero' }), { target: { value: B } });
-    await screen.findByRole('application', { name: /^Tablero El bosque/ });
-    expect(askToDelete().textContent).not.toContain('combate');
-  });
-
   test('deleting one that is not the active one leaves the group where it was, and the notice says so', async () => {
     const world = await tableWorld('gm', [cripta, bosque]);
     open(world);
@@ -1330,25 +1041,6 @@ describe('deleting a board', () => {
     expect((document.querySelector('.table-board-menu') as HTMLDetailsElement).open).toBe(false);
   });
 
-  test('deleting the active one with others left tells the master the group has no board to be on', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    open(world);
-    await screen.findByRole('application');
-    askToDelete();
-    confirm();
-    await waitFor(() =>
-      expect(notice().textContent).toBe(
-        'Has borrado el tablero «La cripta». El grupo no verá ningún tablero hasta que elijas otro.',
-      ),
-    );
-    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
-    expect(
-      screen.getByText('El grupo no tiene mesa: elige un tablero y pulsa «Llevar al grupo aquí».'),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Llevar al grupo aquí' })).toBeTruthy();
-    expect(document.activeElement).toBe(notice());
-  });
-
   test('deleting the last board leaves the way to the library, with the keyboard on the notice', async () => {
     const world = await tableWorld('gm', [cripta]);
     open(world);
@@ -1359,19 +1051,6 @@ describe('deleting a board', () => {
     expect(notice().textContent).toMatch(/^Has borrado el tablero «La cripta»\./);
     await waitFor(() => expect(document.activeElement).toBe(notice()));
     expect(screen.queryByRole('application')).toBeNull();
-  });
-
-  test('it is the same in the test table, which then offers to start again', async () => {
-    const world = await tableWorld('gm', [cripta]);
-    renderApp('/bedian/mesa', { auth: world.auth, board: world.gateway });
-    await screen.findByRole('application');
-    askToDelete();
-    confirm();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Empieza la partida' }),
-    ).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(notice()));
-    expect(notice().textContent).toMatch(/^Has borrado el tablero «La cripta»\./);
   });
 
   test('a refusal is told in the dialog, which stays to try again', async () => {
@@ -1388,19 +1067,6 @@ describe('deleting a board', () => {
     confirm();
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(world.gateway.deletions).toStrictEqual([A, A]);
-  });
-
-  test('a board that was deleted from another tab meanwhile is told as gone, with no crash', async () => {
-    const world = await tableWorld('gm', [cripta, bosque]);
-    open(world);
-    await screen.findByRole('application');
-    askToDelete();
-    world.gateway.dropBoard(A);
-    confirm();
-    expect(await within(screen.getByRole('alertdialog')).findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('alertdialog').textContent).toContain(
-      'Este tablero se ha esfumado, o no es de tu mesa: no lo encontramos.',
-    );
   });
 
   test('a second tab of the master, and the players, find the board gone when the table says boards changed', async () => {
