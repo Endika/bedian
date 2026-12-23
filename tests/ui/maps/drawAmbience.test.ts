@@ -338,6 +338,20 @@ describe('dust', () => {
     expect(Math.max(0, ...alphas(two, [5 * 20 + 7]))).toBeGreaterThan(0.22);
   });
 
+  test('drift enough to be seen, and never far from their place', () => {
+    const map = mapOf(layer('dust', [105], 3));
+    const places = Array.from({ length: 24 }, (_, step) => named(draw(map, step / 2), 'fillRect'));
+    expect(places[0]?.length).toBeGreaterThan(0);
+    places[0]?.forEach((_, mote) => {
+      for (const axis of [0, 1]) {
+        const along = places.map((rects) => rects[mote]?.args[axis] as number);
+        const span = Math.max(...along) - Math.min(...along);
+        expect(span).toBeGreaterThan(0.55 * 40);
+        expect(span).toBeLessThanOrEqual(0.6 * 40 + 1e-9);
+      }
+    });
+  });
+
   test('twinkle: the brightness of a mote changes with time', () => {
     const map = mapOf(layer('dust', [105], 3));
     const seen = new Set<number>();

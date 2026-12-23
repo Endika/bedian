@@ -231,6 +231,8 @@ describe('the ambience of the map', () => {
   } as GridMap;
   const strokes = (calls: Call[]) =>
     calls.filter((call) => call.name === 'stroke' && call.strokeStyle === '#bcd4f2');
+  const lines = (calls: Call[]) =>
+    calls.filter(({ name }) => name === 'moveTo' || name === 'lineTo').map(({ args }) => args);
   const hidden = (value: boolean) => vi.spyOn(document, 'hidden', 'get').mockReturnValue(value);
   const battery = (level: number, charging: boolean) => {
     const target = new EventTarget();
@@ -257,24 +259,24 @@ describe('the ambience of the map', () => {
     expect(frames.size).toBe(1);
   });
 
-  test('is not drawn and nothing is scheduled when less motion is asked for: the map is its still picture', () => {
+  test('is drawn once and stays still when less motion is asked for', () => {
     motion(false);
     render(<MapCanvas {...props({ map: rainy })} />);
     flush(1000);
-    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(strokes(ctx.calls)).toHaveLength(1);
     expect(frames.size).toBe(0);
   });
 
-  test('is not drawn when the browser asks to save data', () => {
+  test('is drawn once and stays still when the browser asks to save data', () => {
     motion(true);
     Object.assign(navigator, { connection: { saveData: true } });
     render(<MapCanvas {...props({ map: rainy })} />);
     flush(1000);
-    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(strokes(ctx.calls)).toHaveLength(1);
     expect(frames.size).toBe(0);
   });
 
-  test('is not drawn on a low battery, and is on a charging one', async () => {
+  test('is still on a low battery, and moves on a charging one', async () => {
     motion(true);
     battery(0.1, false);
     const low = render(<MapCanvas {...props({ map: rainy })} />);
@@ -282,14 +284,14 @@ describe('the ambience of the map', () => {
     ctx.calls.length = 0;
     flush(1000);
     flush(1100);
-    expect(strokes(ctx.calls)).toHaveLength(0);
+    expect(strokes(ctx.calls)).toHaveLength(1);
     expect(frames.size).toBe(0);
     await act(async () => low.unmount());
     battery(0.1, true);
     render(<MapCanvas {...props({ map: rainy })} />);
     await act(async () => {});
     flush(1000);
-    expect(strokes(ctx.calls).length).toBeGreaterThan(0);
+    expect(frames.size).toBe(1);
   });
 
   test('follows the battery: it stops when it drops and is back when it charges', async () => {
@@ -347,18 +349,20 @@ describe('the ambience of the map', () => {
     expect(removed).toHaveBeenCalledTimes(2);
   });
 
-  test('falls back to still for good when the first two seconds run under 24 frames a second', () => {
+  test('stays where it was, for good, when the first two seconds run under 24 frames a second', () => {
     motion(true);
     render(<MapCanvas {...props({ map: rainy })} />);
     flush(1000);
     act(() => {
       for (let now = 1100; now <= 3300; now += 100) flush(now);
     });
+    const before = lines(ctx.calls);
     ctx.calls.length = 0;
     flush(3400);
     expect(frames.size).toBe(0);
-    flush(3500);
-    expect(strokes(ctx.calls)).toHaveLength(0);
+    const after = lines(ctx.calls);
+    expect(strokes(ctx.calls)).toHaveLength(1);
+    expect(after).toEqual(before.slice(-after.length));
   });
 
   test('keeps moving when the first two seconds run at 60 frames a second', () => {

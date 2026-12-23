@@ -176,6 +176,7 @@ export function MapCanvas(props: MapCanvasProps) {
   const paints = useRef<{ theme: number; palette: Palette; textures: Textures } | null>(null);
   const renderer = useMemo(() => createRenderer(browserSurface), []);
   const started = useRef(performance.now());
+  const ambienceTime = useRef(0);
   const latest = useRef(props);
   latest.current = props;
   const [measured, setMeasured] = useState<Size | null>(null);
@@ -234,6 +235,7 @@ export function MapCanvas(props: MapCanvasProps) {
       }
       const { palette, textures } = paints.current;
       last = now;
+      if (moving) ambienceTime.current = (now - started.current) / 1000;
       renderer.render(ctx, {
         map,
         view: snapped(view, pixelRatio),
@@ -244,7 +246,7 @@ export function MapCanvas(props: MapCanvasProps) {
         textures,
         dark: isDark(palette.ground),
         time: animate ? (now - started.current) / 1000 : null,
-        ambienceTime: moving ? (now - started.current) / 1000 : null,
+        ambienceTime: ambienceTime.current,
         overlay: { selection, cursor, tool, hover, run, zone: hoverZone, ghost },
         background,
         portraits,
