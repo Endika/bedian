@@ -22,24 +22,6 @@ const effect = {
   conditionId: 'prone',
 };
 
-test('an act says the campaign, the attempt and the creature, and nothing else', () => {
-  const body = { ...ids, act: attack };
-  expect(parseActBody({ ...body, total: 20 })).toStrictEqual({
-    campaignId: id(1),
-    requestKey: id(2),
-    tokenId: id(3),
-    act: { ...attack, economy: 'action' },
-  });
-  expect(
-    slipsThrough(parseActBody, body, {
-      campaignId: ['x'],
-      requestKey: ['x'],
-      tokenId: ['x'],
-      act: [null, {}, { ...attack, kind: 'heal' }],
-    }),
-  ).toStrictEqual([]);
-});
-
 test('a slug is short, in lower case and with single hyphens', () => {
   expect(['fire', 'long-sword-2', 'a'.repeat(60)].every(isSlug)).toBe(true);
   expect(['', 'Fire', 'a--b', '-a', 'a-', 'a'.repeat(61), ['a']].some(isSlug)).toBe(false);

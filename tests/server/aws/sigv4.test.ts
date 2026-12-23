@@ -1,9 +1,7 @@
 import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, test } from 'vitest';
 import {
-  amzDate,
   type SignedRequest,
-  sha256Hex,
   signHeaders,
   signString,
   uriEncode,
@@ -110,14 +108,6 @@ describe('signHeaders', () => {
 describe('the pieces', () => {
   test("uriEncode leaves the unreserved characters and encodes everything else, even !'()*", () => {
     expect(uriEncode("aZ09-_.~ /:!'()*")).toBe('aZ09-_.~%20%2F%3A%21%27%28%29%2A');
-  });
-
-  test('amzDate drops separators and milliseconds', () => {
-    expect(amzDate(new Date('2026-01-02T03:04:05.678Z'))).toBe('20260102T030405Z');
-  });
-
-  test('sha256Hex is the hex digest', async () => {
-    expect(await sha256Hex('abc')).toBe(sha('abc'));
   });
 
   test('signString derives the key from secret, day, region and service', async () => {

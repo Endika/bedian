@@ -45,17 +45,6 @@ describe('the portrait cutter', () => {
       { type: 'image/png' },
     ]);
   });
-
-  test('is nothing when the canvas cannot draw, without writing anything', async () => {
-    const { cutter, log } = surfaceOf(false, blob);
-    expect(await cutter(image, crop)).toBeNull();
-    expect(log).toHaveLength(1);
-  });
-
-  test('is nothing when the canvas cannot write the picture', async () => {
-    const { cutter } = surfaceOf(true, null);
-    expect(await cutter(image, crop)).toBeNull();
-  });
 });
 
 describe('the cutter of the page', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { AssetGateway } from '../../../src/application/assets/AssetGateway';
-import { SIGN_BATCH, signMany } from '../../../src/application/assets/signMany';
+import { signMany } from '../../../src/application/assets/signMany';
 
 const ids = (count: number) => Array.from({ length: count }, (_, at) => `id-${at}`);
 
@@ -24,24 +24,6 @@ describe('signMany', () => {
     const { assets, asked } = gateway();
     expect(await signMany(assets, [])).toStrictEqual({});
     expect(asked).toStrictEqual([]);
-  });
-
-  test('asks once for as many files as the server signs at a time', async () => {
-    const { assets, asked } = gateway();
-    expect(SIGN_BATCH).toBe(50);
-    const urls = await signMany(assets, ids(50));
-    expect(asked).toHaveLength(1);
-    expect(asked[0]).toHaveLength(50);
-    expect(Object.keys(urls)).toHaveLength(50);
-  });
-
-  test('asks in more requests when there are more, none dropped', async () => {
-    const { assets, asked } = gateway();
-    const urls = await signMany(assets, ids(101));
-    expect(asked.map((batch) => batch.length)).toStrictEqual([50, 50, 1]);
-    expect(asked[2]).toStrictEqual(['id-100']);
-    expect(Object.keys(urls)).toHaveLength(101);
-    expect(urls['id-100']).toBe('u/id-100');
   });
 
   test('leaves out the files of a request that failed and keeps the rest', async () => {

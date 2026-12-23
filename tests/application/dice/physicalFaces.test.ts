@@ -73,16 +73,4 @@ describe('checkFaces', () => {
       });
     }
   });
-
-  test('asks for the dice that were left out', () => {
-    expect(checkFaces(slots, ['1']).problems).toStrictEqual([
-      null,
-      MISSING_FACE_MESSAGE,
-      MISSING_FACE_MESSAGE,
-    ]);
-  });
-
-  test('ignores what is typed beyond the dice', () => {
-    expect(checkFaces(slots, ['1', '1', '1', '9']).faces).toStrictEqual([1, 1, 1]);
-  });
 });

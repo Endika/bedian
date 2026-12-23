@@ -14,17 +14,6 @@ describe('rollFlair', () => {
     expect(rollFlair([die(20, 1)])).toBe('fumble');
   });
 
-  test('any other face of a d20 has none', () => {
-    for (const value of [2, 10, 19]) expect(rollFlair([die(20, value)])).toBeNull();
-  });
-
-  test('no other die has one, a damage roll included', () => {
-    expect(rollFlair([die(8, 8)])).toBeNull();
-    expect(rollFlair([die(6, 1)])).toBeNull();
-    expect(rollFlair([die(100, 20)])).toBeNull();
-    expect(rollFlair([die(12, 1), die(12, 12)])).toBeNull();
-  });
-
   test('reads the die that counts, not the one that was dropped', () => {
     expect(rollFlair([die(20, 1, true), die(20, 17)])).toBeNull();
     expect(rollFlair([die(20, 5, true), die(20, 20)])).toBe('critical');

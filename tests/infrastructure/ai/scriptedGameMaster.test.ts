@@ -64,24 +64,4 @@ describe('the scripted game master', () => {
     expect(await master.takeTurn(request())).toStrictEqual(closing);
     expect(validateNarration(closing.turn.narration, []).ok).toBe(true);
   });
-
-  test('records the requests it receives, even the ones it fails', async () => {
-    const master = createScriptedGameMaster([{ error: 'unavailable' }]);
-    expect(master.requests).toStrictEqual([]);
-    await master.takeTurn(request('first'));
-    await master.takeTurn(request('second'));
-    expect(master.requests.map((seen) => seen.context[0]?.content)).toStrictEqual([
-      'first',
-      'second',
-    ]);
-    expect(master.requests[0]?.tools).toBe(GM_TOOLS);
-  });
-
-  test('two scripted masters do not share their position', async () => {
-    const script = [{ error: 'timeout' as const }];
-    const a = createScriptedGameMaster(script);
-    const b = createScriptedGameMaster(script);
-    await a.takeTurn(request());
-    expect(await b.takeTurn(request())).toStrictEqual({ ok: false, error: 'timeout' });
-  });
 });

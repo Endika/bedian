@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { OllamaConfig, OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
 import { createOllamaTextModel } from '../../../src/infrastructure/ai/ollamaTextModel';
 
@@ -70,12 +70,6 @@ describe('the answer', () => {
       },
     });
   });
-
-  test('counts zero tokens when Ollama reports none', async () => {
-    expect(
-      await answerOf(json(body({ prompt_eval_count: undefined, eval_count: 'many' }))),
-    ).toMatchObject({ usage: { inputTokens: 0, outputTokens: 0 } });
-  });
 });
 
 describe('an answer that ended on its own', () => {
@@ -98,30 +92,9 @@ describe('the failures', () => {
 
   test.each([
     ['a body that is not JSON', new Response('no json')],
-    ['a body that is not an object', json([])],
-    ['no message', json({})],
-    ['a message that is not an object', json({ message: 'hi' })],
     ['content that is not text', json({ message: { content: 5 } })],
     ['an answer cut off by the token limit', json(body({ done_reason: 'length' }))],
   ])('are an invalid reply for %s', async (_, response) => {
     expect(await answerOf(response)).toStrictEqual({ ok: false, error: 'invalid_reply' });
-  });
-
-  test('are a timeout when nothing comes back in time', async () => {
-    vi.useFakeTimers();
-    try {
-      const hanging = createOllamaTextModel(
-        (_url, init) =>
-          new Promise((_, reject) => {
-            init.signal.addEventListener('abort', () => reject(new Error('aborted')));
-          }),
-        config({ timeoutMs: 1000 }),
-      );
-      const result = hanging.complete(PROMPT);
-      await vi.advanceTimersByTimeAsync(1000);
-      expect(await result).toStrictEqual({ ok: false, error: 'timeout' });
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });

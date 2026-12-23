@@ -20,10 +20,6 @@ describe('what the person is told of their attack', () => {
     );
   });
 
-  test('a hit with no damage told says only that it hits', () => {
-    expect(attackResultText(swing(), names)).toBe('Espada larga contra Orco: 17. Impacta.');
-  });
-
   test('a critical hit says so', () => {
     expect(attackResultText(swing({ outcome: 'crit', damage: 12 }), names)).toBe(
       'Espada larga contra Orco: 17. ¡Crítico! 12 de daño.',

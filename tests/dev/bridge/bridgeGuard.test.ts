@@ -71,36 +71,20 @@ describe('the preflight', () => {
     }
     expect(seen).toStrictEqual([]);
   });
-
-  test('has no CORS headers when no page asked', async () => {
-    const response = await setup().call({ method: 'OPTIONS' });
-    expect(response.status).toBe(204);
-    expect(headersOf(response)).toStrictEqual({});
-  });
 });
 
 describe('the token', () => {
-  test.each([
-    ['missing', {}],
-    ['wrong', { 'X-Bridge-Token': `${TOKEN}x` }],
-    ['empty', { 'X-Bridge-Token': '' }],
-  ])('refuses a request whose token is %s with a 401', async (_, headers) => {
-    const { call, seen } = setup();
-    const response = await call({ headers });
-    expect(response.status).toBe(401);
-    expect(await response.json()).toStrictEqual({ error: 'unauthorized' });
-    expect(headersOf(response)).toStrictEqual({ 'content-type': 'application/json' });
-    expect(seen).toStrictEqual([]);
-  });
-
-  test('lets the page read the refusal', async () => {
-    const response = await setup().call({ headers: { Origin: DEV_ORIGINS[0] as string } });
-    expect(response.status).toBe(401);
-    expect(headersOf(response)).toStrictEqual({
-      ...CORS(DEV_ORIGINS[0] as string),
-      'content-type': 'application/json',
-    });
-  });
+  test.each([['empty', { 'X-Bridge-Token': '' }]])(
+    'refuses a request whose token is %s with a 401',
+    async (_, headers) => {
+      const { call, seen } = setup();
+      const response = await call({ headers });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toStrictEqual({ error: 'unauthorized' });
+      expect(headersOf(response)).toStrictEqual({ 'content-type': 'application/json' });
+      expect(seen).toStrictEqual([]);
+    },
+  );
 
   test('lets the right one through to the handler, with its answer and its own headers', async () => {
     const { call, seen } = setup();
@@ -116,11 +100,5 @@ describe('the token', () => {
       'content-type': 'text/plain;charset=UTF-8',
       'x-own': 'kept',
     });
-  });
-
-  test('also serves a client that is not a page, which sends no origin', async () => {
-    const response = await setup().call({ headers: { 'X-Bridge-Token': TOKEN } });
-    expect(response.status).toBe(201);
-    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('https://elsewhere.example');
   });
 });

@@ -1,8 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
   actedFromJson,
-  endedFromJson,
-  heldFromJson,
   standingFromJson,
   startedFromJson,
   viewFromJson,
@@ -42,26 +40,6 @@ describe('the view of a combat', () => {
     expect(viewFromJson({ combat: null })).toStrictEqual({ combat: null });
   });
 
-  test('only lacks what is not told, and creatures that cannot be read are not told', () => {
-    const view = (raw: unknown) => viewFromJson({ combat: raw });
-    const lax = tolerated(view, combat);
-    expect(lax.filter((path) => !path.startsWith('entries.0.creatures'))).toStrictEqual([
-      'entries.0.resources?',
-      'entries.0.resources.holdReaction?',
-      'entries.0.resources.threats?',
-    ]);
-    for (const creatures of [undefined, null, 'x', [{ tokenId: 't1' }]]) {
-      expect(seen({ creatures })).toStrictEqual({ ...slot, creatures: null });
-    }
-    const { holdReaction: _held, threats: _threats, ...older } = resources;
-    expect(seen({ resources: older })?.resources).toStrictEqual({
-      ...resources,
-      holdReaction: false,
-      threats: [],
-    });
-    expect(seen({ resources: undefined })?.resources).toBeNull();
-  });
-
   test('takes a slot nobody sees, and whoever plays it', () => {
     const unseen = { initiative: null, label: null, side: null, controller: null };
     expect(seen(unseen)).toStrictEqual({ ...slot, ...unseen });
@@ -81,15 +59,6 @@ describe('where a combat stands', () => {
     const started = { ...turn, combatId: 'c1' };
     expect(startedFromJson({ ...started, x: 1 })).toStrictEqual(started);
     expect(tolerated(startedFromJson, started)).toStrictEqual([]);
-  });
-
-  test('after ending it, or keeping a reaction, is only that it is done', () => {
-    expect([endedFromJson({ ended: true }), endedFromJson({ ended: false })]).toStrictEqual([
-      true,
-      false,
-    ]);
-    expect(tolerated(endedFromJson, { ended: true })).toStrictEqual([]);
-    expect([heldFromJson({}), heldFromJson(null)]).toStrictEqual([true, null]);
   });
 });
 

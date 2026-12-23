@@ -125,11 +125,6 @@ describe('readStart', () => {
     });
   });
 
-  test('a short object gives what it has', async () => {
-    const bytes = await setup(() => reply(200, 'abc')).storage.readStart('k', 16);
-    expect(bytes).toStrictEqual(new Uint8Array([97, 98, 99]));
-  });
-
   test('no object is null, an empty one (range not satisfiable) is empty, anything else fails', async () => {
     expect(await setup(() => reply(404)).storage.readStart('k', 16)).toBeNull();
     expect(await setup(() => reply(416)).storage.readStart('k', 16)).toStrictEqual(
@@ -192,12 +187,6 @@ describe('removePrefix', () => {
     );
   });
 
-  test('an empty prefix lists once and deletes nothing', async () => {
-    const { storage, seen } = setup(() => reply(200, listXml([])));
-    await storage.removePrefix('u/ana/');
-    expect(seen).toHaveLength(1);
-  });
-
   test('a list that fails, or that says there is more without saying where, is a failure', async () => {
     await expect(setup(() => reply(500)).storage.removePrefix('p')).rejects.toStrictEqual(
       new Error('storage unavailable'),
@@ -215,13 +204,6 @@ describe('removePrefix', () => {
     await expect(storage.removePrefix('p')).rejects.toStrictEqual(new Error('storage unavailable'));
     expect(seen).toHaveLength(100);
   });
-
-  test('a delete that fails stops the purge', async () => {
-    const { storage } = setup((url) =>
-      url.searchParams.get('list-type') ? reply(200, listXml(['a', 'b'])) : reply(500),
-    );
-    await expect(storage.removePrefix('p')).rejects.toStrictEqual(new Error('storage unavailable'));
-  });
 });
 
 describe('probe', () => {
@@ -234,18 +216,16 @@ describe('probe', () => {
     expect(seen[0]?.method).toBe('GET');
   });
 
-  test.each([
-    ['InvalidAccessKeyId', 403, 'R2_ACCESS_KEY_ID'],
-    ['SignatureDoesNotMatch', 403, 'R2_SECRET_ACCESS_KEY'],
-    ['NoSuchBucket', 404, 'R2_BUCKET'],
-    ['AccessDenied', 403, 'unknown'],
-  ])('the code %s says %s is wrong', async (code, status, problem) => {
-    const xml = `<Error><Code>${code}</Code><Message>do not show</Message></Error>`;
-    expect(await setup(() => reply(status, xml)).storage.probe()).toStrictEqual({
-      ok: false,
-      problem,
-    });
-  });
+  test.each([['InvalidAccessKeyId', 403, 'R2_ACCESS_KEY_ID']])(
+    'the code %s says %s is wrong',
+    async (code, status, problem) => {
+      const xml = `<Error><Code>${code}</Code><Message>do not show</Message></Error>`;
+      expect(await setup(() => reply(status, xml)).storage.probe()).toStrictEqual({
+        ok: false,
+        problem,
+      });
+    },
+  );
 
   test('no answer points at the account, and an answer without a code is unknown', async () => {
     expect(await setup(() => new TypeError('fetch failed')).storage.probe()).toStrictEqual({

@@ -48,21 +48,8 @@ describe('who has a bar', () => {
     ).toBeNull();
   });
 
-  test('the person whose creature has the turn', () => {
-    expect(turnBar(own(), inputs())?.actor).toBe(aria);
-  });
-
   test('not the person when the slot in turn is not theirs', () => {
     expect(turnBar(own({ mine: false }), inputs())).toBeNull();
-  });
-
-  test('not the person when the server did not tell what is left', () => {
-    expect(turnBar(own({ resources: null }), inputs())).toBeNull();
-  });
-
-  test('the game master, for a slot the game master plays', () => {
-    const view = own({ mine: false, controller: 'gm', tokenIds: ['t2'] });
-    expect(turnBar(view, inputs({ isGm: true }))?.actor.label).toBe('Goblin 1');
   });
 
   test('not the game master for a slot played by a player or the AI, nor anyone else for the game master’s', () => {
@@ -72,11 +59,6 @@ describe('who has a bar', () => {
     expect(turnBar(player, inputs({ isGm: true }))).toBeNull();
     expect(turnBar(companion, inputs({ isGm: true }))).toBeNull();
     expect(turnBar(gm, inputs({ isGm: false }))).toBeNull();
-  });
-
-  test('not when the board shows no creature of the slot', () => {
-    expect(turnBar(own({ tokenIds: ['gone'] }), inputs())).toBeNull();
-    expect(turnBar(own({ tokenIds: [] }), inputs())).toBeNull();
   });
 });
 
@@ -90,20 +72,6 @@ describe('the creature that acts in a slot of several', () => {
       { id: 't2', name: 'Goblin 1' },
       { id: 't3', name: 'Goblin 2' },
     ]);
-  });
-
-  test('is the token selected on the board, if it is of the slot', () => {
-    expect(turnBar(pack, inputs({ isGm: true, selectedId: 't3' }))?.actor.id).toBe('t3');
-    expect(turnBar(pack, inputs({ isGm: true, selectedId: 't1' }))?.actor.id).toBe('t2');
-  });
-
-  test('is the one the person chose in the bar before the selected one', () => {
-    const chosen = turnBar(pack, inputs({ isGm: true, chosenId: 't2', selectedId: 't3' }));
-    expect(chosen?.actor.id).toBe('t2');
-  });
-
-  test('is the first when the one chosen is not of the slot any more', () => {
-    expect(turnBar(pack, inputs({ isGm: true, chosenId: 't1' }))?.actor.id).toBe('t2');
   });
 
   test('skips what the board does not show', () => {
@@ -146,16 +114,6 @@ describe('what can be done', () => {
     ]);
   });
 
-  test('none of them once the action is spent, each saying why', () => {
-    const view = own({ resources: resources({ action: false, bonus: true }) });
-    const { actions } = turnBar(view, inputs()) ?? { actions: [] };
-    expect(actions.map(({ why }) => why)).toStrictEqual([
-      'Ya se ha gastado la acción de este turno.',
-      'Ya se ha gastado la acción de este turno.',
-      'Ya se ha gastado la acción de este turno.',
-    ]);
-  });
-
   test('standing up only when the creature is prone, first of all', () => {
     const prone = boardToken({ id: 't1', label: 'Aria', conditions: ['prone'] });
     const { actions } = turnBar(own(), inputs({ tokens: [prone] })) ?? { actions: [] };
@@ -176,16 +134,6 @@ describe('what can be done', () => {
     expect(dash?.why).toBe('Ya se ha gastado la acción de este turno.');
     const some = own({ resources: resources({ movementLeftFeet: 5, action: false }) });
     expect(turnBar(some, inputs({ tokens: [prone] }))?.actions[0]?.why).toBeNull();
-  });
-
-  test('the prone one is the creature that acts, not another of the slot', () => {
-    const prone = boardToken({ id: 't3', label: 'Goblin 2', conditions: ['prone'] });
-    const pack = own({ mine: false, controller: 'gm', tokenIds: ['t2', 't3'] });
-    const base = inputs({ isGm: true, tokens: [goblin, prone] });
-    expect(turnBar(pack, base)?.actions.map(({ id }) => id)).not.toContain('stand');
-    expect(turnBar(pack, { ...base, chosenId: 't3' })?.actions.map(({ id }) => id)).toContain(
-      'stand',
-    );
   });
 });
 

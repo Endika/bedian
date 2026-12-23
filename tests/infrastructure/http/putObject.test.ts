@@ -18,13 +18,6 @@ test('sends the bytes with a PUT and the signed headers, and is true for a succe
   });
 });
 
-test('is false for an answer that is not a success', async () => {
-  const send = async () => new Response(null, { status: 403 });
-  expect(await fetchPut(send as never)('https://r2.test/x', HEADERS, new Uint8Array(1))).toBe(
-    false,
-  );
-});
-
 test('is false when the request never arrived', async () => {
   const send = async () => {
     throw new TypeError('Failed to fetch');

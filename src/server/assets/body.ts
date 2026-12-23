@@ -2,7 +2,7 @@ import { between, fields, mapped, reader } from '../../domain/shared/schema';
 import { uuid } from '../body';
 import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } from './rules';
 
-export const MAX_SIGN_IDS = 50;
+const MAX_SIGN_IDS = 50;
 
 /** Any field read off a body that is not an object is simply missing. */
 const record = (body: unknown): Record<string, unknown> => (body ?? {}) as Record<string, unknown>;

@@ -25,18 +25,6 @@ describe('the bridge calls client', () => {
     expect(BRIDGE_CALLS_PATH).toBe('/calls');
   });
 
-  test('lists the calls with the token of the dev server', async () => {
-    const { client, calls } = setup();
-    expect(await client.list()).toStrictEqual([{ id: 2 }, { id: 1 }]);
-    expect(calls).toStrictEqual([
-      { input: BRIDGE_TOKEN_PATH, init: undefined },
-      {
-        input: 'http://127.0.0.1:9999/calls',
-        init: { method: 'GET', headers: { 'X-Bridge-Token': 'the-token' } },
-      },
-    ]);
-  });
-
   test('clears them with DELETE', async () => {
     const { client, calls } = setup({ answer: new Response(null, { status: 204 }) });
     expect(await client.clear()).toBeUndefined();

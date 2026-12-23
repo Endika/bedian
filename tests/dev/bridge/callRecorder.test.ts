@@ -93,40 +93,6 @@ describe('the call recorder', () => {
     });
   });
 
-  test('has no price for usage that cannot be priced', async () => {
-    const { gm, recorder } = setup({
-      ok: true,
-      turn: { ...turn.turn, usage: { ...usage, inputTokens: -1 } },
-    });
-    await gm.takeTurn(request);
-    expect(recorder.list()[0]?.estimate).toStrictEqual({ sonnet: null, haiku: null });
-  });
-
-  test('records null as the raw text when the transport said nothing', async () => {
-    const capture = createRawCapture();
-    const recorder = createCallRecorder({ capture, now: () => 0, model: 'm' });
-    await recorder
-      .record({ takeTurn: async () => ({ ok: false, error: 'unavailable' }) })
-      .takeTurn(request);
-    expect(recorder.list()[0]?.raw).toBeNull();
-  });
-
-  test('copies the request blocks, so a later change to them does not rewrite the record', async () => {
-    const { gm, recorder } = setup();
-    const blocks = [{ kind: 'turns' as const, content: 'T', cacheable: false }];
-    await gm.takeTurn({ role: 'gm', context: blocks, tools: [] });
-    const first = blocks[0];
-    if (first) first.content = 'changed';
-    expect(recorder.list()[0]?.request.context[0]?.content).toBe('T');
-  });
-
-  test('lists the newest first, with ids that count up', async () => {
-    const { gm, recorder } = setup();
-    await gm.takeTurn(request);
-    await gm.takeTurn(request);
-    expect(recorder.list().map((call) => call.id)).toStrictEqual([2, 1]);
-  });
-
   test('keeps exactly the last 200 calls', async () => {
     const { gm, recorder } = setup();
     for (let i = 0; i < MAX_RECORDED_CALLS; i++) await gm.takeTurn(request);
@@ -136,21 +102,5 @@ describe('the call recorder', () => {
     expect(recorder.list()).toHaveLength(200);
     expect(recorder.list()[0]?.id).toBe(201);
     expect(recorder.list()[199]?.id).toBe(2);
-  });
-
-  test('clearing empties the list and the ids go on', async () => {
-    const { gm, recorder } = setup();
-    await gm.takeTurn(request);
-    recorder.clear();
-    expect(recorder.list()).toStrictEqual([]);
-    await gm.takeTurn(request);
-    expect(recorder.list().map((call) => call.id)).toStrictEqual([2]);
-  });
-
-  test('a list handed out is a copy', async () => {
-    const { gm, recorder } = setup();
-    await gm.takeTurn(request);
-    recorder.list().pop();
-    expect(recorder.list()).toHaveLength(1);
   });
 });

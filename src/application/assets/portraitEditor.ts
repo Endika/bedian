@@ -18,7 +18,7 @@ export const ZOOM_STEP = 0.1;
 export const START_CONTROLS: PortraitControls = { zoom: 1, x: 50, y: 50 };
 
 /** The view of the picture that the controls ask for. */
-export const viewOf = (picked: Picked, controls: PortraitControls): PortraitView => ({
+const viewOf = (picked: Picked, controls: PortraitControls): PortraitView => ({
   width: picked.width,
   height: picked.height,
   centerX: (picked.width * controls.x) / 100,

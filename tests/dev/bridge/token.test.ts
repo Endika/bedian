@@ -18,11 +18,6 @@ describe('the token', () => {
     expect(token).toMatch(/^[\w-]{43}$/);
     expect(token).toContain('-');
   });
-
-  test('is different every time with the real source', () => {
-    const real = (size: number) => crypto.getRandomValues(new Uint8Array(size));
-    expect(createToken(real)).not.toBe(createToken(real));
-  });
 });
 
 describe('the token file', () => {

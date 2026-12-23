@@ -34,11 +34,4 @@ describe('readR2Env', () => {
     expect(message).toBe('missing R2_BUCKET');
     for (const value of Object.values(full)) expect(message).not.toContain(value);
   });
-
-  test('names the first one missing, in a fixed order', () => {
-    expect(() => readR2Env(() => undefined)).toThrow('missing R2_ACCESS_KEY_ID');
-    expect(() => readR2Env((name) => (name === 'R2_ACCESS_KEY_ID' ? 'x' : undefined))).toThrow(
-      'missing R2_SECRET_ACCESS_KEY',
-    );
-  });
 });

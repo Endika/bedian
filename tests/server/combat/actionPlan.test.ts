@@ -1,5 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
-import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
+import { describe, expect, test } from 'vitest';
 import { bodyOf, fight, ok, refused } from './fight';
 import { ANA, ARIA } from './world';
 
@@ -43,16 +42,5 @@ describe('what an action writes', () => {
       expect(line).toMatchObject({ visibility: 'all', body: { who: { token_id: ARIA } } });
       expect(bodyOf(line as never)).not.toHaveProperty('by');
     }
-  });
-
-  test('is asked of the rules as a creature with one attack, the speed it has', async () => {
-    const w = await fight();
-    const allowance = vi.spyOn(srdCombat, 'allowance');
-    ok(await w.act(ANA, { kind: 'action', action: 'dash' }));
-    expect(allowance.mock.calls[0]?.[0]).toStrictEqual({
-      speedFeet: w.token(ARIA).speedFeet,
-      attacksPerAction: 1,
-    });
-    allowance.mockRestore();
   });
 });

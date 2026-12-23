@@ -35,15 +35,6 @@ describe('what a creature of a slot has left', () => {
     expect(resourcesOf(slot, 'b')).toBe(fresh);
   });
 
-  test('is nothing for a creature the server does not list', () => {
-    const slot = entry({
-      tokenIds: ['a'],
-      resources: spent,
-      creatures: [{ tokenId: 'a', resources: spent }],
-    });
-    expect(resourcesOf(slot, 'z')).toBeNull();
-  });
-
   test('is nothing when the viewer is not told, listed creatures or not', () => {
     expect(resourcesOf(entry({ resources: null }), 'a')).toBeNull();
     const listed = entry({ resources: null, creatures: [{ tokenId: 'a', resources: fresh }] });

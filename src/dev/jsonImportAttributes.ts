@@ -9,7 +9,7 @@ export function jsonImportEnd(): string {
 }
 
 /** The code with `import('./x.json', { with: { type: 'json' } })` turned into `import('./x.json')`. */
-export function stripJsonImportAttributes(code: string): string {
+function stripJsonImportAttributes(code: string): string {
   return code.replaceAll(jsonImportEnd(), ')');
 }
 

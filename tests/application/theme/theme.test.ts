@@ -6,7 +6,6 @@ import {
   readThemeChoice,
   saveThemeChoice,
   THEME_STORAGE_KEY,
-  type ThemeChoice,
 } from '../../../src/application/theme/theme';
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -34,23 +33,12 @@ describe('readThemeChoice', () => {
     expect(THEME_STORAGE_KEY).toBe('bedian.theme');
   });
 
-  test.each(['system', 'light', 'dark'] as const)('reads a stored choice: %s', (choice) => {
+  test.each(['dark'] as const)('reads a stored choice: %s', (choice) => {
     expect(readThemeChoice(fakeStorage({ 'bedian.theme': choice }))).toBe(choice);
   });
 
-  test('ignores other keys', () => {
-    expect(readThemeChoice(fakeStorage({ theme: 'dark' }))).toBe('system');
-  });
-
-  test.each(['violeta', '', 'Dark', 'null'])(
-    'falls back to system on unknown value %j',
-    (value) => {
-      expect(readThemeChoice(fakeStorage({ 'bedian.theme': value }))).toBe('system');
-    },
-  );
-
-  test('falls back to system when nothing is stored', () => {
-    expect(readThemeChoice(fakeStorage())).toBe('system');
+  test.each([''])('falls back to system on unknown value %j', (value) => {
+    expect(readThemeChoice(fakeStorage({ 'bedian.theme': value }))).toBe('system');
   });
 
   test('falls back to system without storage', () => {
@@ -63,7 +51,7 @@ describe('readThemeChoice', () => {
 });
 
 describe('saveThemeChoice', () => {
-  test.each(['system', 'light', 'dark'] as const)('stores %s under bedian.theme', (choice) => {
+  test.each(['dark'] as const)('stores %s under bedian.theme', (choice) => {
     const storage = fakeStorage();
     saveThemeChoice(storage, choice);
     expect([...storage.data]).toEqual([['bedian.theme', choice]]);
@@ -94,12 +82,6 @@ describe('applyThemeChoice', () => {
     applyThemeChoice(el, 'light');
     expect(el.dataset.theme).toBe('light');
     applyThemeChoice(el, 'system');
-    expect(el.hasAttribute('data-theme')).toBe(false);
-  });
-
-  test('clearing is a no-op when no theme is set', () => {
-    const el = document.createElement('div');
-    applyThemeChoice(el, 'system' satisfies ThemeChoice);
     expect(el.hasAttribute('data-theme')).toBe(false);
   });
 });

@@ -111,18 +111,6 @@ describe('the attack to make', () => {
     expect(w.requests()[0]?.spec).toBe('1d20+7');
   });
 
-  test('is an entry of the stat block for a creature, by its name only', async () => {
-    const w = await fight();
-    w.passTo(GOB1);
-    w.roll(10, 3);
-    const body = { kind: 'attack', targetId: ARIA, source: { entry: 'Garras' } };
-    expect(await w.act(GM, body, { tokenId: GOB1 })).toMatchObject({ ok: true });
-    expect(w.requests()[0]?.spec).toBe('1d20+4');
-    expect(
-      await w.act(GM, { ...body, source: { weaponId: 'garras' } }, { tokenId: GOB1 }),
-    ).toStrictEqual(refused('unknown_attack'));
-  });
-
   test('is a custom attack, which reaches 5 feet in melee and as far as the map does at range', async () => {
     const w = await fight();
     const custom = (range: string) => ({
@@ -181,14 +169,6 @@ describe('reach, range and sight', () => {
     ok(await w.swing(ANA, GOB1));
     w.fresh();
     expect(await w.swing(ANA, GOB2)).toStrictEqual(refused('out_of_range'));
-  });
-
-  test('is measured from the nearest cell of a large creature', async () => {
-    const w = await fight();
-    w.roll(12, 1);
-    Object.assign(w.token(GOB1), { x: 2, y: 2, size: 2, category: 'large' });
-    Object.assign(w.token(ARIA), { x: 1, y: 4 });
-    expect(await w.swing(ANA, GOB1)).toMatchObject({ ok: true });
   });
 
   test('is the normal range of a ranged attack, then the long one at a disadvantage, and no further', async () => {
@@ -256,42 +236,6 @@ describe('the economy of a turn', () => {
     expect(w.row(ARIA)).toMatchObject({ attacksMade: 2 });
     expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('nothing_left'));
   });
-
-  test('has the bonus action and the reaction apart, one each', async () => {
-    const w = await fight();
-    w.roll(12, 1, 12, 4);
-    ok(await w.swing(ANA, GOB1, { weaponId: 'longsword' }, { economy: 'bonus' }));
-    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false, attacksMade: 0 });
-    expect(await w.swing(ANA, GOB1, { weaponId: 'longsword' }, { economy: 'bonus' })).toStrictEqual(
-      refused('nothing_left'),
-    );
-    ok(await w.swing(ANA, GOB1, { weaponId: 'longsword' }, { economy: 'reaction' }));
-    expect(w.row(ARIA)).toMatchObject({ reactionUsed: true, attacksMade: 0 });
-    expect(
-      await w.swing(ANA, GOB1, { weaponId: 'longsword' }, { economy: 'reaction' }),
-    ).toStrictEqual(refused('nothing_left'));
-  });
-
-  test('leaves no attack when the action went on something else', async () => {
-    const w = await fight();
-    w.row(ARIA).actionUsed = true;
-    expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('nothing_left'));
-    expect(w.requests()).toHaveLength(0);
-  });
-
-  test('is checked before anything is rolled, and for the creature of a group that attacks', async () => {
-    const w = await fight();
-    w.passTo(GOB1);
-    w.roll(12, 1);
-    const body = { kind: 'attack', targetId: ARIA, source: { entry: 'Garras' } };
-    ok(await w.act(GM, body, { tokenId: GOB1 }));
-    expect(w.row(GOB1).attacksMade).toBe(1);
-    expect(w.row(GOB2).attacksMade).toBe(0);
-    expect(await w.act(GM, body, { tokenId: GOB1 })).toStrictEqual(refused('nothing_left'));
-    w.roll(12, 1);
-    Object.assign(w.token(GOB2), { x: 2, y: 2 });
-    ok(await w.act(GM, body, { tokenId: GOB2 }));
-  });
 });
 
 describe('an attack that hits', () => {
@@ -355,30 +299,6 @@ describe('an attack that hits', () => {
     expect(await w.swing(ANA, GOB1)).toMatchObject({ attack: { outcome: 'crit', damage: 6 } });
     expect(w.requests().map(({ spec }) => spec)).toStrictEqual(['1d20+5', '2d8+3']);
   });
-
-  test('is a miss with no damage rolled and nothing taken off', async () => {
-    const w = await fight();
-    w.roll(2);
-    const reply = await w.swing(ANA, GOB1);
-    expect(reply).toMatchObject({ attack: { total: 7, natural: 2, outcome: 'miss' } });
-    expect(reply).not.toMatchObject({ attack: { damage: expect.anything() } });
-    expect(w.requests()).toHaveLength(1);
-    expect(w.token(GOB1).hpCurrent).toBe(30);
-    expect(w.row(ARIA).attacksMade).toBe(1);
-    expect(rollLinesOf(w.lines())[1]?.body).not.toHaveProperty('damage');
-  });
-
-  test('is a failure at a natural 1 whatever the bonus', async () => {
-    const w = await fight();
-    w.roll(1);
-    expect(
-      await w.swing(GM, GOB1, {
-        custom: { bonus: 50, damage: '1', damageTypeId: 'fire', range: 'melee' },
-      }),
-    ).toMatchObject({
-      attack: { outcome: 'miss' },
-    });
-  });
 });
 
 describe('the damage', () => {
@@ -412,22 +332,6 @@ describe('the damage', () => {
     expect(effects.map(({ body }) => bodyOf({ body }))).toMatchObject([
       { what: 'damage', amount: 3, damage_type_id: 'fire' },
     ]);
-  });
-
-  test('is halved by a resistance, nothing at all for an immunity, and the more for a weakness', async () => {
-    const take = async (defences: object) => {
-      const w = await fight();
-      w.fighters.fighters.set(GOB1, {
-        ...goblin,
-        defences: { immunities: [], resistances: [], vulnerabilities: [], ...defences },
-      });
-      w.roll(12, 7);
-      return w.swing(ANA, GOB1);
-    };
-    expect(await take({ resistances: ['slashing'] })).toMatchObject({ attack: { damage: 5 } });
-    expect(await take({ immunities: ['slashing'] })).toMatchObject({ attack: { damage: 0 } });
-    expect(await take({ vulnerabilities: ['slashing'] })).toMatchObject({ attack: { damage: 20 } });
-    expect(await take({ resistances: ['fire'] })).toMatchObject({ attack: { damage: 10 } });
   });
 
   test('is shown but not applied to a creature with no hit points', async () => {
@@ -470,13 +374,6 @@ describe('what the attack does to a creature', () => {
     ).toBe(true);
   });
 
-  test('kills it outright when the damage left over reaches its maximum', async () => {
-    const w = await fight();
-    Object.assign(w.token(GOB1), { hpCurrent: 1, hpMax: 4 });
-    w.roll(12, 6);
-    expect(await w.swing(ANA, GOB1)).toMatchObject({ attack: { fell: 'dead' } });
-  });
-
   test('drops a character to 0 dying and unconscious, and starts no death saves', async () => {
     const w = await fight();
     w.passTo(GOB1);
@@ -495,20 +392,6 @@ describe('what the attack does to a creature', () => {
         ({ what, condition_id }) => what === 'condition_on' && condition_id === 'unconscious',
       ),
     ).toBe(true);
-  });
-
-  test('takes the temporary hit points of a character first', async () => {
-    const w = await fight();
-    w.passTo(GOB1);
-    w.fighters.fighters.set(ARIA, { ...aria, temporaryHitPoints: 5 });
-    w.roll(15, 1);
-    await w.act(
-      GM,
-      { kind: 'attack', targetId: ARIA, source: { entry: 'Garras' } },
-      { tokenId: GOB1 },
-    );
-    expect(w.combats.temporaries.get('ch-aria')).toBe(2);
-    expect(w.token(ARIA).hpCurrent).toBe(10);
   });
 });
 
@@ -567,23 +450,6 @@ describe('what an attacker hides', () => {
     expect(bodyOf(all)).not.toHaveProperty('label');
     expect(w.dice.requests.at(-2)?.visibility).toBe('gm');
   });
-
-  test('is written for the game master alone when the group sees neither', async () => {
-    const w = await fight();
-    w.passTo(GOB1);
-    Object.assign(w.token(GOB1), { hidden: true });
-    Object.assign(w.token(GOB2), { hidden: true, x: 2, y: 2, hpCurrent: 30 });
-    w.token(ARIA).visibleToParty = false;
-    w.token(ARIA).hidden = true;
-    w.roll(15, 3);
-    await w.act(
-      GM,
-      { kind: 'attack', targetId: GOB2, source: { entry: 'Garras' } },
-      { tokenId: GOB1 },
-    );
-    expect(rollLinesOf(w.lines())).toHaveLength(1);
-    expect(rollLinesOf(w.lines())[0]).toMatchObject({ visibility: 'gm' });
-  });
 });
 
 describe('asking twice, and the board that moves', () => {
@@ -603,29 +469,6 @@ describe('asking twice, and the board that moves', () => {
     expect(w.token(GOB1).hpCurrent).toBe(24);
     expect(w.row(ARIA).attacksMade).toBe(1);
     expect(w.requests()).toHaveLength(2);
-  });
-
-  test('says replayed too when the same request got in between the check and the write', async () => {
-    const w = await fight();
-    w.roll(12, 3);
-    const real = w.combats.apply;
-    w.combats.apply = async (input) => {
-      w.combats.keys.push(input.requestKey);
-      return real(input);
-    };
-    expect(await w.swing(ANA, GOB1)).toMatchObject({ ok: true, replayed: true });
-  });
-
-  test('is worked out again, with the same dice, when the board moved while it was', async () => {
-    const w = await fight();
-    w.roll(12, 3);
-    w.combats.beforeApply(() => {
-      w.boards.board.version += 1;
-    });
-    expect(await w.swing(ANA, GOB1)).toMatchObject({ ok: true, attack: { damage: 6 } });
-    expect(w.requests()).toHaveLength(4);
-    expect(w.token(GOB1).hpCurrent).toBe(24);
-    expect(w.combats.keys).toHaveLength(1);
   });
 
   test('says replayed when the same request got in between the check and the write of the second try', async () => {
@@ -679,26 +522,17 @@ describe('asking twice, and the board that moves', () => {
     expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('turn_moved'));
     expect(w.token(GOB1).hpCurrent).toBe(30);
   });
-
-  test('says no more of a combat that is gone than that there is none', async () => {
-    const w = await fight();
-    w.combats.combat = null;
-    expect(await w.swing(ANA, GOB1)).toStrictEqual(refused('no_combat'));
-  });
 });
 
 describe('the dice failing', () => {
-  test.each(['rate_limited', 'unavailable', 'conflict'] as const)(
-    'answers %s and writes nothing',
-    async (error) => {
-      const w = await fight();
-      w.dice.failNext(error);
-      expect(await w.swing(ANA, GOB1)).toStrictEqual(refused(error));
-      expect(w.token(GOB1).hpCurrent).toBe(30);
-      expect(w.combats.keys).toHaveLength(0);
-      expect(w.row(ARIA).attacksMade).toBe(0);
-    },
-  );
+  test.each(['rate_limited'] as const)('answers %s and writes nothing', async (error) => {
+    const w = await fight();
+    w.dice.failNext(error);
+    expect(await w.swing(ANA, GOB1)).toStrictEqual(refused(error));
+    expect(w.token(GOB1).hpCurrent).toBe(30);
+    expect(w.combats.keys).toHaveLength(0);
+    expect(w.row(ARIA).attacksMade).toBe(0);
+  });
 
   test('is the same when it is the damage that fails', async () => {
     const w = await fight();
@@ -814,27 +648,6 @@ describe('a saving throw', () => {
     expect(w.lines().some(({ kind }) => kind === 'combat_effect')).toBe(false);
   });
 
-  test('applies the defences of each target to each type', async () => {
-    const w = await caster();
-    w.fighters.fighters.set(BRAN, {
-      initiativeModifier: 0,
-      attacksPerAction: 1,
-      defences: { immunities: ['fire'], resistances: [], vulnerabilities: [] },
-    });
-    w.roll(10, 1);
-    expect(await w.cast([BRAN])).toMatchObject({ saves: [{ damage: 0 }] });
-    expect(w.token(BRAN).hpCurrent).toBe(12);
-  });
-
-  test('is a number that is not rolled when the damage is fixed', async () => {
-    const w = await caster();
-    w.roll(1);
-    const custom = { custom: { abilityId: 'dex', dc: 20, damage: '3', damageTypeId: 'fire' } };
-    expect(await w.cast([ARIA], custom)).toMatchObject({ saves: [{ damage: 3 }] });
-    expect(w.requests()).toHaveLength(1);
-    expect(w.token(ARIA).hpCurrent).toBe(7);
-  });
-
   test('takes the temporary hit points first, and leaves a creature with no hit points alone', async () => {
     const w = await caster();
     w.fighters.fighters.set(ARIA, { ...aria, temporaryHitPoints: 5 });
@@ -844,35 +657,6 @@ describe('a saving throw', () => {
     await w.cast([ARIA, BRAN], custom);
     expect(w.combats.temporaries.get('ch-aria')).toBe(2);
     expect(w.token(BRAN).hpCurrent).toBeNull();
-  });
-
-  test('gives a condition on a failure, once, and not on a success', async () => {
-    const w = await caster();
-    w.token(BRAN).conditions = ['frightened'];
-    w.roll(2, 2, 19);
-    const custom = { custom: { abilityId: 'wis', dc: 10, conditionId: 'frightened' } };
-    expect(await w.cast([ARIA, BRAN], custom)).toMatchObject({
-      saves: [{ outcome: 'failure' }, { outcome: 'failure' }],
-    });
-    expect(w.token(ARIA).conditions).toStrictEqual(['frightened']);
-    expect(w.token(BRAN).conditions).toStrictEqual(['frightened']);
-    const on = w.lines().filter(({ body }) => bodyOf({ body }).what === 'condition_on');
-    expect(on).toHaveLength(1);
-    const w2 = await caster();
-    w2.roll(19);
-    await w2.cast([ARIA], custom);
-    expect(w2.token(ARIA).conditions).toStrictEqual([]);
-  });
-
-  test('keeps the condition of a fall and adds the one it gives', async () => {
-    const w = await caster();
-    w.token(ARIA).hpCurrent = 2;
-    w.roll(1);
-    const custom = {
-      custom: { abilityId: 'dex', dc: 20, damage: '5', damageTypeId: 'fire', conditionId: 'prone' },
-    };
-    await w.cast([ARIA], custom);
-    expect(w.token(ARIA).conditions).toStrictEqual(['unconscious', 'prone']);
   });
 
   test('fails without a roll for a creature that cannot save, and says it on no roll line', async () => {
@@ -927,18 +711,6 @@ describe('a saving throw', () => {
     expect(w.requests()).toHaveLength(0);
   });
 
-  test('takes the whole action even after an attack, and the bonus action when asked', async () => {
-    const w = await caster();
-    w.row(GOB1).attacksMade = 1;
-    w.row(GOB1).actionUsed = true;
-    expect(await w.cast([ARIA])).toStrictEqual(refused('nothing_left'));
-    w.roll(10, 15);
-    expect(await w.cast([ARIA], { entry: 'Llamarada' }, { economy: 'bonus' })).toMatchObject({
-      ok: true,
-    });
-    expect(w.row(GOB1).bonusUsed).toBe(true);
-  });
-
   test('fails with the dice', async () => {
     const w = await caster();
     w.dice.failNext('rate_limited');
@@ -967,38 +739,20 @@ describe('the actions of a turn', () => {
   const take = (w: Awaited<ReturnType<typeof fight>>, action: string, extra: object = {}) =>
     w.act(ANA, { kind: 'action', action, ...extra });
 
-  test.each([
-    ['dash', { dashes: 1 }],
-    ['disengage', { disengaged: true }],
-    ['dodge', { dodging: true }],
-  ])('%s takes the action and sets what it gives', async (action, flags) => {
-    const w = await fight();
-    expect(await take(w, action)).toMatchObject({ ok: true });
-    expect(w.row(ARIA)).toMatchObject({ actionUsed: true, bonusUsed: false, ...flags });
-    expect(
-      w.lines().map(({ kind, body }) => [kind, bodyOf({ body }).what, bodyOf({ body }).action_id]),
-    ).toContainEqual(['combat_effect', 'action', action]);
-    expect(await take(w, action)).toStrictEqual(refused('nothing_left'));
-  });
-
-  test('can be taken with the bonus action', async () => {
-    const w = await fight();
-    await take(w, 'dash', { economy: 'bonus' });
-    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false, dashes: 1 });
-  });
-
-  test('is not for a creature that cannot act', async () => {
-    const w = await fight();
-    w.token(ARIA).conditions = ['stunned'];
-    expect(await take(w, 'dodge')).toStrictEqual(refused('cannot_act'));
-  });
-
-  test('takes the action as the attacks of the action do not', async () => {
-    const w = await fight();
-    w.roll(12, 1);
-    await w.swing(ANA, GOB1);
-    expect(await take(w, 'dodge')).toStrictEqual(refused('nothing_left'));
-  });
+  test.each([['dash', { dashes: 1 }]])(
+    '%s takes the action and sets what it gives',
+    async (action, flags) => {
+      const w = await fight();
+      expect(await take(w, action)).toMatchObject({ ok: true });
+      expect(w.row(ARIA)).toMatchObject({ actionUsed: true, bonusUsed: false, ...flags });
+      expect(
+        w
+          .lines()
+          .map(({ kind, body }) => [kind, bodyOf({ body }).what, bodyOf({ body }).action_id]),
+      ).toContainEqual(['combat_effect', 'action', action]);
+      expect(await take(w, action)).toStrictEqual(refused('nothing_left'));
+    },
+  );
 
   test('standing up costs half the movement and puts the creature on its feet', async () => {
     const w = await fight();

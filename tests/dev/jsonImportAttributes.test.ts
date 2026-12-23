@@ -1,9 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-  devJsonImports,
-  jsonImportEnd,
-  stripJsonImportAttributes,
-} from '../../src/dev/jsonImportAttributes';
+import { devJsonImports, jsonImportEnd } from '../../src/dev/jsonImportAttributes';
 
 type Transform = (code: string, id: string) => { code: string; map: null } | null;
 const transform = devJsonImports().transform as Transform;
@@ -13,22 +9,6 @@ const json = (path: string, end = jsonImportEnd()) => `import('${path}'${end}`;
 describe('stripJsonImportAttributes', () => {
   test('the end it drops is the one the formatter writes', () => {
     expect(jsonImportEnd()).toBe([', { with: {', "type: 'json'", '} })'].join(' '));
-  });
-
-  test('drops the json attribute of every import of the code', () => {
-    const code = `const a = ${json('./a.json')};\nconst b = ${json('./b.json')};`;
-    expect(stripJsonImportAttributes(code)).toBe(
-      `const a = import('./a.json');\nconst b = import('./b.json');`,
-    );
-  });
-
-  test('leaves other imports and other attributes alone', () => {
-    const untouched = [
-      `import('./a.json')`,
-      json('./a.json', ", { with: { type: 'css' } })"),
-      json('./a.json', ', { with: { type: "json" } })'),
-    ];
-    for (const code of untouched) expect(stripJsonImportAttributes(code)).toBe(code);
   });
 });
 

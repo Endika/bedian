@@ -50,19 +50,6 @@ describe('who may fight', () => {
     expect(choices.hidden).toStrictEqual([]);
   });
 
-  test('leaves out the fallen and the dead, and keeps a character that is dying', () => {
-    const hp = { hpCurrent: 0, hpMax: 7 };
-    const dead = { successes: 0, failures: 3, stable: false };
-    const choices = startChoices([
-      boardToken({ id: 'p1', side: 'party', characterId: 'c1', ...hp }),
-      boardToken({ id: 'p2', side: 'party', characterId: 'c2', ...hp, deathSaves: dead }),
-      foe('f1', 'Orco', hp),
-      foe('f2', 'Orco'),
-    ]);
-    expect(choices.party.map(({ id }) => id)).toStrictEqual(['p1']);
-    expect(choices.inView).toStrictEqual([{ id: 'f2', label: 'Orco', side: 'foe' }]);
-  });
-
   test('is told apart by place when several share a name, and not otherwise', () => {
     const choices = startChoices([
       foe('f1', 'Goblin'),

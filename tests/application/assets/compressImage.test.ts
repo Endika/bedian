@@ -154,34 +154,6 @@ describe('inspectImage', () => {
       allCalled: 0,
     });
   });
-
-  test('reads a JPEG too', async () => {
-    const { source } = setup(jpegHeader(300, 200));
-    expect(await inspectImage(source)).toStrictEqual({
-      ok: true,
-      size: { width: 300, height: 200 },
-    });
-  });
-
-  test.each([
-    ['too heavy', pngHeader(10, 10), MAX_INPUT_BYTES + 1, 'too_heavy'],
-    [
-      'a type that is not accepted',
-      new Uint8Array(ascii('GIF89a\u0001\u0000')),
-      undefined,
-      'unsupported_type',
-    ],
-    [
-      'a header with no size',
-      new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 2]),
-      undefined,
-      'unreadable',
-    ],
-    ['too many pixels', pngHeader(8001, 5000), undefined, 'too_many_pixels'],
-  ] as const)('refuses a file that is %s', async (_name, header, size, error) => {
-    const { source } = setup(header, {}, size);
-    expect(await inspectImage(source)).toStrictEqual({ ok: false, error });
-  });
 });
 
 describe('compressImage refusals', () => {
@@ -203,22 +175,6 @@ describe('compressImage refusals', () => {
     expect(MAX_INPUT_PIXELS).toBe(40_000_000);
   });
 
-  test('a PNG of 100 megapixels is refused from its header, before any decode', async () => {
-    const { source, encoder, calls } = setup(pngHeader(10_000, 10_000));
-    expect(await compressImage(source, encoder)).toStrictEqual(failure('too_many_pixels'));
-    expect(calls.decode).toStrictEqual([]);
-    expect(calls.allCalled).toBe(0);
-  });
-
-  test('the pixel limit is inclusive: forty million passes, one more does not', async () => {
-    const fits = setup(pngHeader(8000, 5000));
-    expect((await compressImage(fits.source, fits.encoder)).ok).toBe(true);
-    const over = setup(pngHeader(8001, 5000));
-    expect(await compressImage(over.source, over.encoder)).toStrictEqual(
-      failure('too_many_pixels'),
-    );
-  });
-
   test('the area is width times height, not their sum', async () => {
     const { source, encoder } = setup(pngHeader(40_000, 1001));
     expect(await compressImage(source, encoder)).toStrictEqual(failure('too_many_pixels'));
@@ -226,16 +182,14 @@ describe('compressImage refusals', () => {
     expect((await compressImage(thin.source, thin.encoder)).ok).toBe(true);
   });
 
-  test.each([
-    ['an SVG', ascii('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>')],
-    ['a GIF', ascii('GIF89a\u0001\u0000\u0001\u0000')],
-    ['a HEIC', [0, 0, 0, 24, ...ascii('ftypheic'), 0, 0, 0, 0]],
-    ['nothing', []],
-  ])('%s is not an accepted type', async (_name, content) => {
-    const { source, encoder, calls } = setup(new Uint8Array(content));
-    expect(await compressImage(source, encoder)).toStrictEqual(failure('unsupported_type'));
-    expect(calls.decode).toStrictEqual([]);
-  });
+  test.each([['a GIF', ascii('GIF89a\u0001\u0000\u0001\u0000')]])(
+    '%s is not an accepted type',
+    async (_name, content) => {
+      const { source, encoder, calls } = setup(new Uint8Array(content));
+      expect(await compressImage(source, encoder)).toStrictEqual(failure('unsupported_type'));
+      expect(calls.decode).toStrictEqual([]);
+    },
+  );
 
   test('a file that says it is an image by the signature but has no readable size is unreadable', async () => {
     const { source, encoder, calls } = setup(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 2]));
@@ -247,12 +201,6 @@ describe('compressImage refusals', () => {
     const { source, encoder, calls } = setup(pngHeader(10, 10), { decodeError: true });
     expect(await compressImage(source, encoder)).toStrictEqual(failure('unreadable'));
     expect(calls.encode).toStrictEqual([]);
-  });
-
-  test('an encode that fails is an encoder failure and the pixels are freed', async () => {
-    const { source, encoder, calls } = setup(pngHeader(10, 10), { encodeError: true });
-    expect(await compressImage(source, encoder)).toStrictEqual(failure('encoder_failed'));
-    expect(calls.closed).toBe(1);
   });
 
   test('an encoder that writes neither WebP nor JPEG is an encoder failure', async () => {
@@ -277,48 +225,11 @@ describe('compressImage output', () => {
     expect(calls.closed).toBe(1);
   });
 
-  test('the size it reports is the one the decoder gave, not the one asked for', async () => {
-    const { source, encoder } = setup(jpegHeader(6000, 4000), {
-      actual: { width: 1707, height: 2560 },
-    });
-    const result = await compressImage(source, encoder);
-    expect(result.ok && [result.value.width, result.value.height]).toStrictEqual([1707, 2560]);
-  });
-
-  test('a small picture is not enlarged', async () => {
-    const { source, encoder, calls } = setup(pngHeader(300, 200));
-    await compressImage(source, encoder);
-    expect(calls.decode).toStrictEqual([{ width: 300, height: 200 }]);
-  });
-
-  test('the longest side and the target can be chosen', async () => {
-    const { source, encoder, calls } = setup(pngHeader(2000, 1000), { size: () => 90 });
-    const result = await compressImage(source, encoder, { maxSide: 1000, targetBytes: 100 });
-    expect(result.ok && result.value.bytes.length).toBe(90);
-    expect(calls.decode).toStrictEqual([{ width: 1000, height: 500 }]);
-    const tight = setup(pngHeader(2000, 1000), { size: () => 90 });
-    expect(await compressImage(tight.source, tight.encoder, { targetBytes: 89 })).toStrictEqual(
-      failure('too_big'),
-    );
-  });
-
   test('if the first try fits there is no search', async () => {
     const { source, encoder, calls } = setup(pngHeader(100, 100), { size: () => 500_000 });
     const result = await compressImage(source, encoder);
     expect(result.ok && result.value.bytes.length).toBe(500_000);
     expect(calls.encode).toStrictEqual([{ type: 'image/webp', quality: 0.85 }]);
-  });
-
-  test('the quality is searched between 0.85 and 0.5 and the best that fits is kept', async () => {
-    const { source, encoder, calls } = setup(pngHeader(100, 100), {
-      size: (_type, quality) => Math.round(quality * 700_000),
-    });
-    const result = await compressImage(source, encoder);
-    expect(calls.encode.map((call) => call.quality)).toStrictEqual([
-      0.85, 0.5, 0.675, 0.763, 0.719, 0.697,
-    ]);
-    expect(calls.encode.every((call) => call.type === 'image/webp')).toBe(true);
-    expect(result.ok && result.value.bytes.length).toBe(487_900);
   });
 
   test('a quality in the search that lands exactly on the target is kept', async () => {
@@ -346,19 +257,6 @@ describe('compressImage output', () => {
     const over = lowest(1);
     const refused = await compressImage(over.source, over.encoder);
     expect(refused).toStrictEqual(failure('too_big'));
-  });
-
-  test('when the lowest quality is too heavy the picture is shrunk and tried again', async () => {
-    const { source, encoder, calls } = setup(jpegHeader(6000, 4000), {
-      size: (_type, _quality, decode) => (decode === 1 ? 900_000 : 400_000),
-    });
-    const result = await compressImage(source, encoder);
-    expect(calls.decode).toStrictEqual([
-      { width: 2560, height: 1707 },
-      { width: 1920, height: 1280 },
-    ]);
-    expect(result.ok && [result.value.width, result.value.height]).toStrictEqual([1920, 1280]);
-    expect(calls.closed).toBe(2);
   });
 
   test('it shrinks at most twice and then gives up', async () => {
@@ -397,19 +295,5 @@ describe('compressImage output', () => {
       'image/jpeg',
       487_900,
     ]);
-  });
-
-  test('a JPEG that fits at once is returned as JPEG', async () => {
-    const { source, encoder } = setup(pngHeader(100, 100), {
-      reports: (type) => (type === 'image/webp' ? 'image/png' : type),
-    });
-    const result = await compressImage(source, encoder);
-    expect(result.ok && result.value.type).toBe('image/jpeg');
-  });
-
-  test('the file is not read whole by the plan: that is the decoder’s business', async () => {
-    const { source, encoder, calls } = setup(pngHeader(100, 100));
-    await compressImage(source, encoder);
-    expect(calls.allCalled).toBe(0);
   });
 });

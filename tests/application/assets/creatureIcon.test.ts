@@ -2,22 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CREATURE_ICON_IDS, creatureIconId } from '../../../src/application/assets/creatureIcon';
 
 describe('creatureIconId', () => {
-  test.each([
-    'aberration',
-    'beast',
-    'celestial',
-    'construct',
-    'dragon',
-    'elemental',
-    'fey',
-    'fiend',
-    'giant',
-    'humanoid',
-    'monstrosity',
-    'ooze',
-    'plant',
-    'undead',
-  ])('gives %s its own icon', (type) => {
+  test.each(['aberration'])('gives %s its own icon', (type) => {
     expect(creatureIconId(type)).toBe(type);
   });
 

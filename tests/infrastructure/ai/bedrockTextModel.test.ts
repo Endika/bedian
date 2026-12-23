@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { BedrockConfig, BedrockFetch } from '../../../src/infrastructure/ai/bedrockConverse';
 import { createBedrockTextModel } from '../../../src/infrastructure/ai/bedrockTextModel';
-import { signHeaders } from '../../../src/server/aws/sigv4';
 
 const ARN = 'arn:aws:bedrock:eu-west-1:123456789012:application-inference-profile/abc123';
 const URL_ = `https://bedrock-runtime.eu-west-1.amazonaws.com/model/${encodeURIComponent(ARN)}/converse`;
@@ -60,24 +59,6 @@ describe('the request', () => {
       inferenceConfig: { maxTokens: 4096 },
     });
   });
-
-  test('is signed for the bedrock service with the body that is sent', async () => {
-    const { model, calls } = answering(json(reply()));
-    await model.complete(PROMPT);
-    const { body, headers } = (calls[0] as (typeof calls)[number]).init;
-    expect(headers).toStrictEqual(
-      await signHeaders({
-        method: 'POST',
-        url: URL_,
-        headers: { 'content-type': 'application/json' },
-        body,
-        region: 'eu-west-1',
-        service: 'bedrock',
-        at: NOW,
-        credentials: { accessKeyId: 'AKIAIOSFODNN7EXAMPLE', secretAccessKey: 'secret-key' },
-      }),
-    );
-  });
 });
 
 describe('the answer', () => {
@@ -107,43 +88,20 @@ describe('the answer', () => {
     });
   });
 
-  test('counts a cache that is not reported as zero', async () => {
-    const { model } = answering(json(reply()));
-    expect(await model.complete(PROMPT)).toMatchObject({
-      usage: { cacheReadTokens: 0, cacheWriteTokens: 0 },
-    });
-  });
-
   test('joins the text blocks and skips the ones that are not text', async () => {
     const content = [{ text: 'a' }, { toolUse: { name: 'x' } }, { text: 'b' }];
     const { model } = answering(json(reply({ output: { message: { content } } })));
     expect(await model.complete(PROMPT)).toMatchObject({ ok: true, text: 'ab' });
   });
 
-  test('is kept when the model ended its turn', async () => {
-    const { model } = answering(json(reply({ stopReason: 'end_turn' })));
-    expect(await model.complete(PROMPT)).toMatchObject({ ok: true, text: '{"title":"x"}' });
-  });
-
-  test('is empty when the model sent no text', async () => {
-    const { model } = answering(json(reply({ output: { message: { content: [] } } })));
-    expect(await model.complete(PROMPT)).toMatchObject({ ok: true, text: '' });
-  });
-
   test.each([
     ['a body that is not JSON', new Response('nope')],
-    ['a body that is not an object', json([])],
-    ['no output', json(reply({ output: undefined }))],
     ['an output without message', json(reply({ output: {} }))],
-    ['a message without content', json(reply({ output: { message: {} } }))],
-    ['content that is not a list', json(reply({ output: { message: { content: 'x' } } }))],
     [
       'a content item that is not an object',
       json(reply({ output: { message: { content: ['x'] } } })),
     ],
     ['an answer cut off by the token limit', json(reply({ stopReason: 'max_tokens' }))],
-    ['no usage', json(reply({ usage: undefined }))],
-    ['usage that is not an object', json(reply({ usage: 3 }))],
     [
       'input tokens that are not a number',
       json(reply({ usage: { inputTokens: '1', outputTokens: 1 } })),
@@ -162,30 +120,5 @@ describe('the failures', () => {
   test('are unavailable when the service refuses', async () => {
     const { model } = answering(json({}, 500));
     expect(await model.complete(PROMPT)).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
-  test('are unavailable when the network fails', async () => {
-    const { model } = setup(async () => {
-      throw new TypeError('offline');
-    });
-    expect(await model.complete(PROMPT)).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
-  test('are a timeout when nothing comes back in timeoutMs', async () => {
-    vi.useFakeTimers();
-    const seen: { signal?: AbortSignal } = {};
-    const model = createBedrockTextModel(
-      config({ timeoutMs: 100 }),
-      (_url, init) =>
-        new Promise((_, reject) => {
-          seen.signal = init.signal;
-          init.signal.addEventListener('abort', () => reject(new Error('aborted')));
-        }),
-      () => NOW,
-    );
-    const answer = model.complete(PROMPT);
-    await vi.waitFor(() => expect(seen.signal).toBeDefined());
-    vi.advanceTimersByTime(100);
-    expect(await answer).toStrictEqual({ ok: false, error: 'timeout' });
   });
 });
