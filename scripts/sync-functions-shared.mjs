@@ -210,8 +210,10 @@ export function renderShared(root) {
     const files = hasExtension(entry) ? [entry] : listFiles(path.join(root, entry), root);
     for (const file of files) {
       const content = readFileSync(path.join(root, file), 'utf-8');
-      // JSON has no comments, so data is copied as it is.
-      rendered[file] = file.endsWith('.json') ? content : HEADER(file) + withExtensions(content);
+      // Supabase takes 5 MB of source per function, and the indentation of the data alone is 0.7 MB.
+      rendered[file] = file.endsWith('.json')
+        ? `${JSON.stringify(JSON.parse(content))}\n`
+        : HEADER(file) + withExtensions(content);
     }
   }
   return rendered;

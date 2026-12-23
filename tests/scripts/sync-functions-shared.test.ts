@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
@@ -29,6 +38,35 @@ describe('the committed copies of the shared code', () => {
         expect([file, target, copied.has(target)]).toStrictEqual([file, target, true]);
       }
     }
+  });
+});
+
+/** Every file a function uploads: its entry point and whatever it reaches through relative imports. */
+function reachedFrom(entry: string, reached = new Set<string>()): Set<string> {
+  if (reached.has(entry)) return reached;
+  reached.add(entry);
+  if (entry.endsWith('.json')) return reached;
+  const imports = readFileSync(entry, 'utf-8').matchAll(
+    /(?:\bfrom|^import|\bimport\()\s*'(\.{1,2}\/[^']+)'/gm,
+  );
+  for (const [, specifier] of imports) {
+    reachedFrom(path.join(path.dirname(entry), specifier as string), reached);
+  }
+  return reached;
+}
+
+describe('the size of the functions', () => {
+  const FUNCTIONS = path.join(REAL_ROOT, 'supabase/functions');
+  // Supabase rejects a deploy over 5 MB, and it counts some 900 bytes of headers for each file.
+  const LIMIT = 4_800_000;
+  const HEADERS = 900;
+
+  const names = readdirSync(FUNCTIONS).filter((name) => !name.startsWith('_'));
+
+  test.skipIf(process.env.MUTATION_RUN).each(names)('leaves room to deploy %s', (name) => {
+    const files = [...reachedFrom(path.join(FUNCTIONS, name, 'index.ts'))];
+    const size = files.reduce((total, file) => total + statSync(file).size + HEADERS, 0);
+    expect(size).toBeLessThan(LIMIT);
   });
 });
 
@@ -200,9 +238,9 @@ describe('syncShared', () => {
     expect(() => copy('src/application/ai/GmGateway.ts')).toThrow();
   });
 
-  test('copies the data as it is, without a header, as JSON has no comments', () => {
+  test('copies the data without a header, as JSON has no comments, and without its spaces', () => {
     syncShared(root);
-    expect(copy('src/content/srd-5.2/classes.json')).toBe('{ "data": 1 }\n');
+    expect(copy('src/content/srd-5.2/classes.json')).toBe('{"data":1}\n');
   });
 
   test('changes nothing the second time', () => {
