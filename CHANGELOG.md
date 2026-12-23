@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.282.0](https://github.com/Endika/bedian/compare/v0.281.0...v0.282.0) (2026-12-23)
+
+
+### Features
+
+* **sheet:** let a homebrew item have a picture of its own ([475eaf2](https://github.com/Endika/bedian/commit/475eaf2a55633c23729f75762dae6b1ea0e44752))
+
 ## [0.281.0](https://github.com/Endika/bedian/compare/v0.280.0...v0.281.0) (2026-12-23)
 
 
