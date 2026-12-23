@@ -51,9 +51,9 @@ const oneField =
     spec: Spec,
   ): Parser<{ [Field in keyof Spec]: Record<Field, ReturnType<Spec[Field]>> }[keyof Spec]> =>
   (value) => {
-    const [field, ...others] = isObject(value) ? Object.keys(value) : [];
-    if (field === undefined || others.length > 0 || !Object.hasOwn(spec, field))
-      throw new Mismatch();
+    if (!isObject(value)) throw new Mismatch();
+    const [field, ...others] = Object.keys(value) as [string];
+    if (others.length > 0 || !Object.hasOwn(spec, field)) throw new Mismatch();
     return fields({ [field]: spec[field] as Parser<unknown> })(value) as never;
   };
 
