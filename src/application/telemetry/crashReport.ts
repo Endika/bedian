@@ -19,10 +19,7 @@ function framesOf(stack: string, origin: string): string[] {
   return stack
     .split('\n')
     .filter((line) => line.includes(`${origin}${BASE_PATH}/`))
-    .flatMap((line) => {
-      const found = FRAME.exec(line);
-      return found ? [found.slice(1).join(':')] : [];
-    })
+    .flatMap((line) => FRAME.exec(line)?.slice(1).join(':') ?? [])
     .slice(0, MAX_FRAMES);
 }
 
@@ -37,7 +34,7 @@ export function crashReport(
   error: unknown,
   { origin, pathname }: { origin: string; pathname: string },
 ): CrashReport | null {
-  if (!(error instanceof Error)) return null;
-  const frames = framesOf(error.stack ?? '', origin);
+  if (!(error instanceof Error) || !error.stack) return null;
+  const frames = framesOf(error.stack, origin);
   return frames.length === 0 ? null : { name: error.name, frames, page: pageOf(pathname) };
 }

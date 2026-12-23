@@ -9,6 +9,7 @@ const failing = (...lines: string[]) =>
 test('an error is told by its kind, its places in the code and the page, never by its message', () => {
   const error = failing(
     'TypeError: Ana wrote this',
+    `    at eval (${origin}/bedian/)`,
     `    at draw (${origin}/bedian/assets/Table-x_1.js:12:34)`,
     `    at ${origin}/bedian/src/ui/App.tsx?t=17:5:6`,
     `load@${origin}/bedian/assets/index.js:7:8`,
