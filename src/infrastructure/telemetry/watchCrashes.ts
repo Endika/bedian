@@ -13,7 +13,7 @@ export function watchCrashes(target: Window, capture: Capture, version: string):
   const tell = (error: unknown) => {
     const report = crashReport(error, target.location);
     const place = report?.frames[0];
-    if (!report || !place || told.has(place)) return;
+    if (place === undefined || told.has(place)) return;
     told.add(place);
     void capture('web_crash', { ...report, version });
   };
