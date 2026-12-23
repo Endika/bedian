@@ -1,0 +1,53 @@
+import { MAX_LABEL_LENGTH, TOKEN_SIDES } from '../../domain/board/GridMap';
+import { coordinate, flag, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from './toolSpec';
+
+/** What stands on the table: the sheets, the tokens, the combat and the place. */
+export const TABLE_TOOLS: readonly GmTool[] = [
+  {
+    name: 'update_sheet',
+    description: 'Change one field of a character sheet, for example a condition or a note.',
+    args: {
+      characterId: id('The character whose sheet changes'),
+      field: text('The field to change', MAX_LABEL_LENGTH),
+      value: { type: 'scalar', description: 'The new value', required: true },
+    },
+  },
+  {
+    name: 'spawn_token',
+    description: 'Put a new token on the board.',
+    args: {
+      side: oneOf(TOKEN_SIDES, 'Whose side it is on', true),
+      label: text('The name shown on the board', MAX_LABEL_LENGTH),
+      x: coordinate('column'),
+      y: coordinate('row'),
+      monsterId: id('The compendium monster it is made from', false),
+      hidden: flag('Keep it hidden from the players until revealed'),
+    },
+  },
+  {
+    name: 'remove_token',
+    description: 'Take a token off the board, for example a defeated foe.',
+    args: { tokenId: id('The token to remove') },
+  },
+  {
+    name: 'reveal',
+    description: 'Show a hidden token to the players.',
+    args: { tokenId: id('The hidden token to show') },
+  },
+  {
+    name: 'start_combat',
+    description:
+      'Begin combat and roll initiative for the tokens that take part. With a combat running, the tokens are added to it and roll their own initiative.',
+    args: {
+      tokenIds: ids('The fighters', MAX_LIST_ITEMS),
+      surprised: ids('Those of the fighters that are surprised', MAX_LIST_ITEMS, false),
+    },
+  },
+  { name: 'end_combat', description: 'End the combat that is running.', args: {} },
+  {
+    name: 'go_to_place',
+    description:
+      'Take the party to another place of the dossier that has a map: the table plays on that place from the next turn and the party tokens come along. Refused when the place has no map. Move no tokens in the same turn after it.',
+    args: { placeId: id('The id of the place in the dossier') },
+  },
+];

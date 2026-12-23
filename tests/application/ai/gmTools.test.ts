@@ -6,14 +6,16 @@ import {
   GM_PROPOSABLE_TOOLS,
   GM_TOOLS,
   GM_TOOLS_IN_PLAY,
+} from '../../../src/application/ai/gmTools';
+import {
   type GmTool,
   MAX_AMOUNT,
   MAX_LIST_ITEMS,
   MAX_QUANTITY,
   MAX_TEXT_LENGTH,
   MAX_XP,
-  validateToolCall,
-} from '../../../src/application/ai/gmTools';
+} from '../../../src/application/ai/toolSpec';
+import { validateToolCall } from '../../../src/application/ai/validateToolCall';
 
 const call = (name: string, args: unknown) =>
   validateToolCall({ id: 'c1', name, arguments: args }, GM_TOOLS);

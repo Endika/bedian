@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { ArgValue } from '../../../src/application/ai/gmTools';
 import { homebrewOfCall } from '../../../src/application/ai/homebrewCall';
+import type { ArgValue } from '../../../src/application/ai/toolSpec';
 import { srdHomebrew } from '../../../src/domain/mechanics/srd/srdHomebrew';
 import { full as srdProfile } from './contextFixtures';
 

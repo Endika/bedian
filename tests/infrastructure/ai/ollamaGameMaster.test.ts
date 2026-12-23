@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { GameMasterRequest } from '../../../src/application/ai/GameMasterAI';
-import type { GmTool } from '../../../src/application/ai/gmTools';
+import type { GmTool } from '../../../src/application/ai/toolSpec';
 import { buildPrompt, replySchema } from '../../../src/infrastructure/ai/jsonReply';
 import type { OllamaConfig, OllamaFetch } from '../../../src/infrastructure/ai/ollamaChat';
 import { createOllamaGameMaster } from '../../../src/infrastructure/ai/ollamaGameMaster';

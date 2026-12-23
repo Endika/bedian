@@ -6,7 +6,7 @@ import type {
   GameMasterTurn,
   TurnRole,
 } from '../../application/ai/GameMasterAI.ts';
-import type { GmTool, RawToolCall } from '../../application/ai/gmTools.ts';
+import type { GmTool, RawToolCall } from '../../application/ai/toolSpec.ts';
 import { isObject } from '../../domain/shared/schema.ts';
 import { type BedrockConfig, type BedrockFetch, callConverse } from './bedrockConverse.ts';
 import { count } from './jsonShape.ts';

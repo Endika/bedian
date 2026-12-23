@@ -1,5 +1,6 @@
-import { GM_COMBAT_TOOLS, GM_TOOLS, validateToolCall } from '../../../src/application/ai/gmTools';
+import { GM_COMBAT_TOOLS, GM_TOOLS } from '../../../src/application/ai/gmTools';
 import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
+import { validateToolCall } from '../../../src/application/ai/validateToolCall';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';

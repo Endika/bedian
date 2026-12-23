@@ -8,7 +8,7 @@ import {
   homebrewFrom,
 } from '../character/sheet/homebrewDraft';
 import { catalogueOf } from '../character/wizard/catalogue';
-import type { ArgValue } from './gmTools';
+import type { ArgValue } from './toolSpec';
 
 type Args = Readonly<Record<string, ArgValue>>;
 

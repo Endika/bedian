@@ -1,0 +1,94 @@
+import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells';
+import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
+import {
+  ABILITIES,
+  coordinate,
+  flag,
+  type GmTool,
+  id,
+  ids,
+  integer,
+  MAX_DICE_TEXT,
+  oneOf,
+  text,
+} from './toolSpec';
+
+const MAX_ENTRY = 80;
+const MAX_TARGETS = 20;
+const ECONOMY = oneOf(['action', 'bonus', 'reaction'], 'What it spends; the action when omitted');
+
+/** What a creature does in its turn of a combat. */
+export const COMBAT_TOOLS: readonly GmTool[] = [
+  {
+    name: 'attack',
+    description:
+      'Make an attack with a creature of the turn against another token: the server rolls to hit and for damage, applies the result and spends the action of the turn. Name the attack with "entry" (an action of its stat block) or "weaponId", or give "bonus", "damage", "damageType" and "range" for one that is in no list (a spell, a trick).',
+    args: {
+      tokenId: id('The creature that attacks, which must be of the turn'),
+      targetId: id('The token that is attacked'),
+      entry: text('The name of the action of its stat block, as it is listed', MAX_ENTRY, false),
+      weaponId: id('The id of the weapon of its sheet', false),
+      bonus: integer(
+        'What the attack roll adds, for an attack that is in no list',
+        -100,
+        100,
+        false,
+      ),
+      damage: text('The damage dice, such as 2d6+3, or a number', MAX_DICE_TEXT, false),
+      damageType: text(
+        'The damage type as one lowercase word, such as "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
+      range: oneOf(['melee', 'ranged'], 'Whether it reaches 5 feet or as far as the map'),
+      economy: ECONOMY,
+    },
+    exactlyOne: [['entry'], ['weaponId'], ['bonus', 'damage', 'damageType', 'range']],
+  },
+  {
+    name: 'force_save',
+    description:
+      'Make creatures roll a saving throw against an effect of a creature of the turn: the damage is rolled once, each target rolls its own save, and a failure takes all of it (or the condition). Name the effect with "entry" (an action of its stat block), or give "abilityId" and "dc", and optionally "damage" with "damageType", "halfOnSuccess" and "conditionId". The targets are always the ones in "targetIds". To have the board draw where an effect of an area reaches, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY", the cell they run towards), which only draws it.',
+    args: {
+      tokenId: id('The creature that causes the effect, which must be of the turn'),
+      targetIds: ids('Who rolls', MAX_TARGETS),
+      entry: text('The name of the action of its stat block, as it is listed', MAX_ENTRY, false),
+      abilityId: oneOf(ABILITIES, 'The ability of the save'),
+      dc: integer('The difficulty class', 0, 100, false),
+      damage: text('The damage dice on a failure, such as 8d6, or a number', MAX_DICE_TEXT, false),
+      damageType: text(
+        'The damage type as one lowercase word, such as "fire"',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
+      halfOnSuccess: flag('True if a success takes half of the damage'),
+      conditionId: id('The condition a failure gives', false),
+      areaShape: oneOf(
+        AREA_SHAPES,
+        'The shape of the area, which a sphere and a cube are centred on its cell',
+      ),
+      areaX: coordinate('column where the area is centred or starts', false),
+      areaY: coordinate('row where the area is centred or starts', false),
+      areaFeet: integer(
+        'The radius of a sphere, the side of a cube, the length of a cone or a line, in feet',
+        1,
+        MAX_AREA_FEET,
+        false,
+      ),
+      aimX: coordinate('column of the cell a cone or a line runs towards', false),
+      aimY: coordinate('row of the cell a cone or a line runs towards', false),
+      economy: ECONOMY,
+    },
+    exactlyOne: [['entry'], ['abilityId', 'dc']],
+  },
+  {
+    name: 'take_action',
+    description:
+      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", or "stand" to get up from prone.',
+    args: {
+      tokenId: id('The creature, which must be of the turn'),
+      action: oneOf(['dash', 'disengage', 'dodge', 'stand'], 'What it does', true),
+      economy: oneOf(['action', 'bonus'], 'What it spends; the action when omitted'),
+    },
+  },
+];

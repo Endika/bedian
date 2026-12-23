@@ -9,7 +9,7 @@ import {
   homebrewFrom,
 } from '../character/sheet/homebrewDraft.ts';
 import { catalogueOf } from '../character/wizard/catalogue.ts';
-import type { ArgValue } from './gmTools.ts';
+import type { ArgValue } from './toolSpec.ts';
 
 type Args = Readonly<Record<string, ArgValue>>;
 

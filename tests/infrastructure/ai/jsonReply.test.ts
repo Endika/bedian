@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { GmTool } from '../../../src/application/ai/gmTools';
+import type { GmTool } from '../../../src/application/ai/toolSpec';
 import { buildPrompt, readReply, replySchema } from '../../../src/infrastructure/ai/jsonReply';
 
 const roll: GmTool = {

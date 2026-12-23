@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/ai/toolSchema.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { ArgSpec, GmTool } from '../../application/ai/gmTools.ts';
+import type { ArgSpec, GmTool } from '../../application/ai/toolSpec.ts';
 import { MAX_ID_LENGTH } from '../../domain/board/GridMap.ts';
 
 export type JsonSchema = Record<string, unknown>;
