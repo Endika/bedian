@@ -1,7 +1,7 @@
 import { applyEdgeChanges } from '../../domain/board/edgeChanges';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { loadBoardForGm } from './boardAccess';
 import { parseEdgesBody } from './boardBody';
-import { loadBoardForGm } from './gmBoard';
 import { projectMapForPlayers } from './playerView';
 import type { BoardStore, CampaignRoles } from './ports';
 import { observe } from './sight';

@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { boardFor, canBeSeenAs } from './boardAccess';
 import { parseViewBody } from './boardBody';
 import { lightsOfExplored, projectMapForPlayers, tokensFor, viewersOf } from './playerView';
 import type { BoardStore, CampaignRoles, SeatHolders } from './ports';
@@ -47,22 +48,13 @@ export function createViewHandler({ store, roles, seats, visionFor, encode }: Vi
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (
-      !board ||
-      role === null ||
-      (role === 'player' && (request.viewer !== 'party' || !board.active))
-    ) {
+    const entered = await boardFor({ store, roles }, userId, request.boardId);
+    if (!entered || (entered.role === 'player' && request.viewer !== 'party')) {
       return { ok: false, error: 'board_not_found' };
     }
+    const { board, role } = entered;
     const whole = request.viewer === 'gm';
-    if (
-      !whole &&
-      request.viewer !== 'party' &&
-      (await roles.roleOf(board.campaignId, request.viewer)) !== 'player' &&
-      !(await seats.holdsSeat(board.campaignId, request.viewer))
-    ) {
+    if (!(await canBeSeenAs({ roles, seats }, board.campaignId, request.viewer))) {
       return { ok: false, error: 'player_not_found' };
     }
     const vision = visionFor(board.profileId);

@@ -3,8 +3,8 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { MAX_BOARD_TOKENS } from '../../domain/board/BoardToken.ts';
 import { freeCellsAround } from '../../domain/board/copyCells.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import { loadBoardForGm } from './boardAccess.ts';
 import { parseCopyBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
 import type { BoardStore, CampaignRoles, PlaceFailure } from './ports.ts';
 import { observe } from './sight.ts';
 

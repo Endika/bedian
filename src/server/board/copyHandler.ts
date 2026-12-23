@@ -2,8 +2,8 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { MAX_BOARD_TOKENS } from '../../domain/board/BoardToken';
 import { freeCellsAround } from '../../domain/board/copyCells';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { loadBoardForGm } from './boardAccess';
 import { parseCopyBody } from './boardBody';
-import { loadBoardForGm } from './gmBoard';
 import type { BoardStore, CampaignRoles, PlaceFailure } from './ports';
 import { observe } from './sight';
 

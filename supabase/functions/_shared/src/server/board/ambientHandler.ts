@@ -1,6 +1,6 @@
 // Generated from src/server/board/ambientHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { loadBoardForGm } from './boardAccess.ts';
 import { parseAmbientBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
 import type { BoardStore, CampaignRoles, LoadedBoard, WriteResult } from './ports.ts';
 import { BOARD_WRITE_ERRORS } from './tokenControl.ts';
 

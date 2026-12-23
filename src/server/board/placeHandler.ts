@@ -1,7 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import { loadBoardForGm } from './boardAccess';
 import { parsePlaceBody } from './boardBody';
-import { loadBoardForGm } from './gmBoard';
 import { makeNewTokens } from './newTokens';
 import type { Bestiary, BoardStore, CampaignRoles, CastRoster, PlaceFailure } from './ports';
 import { observe } from './sight';

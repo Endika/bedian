@@ -151,7 +151,7 @@ import { createAmbientWalk } from '../server/board/ambientWalk.ts';
 import { createBoardMaker } from '../server/board/createHandler.ts';
 import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveCore } from '../server/board/moveHandler.ts';
-import type { NoticeDeps } from '../server/board/moveNoticing.ts';
+import type { NoticeDeps } from '../server/board/noticing.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
 import type { LoadedBoard } from '../server/board/ports.ts';
 import {

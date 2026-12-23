@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { reloadBoard, type TableWorld, tableWorld, USER } from './tableWorld';
 
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
@@ -102,10 +102,7 @@ describe('the game master with the keyboard', () => {
         tokenId: MINE,
         ownerId: null,
       });
-    const asked = world.gateway.views.length;
-    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
-    await waitFor(() => expect(world.gateway.views.length).toBeGreaterThan(asked));
-    await act(async () => {});
+    await reloadBoard(world);
     key('p');
     expect(status()).toBe('Elige antes una ficha con Intro: la puerta es la que tenga al lado.');
   });

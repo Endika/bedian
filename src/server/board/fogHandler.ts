@@ -1,4 +1,5 @@
 import { isExplored, paintFogCells } from '../../domain/board/fog/FogMemory';
+import { boardFor } from './boardAccess';
 import type { FogBody } from './boardBody';
 import { parseFogBody } from './boardBody';
 import type { BoardStore, CampaignRoles } from './ports';
@@ -24,11 +25,9 @@ async function paint(
   userId: string,
   request: FogBody,
 ): Promise<Attempt> {
-  const board = await store.load(request.boardId);
-  const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-  if (!board || !role || (role === 'player' && !board.active)) {
-    return { ok: false, error: 'board_not_found' };
-  }
+  const entered = await boardFor({ store, roles }, userId, request.boardId);
+  if (!entered) return { ok: false, error: 'board_not_found' };
+  const { board, role } = entered;
   if (role !== 'gm') return { ok: false, error: 'forbidden' };
   const { width, height, fog: hasFog } = board.map;
   if (!hasFog) return { ok: false, error: 'invalid_request' };

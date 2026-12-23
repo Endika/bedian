@@ -1,8 +1,8 @@
 // Generated from src/server/board/removeCopiesHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import { loadBoardForGm } from './boardAccess.ts';
 import { parseRemoveCopiesBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
 import { observe } from './sight.ts';
 import { WRITE_ERRORS } from './tokenControl.ts';

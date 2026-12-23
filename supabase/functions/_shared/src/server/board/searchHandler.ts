@@ -1,10 +1,10 @@
 // Generated from src/server/board/searchHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { type BoardToken, isShownToPlayers, toMapToken } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
-import { noticeAlong } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { checkLines, groupSees } from '../combat/combatLog.ts';
 import type { CombatRoller } from '../combat/combatRoller.ts';
@@ -14,8 +14,9 @@ import { isUp } from '../combat/standing.ts';
 import { idsFromKey } from '../combat/uuidFromKey.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { betterMarks, foundNew } from './betterMarks.ts';
+import { boardFor } from './boardAccess.ts';
 import { parseSearchBody, type SearchBody } from './boardBody.ts';
-import type { NoticeDeps } from './moveNoticing.ts';
+import { lookAlong, type NoticeDeps, readSenses } from './noticing.ts';
 import { type BoardRole, projectMapForPlayers } from './playerView.ts';
 import type { BoardStore, CampaignRoles, LoadedBoard, SearchStore, SearchWrite } from './ports.ts';
 import { observe } from './sight.ts';
@@ -111,6 +112,20 @@ async function turnOf(
   };
 }
 
+/** The token that searches, unless the seat may not look with it or it cannot act. */
+function searcherOf(
+  { role, controls }: SearchSeat,
+  board: LoadedBoard,
+  tokenId: string,
+): { ok: true; token: BoardToken } | { ok: false; error: SearchError } {
+  const token = board.tokens.find(({ id }) => id === tokenId);
+  if (!token || (role === 'player' && !isShownToPlayers(token))) {
+    return { ok: false, error: 'token_not_found' };
+  }
+  if (!controls(token)) return { ok: false, error: 'not_your_token' };
+  return isUp(token) ? { ok: true, token } : { ok: false, error: 'cannot_act' };
+}
+
 /**
  * A character looks on purpose for what lies hidden around it. The roll is a d20 plus its Perception, public as every
  * other one and rolled as the owner of the campaign with keys that come from the request, so the same request meets the
@@ -127,6 +142,73 @@ async function turnOf(
 export function createSearchCore(deps: SearchCoreDeps) {
   const { store, searches, combats, roller, notice, visionFor, combatFor, sha256 } = deps;
 
+  type Rules = { policy: CombatPolicy; vision: VisionPolicy; perception: PerceptionPolicy };
+
+  /** One search of `token` on the board as it is now, or null when the board moved while it was worked out. */
+  async function searchOnce(
+    seat: SearchSeat,
+    board: LoadedBoard,
+    token: BoardToken,
+    { policy, vision, perception }: Rules,
+    rollerId: string,
+    requestKey: string,
+  ): Promise<SearchReply | null> {
+    const turn = await turnOf(combats, policy, board, token);
+    if (!turn.ok) return turn;
+    const senses = await readSenses(store, notice.skills, board, token);
+    if (senses === null) return { ok: false, error: 'unavailable' };
+    const [skills, stored] = senses;
+
+    const ids = idsFromKey(sha256, requestKey);
+    const lineKey = await ids();
+    const shown = groupSees([token]);
+    const rolled = await roller({
+      campaignId: board.campaignId,
+      rollerId,
+      requestKey: await ids(),
+      spec: specOf(skills.get(perception.defaultSkillId) ?? 0),
+      purpose: shown && token.cover === null ? SEARCH_LABEL : 'Tirada',
+      visibility: shown ? 'public' : 'gm',
+    });
+    if (!rolled.ok) return { ok: false, error: rolled.error };
+    const { roll } = rolled;
+
+    const others = board.tokens.filter(({ side }) => side !== token.side);
+    const hiders = hidingZones(others, board.map.width);
+    const noticed = lookAlong(board, token, [], hiders, skills, {
+      vision,
+      perception,
+      natural: roll.natural,
+    });
+    const revealed = revealFoundDoors(board.map, noticed);
+    const found = foundNew(noticed, stored, token.id, hiders);
+    const facts = { roll, label: SEARCH_LABEL, secret: false };
+    const written = await searches.write({
+      campaignId: board.campaignId,
+      boardId: board.id,
+      boardVersion: board.version,
+      requestKey: lineKey,
+      tokenId: token.id,
+      events: await checkLines(seat.actor, facts, token, ids),
+      marks: betterMarks(noticed, stored, token.id, hiders),
+      found,
+      ...(turn.turn && { turn: turn.turn }),
+      ...(revealed && {
+        doors: {
+          whole: revealed,
+          shown: projectMapForPlayers(revealed),
+          sight: observe(revealed, board.tokens, vision).sight,
+        },
+      }),
+    });
+    const { total, natural } = roll;
+    if (written.ok) return { ok: true, version: written.version, total, natural, found };
+    if (written.reason === 'replayed') {
+      return { ok: true, version: board.version, total, natural, found: false, replayed: true };
+    }
+    return written.reason === 'stale' ? null : { ok: false, error: 'turn_moved' };
+  }
+
   return async (
     seat: SearchSeat,
     first: LoadedBoard,
@@ -137,107 +219,22 @@ export function createSearchCore(deps: SearchCoreDeps) {
     const perception = notice.perceptionFor(first.profileId);
     const campaign = await combats.campaignOf(first.campaignId);
     if (!policy || !vision || !perception || !campaign) return { ok: false, error: 'unavailable' };
+    const rules = { policy, vision, perception };
 
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const board = attempt === 0 ? first : await store.load(first.id);
       if (!board) return { ok: false, error: 'board_not_found' };
-      const token = board.tokens.find(({ id }) => id === tokenId);
-      if (!token || (seat.role === 'player' && !isShownToPlayers(token))) {
-        return { ok: false, error: 'token_not_found' };
-      }
-      if (!seat.controls(token)) return { ok: false, error: 'not_your_token' };
-      if (!isUp(token)) return { ok: false, error: 'cannot_act' };
-
-      const turn = await turnOf(combats, policy, board, token);
-      if (!turn.ok) return turn;
-
-      const read = await Promise.all([
-        notice.skills.of(board.profileId, token),
-        store.marksOf(board.id),
-      ]).catch(() => null);
-      if (read === null) return { ok: false, error: 'unavailable' };
-      const [skills, stored] = read;
-
-      const ids = idsFromKey(sha256, requestKey);
-      const key = await ids();
-      const shown = groupSees([token]);
-      const bonus = skills.get(perception.defaultSkillId) ?? 0;
-      const rolled = await roller({
-        campaignId: board.campaignId,
-        rollerId: campaign.ownerId,
-        requestKey: await ids(),
-        spec: specOf(bonus),
-        purpose: shown && token.cover === null ? SEARCH_LABEL : 'Tirada',
-        visibility: shown ? 'public' : 'gm',
-      });
-      if (!rolled.ok) return { ok: false, error: rolled.error };
-      const { roll } = rolled;
-
-      const hiders = hidingZones(
-        board.tokens.filter(({ side }) => side !== token.side),
-        board.map.width,
+      const chosen = searcherOf(seat, board, tokenId);
+      if (!chosen.ok) return chosen;
+      const reply = await searchOnce(
+        seat,
+        board,
+        chosen.token,
+        rules,
+        campaign.ownerId,
+        requestKey,
       );
-      const noticed = noticeAlong(
-        {
-          ...board.map,
-          tokens: board.tokens.map(toMapToken),
-          zones: [...board.map.zones, ...hiders],
-        },
-        [{ x: token.x, y: token.y }],
-        {
-          size: token.size,
-          senses: { darkvisionFeet: token.darkvisionFeet },
-          conditions: token.conditions,
-          exhaustion: token.exhaustion,
-          skillBonuses: skills,
-        },
-        { vision, perception, natural: roll.natural },
-      );
-      const revealed = revealFoundDoors(board.map, noticed);
-      const found = foundNew(noticed, stored, token.id, hiders);
-      const written = await searches.write({
-        campaignId: board.campaignId,
-        boardId: board.id,
-        boardVersion: board.version,
-        requestKey: key,
-        tokenId: token.id,
-        events: await checkLines(
-          seat.actor,
-          { roll, label: SEARCH_LABEL, secret: false },
-          token,
-          ids,
-        ),
-        marks: betterMarks(noticed, stored, token.id, hiders),
-        found,
-        ...(turn.turn && { turn: turn.turn }),
-        ...(revealed && {
-          doors: {
-            whole: revealed,
-            shown: projectMapForPlayers(revealed),
-            sight: observe(revealed, board.tokens, vision).sight,
-          },
-        }),
-      });
-      if (written.ok) {
-        return {
-          ok: true,
-          version: written.version,
-          total: roll.total,
-          natural: roll.natural,
-          found,
-        };
-      }
-      if (written.reason === 'replayed') {
-        return {
-          ok: true,
-          version: board.version,
-          total: roll.total,
-          natural: roll.natural,
-          found: false,
-          replayed: true,
-        };
-      }
-      if (written.reason !== 'stale') return { ok: false, error: 'turn_moved' };
+      if (reply) return reply;
     }
     return { ok: false, error: 'conflict' };
   };
@@ -250,11 +247,9 @@ export function createSearchHandler({ store, roles, core }: SearchHandlerDeps) {
   return async (userId: string, body: unknown): Promise<SearchReply> => {
     const request = parseSearchBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-    if (!board || !role || (role === 'player' && !board.active)) {
-      return { ok: false, error: 'board_not_found' };
-    }
+    const entered = await boardFor({ store, roles }, userId, request.boardId);
+    if (!entered) return { ok: false, error: 'board_not_found' };
+    const { board, role } = entered;
     return core(
       {
         role,

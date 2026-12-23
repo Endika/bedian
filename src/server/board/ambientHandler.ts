@@ -1,5 +1,5 @@
+import { loadBoardForGm } from './boardAccess';
 import { parseAmbientBody } from './boardBody';
-import { loadBoardForGm } from './gmBoard';
 import type { BoardStore, CampaignRoles, LoadedBoard, WriteResult } from './ports';
 import { BOARD_WRITE_ERRORS } from './tokenControl';
 

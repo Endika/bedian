@@ -1,9 +1,9 @@
 // Generated from src/server/board/noticeDcHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { hidingDc } from '../../domain/board/secrets/hidingCreatures.ts';
+import { loadBoardForGm } from './boardAccess.ts';
 import { parseNoticeDcBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
-import type { NoticeDeps } from './moveNoticing.ts';
+import type { NoticeDeps } from './noticing.ts';
 import { tokensFor } from './playerView.ts';
 import type { BoardStore, CampaignRoles } from './ports.ts';
 import { WRITE_ERRORS } from './tokenControl.ts';

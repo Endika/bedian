@@ -1,8 +1,8 @@
 // Generated from src/server/board/placeManyHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import { loadBoardForGm } from './boardAccess.ts';
 import { parsePlaceManyBody } from './boardBody.ts';
-import { loadBoardForGm } from './gmBoard.ts';
 import { makeNewTokens } from './newTokens.ts';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler.ts';
 import type { Bestiary, BoardStore, CampaignRoles, CastRoster } from './ports.ts';

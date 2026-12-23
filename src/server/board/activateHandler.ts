@@ -1,3 +1,4 @@
+import { boardOfGm } from './boardAccess';
 import { parseActivateBody } from './boardBody';
 import type { BoardActivator, BoardStore, CampaignRoles } from './ports';
 
@@ -21,10 +22,8 @@ export function createActivateHandler({ store, roles, activator }: ActivateHandl
   return async (userId: string, body: unknown): Promise<ActivateReply> => {
     const request = parseActivateBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    if (!board || (await roles.roleOf(board.campaignId, userId)) !== 'gm') {
-      return { ok: false, error: 'board_not_found' };
-    }
+    const board = await boardOfGm({ store, roles }, userId, request.boardId);
+    if (!board) return { ok: false, error: 'board_not_found' };
     const saved = await activator.activate(board.id);
     if (saved.ok) return { ok: true, boardId: board.id };
     return { ok: false, error: saved.error === 'not_found' ? 'board_not_found' : 'unavailable' };

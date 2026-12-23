@@ -133,12 +133,14 @@ describe('the hit points in the menu', () => {
     submit();
     await waitFor(() => expect(orcOf(world)).toMatchObject({ hpCurrent: 7, hpMax: 12 }));
     expect(status()).toBe('«Orco» recibe 5 de daño y se queda con 7 de 12 PG.');
+    await waitFor(() => expect(marks()[0]?.textContent).toBe('7/12'));
 
     await openMenu();
     pick('Curación');
     typeInto('Puntos recuperados', '100');
     submit();
     await waitFor(() => expect(orcOf(world)).toMatchObject({ hpCurrent: 12 }));
+    await waitFor(() => expect(marks()[0]?.textContent).toBe('12/12'));
 
     await openMenu();
     pick('Daño');

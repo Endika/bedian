@@ -1,8 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { hidingDc } from '../../domain/board/secrets/hidingCreatures';
+import { loadBoardForGm } from './boardAccess';
 import { parseNoticeDcBody } from './boardBody';
-import { loadBoardForGm } from './gmBoard';
-import type { NoticeDeps } from './moveNoticing';
+import type { NoticeDeps } from './noticing';
 import { tokensFor } from './playerView';
 import type { BoardStore, CampaignRoles } from './ports';
 import { WRITE_ERRORS } from './tokenControl';

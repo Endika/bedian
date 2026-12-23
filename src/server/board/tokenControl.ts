@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { boardFor } from './boardAccess';
 import type { BoardRole } from './playerView';
 import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure } from './ports';
 
@@ -31,11 +32,9 @@ export async function shownToken(
   | { ok: true; board: LoadedBoard; role: BoardRole; token: BoardToken }
   | { ok: false; error: 'board_not_found' | 'stale_version' | 'token_not_found' }
 > {
-  const board = await store.load(request.boardId);
-  const role = board ? await roles.roleOf(board.campaignId, userId) : null;
-  if (!board || !role || (role === 'player' && !board.active)) {
-    return { ok: false, error: 'board_not_found' };
-  }
+  const entered = await boardFor({ store, roles }, userId, request.boardId);
+  if (!entered) return { ok: false, error: 'board_not_found' };
+  const { board, role } = entered;
   if (board.version !== request.version) return { ok: false, error: 'stale_version' };
 
   const token = board.tokens.find((candidate) => candidate.id === request.tokenId);

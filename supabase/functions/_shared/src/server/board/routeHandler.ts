@@ -1,6 +1,7 @@
 // Generated from src/server/board/routeHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Cell } from '../../domain/board/edges.ts';
 import { openGroundOf } from '../../domain/board/openGround.ts';
+import { boardOfGm } from './boardAccess.ts';
 import { parseRouteBody } from './boardBody.ts';
 import type { BoardStore, CampaignRoles, WalkStore } from './ports.ts';
 
@@ -35,10 +36,8 @@ export function createRouteHandler({ store, roles, walks, patrolling }: RouteHan
   return async (userId: string, body: unknown): Promise<RouteReply> => {
     const request = parseRouteBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const board = await store.load(request.boardId);
-    if (!board || (await roles.roleOf(board.campaignId, userId)) !== 'gm') {
-      return { ok: false, error: 'board_not_found' };
-    }
+    const board = await boardOfGm({ store, roles }, userId, request.boardId);
+    if (!board) return { ok: false, error: 'board_not_found' };
     const token = board.tokens.find(({ id }) => id === request.tokenId);
     if (!token) return { ok: false, error: 'token_not_found' };
     if (!patrolling.has(token.ambientScript)) return { ok: false, error: 'invalid_request' };

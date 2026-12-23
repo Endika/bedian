@@ -10,8 +10,8 @@ import { validateMove } from '../../domain/board/validateMove.ts';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseMoveBody } from './boardBody.ts';
-import { createNoticing, type NoticeDeps } from './moveNoticing.ts';
 import { createWalkTraps } from './moveTraps.ts';
+import { createNoticing, type NoticeDeps } from './noticing.ts';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView.ts';
 import type {
   BoardStore,
