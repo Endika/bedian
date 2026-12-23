@@ -1,58 +1,40 @@
 import { MAX_DICE } from '../../domain/dice/DiceSpec';
-import { isUuid } from '../ids';
-import type { RollSource, RollVisibility } from './ports';
+import { integer, literal, string } from '../../domain/shared/schema';
+import { type Body, between, fields, mapped, optional, reader, uuid, where } from '../body';
 
 const CONTROL = /\p{C}/u;
 
 export const MAX_PURPOSE_LENGTH = 80;
 
-export type RollBody = {
-  campaignId: string;
-  spec: string;
-  purpose: string;
-  requestKey: string;
-  visibility: RollVisibility;
-  source: RollSource;
-  /** What each die showed, in the order of the notation; present exactly when `source` is `physical`. */
-  faces: readonly number[] | null;
-};
-
-const VISIBILITIES: readonly unknown[] = ['public', 'gm', 'self'];
-
-const isVisibility = (value: unknown): value is RollVisibility => VISIBILITIES.includes(value);
-
-const isFaces = (value: unknown): value is number[] =>
-  Array.isArray(value) && value.length <= MAX_DICE && value.every(Number.isInteger);
-
 /**
- * Reads the body of a roll request, or returns null. Only the known fields are read: anything else
- * the caller sends, a `seed` or a result of their own, never reaches the roll.
- * A physical roll carries `source: 'physical'` and the `faces` the person read, and nothing else may:
- * `faces` without that source, that source without them, or a hidden physical roll are all refused
- * (a value you have already typed cannot be committed to). Whether the faces fit the notation is the handler's call.
+ * Only the known fields are read: a `seed` or a result of their own never reaches the roll.
+ * A physical roll carries what each die showed, in the order of the notation, and nothing else may; it is always
+ * public, since a value you have already typed cannot be committed to. Whether the faces fit the notation is the
+ * handler's call.
  * A token is refused for now. When tokens exist (C11) it must be checked against the `tokens` table:
  * a foreign key, the same campaign, and controlled by the person who rolls.
  */
-export function parseRollBody(body: unknown): RollBody | null {
-  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
-  const { campaignId, spec, purpose, requestKey, actorTokenId, visibility, source, faces } =
-    body as Record<string, unknown>;
-  if (!isUuid(campaignId) || !isUuid(requestKey)) return null;
-  if (actorTokenId !== undefined && actorTokenId !== null) return null;
-  if (typeof spec !== 'string' || typeof purpose !== 'string') return null;
-  if (visibility !== undefined && !isVisibility(visibility)) return null;
-  if (source !== undefined && source !== 'server' && source !== 'physical') return null;
-  const physical = source === 'physical';
-  if (physical ? !isFaces(faces) : faces !== undefined) return null;
-  if (physical && visibility !== undefined && visibility !== 'public') return null;
-  if ([...purpose].length > MAX_PURPOSE_LENGTH || CONTROL.test(purpose)) return null;
-  return {
-    campaignId: campaignId.toLowerCase(),
-    spec,
-    purpose,
-    requestKey: requestKey.toLowerCase(),
-    visibility: visibility ?? 'public',
-    source: physical ? 'physical' : 'server',
-    faces: physical ? (faces as number[]) : null,
-  };
-}
+export const parseRollBody = reader(
+  mapped(
+    where(
+      fields({
+        campaignId: uuid,
+        spec: string,
+        purpose: where(
+          string,
+          (text) => [...text].length <= MAX_PURPOSE_LENGTH && !CONTROL.test(text),
+        ),
+        requestKey: uuid,
+        visibility: optional(literal('public', 'gm', 'self'), 'public'),
+        source: optional(literal('server', 'physical'), 'server'),
+        faces: optional(between(0, MAX_DICE, integer), null),
+        actorTokenId: (token) => token ?? null,
+      }),
+      ({ source, faces, visibility, actorTokenId }) =>
+        actorTokenId === null &&
+        (source === 'physical' ? faces !== null && visibility === 'public' : faces === null),
+    ),
+    ({ actorTokenId: _token, ...roll }) => roll,
+  ),
+);
+export type RollBody = Body<typeof parseRollBody>;

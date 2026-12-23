@@ -1,4 +1,13 @@
-import { isObject, list, Mismatch, type Parser, readOrNull, string } from '../domain/shared/schema';
+import { isCleanText } from '../domain/board/cleanText';
+import {
+  isObject,
+  list,
+  Mismatch,
+  nullable,
+  type Parser,
+  readOrNull,
+  string,
+} from '../domain/shared/schema';
 import { isUuid } from './ids';
 
 /** What a reader of a body gives when the body is good. */
@@ -46,13 +55,17 @@ export const mapped =
     to(parse(value));
 
 /** A field that may be left out, and what it is then. */
-export const optional =
-  <T, Otherwise = undefined>(
-    parse: Parser<T>,
-    otherwise?: Otherwise,
-  ): Parser<T | (undefined extends Otherwise ? undefined : Otherwise)> =>
-  (value) =>
-    value === undefined ? (otherwise as never) : parse(value);
+export function optional<T>(parse: Parser<T>): Parser<T | undefined>;
+export function optional<T, const Otherwise>(
+  parse: Parser<T>,
+  otherwise: Otherwise,
+): Parser<T | Otherwise>;
+export function optional<T, Otherwise>(parse: Parser<T>, otherwise?: Otherwise) {
+  return (value: unknown) => (value === undefined ? otherwise : parse(value));
+}
+
+/** A field that may be null or left out, which is the same. */
+export const orNone = <T>(parse: Parser<T>): Parser<T | null> => optional(nullable(parse), null);
 
 /** An id, in lower case so that the same one is always the same text. */
 export const uuid: Parser<string> = (value) => that(isUuid)(value).toLowerCase();
@@ -84,3 +97,20 @@ export const distinct = <List extends readonly unknown[]>(
   parse: Parser<List>,
   keyOf: (item: List[number]) => unknown = (item) => item,
 ) => where(parse, (items) => new Set(items.map(keyOf)).size === items.length);
+
+/** What a person writes, without the spaces around it: at most `max` characters, and none that cannot be seen. */
+export const writtenOrBlank = (max: number): Parser<string> =>
+  cleaned((text) => {
+    const trimmed = text.trim();
+    return [...trimmed].length <= max && isCleanText(trimmed) ? trimmed : null;
+  });
+
+export const written = (max: number): Parser<string> =>
+  where(writtenOrBlank(max), (text) => text !== '');
+
+/** Who a table is looked at as: the group, the game master, who sees it whole, or a member of the campaign. */
+export const viewer: Parser<string> = (value) =>
+  value === 'party' || value === 'gm' ? value : uuid(value);
+
+/** The body of a request that only says the campaign. */
+export const parseCampaignBody = reader(fields({ campaignId: uuid }));

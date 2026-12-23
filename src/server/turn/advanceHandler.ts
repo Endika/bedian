@@ -6,8 +6,8 @@ import type { Clock } from '../ai/ports';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError, TurnReply } from '../ai/turnLoop';
 import type { BoardStore, CampaignRoles } from '../board/ports';
+import { parseCampaignBody } from '../body';
 import type { AiCombat } from '../combat/aiCombat';
-import { parseAdvanceBody } from './advanceBody';
 import { eventsOf } from './stepEvents';
 import type {
   ClaimedCombat,
@@ -245,7 +245,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
   }
 
   return async (userId: string, body: unknown): Promise<AdvanceReply> => {
-    const request = parseAdvanceBody(body);
+    const request = parseCampaignBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const { campaignId } = request;
     if ((await deps.roles.roleOf(campaignId, userId)) === null) {

@@ -9,8 +9,10 @@ import { MAX_DOSSIER_BYTES } from '../../../src/domain/campaign/dossier/parseDos
 import { parseDossierBody } from '../../../src/server/ai/dossierBody';
 import { MAX_BODY_BYTES } from '../../../src/server/ai/gmHttp';
 import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
+import { slipsThrough } from '../slipsThrough';
 
-const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
+const SENT = 'A0000000-0000-4000-8000-000000000001';
+const CAMPAIGN = SENT.toLowerCase();
 
 const body = (over: Record<string, unknown> = {}) => ({
   campaignId: CAMPAIGN,
@@ -20,61 +22,35 @@ const body = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('a body that is valid', () => {
-  test('is read with only the fields it knows', () => {
-    expect(parseDossierBody({ ...body(), extra: 1 })).toStrictEqual({
-      campaignId: CAMPAIGN,
-      request: 'Un pantano.',
-      players: { count: 2, levels: [1, 2] },
-    });
+  test('is read with only the fields it knows, so it has no say on the rules', () => {
+    const sent = body({ campaignId: SENT, request: '  Un pantano.\n', profileId: 'otro' });
+    expect(parseDossierBody(sent)).toStrictEqual(body());
   });
 
-  test('has no say on the profile or the table: the campaign holds them, so they are left out', () => {
+  test('is of a table from one player to the most there are', () => {
+    const table = (count: number, level: number) => ({ count, levels: Array(count).fill(level) });
+    expect(parseDossierBody(body({ players: table(1, 1) }))?.players).toStrictEqual(table(1, 1));
+    const request = '🐸'.repeat(MAX_REQUEST_LENGTH);
+    const players = table(MAX_PLAYERS, MAX_CHARACTER_LEVEL);
+    expect(parseDossierBody(body({ request, players }))).not.toBeNull();
+  });
+
+  test('is refused for one field that is wrong', () => {
+    const levels = Array(MAX_PLAYERS + 1).fill(1);
     expect(
-      parseDossierBody({
-        ...body(),
-        profileId: 'otro',
-        tableSettings: { playMode: 'nada', lines: [] },
+      slipsThrough(parseDossierBody, body(), {
+        campaignId: ['x'],
+        request: [' ', 5, undefined, 'a\u0007', 'a'.repeat(MAX_REQUEST_LENGTH + 1)],
+        players: [
+          undefined,
+          { count: 0, levels: [] },
+          { count: MAX_PLAYERS + 1, levels },
+          { count: 1, levels: [1, 1] },
+          { count: 2, levels: [1, 0] },
+          { count: 1, levels: [MAX_CHARACTER_LEVEL + 1] },
+        ],
       }),
-    ).toStrictEqual({
-      campaignId: CAMPAIGN,
-      request: 'Un pantano.',
-      players: { count: 2, levels: [1, 2] },
-    });
-  });
-
-  test('has a campaign id with letters in lowercase', () => {
-    expect(
-      parseDossierBody(body({ campaignId: 'ABCDEF01-2345-4ABC-8DEF-ABCDEF012345' }))?.campaignId,
-    ).toBe('abcdef01-2345-4abc-8def-abcdef012345');
-  });
-
-  test('has the campaign id in lowercase and the request without the spaces around it', () => {
-    const parsed = parseDossierBody(
-      body({ campaignId: CAMPAIGN.toUpperCase(), request: '  Un pantano.\n' }),
-    );
-    expect(parsed?.campaignId).toBe(CAMPAIGN);
-    expect(parsed?.request).toBe('Un pantano.');
-  });
-
-  test('accepts a table of one', () => {
-    expect(parseDossierBody(body({ players: { count: 1, levels: [1] } }))?.players).toStrictEqual({
-      count: 1,
-      levels: [1],
-    });
-  });
-
-  test('accepts the limits exactly', () => {
-    const limits = {
-      request: 'a'.repeat(MAX_REQUEST_LENGTH),
-      players: {
-        count: MAX_PLAYERS,
-        levels: Array.from({ length: MAX_PLAYERS }, (_, i) =>
-          i % 2 === 0 ? 1 : MAX_CHARACTER_LEVEL,
-        ),
-      },
-    };
-    expect(parseDossierBody(body(limits))).not.toBeNull();
-    expect(parseDossierBody(body({ request: '🐸'.repeat(MAX_REQUEST_LENGTH) }))).not.toBeNull();
+    ).toStrictEqual([]);
   });
 });
 
@@ -117,55 +93,4 @@ describe('a body with a dossier to complete', () => {
       expect(parseDossierBody(body({ dossier }))).toBeNull();
     },
   );
-});
-
-describe('a body that is refused', () => {
-  const refused = (name: string, value: unknown) =>
-    test(name, () => expect(parseDossierBody(value)).toBeNull());
-
-  refused('when it is not an object', 'x');
-  refused('when it is null', null);
-  refused('when it is a list', [body()]);
-  refused('for a campaign id that is not a UUID', body({ campaignId: 'c' }));
-  refused('for no campaign id', body({ campaignId: undefined }));
-
-  describe('request', () => {
-    refused('missing', body({ request: undefined }));
-    refused('not text', body({ request: 5 }));
-    refused('blank', body({ request: ' \n ' }));
-    refused('over the limit', body({ request: 'a'.repeat(MAX_REQUEST_LENGTH + 1) }));
-    refused('with a control character', body({ request: 'a\u0007' }));
-    refused('with a bidirectional control', body({ request: 'a‮' }));
-  });
-
-  describe('players', () => {
-    refused('missing', body({ players: undefined }));
-    refused('not an object', body({ players: [] }));
-    refused('with no count', body({ players: { levels: [1] } }));
-    refused('with a count that is not a number', body({ players: { count: '1', levels: [1] } }));
-    refused('with a count that is not whole', body({ players: { count: 1.5, levels: [1] } }));
-    refused('with no players', body({ players: { count: 0, levels: [] } }));
-    refused(
-      'with too many players',
-      body({ players: { count: MAX_PLAYERS + 1, levels: Array(MAX_PLAYERS + 1).fill(1) } }),
-    );
-    refused('with levels that are not a list', body({ players: { count: 1, levels: 1 } }));
-    refused('with fewer levels than players', body({ players: { count: 2, levels: [1] } }));
-    refused('with more levels than players', body({ players: { count: 1, levels: [1, 1] } }));
-    refused('with a level below 1', body({ players: { count: 1, levels: [0] } }));
-    refused(
-      'with a level above the maximum',
-      body({ players: { count: 1, levels: [MAX_CHARACTER_LEVEL + 1] } }),
-    );
-    refused(
-      'with a valid level before an invalid one',
-      body({ players: { count: 2, levels: [1, 0] } }),
-    );
-    refused(
-      'with an invalid level before a valid one',
-      body({ players: { count: 2, levels: [21, 1] } }),
-    );
-    refused('with a level that is not whole', body({ players: { count: 1, levels: [2.5] } }));
-    refused('with a level that is not a number', body({ players: { count: 1, levels: ['2'] } }));
-  });
 });

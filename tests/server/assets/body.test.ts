@@ -5,6 +5,7 @@ import {
   parseIdsBody,
   parseUploadBody,
 } from '../../../src/server/assets/body';
+import { slipsThrough } from '../slipsThrough';
 
 const ID = 'a0000000-0000-4000-8000-000000000001';
 const good = { kind: 'image', type: 'image/webp', bytes: 1000, width: 100, height: 50 };
@@ -96,46 +97,18 @@ describe('parseUploadBody', () => {
   });
 });
 
-describe('parseConfirmBody', () => {
-  test('reads an id, in lowercase', () => {
-    expect(parseConfirmBody({ assetId: ID })).toBe(ID);
-    expect(parseConfirmBody({ assetId: ID.toUpperCase() })).toBe(ID);
-  });
+const other = 'a0000000-0000-4000-8000-000000000002';
 
-  test.each([
-    null,
-    [],
-    {},
-    { assetId: 5 },
-    { assetId: 'nope' },
-    { assetId: `${ID}x` },
-    { assetId: `x${ID}` },
-  ])('refuses %j', (body) => {
-    expect(parseConfirmBody(body)).toBeNull();
-  });
+test('a file is confirmed by its id', () => {
+  expect(parseConfirmBody({ assetId: ID.toUpperCase(), x: 1 })).toBe(ID);
+  expect(slipsThrough(parseConfirmBody, { assetId: ID }, { assetId: ['x', 5] })).toStrictEqual([]);
 });
 
-describe('parseIdsBody', () => {
-  const other = 'a0000000-0000-4000-8000-000000000002';
-
-  test('reads the ids once each, in lowercase', () => {
-    expect(parseIdsBody({ assetIds: [ID, other, ID.toUpperCase()] })).toStrictEqual([ID, other]);
-  });
-
-  test('takes between one and fifty ids', () => {
-    const ids = (n: number) =>
-      Array.from({ length: n }, (_, i) => `a0000000-0000-4000-8000-${String(i).padStart(12, '0')}`);
-    expect(MAX_SIGN_IDS).toBe(50);
-    expect(parseIdsBody({ assetIds: ids(1) })).toHaveLength(1);
-    expect(parseIdsBody({ assetIds: ids(50) })).toHaveLength(50);
-    expect(parseIdsBody({ assetIds: ids(51) })).toBeNull();
-    expect(parseIdsBody({ assetIds: [] })).toBeNull();
-  });
-
-  test.each([null, [], {}, { assetIds: ID }, { assetIds: [ID, 'nope'] }, { assetIds: [ID, 5] }])(
-    'refuses %j',
-    (body) => {
-      expect(parseIdsBody(body)).toBeNull();
-    },
-  );
+test('files are named by their ids, up to a limit, and read once each', () => {
+  const most = Array(MAX_SIGN_IDS).fill(other);
+  expect(parseIdsBody({ assetIds: [ID, other, ID.toUpperCase()] })).toStrictEqual([ID, other]);
+  expect(parseIdsBody({ assetIds: [ID] })).toStrictEqual([ID]);
+  expect(parseIdsBody({ assetIds: most })).toStrictEqual([other]);
+  const wrong = { assetIds: [[], [...most, ID], [ID, 'x'], ID, undefined] };
+  expect(slipsThrough(parseIdsBody, { assetIds: [ID] }, wrong)).toStrictEqual([]);
 });

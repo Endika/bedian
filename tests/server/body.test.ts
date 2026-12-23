@@ -7,11 +7,16 @@ import {
   fields,
   mapped,
   optional,
+  orNone,
+  parseCampaignBody,
   reader,
   that,
   uuid,
+  viewer,
   where,
   whole,
+  written,
+  writtenOrBlank,
 } from '../../src/server/body';
 
 const ID = 'A0000000-0000-4000-8000-00000000000F';
@@ -84,5 +89,37 @@ describe('the readers of a body', () => {
     ).toBe(2);
     const trimmed = cleaned((text) => text.trim() || null);
     expect([' x ', ' ', 1].map((value) => read(trimmed, value))).toStrictEqual(['x', null, null]);
+  });
+
+  test('orNone takes null and a field that is left out as the same', () => {
+    const parse = fields({ name: orNone(string) });
+    for (const body of [{}, { name: null }])
+      expect(read(parse, body)).toStrictEqual({ name: null });
+    expect(read(parse, { name: 'x' })).toStrictEqual({ name: 'x' });
+    expect(read(parse, { name: 1 })).toBeNull();
+  });
+
+  test('written trims a text, counts its characters and takes none that cannot be seen', () => {
+    for (const parse of [written(2), writtenOrBlank(2)]) {
+      expect(read(parse, ' 🐸🐸\n')).toBe('🐸🐸');
+      for (const value of ['abc', 'a\u0007', 5, undefined]) expect(read(parse, value)).toBeNull();
+    }
+    expect([read(written(2), ' '), read(writtenOrBlank(2), ' ')]).toStrictEqual([null, '']);
+  });
+
+  test('a viewer is the group, the game master or somebody', () => {
+    expect(['party', 'gm', ID, 'all'].map((value) => read(viewer, value))).toStrictEqual([
+      'party',
+      'gm',
+      ID.toLowerCase(),
+      null,
+    ]);
+  });
+
+  test('a body may only say the campaign', () => {
+    expect(parseCampaignBody({ campaignId: ID, x: 1 })).toStrictEqual({
+      campaignId: ID.toLowerCase(),
+    });
+    expect(parseCampaignBody({})).toBeNull();
   });
 });

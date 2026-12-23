@@ -1,4 +1,4 @@
-import { isUuid } from '../ids';
+import { between, fields, mapped, reader, uuid } from '../body';
 import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } from './rules';
 
 export const MAX_SIGN_IDS = 50;
@@ -38,16 +38,11 @@ export function parseUploadBody(body: unknown): UploadParse {
   return { ok: true, request: { kind, type: stored, bytes: bytes as number, width, height } };
 }
 
-/** The id of the file to confirm, or null. */
-export function parseConfirmBody(body: unknown): string | null {
-  const id = record(body).assetId;
-  return isUuid(id) ? id.toLowerCase() : null;
-}
+export const parseConfirmBody = reader(mapped(fields({ assetId: uuid }), ({ assetId }) => assetId));
 
-/** The distinct ids a request names (to sign, to forget), or null if there are none, too many, or one is not an id. */
-export function parseIdsBody(body: unknown): string[] | null {
-  const ids = record(body).assetIds;
-  if (!Array.isArray(ids) || ids.length < 1 || ids.length > MAX_SIGN_IDS) return null;
-  if (!ids.every(isUuid)) return null;
-  return [...new Set(ids.map((id) => id.toLowerCase()))];
-}
+/** The distinct ids a request names, to sign or to forget. */
+export const parseIdsBody = reader(
+  mapped(fields({ assetIds: between(1, MAX_SIGN_IDS, uuid) }), ({ assetIds }) => [
+    ...new Set(assetIds),
+  ]),
+);

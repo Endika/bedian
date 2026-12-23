@@ -1,7 +1,7 @@
 // Generated from src/server/combat/endHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CampaignRoles } from '../board/ports.ts';
+import { parseCampaignBody } from '../body.ts';
 import type { EventActor } from '../gamelog/ports.ts';
-import { parseEndBody } from './combatBody.ts';
 import { markerLines } from './combatLog.ts';
 import type { CombatStore } from './ports.ts';
 
@@ -35,7 +35,7 @@ export async function endCombatAs(
 /** Ends the combat of a table, for its game master, who says so in the record. */
 export function createEndHandler({ roles, combats }: EndHandlerDeps) {
   return async (userId: string, body: unknown): Promise<EndReply> => {
-    const request = parseEndBody(body);
+    const request = parseCampaignBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const role = await roles.roleOf(request.campaignId, userId);
     if (role === null) return { ok: false, error: 'campaign_not_found' };

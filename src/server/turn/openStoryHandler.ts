@@ -3,8 +3,8 @@ import { type GmTurnHandlerDeps, playGmTurn } from '../ai/gmTurnHandler';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError } from '../ai/turnLoop';
 import type { BoardStore, CampaignRoles } from '../board/ports';
+import { parseCampaignBody } from '../body';
 import type { GameEventStore, NewGameEvent } from '../gamelog/ports';
-import { parseOpenStoryBody } from './openStoryBody';
 import { eventsOf } from './stepEvents';
 import type { StepActor, StepEvent, StoryLog, TurnStore } from './turnPorts';
 
@@ -60,7 +60,7 @@ const lineOf = (campaignId: string, event: StepEvent, index: number): NewGameEve
  */
 export function createOpenStoryHandler<Tool extends { name: string }>(deps: OpenStoryDeps<Tool>) {
   return async (userId: string, body: unknown): Promise<OpenStoryReply> => {
-    const request = parseOpenStoryBody(body);
+    const request = parseCampaignBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const { campaignId } = request;
     if ((await deps.roles.roleOf(campaignId, userId)) !== 'gm') {
