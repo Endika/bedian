@@ -246,14 +246,16 @@ export async function sheetsOf(
       )
       .eq('profile_id', profileId),
   );
-  return rows.flatMap((row) => {
-    const stored = fromRecord({
-      id: row.id,
-      profileId: row.profile_id,
-      schemaVersion: row.schema_version,
-      data: row.data,
-      updatedAt: row.updated_at,
-    });
-    return stored ? [stored.character] : [];
-  });
+  return rows
+    .map((row) =>
+      fromRecord({
+        id: row.id,
+        profileId: row.profile_id,
+        schemaVersion: row.schema_version,
+        data: row.data,
+        updatedAt: row.updated_at,
+      }),
+    )
+    .filter((stored) => stored !== null)
+    .map(({ character }) => character);
 }
