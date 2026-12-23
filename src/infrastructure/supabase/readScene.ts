@@ -102,9 +102,9 @@ function lazily<T>(read: () => Promise<T>): () => Promise<T> {
 async function propsSeen(
   map: Pick<GridMap, 'width' | 'props'>,
   known: PartyMemory,
-): Promise<PlacedProp[]> {
+): Promise<readonly PlacedProp[]> {
   const props = propsOf(map);
-  if (props.length === 0) return [];
+  if (props.length === 0) return props;
   const knows = await known();
   return props.filter((prop) => isPropKnown(prop, map.width, knows));
 }
