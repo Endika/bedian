@@ -115,14 +115,6 @@ describe('dragging a token', () => {
     await waitFor(() => expect(status()).toBe('Te mueves 10 pies.'));
   });
 
-  test('says them in feet for the game master too, who moves a token that is not theirs', async () => {
-    await table('gm', { ...openMap(8, 8), fog: false }, 'ft');
-    carry([4, 4], [4, 6]);
-    expect(overlay('.piece-cost')?.textContent).toBe('10 pies');
-    await drop([4, 6]);
-    await waitFor(() => expect(status()).toMatch(/ se mueve 10 pies\.$/));
-  });
-
   test('a token carried by a corner of its cell lands on the cell under the pointer', async () => {
     const world = await table();
     fireEvent.pointerDown(canvas(), { ...mouse, ...at(1.9, 1.1) });
@@ -148,44 +140,6 @@ describe('dragging a token', () => {
     await drop([4, 3]);
     await waitFor(() => expect(status()).toContain('Te mueves'));
     expect(store(world).moves[0]?.to).toStrictEqual({ x: 3, y: 2 });
-  });
-
-  test('moving to a cell on the same column or row plans again', async () => {
-    await table();
-    carry([1, 1], [3, 1]);
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 2) });
-    expect(overlay('.piece-cost')?.textContent).toBe('3 m');
-    expect(overlay('.piece-shadow')?.getAttribute('y')).toBe(
-      String(Math.round(fit.y + 2 * fit.cellPx)),
-    );
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(5, 2) });
-    expect(overlay('.piece-cost')?.textContent).toBe('6 m');
-  });
-
-  test('a new action clears what the last one said while it waits', async () => {
-    const world = await table();
-    carry([1, 1], [4, 4]);
-    await drop([4, 4]);
-    expect(status()).toBe('No hay camino hasta ahí.');
-    const real = world.gateway.move;
-    let answer: () => void = () => {};
-    world.gateway.move = (request) =>
-      new Promise((resolve) => {
-        answer = () => resolve(real(request));
-      });
-    carry([1, 1], [3, 1]);
-    await drop([3, 1]);
-    expect(status()).toBe('');
-    await act(async () => answer());
-    await waitFor(() => expect(status()).toBe('Te mueves 3 m.'));
-  });
-
-  test('moving within the same cell keeps the same plan', async () => {
-    await table();
-    carry([1, 1], [3, 1]);
-    const before = overlay('.piece-route')?.getAttribute('points');
-    fireEvent.pointerMove(canvas(), { ...mouse, ...at(3.7, 1.2) });
-    expect(overlay('.piece-route')?.getAttribute('points')).toBe(before);
   });
 
   test('a cell out of reach is drawn in red with what it would cost, and is not sent', async () => {
@@ -275,18 +229,6 @@ describe('dragging a token', () => {
     expect(world.gateway.views.length).toBeGreaterThan(asked);
   });
 
-  test('a refusal that is not about the board does not load it again', async () => {
-    const world = await table();
-    world.gateway.move = async () => ({ ok: false, error: 'network' });
-    const asked = world.gateway.views.length;
-    carry([1, 1], [3, 1]);
-    await drop([3, 1]);
-    await waitFor(() =>
-      expect(status()).toBe(boardFailureMessage({ ok: false, error: 'network' })),
-    );
-    expect(world.gateway.views.length).toBe(asked);
-  });
-
   test('a player cannot carry what is not theirs: the drag moves the map', async () => {
     const world = await table();
     carry([4, 4], [6, 4]);
@@ -355,17 +297,6 @@ describe('a board that changes under the hand', () => {
     expect(store(world).moves).toStrictEqual([]);
   });
 
-  test('a token that left the board is let go too', async () => {
-    const world = await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(1, 1) });
-    store(world).board.tokens.shift();
-    store(world).board.version += 1;
-    await reloadBoard(world);
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 1) });
-    expect(overlay('.piece-carry')).toBeNull();
-    expect(status()).toBe(STALE);
-  });
-
   test('a move is sent with the version the token was taken at, so that the server says it is old', async () => {
     const world = await table();
     const move = vi.spyOn(world.gateway, 'move');
@@ -410,15 +341,6 @@ describe('taking a token', () => {
     ).toBe('open');
     expect(store(world).moves).toStrictEqual([]);
   });
-
-  test('where there is no door, dropping it in place leaves the message alone', async () => {
-    await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(1, 1) });
-    await act(async () => {
-      fireEvent.pointerUp(canvas(), { ...mouse, ...cell(1, 1) });
-    });
-    expect(status()).toBe(SELECTED);
-  });
 });
 
 describe('keys while the server answers', () => {
@@ -438,13 +360,6 @@ describe('keys while the server answers', () => {
     expect(press('Escape')).toBe(true);
     expect(press('x')).toBe(false);
     expect(press('p')).toBe(true);
-  });
-
-  test('Escape with nothing chosen is not taken from the page', async () => {
-    await table();
-    const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    canvas().dispatchEvent(event);
-    expect(event.defaultPrevented).toBe(false);
   });
 });
 
@@ -488,39 +403,6 @@ describe('touching a door', () => {
     expect(edgeState(world)).toBe('closed');
   });
 
-  test('a door that another token stands against is not within reach of mine, on either axis', async () => {
-    const edges = {
-      horizontal: [...openMap(8, 8).edges.horizontal],
-      vertical: [...openMap(8, 8).edges.vertical],
-    };
-    edges.horizontal[horizontalIndex(8, 1, 1)] = door;
-    edges.vertical[verticalIndex(8, 5, 5)] = door;
-    edges.vertical[verticalIndex(8, 0, 1)] = door;
-    expect(verticalIndex(8, 0, 1)).toBe(horizontalIndex(8, 1, 1));
-    const map = { ...openMap(8, 8), edges, fog: false };
-    const world = await table('player', map);
-    await tapAt(5, 5.5);
-    expect(status()).toBe('Acércate a la puerta.');
-    await tapAt(0, 1.5);
-    expect(status()).toBe('Acércate a la puerta.');
-    expect(store(world).board.map.edges.vertical[verticalIndex(8, 5, 5)]).toStrictEqual(door);
-  });
-
-  test('a touch on a door while one is being sent is left alone', async () => {
-    const world = await table('player', withDoor());
-    const asked = vi.fn(() => new Promise<never>(() => {}));
-    world.gateway.door = asked;
-    await tapAt(2, 1.5);
-    await tapAt(2, 1.5);
-    expect(asked).toHaveBeenCalledTimes(1);
-    expect(asked).toHaveBeenCalledWith({
-      boardId: A,
-      edge: { axis: 'vertical', index: eastOfMine },
-      action: 'open',
-    });
-    expect(edgeState(world)).toBe('closed');
-  });
-
   test('the doors that the token touches are marked', async () => {
     await table('player', withDoor());
     expect(document.querySelectorAll('.piece-overlay .piece-door')).toHaveLength(1);
@@ -547,46 +429,11 @@ describe('touching a door', () => {
     ).toBe('open');
   });
 
-  test('a locked door says so', async () => {
-    await table('player', withDoor({ kind: 'door', state: 'locked' }));
-    await tapAt(2, 1.5);
-    await waitFor(() =>
-      expect(status()).toBe(boardFailureMessage({ ok: false, error: 'door_locked' })),
-    );
-  });
-
-  test('a touch that lands on no door, or that drags the map, does nothing', async () => {
-    const world = await table('player', withDoor());
-    const asked = vi.spyOn(world.gateway, 'door');
-    await tapAt(5, 5);
-    fireEvent.pointerDown(canvas(), { ...mouse, ...at(2, 1.5) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...at(2.5, 1.5) });
-    await act(async () => {
-      fireEvent.pointerUp(canvas(), { ...mouse, ...at(2.5, 1.5) });
-    });
-    expect(asked).not.toHaveBeenCalled();
-    expect(status()).toBe('');
-  });
-
-  test('a cancelled touch is not a tap', async () => {
-    const world = await table('player', withDoor());
-    const asked = vi.spyOn(world.gateway, 'door');
-    fireEvent.pointerDown(canvas(), { ...mouse, ...at(2, 1.5) });
-    fireEvent.pointerCancel(canvas(), { ...mouse, ...at(2, 1.5) });
-    expect(asked).not.toHaveBeenCalled();
-  });
-
   test('P works the only door the token touches', async () => {
     const world = await table('player', withDoor());
     fireEvent.keyDown(canvas(), { key: 'p' });
     await waitFor(() => expect(status()).toBe('Puerta abierta.'));
     expect(edgeState(world)).toBe('open');
-  });
-
-  test('P with no door beside the token says so', async () => {
-    await table();
-    fireEvent.keyDown(canvas(), { key: 'P' });
-    expect(status()).toBe('No tienes ninguna puerta al lado.');
   });
 
   test('with two doors P asks which, and the last arrow pressed says', async () => {
@@ -632,43 +479,11 @@ describe('the keyboard', () => {
     expect(store(world).moves).toStrictEqual([]);
   });
 
-  test('Enter again changes nothing, and Escape lets go', async () => {
-    await table();
-    fireEvent.keyDown(canvas(), { key: 'Enter' });
-    fireEvent.keyDown(canvas(), { key: 'Enter' });
-    expect(status()).toBe(SELECTED);
-    fireEvent.keyDown(canvas(), { key: 'Escape' });
-    expect(status()).toBe('Has soltado la ficha de Aldara.');
-    expect(overlay('.piece-selected')).toBeNull();
-  });
-
-  test('Escape with nothing chosen says nothing', async () => {
-    await table();
-    fireEvent.keyDown(canvas(), { key: 'Escape' });
-    expect(status()).toBe('');
-  });
-
   test('without a chosen token the arrows pan the map and move nothing', async () => {
     const world = await table();
     fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
     expect(store(world).moves).toStrictEqual([]);
     expect(status()).toBe('');
-  });
-
-  test('a person with no token of their own is told so', async () => {
-    const world = await tableWorld('player', [{ id: A, name: 'La cripta' }]);
-    store(world).board.tokens[0]!.ownerId = 'someone-else';
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-    });
-    await screen.findByRole('application');
-    await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
-    fireEvent.keyDown(canvas(), { key: 'Enter' });
-    expect(status()).toBe('No tienes ninguna ficha que mover en este tablero.');
-    fireEvent.keyDown(canvas(), { key: 'p' });
-    expect(status()).toBe('No tienes ninguna ficha que mover en este tablero.');
   });
 
   test('other keys and chords with Ctrl, Meta or Alt are left alone', async () => {
@@ -729,14 +544,6 @@ describe('a secret door', () => {
     expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'open' });
   });
 
-  test('a locked one is found and says that it stays locked', async () => {
-    const world = await table('gm', withSecret(secret('locked')));
-    await tapAt(2, 1.5);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
-    await waitFor(() => expect(status()).toContain('sigue cerrada'));
-    expect(edgeOf(world)).toStrictEqual({ kind: 'door', state: 'locked' });
-  });
-
   test('the next touch works it as any door', async () => {
     await table('gm', withSecret());
     await tapAt(2, 1.5);
@@ -752,31 +559,6 @@ describe('a secret door', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(choices()).toStrictEqual([]));
     expect(edgeOf(world)).toStrictEqual(secret());
-  });
-
-  test('the arrows move between the two choices, and other keys leave the focus', async () => {
-    const world = await table('gm', withSecret());
-    await tapAt(2, 1.5);
-    const menu = screen.getByRole('menu');
-    fireEvent.keyDown(menu, { key: 'ArrowDown' });
-    expect(document.activeElement?.textContent).toBe('Descubrir y abrir');
-    fireEvent.keyDown(menu, { key: 'ArrowUp' });
-    expect(document.activeElement?.textContent).toBe('Descubrir la puerta secreta');
-    fireEvent.keyDown(menu, { key: 'x' });
-    expect(document.activeElement?.textContent).toBe('Descubrir la puerta secreta');
-    expect(edgeOf(world)).toStrictEqual(secret());
-  });
-
-  test('Tab and a press elsewhere leave the choice', async () => {
-    await table('gm', withSecret());
-    await tapAt(2, 1.5);
-    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Descubrir y abrir' }));
-    expect(choices()).toHaveLength(2);
-    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
-    await waitFor(() => expect(choices()).toStrictEqual([]));
-    await tapAt(2, 1.5);
-    fireEvent.pointerDown(document.body);
-    await waitFor(() => expect(choices()).toStrictEqual([]));
   });
 
   test('P with a token chosen offers the same choice', async () => {

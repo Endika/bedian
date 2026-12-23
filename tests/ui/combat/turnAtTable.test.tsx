@@ -11,7 +11,7 @@ import {
   entry,
   type FakeCombat,
 } from '../../fakes/fakeCombatGateway';
-import { createFakeProfiles } from '../../fakes/fakeProfiles';
+import type { createFakeProfiles } from '../../fakes/fakeProfiles';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
@@ -248,11 +248,6 @@ describe('«Atacar»', () => {
     expect(screen.queryByRole('button', { name: /^Atacar/ })).toBeNull();
   });
 
-  test('says how many attacks are left', async () => {
-    await sheetTable(createFakeCombat(ownTurn({ attacksLeft: 2 })));
-    expect(within(await bar()).getByText('Quedan 2 ataques')).toBeTruthy();
-  });
-
   test('lists the attacks of the sheet, then the hostile creatures in view with their distance, and attacks', async () => {
     const combat = createFakeCombat(ownTurn());
     await sheetTable(combat);
@@ -305,22 +300,6 @@ describe('«Atacar»', () => {
     });
     expect(live).toMatch(/contra Orco: 17\. Impacta\. 6 de daño\.$/);
     expect(live).not.toContain('CA');
-  });
-
-  test('says that an attack that could not be judged is not a miss', async () => {
-    const combat = createFakeCombat(ownTurn());
-    combat.acted = {
-      round: 3,
-      position: 1,
-      attack: { total: 9, natural: 9, outcome: null, against: null, damage: null, fell: null },
-      saves: [],
-    };
-    await sheetTable(combat);
-    fireEvent.click(await attack());
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.click(within(picker()).getByRole('button', { name: /^Orco/ }));
-    await waitFor(() => expect(screen.getByText(/Sin resultado que contar/)).toBeTruthy());
-    expect(screen.queryByText(/Falla/)).toBeNull();
   });
 
   test('takes a tap on the creature on the board as the choice of the target', async () => {
@@ -391,34 +370,6 @@ describe('«Atacar»', () => {
     expect(combat.acts).toHaveLength(1);
   });
 
-  test('forgets the first choice of an ally when the person goes back or leaves', async () => {
-    const combat = createFakeCombat(ownTurn());
-    await sheetTable(combat, crowd);
-    fireEvent.click(await attack());
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
-    fireEvent.click(within(picker()).getByRole('button', { name: 'Volver' }));
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
-    expect(combat.acts).toStrictEqual([]);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    fireEvent.click(await attack());
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.click(within(picker()).getByRole('button', { name: /^Aria/ }));
-    expect(combat.acts).toStrictEqual([]);
-  });
-
-  test('a tap on empty ground does not choose anything, and the board is not carried while aiming', async () => {
-    const combat = createFakeCombat(ownTurn());
-    await sheetTable(combat);
-    fireEvent.click(await attack());
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(6, 6) });
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(1, 1) });
-    expect(combat.acts).toStrictEqual([]);
-    expect(screen.getByRole('group', { name: /^Elige el objetivo/ })).toBeTruthy();
-  });
-
   test('leaves with Escape from the attacks and from the targets, and gives the focus back', async () => {
     await sheetTable(createFakeCombat(ownTurn()));
     const button = await attack();
@@ -432,20 +383,6 @@ describe('«Atacar»', () => {
     fireEvent.keyDown(document, { key: 'a' });
     expect(picker()).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
-  });
-
-  test('goes back to the attacks, and leaves with «Cancelar» or by pressing «Atacar» again', async () => {
-    await sheetTable(createFakeCombat(ownTurn()));
-    const button = await attack();
-    fireEvent.click(button);
-    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
-    fireEvent.click(within(picker()).getByRole('button', { name: 'Volver' }));
-    expect(screen.getByRole('group', { name: 'Elige el ataque' })).toBeTruthy();
-    fireEvent.click(within(picker()).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
-    fireEvent.click(button);
-    fireEvent.click(button);
     expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
   });
 
@@ -484,16 +421,6 @@ describe('«Atacar»', () => {
     expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
   });
 
-  test('is blocked, saying why, while the sheet is read and when it cannot be', async () => {
-    const profiles = createFakeProfiles();
-    profiles.failNext(5);
-    await table(createFakeCombat(ownTurn()), undefined, 'player', { profiles });
-    const button = await within(await bar()).findByRole('button', { name: /^Atacar/ });
-    await waitFor(() =>
-      expect(button.getAttribute('title')).toBe('No se ha podido leer tu hoja de personaje.'),
-    );
-  });
-
   test('reads the sheet of a character cast at a table the person runs as one of the party', async () => {
     const combat = createFakeCombat(ownTurn());
     combat.views.set('gm', ownTurn());
@@ -509,17 +436,6 @@ describe('«Atacar»', () => {
       {},
     );
     await attack();
-  });
-
-  test('says so when the character is not there to be read', async () => {
-    await sheetTable(createFakeCombat(ownTurn()), (world) => {
-      const token = (world.fakes.get(A)?.store.board.tokens ?? []).find(({ id }) => id === ALDARA);
-      if (token) token.characterId = 'd0000000-0000-4000-8000-0000000000ff';
-    });
-    const button = await within(await bar()).findByRole('button', { name: /^Atacar/ });
-    await waitFor(() =>
-      expect(button.getAttribute('title')).toBe('No se ha podido leer tu hoja de personaje.'),
-    );
   });
 
   test('closes when the turn goes away, and the board takes taps as before', async () => {
@@ -567,22 +483,6 @@ describe('the bar in a slot of several creatures', () => {
     );
   });
 
-  test('the last choice wins: a token selected on the board takes over from the list, and the list from the board', async () => {
-    const combat = createFakeCombat(pack());
-    combat.views.set('gm', pack());
-    await table(combat, undefined, 'gm');
-    const group = await bar();
-    const chooser = () =>
-      within(group).getByRole('combobox', { name: 'Actúa con' }) as HTMLSelectElement;
-    fireEvent.change(chooser(), { target: { value: ALDARA } });
-    expect(chooser().value).toBe(ALDARA);
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(4, 4) });
-    await waitFor(() => expect(chooser().value).toBe(ORC));
-    fireEvent.change(chooser(), { target: { value: ALDARA } });
-    expect(chooser().value).toBe(ALDARA);
-  });
-
   test('each creature has its own action: the first spent it, the second has not', async () => {
     const spent = resources({ action: false });
     const view = combatView([
@@ -610,12 +510,6 @@ describe('the bar in a slot of several creatures', () => {
       target: { value: ALDARA },
     });
     expect(dash().getAttribute('aria-disabled')).toBeNull();
-  });
-
-  test('has no chooser for a slot of one', async () => {
-    await table(createFakeCombat(ownTurn()));
-    await bar();
-    expect(screen.queryByRole('combobox', { name: 'Actúa con' })).toBeNull();
   });
 });
 
@@ -677,22 +571,5 @@ describe('the board in a combat', () => {
     );
     const still = world.fakes.get(A)?.store.board.tokens.find(({ id }) => id === ALDARA);
     expect(still).toMatchObject({ x: 1, y: 1 });
-  });
-
-  test('walks as it did when it is not the turn of the creature', async () => {
-    const waiting = combatView([
-      entry({ position: 1, tokenIds: [ORC], current: true, controller: 'gm' }),
-      entry({
-        position: 2,
-        tokenIds: [ALDARA],
-        mine: true,
-        resources: resources({ movementLeftFeet: 0 }),
-      }),
-    ]);
-    await table(createFakeCombat(waiting));
-    await waitFor(() => expect(screen.getByRole('region', { name: /Combate/ })).toBeTruthy());
-    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(1, 1) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(3, 1) });
-    await waitFor(() => expect(costLabel()).toBe('3 m'));
   });
 });

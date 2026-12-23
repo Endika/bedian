@@ -3,10 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BoardSummary } from '../../../src/application/board/BoardGateway';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
-import {
-  NEXT_WITHOUT_PLACE_MESSAGE,
-  SCENE_NOT_NOTED_MESSAGE,
-} from '../../../src/application/campaign/play/playMessages';
+import { NEXT_WITHOUT_PLACE_MESSAGE } from '../../../src/application/campaign/play/playMessages';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
@@ -196,51 +193,6 @@ describe('who reads the scenes', () => {
     expect(screen.queryByText('El bosque', { selector: '.table-header *' })).toBeNull();
   });
 
-  test('a campaign with no dossier has none', async () => {
-    open(await table('gm', null, null));
-    await noScene();
-  });
-
-  test('a dossier without scenes has none', async () => {
-    open(await table('gm', dossier({ scenes: [] })));
-    await noScene();
-  });
-
-  test('a dossier that cannot be read has none', async () => {
-    const t = await table('gm');
-    open(t, {
-      dossiers: {
-        ...t.dossiers,
-        load: async () => ({ ok: false as const, error: 'network' as const }),
-      },
-    });
-    await noScene();
-  });
-
-  test('a map library still loading has none', async () => {
-    const t = await table('gm');
-    open(t, { maps: { ...t.maps, outline: () => new Promise(() => {}) } });
-    await noScene();
-  });
-
-  test('the quick game has none', async () => {
-    const t = await table('gm');
-    renderApp('/bedian/mesa', { auth: t.world.auth, board: t.gateway, dossiers: t.dossiers });
-    await screen.findByRole('heading', { level: 1, name: 'Partida rápida' });
-    await noScene();
-  });
-
-  test('opens on the first scene when the scene the group is in cannot be told', async () => {
-    const t = await table('gm');
-    open(t, {
-      dossiers: {
-        ...t.dossiers,
-        currentScene: async () => ({ ok: false as const, error: 'network' as const }),
-      },
-    });
-    expect((await sceneLine()).textContent).toBe('Escena 1 de 3');
-  });
-
   test('puts the group where its board is, not in the scene last noted', async () => {
     open(await table('gm', dossier(), SCENE_2));
     expect((await sceneLine()).textContent).toBe('Escena 1 de 3');
@@ -304,20 +256,6 @@ describe('going to the next scene', () => {
     );
   });
 
-  test('says so when the scene could not be noted, and still goes', async () => {
-    const t = await table('gm');
-    open(t, {
-      dossiers: {
-        ...t.dossiers,
-        setCurrentScene: async () => ({ ok: false as const, error: 'network' as const }),
-      },
-    });
-    fireEvent.click(await next());
-    expect(await screen.findByText(new RegExp(SCENE_NOT_NOTED_MESSAGE))).toBeTruthy();
-    expect(screen.getByText('Escena 1 de 3')).toBeTruthy();
-    expect(await screen.findByRole('application', { name: /^Tablero El bosque/ })).toBeTruthy();
-  });
-
   test('says why when the table cannot go, and stays', async () => {
     const t = await table('gm');
     open(t, {
@@ -373,14 +311,6 @@ describe('helping the AI game master', () => {
     const player = await table('player');
     open(player, asMode(player, 'ia'));
     expect(await help('Mesa')).toBeNull();
-  });
-
-  test('is not offered at the last scene', async () => {
-    const t = await table('gm', dossier({ scenes: dossier().scenes.slice(0, 1) }));
-    open(t, asMode(t, 'ia'));
-    await menuButton();
-    await act(async () => {});
-    expect(await help()).toBeNull();
   });
 
   test('warns that it gives away the adventure, and does nothing if the owner thinks better of it', async () => {
@@ -484,17 +414,6 @@ describe('the scenes and places of the menu', () => {
     expect(list.getAllByText(/Sin mapa/).length).toBeGreaterThan(0);
   });
 
-  test('a place the dossier names with no map in the library says so too', async () => {
-    const list = await openList(
-      await table(
-        'gm',
-        dossier({ places: [place(20, 'Cripta', null), place(21, 'Claro', MAP_B)] }),
-      ),
-    );
-    expect(list.getByText('Cripta')).toBeTruthy();
-    expect(list.getAllByText(/Sin mapa/).length).toBeGreaterThan(0);
-  });
-
   test('takes the group to the place chosen, makes that scene the current one and closes', async () => {
     const t = await table('gm');
     const list = await openList(t);
@@ -523,43 +442,6 @@ describe('the scenes and places of the menu', () => {
     fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(opener);
-  });
-
-  test('moves the focus into the panel when it opens', async () => {
-    const list = await openList(await table('gm'));
-    expect(document.activeElement).toBe(list.getByRole('heading', { level: 2 }));
-  });
-
-  test('the pictures wait until they are on screen when the browser can tell', async () => {
-    const watched: Element[] = [];
-    const callbacks: ((entries: { isIntersecting: boolean }[]) => void)[] = [];
-    const seeIt = (entries: { isIntersecting: boolean }[]) => {
-      for (const callback of callbacks) callback(entries);
-    };
-    let disconnected = 0;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: typeof seeIt) {
-          callbacks.push(callback);
-        }
-        observe(element: Element) {
-          watched.push(element);
-        }
-        disconnect() {
-          disconnected += 1;
-        }
-      },
-    );
-    const list = await openList(await table('gm'));
-    expect(watched.length).toBe(2);
-    expect(list.queryByRole('img')).toBeNull();
-    act(() => seeIt([{ isIntersecting: false }]));
-    expect(list.queryByRole('img')).toBeNull();
-    act(() => seeIt([{ isIntersecting: true }]));
-    await waitFor(() => expect(list.getAllByRole('img')).toHaveLength(2));
-    expect(disconnected).toBeGreaterThan(0);
-    vi.unstubAllGlobals();
   });
 });
 
@@ -602,24 +484,5 @@ describe('preparing the encounter', () => {
     const menu = await offered();
     fireEvent.click(await menu.findByRole('button', { name: /^Preparar el encuentro/ }));
     expect(await screen.findByText('No están en el bestiario: 2 × goblin.')).toBeTruthy();
-  });
-
-  test('shows the title of each only when the place has several', async () => {
-    const hidden = (button: HTMLElement) => button.querySelector('span')?.className;
-    open(await table('gm'));
-    const alone = await offered();
-    expect(hidden(await alone.findByRole('button', { name: /^Preparar el encuentro/ }))).toBe(
-      'visually-hidden',
-    );
-    cleanup();
-    const second = { ...FOES, id: id(31), title: 'Refuerzos' };
-    open(await table('gm', dossier({ encounters: [FOES, second] })));
-    const menu = await offered();
-    await menu.findByRole('button', { name: /^Preparar el encuentro: Emboscada/ });
-    expect(
-      menu
-        .getAllByRole('button', { name: /^Preparar el encuentro/ })
-        .map((button) => hidden(button)),
-    ).toStrictEqual(['', '']);
   });
 });

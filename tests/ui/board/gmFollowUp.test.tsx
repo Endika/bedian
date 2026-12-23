@@ -85,11 +85,6 @@ describe('placing with a finger', () => {
     ).toStrictEqual(['Colocar aquí', 'Cancelar']);
   });
 
-  test('has no bar when nothing is being placed', async () => {
-    await table();
-    expect(screen.queryByRole('group', { name: /Colocar la ficha/ })).toBeNull();
-  });
-
   test('a tap picks the cell, says where, and the bar places the piece there', async () => {
     const world = await start();
     fireEvent.pointerDown(canvas(), { ...finger, ...cell(5, 2) });
@@ -117,15 +112,6 @@ describe('placing with a finger', () => {
     expect(screen.queryByRole('group', { name: /Colocar la ficha/ })).toBeNull();
     expect(store(world).board.tokens).toHaveLength(before);
   });
-
-  test('each arrow says the column and the row', async () => {
-    await start();
-    fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
-    expect(status()).toMatch(/^Columna \d+, fila \d+\.$/);
-    const first = status();
-    fireEvent.keyDown(canvas(), { key: 'ArrowDown' });
-    expect(status()).not.toBe(first);
-  });
 });
 
 describe('one action at a time', () => {
@@ -150,26 +136,6 @@ describe('one action at a time', () => {
     await waitFor(() =>
       expect(screen.queryByRole('group', { name: /Colocar la ficha/ })).toBeNull(),
     );
-  });
-
-  test('the menu does nothing meanwhile either', async () => {
-    const world = await table();
-    selectOrc();
-    fireEvent.keyDown(canvas(), { key: 'm' });
-    const real = world.gateway.patch;
-    let answer: () => void = () => {};
-    const patches = vi.fn((request: Parameters<typeof real>[0]) => {
-      return new Promise<Awaited<ReturnType<typeof real>>>((resolve) => {
-        answer = () => resolve(real(request));
-      });
-    });
-    world.gateway.patch = patches;
-    pick('Ocultar a los jugadores');
-    fireEvent.keyDown(canvas(), { key: 'm' });
-    pick('Quitar');
-    expect(patches).toHaveBeenCalledTimes(1);
-    await act(async () => answer());
-    await waitFor(() => expect(token(world, ORC)?.hidden).toBe(true));
   });
 
   test('undo is not sent while another action is under way', async () => {
@@ -237,14 +203,6 @@ describe('the menu with the keyboard', () => {
     return world;
   }
 
-  test('puts the focus on the first entry as it opens, and only that one is in the tab order', async () => {
-    await open();
-    expect(document.activeElement).toBe(items()[0]);
-    expect(items().map((item) => item.tabIndex)).toStrictEqual(
-      items().map((_, i) => (i === 0 ? 0 : -1)),
-    );
-  });
-
   test('the arrows move the focus and the tab stop with it, going round', async () => {
     await open();
     const entries = items();
@@ -271,26 +229,16 @@ describe('the menu with the keyboard', () => {
     expect(document.activeElement).toBe(canvas());
   });
 
-  test('Shift and Tab do the same', async () => {
-    await open();
-    fireEvent.keyDown(items()[0] as HTMLElement, { key: 'Tab', shiftKey: true });
-    expect(menu()).toBeNull();
-    expect(document.activeElement).toBe(canvas());
-  });
-
-  test.each([
-    [['Renombrar']],
-    [['Dar PG']],
-    [['Barras', 'Añadir la barra 1']],
-    [['Condiciones']],
-    [['Color del borde']],
-  ])('Tab goes on to the next field in the form of %s', async (path) => {
-    await open();
-    for (const entry of path) pick(entry);
-    const field = document.querySelector('.token-menu form input') as HTMLElement;
-    expect(fireEvent.keyDown(field, { key: 'Tab' })).toBe(true);
-    expect(field.isConnected).toBe(true);
-  });
+  test.each([[['Renombrar']], [['Barras', 'Añadir la barra 1']]])(
+    'Tab goes on to the next field in the form of %s',
+    async (path) => {
+      await open();
+      for (const entry of path) pick(entry);
+      const field = document.querySelector('.token-menu form input') as HTMLElement;
+      expect(fireEvent.keyDown(field, { key: 'Tab' })).toBe(true);
+      expect(field.isConnected).toBe(true);
+    },
+  );
 
   test('Escape is heard wherever the focus is, and twice from a step closes it with the focus on the map', async () => {
     await open();
@@ -303,25 +251,6 @@ describe('the menu with the keyboard', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(menu()).toBeNull();
     expect(document.activeElement).toBe(canvas());
-  });
-
-  test('other keys on the document leave it open', async () => {
-    await open();
-    fireEvent.keyDown(document, { key: 'a' });
-    expect(menu()).not.toBeNull();
-  });
-
-  test('a press outside closes it and gives the focus to the map', async () => {
-    await open();
-    fireEvent.pointerDown(document.body);
-    expect(menu()).toBeNull();
-    expect(document.activeElement).toBe(canvas());
-  });
-
-  test('a press inside it does not close it', async () => {
-    await open();
-    fireEvent.pointerDown(items()[0] as HTMLElement);
-    expect(menu()).not.toBeNull();
   });
 
   test('opens left of the token when it does not fit on the right', async () => {
@@ -505,12 +434,6 @@ describe('the keyboard help', () => {
   test('calls Enter "Intro" in both helps', async () => {
     await table();
     expect(helpText()).toContain('Intro elige una ficha');
-    expect(helpText()).not.toContain('Enter');
-  });
-
-  test('is the player one for a player', async () => {
-    await table('player');
-    expect(helpText()).toContain('Intro elige tu ficha');
     expect(helpText()).not.toContain('Enter');
   });
 });

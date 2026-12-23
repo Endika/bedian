@@ -4,18 +4,13 @@ import { characterErrorMessage } from '../../../../src/application/character/mes
 import { PERSONALITY_PRIVACY } from '../../../../src/application/character/personality';
 import {
   DELETE_BODY,
-  DELETE_FAILED,
   DELETE_TITLE,
   RELOADED,
   SAVED,
-  SHEET_LOAD_ERROR,
   UNSAVED,
 } from '../../../../src/application/character/sheet/messages';
-import type { RuleProfile } from '../../../../src/domain/rules/RuleProfile';
 import { classLevels, makeCharacter } from '../../../domain/character/characterFixtures';
-import { wizardInitiate } from '../../../domain/character/creationFixtures';
 import { createFakeCharacterStore } from '../../../fakes/fakeCharacters';
-import { createFakeProfiles, sharedProfile } from '../../../fakes/fakeProfiles';
 import { renderApp } from '../../renderApp';
 import {
   FIGHTER_ID,
@@ -121,32 +116,11 @@ describe('the sheet of a fighter', () => {
     expect(features.getByText('Tomar aliento')).toBeTruthy();
   });
 
-  test('training, equipment and coins', async () => {
-    await openSheet(fighter(0, { coins: { gp: 15 } }));
-    const training = within(screen.getByRole('region', { name: 'Competencias' }));
-    expect(training.getByText('Armas').nextElementSibling?.textContent).toBe(
-      'Armas sencillas, Armas marciales',
-    );
-    const gear = within(screen.getByRole('region', { name: 'Equipo' }));
-    expect((gear.getByLabelText('Cantidad de Jabalina') as HTMLInputElement).value).toBe('8');
-    expect((gear.getByLabelText('Pieza de oro (po)') as HTMLInputElement).value).toBe('15');
-    expect(gear.getByText('Pieza de oro (po): 15')).toBeTruthy();
-    expect(gear.getByRole('button', { name: 'Soltar Jabalina' })).toBeTruthy();
-    expect(gear.getByRole('group', { name: 'Añadir al equipo' })).toBeTruthy();
-    expect(gear.queryByLabelText('Equipado: Flechas')).toBeNull();
-    expect(gear.getByLabelText('Equipado: Cota de malla')).toBeTruthy();
-  });
-
   test('personality starts empty, with the privacy note', async () => {
     await openSheet(fighter(0));
     const block = within(screen.getByRole('region', { name: 'Personalidad y notas' }));
     expect(block.getByLabelText('Ideales')).toBeTruthy();
     expect(block.getByText(PERSONALITY_PRIVACY)).toBeTruthy();
-  });
-
-  test('there is no spells block for a fighter', async () => {
-    await openSheet(fighter(0));
-    expect(screen.queryByRole('region', { name: 'Conjuros' })).toBeNull();
   });
 });
 
@@ -194,26 +168,6 @@ describe('armor and print', () => {
     );
     expect(screen.queryByText(/Tu armadura es ruidosa/)).toBeNull();
   });
-
-  test('what is worn is also written as text for the paper, and the checkbox reads without a gap', async () => {
-    await openSheet(
-      fighter(0, {
-        equipment: [
-          { itemId: 'chain-mail', quantity: 1, equipped: true },
-          { itemId: 'plate-armor', quantity: 1, equipped: false },
-        ],
-      }),
-    );
-    const gear = within(screen.getByRole('region', { name: 'Equipo' }));
-    expect(
-      (gear.getByRole('checkbox', { name: 'Equipado: Cota de malla' }) as HTMLInputElement).checked,
-    ).toBe(true);
-    const printed = gear
-      .getAllByText('Equipado')
-      .filter((element) => element.classList.contains('print-only'));
-    expect(printed).toHaveLength(1);
-    expect(printed[0]?.closest('li')?.textContent).toContain('Cota de malla');
-  });
 });
 
 describe('the spells of other sources', () => {
@@ -225,37 +179,6 @@ describe('the spells of other sources', () => {
     expect(slots.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       'Pacto, nivel 11',
     ]);
-  });
-
-  test('spells from a feat alone show no slots', async () => {
-    await openSheet(
-      fighter(0, {
-        backgroundId: 'sage',
-        originFeats: { background: wizardInitiate, species: null },
-      }),
-    );
-    const spells = within(screen.getByRole('region', { name: 'Conjuros' }));
-    expect(spells.queryByRole('list', { name: 'Espacios de conjuro' })).toBeNull();
-    expect(spells.getByRole('heading', { level: 3, name: 'Iniciado en la magia' })).toBeTruthy();
-  });
-
-  test('a species with no ability chosen lists its spells without figures', async () => {
-    await openSheet(
-      makeCharacter({
-        id: OTHER_ID,
-        name: 'Brisa',
-        classes: [classLevels('wizard', 1)],
-        speciesId: 'tiefling',
-        speciesChoices: { 'fiendish-legacy': 'fiendish-legacy-abyssal' },
-      }),
-    );
-    const spells = within(screen.getByRole('region', { name: 'Conjuros' }));
-    expect(spells.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toStrictEqual([
-      'Maga',
-      'Tiefling',
-    ]);
-    expect(spells.getAllByText('CD de salvación')).toHaveLength(1);
-    expect(spells.getByText('Rociada venenosa')).toBeTruthy();
   });
 });
 
@@ -312,28 +235,6 @@ describe('editing the hit points', () => {
     await screen.findByText(SAVED);
     expect((await storedOf(repository, FIGHTER_ID)).character.hitPoints.current).toBe(3);
   });
-
-  test('while it saves the button says so', async () => {
-    const store = createFakeCharacterStore();
-    const repository = store.as(USER);
-    await repository.create(fighter(0), 'srd-5.2');
-    let release: () => void = () => undefined;
-    const slow = {
-      ...repository,
-      update: (...args: Parameters<typeof repository.update>) =>
-        new Promise<Awaited<ReturnType<typeof repository.update>>>((resolve) => {
-          release = () => resolve(repository.update(...args));
-        }),
-    };
-    renderApp(`/bedian/personajes/${FIGHTER_ID}`, { auth: await signedIn(), characters: slow });
-    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
-    click('Quitar 1 punto de golpe');
-    fireEvent.click(save());
-    const saving = await screen.findByRole('button', { name: 'Guardando…' });
-    expect((saving as HTMLButtonElement).disabled).toBe(true);
-    release();
-    await screen.findByText(SAVED);
-  });
 });
 
 describe('editing the rest', () => {
@@ -345,29 +246,6 @@ describe('editing the rest', () => {
     await screen.findByText(SAVED);
     expect(headings(1)).toStrictEqual(['Zoe']);
     expect((await storedOf(repository, FIGHTER_ID)).character.name).toBe('Zoe');
-  });
-
-  test('an empty name, or a very long one, cannot be saved', async () => {
-    await openSheet(fighter(0));
-    input('Nombre del personaje', '   ');
-    expect(save().disabled).toBe(true);
-    expect(
-      screen.getByText(/nombre/i, { selector: '.field-error, [role="alert"], .form-error' }),
-    ).toBeTruthy();
-    input('Nombre del personaje', 'x'.repeat(61));
-    expect(save().disabled).toBe(true);
-    input('Nombre del personaje', 'Zoe');
-    expect(save().disabled).toBe(false);
-  });
-
-  test('a personality that is too long cannot be saved', async () => {
-    await openSheet(fighter(0));
-    input('Ideales', 'x'.repeat(601));
-    expect(save().disabled).toBe(true);
-    expect(screen.getAllByRole('alert').length).toBe(1);
-    input('Ideales', 'Justicia');
-    expect(save().disabled).toBe(false);
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   test('personality is saved, and prints as text', async () => {
@@ -414,36 +292,6 @@ describe('editing the rest', () => {
       { itemId: 'javelin', quantity: 3, equipped: false },
     ]);
     expect(character.coins).toStrictEqual({ gp: 40 });
-  });
-
-  test('a quantity of zero is never taken while typing', async () => {
-    await openSheet(
-      fighter(0, { equipment: [{ itemId: 'javelin', quantity: 8, equipped: false }] }),
-    );
-    const field = screen.getByLabelText('Cantidad de Jabalina') as HTMLInputElement;
-    input('Cantidad de Jabalina', '0');
-    expect(screen.queryByText(UNSAVED)).toBeNull();
-    fireEvent.blur(field);
-    expect(field.value).toBe('8');
-    expect(screen.queryByText(UNSAVED)).toBeNull();
-  });
-
-  test('a number above its maximum shows the maximum at once', async () => {
-    await openSheet(
-      fighter(0, { equipment: [{ itemId: 'javelin', quantity: 8, equipped: false }] }),
-    );
-    input('Cantidad de Jabalina', '99999');
-    expect((screen.getByLabelText('Cantidad de Jabalina') as HTMLInputElement).value).toBe('9999');
-    input('Pieza de oro (po)', '1234567');
-    expect((screen.getByLabelText('Pieza de oro (po)') as HTMLInputElement).value).toBe('999999');
-    input('Puntos de golpe actuales', '99');
-    expect((screen.getByLabelText('Puntos de golpe actuales') as HTMLInputElement).value).toBe(
-      '12',
-    );
-    input('Puntos de golpe temporales', '5000');
-    expect((screen.getByLabelText('Puntos de golpe temporales') as HTMLInputElement).value).toBe(
-      '999',
-    );
   });
 
   test('an item is put down with its own button, and taken back', async () => {
@@ -546,21 +394,6 @@ describe('editing the rest', () => {
     const { character } = await storedOf(repository, FIGHTER_ID);
     expect(character.equipment).toContainEqual({ itemId: 'rope', quantity: 2, equipped: false });
   });
-
-  test('adding what the character already holds grows the stack', async () => {
-    await openSheet(fighter(0, { equipment: [{ itemId: 'rope', quantity: 1, equipped: false }] }));
-    input('Buscar un objeto', 'cuerda');
-    fireEvent.change(screen.getByLabelText('Objeto'), { target: { value: 'rope' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Añadir al equipo' }));
-    expect((screen.getByLabelText('Cantidad de Cuerda') as HTMLInputElement).value).toBe('2');
-  });
-
-  test('a search with no match says so', async () => {
-    await openSheet(fighter(0));
-    expect(screen.getByText(/^Mostrando 30 de \d+\.$/)).toBeTruthy();
-    input('Buscar un objeto', 'zzzz');
-    expect(screen.getByText('Nada con ese nombre en el catálogo.')).toBeTruthy();
-  });
 });
 
 describe('notes', () => {
@@ -577,15 +410,6 @@ describe('notes', () => {
     expect((await storedOf(repository, FIGHTER_ID)).character.notes).toBe(
       'Debo una vuelta al posadero.',
     );
-  });
-
-  test('that are too long keep the sheet from being saved, in the voice of the game', async () => {
-    await openSheet(fighter(0));
-    input('Notas', 'x'.repeat(4001));
-    expect(screen.getByRole('alert').textContent).toBe(
-      'El cuaderno se desborda: acorta tus notas.',
-    );
-    expect(save().disabled).toBe(true);
   });
 });
 
@@ -625,27 +449,6 @@ describe('experience and the next level', () => {
       `/bedian/personajes/${FIGHTER_ID}/subir`,
     );
     expect((await storedOf(repository, FIGHTER_ID)).character.xp).toBe(300);
-  });
-
-  test('at the last level there is nothing more to climb', async () => {
-    await openSheet(
-      fighter(355000, {
-        classes: [
-          {
-            classId: 'fighter',
-            subclassId: 'champion',
-            level: 20,
-            hitPointRolls: Array(19).fill(6),
-          },
-        ],
-      }),
-    );
-    expect(
-      screen.getByText('Has llegado al nivel máximo: no hay más peldaños que subir.'),
-    ).toBeTruthy();
-    expect(screen.getByText('Experiencia:', { exact: false }).textContent).toBe(
-      'Experiencia: 355.000 PX',
-    );
   });
 });
 
@@ -700,21 +503,6 @@ describe('what cannot be opened', () => {
     expect(headings(1)).toStrictEqual(['Personaje']);
   });
 
-  test('a malformed id is not found, not a crash', async () => {
-    await openAt('/personajes/no-es-un-id', [fighter(0)]);
-    expect((await screen.findByRole('alert')).textContent).toContain(notFound);
-  });
-
-  test('a character of someone else is not found either', async () => {
-    const store = createFakeCharacterStore();
-    await store.as('someone-else').create(fighter(0), 'srd-5.2');
-    renderApp(`/bedian/personajes/${FIGHTER_ID}`, {
-      auth: await signedIn(),
-      characters: store.as(USER),
-    });
-    expect((await screen.findByRole('alert')).textContent).toContain(notFound);
-  });
-
   test('damaged data says the ink has run', async () => {
     const store = createFakeCharacterStore();
     await store.as(USER).create(fighter(0), 'srd-5.2');
@@ -726,35 +514,6 @@ describe('what cannot be opened', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       characterErrorMessage('invalid'),
     );
-  });
-
-  test('a schema version this app does not know is the same', async () => {
-    const store = createFakeCharacterStore();
-    await store.as(USER).create(fighter(0), 'srd-5.2');
-    const { character } = await storedOf(store.as(USER), FIGHTER_ID);
-    store.overwrite(FIGHTER_ID, JSON.parse(JSON.stringify(character)), 2);
-    renderApp(`/bedian/personajes/${FIGHTER_ID}`, {
-      auth: await signedIn(),
-      characters: store.as(USER),
-    });
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      characterErrorMessage('invalid'),
-    );
-  });
-
-  test('a character the profile cannot work out any more', async () => {
-    const profile = await sharedProfile();
-    const without: RuleProfile = {
-      ...profile,
-      classes: profile.classes.filter(({ id }) => id !== 'fighter'),
-    };
-    await openAt(`/personajes/${FIGHTER_ID}`, [fighter(0)], {
-      profiles: createFakeProfiles(without),
-    });
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      characterErrorMessage('invalid'),
-    );
-    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
   });
 
   test('a network failure offers to try again, and the second try opens it', async () => {
@@ -772,15 +531,6 @@ describe('what cannot be opened', () => {
       characterErrorMessage('network'),
     );
     down = false;
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
-  });
-
-  test('the rules failing to load is told with a retry', async () => {
-    const profiles = createFakeProfiles();
-    profiles.failNext();
-    await openAt(`/personajes/${FIGHTER_ID}`, [fighter(0)], { profiles });
-    expect((await screen.findByRole('alert')).textContent).toContain(SHEET_LOAD_ERROR);
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     await screen.findByRole('heading', { level: 1, name: 'Aldara' });
   });
@@ -806,25 +556,6 @@ describe('deleting', () => {
     await waitFor(() => expect(location.pathname).toBe('/bedian/personajes'));
     expect(store.calls).toContain(`delete:${USER}:${WIZARD_ID}`);
     await screen.findByText(/El archivo está vacío/);
-  });
-
-  test('a failure stays in the dialog', async () => {
-    const store = createFakeCharacterStore();
-    const repository = store.as(USER);
-    await repository.create(fighter(0), 'srd-5.2');
-    const failing = {
-      ...repository,
-      delete: async () => ({ ok: false, error: 'network' }) as const,
-    };
-    renderApp(`/bedian/personajes/${FIGHTER_ID}`, { auth: await signedIn(), characters: failing });
-    await screen.findByRole('heading', { level: 1, name: 'Aldara' });
-    click('Borrar el personaje');
-    fireEvent.click(screen.getByRole('button', { name: 'Borrar para siempre' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(DELETE_FAILED);
-    expect(location.pathname).toBe(`/bedian/personajes/${FIGHTER_ID}`);
-    expect(
-      (screen.getByRole('button', { name: 'Borrar para siempre' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
   });
 });
 

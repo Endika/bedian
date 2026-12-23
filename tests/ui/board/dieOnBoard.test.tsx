@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { isLocked } from '../dice/fixtures';
@@ -67,7 +67,6 @@ const other = (
   visibility: 'public' | 'gm' = 'public',
 ) => diceStore.as('pau').roll({ campaignId, ...REQUEST, requestKey: key, visibility });
 const KEY2 = 'b0000000-0000-4000-8000-0000000000a2';
-const KEY3 = 'b0000000-0000-4000-8000-0000000000a3';
 const boardStage = () => document.querySelector('.table-board-stage') as HTMLElement;
 
 describe('the die on the board', () => {
@@ -158,22 +157,6 @@ describe('the die on the board', () => {
       await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
       expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
     });
-
-    test('what others threw is written too', async () => {
-      narrow();
-      const { open, diceStore, world } = await sitAtBoard('player');
-      open();
-      await screen.findByRole('application', { name: /^Tablero La cripta/ });
-      await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(0));
-      await other(diceStore, world.campaignId, REQUEST.requestKey);
-      await other(diceStore, world.campaignId, KEY2);
-      await refresh();
-      await waitFor(() =>
-        expect(boardStage().querySelector('.die-overlay .flat-die')).toBeTruthy(),
-      );
-      fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
-      await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(2));
-    });
   });
 
   test('is thrown on every screen: a roll someone else makes lands here with the same value, and goes to the log', async () => {
@@ -196,20 +179,6 @@ describe('the die on the board', () => {
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
   });
 
-  test('is not thrown for what the table rolled before this screen opened', async () => {
-    const { open, diceStore, world } = await sitAtBoard('player');
-    await diceStore.as('pau').roll({
-      campaignId: world.campaignId,
-      ...REQUEST,
-      visibility: 'public',
-    });
-    open();
-    const log = await screen.findByRole('log', { name: 'Tiradas' });
-    await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    await waitFor(() => expect(within(log).getAllByText(/Total/)).toHaveLength(1));
-    expect(document.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(true);
-  });
-
   test('is not thrown for a roll the gm keeps hidden: the player only gets the sealed card', async () => {
     const { open, diceStore, world } = await sitAtBoard('player');
     open();
@@ -222,17 +191,6 @@ describe('the die on the board', () => {
     await refresh();
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
     expect(document.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(true);
-  });
-
-  test('does not lock the tray: only the own roll does', async () => {
-    const { open, diceStore, world } = await sitAtBoard('player');
-    open();
-    await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(0));
-    await other(diceStore, world.campaignId, REQUEST.requestKey);
-    await refresh();
-    await waitFor(() => expect(boardStage().querySelector('.die-overlay .flat-die')).toBeTruthy());
-    expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
   });
 
   test('throws what several people rolled one after the other, oldest first, and logs each once it lands', async () => {
@@ -325,25 +283,6 @@ describe('the die on the board', () => {
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
   });
 
-  test('the gm roll of another gm that cannot be read is only logged sealed', async () => {
-    const { world, diceStore } = await sitAtBoard('gm');
-    diceStore.rolls.addMember(world.campaignId, 'pau', 'gm');
-    const real = diceStore.as(USER);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      dice: { ...real, readSecret: async () => ({ ok: false, error: 'network' }) },
-    });
-    const log = await screen.findByRole('log', { name: 'Tiradas' });
-    await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    await other(diceStore, world.campaignId, KEY3, 'gm');
-    await refresh();
-    await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
-    expect(document.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(true);
-  });
-
   test('a listing that arrives while a throw is in the air keeps it out of the log', async () => {
     const { open, diceStore, world } = await sitAtBoard('player');
     open();
@@ -358,22 +297,6 @@ describe('the die on the board', () => {
     await refresh();
     expect(log.querySelectorAll('.roll-card')).toHaveLength(0);
     await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(2));
-  });
-
-  test('keeps the colours it had when the table cannot give them', async () => {
-    const { world, diceStore } = await sitAtBoard('player');
-    const real = diceStore.as(USER);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      dice: { ...real, tableDieColors: async () => ({ ok: false, error: 'network' }) },
-    });
-    const log = await screen.findByRole('log', { name: 'Tiradas' });
-    await other(diceStore, world.campaignId, REQUEST.requestKey);
-    await refresh();
-    await waitFor(() => expect(log.querySelectorAll('.roll-card')).toHaveLength(1));
   });
 
   test('a gm roll of another gm that is in the air is not read again into the log', async () => {

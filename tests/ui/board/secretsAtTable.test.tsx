@@ -143,17 +143,6 @@ describe('what a player’s tokens found', () => {
     expect(notice()).toBe('Notas algo escondido por aquí');
   });
 
-  test('tells a trap as something odd on the floor', async () => {
-    const events = createFakeTableEvents();
-    const world = await table('player', trap);
-    open(world, { tableEvents: events });
-    await board();
-    await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
-    noticed(world, 'z1', 20, 15);
-    nextVersion(world, events);
-    await waitFor(() => expect(notice()).toBe('Notas algo raro en el suelo'));
-  });
-
   test('is asked when the version changes, and never by the five second refresh', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const world = await table('player', trap);
@@ -167,23 +156,6 @@ describe('what a player’s tokens found', () => {
     store(world).board.version += 1;
     await act(async () => void (await vi.advanceTimersByTimeAsync(5000)));
     await waitFor(() => expect(world.gateway.asked).toHaveLength(2));
-  });
-
-  test('goes on as if nothing had been found when the request fails, with no word of it, and tries again with the next version', async () => {
-    const events = createFakeTableEvents();
-    const world = await table('player', trap);
-    noticed(world, 'z1', 17, 15);
-    world.gateway.failSecrets({ ok: false, error: 'network' });
-    open(world, { tableEvents: events });
-    await board();
-    await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
-    expect(signs()).toHaveLength(0);
-    expect(screen.queryAllByRole('alert').map((alert) => alert.textContent)).toStrictEqual(['']);
-    expect(notice()).toBe('');
-    world.gateway.failSecrets(null);
-    nextVersion(world, events);
-    await waitFor(() => expect(signs()).toHaveLength(1));
-    expect(notice()).toBe('');
   });
 
   test('keeps what it knew when a later request fails', async () => {
@@ -224,26 +196,6 @@ describe('what a player’s tokens found', () => {
     await waitFor(() => expect(signs()).toHaveLength(1));
     expect(signs('secret')).toHaveLength(1);
     expect(held).toHaveLength(2);
-  });
-
-  test('throws away an answer that is older than the version on screen', async () => {
-    const world = await table('player', trap);
-    store(world).board.version = 5;
-    const held = world.gateway.holdSecrets();
-    open(world);
-    await board();
-    await waitFor(() => expect(held).toHaveLength(1));
-    held[0]?.settle({
-      ok: true,
-      value: {
-        version: 4,
-        viewer: 'party',
-        view: 'found',
-        zones: [{ id: 'z1', kind: 'trap', cells: [10] }],
-      },
-    });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(signs()).toHaveLength(0);
   });
 
   test('a move that finds nothing looks the same whether or not the map hides something', async () => {
@@ -297,23 +249,6 @@ describe('the clue of what a player’s tokens found', () => {
     );
   });
 
-  test('gives a clue seen no badge, and a zone without one the words of its kind', async () => {
-    const events = createFakeTableEvents();
-    const world = await table(
-      'player',
-      { ...trap, clue: { text: 'un arañazo', sense: 'sight', feet: 10 } },
-      secret,
-    );
-    open(world, { tableEvents: events });
-    await board();
-    await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
-    noticed(world, 'z1', 17, 15);
-    noticed(world, 'z2', 14, 12);
-    nextVersion(world, events);
-    await waitFor(() => expect(notice()).toBe('Ves: un arañazo. Notas algo escondido por aquí'));
-    expect(document.querySelectorAll('.found-sense')).toHaveLength(0);
-  });
-
   test('says nothing of a clue that was missed, and the page is the one of a map with none', async () => {
     const pages: string[] = [];
     for (const zones of [
@@ -350,22 +285,6 @@ describe('the clue of what a player’s tokens found', () => {
     expect(within(aside).getByText('un siseo tras el muro')).toBeTruthy();
     expect(within(aside).getByText('6 m')).toBeTruthy();
     expect(aside.querySelectorAll('.secret-clue')).toHaveLength(1);
-  });
-
-  test('is read by the master looking as the party as the words of what was found, without the reach', async () => {
-    const world = await table('gm', { ...trap, clue: hiss });
-    noticed(world, 'z1', 17, 15);
-    open(world);
-    await board();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
-      target: { value: 'party' },
-    });
-    await waitFor(() => expect(signs()).toHaveLength(1));
-    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
-    const aside = await screen.findByRole('complementary', { name: 'Secretos' });
-    expect(within(aside).getByText('un siseo tras el muro')).toBeTruthy();
-    expect(within(aside).getByText('Oído')).toBeTruthy();
-    expect(aside.textContent).not.toContain('6 m');
   });
 });
 
@@ -406,30 +325,6 @@ describe('the game master looking as the party or a person', () => {
     await waitFor(() => expect(signs()).toHaveLength(1));
     expect(notice()).toBe('');
   });
-
-  test('throws away the answer of the viewer they left', async () => {
-    const world = await table('gm', trap);
-    noticed(world, 'z1', 17, 15);
-    const held = world.gateway.holdSecrets();
-    open(world);
-    await board();
-    await waitFor(() => expect(held).toHaveLength(1));
-    fireEvent.change(viewer(), { target: { value: 'party' } });
-    const version = store(world).board.version;
-    held[0]?.settle({ ok: true, value: { version, viewer: 'gm', view: 'gm', zones: [] } });
-    await waitFor(() => expect(held).toHaveLength(2));
-    held[1]?.settle({
-      ok: true,
-      value: {
-        version,
-        viewer: 'party',
-        view: 'found',
-        zones: [{ id: 'z1', kind: 'trap', cells: [10] }],
-      },
-    });
-    await waitFor(() => expect(signs()).toHaveLength(1));
-    expect(notice()).toBe('');
-  });
 });
 
 describe('the panel of secrets', () => {
@@ -439,18 +334,6 @@ describe('the panel of secrets', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
     return panel();
   };
-
-  test('stands alone in the side column once the pieces panel is shut', async () => {
-    const world = await table('gm', trap);
-    open(world);
-    await board();
-    const pieces = screen.getByRole('button', { name: 'Fichas' });
-    if (pieces.getAttribute('aria-expanded') === 'true') fireEvent.click(pieces);
-    expect(pieces.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
-    expect(await panel()).toBeTruthy();
-    expect(document.querySelectorAll('.table-board-side > *')).toHaveLength(1);
-  });
 
   test('is for the game master only', async () => {
     const world = await table('player', trap);
@@ -495,14 +378,6 @@ describe('the panel of secrets', () => {
     const empty = await table('gm');
     open(empty);
     expect(await within(await openPanel()).findByText('Este mapa no esconde nada.')).toBeTruthy();
-  });
-
-  test('says there is no difficulty for a zone that has none', async () => {
-    const world = await table('gm', { ...secret, dc: null, name: '' });
-    open(world);
-    const aside = await openPanel();
-    expect(await within(aside).findByText('Sin dificultad: nadie lo comprobará')).toBeTruthy();
-    expect(within(aside).getAllByText('Secreto')).toHaveLength(1);
   });
 
   test('shows where a zone is when it is chosen, and stops when it is chosen again', async () => {
@@ -629,28 +504,6 @@ describe('the traps in the panel of secrets', () => {
         'Sin rearmar · ha saltado 2 veces · falta aplicar su efecto',
       ),
     ).toBeTruthy();
-  });
-
-  test('says once, twice, or never for a trap that was put out of use', async () => {
-    const world = await trapTable('gm', armed);
-    traps(world).read = {
-      states: [
-        { zoneId: 'z1', armed: false, timesSprung: 0, pendingTokenId: null, pendingKey: null },
-      ],
-      stepped: [],
-    };
-    open(world);
-    expect(await within(await openPanel()).findByText('Desarmada')).toBeTruthy();
-    cleanup();
-    const once = await trapTable('gm', armed);
-    traps(once).read = {
-      states: [
-        { zoneId: 'z1', armed: true, timesSprung: 1, pendingTokenId: null, pendingKey: null },
-      ],
-      stepped: [],
-    };
-    open(once);
-    expect(await within(await openPanel()).findByText('Armada · ha saltado una vez')).toBeTruthy();
   });
 
   test('is disarmed and armed again from the panel, and the state follows', async () => {

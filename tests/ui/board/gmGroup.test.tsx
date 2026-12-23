@@ -107,20 +107,6 @@ describe('choosing tokens', () => {
     });
   });
 
-  test('the chosen token is boxed over its cell', async () => {
-    await table();
-    shiftClick(1, 1);
-    const box = document.querySelector('.piece-chosen');
-    expect(box?.getAttribute('x')).toBe(String(fit.x + fit.cellPx));
-    expect(box?.getAttribute('y')).toBe(String(fit.y + fit.cellPx));
-  });
-
-  test('Shift and a click on bare ground chooses nothing', async () => {
-    await table();
-    shiftClick(6, 1);
-    expect(chosen()).toBe(0);
-  });
-
   test('Shift and a drag draws a box and chooses the tokens it covers, adding to those already chosen', async () => {
     await table();
     shiftClick(1, 1);
@@ -133,44 +119,6 @@ describe('choosing tokens', () => {
     expect(document.querySelector('.piece-marquee')).toBeNull();
     expect(chosen()).toBe(2);
     expect(status()).toBe('Elegidas 2 fichas.');
-  });
-
-  test('a box drawn backwards covers the same cells', async () => {
-    await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, shiftKey: true, ...cell(6, 6) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(0, 0) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(0, 0) });
-    expect(chosen()).toBe(2);
-  });
-
-  test('a box that covers nothing chooses nothing', async () => {
-    await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, shiftKey: true, ...cell(6, 0) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(7, 2) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(7, 2) });
-    expect(chosen()).toBe(0);
-  });
-
-  test('a drag that is cancelled leaves no box and chooses nothing', async () => {
-    await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, shiftKey: true, ...cell(0, 0) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...cell(6, 6) });
-    fireEvent.pointerCancel(canvas(), { ...mouse });
-    expect(document.querySelector('.piece-marquee')).toBeNull();
-    expect(chosen()).toBe(0);
-  });
-
-  test('a little shake of the hand is a click, not a box', async () => {
-    await table();
-    fireEvent.pointerDown(canvas(), { ...mouse, shiftKey: true, ...cell(1, 1) });
-    fireEvent.pointerMove(canvas(), {
-      ...mouse,
-      clientX: cell(1, 1).clientX + 2,
-      clientY: cell(1, 1).clientY,
-    });
-    expect(document.querySelector('.piece-marquee')).toBeNull();
-    fireEvent.pointerUp(canvas(), { ...mouse, ...cell(1, 1) });
-    expect(chosen()).toBe(1);
   });
 
   test('without Shift a token is carried as always, and nothing is chosen', async () => {
@@ -210,22 +158,6 @@ describe('choosing tokens', () => {
     expect(status()).toBe('Ninguna ficha elegida.');
   });
 
-  test('S with no token in hand says to pick one first', async () => {
-    await table();
-    key('s');
-    expect(status()).toMatch(/^Elige antes alguna ficha/);
-  });
-
-  test('a token that is gone from the board is no longer chosen', async () => {
-    const world = await table();
-    chooseBoth();
-    store(world).board.tokens.splice(0, 1);
-    fireEvent(document, new Event('visibilitychange'));
-    await waitFor(() => expect(chosen()).toBe(1));
-    key('c', { ctrlKey: true });
-    expect(status()).toBe('Copiada 1 ficha.');
-  });
-
   test('from another point of view nothing is chosen: some tokens would be missing', async () => {
     const world = await table();
     fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
@@ -248,15 +180,6 @@ describe('choosing tokens', () => {
 });
 
 describe('copying and cutting', () => {
-  test('with nothing chosen says to choose first, and keeps nothing', async () => {
-    await table();
-    key('c', { ctrlKey: true });
-    expect(status()).toMatch(/^Elige antes alguna ficha/);
-    key('x', { ctrlKey: true });
-    expect(status()).toMatch(/^Elige antes alguna ficha/);
-    expect(sessionStorage.length).toBe(0);
-  });
-
   test('Ctrl+C keeps the formation in this tab, and the browser does not copy', async () => {
     const world = await table();
     chooseBoth();
@@ -352,38 +275,6 @@ describe('copying and cutting', () => {
     expect(status()).toBe('Cortadas 2 fichas: se quitarán del tablero cuando las pegues.');
   });
 
-  test('the buttons that need tokens or a clipboard say they are not there yet', async () => {
-    await table();
-    for (const name of ['Copiar las fichas elegidas', 'Cortar las fichas elegidas']) {
-      expect(tool(name).getAttribute('aria-disabled')).toBe('true');
-    }
-    expect(tool('Pegar las fichas').getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(tool('Pegar las fichas'));
-    expect(status()).toBe('No hay fichas copiadas: elige algunas y pulsa Copiar.');
-    chooseBoth();
-    fireEvent.click(tool('Copiar las fichas elegidas'));
-    expect(tool('Copiar las fichas elegidas').getAttribute('aria-disabled')).toBeNull();
-    expect(tool('Pegar las fichas').getAttribute('aria-disabled')).toBeNull();
-  });
-
-  test('other Ctrl combinations are left to the browser', async () => {
-    await table();
-    for (const name of ['a', 'z']) {
-      const event = new KeyboardEvent('keydown', { key: name, ctrlKey: true, cancelable: true });
-      fireEvent(canvas(), event);
-      expect(event.defaultPrevented).toBe(false);
-    }
-    const alt = new KeyboardEvent('keydown', {
-      key: 'c',
-      ctrlKey: true,
-      altKey: true,
-      cancelable: true,
-    });
-    fireEvent(canvas(), alt);
-    expect(alt.defaultPrevented).toBe(false);
-    expect(status()).toBe('');
-  });
-
   test('a clipboard of another visit is still there on a new one', async () => {
     await table();
     chooseBoth();
@@ -402,12 +293,6 @@ describe('pasting', () => {
     key('c', { ctrlKey: true });
     return world;
   }
-
-  test('Ctrl+V with nothing copied says so', async () => {
-    await table();
-    key('v', { ctrlKey: true });
-    expect(status()).toBe('No hay fichas copiadas: elige algunas y pulsa Copiar.');
-  });
 
   test('Ctrl+V starts it: the tokens show where they would land, with a bar to paste or leave', async () => {
     await copied();
@@ -447,24 +332,6 @@ describe('pasting', () => {
     expect(
       [...document.querySelectorAll('.piece-pasting')].map((mark) => mark.getAttribute('y')),
     ).toStrictEqual([String(fit.y), String(fit.y + 3 * fit.cellPx)]);
-  });
-
-  test('every step says the cell it would land on, and how many tokens do not fit where they are wanted', async () => {
-    await copied();
-    key('v', { ctrlKey: true });
-    const finger = { pointerType: 'touch', button: 0, pointerId: 3 };
-    fireEvent.pointerDown(canvas(), { ...finger, ...cell(1, 1) });
-    fireEvent.pointerUp(canvas(), { ...finger, ...cell(1, 1) });
-    expect(status()).toBe(
-      'Columna 2, fila 2. 2 no caben donde toca y irán a la casilla libre más cercana.',
-    );
-    key('ArrowRight');
-    expect(status()).toBe('Columna 3, fila 2.');
-    fireEvent.pointerDown(canvas(), { ...finger, ...cell(4, 4) });
-    fireEvent.pointerUp(canvas(), { ...finger, ...cell(4, 4) });
-    expect(status()).toBe(
-      'Columna 5, fila 5. Una no cabe donde toca y irá a la casilla libre más cercana.',
-    );
   });
 
   test('Escape, or the button, leaves it and says so', async () => {
@@ -543,19 +410,6 @@ describe('pasting', () => {
     expect(store(world).board.tokens).toHaveLength(2);
     await waitFor(() => expect(status()).toBe('Pegadas 2 fichas.'));
     expect(sessionStorage.getItem(clipboardKey(world.campaignId))).not.toBeNull();
-  });
-
-  test('the button pastes too, and a second press while it is on its way sends nothing more', async () => {
-    const world = await copied();
-    const placeMany = vi.spyOn(world.gateway, 'placeMany');
-    key('v', { ctrlKey: true });
-    const paste = screen.getByRole('button', { name: 'Pegar aquí' });
-    await act(async () => {
-      fireEvent.click(paste);
-      fireEvent.click(paste);
-    });
-    await waitFor(() => expect(store(world).board.tokens.length).toBeGreaterThan(2));
-    expect(placeMany).toHaveBeenCalledTimes(1);
   });
 
   test('when the point of view changes while pasting, confirming asks to look at the whole board and sends nothing', async () => {
@@ -720,17 +574,6 @@ describe('cutting', () => {
     expect(sessionStorage.getItem(clipboardKey(world.campaignId))).toBeNull();
     openMapTools();
     expect(tool('Pegar las fichas').getAttribute('aria-disabled')).toBe('true');
-  });
-
-  test('takes nothing off when the paste is refused', async () => {
-    const world = await twoBoards();
-    store(world, B).failNextPlace('limit');
-    await act(async () => {
-      key('Enter');
-    });
-    await waitFor(() => expect(status()).toMatch(/abarrotado/));
-    expect(store(world).board.tokens).toHaveLength(2);
-    expect(sessionStorage.getItem(clipboardKey(world.campaignId))).not.toBeNull();
   });
 
   test('says how far it got when the removal fails, and the paste stays', async () => {

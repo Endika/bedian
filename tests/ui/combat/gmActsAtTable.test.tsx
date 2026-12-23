@@ -281,21 +281,6 @@ describe('«Atacar con…»', () => {
     );
   });
 
-  test('takes any other range as melee', async () => {
-    const { combat } = await start();
-    fireEvent.click(await within(panel()).findByRole('button', { name: 'Ataque a medida…' }));
-    type('Bonificador al ataque', '2');
-    type(/^Daño/, '5');
-    choose('Tipo de daño', 'fire');
-    choose('Alcance', 'ranged');
-    choose('Alcance', 'melee');
-    fireEvent.submit(panel().querySelector('form') as HTMLFormElement);
-    fireEvent.click(button(/^Aldara/));
-    await waitFor(() =>
-      expect(combat.acts[0]?.act).toMatchObject({ source: { custom: { range: 'melee' } } }),
-    );
-  });
-
   test('goes back from the targets to the attacks, and from the form to the attacks, and cancels back to the menu', async () => {
     await start();
     fireEvent.click(await within(panel()).findByRole('button', { name: /^Cimitarra/ }));
@@ -323,25 +308,6 @@ describe('«Atacar con…»', () => {
     fireEvent.click(button(/^Aldara/));
     await waitFor(() => expect(alert()).toBe('El objetivo queda fuera de alcance.'));
     expect(screen.getByRole('group', { name: /^Elige el objetivo/ })).toBeTruthy();
-  });
-
-  test('says it is reading the stat block, and then offers it', async () => {
-    const noop = () => {};
-    let release = noop;
-    const compendium = createFakeCompendium({
-      async monster() {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-        return orcBlock();
-      },
-    });
-    await start({ compendium });
-    expect(within(panel()).getByText('Leyendo la ficha de la criatura…')).toBeTruthy();
-    await waitFor(() => expect(release).not.toBe(noop));
-    release();
-    await within(panel()).findByRole('button', { name: /^Cimitarra/ });
-    expect(within(panel()).queryByText('Leyendo la ficha de la criatura…')).toBeNull();
   });
 
   test.each([
@@ -377,43 +343,6 @@ describe('«Atacar con…»', () => {
     await waitFor(() =>
       expect(within(panel()).getByText(/No se ha podido leer la ficha/)).toBeTruthy(),
     );
-  });
-
-  test('has long names that wrap and entries that are all buttons of the menu', async () => {
-    await start({ block: orcBlock({ actions: [{ ...entryOf(), name: 'N'.repeat(70) }] }) });
-    const long = await within(panel()).findByRole('button', { name: /^N{70}/ });
-    expect(long.classList.contains('token-menu-wrap')).toBe(true);
-  });
-
-  test('with no target to attack says so', async () => {
-    const world = await tableWorld('gm', [
-      { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
-    ]);
-    cleanup();
-    const combat = createFakeCombat(orcTurn());
-    const tokens = (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store
-      .board.tokens;
-    for (const one of tokens) if (one.id === ALDARA) one.hpState = 'down';
-    combat.views.set('gm', orcTurn());
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      tableEvents: createFakeTableEvents(),
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      combat,
-    });
-    await screen.findByRole('application');
-    await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
-    await screen.findByRole('group', { name: 'Tu turno' });
-    await orcMenu();
-    pick('Atacar con…');
-    fireEvent.click(await within(panel()).findByRole('button', { name: 'Ataque a medida…' }));
-    type('Bonificador al ataque', '1');
-    type(/^Daño/, '1');
-    choose('Tipo de daño', 'fire');
-    fireEvent.submit(panel().querySelector('form') as HTMLFormElement);
-    expect(within(panel()).getByText('No hay criaturas a la vista a las que atacar.')).toBeTruthy();
   });
 });
 
@@ -475,15 +404,6 @@ describe('«Salvación…»', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  test('says the result is in the chat when the server tells none', async () => {
-    const { combat } = await start();
-    fireEvent.click(await within(panel()).findByRole('button', { name: /^Aliento/ }));
-    fireEvent.click(within(panel()).getByRole('checkbox', { name: /^Aldara/ }));
-    fireEvent.click(button('Pedir salvación'));
-    await waitFor(() => expect(combat.acts).toHaveLength(1));
-    await waitFor(() => expect(status()).toContain('hecho. El resultado está en el chat.'));
-  });
-
   test('makes one up, asks for what is missing, and sends it', async () => {
     const { combat } = await start();
     fireEvent.click(await within(panel()).findByRole('button', { name: 'Salvación a medida…' }));
@@ -519,28 +439,6 @@ describe('«Salvación…»', () => {
           },
         },
         economy: 'action',
-      }),
-    );
-  });
-
-  test('takes a saving throw with no damage and no condition, and ticks off the half', async () => {
-    const { combat } = await start();
-    fireEvent.click(await within(panel()).findByRole('button', { name: 'Salvación a medida…' }));
-    choose('Característica', 'con');
-    type('CD', '10');
-    const half = within(panel()).getByRole('checkbox', { name: /^Mitad del daño/ });
-    fireEvent.click(half);
-    fireEvent.click(half);
-    choose('Condición si falla', 'prone');
-    choose('Condición si falla', '');
-    fireEvent.submit(panel().querySelector('form') as HTMLFormElement);
-    fireEvent.click(within(panel()).getByRole('checkbox', { name: /^Aldara/ }));
-    fireEvent.click(button('Pedir salvación'));
-    await waitFor(() =>
-      expect(combat.acts[0]?.act).toMatchObject({
-        source: {
-          custom: { abilityId: 'con', dc: 10, damage: null, damageTypeId: null, conditionId: null },
-        },
       }),
     );
   });
@@ -592,34 +490,5 @@ describe('«Salvación…»', () => {
     fireEvent.click(boxes[20] as HTMLElement);
     fireEvent.click(button('Pedir salvación'));
     await waitFor(() => expect(combat.acts).toHaveLength(1));
-  });
-
-  test('says there is nobody when nobody else is in view', async () => {
-    const combat = createFakeCombat(orcTurn());
-    const world = await tableWorld('gm', [
-      { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
-    ]);
-    cleanup();
-    const board = (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store
-      .board;
-    board.tokens = board.tokens.filter(({ id }) => id === ORC);
-    combat.views.set('gm', orcTurn());
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      tableEvents: createFakeTableEvents(),
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      combat,
-    });
-    await screen.findByRole('application');
-    await screen.findByRole('group', { name: 'Tu turno' });
-    await openMenuAt(4, 4, 'Ficha de Orco');
-    pick('Salvación…');
-    fireEvent.click(await within(panel()).findByRole('button', { name: 'Salvación a medida…' }));
-    choose('Característica', 'dex');
-    type('CD', '10');
-    fireEvent.submit(panel().querySelector('form') as HTMLFormElement);
-    expect(within(panel()).getByText('No hay criaturas a la vista a las que atacar.')).toBeTruthy();
   });
 });

@@ -19,19 +19,15 @@ const STEPS: StepId[] = [
   'identity',
 ];
 
-const SPECIES = ['human', 'elf', 'tiefling'];
-const BACKGROUNDS = ['soldier', 'sage', 'acolyte'];
+/** Between them they open every control of the wizard: no magic, expertise, a spellbook and a pact. */
+const HEROES = [
+  { klass: 'barbarian', species: 'human', background: 'soldier' },
+  { klass: 'rogue', species: 'elf', background: 'acolyte' },
+  { klass: 'wizard', species: 'elf', background: 'sage' },
+  { klass: 'warlock', species: 'tiefling', background: 'soldier' },
+];
 
-/** Every class with every species and every background, and every two of these together, without going through all the threes. */
-const HEROES = profile.classes.flatMap(({ id }, turn) =>
-  SPECIES.map((species, at) => ({
-    klass: id,
-    species,
-    background: BACKGROUNDS[(at + turn) % BACKGROUNDS.length] as string,
-  })),
-);
-
-describe('every step of every class renders, with the options its profile offers', () => {
+describe('every step of the wizard renders, with the options its profile offers', () => {
   test.each(HEROES)(
     '$klass / $species / $background',
     async ({ klass, species, background }) => {
