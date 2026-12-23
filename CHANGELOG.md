@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.288.0](https://github.com/Endika/bedian/compare/v0.287.1...v0.288.0) (2026-12-23)
+
+
+### Features
+
+* **gm:** measure what the AI costs and what fails ([22bec6e](https://github.com/Endika/bedian/commit/22bec6e67dfff45a30b2ec8e936cd1b1accc5d6e))
+
 ## [0.287.1](https://github.com/Endika/bedian/compare/v0.287.0...v0.287.1) (2026-12-23)
 
 
