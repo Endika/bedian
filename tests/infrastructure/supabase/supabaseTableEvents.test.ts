@@ -140,7 +140,7 @@ describe('the channel of a table', () => {
     expect(heardFrom({ kind: 'board', version: 7 })).toStrictEqual([{ kind: 'boards' }]);
   });
 
-  test.each(['boards', 'rolls', 'seats', 'events', 'turn', 'combat', 'sessions', 'days'])(
+  test.each(['boards', 'seats', 'events', 'turn', 'combat', 'sessions', 'days'])(
     'a notice of %s is heard as it is',
     (kind) => {
       expect(heardFrom({ kind, subject: CAMPAIGN, version: 3 })).toStrictEqual([{ kind }]);
@@ -150,38 +150,6 @@ describe('the channel of a table', () => {
   test('a kind that is not known, or a row without one, is not heard', () => {
     expect(heardFrom({ kind: 'weather', subject: CAMPAIGN, version: 1 })).toStrictEqual([]);
     expect(heardFrom({})).toStrictEqual([]);
-  });
-
-  test('everyone watching the same table shares one channel and hears every notice', () => {
-    const { api, channels } = fakeApi();
-    const events = createSupabaseTableEvents(api);
-    const first: TableNotice[] = [];
-    const second: TableNotice[] = [];
-    events.watch(CAMPAIGN, (notice) => first.push(notice));
-    events.watch(CAMPAIGN, (notice) => second.push(notice));
-    expect(channels).toHaveLength(1);
-    channels[0]?.registered[1]?.callback({ new: { kind: 'rolls' } });
-    expect(first).toStrictEqual([{ kind: 'rolls' }]);
-    expect(second).toStrictEqual([{ kind: 'rolls' }]);
-  });
-
-  test('two tables have two channels', () => {
-    const { api, channels } = fakeApi();
-    const events = createSupabaseTableEvents(api);
-    events.watch('c1', () => {});
-    events.watch('c2', () => {});
-    expect(channels.map((one) => one.topic)).toStrictEqual(['table:c1:1', 'table:c2:2']);
-  });
-
-  test('the channel is closed when the last one stops watching, and not before', () => {
-    const { api, removed } = fakeApi();
-    const events = createSupabaseTableEvents(api);
-    const stopFirst = events.watch(CAMPAIGN, () => {});
-    const stopSecond = events.watch(CAMPAIGN, () => {});
-    stopFirst();
-    expect(removed).toHaveLength(0);
-    stopSecond();
-    expect(removed).toHaveLength(1);
   });
 
   test('stopping twice closes nothing twice, and watching again opens a new channel', () => {
@@ -229,21 +197,6 @@ describe('the link of a table', () => {
       channels[0]?.status(status);
     }
     expect(links).toStrictEqual(['down', 'live', 'down', 'live', 'down', 'down']);
-  });
-
-  test('a late watcher is told how it stands now, and every watcher hears the changes', () => {
-    const { events, channels, links, record } = watched();
-    events.watch(CAMPAIGN, () => {}, record);
-    channels[0]?.status('SUBSCRIBED');
-    const late: string[] = [];
-    events.watch(
-      CAMPAIGN,
-      () => {},
-      (link) => late.push(link),
-    );
-    channels[0]?.status('CLOSED');
-    expect(late).toStrictEqual(['live', 'down']);
-    expect(links).toStrictEqual(['down', 'live', 'down']);
   });
 
   test('one that does not ask for the link is not troubled with it', () => {

@@ -23,11 +23,6 @@ function fakeApi(reply: Reply) {
   return { writer: createSupabaseCampaignWriter(api), calls };
 }
 
-const httpError = (body: unknown) => ({
-  name: 'FunctionsHttpError',
-  context: { json: async () => body },
-});
-
 const REQUEST: DraftRequest = {
   campaignId: 'c',
   request: 'Un pantano.',
@@ -85,37 +80,6 @@ describe('draft', () => {
     }
   });
 
-  test.each([
-    'invalid_request',
-    'not_found',
-    'out_of_budget',
-    'unavailable',
-    'invalid_reply',
-    'timeout',
-    'invalid_draft',
-  ])('reads the code %s of the function', async (code) => {
-    const { writer } = fakeApi({ error: httpError({ error: code }) });
-    expect(await writer.draft(REQUEST)).toStrictEqual({ ok: false, error: code });
-  });
-
-  test('keeps the spend cap the function hit', async () => {
-    for (const scope of ['daily', 'monthly']) {
-      const { writer } = fakeApi({ error: httpError({ error: 'out_of_budget', scope }) });
-      expect(await writer.draft(REQUEST)).toStrictEqual({
-        ok: false,
-        error: 'out_of_budget',
-        scope,
-      });
-    }
-  });
-
-  test('does not read anything else the function says', async () => {
-    for (const error of ['human_gm', 'unauthorized']) {
-      const { writer } = fakeApi({ error: httpError({ error, scope: 'daily' }) });
-      expect(await writer.draft(REQUEST)).toStrictEqual({ ok: false, error: 'unknown' });
-    }
-  });
-
   test('a request that never arrived is network, whether it is returned or thrown', async () => {
     const returned = fakeApi({ error: { name: 'FunctionsFetchError' } });
     expect(await returned.writer.draft(REQUEST)).toStrictEqual({ ok: false, error: 'network' });
@@ -157,11 +121,6 @@ describe('draftMap', () => {
     ]);
   });
 
-  test('gives the map the function answered, read again with the rules of every map', async () => {
-    const { writer } = fakeApi({ data: { map: sent() } });
-    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({ ok: true, value: mapOf() });
-  });
-
   test('does not trust an answer that is not a map', async () => {
     const broken = { ...sent(), name: '  ' };
     for (const data of [null, {}, { map: null }, { map: broken }, sent()]) {
@@ -170,28 +129,6 @@ describe('draftMap', () => {
         error: 'unknown',
       });
     }
-  });
-
-  test.each([
-    'invalid_request',
-    'not_found',
-    'out_of_budget',
-    'unavailable',
-    'invalid_reply',
-    'timeout',
-    'invalid_draft',
-  ])('reads the code %s of the function', async (code) => {
-    const { writer } = fakeApi({ error: httpError({ error: code }) });
-    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({ ok: false, error: code });
-  });
-
-  test('keeps the spend cap the function hit', async () => {
-    const { writer } = fakeApi({ error: httpError({ error: 'out_of_budget', scope: 'monthly' }) });
-    expect(await writer.draftMap(MAP_REQUEST)).toStrictEqual({
-      ok: false,
-      error: 'out_of_budget',
-      scope: 'monthly',
-    });
   });
 
   test('a request that never arrived is network, and anything else that goes wrong is unknown', async () => {

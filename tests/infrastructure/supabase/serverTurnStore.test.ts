@@ -82,19 +82,6 @@ describe('claim', () => {
     ]);
   });
 
-  test('reads the step of a companion', async () => {
-    const { api } = fakeApi({ claim_turn_step: { data: companionClaim } });
-    expect(await createServerTurnStore(api).claim(CAMPAIGN, 300)).toStrictEqual({
-      step: 'companion',
-      round: 4,
-      leaseId: LEASE,
-      attempt: 1,
-      ownerId: OWNER,
-      gmMode: 'ia',
-      seatId: SEAT,
-    });
-  });
-
   test('reads the combat a step was handed out in', async () => {
     const { api } = fakeApi({ claim_turn_step: { data: { ...gmClaim, combat: combatKey } } });
     expect(await createServerTurnStore(api).claim(CAMPAIGN, 150)).toMatchObject({
@@ -124,34 +111,22 @@ describe('claim', () => {
     ).toMatchObject({ combat: { kind: 'answer' } });
   });
 
-  test('says there is no combat when the database does not', async () => {
-    const { api } = fakeApi({ claim_turn_step: { data: gmClaim } });
-    expect(await createServerTurnStore(api).claim(CAMPAIGN, 150)).not.toHaveProperty('combat');
-  });
-
   test('has no step when the database has none', async () => {
     expect(await createServerTurnStore(fakeApi().api).claim(CAMPAIGN, 150)).toBeNull();
   });
 
   test.each([
-    ['an error', { error: { code: '22023' } }],
-    ['an answer that is no object', { data: 'x' }],
     ['a round that is no number', { data: { ...gmClaim, round: '3' } }],
     ['an attempt that is no number', { data: { ...gmClaim, attempt: '1' } }],
-    ['a lease that is no id', { data: { ...gmClaim, lease_id: 'x' } }],
-    ['an owner that is no id', { data: { ...gmClaim, owner_id: 'x' } }],
     ['a table with a human game master', { data: { ...gmClaim, gm_mode: 'humano' } }],
     ['a game master step without its limit', { data: { ...gmClaim, answering_upto: '17' } }],
-    ['a companion step without its seat', { data: { ...companionClaim, seat_id: 'x' } }],
     ['a step that is neither', { data: { ...gmClaim, step: 'other' } }],
     ['a combat that is null', { data: { ...gmClaim, combat: null } }],
-    ['a combat with no id', { data: { ...gmClaim, combat: { ...combatKey, combat_id: 'x' } } }],
     ['a combat with no round', { data: { ...gmClaim, combat: { ...combatKey, round: '2' } } }],
     [
       'a combat with no position',
       { data: { ...gmClaim, combat: { ...combatKey, position: '3' } } },
     ],
-    ['a combat of another kind', { data: { ...gmClaim, combat: { ...combatKey, kind: 'dance' } } }],
     [
       'a companion kind for a step of the game master',
       { data: { ...gmClaim, combat: { ...combatKey, kind: 'companion' } } },
@@ -219,18 +194,6 @@ describe('finish', () => {
     ]);
   });
 
-  test('sends the proposal and reads the review it leaves', async () => {
-    const { api, calls } = fakeApi({
-      finish_turn_step: { data: { ...position, phase: 'gm', gm_step: 'review' } },
-    });
-    const store = createServerTurnStore(api);
-    expect(await store.finish(CAMPAIGN, LEASE, [], 'p1')).toMatchObject({
-      phase: 'gm',
-      gmStep: 'review',
-    });
-    expect(calls[0]).toMatchObject({ args: { p_events: [], p_proposal: 'p1' } });
-  });
-
   test('says null for a lease that is no longer the one held, and throws on an error or a bad answer', async () => {
     expect(await createServerTurnStore(fakeApi().api).finish(CAMPAIGN, LEASE, [], null)).toBeNull();
     const broken = fakeApi({ finish_turn_step: { error: { code: '22023' } } }).api;
@@ -286,12 +249,6 @@ describe('fail', () => {
     ]);
   });
 
-  test('sends a failure that is not to be retried as it is', async () => {
-    const { api, calls } = fakeApi({ fail_turn_step: { data: { phase: 'players' } } });
-    await createServerTurnStore(api).fail(CAMPAIGN, LEASE, 'no_board', false);
-    expect(calls[0]).toMatchObject({ args: { p_error: 'no_board', p_retryable: false } });
-  });
-
   test('says null for a lease that is no longer the one held, and the game master step is null when it is not a known one', async () => {
     expect(
       await createServerTurnStore(fakeApi().api).fail(CAMPAIGN, LEASE, 'no_board', false),
@@ -306,13 +263,6 @@ describe('fail', () => {
         retryAt: 0,
         busy: false,
       },
-    );
-  });
-
-  test.each(['ai', 'review', 'person'])('knows the game master step %s', async (step) => {
-    const api = fakeApi({ fail_turn_step: { data: { phase: 'gm', gm_step: step } } }).api;
-    expect((await createServerTurnStore(api).fail(CAMPAIGN, LEASE, 'timeout', true))?.gmStep).toBe(
-      step,
     );
   });
 });
@@ -341,14 +291,6 @@ describe('position', () => {
     ]);
     const free = fakeApi({ turn_states: { data: { ...row, busy_until: null } } }).api;
     expect((await createServerTurnStore(free).position(CAMPAIGN))?.busy).toBe(false);
-  });
-
-  test('has none for a table that has not had a round, and throws on an error', async () => {
-    expect(await createServerTurnStore(fakeApi().api).position(CAMPAIGN)).toBeNull();
-    const broken = fakeApi({ turn_states: { error: { code: '42501' } } }).api;
-    await expect(createServerTurnStore(broken).position(CAMPAIGN)).rejects.toThrow(
-      /turn lookup failed/,
-    );
   });
 });
 

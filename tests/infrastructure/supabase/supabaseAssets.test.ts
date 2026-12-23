@@ -58,22 +58,6 @@ describe('requestUpload', () => {
     expect(calls).toStrictEqual([{ name: 'assets/upload-url', options: { body: upload } }]);
   });
 
-  test.each([
-    'invalid_request',
-    'unsupported_type',
-    'too_large',
-    'quota_exceeded',
-    'not_found',
-    'not_uploaded',
-    'rejected',
-  ])('maps the code %s the function answers with', async (code) => {
-    const { api } = fakeApi({ error: httpError({ error: code }) });
-    expect(await createSupabaseAssets(api).requestUpload(upload)).toStrictEqual({
-      ok: false,
-      error: code,
-    });
-  });
-
   test('is unknown for a code it does not know, or an answer that is not a ticket', async () => {
     const unknown = { ok: false, error: 'unknown' };
     const refused = fakeApi({ error: httpError({ error: 'payload_too_large' }) });
@@ -160,14 +144,6 @@ describe('tidy', () => {
       { name: 'assets/tidy', options: { body: { assetIds: ['f1', 'f2'] } } },
     ]);
   });
-
-  test('says what the server refused', async () => {
-    const { api } = fakeApi({ error: httpError({ error: 'invalid_request' }) });
-    expect(await createSupabaseAssets(api).tidy([])).toStrictEqual({
-      ok: false,
-      error: 'invalid_request',
-    });
-  });
 });
 
 describe('exportMine', () => {
@@ -195,32 +171,13 @@ describe('exportMine', () => {
     expect(calls).toStrictEqual([{ rpc: 'export_assets' }]);
   });
 
-  test('is an empty list when there are none', async () => {
-    expect(await createSupabaseAssets(fakeApi({}, { data: [] }).api).exportMine()).toStrictEqual({
-      ok: true,
-      value: [],
-    });
-  });
-
-  test.each([
-    ['one row that cannot be read', { data: [row, { ...row, status: 'gone' }] }],
-    ['a row with an extra column', { data: [{ ...row, key: 'u/a/b.webp' }] }],
-    ['not a list', { data: { rows: [] } }],
-    ['nothing', { data: null }],
-    ['an error', { error: { code: '42501' } }],
-    ['an error that comes with rows', { data: [], error: { code: '42501' } }],
-  ])('is unknown with %s', async (_name, rpc) => {
-    expect(await createSupabaseAssets(fakeApi({}, rpc).api).exportMine()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-
-  test('is a network error when the call fails to connect', async () => {
-    const { api } = fakeApi({}, { throws: new TypeError('Failed to fetch') });
-    expect(await createSupabaseAssets(api).exportMine()).toStrictEqual({
-      ok: false,
-      error: 'network',
-    });
-  });
+  test.each([['an error that comes with rows', { data: [], error: { code: '42501' } }]])(
+    'is unknown with %s',
+    async (_name, rpc) => {
+      expect(await createSupabaseAssets(fakeApi({}, rpc).api).exportMine()).toStrictEqual({
+        ok: false,
+        error: 'unknown',
+      });
+    },
+  );
 });

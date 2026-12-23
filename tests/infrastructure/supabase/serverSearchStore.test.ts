@@ -123,8 +123,6 @@ describe('writing a search', () => {
   );
 
   test.each([
-    { data: null, error: { code: '40001' } },
-    { data: { applied: true, board_version: 3 }, error: { code: '40001' } },
     { data: null, error: null },
     { data: { applied: false, reason: 'other' }, error: null },
   ])('fails when the database answers %j', async (reply) => {

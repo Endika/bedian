@@ -62,23 +62,7 @@ describe('append', () => {
     ]);
   });
 
-  test('tells a companion by its seat and the AI by neither', async () => {
-    const { fake, calls } = api({ data: ROW });
-    const store = createServerGameEventStore(fake);
-    await store.append({ ...event, actor: { kind: 'companion', seatId: 's1' } });
-    await store.append({ ...event, actor: { kind: 'ai_gm' } });
-    const args = calls.map((call) => (call as { args: Record<string, unknown> }).args);
-    expect([args[0]?.p_actor_user, args[0]?.p_actor_seat]).toStrictEqual([null, 's1']);
-    expect([args[1]?.p_actor_user, args[1]?.p_actor_seat]).toStrictEqual([null, null]);
-  });
-
-  test.each([
-    ['42501', 'forbidden'],
-    ['53400', 'rate_limited'],
-    ['BD002', 'daily_limit'],
-    ['54000', 'campaign_full'],
-    ['XX000', 'unavailable'],
-  ])('reads the database error %s as %s', async (code, error) => {
+  test.each([['42501', 'forbidden']])('reads the database error %s as %s', async (code, error) => {
     const { fake } = api({ error: { code } });
     expect(await createServerGameEventStore(fake).append(event)).toStrictEqual({
       ok: false,

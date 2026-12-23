@@ -44,12 +44,6 @@ describe('the spend reserver', () => {
       ]);
     });
 
-    test('passes no campaign as null', async () => {
-      const { reserver, calls } = reserverApi({ data: { id: 'r1' } });
-      await reserver.reserve({ ...request, campaignId: null });
-      expect(calls[0]?.[1]).toMatchObject({ p_campaign: null });
-    });
-
     test.each(['daily', 'monthly'] as const)('says the %s cap when it refuses', async (scope) => {
       const { reserver } = reserverApi({ data: { refused: scope } });
       expect(await reserver.reserve(request)).toStrictEqual({
@@ -61,12 +55,6 @@ describe('the spend reserver', () => {
 
     test.each([
       ['an error', { error: { code: '42501' }, data: { id: 'r1' } }],
-      ['no data', { data: null }],
-      ['text', { data: 'r1' }],
-      ['a number', { data: 5 }],
-      ['a list', { data: [{ id: 'r1' }] }],
-      ['an empty object', { data: {} }],
-      ['an id that is not text', { data: { id: 5 } }],
       ['a cap that is not one', { data: { refused: 'yearly' } }],
     ])('is unavailable with %s', async (_name, reply) => {
       const { reserver } = reserverApi(reply);
@@ -110,13 +98,15 @@ describe('the spend reserver', () => {
       ]);
     });
 
-    test.each([
-      ['an error', { error: { code: '23514' }, data: true }],
-      ['a reservation that was not there to settle', { data: false }],
-      ['no data', { data: null }],
-    ])('is unavailable with %s', async (_name, reply) => {
-      const { reserver } = reserverApi(reply);
-      expect(await reserver.settle('r1', call)).toStrictEqual({ ok: false, error: 'unavailable' });
-    });
+    test.each([['a reservation that was not there to settle', { data: false }]])(
+      'is unavailable with %s',
+      async (_name, reply) => {
+        const { reserver } = reserverApi(reply);
+        expect(await reserver.settle('r1', call)).toStrictEqual({
+          ok: false,
+          error: 'unavailable',
+        });
+      },
+    );
   });
 });

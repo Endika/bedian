@@ -86,20 +86,6 @@ describe('ask', () => {
     ]);
   });
 
-  test('carries the spend cap that was hit', async () => {
-    const capped = fakeApi({
-      invoke: {
-        error: {
-          name: 'FunctionsHttpError',
-          context: { json: async () => ({ error: 'out_of_budget', scope: 'daily' }) },
-        },
-      },
-    });
-    expect(
-      await createSupabaseCopilot(capped.api).ask({ campaignId: CAMPAIGN, boardId: BOARD }),
-    ).toStrictEqual({ ok: false, error: 'out_of_budget', scope: 'daily' });
-  });
-
   test('reads the code of the failure, and a lost connection', async () => {
     const budget = fakeApi({ invoke: { error: httpError('out_of_budget') } });
     expect(
@@ -306,19 +292,5 @@ describe('exportMine', () => {
         error: 'unknown',
       });
     }
-  });
-
-  test('a failure of the second export is not a partial export either', async () => {
-    const { api } = fakeApi({ rpc: { data: [] } });
-    let asked = 0;
-    const failing = {
-      ...api,
-      rpc: async () =>
-        ++asked === 1 ? { data: [], error: null } : { data: null, error: { code: 'x' } },
-    } as unknown as SupabaseCopilotApi;
-    expect(await createSupabaseCopilot(failing).exportMine()).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
   });
 });

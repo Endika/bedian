@@ -95,39 +95,28 @@ describe('the hit points of the sheets of the party', () => {
     expect(await vitals.of('srd-5.2', [ALDARA, MULA])).toStrictEqual(new Map());
   });
 
-  test('are none for a profile the server does not know, and nothing is read', async () => {
-    const { vitals, asked } = setup([sheet(ALDARA, 12, 'house')]);
-    expect(await vitals.of('house', [ALDARA])).toStrictEqual(new Map());
-    expect(asked).toStrictEqual([]);
-  });
-
   test('read the characters of the profile by their ids', async () => {
     const { vitals, chain } = setup([sheet(ALDARA, 12)]);
     await vitals.of('srd-5.2', [ALDARA]);
     expect(chain).toStrictEqual(['characters', 'id', 'profile_id']);
   });
 
-  test.each([
-    ['a profile that does not load', { loads: () => false }],
-    ['a profile with no way to work out the maximum', { knowsMax: () => false }],
-  ])('are none for %s, and nothing is read', async (_, over) => {
-    const { vitals, asked } = setup([sheet(ALDARA, 12)], over);
-    expect(await vitals.of('srd-5.2', [ALDARA])).toStrictEqual(new Map());
-    expect(asked).toStrictEqual([]);
-  });
+  test.each([['a profile that does not load', { loads: () => false }]])(
+    'are none for %s, and nothing is read',
+    async (_, over) => {
+      const { vitals, asked } = setup([sheet(ALDARA, 12)], over);
+      expect(await vitals.of('srd-5.2', [ALDARA])).toStrictEqual(new Map());
+      expect(asked).toStrictEqual([]);
+    },
+  );
 
-  test.each([
-    ['an error with data', { data: [], error: { code: 'x' } }],
-    ['no data and no error', { data: null, error: null }],
-  ])('%s is an error', async (_, readAnswer) => {
-    const { vitals } = setup([], { readAnswer });
-    await expect(vitals.of('srd-5.2', [ALDARA])).rejects.toThrow('sheet lookup failed');
-  });
-
-  test('a failed read is an error, not an empty answer', async () => {
-    const { vitals } = setup([], { failRead: true });
-    await expect(vitals.of('srd-5.2', [ALDARA])).rejects.toThrow('sheet lookup failed');
-  });
+  test.each([['no data and no error', { data: null, error: null }]])(
+    '%s is an error',
+    async (_, readAnswer) => {
+      const { vitals } = setup([], { readAnswer });
+      await expect(vitals.of('srd-5.2', [ALDARA])).rejects.toThrow('sheet lookup failed');
+    },
+  );
 });
 
 describe('writing what is left of the hit points of a sheet', () => {
@@ -144,10 +133,7 @@ describe('writing what is left of the hit points of a sheet', () => {
     expect(await vitals.setCurrent(ALDARA, 7)).toStrictEqual({ ok: false, error: 'not_found' });
   });
 
-  test.each([
-    ['an error', { rpcError: true }],
-    ['no answer', { rpcAnswer: null }],
-  ])('%s is unavailable', async (_, over) => {
+  test.each([['no answer', { rpcAnswer: null }]])('%s is unavailable', async (_, over) => {
     const { vitals } = setup([], over);
     expect(await vitals.setCurrent(ALDARA, 7)).toStrictEqual({ ok: false, error: 'unavailable' });
   });

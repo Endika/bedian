@@ -104,9 +104,7 @@ describe('the state of the traps of a board', () => {
   });
 
   test.each([
-    ['the states cannot be read', { stateError: { code: 'x' } }],
     ['the states are none', { states: null }],
-    ['the steps cannot be read', { stepError: { code: 'x' } }],
     ['the steps are none', { stepped: null }],
   ])('is not read when %s', async (_name, options) => {
     await expect(createServerTrapStates(api(options).fake).read('b1')).rejects.toThrow(

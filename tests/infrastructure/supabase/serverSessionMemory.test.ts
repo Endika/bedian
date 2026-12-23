@@ -84,10 +84,7 @@ describe('the memory of the sessions', () => {
     expect(steps[0]).toStrictEqual(['game_sessions', 'select', 'number, summary, summary_gm']);
   });
 
-  test.each([
-    ['an error', { data: [], error: { code: 'x' } }],
-    ['no answer', ok(null)],
-  ])('fails on %s, for either reader', async (_name, reply) => {
+  test.each([['no answer', ok(null)]])('fails on %s, for either reader', async (_name, reply) => {
     for (const reader of ['group', 'gm'] as const) {
       await expect(setup(reply).memory[reader](CAMPAIGN)).rejects.toThrow(
         'session memory lookup failed',

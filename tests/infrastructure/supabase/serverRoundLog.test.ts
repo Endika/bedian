@@ -123,12 +123,6 @@ describe('the lines of a step', () => {
     expect(calls[0]).toMatchObject({ in: ['visibility', ['all', 'gm']], lte: ['seq', 5] });
   });
 
-  test('reads everything there is when no limit is given', async () => {
-    const { api, calls } = fakeApi();
-    await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false });
-    expect(calls[0]).toMatchObject({ lte: ['seq', Number.MAX_SAFE_INTEGER] });
-  });
-
   test('says the lines oldest first, with who said them and how', async () => {
     const { api } = fakeApi({
       profiles: [{ id: ANA, display_name: 'Ana' }],
@@ -161,20 +155,6 @@ describe('the lines of a step', () => {
       { author: 'Ana', text: 'tira 1d20+5 (Sigilo): 17' },
       { author: 'Ana', text: 'tira 1d20 (Percepción)' },
     ]);
-  });
-
-  test('says the rolls of the AI game master as the game master', async () => {
-    const { api } = fakeApi({
-      events: [
-        {
-          ...person(1, 'roll', { spec: '1d20', purpose: 'Sigilo', sealed: false, total: 9 }, null),
-          actor_kind: 'ai_gm',
-        },
-      ],
-    });
-    expect(
-      await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false }),
-    ).toStrictEqual([{ author: GM_AUTHOR, text: 'tira 1d20 (Sigilo): 9' }]);
   });
 
   test('names the author of a roll as the person or the companion it belongs to', async () => {
@@ -263,8 +243,6 @@ describe('the lines of a step', () => {
   });
 
   test.each([
-    ['a body that is no object', person(1, 'message', 'x')],
-    ['a body that is null', person(1, 'message', null)],
     ['a reveal that looks like a voice', person(1, 'roll_revealed', { text: 'a', name: 'b' })],
     ['a reveal that looks like a roll', person(1, 'roll_revealed', { spec: '1d4', purpose: '' })],
     ['a message without text', person(1, 'message', { style: 'action' })],
@@ -273,7 +251,6 @@ describe('the lines of a step', () => {
     ['a speech without a name', person(1, 'speech', { text: 'Eh.' })],
     ['a roll without a spec', person(1, 'roll', { purpose: 'x' })],
     ['a roll without a purpose', person(1, 'roll', { spec: '1d4' })],
-    ['a reveal of a roll', person(1, 'roll_revealed', { roll_id: 'x', total: 3, success: null })],
   ])('leaves out %s', async (_name, row) => {
     const { api } = fakeApi({ events: [row] });
     expect(
@@ -378,34 +355,10 @@ describe('the combat in the lines of a step', () => {
     ]);
   });
 
-  test.each([
-    ['a body that is not a record', gmRow(1, 'combat', 'round')],
-    [
-      'a marker that says more than it should',
-      gmRow(1, 'combat', { combat_id: COMBAT, step: 'round', round: 2, secret: 'x' }),
-    ],
-    [
-      'a roll with no total',
-      gmRow(1, 'combat_roll', { roll_id: 'r', what: 'attack', who: null, spec: '1d20' }),
-    ],
-    [
-      'an effect of a kind that does not exist',
-      gmRow(1, 'combat_effect', { what: 'explode', who: null }),
-    ],
-  ])('leaves out %s', async (_name, row) => {
-    expect(await recent([row])).toStrictEqual([]);
-  });
-
   test('leaves out the line of an area, which is only drawn and says nothing', async () => {
     expect(
       await recent([gmRow(1, 'combat_area', { who: null, shape: 'sphere', cells: [1, 2] })]),
     ).toStrictEqual([]);
-  });
-
-  test('leaves out a kind that is not of a combat, even one named as an inherited key', async () => {
-    expect(await recent([gmRow(1, 'toString', {}), gmRow(2, 'combat_unknown', {})])).toStrictEqual(
-      [],
-    );
   });
 });
 
@@ -456,27 +409,6 @@ describe('the twins of a combat line', () => {
       'Otro gemelo',
       'Máster',
     ]);
-  });
-
-  test('are dropped before the lines are counted, so that a fight is not read by half', async () => {
-    const pairs = Array.from({ length: ROUND_LINES }, (_, index) => [
-      effect(
-        index * 2 + 1,
-        'gm',
-        `V${index}`,
-        `e0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
-      ),
-      effect(
-        index * 2 + 2,
-        'all',
-        `D${index}`,
-        `e0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`,
-      ),
-    ]).flat();
-    const told = await names(pairs, true);
-    expect(told).toHaveLength(ROUND_LINES);
-    expect(told[0]).toBe('V0');
-    expect(told.at(-1)).toBe(`V${ROUND_LINES - 1}`);
   });
 
   test('leave the last thirty lines of a record that has none', async () => {

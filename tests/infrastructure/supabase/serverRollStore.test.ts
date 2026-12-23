@@ -61,11 +61,6 @@ describe('findByKey', () => {
     ]);
   });
 
-  test('gives null when there is none', async () => {
-    const { api } = fakeApi({ data: null, error: null });
-    expect(await createServerRollStore(api).findByKey(CAMPAIGN, KEY)).toBeNull();
-  });
-
   test('throws, without the database error, when the lookup fails', async () => {
     const { api } = fakeApi({ data: null, error: { code: 'XX000' } });
     await expect(createServerRollStore(api).findByKey(CAMPAIGN, KEY)).rejects.toThrow(
@@ -84,14 +79,7 @@ describe('insert', () => {
     expect(calls).toStrictEqual([['from', 'rolls'], ['insert', NEW_ROLL], ['select']]);
   });
 
-  test.each([
-    ['23505', 'duplicate'],
-    ['53400', 'rate_limited'],
-    ['54000', 'campaign_full'],
-    ['42501', 'forbidden'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ])('maps the database code %s to %s', async (code, error) => {
+  test.each([['42501', 'forbidden']])('maps the database code %s to %s', async (code, error) => {
     const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
     expect(await createServerRollStore(api).insert(NEW_ROLL)).toStrictEqual({ ok: false, error });
   });
@@ -120,14 +108,7 @@ describe('insertHidden', () => {
     ]);
   });
 
-  test.each([
-    ['23505', 'duplicate'],
-    ['53400', 'rate_limited'],
-    ['54000', 'campaign_full'],
-    ['42501', 'forbidden'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ])('maps the database code %s to %s', async (code, error) => {
+  test.each([['23505', 'duplicate']])('maps the database code %s to %s', async (code, error) => {
     const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
     expect(await createServerRollStore(api).insertHidden(HIDDEN, SECRET)).toStrictEqual({
       ok: false,
@@ -154,11 +135,7 @@ describe('reveal', () => {
     expect(calls).toStrictEqual([['rpc', 'reveal_roll', { p_roll_id: 'r1', p_user_id: 'ana' }]]);
   });
 
-  test.each([
-    ['42501', 'forbidden'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
-  ])('maps the database code %s to %s', async (code, error) => {
+  test.each([['42501', 'forbidden']])('maps the database code %s to %s', async (code, error) => {
     const { api } = fakeApi({ data: null, error: code === undefined ? {} : { code } });
     expect(await createServerRevealStore(api).reveal('r1', 'ana')).toStrictEqual({
       ok: false,

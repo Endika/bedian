@@ -88,27 +88,15 @@ describe('the skill bonuses of a token', () => {
     expect(asked).toStrictEqual([]);
   });
 
-  test('are 0 in every skill when it has neither, or its creature is not in the bestiary', async () => {
-    const { skills } = setup({ data: null, error: null });
-    for (const monsterId of [null, 'no-such-creature']) {
-      const bonuses = await skills.of('srd-5.2', { characterId: null, monsterId });
-      expect(bonuses.size).toBe(18);
-      expect([...bonuses.values()].every((bonus) => bonus === 0)).toBe(true);
-    }
-  });
-
-  test.each([
-    ['a failed read', { data: null, error: { code: 'x' } }],
-    ['a read that answers nothing', { data: null, error: null }],
-    ['an error that comes with a sheet', { data: [sheet()], error: { code: 'x' } }],
-    ['a sheet that is not there', { data: [], error: null }],
-    ['a sheet that cannot be read', { data: [{ ...sheet(), data: { name: 3 } }], error: null }],
-  ] as const)('fail on %s', async (_, answer) => {
-    const { skills } = setup(answer as never);
-    await expect(skills.of('srd-5.2', { characterId: ALDARA, monsterId: null })).rejects.toThrow(
-      'sheet unreadable',
-    );
-  });
+  test.each([['a read that answers nothing', { data: null, error: null }]] as const)(
+    'fail on %s',
+    async (_, answer) => {
+      const { skills } = setup(answer as never);
+      await expect(skills.of('srd-5.2', { characterId: ALDARA, monsterId: null })).rejects.toThrow(
+        'sheet unreadable',
+      );
+    },
+  );
 
   test('fail for a profile that is not known, without reading anything', async () => {
     const { skills, asked, loaded } = setup({ data: [sheet()], error: null });

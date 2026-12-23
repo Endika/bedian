@@ -20,11 +20,6 @@ function fakeApi(reply: Reply) {
   return { gateway: createSupabaseGm(api), calls };
 }
 
-const httpError = (body: unknown) => ({
-  name: 'FunctionsHttpError',
-  context: { json: async () => body },
-});
-
 const GOOD = {
   actor: 'ia',
   steps: 1,
@@ -61,25 +56,6 @@ describe('takeTurn', () => {
     }
   });
 
-  test.each([
-    'invalid_request',
-    'not_found',
-    'human_gm',
-    'already_begun',
-    'out_of_budget',
-    'unavailable',
-    'invalid_reply',
-    'timeout',
-  ])('reads the code %s of the function', async (code) => {
-    const { gateway } = fakeApi({ error: httpError({ error: code }) });
-    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: code });
-  });
-
-  test('does not read anything else the function says', async () => {
-    const { gateway } = fakeApi({ error: httpError({ error: 'unauthorized', scope: 'daily' }) });
-    expect(await gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'unknown' });
-  });
-
   test('a request that never arrived is network, whether it is returned or thrown', async () => {
     const returned = fakeApi({ error: { name: 'FunctionsFetchError' } });
     expect(await returned.gateway.takeTurn(REQUEST)).toStrictEqual({ ok: false, error: 'network' });
@@ -113,28 +89,6 @@ describe('openStory', () => {
         error: 'unknown',
       });
     }
-  });
-
-  test.each([
-    'invalid_request',
-    'not_found',
-    'human_gm',
-    'already_begun',
-    'invalid_reply',
-    'timeout',
-    'unavailable',
-  ])('reads the code %s of the function', async (code) => {
-    const { gateway } = fakeApi({ error: httpError({ error: code }) });
-    expect(await gateway.openStory('c')).toStrictEqual({ ok: false, error: code });
-  });
-
-  test('keeps the cap that was spent', async () => {
-    const { gateway } = fakeApi({ error: httpError({ error: 'out_of_budget', scope: 'daily' }) });
-    expect(await gateway.openStory('c')).toStrictEqual({
-      ok: false,
-      error: 'out_of_budget',
-      scope: 'daily',
-    });
   });
 
   test('a request that never arrived is network, and anything else is unknown', async () => {

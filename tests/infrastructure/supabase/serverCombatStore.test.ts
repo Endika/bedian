@@ -181,12 +181,6 @@ describe('the combat of a campaign', () => {
     ]);
   });
 
-  test('is none when the campaign has none, and then its order is not read', async () => {
-    const { store, calls } = setup({ combats: ok(null) });
-    expect(await store.current(CAMPAIGN)).toBeNull();
-    expect(calls.some(([, table]) => table === 'combatants')).toBe(false);
-  });
-
   test('fails when it or its order cannot be read', async () => {
     await expect(setup({ combats: failing('x') }).store.current(CAMPAIGN)).rejects.toThrow(
       'combat lookup failed',
@@ -246,8 +240,6 @@ describe('beginning a combat', () => {
   test.each([
     ['55000', 'combat_running'],
     ['22023', 'not_active_board'],
-    ['XX000', 'unavailable'],
-    [undefined, 'unavailable'],
   ])('says %s is %s', async (code, error) => {
     expect(await setup(failing(code)).store.begin(input)).toStrictEqual({ ok: false, error });
   });

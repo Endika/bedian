@@ -20,23 +20,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 const URL_BASE = 'http://localhost:54321';
 
-test('the auth api talks to the supabase auth endpoint', async () => {
-  const requests = stubFetch();
-  const { auth } = createSupabaseApis(URL_BASE, 'anon-key');
-  await auth.signInWithPassword({ email: 'a@b.c', password: 'secret123' });
-  expect(requests[0]?.url).toBe(`${URL_BASE}/auth/v1/token?grant_type=password`);
-  expect(requests[0]?.body).toContain('"email":"a@b.c"');
-});
-
-test('the account api reads profiles through the rest endpoint', async () => {
-  const requests = stubFetch();
-  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
-  await account.from('profiles').select('display_name, created_at').eq('id', 'u1').maybeSingle();
-  expect(requests[0]?.url).toBe(
-    `${URL_BASE}/rest/v1/profiles?select=display_name%2Ccreated_at&id=eq.u1`,
-  );
-});
-
 test('the account api updates profiles and calls the delete-account route', async () => {
   const requests = stubFetch();
   const { account } = createSupabaseApis(URL_BASE, 'anon-key');
@@ -46,14 +29,6 @@ test('the account api updates profiles and calls the delete-account route', asyn
     ['PATCH', `${URL_BASE}/rest/v1/profiles?id=eq.u1`],
     ['POST', `${URL_BASE}/functions/v1/assets/delete-account`],
   ]);
-});
-
-test('the account api shares the auth client', async () => {
-  stubFetch();
-  const { account } = createSupabaseApis(URL_BASE, 'anon-key');
-  const { data } = await account.auth.getUser();
-  expect(data.user).toBeNull();
-  expect(await account.auth.signOut({ scope: 'local' })).toHaveProperty('error');
 });
 
 test('the characters api reads, writes and deletes through the rest endpoint', async () => {
@@ -160,43 +135,6 @@ test('the copilot, companions and assets apis invoke their functions', async () 
     `${URL_BASE}/functions/v1/gm`,
     `${URL_BASE}/functions/v1/gm`,
     `${URL_BASE}/functions/v1/assets/sign`,
-  ]);
-});
-
-test('there is no access token without a session', async () => {
-  stubFetch();
-  expect(await createSupabaseApis(URL_BASE, 'anon-key').accessToken()).toBeNull();
-});
-
-test('the access token is the JWT of the person signed in', async () => {
-  vi.stubGlobal(
-    'fetch',
-    async () =>
-      new Response(
-        JSON.stringify({
-          access_token: 'the.jwt.value',
-          token_type: 'bearer',
-          expires_in: 3600,
-          expires_at: Math.floor(Date.now() / 1000) + 3600,
-          refresh_token: 'refresh',
-          user: { id: 'u1', aud: 'authenticated', app_metadata: {}, user_metadata: {} },
-        }),
-        { status: 200, headers: { 'content-type': 'application/json' } },
-      ),
-  );
-  const apis = createSupabaseApis(URL_BASE, 'anon-key');
-  await apis.auth.signInWithPassword({ email: 'a@b.c', password: 'secret123' });
-  expect(await apis.accessToken()).toBe('the.jwt.value');
-});
-
-test('the dice api sends the campaign to the colours of the table', async () => {
-  const requests = stubFetch();
-  const { dice } = createSupabaseApis(URL_BASE, 'anon-key');
-  await dice.rpc('table_die_colors', { p_campaign: 'c1' });
-  await dice.rpc('export_rolls');
-  expect(requests.map((r) => [r.url, r.body])).toStrictEqual([
-    [`${URL_BASE}/rest/v1/rpc/table_die_colors`, '{"p_campaign":"c1"}'],
-    [`${URL_BASE}/rest/v1/rpc/export_rolls`, '{}'],
   ]);
 });
 

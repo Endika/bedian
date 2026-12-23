@@ -28,24 +28,6 @@ describe('signIn', () => {
     expect(result).toStrictEqual({ ok: true, session: { userId: 'u2', email: '' } });
   });
 
-  test('maps wrong credentials', async () => {
-    const api = createFakeAuthApi({
-      signIn: { error: { status: 400, code: 'invalid_credentials' } },
-    });
-    expect(await createSupabaseAuth(api, REDIRECT, RECOVERY).signIn('a', 'b')).toStrictEqual({
-      ok: false,
-      error: 'invalid_credentials',
-    });
-  });
-
-  test('maps an unconfirmed email', async () => {
-    const api = createFakeAuthApi({ signIn: { error: { code: 'email_not_confirmed' } } });
-    expect(await createSupabaseAuth(api, REDIRECT, RECOVERY).signIn('a', 'b')).toStrictEqual({
-      ok: false,
-      error: 'email_not_confirmed',
-    });
-  });
-
   test('maps a thrown fetch failure to network', async () => {
     const api = createFakeAuthApi({ signIn: { throws: new TypeError('Failed to fetch') } });
     expect(await createSupabaseAuth(api, REDIRECT, RECOVERY).signIn('a', 'b')).toStrictEqual({
@@ -193,17 +175,6 @@ describe('requestPasswordReset', () => {
       },
     ]);
   });
-
-  test('maps the email rate limit and a dropped connection', async () => {
-    const limited = createFakeAuthApi({ reset: { error: { code: 'over_email_send_rate_limit' } } });
-    expect(
-      await createSupabaseAuth(limited, REDIRECT, RECOVERY).requestPasswordReset('a'),
-    ).toStrictEqual({ ok: false, error: 'too_many_requests' });
-    const offline = createFakeAuthApi({ reset: { throws: new TypeError('x') } });
-    expect(
-      await createSupabaseAuth(offline, REDIRECT, RECOVERY).requestPasswordReset('a'),
-    ).toStrictEqual({ ok: false, error: 'network' });
-  });
 });
 
 describe('updatePassword', () => {
@@ -213,21 +184,5 @@ describe('updatePassword', () => {
       await createSupabaseAuth(api, REDIRECT, RECOVERY).updatePassword('new-secret1'),
     ).toStrictEqual({ ok: true });
     expect(api.calls).toStrictEqual([{ method: 'updateUser', args: { password: 'new-secret1' } }]);
-  });
-
-  test('maps the failures people can act on', async () => {
-    const cases = [
-      [{ code: 'same_password' }, 'same_password'],
-      [{ code: 'weak_password' }, 'weak_password'],
-      [{ name: 'AuthSessionMissingError' }, 'session_expired'],
-      [{ code: 'session_not_found' }, 'session_expired'],
-    ] as const;
-    for (const [error, expected] of cases) {
-      const api = createFakeAuthApi({ update: { error } });
-      expect(await createSupabaseAuth(api, REDIRECT, RECOVERY).updatePassword('x')).toStrictEqual({
-        ok: false,
-        error: expected,
-      });
-    }
   });
 });

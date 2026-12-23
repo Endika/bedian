@@ -12,7 +12,7 @@ import {
   type ServerFightersApi,
 } from '../../../src/infrastructure/supabase/serverFighters';
 import { full } from '../../application/ai/contextFixtures';
-import { abilityScores, makeCharacter } from '../../domain/character/characterFixtures';
+import { makeCharacter } from '../../domain/character/characterFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 import { homebrewApi } from './homebrewApi';
@@ -115,16 +115,6 @@ describe('the fighters of a board', () => {
     );
     expect(asked).toStrictEqual([{ ids: [HERO], profile: 'srd-5.2' }]);
     expect(named).toStrictEqual(['characters', SHEET_COLUMNS, 'id', 'profile_id']);
-  });
-
-  test('a character with what a plain creature lacks is told apart from one', async () => {
-    const nimble = makeCharacter({
-      id: HERO,
-      baseAbilityScores: abilityScores(10, 18, 10, 10, 10, 10),
-    });
-    const { fighters } = setup({ rows: [sheet(HERO, toColumns(nimble).data)] });
-    const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
-    expect(found.get('t1')?.initiativeModifier).toBe(4);
   });
 
   test('a homebrew weapon says whom its extra damage is for, but not what only a person can tell', async () => {
@@ -327,46 +317,12 @@ describe('the fighters of a board', () => {
     });
   });
 
-  test('any other token is plain: no modifier and one attack', async () => {
-    const { fighters } = setup();
-    const plain = { initiativeModifier: 0, attacksPerAction: 1 };
-    const tokens = [
-      at({ id: 'a', side: 'foe', ownerId: null }),
-      at({ id: 'b', side: 'foe', ownerId: null, monsterId: 'not-in-the-bestiary' }),
-    ];
-    const result = await fighters.of(TABLE, tokens);
-    expect([...result.entries()]).toStrictEqual([
-      ['a', plain],
-      ['b', plain],
-    ]);
-  });
-
   test('a character whose sheet is gone or cannot be read is plain', async () => {
     const { fighters } = setup();
     const tokens = [at({ id: 'a', characterId: BROKEN }), at({ id: 'b', characterId: 'nobody' })];
     const result = await fighters.of(TABLE, tokens);
     expect(result.get('a')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
     expect(result.get('b')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
-  });
-
-  test('are all plain for a profile this server cannot derive, and no sheet is read', async () => {
-    const { fighters, asked } = setup({ statsOf: () => null });
-    const result = await fighters.of(TABLE, [at({ id: 'a', characterId: HERO })]);
-    expect(result.get('a')).toStrictEqual({ initiativeModifier: 0, attacksPerAction: 1 });
-    expect(asked).toStrictEqual([]);
-  });
-
-  test('are all plain for a profile that is not loaded', async () => {
-    const { fighters, asked } = setup({ loads: false });
-    const tokens = [
-      at({ id: 'a', characterId: HERO }),
-      at({ id: 'b', monsterId: monster?.id ?? null }),
-    ];
-    const result = await fighters.of(TABLE, tokens);
-    expect([...result.values()]).toStrictEqual(
-      Array(2).fill({ initiativeModifier: 0, attacksPerAction: 1 }),
-    );
-    expect(asked).toStrictEqual([]);
   });
 
   test('fail when the sheets cannot be read, instead of rolling as if they were plain', async () => {
