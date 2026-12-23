@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.287.0](https://github.com/Endika/bedian/compare/v0.286.0...v0.287.0) (2026-12-23)
+
+
+### Features
+
+* **ai:** let the game master teach a homebrew spell ([f7d884b](https://github.com/Endika/bedian/commit/f7d884b1b0ed48e73b615d0a5ee38060b9387fdb))
+
 ## [0.286.0](https://github.com/Endika/bedian/compare/v0.285.0...v0.286.0) (2026-12-23)
 
 
