@@ -4,6 +4,7 @@ import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeTraps } from '../_shared/src/composition/composeGm.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
+import { COVER_PORTRAITS } from '../_shared/src/content/people/coverPortraits.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
@@ -286,7 +287,7 @@ Deno.serve(
       }),
       copy: createCopyHandler({ store, roles, visionFor, newId: () => crypto.randomUUID() }),
       'remove-copies': createRemoveCopiesHandler({ store, roles, visionFor }),
-      disguise: createDisguiseHandler({ store, roles, visionFor }),
+      disguise: createDisguiseHandler({ store, roles, visionFor, portraits: COVER_PORTRAITS }),
       reveal: createRevealHandler({ store, roles, visionFor }),
       bars: createBarsHandler({ store, roles }),
       border: createBorderHandler({ store, roles }),

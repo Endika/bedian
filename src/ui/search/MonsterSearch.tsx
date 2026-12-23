@@ -1,5 +1,4 @@
 import { creatureIconId } from '../../application/assets/creatureIcon';
-import { creatureImageUrl } from '../../application/assets/creatureImage';
 import { type MonsterEntry, monsterListing } from '../../application/compendium/listings';
 import { LOAD_ERROR } from '../../application/compendium/messages';
 import { icons } from '../../content/icons';
@@ -12,7 +11,7 @@ type Props = { selectedId: string | null; onPick(monster: MonsterEntry): void };
 
 /** The monsters of the bestiary to search and pick, loaded when it is shown and not before. */
 export function MonsterSearch({ selectedId, onPick }: Props) {
-  const { compendium } = useServices();
+  const { compendium, illustrations } = useServices();
   const { state, retry } = useLoad(
     async () => monsterListing(await compendium.monsters()),
     [compendium],
@@ -42,7 +41,7 @@ export function MonsterSearch({ selectedId, onPick }: Props) {
       keyOf={(monster) => monster.id}
       textOf={(monster) => monster.name}
       describe={(monster) => ({
-        icon: creatureImageUrl(monster.id) ?? icons[creatureIconId(monster.type)].src,
+        icon: illustrations.creature(monster.id) ?? icons[creatureIconId(monster.type)].src,
         detail: monster.summary,
       })}
       selectedKey={selectedId}

@@ -6,6 +6,7 @@ import {
 import { encodeFog } from '../../src/application/board/fogCodec';
 import { packMap } from '../../src/application/board/mapCodec';
 import { webCryptoSha256 } from '../../src/application/dice/verifyCommitment';
+import { COVER_PORTRAITS } from '../../src/content/people/coverPortraits';
 import type { MoveReason } from '../../src/domain/board/MoveError';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
@@ -142,7 +143,12 @@ export function createFakeBoard(
     newId: () => `a6000000-0000-4000-8000-${String(++copied).padStart(12, '0')}`,
   });
   const removeCopies = createRemoveCopiesHandler({ store, roles: store, visionFor });
-  const disguise = createDisguiseHandler({ store, roles: store, visionFor });
+  const disguise = createDisguiseHandler({
+    store,
+    roles: store,
+    visionFor,
+    portraits: COVER_PORTRAITS,
+  });
   const reveal = createRevealHandler({ store, roles: store, visionFor });
   const traps = createFakeTraps();
   const secrets = createSecretsHandler({

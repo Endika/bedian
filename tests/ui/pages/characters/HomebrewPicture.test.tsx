@@ -4,12 +4,15 @@ import type { AssetGateway } from '../../../../src/application/assets/AssetGatew
 import { compressErrorMessage } from '../../../../src/application/assets/messages';
 import { CUT_FAILED_MESSAGE } from '../../../../src/application/assets/savePortrait';
 import type { HomebrewItem } from '../../../../src/domain/character/Homebrew';
+import { createContentIllustrations } from '../../../../src/infrastructure/assets/contentIllustrations';
 import { HomebrewForm } from '../../../../src/ui/pages/characters/sheet/HomebrewForm';
 import { HomebrewImage } from '../../../../src/ui/pages/characters/sheet/HomebrewImage';
 import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
 import { createFakeAssetGatewayStore } from '../../../fakes/fakeAssetGateway';
 import { sharedProfile } from '../../../fakes/fakeProfiles';
 import { createFakeUploads } from '../../../fakes/fakeUploads';
+
+const illustrations = createContentIllustrations();
 
 const profile = await sharedProfile();
 const ASSET = 'b0000000-0000-4000-8000-000000000042';
@@ -188,7 +191,7 @@ describe('a picture of its own', () => {
 describe('where it is seen', () => {
   const picture = () => document.querySelector('img')?.getAttribute('src');
   const show = (assets: AssetGateway, imageAssetId: string | undefined) => (
-    <ServicesProvider services={{ assets } as never}>
+    <ServicesProvider services={{ assets, illustrations } as never}>
       <HomebrewImage baseItemId="scimitar" casting={null} imageAssetId={imageAssetId} />
     </ServicesProvider>
   );
@@ -247,7 +250,7 @@ describe('where it is seen', () => {
 
   test('a spell has that of the spell it is made from', () => {
     render(
-      <ServicesProvider services={{ assets: {} } as never}>
+      <ServicesProvider services={{ assets: {}, illustrations } as never}>
         <HomebrewImage
           baseItemId="fireball"
           casting="Evocación de nivel 3."

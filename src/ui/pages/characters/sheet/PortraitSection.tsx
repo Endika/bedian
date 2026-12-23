@@ -10,7 +10,6 @@ import {
   START_CONTROLS,
   ZOOM_STEP,
 } from '../../../../application/assets/portraitEditor';
-import { stockUrl } from '../../../../application/assets/portraitFace';
 import { savePortrait } from '../../../../application/assets/savePortrait';
 import {
   assetUrl,
@@ -50,7 +49,7 @@ type Props = {
  * photo, choose with three sliders what the round window shows of it, and keep it, change it or take it away.
  */
 export function PortraitSection({ repository, characterId, name, defaultPortrait }: Props) {
-  const { assets, uploads } = useServices();
+  const { assets, illustrations, uploads } = useServices();
   const picker = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
   const [current, setCurrent] = useState<Current>({ status: 'loading' });
@@ -60,7 +59,7 @@ export function PortraitSection({ repository, characterId, name, defaultPortrait
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const busy = stage !== null;
-  const stock = defaultPortrait === null ? null : stockUrl(defaultPortrait);
+  const stock = defaultPortrait === null ? null : illustrations.portrait(defaultPortrait);
 
   const show = async (assetId: string | null): Promise<Current> => {
     if (assetId === null) return { status: 'none' };

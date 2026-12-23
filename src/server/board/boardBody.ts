@@ -7,7 +7,6 @@ import {
   MAX_SPEED_FEET,
 } from '../../domain/board/BoardToken';
 import { cleanBoardName } from '../../domain/board/boardName';
-import { isCoverPortrait } from '../../domain/board/coverPortrait';
 import type { EdgeChange } from '../../domain/board/edgeChanges';
 import type { Cell } from '../../domain/board/edges';
 import { MAX_FOG_CELLS } from '../../domain/board/fog/brush';
@@ -209,17 +208,18 @@ export const parseCopyBody = reader(fields({ ...onToken, count: whole(1, MAX_COP
 export const parseRemoveCopiesBody = reader(fields({ ...onBoard, tokenId: orNone(uuid) }));
 
 /** The cover is the name, the side and the stock portrait, if any, that the group will see. */
-export const parseDisguiseBody = reader(
-  mapped(
-    fields({
-      ...onToken,
-      label: cleaned(cleanTokenLabel),
-      side: literal(...COVER_SIDES),
-      portrait: orNone(that(isCoverPortrait)),
-    }),
-    ({ label, side, portrait, ...token }) => ({ ...token, cover: { label, side, portrait } }),
-  ),
-);
+export const parseDisguiseBody = (body: unknown, portraits: ReadonlySet<string>) =>
+  reader(
+    mapped(
+      fields({
+        ...onToken,
+        label: cleaned(cleanTokenLabel),
+        side: literal(...COVER_SIDES),
+        portrait: orNone(where(string, (name) => portraits.has(name))),
+      }),
+      ({ label, side, portrait, ...token }) => ({ ...token, cover: { label, side, portrait } }),
+    ),
+  )(body);
 
 export const parseActivateBody = reader(fields({ boardId: uuid }));
 

@@ -1,0 +1,32 @@
+import type { Illustrations } from '../../application/assets/Illustrations';
+import { withBase } from '../../application/navigation/paths';
+import { ILLUSTRATED_CREATURES } from '../../content/creatures/images';
+import { ILLUSTRATED_EQUIPMENT } from '../../content/equipment/images';
+import { PEOPLE_PORTRAITS } from '../../content/people/portraits';
+import { SPELL_IMAGES, SPELLS_WITH_OWN_IMAGE } from '../../content/spells/images';
+import { CREATURE_STOCK } from '../../domain/board/creaturePortrait';
+
+export function createContentIllustrations(): Illustrations {
+  const creatures = new Set(ILLUSTRATED_CREATURES);
+  const equipment = new Set(ILLUSTRATED_EQUIPMENT);
+  const ownSpells = new Set(SPELLS_WITH_OWN_IMAGE);
+  const kindsOfSpell = new Map(Object.entries(SPELL_IMAGES));
+
+  const creature = (monsterId: string) =>
+    creatures.has(monsterId) ? withBase(`/creatures/${monsterId}.webp`) : null;
+
+  return {
+    creature,
+    spell(spellId) {
+      if (ownSpells.has(spellId)) return withBase(`/spells/own/${spellId}.webp`);
+      const kind = kindsOfSpell.get(spellId);
+      return kind ? withBase(`/spells/${kind}.webp`) : null;
+    },
+    equipment: (itemId) => (equipment.has(itemId) ? withBase(`/equipment/${itemId}.webp`) : null),
+    portrait: (name) =>
+      name.startsWith(CREATURE_STOCK)
+        ? creature(name.slice(CREATURE_STOCK.length))
+        : withBase(`/portraits/${name}.webp`),
+    people: PEOPLE_PORTRAITS,
+  };
+}

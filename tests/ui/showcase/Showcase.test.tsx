@@ -1,6 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { stockUrl } from '../../../src/application/assets/portraitFace';
 import { createEffectSettings } from '../../../src/application/effects/effectSettings';
 import type { Services } from '../../../src/application/services';
 import { SHOWCASE } from '../../../src/application/showcase/scenes';
@@ -10,6 +9,7 @@ import {
   type Scene,
   type ShowcaseFrame,
 } from '../../../src/application/showcase/script';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
 import type { LoadRenderer } from '../../../src/ui/dice/DieStage';
 import { FLAT_SETTLE_MS } from '../../../src/ui/dice/FlatDie';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
@@ -51,6 +51,7 @@ afterEach(() => {
 function open(loadRenderer: LoadRenderer = noRenderer) {
   const services = {
     sound,
+    illustrations: createContentIllustrations(),
     effectSettings: createEffectSettings(() => localStorage),
   } as unknown as Services;
   return render(
@@ -312,7 +313,7 @@ test('shows beside the die the picture of the token that rolls', async () => {
   await play(upTo(crypt, ({ roll }) => roll !== null));
   await pass(0);
   expect(document.querySelector('.die-token img')?.getAttribute('src')).toBe(
-    stockUrl('elfo-f-explorador'),
+    '/bedian/portraits/elfo-f-explorador.webp',
   );
 });
 

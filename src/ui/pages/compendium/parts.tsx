@@ -1,9 +1,7 @@
 import type { ComponentChildren } from 'preact';
-import { creatureImageUrl } from '../../../application/assets/creatureImage';
-import { equipmentImageUrl } from '../../../application/assets/equipmentImage';
-import { spellImageUrl } from '../../../application/assets/spellImage';
 import { compendiumPath } from '../../../application/compendium/categories';
 import { withBase } from '../../../application/navigation/paths';
+import { useServices } from '../../services/ServicesProvider';
 import '../../catalog/catalog.css';
 import './compendium.css';
 
@@ -77,17 +75,20 @@ function Illustration({ url, large }: { url: string | null; large?: boolean | un
 
 /** The illustration of a piece of equipment, nothing at all when it has none. The name is always next to it, so it says nothing of its own. */
 export function EquipmentImage({ itemId, large }: { itemId: string; large?: boolean }) {
-  return <Illustration url={equipmentImageUrl(itemId)} large={large} />;
+  const { illustrations } = useServices();
+  return <Illustration url={illustrations.equipment(itemId)} large={large} />;
 }
 
 /** The illustration of a spell, nothing at all when it has none. */
 export function SpellImage({ spellId, large }: { spellId: string; large?: boolean }) {
-  return <Illustration url={spellImageUrl(spellId)} large={large} />;
+  const { illustrations } = useServices();
+  return <Illustration url={illustrations.spell(spellId)} large={large} />;
 }
 
 /** The illustration of a monster, nothing at all when it has none. */
 export function CreatureImage({ monsterId, large }: { monsterId: string; large?: boolean }) {
-  return <Illustration url={creatureImageUrl(monsterId)} large={large} />;
+  const { illustrations } = useServices();
+  return <Illustration url={illustrations.creature(monsterId)} large={large} />;
 }
 
 export function EntryLink({ path, children }: { path: string; children: ComponentChildren }) {

@@ -1,5 +1,4 @@
 import { useState } from 'preact/hooks';
-import { faceKey, stockAddress } from '../../application/assets/portraitFace';
 import {
   COVER_GROUPS,
   type CoverGroup,
@@ -21,18 +20,15 @@ type Props = {
   onBack(): void;
 };
 
-const pictureOf = (portrait: string): string =>
-  stockAddress(faceKey({ defaultPortrait: portrait }) as string) as string;
-
 /** Asks what the group will see of a token: a name and a picture of the gallery, or only the first letter of the name. */
 export function DisguiseForm({ label, cover, onDisguise, onBack }: Props) {
-  const { compendium } = useServices();
+  const { compendium, illustrations } = useServices();
   const { state, retry } = useLoad(async () => (await compendium.monsters()).entries, [compendium]);
   const [name, setName] = useState(cover?.label ?? '');
   const [portrait, setPortrait] = useState(cover?.portrait ?? null);
   const [called, setCalled] = useState('');
   const [group, setGroup] = useState<CoverGroup>(() => coverGroupOf(portrait));
-  const options = coverOptions(group, state.status === 'ready' ? state.data : []);
+  const options = coverOptions(group, state.status === 'ready' ? state.data : [], illustrations);
 
   return (
     <form
@@ -95,7 +91,11 @@ export function DisguiseForm({ label, cover, onDisguise, onBack }: Props) {
                 setCalled(option.called);
               }}
             />
-            <img src={pictureOf(option.id)} alt={option.name} loading="lazy" />
+            <img
+              src={illustrations.portrait(option.id) ?? undefined}
+              alt={option.name}
+              loading="lazy"
+            />
           </label>
         ))}
       </fieldset>

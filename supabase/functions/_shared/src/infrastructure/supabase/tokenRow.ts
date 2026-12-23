@@ -1,4 +1,5 @@
 // Generated from src/infrastructure/supabase/tokenRow.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { ILLUSTRATED_CREATURES } from '../../content/creatures/images.ts';
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
 import { creatureStockName } from '../../domain/board/creaturePortrait.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
@@ -82,6 +83,11 @@ export const TOKEN_COLUMNS =
 /** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
 
+const ILLUSTRATED = new Set(ILLUSTRATED_CREATURES);
+
+const illustrationOf = (monsterId: string | null | undefined): string | null =>
+  monsterId && ILLUSTRATED.has(monsterId) ? creatureStockName(monsterId) : null;
+
 const stockPortraitOf = (look: CharacterLook | null | undefined): string | null =>
   look?.species_id
     ? defaultPortraitKey({
@@ -121,7 +127,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     bars: row.bars ?? NO_BARS,
     borderColor: row.border_color ?? null,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
-    defaultPortrait: stockPortraitOf(row.characters) ?? creatureStockName(row.monster_id),
+    defaultPortrait: stockPortraitOf(row.characters) ?? illustrationOf(row.monster_id),
     conditions: row.conditions ?? NO_CONDITIONS,
     exhaustion: row.exhaustion ?? 0,
     deathSaves: {

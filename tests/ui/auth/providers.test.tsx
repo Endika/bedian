@@ -5,6 +5,7 @@ import type { Services } from '../../../src/application/services';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { createContentAmbientLibrary } from '../../../src/infrastructure/ambient/contentAmbientLibrary';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
 import {
   createUnconfiguredCompanions,
   createUnconfiguredDossiers,
@@ -114,6 +115,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
     sound: createFakeSound(),
+    illustrations: createContentIllustrations(),
     effectSettings: createEffectSettings(noStorage),
     features: { accounts: true, googleSignIn: false },
   };
@@ -166,6 +168,7 @@ test('the profile is cleared when the session ends', async () => {
     profiles: createFakeProfiles(),
     random: createFakeRandom(),
     sound: createFakeSound(),
+    illustrations: createContentIllustrations(),
     effectSettings: createEffectSettings(noStorage),
     features: { accounts: true, googleSignIn: false },
   };

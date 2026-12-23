@@ -1,6 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { stockUrl } from '../../../src/application/assets/portraitFace';
 import type { DieFrame } from '../../../src/application/dice/dieScene';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { createFakeAccount } from '../../fakes/fakeAccount';
@@ -164,7 +163,9 @@ describe('the piece beside the die', () => {
     await sit(null, role, own);
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
     await waitFor(() =>
-      expect(document.querySelector('.die-token img')?.getAttribute('src')).toBe(stockUrl(name)),
+      expect(document.querySelector('.die-token img')?.getAttribute('src')).toBe(
+        `/bedian/portraits/${name}.webp`,
+      ),
     );
   });
 });

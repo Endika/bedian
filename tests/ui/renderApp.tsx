@@ -4,6 +4,7 @@ import type { Features, Services } from '../../src/application/services';
 import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { createContentAmbientLibrary } from '../../src/infrastructure/ambient/contentAmbientLibrary';
+import { createContentIllustrations } from '../../src/infrastructure/assets/contentIllustrations';
 import { App } from '../../src/ui/App';
 import type { AppRoute } from '../../src/ui/routes';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
@@ -126,6 +127,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     profiles,
     random: setup.random ?? createFakeRandom(),
     sound: setup.sound ?? createFakeSound(),
+    illustrations: createContentIllustrations(),
     effectSettings: setup.effectSettings ?? createEffectSettings(() => localStorage),
     features: { accounts: true, googleSignIn: false, ...setup.features },
   };

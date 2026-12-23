@@ -5,6 +5,7 @@ import type { GameLogGateway } from '../../../src/application/gamelog/GameLogGat
 import type { Services } from '../../../src/application/services';
 import { createSpeakers } from '../../../src/application/table/speakers';
 import type { TokenSide } from '../../../src/domain/board/GridMap';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
 import { ChatPanel } from '../../../src/ui/chat/ChatPanel';
 import { useGameLog } from '../../../src/ui/chat/useGameLog';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
@@ -84,6 +85,7 @@ function setup(
       services={
         {
           gameLog: gateway,
+          illustrations: createContentIllustrations(),
           tableEvents,
           dice: {
             readSecret: async (rollId: string) => {

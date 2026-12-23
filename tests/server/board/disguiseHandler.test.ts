@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
+import { COVER_PORTRAITS } from '../../../src/content/people/coverPortraits';
 import { createCopyHandler } from '../../../src/server/board/copyHandler';
 import { createDisguiseHandler } from '../../../src/server/board/disguiseHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
@@ -12,7 +13,12 @@ import { BOARD, boardToken, FOE, HIDDEN_FOE, T1, T2, table, visionFor } from './
 const NEW_ID = () => 'c0000000-0000-4000-8000-000000000001';
 
 function setup(store = table()) {
-  const disguise = createDisguiseHandler({ store, roles: store, visionFor });
+  const disguise = createDisguiseHandler({
+    store,
+    roles: store,
+    visionFor,
+    portraits: COVER_PORTRAITS,
+  });
   const reveal = createRevealHandler({ store, roles: store, visionFor });
   return {
     store,

@@ -13,7 +13,7 @@ const NONE: Portraits = new Map();
  * files of the app, so they are not signed.
  */
 export function usePortraits(assetIds: readonly (string | null)[]): Portraits {
-  const { assets } = useServices();
+  const { assets, illustrations } = useServices();
   const [loaded, setLoaded] = useState<Portraits>(NONE);
   const asked = useRef(new Set<string>());
   const wanted = [...new Set(assetIds.filter((id): id is string => id !== null))].sort();
@@ -28,7 +28,7 @@ export function usePortraits(assetIds: readonly (string | null)[]): Portraits {
     };
     const stored: string[] = [];
     for (const id of fresh) {
-      const address = stockAddress(id);
+      const address = stockAddress(id, illustrations);
       if (address === null) stored.push(id);
       else load(id, address);
     }
@@ -36,6 +36,6 @@ export function usePortraits(assetIds: readonly (string | null)[]): Portraits {
     signMany(assets, stored).then((urls) => {
       for (const [id, url] of Object.entries(urls)) load(id, url);
     });
-  }, [assets, key]);
+  }, [assets, illustrations, key]);
   return loaded;
 }

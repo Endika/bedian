@@ -13,14 +13,11 @@ describe('the face of a token', () => {
     expect(faceKey({})).toBeNull();
   });
 
-  test('has an address only for a stock portrait', () => {
-    expect(stockAddress('stock:elfo-f-magico')).toBe('/bedian/portraits/elfo-f-magico.webp');
-    expect(stockAddress('asset-1')).toBeNull();
-  });
-
-  test('has the address of the illustration of a creature, and none for a creature without one', () => {
-    expect(stockAddress('stock:creature:owlbear')).toBe('/bedian/creatures/owlbear.webp');
-    expect(stockAddress('stock:creature:aboleth')).toBeNull();
+  test('has an address only for a stock portrait, the one the illustrations give', () => {
+    const illustrations = { portrait: (name: string) => (name === 'elfo' ? '/elfo.webp' : null) };
+    expect(stockAddress('stock:elfo', illustrations)).toBe('/elfo.webp');
+    expect(stockAddress('stock:nobody', illustrations)).toBeNull();
+    expect(stockAddress('elfo', illustrations)).toBeNull();
   });
 
   test('of a creature comes after its own portrait and before its icon', () => {

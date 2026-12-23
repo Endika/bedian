@@ -5,6 +5,7 @@ import type { CopilotGateway } from './ai/CopilotGateway';
 import type { GmGateway } from './ai/GmGateway';
 import type { AmbientLibrary } from './ambient/AmbientLibrary';
 import type { AssetGateway } from './assets/AssetGateway';
+import type { Illustrations } from './assets/Illustrations';
 import type { ImageEncoder } from './assets/ImageEncoder';
 import type { PortraitCutter } from './assets/portraitEditor';
 import type { PutObject } from './assets/uploadImage';
@@ -75,6 +76,7 @@ export type Services = {
   /** What the browser does to a file on its way to the bucket: shrinking it, cutting a portrait out of it and sending it. */
   uploads: { encoder: ImageEncoder; put: PutObject; cut: PortraitCutter };
   compendium: CompendiumRepository;
+  illustrations: Illustrations;
   profiles: ProfileSource;
   random: RandomSource;
   /** The sounds of the table, which the browser plays only after a gesture of the person. */
