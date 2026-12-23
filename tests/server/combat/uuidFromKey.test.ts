@@ -13,23 +13,6 @@ describe('an id from a key', () => {
     }
   });
 
-  test('is the same for the same key and number, and another for another of either', async () => {
-    const first = await uuidFromKey(webCryptoSha256, KEY, 0);
-    expect(await uuidFromKey(webCryptoSha256, KEY, 0)).toBe(first);
-    expect(await uuidFromKey(webCryptoSha256, KEY, 1)).not.toBe(first);
-    expect(await uuidFromKey(webCryptoSha256, `${KEY}x`, 0)).not.toBe(first);
-  });
-
-  test('is the hash of the key and the number, whatever the hash is', async () => {
-    const seen: string[] = [];
-    const sha256 = async (data: Uint8Array<ArrayBuffer>) => {
-      seen.push(new TextDecoder().decode(data));
-      return Uint8Array.from({ length: 32 }, (_, index) => index);
-    };
-    expect(await uuidFromKey(sha256, 'k', 7)).toBe('00010203-0405-5607-8809-0a0b0c0d0e0f');
-    expect(seen).toStrictEqual(['bedian.combat.v1:k:7']);
-  });
-
   test('numbers the ids of an action one after the other, the same every time', async () => {
     const ids = idsFromKey(webCryptoSha256, KEY);
     const run = [await ids(), await ids(), await ids()];

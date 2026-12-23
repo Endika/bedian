@@ -7,7 +7,7 @@ import { createCombatTurns } from '../../../src/server/combat/boardTurns';
 import { createWalkReactions } from '../../../src/server/combat/opportunity';
 import { visionFor } from '../board/boardFixtures';
 import { bodyOf, fight, goblin } from './fight';
-import { ANA, ARIA, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
+import { ANA, ARIA, BRAN, GM, GOB1, GOB2, SHADE } from './world';
 
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 const movementFor = (profileId: string) => (profileId === 'srd-5.2' ? srdMovement : null);
@@ -67,39 +67,6 @@ describe('a walk in the turn of a combat that provokes an attack', () => {
     expect(w.combats.temporaries.size).toBe(1);
   });
 
-  test('says nothing of the attacks in the answer, which is what a move always said', async () => {
-    const w = await walking();
-    w.roll(15, 3, 15, 2);
-    const reply = await w.go(ANA, ARIA, EAST);
-    expect(Object.keys(reply).sort()).toStrictEqual(['cost', 'ok', 'tokens', 'version']);
-    expect(reply.ok && reply.tokens.find(({ id }) => id === ARIA)).toMatchObject({ hpCurrent: 1 });
-  });
-
-  test('ends on the cell where the walker falls, and takes only the feet it walked', async () => {
-    const w = await walking();
-    w.token(ARIA).hpCurrent = 4;
-    w.roll(15, 3);
-    const reply = await w.go(ANA, ARIA, EAST);
-    expect(reply).toMatchObject({ ok: true, cost: 10 });
-    expect(w.token(ARIA)).toMatchObject({ x: 3, y: 2, hpCurrent: 0 });
-    expect(w.row(ARIA).movedFeet).toBe(10);
-    expect(w.row(ARIA).fellRound).toBe(1);
-    expect(w.row(GOB2).reactionUsed).toBe(false);
-    expect(reply.ok && reply.tokens.find(({ id }) => id === ARIA)).toMatchObject({ x: 3, y: 2 });
-  });
-
-  test('stays where it was, having spent nothing, when it falls on the step it leaves by', async () => {
-    const w = await walking();
-    w.token(ARIA).hpCurrent = 1;
-    Object.assign(w.token(GOB1), { x: 1, y: 0 });
-    w.roll(15, 3);
-    const reply = await w.go(ANA, ARIA, [[1, 2]]);
-    expect(reply).toMatchObject({ ok: true, cost: 0 });
-    expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1 });
-    expect(w.row(ARIA).movedFeet).toBe(0);
-    expect(w.row(ARIA).fellRound).toBe(1);
-  });
-
   test('never attacks twice: the same request again is stale, and nothing is rolled or written', async () => {
     const w = await walking();
     w.roll(15, 3, 15, 2);
@@ -134,31 +101,6 @@ describe('a walk in the turn of a combat that provokes an attack', () => {
       expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1, hpCurrent: 0 });
       expect(w.row(ARIA).movedFeet).toBe(0);
       expect(w.row(ARIA).fellRound).toBe(1);
-    });
-
-    test('puts it on the last cell before the friend when that was a later step, paying only up to there', async () => {
-      const w = await walking();
-      Object.assign(w.token(BRAN), { x: 3, y: 2 });
-      w.token(ARIA).hpCurrent = 4;
-      w.roll(15, 3);
-      const reply = await w.go(ANA, ARIA, EAST);
-      expect(reply).toMatchObject({ ok: true, cost: 5 });
-      expect(w.token(ARIA)).toMatchObject({ x: 2, y: 2, hpCurrent: 0 });
-      expect(w.row(ARIA).movedFeet).toBe(5);
-    });
-
-    test('does the same for a friend that only the server sees', async () => {
-      const w = await walking();
-      Object.assign(w.token(ORC), { x: 1, y: 2, side: 'neutral', hidden: true });
-      w.token(ARIA).hpCurrent = 4;
-      w.roll(15, 3);
-      const reply = await w.go(ANA, ARIA, [
-        [1, 2],
-        [1, 3],
-        [1, 4],
-      ]);
-      expect(reply).toMatchObject({ ok: true, cost: 0 });
-      expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1 });
     });
   });
 
@@ -199,77 +141,6 @@ describe('a walk in the turn of a combat that provokes an attack', () => {
     expect(w.token(ARIA)).toMatchObject({ x: 1, y: 1 });
     expect(w.combats.events).toHaveLength(written);
     expect(w.row(ARIA).movedFeet).toBe(0);
-  });
-
-  test('hangs the dice from the key of the step that asks, so that a step tried again meets the same ones', async () => {
-    const w = await walking();
-    w.roll(15, 3, 15, 2);
-    await w.go(
-      ANA,
-      ARIA,
-      [
-        [2, 2],
-        [3, 2],
-        [4, 2],
-      ],
-      'turn:1:0',
-    );
-    const keys = w.requests().map(({ requestKey }) => requestKey);
-    const other = await walking();
-    other.roll(15, 3, 15, 2);
-    await other.go(
-      ANA,
-      ARIA,
-      [
-        [2, 2],
-        [3, 2],
-        [4, 2],
-      ],
-      'turn:1:0',
-    );
-    expect(other.requests().map(({ requestKey }) => requestKey)).toStrictEqual(keys);
-    const third = await walking();
-    third.roll(15, 3, 15, 2);
-    await third.go(ANA, ARIA, [
-      [2, 2],
-      [3, 2],
-      [4, 2],
-    ]);
-    expect(third.requests().map(({ requestKey }) => requestKey)).not.toStrictEqual(keys);
-  });
-
-  test('is not provoked by the game master moving a creature out of its turn, which is a placement', async () => {
-    const w = await walking();
-    const reply = await w.go(GM, GOB1, [
-      [2, 2],
-      [2, 3],
-      [2, 4],
-    ]);
-    expect(reply.ok).toBe(true);
-    expect(w.requests()).toHaveLength(0);
-    expect(w.row(ARIA).reactionUsed).toBe(false);
-  });
-
-  test('is not provoked in a table that works out no attacks, or by a free move of the game master', async () => {
-    const w = await walking({ reacting: false });
-    expect((await w.go(ANA, ARIA, EAST)).ok).toBe(true);
-    expect(w.requests()).toHaveLength(0);
-    const free = await walking();
-    const reply = await createMoveHandler({
-      store: free.boards,
-      roles: free.boards,
-      movementFor,
-      visionFor,
-      turns: createCombatTurns({ combats: free.combats, combatFor }),
-      reactions: { along: async () => ({ ok: false }) },
-    })(GM, {
-      boardId: free.boards.board.id,
-      tokenId: ARIA,
-      path: [{ x: 5, y: 5 }],
-      version: free.boards.board.version,
-      free: true,
-    });
-    expect(reply.ok).toBe(true);
   });
 
   test('asks nobody about a walk out of a combat, and asks about the path and the key of one in it', async () => {

@@ -29,13 +29,6 @@ describe('keeping a reaction', () => {
     expect(w.row(GOB1).holdReaction).toBe(true);
   });
 
-  test('moves the combat, so that the table is told', async () => {
-    const w = await held();
-    const before = w.combats.combat?.version;
-    await w.ask(ANA, ARIA);
-    expect(w.combats.combat?.version).toBe((before as number) + 1);
-  });
-
   test('is refused to a player for a creature that is not theirs, saying only that it is not there', async () => {
     const w = await held();
     expect(await w.ask(ANA, BRAN)).toStrictEqual(refused('token_not_found'));

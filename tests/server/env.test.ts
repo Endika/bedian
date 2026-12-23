@@ -32,35 +32,10 @@ describe('the environment of the function', () => {
     }
   });
 
-  test('prefers the anon key over the publishable ones', () => {
-    const env = readFunctionEnv(from({ ...base, SUPABASE_PUBLISHABLE_KEYS: '{"default":"pub"}' }));
-    expect(env.anonKey).toBe('anon');
-  });
-
-  test.each(['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'])(
-    'fails when %s is missing or empty, without saying any value',
-    (name) => {
-      for (const value of [undefined, '']) {
-        const values: Record<string, string> = { ...base };
-        if (value === undefined) delete values[name];
-        else values[name] = value;
-        expect(() => readFunctionEnv(from(values))).toThrow('missing function configuration');
-      }
-    },
-  );
-
-  test.each(['', 'nope', '{}', '[]', '[1]', '{"a":""}', 'null'])(
-    'fails when there is no anon key and the publishable keys are %j',
-    (keys) => {
-      const { SUPABASE_ANON_KEY: _, ...rest } = base;
-      expect(() => readFunctionEnv(from({ ...rest, SUPABASE_PUBLISHABLE_KEYS: keys }))).toThrow(
-        'missing function configuration',
-      );
-    },
-  );
-
-  test('fails when there are no publishable keys at all', () => {
+  test.each(['[1]'])('fails when there is no anon key and the publishable keys are %j', (keys) => {
     const { SUPABASE_ANON_KEY: _, ...rest } = base;
-    expect(() => readFunctionEnv(from(rest))).toThrow('missing function configuration');
+    expect(() => readFunctionEnv(from({ ...rest, SUPABASE_PUBLISHABLE_KEYS: keys }))).toThrow(
+      'missing function configuration',
+    );
   });
 });

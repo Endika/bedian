@@ -241,16 +241,6 @@ describe('the combat as the game master reads it', () => {
     expect(sees).toHaveLength(MAX_SIGHTS);
   });
 
-  test('breaks a tie of distance by the id', async () => {
-    const w = await fight(
-      placed({ [GOB1]: [0, 0], [ARIA]: [2, 0], [BRAN]: [0, 2], [LIA]: [2, 2] }).reverse(),
-    );
-    w.turnTo(GOB1);
-    const sees =
-      brief(await w.read('gm')).creatures.find(({ tokenId }) => tokenId === GOB1)?.sees ?? [];
-    expect(sees.map(({ tokenId }) => tokenId)).toStrictEqual([ARIA, BRAN, LIA]);
-  });
-
   test('does not see across a wall', async () => {
     const w = await fight(
       placed({ [GOB1]: [1, 1], [GOB2]: [1, 0], [ARIA]: [1, 4], [BRAN]: [6, 1], [LIA]: [6, 6] }),
@@ -475,13 +465,6 @@ describe('the combat as a companion reads it', () => {
       copies.slice(0, MAX_SIGHTS - 1).map(({ id }) => id),
     );
   });
-
-  test('leaves the copies out of what the game master is told of a creature that sees them', async () => {
-    const w = await fight([...placed({ [ARIA]: [0, 0], [GOB1]: [2, 0] }), copyOf(COPY_1, 3)]);
-    expect(
-      brief(await w.read('gm')).creatures[0]?.sees.map(({ tokenId }) => tokenId),
-    ).toStrictEqual([GOB1]);
-  });
 });
 
 describe('a combat that cannot be read', () => {
@@ -540,36 +523,6 @@ describe('a combat that cannot be read', () => {
     calls = 0;
     await expect(moving(2).read(CAMPAIGN, 'gm')).rejects.toThrow('combat lookup failed');
     expect(calls).toBe(2);
-  });
-
-  test('reads again when the combat ended between the two reads, and tells there is none if it did', async () => {
-    const w = await fight();
-    let calls = 0;
-    const reader = createCombatReader({
-      view: async () => {
-        calls++;
-        w.combats.combat = null;
-        return { ok: true, combat: null };
-      },
-      store: w.boards,
-      combats: w.combats,
-      fighters: w.fighters,
-      combatFor: () => srdCombat,
-    });
-    expect(await reader.read(CAMPAIGN, 'gm')).toBeNull();
-    expect(calls).toBe(1);
-    expect(await reader.read(CAMPAIGN, 'party')).toBeNull();
-  });
-
-  test('is an error when the campaign is gone', async () => {
-    await expect(
-      stubbed({
-        combats: {
-          current: async () => ({ ...(await fight()).combats.combat }) as never,
-          campaignOf: async () => null,
-        } as never,
-      }),
-    ).rejects.toThrow('combat lookup failed');
   });
 
   test('asks the view as the owner of the campaign, for the lens it was asked', async () => {

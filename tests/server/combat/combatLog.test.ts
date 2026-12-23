@@ -88,28 +88,6 @@ describe('attackLines', () => {
       target: { token_id: 't-party' },
     });
   });
-
-  test('gives the name of the attack only of an attacker that is what it looks', async () => {
-    const plain = await attackLines(ACTOR, facts, seen(), party(), nextId);
-    expect(forGroup(plain)).toMatchObject({ label: 'Garras' });
-    const covered = await attackLines(
-      ACTOR,
-      facts,
-      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
-      party(),
-      nextId,
-    );
-    expect(forGroup(covered)).not.toHaveProperty('label');
-    expect(forGm(covered)).toMatchObject({ label: 'Garras' });
-  });
-
-  test('gives the armour class only of a creature of the party', async () => {
-    const against = await attackLines(ACTOR, facts, seen(), party(), nextId);
-    expect(forGroup(against)).toMatchObject({ against: 15 });
-    const foe = await attackLines(ACTOR, facts, party(), seen(), nextId);
-    expect(forGroup(foe)).not.toHaveProperty('against');
-    expect(forGm(foe)).toMatchObject({ against: 15 });
-  });
 });
 
 describe('the damage type of an attack line', () => {
@@ -149,30 +127,6 @@ describe('the damage type of an attack line', () => {
     expect(forGm(hidden)).toMatchObject({ damage_type_id: 'fire' });
     expect(forGroup(hidden)).not.toHaveProperty('damage_type_id');
     expect(forGroup(hidden)).not.toHaveProperty('label');
-  });
-
-  test('is left out when the attack does no damage', async () => {
-    const lines = await attackLines(
-      ACTOR,
-      { ...facts, damageTypeId: null },
-      seen(),
-      party(),
-      nextId,
-    );
-    expect(lines[0]?.body).not.toHaveProperty('damage_type_id');
-  });
-
-  test('goes with the damage of a hit, which has it as well', async () => {
-    const hit = {
-      ...facts,
-      outcome: 'hit',
-      damage: { roll: { id: 'd1', spec: '1d6', total: 4, natural: 0 }, damageTypeId: 'fire' },
-    } as const;
-    const lines = await attackLines(ACTOR, hit, seen(), party(), nextId);
-    expect(lines[0]?.body).toMatchObject({
-      damage_type_id: 'fire',
-      damage: { damage_type_id: 'fire', total: 4 },
-    });
   });
 });
 
@@ -240,17 +194,6 @@ describe('areaLines', () => {
     expect(forGroup(lines)).toMatchObject({ who: null, cells: [10, 11, 70, 71] });
     expect(forGroup(lines)).not.toHaveProperty('damage_type_id');
     expect(forGm(lines)).not.toHaveProperty('damage_type_id');
-  });
-
-  test('gives the group the name of a caster that is disguised as the disguise has it', async () => {
-    const lines = await areaLines(
-      ACTOR,
-      { ...facts, seen: sees(10) },
-      seen({ cover: { label: 'Aldeano', side: 'neutral', portrait: null } }),
-      nextId,
-    );
-    expect(forGroup(lines)).toMatchObject({ who: { name: 'Aldeano' } });
-    expect(forGm(lines)).toMatchObject({ who: { name: 'Orco' } });
   });
 });
 

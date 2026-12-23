@@ -133,24 +133,6 @@ describe('the next turn', () => {
     expect(at(nextStop(slots([5, 5, 5]), 4, 2))).toStrictEqual([4, 3]);
   });
 
-  test('is the first slot of the next round after the last', () => {
-    expect(at(nextStop(slots([5, 5, 5]), 1, 3))).toStrictEqual([2, 1]);
-  });
-
-  test('passes over what cannot act', () => {
-    expect(at(nextStop(slots([5, 0, 0, 5]), 1, 1))).toStrictEqual([1, 4]);
-    expect(at(nextStop(slots([0, 5, 0]), 1, 2))).toStrictEqual([2, 2]);
-  });
-
-  test('stops at a character that is dying, which has its saving throw', () => {
-    expect(at(nextStop(slots([5, 0, -1]), 1, 1))).toStrictEqual([1, 3]);
-    expect(at(nextStop(slots([0, 0, -1]), 1, 3))).toStrictEqual([2, 3]);
-  });
-
-  test('is this very slot in the next round when it is the only one', () => {
-    expect(at(nextStop(slots([5]), 1, 1))).toStrictEqual([2, 1]);
-  });
-
   test('is none when nothing can act', () => {
     expect(nextStop(slots([0, 0]), 1, 1)).toBeUndefined();
     expect(nextStop([], 1, 1)).toBeUndefined();

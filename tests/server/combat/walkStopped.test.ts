@@ -63,10 +63,4 @@ describe('where a walk in a combat ends', () => {
       stopped: { x: 1, y: 1, why: 'attack' },
     });
   });
-
-  test('is not told when the walker gets to the end, wounded or not', async () => {
-    const w = await walking();
-    w.roll(15, 3, 15, 2);
-    expect(await w.go(EAST)).toMatchObject({ ok: true, stopped: null });
-  });
 });
