@@ -1,6 +1,6 @@
-import { PEOPLE_PORTRAITS } from '../../../content/people/portraits';
-import { CREATURE_STOCK, hasIllustration } from '../../../domain/board/creaturePortrait';
+import { CREATURE_STOCK, creatureStockName } from '../../../domain/board/creaturePortrait';
 import { STOCK_PORTRAITS } from '../../../domain/character/defaultPortrait';
+import type { Illustrations } from '../../assets/Illustrations';
 
 export const COVER_GROUPS = [
   { id: 'people', name: 'Gente' },
@@ -32,12 +32,6 @@ const STYLES: Readonly<Record<string, string>> = {
   explorador: 'de exploración',
 };
 
-const PEOPLE: readonly CoverOption[] = PEOPLE_PORTRAITS.map(({ id, name }) => ({
-  id,
-  name,
-  called: name,
-}));
-
 const ADVENTURERS: readonly CoverOption[] = STOCK_PORTRAITS.map((id) => {
   const [species, gender, style] = id.split('-') as [string, string, string];
   const called = SPECIES[species] as string;
@@ -48,12 +42,15 @@ const ADVENTURERS: readonly CoverOption[] = STOCK_PORTRAITS.map((id) => {
 export function coverOptions(
   group: CoverGroup,
   creatures: readonly { id: string; name: string }[],
+  illustrations: Pick<Illustrations, 'people' | 'creature'>,
 ): readonly CoverOption[] {
-  if (group === 'people') return PEOPLE;
+  if (group === 'people') {
+    return illustrations.people.map(({ id, name }) => ({ id, name, called: name }));
+  }
   if (group === 'adventurers') return ADVENTURERS;
   return creatures
-    .filter(({ id }) => hasIllustration(id))
-    .map(({ id, name }) => ({ id: `${CREATURE_STOCK}${id}`, name, called: name }));
+    .filter(({ id }) => illustrations.creature(id) !== null)
+    .map(({ id, name }) => ({ id: creatureStockName(id), name, called: name }));
 }
 
 /** The group to open the gallery at: the one of the portrait worn, and people when there is none. */

@@ -6,6 +6,7 @@ import type { CharacterRuling } from '../../../src/application/campaign/Homebrew
 import type { Services } from '../../../src/application/services';
 import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaign/tableSettings';
 import { homebrewContent } from '../../../src/domain/mechanics/homebrewAtTable';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { SheetPanel } from '../../../src/ui/table/SheetPanel';
 import { makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
@@ -72,6 +73,7 @@ async function open({
         {
           characters,
           campaigns,
+          illustrations: createContentIllustrations(),
           homebrew: decisions,
           dossiers: { load: async (id: string) => (id === 't1' ? dossier : null) },
           profiles: createFakeProfiles(),

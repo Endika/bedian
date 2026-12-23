@@ -22,6 +22,8 @@ export type DisguiseHandlerDeps = {
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
+  /** The names of the stock portraits a cover may show. */
+  portraits: ReadonlySet<string>;
 };
 
 const WRITE_ERRORS = {
@@ -38,9 +40,9 @@ const WRITE_ERRORS = {
  * cover of another side is a different thing to watch. Covering what is covered already changes the cover,
  * and asking for the cover it has writes nothing.
  */
-export function createDisguiseHandler({ store, roles, visionFor }: DisguiseHandlerDeps) {
+export function createDisguiseHandler({ store, roles, visionFor, portraits }: DisguiseHandlerDeps) {
   return async (userId: string, body: unknown): Promise<DisguiseReply> => {
-    const request = parseDisguiseBody(body);
+    const request = parseDisguiseBody(body, portraits);
     if (!request) return { ok: false, error: 'invalid_request' };
     const loaded = await loadBoardForGm(store, roles, userId, request.boardId, request.version);
     if (!loaded.ok) return loaded;

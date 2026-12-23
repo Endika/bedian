@@ -11,6 +11,7 @@ import type { Services } from '../application/services';
 import { standardMechanics } from '../domain/mechanics/MechanicsRegistry';
 import { SRD_MECHANICS_ID } from '../domain/mechanics/mechanicsIds';
 import { createContentAmbientLibrary } from '../infrastructure/ambient/contentAmbientLibrary';
+import { createContentIllustrations } from '../infrastructure/assets/contentIllustrations';
 import { browserAudio } from '../infrastructure/audio/browserAudio';
 import { createWebAudioPlayer } from '../infrastructure/audio/webAudioPlayer';
 import { createCryptoRandom } from '../infrastructure/character/cryptoRandom';
@@ -81,6 +82,7 @@ export type BridgeOverride = (accessToken: () => Promise<string | null>) => {
 
 export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeOverride): Services {
   const compendium = createSrdCompendium();
+  const illustrations = createContentIllustrations();
   const ambient = createContentAmbientLibrary();
   const profiles = createSrdProfileSource();
   const random = createCryptoRandom();
@@ -120,6 +122,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       assets: createUnconfiguredAssets(),
       uploads,
       compendium,
+      illustrations,
       profiles,
       random,
       sound,
@@ -174,6 +177,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     assets,
     uploads,
     compendium,
+    illustrations,
     profiles,
     random,
     sound,

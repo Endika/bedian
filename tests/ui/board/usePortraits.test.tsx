@@ -2,11 +2,14 @@ import { cleanup, render, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AssetGateway } from '../../../src/application/assets/AssetGateway';
 import type { Services } from '../../../src/application/services';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
 import { usePortraits } from '../../../src/ui/board/usePortraits';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 
 const A = 'b0000000-0000-4000-8000-0000000000a1';
 const B = 'b0000000-0000-4000-8000-0000000000b2';
+
+const illustrations = createContentIllustrations();
 
 let created: FakeImage[] = [];
 let failLoads = false;
@@ -60,7 +63,7 @@ function Probe({ ids, seen }: { ids: readonly (string | null)[]; seen: (keys: st
 function mount(assets: AssetGateway, ids: readonly (string | null)[]) {
   const seen = vi.fn<(keys: string[]) => void>();
   const tree = (list: readonly (string | null)[]) => (
-    <ServicesProvider services={{ assets } as unknown as Services}>
+    <ServicesProvider services={{ assets, illustrations } as unknown as Services}>
       <Probe ids={list} seen={seen} />
     </ServicesProvider>
   );

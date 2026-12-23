@@ -6,6 +6,9 @@ import { SHOWCASE } from '../../../src/application/showcase/scenes';
 import { framesOf, type Scene } from '../../../src/application/showcase/script';
 import { cellOfCode } from '../../../src/domain/board/areaCells';
 import { propCells } from '../../../src/domain/board/props';
+import { createContentIllustrations } from '../../../src/infrastructure/assets/contentIllustrations';
+
+const illustrations = createContentIllustrations();
 
 const walksOf = ({ map, beats }: Scene) => {
   const at = new Map(map.tokens.map(({ id, x, y }) => [id, { x, y }]));
@@ -20,7 +23,7 @@ const walksOf = ({ map, beats }: Scene) => {
 
 test.each(SHOWCASE)('$id: every token is drawn with a picture that exists', ({ map }) => {
   for (const token of map.tokens) {
-    const address = stockAddress(faceKey(token) as string) as string;
+    const address = stockAddress(faceKey(token) as string, illustrations) as string;
     expect(existsSync(`public${address.replace('/bedian', '')}`), address).toBe(true);
   }
 });

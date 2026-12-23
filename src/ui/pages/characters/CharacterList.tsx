@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Illustrations } from '../../../application/assets/Illustrations';
 import { faceKey, type PortraitFace, stockAddress } from '../../../application/assets/portraitFace';
 import { signMany } from '../../../application/assets/signMany';
 import { listModel } from '../../../application/character/sheet/listModel';
@@ -22,15 +23,19 @@ import { RosterFace } from './RosterFace';
 import { SignedIn } from './SignedIn';
 import './sheet/sheet.css';
 
-const faceUrl = (face: PortraitFace, signed: Readonly<Record<string, string>>) => {
+const faceUrl = (
+  face: PortraitFace,
+  signed: Readonly<Record<string, string>>,
+  illustrations: Illustrations,
+) => {
   const key = faceKey(face);
-  return key === null ? undefined : (stockAddress(key) ?? signed[key]);
+  return key === null ? undefined : (stockAddress(key, illustrations) ?? signed[key]);
 };
 
 type Doomed = { readonly id: string; readonly label: string };
 
 function Listing() {
-  const { assets, characters, profiles } = useServices();
+  const { assets, characters, illustrations, profiles } = useServices();
   const { state, retry } = useLoad(async () => {
     const profile = await profiles.load();
     const listing = await characters.list();
@@ -118,7 +123,7 @@ function Listing() {
         {model.rows.map((row) => (
           <li key={row.id} class="roster-item">
             <div class="roster-who">
-              <RosterFace name={row.name} url={faceUrl(row, faces)} />
+              <RosterFace name={row.name} url={faceUrl(row, faces, illustrations)} />
               <div>
                 <h2>
                   <a href={withBase(`/personajes/${row.id}`)}>{row.name}</a>

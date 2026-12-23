@@ -393,13 +393,14 @@ describe('a change to a token', () => {
   });
 
   test('may be a cover, its bars, its border, how hard it is to notice or its copies', () => {
-    expect(parseDisguiseBody({ ...onToken, label: ' Mendigo ', side: 'neutral' })).toStrictEqual({
+    const portrait = 'gente-tabernera';
+    const disguise = (body: unknown) => parseDisguiseBody(body, new Set([portrait]));
+    expect(disguise({ ...onToken, label: ' Mendigo ', side: 'neutral' })).toStrictEqual({
       ...token,
       cover: { label: 'Mendigo', side: 'neutral', portrait: null },
     });
-    const portrait = 'gente-tabernera';
     const cover = { ...onToken, label: 'Ana', side: 'foe', portrait };
-    expect(parseDisguiseBody(cover)?.cover).toStrictEqual({ label: 'Ana', side: 'foe', portrait });
+    expect(disguise(cover)?.cover).toStrictEqual({ label: 'Ana', side: 'foe', portrait });
     const bars = [{ name: 'Magia', current: 1, max: 2, extra: 0, shown: true }, null, null];
     expect(parseBarsBody({ ...onToken, bars })).toStrictEqual({ ...token, bars });
     for (const color of ['#aabbcc', null]) {
@@ -412,7 +413,7 @@ describe('a change to a token', () => {
       expect(parseCopyBody({ ...onToken, count })).toStrictEqual({ ...token, count });
     }
     expect([
-      slipsThrough(parseDisguiseBody, cover, {
+      slipsThrough(disguise, cover, {
         label: [' '],
         side: ['party', 'ambient'],
         portrait: ['nadie', 5],

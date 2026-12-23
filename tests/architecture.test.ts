@@ -106,6 +106,21 @@ describe('the layers', () => {
     expect(importsUnder('domain').length).toBeGreaterThan(20);
   });
 
+  test('the domain and the application know nothing of the content, the adapters or the screens', () => {
+    const outer = ['content', 'infrastructure', 'composition', 'bootstrap', 'ui'];
+    const offenders = importsUnder('domain', 'application').filter(([file, specifier]) =>
+      outer.some((folder) => reachesFolder(file, specifier, folder)),
+    );
+    expect(offenders).toStrictEqual([]);
+  });
+
+  test('the domain does not know the application', () => {
+    const offenders = importsUnder('domain').filter(([file, specifier]) =>
+      reachesFolder(file, specifier, 'application'),
+    );
+    expect(offenders).toStrictEqual([]);
+  });
+
   test('ui, application and domain never import the server code', () => {
     const offenders = importsUnder('ui', 'application', 'domain', 'bootstrap').filter(
       ([file, specifier]) => reachesFolder(file, specifier, 'server'),
