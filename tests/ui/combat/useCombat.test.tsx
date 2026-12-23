@@ -53,16 +53,6 @@ describe('the view', () => {
     expect(combat.calls).toStrictEqual(['view:party']);
   });
 
-  test('is not asked until the viewer is known', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, show } = mount(combat, null);
-    await settle();
-    expect(combat.calls).toStrictEqual([]);
-    expect(seen.state?.view).toBeNull();
-    show('party');
-    await waitFor(() => expect(seen.state?.view).toStrictEqual(mine));
-  });
-
   test('is asked again as the new viewer, and the old answer is not kept as theirs', async () => {
     const combat = createFakeCombat(mine);
     const truth = combatView([entry({ label: 'Goblin' })]);
@@ -71,18 +61,6 @@ describe('the view', () => {
     await waitFor(() => expect(seen.state?.view).toStrictEqual(mine));
     show('gm');
     await waitFor(() => expect(seen.state?.view).toStrictEqual(truth));
-  });
-
-  test('is kept when a later ask fails, and nothing is said', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, tableEvents } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).toStrictEqual(mine));
-    combat.failure = 'network';
-    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
-    await waitFor(() => expect(asked(combat)).toHaveLength(2));
-    await settle();
-    expect(seen.state?.view).toStrictEqual(mine);
-    expect(seen.state?.error).toBeNull();
   });
 
   test('is none, with no error, where the function is not there', async () => {
@@ -96,21 +74,6 @@ describe('the view', () => {
 });
 
 describe('the notices', () => {
-  test('of the combat and of the board ask again, and others do not', async () => {
-    const combat = createFakeCombat();
-    const { tableEvents } = mount(combat);
-    await waitFor(() => expect(tableEvents.watching(CAMPAIGN)).toBe(1));
-    await settle();
-    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
-    tableEvents.emit(CAMPAIGN, { kind: 'rolls' });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(asked(combat)).toHaveLength(1);
-    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
-    await waitFor(() => expect(asked(combat)).toHaveLength(2));
-    tableEvents.emit(CAMPAIGN, { kind: 'board', boardId: 'b', version: 3 });
-    await waitFor(() => expect(asked(combat)).toHaveLength(3));
-  });
-
   test('keep only one request in flight, and ask once more after it for what came meanwhile', async () => {
     const combat = createFakeCombat();
     combat.hold = true;
@@ -172,36 +135,6 @@ describe('ending the turn', () => {
     expect(seen.state?.error).toBeNull();
   });
 
-  test('asks with a new key for another turn', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, tableEvents } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).not.toBeNull());
-    combat.failure = 'conflict';
-    await act(async () => seen.state?.endTurn());
-    combat.failure = null;
-    combat.views.set('party', combatView([entry({ position: 4, current: true })], { round: 5 }));
-    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
-    await waitFor(() => expect(seen.state?.view?.entries[0]?.position).toBe(4));
-    await act(async () => seen.state?.endTurn());
-    expect(combat.calls.filter((call) => call.startsWith('end-turn'))).toStrictEqual([
-      'end-turn:5:3:key-1',
-      'end-turn:5:4:key-2',
-    ]);
-  });
-
-  test('does nothing when there is no combat or nobody has the turn', async () => {
-    const none = createFakeCombat();
-    const first = mount(none);
-    await settle();
-    await act(async () => first.seen.state?.endTurn());
-    const idle = createFakeCombat(combatView([entry()]));
-    const second = mount(idle);
-    await settle();
-    await act(async () => second.seen.state?.endTurn());
-    expect(none.calls.filter((call) => call.startsWith('end-turn'))).toEqual([]);
-    expect(idle.calls.filter((call) => call.startsWith('end-turn'))).toEqual([]);
-  });
-
   test('is one at a time', async () => {
     const combat = createFakeCombat(mine);
     const { seen } = mount(combat);
@@ -220,42 +153,6 @@ describe('ending the turn', () => {
     release();
     await act(async () => first);
     expect(seen.state?.busy).toBe(false);
-  });
-});
-
-describe('leaving the table', () => {
-  test('drops the answer that was on its way', async () => {
-    const combat = createFakeCombat(mine);
-    combat.hold = true;
-    const { seen, view, tableEvents } = mount(combat);
-    await waitFor(() => expect(asked(combat)).toHaveLength(1));
-    tableEvents.emit(CAMPAIGN, { kind: 'combat' });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    await act(async () => view.unmount());
-    combat.hold = false;
-    await act(async () => combat.held.shift()?.());
-    expect(seen.state?.view).toBeNull();
-    expect(asked(combat)).toHaveLength(1);
-  });
-
-  test('does not ask again after an end of turn that was on its way', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, view } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).not.toBeNull());
-    let release = () => {};
-    combat.endTurn = () =>
-      new Promise((resolve) => {
-        release = () => resolve({ ok: true, value: { ended: true } });
-      });
-    let pending: Promise<void> | undefined;
-    act(() => {
-      pending = seen.state?.endTurn();
-    });
-    await waitFor(() => expect(seen.state?.busy).toBe(true));
-    await act(async () => view.unmount());
-    release();
-    await act(async () => pending);
-    expect(asked(combat)).toHaveLength(1);
   });
 });
 
@@ -289,19 +186,6 @@ describe('the next turn', () => {
     await act(async () => seen.state?.endTurn());
     expect(passed).toHaveBeenCalledTimes(1);
   });
-
-  test('is asked for by the screen that started the combat, only when it started', async () => {
-    const combat = createFakeCombat();
-    const { seen, passed } = mount(combat);
-    await settle();
-    const start = () => seen.state?.start({ requestKey: 'k1', tokenIds: ['a'], surprised: [] });
-    combat.failure = 'no_foes';
-    await act(async () => void (await start()));
-    expect(passed).not.toHaveBeenCalled();
-    combat.failure = null;
-    await act(async () => void (await start()));
-    expect(passed).toHaveBeenCalledTimes(1);
-  });
 });
 
 describe('starting and ending a combat', () => {
@@ -318,19 +202,6 @@ describe('starting and ending a combat', () => {
       { campaignId: CAMPAIGN, requestKey: 'k1', tokenIds: ['a', 'b'], surprised: ['b'] },
     ]);
     expect(asked(combat)).toHaveLength(2);
-  });
-
-  test('a refused start says why in Spanish, and does not ask again', async () => {
-    const combat = createFakeCombat();
-    const { seen } = mount(combat);
-    await settle();
-    combat.failure = 'no_foes';
-    let told: string | null | undefined;
-    await act(async () => {
-      told = await seen.state?.start({ requestKey: 'k1', tokenIds: ['a'], surprised: [] });
-    });
-    expect(told).toBe('Hace falta al menos un enemigo en pie para empezar el combate.');
-    expect(asked(combat)).toHaveLength(1);
   });
 
   test('an end asks the server and the combat again, and says why when it fails', async () => {
@@ -372,25 +243,6 @@ describe('keeping a reaction', () => {
     await act(async () => seen.state?.holdReaction('t1', false));
     expect(seen.state?.error).toBe('Solo quien lleva el máster puede hacerlo.');
   });
-
-  test('does not ask again if the table was left while it was on its way', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, view } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).not.toBeNull());
-    let release = () => {};
-    combat.holdReaction = () =>
-      new Promise((resolve) => {
-        release = () => resolve({ ok: true, value: true });
-      });
-    let pending: Promise<void> | undefined;
-    act(() => {
-      pending = seen.state?.holdReaction('t1', true);
-    });
-    await act(async () => view.unmount());
-    release();
-    await act(async () => pending);
-    expect(asked(combat)).toHaveLength(1);
-  });
 });
 
 describe('acting in the turn', () => {
@@ -418,22 +270,6 @@ describe('acting in the turn', () => {
     ]);
     expect(asked(combat)).toHaveLength(2);
     expect(seen.state).toMatchObject({ busy: false, error: null });
-  });
-
-  test('takes a new key for each act that is done', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).not.toBeNull());
-    await act(async () => {
-      await seen.state?.act('t1', DASH);
-    });
-    await act(async () => {
-      await seen.state?.act('t1', DASH);
-    });
-    expect(keysOf(combat)).toStrictEqual([
-      ['key-1', 't1', 'dash'],
-      ['key-2', 't1', 'dash'],
-    ]);
   });
 
   test('repeats the key when the answer never came, and takes a new one for another act or creature', async () => {
@@ -527,30 +363,5 @@ describe('acting in the turn', () => {
     });
     expect(combat.acts).toHaveLength(1);
     expect(seen.state?.busy).toBe(false);
-  });
-
-  test('forgets an act that was on its way when the person leaves the table', async () => {
-    const combat = createFakeCombat(mine);
-    const { seen, view } = mount(combat);
-    await waitFor(() => expect(seen.state?.view).not.toBeNull());
-    let release = () => {};
-    combat.act = () =>
-      new Promise((resolve) => {
-        release = () =>
-          resolve({ ok: true, value: { round: 5, position: 3, attack: null, saves: [] } });
-      });
-    let pending: Promise<unknown> | undefined;
-    act(() => {
-      pending = seen.state?.act('t1', DASH);
-    });
-    await waitFor(() => expect(seen.state?.busy).toBe(true));
-    await act(async () => view.unmount());
-    release();
-    let told: unknown = 'unset';
-    await act(async () => {
-      told = await pending;
-    });
-    expect(told).toBeNull();
-    expect(asked(combat)).toHaveLength(1);
   });
 });

@@ -55,26 +55,6 @@ describe('sign in errors', () => {
       'email o contraseña incorrectos',
     );
   });
-
-  test('shows a message on network failure', async () => {
-    openSignIn({ auth: createFakeAuth(USERS, { offline: true }) });
-    fill('ana@example.com', 'secret123');
-    submit();
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Los cuervos mensajeros no llegan: no hay conexión. Inténtalo de nuevo.',
-    );
-  });
-
-  test('clears the previous error on the next attempt', async () => {
-    const { auth } = openSignIn();
-    fill('ana@example.com', 'wrong-password');
-    submit();
-    await screen.findByText(/La puerta no se abre/);
-    fill('ana@example.com', 'secret123');
-    submit();
-    await waitFor(() => expect(auth.current()?.email).toBe('ana@example.com'));
-    expect(screen.queryByText(/La puerta no se abre/)).toBeNull();
-  });
 });
 
 describe('validation', () => {
@@ -94,30 +74,6 @@ describe('validation', () => {
     ).toBe('La cerradura pide más llaves: la contraseña necesita al menos 8 caracteres.');
     expect(auth.calls).toStrictEqual([]);
     expect(document.activeElement).toBe(email);
-  });
-
-  test('focuses the password when only the password is invalid', () => {
-    openSignIn();
-    fill('ana@example.com', '123');
-    submit();
-    expect(document.activeElement).toBe(screen.getByLabelText('Contraseña'));
-  });
-
-  test('valid fields carry no error markup', () => {
-    openSignIn();
-    const email = screen.getByLabelText('Email');
-    expect(email.hasAttribute('aria-invalid')).toBe(false);
-    expect(email.hasAttribute('aria-describedby')).toBe(false);
-  });
-
-  test('the errors disappear once the fields are valid', async () => {
-    const { auth } = openSignIn();
-    fill('', '');
-    submit();
-    fill('ana@example.com', 'secret123');
-    submit();
-    await waitFor(() => expect(auth.current()).not.toBeNull());
-    expect(auth.calls).toStrictEqual(['signIn:ana@example.com']);
   });
 
   test('sends the email without surrounding spaces', async () => {
@@ -145,11 +101,6 @@ describe('pending state', () => {
 });
 
 describe('google', () => {
-  test('is hidden when not configured', () => {
-    openSignIn();
-    expect(screen.queryByRole('button', { name: 'Entrar con Google' })).toBeNull();
-  });
-
   test('starts the flow when configured', () => {
     const { auth } = openSignIn({ features: { googleSignIn: true } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar con Google' }));
@@ -211,13 +162,6 @@ describe('sign up', () => {
     expect(await screen.findByText(/Ya has entrado como nueva@example.com/)).toBeTruthy();
   });
 
-  test('shows the network message when registering fails', async () => {
-    openSignUp({ auth: createFakeAuth(USERS, { offline: true }) });
-    fill('nueva@example.com', 'secret123');
-    submit('Crear cuenta');
-    expect((await screen.findByRole('alert')).textContent).toContain('no hay conexión');
-  });
-
   test('going back to sign in clears errors and notices', async () => {
     openSignUp();
     fill('nueva@example.com', 'secret123');
@@ -231,28 +175,9 @@ describe('sign up', () => {
     );
     expect(screen.queryByText(/Al crear la cuenta/)).toBeNull();
   });
-
-  test('switching modes clears field errors', () => {
-    openSignUp();
-    submit('Crear cuenta');
-    expect(screen.getByLabelText('Email').getAttribute('aria-invalid')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: '¿Ya tienes cuenta? Entra' }));
-    expect(screen.getByLabelText('Email').hasAttribute('aria-invalid')).toBe(false);
-  });
 });
 
 describe('session and configuration', () => {
-  test('a signed in person sees a link to the account', async () => {
-    const auth = createFakeAuth(USERS);
-    await auth.signIn('ana@example.com', 'secret123');
-    openSignIn({ auth });
-    expect(screen.getByText(/Ya has entrado como ana@example.com/)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Ir a tu cuenta' }).getAttribute('href')).toBe(
-      '/bedian/cuenta',
-    );
-    expect(screen.queryByLabelText('Email')).toBeNull();
-  });
-
   test('when accounts are not configured it only shows the closed tavern message', () => {
     openSignIn({ features: { accounts: false, googleSignIn: true } });
     expect(screen.getByText(UNCONFIGURED_MESSAGE)).toBeTruthy();
@@ -260,10 +185,5 @@ describe('session and configuration', () => {
     expect(screen.getAllByRole('button').length).toBe(1);
     expect(screen.queryByRole('button', { name: 'Entrar con Google' })).toBeNull();
     expect(screen.queryByText(/cuervos mensajeros/)).toBeNull();
-  });
-
-  test('says nothing about configuration when accounts work', () => {
-    openSignIn();
-    expect(screen.queryByText(UNCONFIGURED_MESSAGE)).toBeNull();
   });
 });

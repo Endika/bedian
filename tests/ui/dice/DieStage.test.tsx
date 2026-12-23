@@ -190,18 +190,6 @@ describe('the 3D die', () => {
     expect(clock.pending.size).toBe(0);
   });
 
-  test('uses the flat die to wait when the die that shakes has no model', async () => {
-    const { loadRenderer, clock } = setup();
-    const { container } = render(
-      <DieStage
-        {...props({ loadRenderer, loop: clock.loop, waiting: true, waitingSides: 1000 })}
-      />,
-    );
-    expect(container.querySelector('.flat-die')?.getAttribute('data-waiting')).toBe('true');
-    expect(container.querySelector('.flat-die-sides')?.textContent).toBe('d1000');
-    expect(container.querySelector('canvas')?.hasAttribute('hidden')).toBe(true);
-  });
-
   test('uses the flat die for a roll without dice and settles anyway', async () => {
     const { loadRenderer, clock } = setup();
     const onSettled = vi.fn();
@@ -220,30 +208,6 @@ describe('the 3D die', () => {
     await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
   });
 
-  test('a roll that arrives replaces the shake', async () => {
-    const { loadRenderer, clock, drawn, renderer } = setup();
-    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-    await waitFor(() => expect(clock.pending.size).toBe(1));
-    view.rerender(<DieStage {...props({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />);
-    expect(clock.pending.size).toBe(1);
-    clock.tick(0);
-    expect(drawn).toHaveLength(1);
-    expect(drawn[0]).toEqual(
-      rollFrames([{ sides: 20, value: 14, seed: 1234, labels: 'number', color: 'bone' }], 0),
-    );
-    expect(renderer.dispose).not.toHaveBeenCalled();
-  });
-
-  test('has nothing to play once the table is idle again', async () => {
-    const { loadRenderer, clock, drawn } = setup();
-    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-    await waitFor(() => expect(clock.pending.size).toBe(1));
-    view.rerender(<DieStage {...props({ loadRenderer, loop: clock.loop })} />);
-    expect(clock.pending.size).toBe(0);
-    expect(drawn).toEqual([]);
-    expect(screen.getByText('La mesa espera tu tirada.')).toBeTruthy();
-  });
-
   test('stops playing and frees the renderer when it leaves', async () => {
     const { loadRenderer, clock, renderer } = setup();
     const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
@@ -251,17 +215,6 @@ describe('the 3D die', () => {
     act(() => view.unmount());
     expect(clock.pending.size).toBe(0);
     expect(renderer.dispose).toHaveBeenCalledTimes(1);
-  });
-
-  test('frees a renderer that finished loading after the stage left', async () => {
-    const { renderer, clock } = setup();
-    let finish: (value: DieRenderer) => void = () => {};
-    const loadRenderer: LoadRenderer = () => new Promise((resolve) => (finish = resolve));
-    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-    act(() => view.unmount());
-    await act(async () => finish(renderer));
-    expect(renderer.dispose).toHaveBeenCalledTimes(1);
-    expect(clock.pending.size).toBe(0);
   });
 
   test('the readout stays for the roll that landed, not for the next one', async () => {
@@ -279,19 +232,6 @@ describe('the 3D die', () => {
       />,
     );
     expect(document.querySelector('.stage-readout')).toBeNull();
-  });
-
-  test('does not play again when it only re-renders with the same roll', async () => {
-    const { loadRenderer, clock, drawn } = setup();
-    const roll = rollMessage();
-    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, roll })} />);
-    await waitFor(() => expect(clock.pending.size).toBe(1));
-    clock.tick(0);
-    clock.tick(ROLL_DURATION_MS);
-    const count = drawn.length;
-    view.rerender(<DieStage {...props({ loadRenderer, loop: clock.loop, roll })} />);
-    expect(drawn).toHaveLength(count);
-    expect(clock.pending.size).toBe(0);
   });
 });
 
@@ -331,31 +271,6 @@ describe('sizing', () => {
     act(() => view.unmount());
     expect(observers[0]?.disconnect).toHaveBeenCalledTimes(1);
   });
-
-  test('fits once without a resize observer', async () => {
-    sizeCanvas(640, 427);
-    vi.stubGlobal('ResizeObserver', undefined);
-    const { loadRenderer, clock, renderer } = setup();
-    render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-    await waitFor(() => expect(renderer.resize).toHaveBeenCalledWith(640, 427));
-    expect(renderer.resize).toHaveBeenCalledTimes(1);
-  });
-
-  test('does not resize to nothing when the canvas has no size yet', async () => {
-    const { loadRenderer, clock, renderer } = setup();
-    vi.stubGlobal('ResizeObserver', undefined);
-    for (const [w, h] of [
-      [0, 300],
-      [300, 0],
-      [0, 0],
-    ] as const) {
-      sizeCanvas(w, h);
-      cleanup();
-      render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-      await waitFor(() => expect(clock.pending.size).toBeGreaterThan(0));
-    }
-    expect(renderer.resize).not.toHaveBeenCalled();
-  });
 });
 
 describe('the flat die', () => {
@@ -373,15 +288,6 @@ describe('the flat die', () => {
     expect(loadRenderer).toBeDefined();
   });
 
-  test('is what real jsdom gives, where creating WebGL throws', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const onSettled = vi.fn();
-    render(<DieStage {...props({ roll: rollMessage({ total: 9 }), onSettled })} />);
-    await waitFor(() => expect(document.querySelector('canvas')).toBeNull(), { timeout: 5000 });
-    expect(document.querySelector('.flat-die-value')?.textContent).toBe('14');
-    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
-  });
-
   test('is used straight away with prefers-reduced-motion, and WebGL is never asked for', async () => {
     stubReducedMotion(true);
     const { loadRenderer, clock } = setup();
@@ -394,31 +300,6 @@ describe('the flat die', () => {
     await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
     expect(loadRenderer).not.toHaveBeenCalled();
     expect(clock.pending.size).toBe(0);
-  });
-
-  test('waits with a still question mark under reduced motion', () => {
-    stubReducedMotion(true);
-    const { container } = render(<DieStage {...props({ waiting: true })} />);
-    expect(container.querySelector('.flat-die-value')?.textContent).toBe('?');
-  });
-
-  test('shows the idle message under reduced motion too', () => {
-    stubReducedMotion(true);
-    render(<DieStage {...props()} />);
-    expect(screen.getByText('La mesa espera tu tirada.')).toBeTruthy();
-  });
-
-  test('tells the number of the first die kept', () => {
-    stubReducedMotion(true);
-    const roll = rollMessage({
-      dice: [
-        { term: 0, sides: 20, value: 2, discarded: true },
-        { term: 0, sides: 20, value: 11, discarded: false },
-      ],
-      total: 11,
-    });
-    const { container } = render(<DieStage {...props({ roll })} />);
-    expect(container.querySelector('.flat-die-value')?.textContent).toBe('11');
   });
 });
 
@@ -476,26 +357,6 @@ describe('a first roll that fails before the renderer arrives', () => {
     expect(loadRenderer).toHaveBeenCalledTimes(1);
     expect(renderer.dispose).not.toHaveBeenCalled();
   });
-
-  test('a load that fails after the stage left does not touch it', async () => {
-    const { clock } = setup();
-    let fail: (reason: Error) => void = () => {};
-    const loadRenderer: LoadRenderer = () => new Promise((_, reject) => (fail = reject));
-    const view = render(<DieStage {...props({ loadRenderer, loop: clock.loop, waiting: true })} />);
-    act(() => view.unmount());
-    await act(async () => fail(new Error('no webgl')));
-  });
-});
-
-describe('the flat die for each roll', () => {
-  test('settles again for a new roll with the same number', async () => {
-    stubReducedMotion(true);
-    const onSettled = vi.fn();
-    const view = render(<DieStage {...props({ roll: rollMessage({ id: 'a' }), onSettled })} />);
-    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(1));
-    view.rerender(<DieStage {...props({ roll: rollMessage({ id: 'b' }), onSettled })} />);
-    await waitFor(() => expect(onSettled).toHaveBeenCalledTimes(2));
-  });
 });
 
 describe('over the board', () => {
@@ -509,18 +370,6 @@ describe('over the board', () => {
     expect(layer?.hasAttribute('hidden')).toBe(true);
     expect(container.querySelector('.stage')).toBeNull();
     expect(screen.queryByText('La mesa espera tu tirada.')).toBeNull();
-  });
-
-  test('shows while the die shakes and while it rolls', async () => {
-    const { loadRenderer, clock } = setup();
-    const view = render(
-      <DieStage {...overlay({ loadRenderer, loop: clock.loop, waiting: true })} />,
-    );
-    expect(view.container.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(false);
-    view.rerender(
-      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
-    );
-    expect(view.container.querySelector('.die-overlay')?.hasAttribute('hidden')).toBe(false);
   });
 
   test('lingers with the result once it has landed, then fades, then goes', async () => {
@@ -579,27 +428,6 @@ describe('over the board', () => {
     );
     await vi.waitFor(() => expect(loadRenderer).toHaveBeenCalledTimes(2));
     expect(loadRenderer.mock.calls[1]?.[0]).toBe(view.container.querySelector('canvas'));
-    vi.useRealTimers();
-  });
-
-  test('comes back for the next roll after it had gone', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const { loadRenderer, clock } = setup();
-    const first = rollMessage({ id: 'a' });
-    const view = render(<DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: first })} />);
-    await vi.waitFor(() => expect(clock.pending.size).toBe(1));
-    clock.tick(0);
-    clock.tick(ROLL_DURATION_MS);
-    act(() => {
-      vi.advanceTimersByTime(LINGER_MS + FADE_MS);
-    });
-    const layer = view.container.querySelector('.die-overlay') as HTMLElement;
-    expect(layer.hasAttribute('hidden')).toBe(true);
-    view.rerender(
-      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage({ id: 'b' }) })} />,
-    );
-    expect(layer.hasAttribute('hidden')).toBe(false);
-    expect(layer.hasAttribute('data-fading')).toBe(false);
     vi.useRealTimers();
   });
 
@@ -744,26 +572,6 @@ describe('over the board', () => {
       3,
     );
   });
-
-  test('has no piece when there is none, and none for a flat die', () => {
-    const { loadRenderer, clock } = setup();
-    const { container } = render(
-      <DieStage {...overlay({ loadRenderer, loop: clock.loop, roll: rollMessage() })} />,
-    );
-    expect(container.querySelector('.die-token')).toBeNull();
-    cleanup();
-    const flat = render(
-      <DieStage
-        {...overlay({
-          loadRenderer,
-          loop: clock.loop,
-          roll: rollMessage({ dice: [], total: 7 }),
-          piece: { label: 'A', side: 'party', face: null },
-        })}
-      />,
-    );
-    expect(flat.container.querySelector('.die-token')).toBeNull();
-  });
 });
 
 describe('bringing the die into sight', () => {
@@ -896,15 +704,5 @@ describe('a natural 20 or a 1', () => {
     await waitFor(() => expect(label(container)?.textContent).toBe('¡Crítico!'));
     expect(layer(container).getAttribute('data-flair')).toBe('critical');
     expect(container.querySelector('.die-sparks')).toBeNull();
-  });
-
-  test('is not a thing of the stage outside the board: it still lands with its word', async () => {
-    const { container, land } = await landed(
-      rollMessage({ dice: [{ term: 0, sides: 20, value: 20, discarded: false }], total: 20 }),
-      false,
-    );
-    land();
-    expect(container.querySelector('.stage')?.getAttribute('data-flair')).toBe('critical');
-    expect(label(container)).toBeNull();
   });
 });

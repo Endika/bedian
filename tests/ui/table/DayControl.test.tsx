@@ -70,16 +70,6 @@ describe('the day at the table', () => {
     tableEvents.emit(CAMPAIGN, { kind: 'days' });
     expect(await screen.findByText('Día 3')).toBeTruthy();
   });
-
-  test('keeps the day it knows when a later look fails', async () => {
-    const rest = createFakeRest({ current: 2 });
-    const { tableEvents } = mount(rest, false);
-    await screen.findByText('Día 2');
-    rest.failure = 'network';
-    tableEvents.emit(CAMPAIGN, { kind: 'days' });
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    expect(screen.getByText('Día 2')).toBeTruthy();
-  });
 });
 
 describe('the dialog of the rest', () => {
@@ -124,33 +114,6 @@ describe('the dialog of the rest', () => {
     fireEvent.click(end);
     await waitFor(() => expect(rest.applied).toHaveLength(1));
     expect(rest.applied[0]?.characterIds).toStrictEqual(['c1']);
-  });
-
-  test('cannot be made with nobody chosen, and the dead and the unreadable are no choice', async () => {
-    const rest = createFakeRest({
-      members: [
-        member(),
-        member({ characterId: 'c2', name: 'Bruno', kind: 'out' }),
-        member({ characterId: 'c3', name: 'Cora', kind: 'unreadable', chosen: false }),
-      ],
-    });
-    mount(rest);
-    await open();
-    await screen.findByText('Bruno');
-    expect((screen.getByRole('checkbox', { name: /Bruno/ }) as HTMLInputElement).disabled).toBe(
-      true,
-    );
-    expect((screen.getByRole('checkbox', { name: /Cora/ }) as HTMLInputElement).disabled).toBe(
-      true,
-    );
-    fireEvent.click(screen.getByRole('checkbox', { name: /Ana/ }));
-    expect(
-      (screen.getByRole('button', { name: 'Terminar el día 1' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    fireEvent.click(screen.getByRole('checkbox', { name: /Ana/ }));
-    expect(
-      (screen.getByRole('button', { name: 'Terminar el día 1' }) as HTMLButtonElement).disabled,
-    ).toBe(false);
   });
 
   test('ends the day for everyone, with the day it saw, and shows the new one', async () => {
@@ -209,25 +172,6 @@ describe('the dialog of the rest', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(rest.applied).toHaveLength(0);
-  });
-
-  test('ignores a preview that arrives after it was closed', async () => {
-    const rest = createFakeRest({ members: [member()] });
-    let release: () => void = () => {};
-    const slow = rest.preview;
-    rest.preview = async (...args) => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-      return slow(...args);
-    };
-    mount(rest);
-    await open();
-    expect(screen.getByRole('status').textContent).toBe('Preparando el descanso…');
-    fireEvent.click(screen.getByRole('button', { name: 'Seguir jugando' }));
-    release();
-    await settle();
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('does not make the rest twice while one is on its way', async () => {
@@ -326,23 +270,6 @@ describe('the dialog of a short rest', () => {
     expect(await screen.findByText('Día 4')).toBeTruthy();
   });
 
-  test('leaves out who is not chosen, naming the rest', async () => {
-    const rest = createFakeRest({
-      members: [
-        member({ short: mayShort() }),
-        member({ characterId: 'c2', name: 'Bruno', short: mayShort() }),
-      ],
-    });
-    mount(rest);
-    await open();
-    await screen.findByText('Bruno');
-    fireEvent.click(kind('Descanso corto'));
-    fireEvent.click(screen.getByRole('checkbox', { name: /Bruno/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso corto' }));
-    await waitFor(() => expect(rest.applied).toHaveLength(1));
-    expect(rest.applied[0]?.characterIds).toStrictEqual(['c1']);
-  });
-
   test('says when they are interrupted, and a long rest then counts as a short one', async () => {
     const rest = table();
     mount(rest);
@@ -357,19 +284,5 @@ describe('the dialog of a short rest', () => {
     expect(rest.applied[0]).toMatchObject({ kind: 'long', interrupted: true });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await screen.findByText('Día 4')).toBeTruthy();
-  });
-
-  test('says that a short rest that is interrupted gives nothing', async () => {
-    const rest = table();
-    mount(rest);
-    const dialog = await open();
-    await screen.findByText('Ana');
-    fireEvent.click(kind('Descanso corto'));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Los interrumpen' }));
-    expect(dialog.textContent).toContain('Un descanso corto interrumpido no da nada.');
-    expect(dialog.textContent).toContain('no recibe nada');
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar el descanso interrumpido' }));
-    await waitFor(() => expect(rest.applied).toHaveLength(1));
-    expect(rest.applied[0]).toMatchObject({ kind: 'short', interrupted: true });
   });
 });

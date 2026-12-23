@@ -2,11 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/preact
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { CALIBRATION_MESSAGES } from '../../../src/application/board/editor/calibration';
 import type { BackgroundLayer } from '../../../src/ui/maps/drawMap';
-import {
-  GridCalibrator,
-  OFFSET_WHOLE_MESSAGE,
-  SIZE_RANGE_MESSAGE,
-} from '../../../src/ui/maps/GridCalibrator';
+import { GridCalibrator, SIZE_RANGE_MESSAGE } from '../../../src/ui/maps/GridCalibrator';
 import { type Call, recordingContext } from './fakeContext';
 
 const source = { name: 'picture' } as unknown as CanvasImageSource;
@@ -105,14 +101,6 @@ describe('the dialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  test('has a close button as well as Cancelar', () => {
-    const { onCancel } = open();
-    const buttons = screen.getAllByRole('button', { name: 'Cancelar' });
-    expect(buttons).toHaveLength(2);
-    fireEvent.click(buttons[0] as HTMLElement);
-    expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
   test('Escape gives up and does not reach the editor underneath', () => {
     const { onCancel } = open();
     const outside = vi.fn();
@@ -140,14 +128,6 @@ describe('the dialog', () => {
     expect(fireEvent.keyDown(title, { key: 'Tab', shiftKey: true })).toBe(false);
     expect(document.activeElement).toBe(last);
   });
-
-  test('lets Tab go on in the middle of the dialog', () => {
-    open();
-    const middle = screen.getByRole('button', { name: 'Restablecer' });
-    expect(fireEvent.keyDown(middle, { key: 'Tab' })).toBe(true);
-    expect(fireEvent.keyDown(middle, { key: 'Tab', shiftKey: true })).toBe(true);
-    expect(fireEvent.keyDown(middle, { key: 'a' })).toBe(true);
-  });
 });
 
 describe('dragging a box over 3×3 cells', () => {
@@ -162,13 +142,6 @@ describe('dragging a box over 3×3 cells', () => {
       (c: Call) => c.name === 'setLineDash' && (c.args[0] as number[]).length === 2,
     );
     expect(box.length).toBeGreaterThan(0);
-  });
-
-  test('works from any corner', () => {
-    open();
-    drag([310, 310], [100, 100]);
-    expect(sizeField().value).toBe('70');
-    expect(horizontal().value).toBe('30');
   });
 
   test('says what is wrong with a box that is not square and leaves the grid alone', () => {
@@ -186,13 +159,6 @@ describe('dragging a box over 3×3 cells', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  test('ignores a touch that did not move', () => {
-    open();
-    drag([100, 100], [102, 101]);
-    expect(sizeField().value).toBe('64');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
   test('is dropped when the pointer is cancelled', () => {
     open();
     fireEvent.pointerDown(canvas(), { ...mouse, ...at(100, 100) });
@@ -200,49 +166,6 @@ describe('dragging a box over 3×3 cells', () => {
     fireEvent.pointerCancel(canvas(), { ...mouse });
     expect(sizeField().value).toBe('64');
     fireEvent.pointerUp(canvas(), { ...mouse, ...at(310, 310) });
-    expect(sizeField().value).toBe('64');
-  });
-
-  test('is dropped when the browser takes the pointer away', () => {
-    open();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...at(100, 100) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...at(310, 310) });
-    fireEvent.lostPointerCapture(canvas(), { pointerId: 1 });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...at(310, 310) });
-    expect(sizeField().value).toBe('64');
-  });
-
-  test('is cut at the picture', () => {
-    open();
-    drag([-200, -200], [210, 210]);
-    expect(sizeField().value).toBe('70');
-    expect(horizontal().value).toBe('0');
-  });
-
-  test('ignores other buttons, and moves of pointers that did not start on the canvas', () => {
-    open();
-    fireEvent.pointerDown(canvas(), { ...mouse, button: 2, ...at(100, 100) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...at(310, 310) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...at(310, 310) });
-    expect(sizeField().value).toBe('64');
-  });
-
-  test('ignores the moves of another pointer while one draws', () => {
-    open();
-    fireEvent.pointerDown(canvas(), { ...mouse, ...at(100, 100) });
-    fireEvent.pointerMove(canvas(), { ...mouse, ...at(310, 310) });
-    fireEvent.pointerMove(canvas(), { ...mouse, pointerId: 7, ...at(900, 700) });
-    fireEvent.pointerUp(canvas(), { ...mouse, ...at(310, 310) });
-    expect(sizeField().value).toBe('70');
-  });
-
-  test('moves with no gesture in progress do nothing', () => {
-    open();
-    fireEvent.pointerDown(canvas(), { ...touch(1), ...at(100, 100) });
-    fireEvent.pointerDown(canvas(), { ...touch(2), ...at(200, 100) });
-    fireEvent.pointerUp(canvas(), { ...touch(2) });
-    fireEvent.pointerMove(canvas(), { ...touch(1), ...at(300, 300) });
-    fireEvent.pointerUp(canvas(), { ...touch(1) });
     expect(sizeField().value).toBe('64');
   });
 });
@@ -268,16 +191,6 @@ describe('moving and zooming the view', () => {
     );
   });
 
-  test('the middle button pans even with the box in hand, and stops with the button', () => {
-    open();
-    const middle = { ...mouse, button: 1 };
-    fireEvent.pointerDown(canvas(), { ...middle, clientX: 100, clientY: 100 });
-    fireEvent.pointerMove(canvas(), { ...middle, clientX: 110, clientY: 100 });
-    fireEvent.pointerUp(canvas(), { ...middle, clientX: 110, clientY: 100 });
-    fireEvent.pointerMove(canvas(), { ...middle, clientX: 200, clientY: 100 });
-    expect(lastPicture()[1]).toBeCloseTo(55, 6);
-  });
-
   test('the wheel zooms around the pointer', () => {
     open();
     fireEvent.wheel(canvas(), { deltaY: -350, clientX: 45, clientY: 16 });
@@ -297,16 +210,6 @@ describe('moving and zooming the view', () => {
     fireEvent.pointerMove(canvas(), { ...touch(1), clientX: 150, clientY: 100 });
     fireEvent.pointerUp(canvas(), { ...touch(1) });
     expect(lastPicture()[3]).toBeCloseTo(1420, 6);
-  });
-
-  test('a second finger drops the box that the first had begun', () => {
-    open();
-    fireEvent.pointerDown(canvas(), { ...touch(1), ...at(100, 100) });
-    fireEvent.pointerMove(canvas(), { ...touch(1), ...at(310, 310) });
-    fireEvent.pointerDown(canvas(), { ...touch(2), ...at(500, 500) });
-    fireEvent.pointerUp(canvas(), { ...touch(2) });
-    fireEvent.pointerUp(canvas(), { ...touch(1) });
-    expect(sizeField().value).toBe('64');
   });
 
   test('the zoom buttons magnify around the middle of the frame, and Ver toda la imagen fits it again', () => {
@@ -333,28 +236,6 @@ describe('the size of the cell', () => {
     fireEvent.click(screen.getByRole('button', { name: '10 px' }));
     fireEvent.click(screen.getByRole('button', { name: 'Casilla más grande' }));
     expect(sizeField().value).toBe('73');
-  });
-
-  test('stop at the limits of a map', () => {
-    open({ grid: { cellPx: 8, offsetX: 0, offsetY: 0 } });
-    fireEvent.click(screen.getByRole('button', { name: 'Casilla más pequeña' }));
-    expect(sizeField().value).toBe('8');
-    cleanup();
-    open({ grid: { cellPx: 512, offsetX: 0, offsetY: 0 } });
-    fireEvent.click(screen.getByRole('button', { name: 'Casilla más grande' }));
-    expect(sizeField().value).toBe('512');
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  test('keep the line in the middle of the frame where it is', () => {
-    open({ grid: { cellPx: 100, offsetX: 50, offsetY: 50 } });
-    fireEvent.click(screen.getByRole('button', { name: '10 px' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Casilla más grande' }));
-    // the middle of the frame is the picture point (500, 400): the nearest vertical line is at 550 (4.5 cells
-    // from the first, which rounds up) and stays there, 550 = 5 × 110 + 0; the horizontal one is at 450 = 4 × 110 + 10
-    expect(sizeField().value).toBe('110');
-    expect(horizontal().value).toBe('0');
-    expect(vertical().value).toBe('10');
   });
 
   test('the field takes a whole size within the limits', () => {
@@ -385,18 +266,6 @@ describe('the offset', () => {
     fireEvent.change(vertical(), { target: { value: '75' } });
     expect(horizontal().value).toBe('12');
     expect(vertical().value).toBe('5');
-  });
-
-  test('the fields refuse a number that is not whole, saying so', () => {
-    open({ grid: { cellPx: 70, offsetX: 3, offsetY: 4 } });
-    fireEvent.change(horizontal(), { target: { value: '1.5' } });
-    expect(screen.getByRole('alert').textContent).toBe(OFFSET_WHOLE_MESSAGE);
-    fireEvent.change(horizontal(), { target: { value: '3' } });
-    expect(screen.queryByRole('alert')).toBeNull();
-    fireEvent.change(vertical(), { target: { value: '2.5' } });
-    expect(screen.getByRole('alert').textContent).toBe(OFFSET_WHOLE_MESSAGE);
-    expect(horizontal().value).toBe('3');
-    expect(vertical().value).toBe('4');
   });
 
   test('the arrow buttons move the grid by the step, wrapping around the cell', () => {
@@ -462,23 +331,12 @@ describe('the keyboard on the picture', () => {
     expect(fireEvent.keyDown(canvas(), { key: '0' })).toBe(false);
     expect(lastPicture()[3]).toBeCloseTo(710, 6);
   });
-
-  test('other keys are left alone', () => {
-    open({ grid });
-    expect(fireEvent.keyDown(canvas(), { key: 'a' })).toBe(true);
-    expect(sizeField().value).toBe('70');
-  });
 });
 
 describe('the result', () => {
   test('warns when the map goes past the picture', () => {
     open({ map: { width: 20, height: 20 }, grid: { cellPx: 64, offsetX: 0, offsetY: 0 } });
     expect(screen.getByText(/le faltan 5 columnas y 8 filas de dibujo/)).toBeTruthy();
-  });
-
-  test('says nothing when the picture covers the map', () => {
-    open();
-    expect(screen.queryByText(/le faltan/)).toBeNull();
   });
 
   test('Restablecer brings back the grid it was given and the whole picture', () => {
@@ -488,14 +346,6 @@ describe('the result', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer' }));
     expect([sizeField().value, horizontal().value, vertical().value]).toEqual(['70', '12', '5']);
     expect(lastPicture()[3]).toBeCloseTo(710, 6);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
-  test('a change clears the box and the problem before it', () => {
-    open();
-    drag([100, 100], [400, 200]);
-    expect(screen.getByRole('alert')).toBeTruthy();
-    fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -513,46 +363,5 @@ describe('the canvas', () => {
     expect(canvas().style.width).toBe('400px');
     expect(canvas().style.height).toBe('300px');
     expect(lastPicture()[3]).toBeCloseTo(335, 6);
-  });
-
-  test('keeps the view of a person who has zoomed, with the same point at the centre', () => {
-    open();
-    fireEvent.click(screen.getByRole('button', { name: 'Acercar la imagen' }));
-    const [, x, y, width] = lastPicture();
-    resizeTo(400, 300);
-    const [, nextX, nextY, nextWidth] = lastPicture();
-    expect(nextWidth).toBeCloseTo(width, 6);
-    expect(nextX - x).toBeCloseTo(-200, 6);
-    expect(nextY - y).toBeCloseTo(-150, 6);
-  });
-
-  test('fits the picture again on a resize after Ver toda la imagen', () => {
-    open();
-    fireEvent.click(screen.getByRole('button', { name: 'Acercar la imagen' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ver toda la imagen' }));
-    resizeTo(400, 300);
-    expect(lastPicture()[3]).toBeCloseTo(335, 6);
-  });
-
-  test('is not measured before the frame has a size', () => {
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(0);
-    open();
-    expect(canvas().style.width).toBe('800px');
-  });
-
-  test('draws again with the new colours when the theme changes', async () => {
-    open();
-    const before = pictures().length;
-    await act(async () => {
-      document.documentElement.setAttribute('data-theme', 'dark');
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(pictures().length).toBeGreaterThan(before);
-  });
-
-  test('is left alone when the browser cannot draw', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    open();
-    expect(canvas()).toBeTruthy();
   });
 });

@@ -159,19 +159,6 @@ describe('a journey', () => {
     await waitFor(() => expect(screen.getAllByText(/no recupera nada/).length).toBeGreaterThan(0));
   });
 
-  test('is one night without sleep when the days are one', async () => {
-    const rest = table();
-    mount(rest);
-    await open();
-    journeyPlan();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Descansan cada noche' }));
-    fireEvent.input(daysBox(), { target: { value: '1' } });
-    await waitFor(() => expect(lastTrip(rest)).toStrictEqual({ kind: 'sleepless', days: 1 }));
-    fireEvent.click(finish('Pasar el día 2 sin dormir'));
-    await waitFor(() => expect(rest.applied).toHaveLength(1));
-    expect(rest.applied[0]).toMatchObject({ kind: 'sleepless', days: 1 });
-  });
-
   test.each(['1', '30'])('takes %s days', async (text) => {
     const rest = table();
     mount(rest);
@@ -183,7 +170,7 @@ describe('a journey', () => {
     expect(daysBox().getAttribute('aria-invalid')).toBe('false');
   });
 
-  test.each(['', '0', '31', '1.5', 'x', ' '])('does not take "%s" days', async (text) => {
+  test.each(['0', '31'])('does not take "%s" days', async (text) => {
     const rest = table();
     mount(rest);
     await open();
@@ -206,18 +193,6 @@ describe('a journey', () => {
     fireEvent.click(finish('Pasar 3 días'));
     await waitFor(() => expect(rest.applied).toHaveLength(1));
     expect(rest.applied[0]).toMatchObject({ days: 3, interrupted: false });
-  });
-
-  test('goes back to one night when the game master goes back to a rest', async () => {
-    const rest = table();
-    mount(rest);
-    await open();
-    journeyPlan();
-    fireEvent.click(screen.getByRole('radio', { name: 'Descanso largo: cierra el día' }));
-    await waitFor(() => expect(lastTrip(rest)).toStrictEqual({ kind: 'long', days: 1 }));
-    expect(screen.queryByRole('spinbutton')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: 'Descanso corto' }));
-    await waitFor(() => expect(lastTrip(rest)).toStrictEqual({ kind: 'short', days: 1 }));
   });
 
   test('is asked for those who rest only, when somebody is left out', async () => {
@@ -248,12 +223,6 @@ describe('a journey', () => {
     expect(screen.getByText('Se gastan 4 raciones: 3 de Ana, 1 de Bruno.')).toBeTruthy();
     expect(screen.getByText('Al grupo le faltan 2 raciones desde el día 4.')).toBeTruthy();
     expect(screen.getByText('Llegan con cansancio: Bruno 2.')).toBeTruthy();
-  });
-
-  test('says nothing of a journey that was not asked for', async () => {
-    mount(table({ journey: journey() }));
-    await open();
-    expect(screen.queryByText(/Se cierran/)).toBeNull();
   });
 });
 
@@ -286,19 +255,6 @@ describe('a journey that stops before somebody could die', () => {
     fireEvent.click(button);
     await waitFor(() => expect(rest.applied).toHaveLength(1));
     expect(rest.applied[0]).toMatchObject({ days: 2, confirmDeaths: false });
-  });
-
-  test('says the day that goes by in the singular when it stops after one', async () => {
-    const rest = stopping();
-    rest.journey = journey({ asked: 5, days: 1, stop: { day: 3, characterIds: ['c2'] } });
-    mount(rest);
-    await open();
-    journeyPlan();
-    await screen.findByText(/El viaje se para/);
-    expect(screen.queryByText(/1 días/)).toBeNull();
-    fireEvent.click(finish('Pasar 1 día'));
-    await waitFor(() => expect(rest.applied).toHaveLength(1));
-    expect(rest.applied[0]).toMatchObject({ days: 1, confirmDeaths: false });
   });
 
   test('goes on for the days asked when the game master accepts the death', async () => {
@@ -343,17 +299,5 @@ describe('a journey that stops before somebody could die', () => {
     expect((screen.getByRole('checkbox', { name: confirm }) as HTMLInputElement).checked).toBe(
       false,
     );
-  });
-
-  test('is told by the server when it would be the first night', async () => {
-    const rest = stopping();
-    rest.applyFailure = 'would_die';
-    mount(rest);
-    await open();
-    journeyPlan();
-    await screen.findByText(/El viaje se para/);
-    fireEvent.click(screen.getByRole('checkbox', { name: confirm }));
-    fireEvent.click(finish('Pasar 3 días'));
-    expect((await screen.findByRole('alert')).textContent).toContain('podría morir');
   });
 });

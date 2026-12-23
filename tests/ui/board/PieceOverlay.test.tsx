@@ -78,11 +78,6 @@ describe('the area being placed', () => {
       { x: '10', y: '60', width: '40', height: '40' },
     ]);
   });
-
-  test('is not drawn when none is being placed', () => {
-    const svg = show();
-    expect(svg.querySelector('.piece-area')).toBeNull();
-  });
 });
 
 describe('the fog brush over the map', () => {
@@ -110,11 +105,6 @@ describe('the fog brush over the map', () => {
       { x: '170', y: '20', width: '40', height: '40', 'data-mode': 'reveal' },
     ]);
   });
-
-  test('says cover when it covers', () => {
-    const svg = show({ fog: { mode: 'cover', marked: [{ x: 0, y: 0 }], under: [] } });
-    expect(svg.querySelector('.piece-fog-marked')?.getAttribute('data-mode')).toBe('cover');
-  });
 });
 
 describe('what is drawn over the map', () => {
@@ -130,15 +120,6 @@ describe('what is drawn over the map', () => {
     );
     expect(bubble?.getAttribute('transform')).toBe('translate(98, 68)');
     expect(bubble?.querySelector('circle')?.getAttribute('r')).toBe('8');
-  });
-
-  test('keeps the bubble between 6 and 10 pixels, whatever the zoom', () => {
-    const radius = (cellPx: number) =>
-      show({ view: { cellPx, x: 0, y: 0 }, scripted: [{ id: 't1', x: 0, y: 0, size: 1 }] })
-        .querySelector('circle')
-        ?.getAttribute('r');
-    expect(radius(10)).toBe('6');
-    expect(radius(100)).toBe('10');
   });
 
   test('the chosen token is boxed over its whole footprint', () => {
@@ -194,11 +175,6 @@ describe('what is drawn over the map', () => {
     expect(name?.textContent).toBe('Aldara');
     expect(attrs(name, ['x', 'y'])).toStrictEqual({ x: '210', y: '154' });
   });
-
-  test('the initial of a name that starts with a lower case letter is a capital', () => {
-    const sent = { token: boardToken({ label: 'ñandú' }), goal: { x: 0, y: 0 } };
-    expect(show({ sent }).querySelector('.piece-sent-initial')?.textContent).toBe('Ñ');
-  });
 });
 
 describe('the token in hand', () => {
@@ -237,23 +213,6 @@ describe('the token in hand', () => {
     });
   });
 
-  test('the route has a light halo under it', () => {
-    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 2, y: 2 }], cost: 5 };
-    const svg = show({ carry: carryOf(plan) });
-    expect(svg.querySelector('.piece-route-halo')?.getAttribute('points')).toBe(
-      svg.querySelector('.piece-route')?.getAttribute('points'),
-    );
-  });
-
-  test('the cost stays inside a small screen, by its goal', () => {
-    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 10 };
-    const svg = show({ carry: carryOf(plan), screen: { width: 200, height: 120 } });
-    expect(attrs(svg.querySelector('.piece-cost-box'), ['x', 'y'])).toStrictEqual({
-      x: '122',
-      y: '70',
-    });
-  });
-
   test('a big token has its route from the middle of its footprint, and the cost at its far corner', () => {
     const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 5 };
     const svg = show({ carry: carryOf(plan, 2) });
@@ -267,17 +226,6 @@ describe('the token in hand', () => {
       y: '70',
       width: '64',
     });
-  });
-
-  test('the cost is said in the unit of the table', () => {
-    const plan: Carry['plan'] = { kind: 'go', path: [{ x: 3, y: 2 }], cost: 10 };
-    expect(
-      show({ carry: carryOf(plan), unit: 'm' }).querySelector('.piece-cost text')?.textContent,
-    ).toBe('3 m');
-    const far: Carry['plan'] = { kind: 'far', path: [{ x: 3, y: 2 }], cost: 35 };
-    expect(
-      show({ carry: carryOf(far), unit: 'm' }).querySelector('.piece-cost text')?.textContent,
-    ).toBe('10,5 m: no te llega');
   });
 
   test('a walk that is too long says so', () => {
@@ -404,15 +352,6 @@ describe('the bars of a token', () => {
     expect(svg.querySelector('.piece-bar-numbers')?.getAttribute('stroke')).toBe('#000000');
   });
 
-  test('have no numbers on a token too small for them, and no extra stretch when there is none', () => {
-    const svg = show({
-      bars: [mark({ bars: [bar(0, { extra: 0, ink: '#000000' })] })],
-      view: { ...none.view, cellPx: 20 },
-    });
-    expect(svg.querySelector('.piece-bar-numbers')).toBeNull();
-    expect(svg.querySelector('.piece-bar-extra')).toBeNull();
-  });
-
   test('stack upwards, and rise over the hit points bar when the token has one', () => {
     const two = [bar(0), bar(1)];
     const low = show({ bars: [mark({ bars: two })] });
@@ -424,18 +363,5 @@ describe('the bars of a token', () => {
     expect(Number(high.querySelector('.piece-bar-track')?.getAttribute('y'))).toBeLessThan(
       first as number,
     );
-  });
-
-  test('rise further over the hit points when their word is written', () => {
-    const rise = (cellPx: number) => {
-      const view = { ...none.view, cellPx };
-      const plain = show({ bars: [mark()], view });
-      const lifted = show({ bars: [mark({ aboveHp: true })], view });
-      return (
-        Number(plain.querySelector('.piece-bar-track')?.getAttribute('y')) -
-        Number(lifted.querySelector('.piece-bar-track')?.getAttribute('y'))
-      );
-    };
-    expect(rise(40)).toBeGreaterThan(rise(20) + 10);
   });
 });

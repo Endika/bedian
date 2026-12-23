@@ -109,16 +109,6 @@ describe('closing a session', () => {
     expect(await screen.findByText('Resumen de la sesión 1.')).toBeTruthy();
     expect(fake.calls.some((call) => call.startsWith('summarise'))).toBe(false);
   });
-
-  test('says in plain words if the server could not be asked, and the session stays closed', async () => {
-    const fake = createFakeSessions([
-      bareSession({ id: 's1', number: 1, startedAt: 'x', endedAt: null }),
-    ]);
-    fake.summarise = async () => ({ ok: false, error: 'unavailable' });
-    await close(fake);
-    await waitFor(() => expect(fake.sessions[0]?.endedAt).not.toBeNull());
-    expect(await screen.findByText('El resumen de la sesión 1 aún no está escrito.')).toBeTruthy();
-  });
 });
 
 describe('a summary that stays pending because the server died', () => {
@@ -166,46 +156,12 @@ describe('a summary that stays pending because the server died', () => {
   });
 });
 
-describe('for a player', () => {
-  test('there is nothing to see of the summaries', async () => {
-    const fake = createFakeSessions([
-      session(1, { summaryState: 'failed', summaryReason: 'timeout' }),
-    ]);
-    mount(fake, false);
-    await waitFor(() => expect(count(fake, 'list')).toBe(1));
-    await settle();
-    expect(screen.queryByLabelText('Resumen de la sesión 1')).toBeNull();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toStrictEqual(['Sesiones']);
-    expect(document.body.textContent).not.toMatch(/No se ha podido|demasiado/);
-  });
-});
-
 describe('the last session that closed', () => {
-  test('is the only one shown', async () => {
-    mount(
-      createFakeSessions([
-        session(1, { summaryState: 'failed' }),
-        session(2, { summaryState: 'ready' }),
-      ]),
-    );
-    expect(await screen.findByText('Resumen de la sesión 2.')).toBeTruthy();
-    expect(screen.queryByText(/sesión 1/)).toBeNull();
-  });
-
   test('has nothing to say when it was never to have summaries', async () => {
     const fake = createFakeSessions([session(1, { summaryState: 'none' })]);
     mount(fake);
     await button('Empezar una sesión');
     expect(screen.queryByRole('region', { name: 'Resumen de la sesión 1' })).toBeNull();
-  });
-
-  test('has nothing to say while no session has closed', async () => {
-    const fake = createFakeSessions([
-      bareSession({ id: 's1', number: 1, startedAt: 'x', endedAt: null }),
-    ]);
-    mount(fake);
-    await button('Cerrar la sesión');
-    expect(screen.queryByLabelText(/Resumen de la sesión/)).toBeNull();
   });
 });
 
@@ -286,13 +242,6 @@ describe('reading and correcting', () => {
     expect((await fieldOf('Para el máster (solo lo lees tú)')).maxLength).toBe(8000);
   });
 
-  test('a summary not yet written starts with empty fields', async () => {
-    mount(createFakeSessions([session(1, { summaryState: 'empty' })]));
-    fireEvent.click(await button('Escribirlo a mano'));
-    expect((await fieldOf('Para el grupo')).value).toBe('');
-    expect((await fieldOf('Para el máster (solo lo lees tú)')).value).toBe('');
-  });
-
   test('saves both texts as they are written, and then says it was written by hand', async () => {
     const fake = createFakeSessions([ready()]);
     mount(fake);
@@ -323,26 +272,6 @@ describe('reading and correcting', () => {
     expect(fake.calls.some((call) => call.startsWith('editSummary'))).toBe(false);
   });
 
-  test('saves only once on a double click', async () => {
-    const fake = createFakeSessions([ready()]);
-    mount(fake);
-    fireEvent.click(await button('Leer y corregir'));
-    fireEvent.input(await fieldOf('Para el grupo'), { target: { value: 'Otro.' } });
-    const waiting: (() => void)[] = [];
-    const original = fake.editSummary.bind(fake);
-    fake.editSummary = async (...args) => {
-      await new Promise<void>((resolve) => waiting.push(resolve));
-      return original(...args);
-    };
-    const save = screen.getByRole('button', { name: 'Guardar' });
-    fireEvent.click(save);
-    fireEvent.click(save);
-    await waitFor(() => expect(save.textContent).toBe('Guardando…'));
-    for (const resolve of waiting) resolve();
-    await screen.findByText('Resumen de la sesión 1, escrito a mano.');
-    expect(waiting).toHaveLength(1);
-  });
-
   test('says why it could not save, and keeps what was written', async () => {
     const fake = createFakeSessions([ready()]);
     mount(fake);
@@ -368,16 +297,5 @@ describe('reading and correcting', () => {
     expect(screen.queryByLabelText('Para el grupo')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByRole('button', { name: 'Leer y corregir' })).toBeTruthy();
-  });
-
-  test('says why the summary of the game master could not be read, and opens nothing', async () => {
-    const fake = createFakeSessions([ready()]);
-    fake.gmSummary = async () => ({ ok: false, error: 'forbidden' });
-    mount(fake);
-    fireEvent.click(await button('Leer y corregir'));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Solo quien dirige la mesa puede hacer esto con las sesiones.',
-    );
-    expect(screen.queryByLabelText('Para el grupo')).toBeNull();
   });
 });

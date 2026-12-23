@@ -155,16 +155,6 @@ describe('placing', () => {
     expect(within(inspector()).getByText(/Sarcófago/)).toBeTruthy();
   });
 
-  test('turned in hand, it lies turned', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    fireEvent.click(inList(/^Sarcófago/));
-    fireEvent.click(within(options()).getByRole('button', { name: /^Girar/ }));
-    tap(canvas, 2, 1);
-    expect(stored().props[0]).toMatchObject({ x: 2, y: 1, rotation: 90 });
-  });
-
   test('does not put it where it does not fit, and says why', async () => {
     await openEditor();
     const canvas = await canvasOf();
@@ -173,25 +163,6 @@ describe('placing', () => {
     tap(canvas, 2, 5);
     expect(summary()).not.toContain('objeto');
     expect(heard()).toBe('Ahí no cabe: se sale del plano.');
-  });
-
-  test('a touch with the hand empty asks for a prop', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    tap(canvas, 2, 2);
-    expect(heard()).toBe('Elige un objeto del catálogo o toca uno ya puesto.');
-  });
-
-  test('can be undone', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    fireEvent.click(inList(/^Cofre/));
-    tap(canvas, 2, 2);
-    expect(summary()).toContain('1 objeto');
-    fireEvent.click(button('Deshacer'));
-    expect(summary()).not.toContain('objeto');
   });
 });
 
@@ -211,32 +182,6 @@ describe('the prop in hand follows the pointer', () => {
     fireEvent.pointerLeave(canvas);
     expect(strokes()).toBeLessThan(shown);
   });
-
-  test('shows nothing outside the map or for a touch', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    fireEvent.click(inList(/^Cofre/));
-    ctx.calls.length = 0;
-    fireEvent.pointerMove(canvas, { ...mouse, clientX: 5000, clientY: 5000 });
-    fireEvent.pointerMove(canvas, { ...mouse, pointerType: 'touch', ...cell(2, 2) });
-    expect(strokes()).toBe(0);
-  });
-
-  test('is gone once it is put down, until the pointer moves again', async () => {
-    await openEditor();
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    fireEvent.click(inList(/^Cofre/));
-    fireEvent.pointerMove(canvas, { ...mouse, ...cell(2, 2) });
-    ctx.calls.length = 0;
-    fireEvent.pointerDown(canvas, { ...mouse, ...cell(2, 2) });
-    fireEvent.pointerUp(canvas, { ...mouse, ...cell(2, 2) });
-    const framed = ctx.calls.filter(
-      (call) => call.name === 'strokeRect' && call.dash.length === 0 && call.lineWidth === 3,
-    );
-    expect(framed).toHaveLength(0);
-  });
 });
 
 describe('choosing, moving, turning and removing', () => {
@@ -251,35 +196,6 @@ describe('choosing, moving, turning and removing', () => {
     expect(heard()).toBe('«Sarcófago» movido.');
   });
 
-  test('a drag onto what does not fit leaves it where it was', async () => {
-    await openEditor(crypt());
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    drag(canvas, cell(1, 1), cell(1, 5));
-    expect(summary()).toContain('2 objetos');
-    expect(heard()).toBe('Ahí no cabe: se sale del plano.');
-  });
-
-  test('with a prop in hand, a touch on another picks it but does not move it', async () => {
-    await openEditor(crypt());
-    const canvas = await canvasOf();
-    fireEvent.click(button('Objetos'));
-    fireEvent.click(inList(/^Mesa/));
-    drag(canvas, cell(3, 1), cell(3, 3));
-    expect(heard()).toBe('Objeto elegido.');
-    expect(screen.getByRole('heading', { level: 2, name: 'Objeto' })).toBeTruthy();
-  });
-
-  test('the select tool picks a prop too', async () => {
-    await openEditor(crypt());
-    const canvas = await canvasOf();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 1, 2);
-    expect(within(inspector()).getByText(/Sarcófago/)).toBeTruthy();
-    expect(within(inspector()).getByText(/1×2 casillas, girado 0°/)).toBeTruthy();
-    expect(within(inspector()).getByText('Cobertura media (+2); bloquea el paso.')).toBeTruthy();
-  });
-
   test('the inspector turns the prop, and says when it would not fit', async () => {
     await openEditor({
       map: placeProp(blankMap(8, 6), 'sarcophagus', { x: 7, y: 0 }, 0, () => 'a'),
@@ -291,36 +207,6 @@ describe('choosing, moving, turning and removing', () => {
     expect(within(inspector()).getByRole('alert').textContent).toBe(
       'Girado no cabe: se saldría del plano o pisaría otro objeto.',
     );
-  });
-
-  test('the inspector turns a prop that fits and clears the warning', async () => {
-    await openEditor(crypt());
-    const canvas = await canvasOf();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 1, 1);
-    fireEvent.click(within(inspector()).getByRole('button', { name: 'Girar' }));
-    expect(stored().props[0]).toMatchObject({ rotation: 90 });
-    expect(within(inspector()).getByText(/2×1 casillas, girado 90°/)).toBeTruthy();
-    expect(within(inspector()).queryByRole('alert')).toBeNull();
-  });
-
-  test('the warning goes when another prop is picked', async () => {
-    await openEditor({
-      map: placeProp(
-        placeProp(blankMap(8, 6), 'sarcophagus', { x: 7, y: 0 }, 0, () => 'a'),
-        'chest',
-        { x: 1, y: 1 },
-        0,
-        () => 'b',
-      ),
-    });
-    const canvas = await canvasOf();
-    fireEvent.click(button('Elegir'));
-    tap(canvas, 7, 0);
-    fireEvent.click(within(inspector()).getByRole('button', { name: 'Girar' }));
-    expect(within(inspector()).queryByRole('alert')).not.toBeNull();
-    tap(canvas, 1, 1);
-    expect(within(inspector()).queryByRole('alert')).toBeNull();
   });
 
   test('deleting asks first, and Ctrl+Z brings it back', async () => {

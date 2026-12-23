@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/preact';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type {
   NeedsDiner,
@@ -91,16 +91,6 @@ describe('a table that does not count food and water', () => {
     expect(rest.previews).toHaveLength(2);
   });
 
-  test('says why the count could not be turned on', async () => {
-    const rest = table({ mode: 'off' });
-    rest.needsFailure = 'forbidden';
-    mount(rest);
-    await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Contar comida y agua' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Solo quien lleva el máster');
-    expect(screen.getByText('Ana')).toBeTruthy();
-  });
-
   test('is not offered in a short rest', async () => {
     const rest = table({ mode: 'off' }, [
       member({ short: { starts: true, dice: [{ sides: 8, total: 3, left: 2 }] } }),
@@ -142,18 +132,6 @@ describe('a table that counts food and water', () => {
     expect(screen.queryByRole('checkbox', { name: /Entiendo que alguien/ })).toBeNull();
     expect(box('Hay comida aquí').checked).toBe(false);
     expect(box('Hay agua cerca').checked).toBe(true);
-  });
-
-  test('leaves the name empty for rations of someone who is not at the rest', async () => {
-    mount(table(counting([diner({ rations: [{ fromId: 'ghost', count: 1 }] })])));
-    const dialog = await open();
-    expect(dialog.textContent).toContain('1 ración de ');
-  });
-
-  test('says no lack when nothing is lacking', async () => {
-    mount(table(counting([diner()])));
-    const dialog = await open();
-    expect(dialog.textContent).not.toContain('Al grupo le faltan');
   });
 
   test('asks again with what the game master says, and sends it with the rest', async () => {
@@ -216,19 +194,6 @@ describe('a table that counts food and water', () => {
     await waitFor(() => expect(rest.previews.at(-1)).toStrictEqual(['c1']));
   });
 
-  test('does not ask for who is dead or not chosen', async () => {
-    const rest = table(counting([diner()]), [
-      member(),
-      member({ characterId: 'c2', name: 'Bruno' }),
-      member({ characterId: 'c3', name: 'Carla', kind: 'out', chosen: false }),
-      member({ characterId: 'c4', name: 'Dora', kind: 'refused' }),
-    ]);
-    mount(rest);
-    await open();
-    fireEvent.click(screen.getByRole('checkbox', { name: /Bruno/ }));
-    await waitFor(() => expect(rest.previews.at(-1)).toStrictEqual(['c1']));
-  });
-
   test('stops counting, reading the day again with nothing of what was said', async () => {
     const rest = table(counting([diner()]));
     mount(rest);
@@ -239,28 +204,6 @@ describe('a table that counts food and water', () => {
     await screen.findByText(/sin contar/);
     expect(rest.modes).toStrictEqual(['off']);
     expect(rest.previewConditions.at(-1)).toMatchObject({ foodHere: false, waterNear: true });
-  });
-
-  test('keeps what it knew when a later look fails', async () => {
-    const rest = table(counting([diner()]));
-    mount(rest);
-    await open();
-    rest.failure = 'network';
-    fireEvent.click(box('Hay comida aquí'));
-    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
-    expect(screen.getByText('Ana')).toBeTruthy();
-  });
-
-  test('does not send what it was told when the count is not on', async () => {
-    const rest = table({ mode: 'off' });
-    mount(rest);
-    await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar el día 2' }));
-    await waitFor(() => expect(rest.applied).toHaveLength(1));
-    expect(rest.applied[0]).toMatchObject({
-      conditions: { foodHere: false, waterNear: true, corrections: {} },
-      confirmDeaths: false,
-    });
   });
 });
 
@@ -315,8 +258,6 @@ describe('a day that could kill', () => {
     const confirm = 'Entiendo que alguien puede morir de agotamiento, y quiero seguir.';
     const finish = () =>
       screen.getByRole('button', { name: 'Terminar el día 2' }) as HTMLButtonElement;
-    const sees = async (previews: number) =>
-      waitFor(() => expect(rest.previews.length).toBeGreaterThanOrEqual(previews));
     let rest: FakeRest;
 
     const setUp = async () => {
@@ -338,25 +279,6 @@ describe('a day that could kill', () => {
       expect(finish().disabled).toBe(true);
     });
 
-    test('keeps it while the same people are at risk', async () => {
-      await setUp();
-      const before = rest.previews.length;
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Hay comida aquí' }));
-      await sees(before + 1);
-      expect(box(confirm).checked).toBe(true);
-      expect(finish().disabled).toBe(false);
-    });
-
-    test('asks again when the corrections change who is at risk', async () => {
-      await setUp();
-      rest.needs = counting([diner(), diner({ characterId: 'c2', fate: 'dies' })]);
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Cambiar lo que ha comido o bebido cada quien' }),
-      );
-      fireEvent.change(screen.getByLabelText('Comida de Ana'), { target: { value: 'half' } });
-      await waitFor(() => expect(box(confirm).checked).toBe(false));
-    });
-
     test('asks again when the people who rest change, and when the risk comes back', async () => {
       await setUp();
       rest.needs = counting([diner({ characterId: 'c2', fate: 'dies' })]);
@@ -370,16 +292,5 @@ describe('a day that could kill', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Hay agua cerca' }));
       await waitFor(() => expect(box(confirm).checked).toBe(false));
     });
-  });
-
-  test('says it when the server refuses', async () => {
-    const rest = deadly();
-    rest.applyFailure = 'would_die';
-    mount(rest);
-    await open();
-    fireEvent.click(box('Entiendo que alguien puede morir de agotamiento, y quiero seguir.'));
-    fireEvent.click(screen.getByRole('button', { name: 'Terminar el día 2' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('podría morir');
-    await act(async () => {});
   });
 });

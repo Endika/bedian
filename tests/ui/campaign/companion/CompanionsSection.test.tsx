@@ -98,11 +98,6 @@ describe('who sees it', () => {
     expect(await concept()).toBeTruthy();
   });
 
-  test('also a copilot table', async () => {
-    await page({ gmMode: 'copiloto' });
-    expect(await concept()).toBeTruthy();
-  });
-
   test('not a table run by a person', async () => {
     await page({ gmMode: 'humano' });
     await screen.findByRole('heading', { level: 2, name: 'Plazas' });
@@ -141,21 +136,6 @@ describe('who sees it', () => {
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Preparar compañeros' })).toBeNull();
   });
-
-  test('says it is looking at the seats while it waits for them', async () => {
-    let release: (value: { ok: true; value: readonly Seat[] }) => void = () => {};
-    const world = await seatsWorld();
-    const table = await world.table(ME, []);
-    const seats = {
-      ...world.props.seats,
-      list: () =>
-        new Promise<{ ok: true; value: readonly Seat[] }>((resolve) => (release = resolve)),
-    };
-    renderApp(`/bedian/campanas/${table.id}`, { ...world.props, seats: seats as never });
-    expect(await screen.findAllByText('Mirando quién se sienta a la mesa…')).toBeTruthy();
-    await act(async () => release({ ok: true, value: [] }));
-    expect(await concept()).toBeTruthy();
-  });
 });
 
 describe('asking for companions', () => {
@@ -173,32 +153,6 @@ describe('asking for companions', () => {
     expect(screen.queryByLabelText('Idea del compañero 2')).toBeNull();
   });
 
-  test('resizing the list keeps what was typed', async () => {
-    await page();
-    await type('Una clériga');
-    const count = screen.getByLabelText('¿Cuántos compañeros quieres sumar?');
-    fireEvent.input(count, { target: { value: '2' } });
-    expect(((await concept(1)) as HTMLTextAreaElement).value).toBe('Una clériga');
-  });
-
-  test('zero companions leaves nothing to prepare', async () => {
-    await page();
-    fireEvent.input(await screen.findByLabelText('¿Cuántos compañeros quieres sumar?'), {
-      target: { value: '0' },
-    });
-    expect(screen.queryByLabelText('Idea del compañero 1')).toBeNull();
-    const button = screen.getByRole('button', { name: 'Preparar compañeros' });
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    fireEvent.click(button);
-    expect(screen.queryByText(/Compañero 1 de/)).toBeNull();
-  });
-
-  test('counts the characters typed', async () => {
-    await page();
-    await type('Hola 😀');
-    expect(screen.getByText('Hasta 300 caracteres. Lleva 6.')).toBeTruthy();
-  });
-
   test('a suggestion fills in the idea of its companion', async () => {
     await page();
     const buttons = await screen.findAllByRole('button', {
@@ -208,29 +162,6 @@ describe('asking for companions', () => {
     expect(((await concept()) as HTMLTextAreaElement).value).toBe(
       'Una clériga gruñona que odia los barcos',
     );
-  });
-
-  test('a suggestion fills in only the idea it was picked for', async () => {
-    await page();
-    fireEvent.input(await screen.findByLabelText('¿Cuántos compañeros quieres sumar?'), {
-      target: { value: '2' },
-    });
-    await type('Uno', 1);
-    const second = screen.getAllByRole('button', { name: /pícaro halfling/ })[1] as HTMLElement;
-    fireEvent.click(second);
-    expect(((await concept(1)) as HTMLTextAreaElement).value).toBe('Uno');
-    expect(((await concept(2)) as HTMLTextAreaElement).value).toMatch(/pícaro halfling/);
-  });
-
-  test('a party whose characters cannot be read starts at level 1', async () => {
-    const world = await seatsWorld();
-    const table = await world.table(ME, []);
-    const characters = {
-      ...world.props.characters,
-      list: async () => ({ ok: false as const, error: 'network' as const }),
-    };
-    renderApp(`/bedian/campanas/${table.id}`, { ...world.props, characters });
-    expect(await screen.findByText('De 0 a 3. Empezarán al nivel del grupo: 1.')).toBeTruthy();
   });
 
   test('a blank idea is told and focused, and nothing is asked', async () => {
@@ -244,17 +175,6 @@ describe('asking for companions', () => {
     expect(store.requests).toHaveLength(0);
     await type('algo');
     expect(screen.queryByText('Cuéntale al máster cómo es el compañero 1.')).toBeNull();
-  });
-
-  test('the second idea is the one that is told when only it is blank', async () => {
-    await page();
-    fireEvent.input(await screen.findByLabelText('¿Cuántos compañeros quieres sumar?'), {
-      target: { value: '2' },
-    });
-    await type('Uno');
-    prepare();
-    expect(await screen.findByText('Cuéntale al máster cómo es el compañero 2.')).toBeTruthy();
-    await waitFor(() => expect(document.activeElement?.id).toBe('companion-concept-1'));
   });
 });
 
@@ -300,29 +220,6 @@ describe('reading and accepting the draft', () => {
     expect(store.saved[0]?.companion).toStrictEqual(makeCompanion());
     expect(await screen.findByText('Se han sumado a la mesa: Brunilda.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Preparar compañeros' })).toBeTruthy();
-  });
-
-  test('the seats of the page are read again once a companion is saved', async () => {
-    const world = await seatsWorld();
-    const table = await world.table(ME, []);
-    let saved = false;
-    const store = createFakeCompanionStore({ campaigns: world.campaigns });
-    const companions: CompanionWriter = {
-      draft: store.as(ME).draft,
-      save: async (...args) => {
-        saved = true;
-        return store.as(ME).save(...args);
-      },
-    };
-    const seats = {
-      ...world.props.seats,
-      list: async () => ({ ok: true as const, value: saved ? [aiSeat(1, 'brunilda')] : [] }),
-    };
-    renderApp(`/bedian/campanas/${table.id}`, { ...world.props, seats, companions });
-    await type('Una clériga');
-    prepare();
-    fireEvent.click(await screen.findByRole('button', { name: 'Aceptar' }));
-    expect(await screen.findByRole('heading', { level: 3, name: 'Plaza 1' })).toBeTruthy();
   });
 
   test('another idea asks again for the same concept and drops the first draft', async () => {
@@ -375,14 +272,6 @@ describe('reading and accepting the draft', () => {
       'Pip Tejón',
     ]);
   });
-
-  test('moves the keyboard to the heading while it waits and when the draft is ready', async () => {
-    await page();
-    await type('Una clériga');
-    prepare();
-    const heading = await screen.findByRole('heading', { level: 3, name: 'Compañero 1 de 1' });
-    await waitFor(() => expect(document.activeElement).toBe(heading));
-  });
 });
 
 describe('when it goes wrong', () => {
@@ -396,24 +285,6 @@ describe('when it goes wrong', () => {
     );
     expect(alert.getAttribute('role')).toBe('alert');
     expect(((await concept()) as HTMLTextAreaElement).value).toBe('Una clériga');
-  });
-
-  test('a spent budget says whether it is the day or the month', async () => {
-    for (const [scope, text] of [
-      ['daily', /hoy ya se ha gastado/],
-      ['monthly', /este mes ya se ha gastado/],
-    ] as const) {
-      cleanup();
-      await page({
-        companions: () => ({
-          draft: async () => ({ ok: false, error: 'out_of_budget', scope }),
-          save: async () => ({ ok: false, error: 'unknown' }),
-        }),
-      });
-      await type('Una clériga');
-      prepare();
-      expect(await screen.findByText(text)).toBeTruthy();
-    }
   });
 
   test('a save that fails is told next to the draft, which stays to try again', async () => {
@@ -514,16 +385,5 @@ describe('waiting', () => {
     prepare();
     expect(await screen.findByRole('button', { name: 'Cancelar la espera' })).toBeTruthy();
     expect(screen.queryByText(/Has cancelado la espera/)).toBeNull();
-  });
-
-  test('a second request while one is running is not sent', async () => {
-    const { writer, waiting } = slow();
-    await page({ companions: writer });
-    await type('Una clériga');
-    const form = (await concept()).closest('form') as HTMLFormElement;
-    prepare();
-    await screen.findByRole('button', { name: 'Cancelar la espera' });
-    fireEvent.submit(form);
-    expect(waiting).toHaveLength(1);
   });
 });

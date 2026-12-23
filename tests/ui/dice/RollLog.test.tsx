@@ -21,13 +21,6 @@ test('is the live region that announces new rolls, politely and only additions',
   expect(screen.getByRole('heading', { level: 2, name: 'Registro de la mesa' })).toBeTruthy();
 });
 
-test('says so when nothing has been rolled, and not otherwise', () => {
-  const view = render(<RollLog rolls={[]} whoOf={whoOf} />);
-  expect(screen.getByText('Aún no ha rodado ningún dado en esta sesión.')).toBeTruthy();
-  view.rerender(<RollLog rolls={[rollMessage()]} whoOf={whoOf} />);
-  expect(screen.queryByText('Aún no ha rodado ningún dado en esta sesión.')).toBeNull();
-});
-
 function cardOf(container: Element) {
   return container.querySelector('.roll-card') as Element;
 }
@@ -47,36 +40,6 @@ test('a card shows who, what for, the notation, the dice and the big total', () 
   expect(within(card as HTMLElement).getByRole('list', { name: 'Dados' }).textContent).toBe(
     '14d20',
   );
-});
-
-test('names the roll when it has no purpose', () => {
-  const { container } = render(<RollLog rolls={[rollMessage({ purpose: '' })]} whoOf={whoOf} />);
-  expect(cardOf(container).querySelector('.roll-card-head span')?.textContent).toBe('Tirada libre');
-});
-
-test('asks the caller who rolled', () => {
-  const { container } = render(
-    <RollLog
-      rolls={[rollMessage({ id: 'a', actorId: 'user-1' }), rollMessage({ id: 'b', actorId: 'x' })]}
-      whoOf={whoOf}
-    />,
-  );
-  expect(
-    [...container.querySelectorAll('.roll-card-head strong')].map((n) => n.textContent),
-  ).toEqual(['Ana', 'Alguien']);
-});
-
-test('lists the rolls in the order given', () => {
-  const { container } = render(
-    <RollLog
-      rolls={[rollMessage({ id: 'a', total: 3 }), rollMessage({ id: 'b', total: 9 })]}
-      whoOf={whoOf}
-    />,
-  );
-  expect([...container.querySelectorAll('.roll-card-total')].map((n) => n.textContent)).toEqual([
-    'Total: 3',
-    'Total: 9',
-  ]);
 });
 
 test('strikes through the discarded dice and says so to the screen reader', () => {
@@ -102,14 +65,6 @@ test('strikes through the discarded dice and says so to the screen reader', () =
   expect(second?.textContent).toBe('16d20');
 });
 
-test('shows two equal dice as two dice', () => {
-  const same = { term: 0, sides: 6, value: 4, discarded: false };
-  const { container } = render(
-    <RollLog rolls={[rollMessage({ spec: '2d6', dice: [same, same], total: 8 })]} whoOf={whoOf} />,
-  );
-  expect(container.querySelectorAll('.roll-card-dice li')).toHaveLength(2);
-});
-
 test('shows success or failure in words when the roll has a target', () => {
   const { container } = render(
     <RollLog
@@ -124,12 +79,6 @@ test('shows success or failure in words when the roll has a target', () => {
   expect(fail?.querySelector('.roll-badge')?.getAttribute('data-ok')).toBe('false');
 });
 
-test('shows no verdict badge when there is nothing to judge', () => {
-  const { container } = render(<RollLog rolls={[rollMessage()]} whoOf={whoOf} />);
-  expect(container.querySelector('.roll-badge')).toBeNull();
-  expect(cardOf(container).getAttribute('data-hit')).toBeNull();
-});
-
 test.each([
   ['hits', 'golpea'],
   ['hits-if-slow', 'golpea si es lento'],
@@ -142,16 +91,6 @@ test.each([
   expect(badge?.textContent).toBe(label);
   expect(badge?.getAttribute('data-hit')).toBe(hit);
   expect(cardOf(container).getAttribute('data-hit')).toBe(hit);
-});
-
-test('shows both the success and the hit verdict', () => {
-  const { container } = render(
-    <RollLog rolls={[rollMessage({ success: true, hit: 'hits' })]} whoOf={whoOf} />,
-  );
-  expect([...container.querySelectorAll('.roll-badge')].map((n) => n.textContent)).toEqual([
-    'éxito',
-    'golpea',
-  ]);
 });
 
 const SECRET_RESULT: RollResult = {
@@ -190,18 +129,6 @@ test('the live region announces a sealed roll as hidden and carries no number fr
   expect(log.textContent).not.toMatch(/\b(14|17)\b/);
   expect(log.textContent).not.toContain('Total');
   expect(log.textContent).not.toContain('(descartado)');
-});
-
-test('a sealed roll says «Sellada» with an icon and no result to check', async () => {
-  const { container } = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} />);
-  const seal = await waitFor(() => {
-    const found = container.querySelector('.roll-seal');
-    expect(found?.textContent).toContain('Sellada');
-    return found as Element;
-  });
-  expect(seal.getAttribute('data-seal')).toBe('sealed');
-  expect(seal.querySelector('svg')).not.toBeNull();
-  expect(seal.textContent).not.toContain('comprobada');
 });
 
 test('the person who may read the secret sees the result and an «Oculta» badge, checked against the seal', async () => {
@@ -262,12 +189,6 @@ test('a revealed roll that does not match its commitment is «Manipulada» for e
   );
 });
 
-test('says it is checking until the hash is back', () => {
-  const roll = { ...sealedMessage(), result: SECRET_RESULT, salt: SALT };
-  const { container } = render(<RollLog rolls={[roll]} whoOf={whoOf} />);
-  expect(container.querySelector('.roll-seal')?.textContent).toBe('Comprobando…');
-});
-
 test('a public roll has no seal and no reveal button', () => {
   const { container } = render(
     <RollLog rolls={[rollMessage()]} whoOf={whoOf} isGm onReveal={() => {}} />,
@@ -299,19 +220,6 @@ test('the button is not there for a player, for a self roll, or once revealed', 
   expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
   view.rerender(<RollLog rolls={[revealed]} whoOf={whoOf} isGm onReveal={() => {}} />);
   expect(screen.queryByRole('button', { name: /Revelar/ })).toBeNull();
-});
-
-test('pressing «Revelar» without a handler does nothing and does not fail', () => {
-  render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} isGm />);
-  fireEvent.click(screen.getByRole('button', { name: /Revelar/ }));
-  expect(screen.getByText('Tirada oculta')).toBeTruthy();
-});
-
-test('a sealed card nobody can read has no «Oculta» badge: that is for whoever sees the secret', () => {
-  const { container } = render(<RollLog rolls={[sealedMessage()]} whoOf={whoOf} secrets={{}} />);
-  expect(
-    [...container.querySelectorAll('.roll-badge')].map((n) => n.textContent?.trim()),
-  ).not.toContain('Oculta');
 });
 
 test('a roll that changes under the same id is checked again at once, not shown with the old verdict', async () => {

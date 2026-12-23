@@ -41,7 +41,7 @@ export function hash(a: number, b: number): number {
 }
 
 /** A number from 0 up to but not including 1, from the pair. */
-export const unit = (a: number, b: number): number => hash(a, b) / 4294967296;
+const unit = (a: number, b: number): number => hash(a, b) / 4294967296;
 
 /** How many of 1024 pieces stay so that `count` cells with `perCell` pieces each draw about `cap`. */
 const keepOf = (cap: number, count: number, perCell: number): number =>

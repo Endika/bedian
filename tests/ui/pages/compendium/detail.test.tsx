@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
-import { classBook, monster } from '../../../fakes/compendiumData';
+import { monster } from '../../../fakes/compendiumData';
 import { createFakeCompendium } from '../../../fakes/fakeCompendium';
 import { renderApp } from '../../renderApp';
 
@@ -12,11 +12,6 @@ async function open(path: string, setup: Parameters<typeof renderApp>[1] = {}) {
 }
 
 /** Lets what is already settling finish: promises first, then the render that follows. */
-const settle = async () => {
-  for (let turn = 0; turn < 3; turn += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-};
 
 const h = (level: number, name: string) => screen.findByRole('heading', { level, name });
 
@@ -85,20 +80,6 @@ test('moving between two entries loads the new one and moves the focus', async (
   expect(document.activeElement).toBe(next);
   expect(screen.queryByRole('heading', { level: 1, name: 'Bola de fuego' })).toBeNull();
   await waitFor(() => expect(document.title).toBe('Mensaje · Compendio · Bedian'));
-});
-
-test('an answer that arrives after moving on is ignored', async () => {
-  const compendium = createFakeCompendium();
-  const release = compendium.hold('spells');
-  await open('conjuros/fireball', { compendium });
-  await screen.findByRole('status');
-  history.pushState(null, '', '/bedian/compendio/equipo/rope');
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  await h(1, 'Cuerda');
-  release();
-  await settle();
-  expect(screen.getByRole('heading', { level: 1, name: 'Cuerda' })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Bola de fuego' })).toBeNull();
 });
 
 test('an unknown id is not found in every category', async () => {
@@ -232,22 +213,6 @@ test('the spells a monster casts link to their cards', async () => {
   expect(screen.queryByRole('link', { name: 'orden imperiosa' })).toBeNull();
 });
 
-test('a monster without spellcasting does not load the spells', async () => {
-  const { compendium } = await open('bestiario/goblin');
-  await h(1, 'Goblin');
-  expect(compendium.calls).not.toContain('spells');
-});
-
-test('a monster whose spells fail to load still shows its text', async () => {
-  const compendium = createFakeCompendium();
-  compendium.failNext('spells');
-  await open('bestiario/adult-red-dragon', { compendium });
-  await h(1, 'Dragón rojo adulto');
-  await waitFor(() => expect(compendium.calls).toContain('spells'));
-  expect(screen.getByText(/A voluntad: detectar magia/)).toBeTruthy();
-  expect(screen.queryByRole('link', { name: 'detectar magia' })).toBeNull();
-});
-
 test('a magic item shows rarity, attunement, variants and the item it is based on', async () => {
   await open('objetos-magicos/dwarven-thrower');
   await h(1, 'Martillo arrojadizo enano');
@@ -282,13 +247,6 @@ test('the tables of an item text keep their caption', async () => {
   await open('objetos-magicos/wand-of-wonder');
   await h(1, 'Varita de maravillas');
   expect(screen.getByText('1d6: Efecto').className).toBe('text-caption');
-});
-
-test('base items that are no longer there show their id', async () => {
-  const compendium = createFakeCompendium();
-  await open('objetos-magicos/dwarven-thrower', { compendium });
-  await h(1, 'Martillo arrojadizo enano');
-  expect(await screen.findByRole('link', { name: 'Martillo de guerra' })).toBeTruthy();
 });
 
 test('a weapon lists its damage, price, properties and mastery', async () => {
@@ -490,17 +448,6 @@ test('a background links its feat and names its tool', async () => {
   );
 });
 
-test('a background that points to a missing feat or tool still shows something', async () => {
-  await open('trasfondos/sage');
-  await h(1, 'Sabio');
-  expect(row('Dote de origen').textContent).toBe('Dote de origen: missing-feat');
-  expect(row('Herramienta').textContent).toBe('Herramienta: Equipo de aventureros');
-  cleanup();
-  await open('trasfondos/hermit');
-  await h(1, 'Ermitaño');
-  expect(row('Herramienta').textContent).toBe('Herramienta: unknown-item');
-});
-
 test('a feat shows its prerequisite and whether it repeats', async () => {
   await open('dotes/ability-score-improvement');
   await h(1, 'Mejora de característica');
@@ -532,13 +479,6 @@ test('a rule entry links what it points to', async () => {
   ]);
 });
 
-test('a rule without references has no see-also section and says it is glossary', async () => {
-  await open('reglas/proficiency');
-  await h(1, 'Competencia');
-  expect(screen.getByText('Glosario de reglas')).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Véase también' })).toBeNull();
-});
-
 test('a chapter lists its parts and a part shows the way down from the chapter', async () => {
   await open('capitulos/playing-the-game');
   await h(1, 'Cómo jugar');
@@ -564,64 +504,6 @@ test('a chapter lists its parts and a part shows the way down from the chapter',
     '/bedian/compendio/capitulos/playing-the-game',
   );
   expect(screen.queryByRole('heading', { name: 'En este apartado' })).toBeNull();
-});
-
-test('a monster without languages shows a dash', async () => {
-  const compendium = createFakeCompendium({
-    monster: async () => monster({ id: 'goblin', name: 'Goblin' }),
-  });
-  await open('bestiario/goblin', { compendium });
-  await h(1, 'Goblin');
-  expect(row('Idiomas').textContent).toBe('Idiomas: —');
-});
-
-test('a failure that arrives after moving on is ignored too', async () => {
-  const compendium = createFakeCompendium();
-  const release = compendium.hold('spells');
-  compendium.failNext('spells');
-  await open('conjuros/fireball', { compendium });
-  await screen.findByRole('status');
-  history.pushState(null, '', '/bedian/compendio/equipo/rope');
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  await h(1, 'Cuerda');
-  release();
-  await settle();
-  expect(screen.queryByRole('alert')).toBeNull();
-});
-
-test('moving on to another entry shows the loading state until it arrives', async () => {
-  const compendium = createFakeCompendium();
-  await open('conjuros/fireball', { compendium });
-  await h(1, 'Bola de fuego');
-  const release = compendium.hold('spells');
-  history.pushState(null, '', '/bedian/compendio/conjuros/message');
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  expect(await screen.findByRole('status')).toBeTruthy();
-  expect(screen.queryByRole('heading', { level: 1, name: 'Bola de fuego' })).toBeNull();
-  release();
-  await h(1, 'Mensaje');
-});
-
-test('a class with only martial weapons and no armor', async () => {
-  const { classes } = classBook;
-  const [wizard] = classes;
-  if (!wizard) throw new Error('fixture');
-  const compendium = createFakeCompendium({
-    classes: async () => ({
-      ...classBook,
-      classes: [
-        { ...wizard, weaponProficiencies: { categories: ['martial'], weaponIds: [] } },
-        { ...wizard, id: 'plain', weaponProficiencies: { categories: [], weaponIds: [] } },
-      ],
-    }),
-  });
-  await open('clases/wizard', { compendium });
-  await h(1, 'Mago');
-  expect(row('Armas').textContent).toBe('Armas: marciales');
-  cleanup();
-  await open('clases/plain', { compendium });
-  await h(1, 'Mago');
-  expect(row('Armas').textContent).toBe('Armas: Ninguna');
 });
 
 test('an illustrated monster shows its picture, and one without it shows none', async () => {

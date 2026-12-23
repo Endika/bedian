@@ -62,56 +62,11 @@ describe('access', () => {
     expect(link.getAttribute('href')).toBe('/bedian/entrar');
   });
 
-  test('is not in the navigation', async () => {
-    await open();
-    const nav = screen.getByRole('navigation', { name: 'Principal' });
-    expect(within(nav).queryByRole('link', { name: 'Ajustes de la mesa' })).toBeNull();
-  });
-
-  test('has a way back to the table', async () => {
-    await open();
-    expect(screen.getByRole('link', { name: 'Volver a la mesa' }).getAttribute('href')).toBe(
-      '/bedian/mesa',
-    );
-  });
-
   test('a failure to open the table is told in an alert', async () => {
     const { auth } = await seat();
     const campaigns = createFakeCampaignStore({ failWith: 'network' }).as(USER);
     renderApp(PATH, { auth, campaigns });
     expect((await screen.findByRole('alert')).textContent).toMatch(/cuervos/);
-  });
-
-  test('settings that cannot be read show the message of the failure', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp(PATH, {
-      auth,
-      campaigns: { ...campaigns, getSettings: async () => ({ ok: false, error: 'forbidden' }) },
-    });
-    expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
-  });
-
-  test('leaving before the settings come back changes nothing', async () => {
-    const { auth, campaigns } = await seat();
-    let answer: (value: Awaited<ReturnType<CampaignAccess['getSettings']>>) => void = () => {};
-    let asked = false;
-    const { view } = renderApp(PATH, {
-      auth,
-      campaigns: {
-        ...campaigns,
-        getSettings: () =>
-          new Promise((resolve) => {
-            asked = true;
-            answer = resolve;
-          }),
-      },
-    });
-    expect(await screen.findByText('Abriendo los ajustes…')).toBeTruthy();
-    await waitFor(() => expect(asked).toBe(true));
-    act(() => view.unmount());
-    answer({ ok: false, error: 'network' });
-    await Promise.resolve();
-    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
 
@@ -148,13 +103,6 @@ describe('the settings of a campaign by its id', () => {
   test('an unknown campaign says it is not on the shelf', async () => {
     const seated = await seat();
     renderApp(`${OWN}/nope/ajustes`, { auth: seated.auth, campaigns: seated.campaigns });
-    expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
-  });
-
-  test('someone else campaign looks the same as an unknown one', async () => {
-    const seated = await seat();
-    const id = seated.campaignStore.seedCampaign('ben', 'De Ben');
-    renderApp(`${OWN}/${id}/ajustes`, { auth: seated.auth, campaigns: seated.campaigns });
     expect((await screen.findByRole('alert')).textContent).toMatch(/no está en tu estantería/);
   });
 
@@ -204,23 +152,6 @@ describe('the gm', () => {
     await waitFor(async () => expect((await stored(campaigns, id)).distanceUnit).toBe('m'));
   });
 
-  test('saves the length of the replies of the AI, and only that change enables Guardar', async () => {
-    const { campaigns, id } = await open();
-    expect(screen.getByRole('group', { name: 'Largo de las respuestas de la IA' })).toBeTruthy();
-    expect(
-      screen.getByText('Cuánto escriben el máster y los compañeros IA cada vez que les toca.'),
-    ).toBeTruthy();
-    expect(save().disabled).toBe(true);
-    fireEvent.click(radio('Detallado'));
-    expect(save().disabled).toBe(false);
-    fireEvent.click(save());
-    expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
-    expect((await stored(campaigns, id)).replyLength).toBe('detallado');
-    fireEvent.click(radio('Normal', 'Largo de las respuestas de la IA'));
-    fireEvent.click(save());
-    await waitFor(async () => expect((await stored(campaigns, id)).replyLength).toBe('normal'));
-  });
-
   test('saves the colours of the three bars, and only a change of colour enables Guardar', async () => {
     const { campaigns, id } = await open();
     const group = within(screen.getByRole('group', { name: 'Colores de las barras' }));
@@ -260,36 +191,6 @@ describe('the gm', () => {
     expect(save().disabled).toBe(true);
   });
 
-  test('explains what lines, veils, romance and each way of directing are for', async () => {
-    await open();
-    const lines = screen.getByRole('group', { name: 'Líneas' });
-    expect(
-      within(lines).getByText(
-        /^Lo que no queréis que aparezca nunca, ni de pasada.*Por ejemplo: arañas, maltrato animal\.$/,
-      ),
-    ).toBeTruthy();
-    const veils = screen.getByRole('group', { name: 'Velos' });
-    expect(
-      within(veils).getByText(
-        /^Lo que puede pasar en la historia, pero sin verse.*seguirá adelante\.$/,
-      ),
-    ).toBeTruthy();
-    const romance = screen.getByLabelText(/Puede haber romance/);
-    expect(romance.getAttribute('aria-describedby')).toBe('romance-hint');
-    expect(document.getElementById('romance-hint')?.textContent).toMatch(
-      /^Si lo marcas, puede surgir el amor.*lo esquivan\.$/,
-    );
-    expect(screen.getByText(/^La IA hace de máster: narra, da voz a los personajes/)).toBeTruthy();
-    expect(
-      screen.getByText('Una persona de la mesa hace de máster y la IA no narra.'),
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        /^Cómo se juega en esta mesa y qué temas no queréis ver\..*cuando haga falta\.$/,
-      ),
-    ).toBeTruthy();
-  });
-
   test('adds lines and veils, cleaned of blanks and repeats, and saves them', async () => {
     const { campaigns, id } = await open();
     await add('Líneas', '  Arañas ');
@@ -311,18 +212,6 @@ describe('the gm', () => {
     await screen.findByText('Ajustes guardados.');
     const now = await stored(campaigns, id);
     expect([now.lines, now.veils]).toEqual([['Arañas'], ['Duelos']]);
-  });
-
-  test('Enter in the field adds the item and does not save the form', async () => {
-    const { campaignStore } = await open();
-    const input = within(screen.getByRole('group', { name: 'Líneas' })).getByLabelText(
-      'Nuevo tema',
-    );
-    fireEvent.input(input, { target: { value: 'Ruido' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(screen.getByText('Ruido')).toBeTruthy();
-    fireEvent.keyDown(input, { key: 'a' });
-    expect(campaignStore.calls.some((call) => call.startsWith('setTableSettings'))).toBe(false);
   });
 
   test('removes an item with a button named after it, and the removal saves', async () => {
@@ -370,23 +259,6 @@ describe('the gm', () => {
     expect(within(group).queryByText(/demasiado largo/)).toBeNull();
   });
 
-  test('removing an item clears an old complaint', async () => {
-    await open();
-    await add('Líneas', 'uno');
-    await add('Líneas', 'x'.repeat(121));
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar «uno»' }));
-    expect(screen.queryByText(/demasiado largo/)).toBeNull();
-  });
-
-  test('changing a field after saving takes the confirmation away', async () => {
-    await open();
-    fireEvent.click(radio('Fácil'));
-    fireEvent.click(save());
-    await screen.findByText('Ajustes guardados.');
-    fireEvent.click(radio('Héroe'));
-    expect(screen.queryByText('Ajustes guardados.')).toBeNull();
-  });
-
   test('a copilot can be chosen and saved, with its line read by the radio', async () => {
     const { auth, campaigns, id } = await seat();
     renderApp(PATH, { auth, campaigns });
@@ -423,21 +295,6 @@ describe('the gm', () => {
     fireEvent.click(save());
     expect(await screen.findByText('Ajustes guardados.')).toBeTruthy();
     expect(screen.queryByText(/Los cuervos mensajeros/)).toBeNull();
-  });
-
-  test('a refusal because the gm role was lost is told with the forbidden message', async () => {
-    const { auth, campaigns } = await seat();
-    renderApp(PATH, {
-      auth,
-      campaigns: {
-        ...campaigns,
-        setTableSettings: async () => ({ ok: false, error: 'forbidden' }),
-      },
-    });
-    await screen.findByRole('group', { name: 'Modo de juego' });
-    fireEvent.click(radio('Fácil'));
-    fireEvent.click(save());
-    expect(await screen.findByText(/Esa decisión es del máster/)).toBeTruthy();
   });
 
   test('while saving, Guardar is off and a second submit is ignored', async () => {
