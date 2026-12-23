@@ -1,10 +1,11 @@
-import { costOf, PRICES } from '../../domain/ai/CostLedger';
+import { costOf, type TokenUsage } from '../../domain/ai/CostLedger';
 import type {
   AiErrorCode,
   ContextBlock,
   GmTurnDeps,
   NarrationBlock,
   NarrationVerdict,
+  RawToolCall,
   SpokeEvent,
   TurnRole,
 } from './gmPorts';
@@ -90,6 +91,73 @@ const describe = (result: ToolResult): string => {
   return `- ${result.id} ${name}: error ${result.code} ${data}${result.detail === undefined ? '' : ` (${result.detail})`}`;
 };
 
+/** The context of the next step: the one of the turn and, once something was called or refused, what came of it. */
+const contextWith = (
+  blocks: readonly ContextBlock[],
+  feedback: readonly string[],
+): ContextBlock[] =>
+  feedback.length === 0
+    ? [...blocks]
+    : [
+        ...blocks,
+        { kind: 'turns', content: [FEEDBACK_HEADER, ...feedback].join('\n'), cacheable: false },
+      ];
+
+/** Settles what was booked for a model call with what it really cost; a failure only leaves the estimate booked. */
+async function settle<Tool extends { name: string }>(
+  { reserver, prices, log }: TurnLoopDeps<Tool>,
+  { userId, campaignId, role }: TurnPlay,
+  reservationId: string,
+  { model, ...tokens }: TokenUsage & { model: string },
+  durationMs: number,
+): Promise<void> {
+  const cost = costOf(tokens, model, prices);
+  if (!cost.ok) return log(`ledger_${cost.error}`);
+  const settled = await reserver.settle(reservationId, {
+    userId,
+    campaignId,
+    role,
+    model,
+    ...tokens,
+    costMicrousd: cost.microusd,
+    durationMs,
+  });
+  if (!settled.ok) log(`ledger_${settled.error}`);
+}
+
+/** Validates and runs the calls of one step, one after another; those over the most a step may make are refused. */
+async function runCalls<Tool extends { name: string }>(
+  { limits, tools, validateToolCall }: TurnLoopDeps<Tool>,
+  { userId, campaignId, boardId, stepKey, run }: TurnPlay,
+  calls: readonly RawToolCall[],
+  step: number,
+): Promise<ToolResult[]> {
+  const refused = (id: string, code: string, detail: string): ToolResult => ({
+    id,
+    name: null,
+    ok: false,
+    code,
+    data: {},
+    detail,
+  });
+  const results: ToolResult[] = [];
+  for (const [index, raw] of calls.entries()) {
+    if (index >= limits.maxCallsPerStep) {
+      const detail = `at most ${limits.maxCallsPerStep} tool calls per answer`;
+      results.push(refused(raw.id, 'too_many_calls', detail));
+      continue;
+    }
+    const verdict = validateToolCall(raw, tools);
+    const callKey = stepKey === undefined ? undefined : `${stepKey}:${step}:${index}`;
+    results.push(
+      verdict.ok
+        ? await run({ userId, campaignId, boardId, callKey }, verdict.call)
+        : refused(verdict.callId, 'invalid_call', verdict.error),
+    );
+  }
+  return results;
+}
+
 /**
  * The loop of a turn of the AI, whoever plays it. Before each model call its estimate is booked
  * against the spend caps, and after it the booking is settled with what the call really cost. Each answer is checked by the code: narration that does not fit
@@ -102,8 +170,7 @@ export async function playTurn<Tool extends { name: string }>(
   play: TurnPlay,
 ): Promise<TurnReply> {
   const { limits } = deps;
-  const { userId, campaignId, boardId } = play;
-  const context = { userId, campaignId, boardId };
+  const { userId, campaignId } = play;
   const now = () => deps.clock.now().getTime();
   const blocks: NarrationBlock[] = [];
   const tools: ToolResult[] = [];
@@ -151,94 +218,35 @@ export async function playTurn<Tool extends { name: string }>(
     const calledAt = now();
     const answer = await deps.gm.takeTurn({
       role: play.role,
-      context: [
-        ...play.blocks,
-        ...(feedback.length === 0
-          ? []
-          : [
-              {
-                kind: 'turns' as const,
-                content: [FEEDBACK_HEADER, ...feedback].join('\n'),
-                cacheable: false,
-              },
-            ]),
-      ],
+      context: contextWith(play.blocks, feedback),
       tools: deps.tools,
     });
     if (!answer.ok) return halt(answer.error);
     steps += 1;
-    const { usage } = answer.turn;
-    const { model, ...tokens } = usage;
-    const cost = costOf(tokens, model, deps.prices ?? PRICES);
-    if (cost.ok) {
-      const settled = await deps.reserver.settle(reserved.id, {
-        userId,
-        campaignId,
-        role: play.role,
-        model,
-        ...tokens,
-        costMicrousd: cost.microusd,
-        durationMs: now() - calledAt,
-      });
-      if (!settled.ok) deps.log(`ledger_${settled.error}`);
-    } else {
-      deps.log(`ledger_${cost.error}`);
-    }
+    const { turn } = answer;
+    await settle(deps, play, reserved.id, turn.usage, now() - calledAt);
 
-    const lines: string[] = [];
-    if (answer.turn.read !== undefined) deps.log(`narration_read: ${answer.turn.read}`);
-    const narration = play.validateNarration(answer.turn.narration);
+    if (turn.read !== undefined) deps.log(`narration_read: ${turn.read}`);
+    feedback.push(`Step ${steps}:`);
+    const narration = play.validateNarration(turn.narration);
     if (narration.ok) {
       blocks.push(...narration.blocks);
     } else {
       refused = true;
       deps.log(`narration_refused: ${narration.error}`);
-      lines.push(`- narration refused: ${narration.error}`);
+      feedback.push(`- narration refused: ${narration.error}`);
       if (play.endsAtAcceptedNarration) {
-        feedback.push(`Step ${steps}:`, ...lines, DISCARDED_CALLS);
+        feedback.push(DISCARDED_CALLS);
         continue;
       }
     }
 
-    const results: ToolResult[] = [];
-    for (const [index, raw] of answer.turn.toolCalls.entries()) {
-      if (index >= limits.maxCallsPerStep) {
-        results.push({
-          id: raw.id,
-          name: null,
-          ok: false,
-          code: 'too_many_calls',
-          data: {},
-          detail: `at most ${limits.maxCallsPerStep} tool calls per answer`,
-        });
-        continue;
-      }
-      const verdict = deps.validateToolCall(raw, deps.tools);
-      results.push(
-        verdict.ok
-          ? await play.run(
-              {
-                ...context,
-                callKey:
-                  play.stepKey === undefined ? undefined : `${play.stepKey}:${steps}:${index}`,
-              },
-              verdict.call,
-            )
-          : {
-              id: verdict.callId,
-              name: null,
-              ok: false,
-              code: 'invalid_call',
-              data: {},
-              detail: verdict.error,
-            },
-      );
-    }
+    const results = await runCalls(deps, play, turn.toolCalls, steps);
     tools.push(...results);
-    feedback.push(`Step ${steps}:`, ...lines, ...results.map(describe));
-
-    if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration))
+    feedback.push(...results.map(describe));
+    if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {
       return finish('done');
+    }
   }
   return finish('max_steps');
 }
