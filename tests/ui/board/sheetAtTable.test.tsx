@@ -268,13 +268,13 @@ describe('the sheet after the day ends', () => {
     await screen.findByText('Hay cambios sin guardar.');
     const before = gets(world);
     tableEvents.emit(world.campaignId, { kind: 'days' });
-    const note = await screen.findByText(/La ficha ha cambiado con un descanso/);
+    const note = await screen.findByText(/La ficha ha cambiado en la partida/);
     expect(note).toBeTruthy();
     expect(gets(world)).toBe(before);
     expect(screen.getByText('Hay cambios sin guardar.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Recargar la ficha' }));
     await waitFor(() =>
-      expect(screen.queryByText(/La ficha ha cambiado con un descanso/)).toBeNull(),
+      expect(screen.queryByText(/La ficha ha cambiado en la partida/)).toBeNull(),
     );
     await waitFor(() => expect(gets(world)).toBeGreaterThan(before));
     await waitFor(() => expect(screen.queryByText('Hay cambios sin guardar.')).toBeNull());
@@ -284,10 +284,44 @@ describe('the sheet after the day ends', () => {
     const { world, tableEvents } = await resting();
     fireEvent.click(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' }));
     tableEvents.emit(world.campaignId, { kind: 'days' });
-    await screen.findByText(/La ficha ha cambiado con un descanso/);
+    await screen.findByText(/La ficha ha cambiado en la partida/);
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     await waitFor(() =>
-      expect(screen.queryByText(/La ficha ha cambiado con un descanso/)).toBeNull(),
+      expect(screen.queryByText(/La ficha ha cambiado en la partida/)).toBeNull(),
     );
+  });
+
+  const wound = async (world: TableWorld, current: number) => {
+    const mine = world.characters.as(USER);
+    const found = await mine.get(CHARACTER);
+    if (!found.ok || found.value === null) throw new Error('no character');
+    const { character, updatedAt } = found.value;
+    const hitPoints = { ...character.hitPoints, current };
+    const saved = await mine.update({ ...character, hitPoints }, updatedAt);
+    if (!saved.ok) throw new Error(saved.error);
+  };
+  const shownHp = () => screen.getByLabelText<HTMLInputElement>('Puntos de golpe actuales').value;
+
+  test.each(['combat', 'events'] as const)(
+    'shows what the game did to it when the table tells of %s',
+    async (kind) => {
+      const { world, tableEvents } = await resting();
+      await wound(world, 3);
+      tableEvents.emit(world.campaignId, { kind });
+      await waitFor(() => expect(shownHp()).toBe('3'));
+    },
+  );
+
+  test('stays as it is, with what was typed and not saved, when the game did not change it', async () => {
+    const { world, tableEvents } = await resting();
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(screen.queryByText('Hay cambios sin guardar.')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' }));
+    const before = gets(world);
+    tableEvents.emit(world.campaignId, { kind: 'events' });
+    await waitFor(() => expect(gets(world)).toBe(before + 1));
+    expect(await screen.findByText('Hay cambios sin guardar.')).toBeTruthy();
+    expect(screen.queryByText(/La ficha ha cambiado en la partida/)).toBeNull();
   });
 });

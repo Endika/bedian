@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'preact/hooks';
 import type { SheetTarget } from '../../application/board/table/sheetTarget';
 import { campaignNameOf, loadHomebrewTable } from '../../application/campaign/homebrewTable';
 import { monsterTypeLine } from '../../application/compendium/format';
-import { isNoticeOf } from '../../application/table/noticeRules';
+import { changesSheets, isNoticeOf } from '../../application/table/noticeRules';
 import { useLiveRefresh } from '../board/useLiveRefresh';
 import { LoadedCharacter } from '../pages/characters/sheet/LoadedCharacter';
 import { SheetView } from '../pages/characters/sheet/SheetView';
@@ -26,14 +26,17 @@ type Props = {
 };
 
 const RESTED_NOTE =
-  'La ficha ha cambiado con un descanso, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
+  'La ficha ha cambiado en la partida, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
 const RELOAD = 'Recargar la ficha';
 /** What stands for the name of the campaign when it cannot be read. */
 const NAMELESS = 'Esta campaña';
 const NO_RULINGS =
   'No he podido comprobar qué creaciones cuentan en esta mesa: la ficha las muestra todas como válidas.';
 
-/** A character's sheet that is read again when the day of the table ends, unless it holds changes that are not saved: those are never replaced unasked. */
+/**
+ * A character's sheet that is read again when the day of the table ends and when the game changes it (a blow, a cure),
+ * unless it holds changes that are not saved: those are never replaced unasked.
+ */
 function RestedSheet({
   campaignId,
   rests,
@@ -49,11 +52,26 @@ function RestedSheet({
   const [revision, setRevision] = useState(0);
   const [behind, setBehind] = useState(false);
   const dirty = useRef(false);
+  /** The newest version the sheet has shown or saved. */
+  const known = useRef('');
+  const knows = (updatedAt: string) => {
+    if (updatedAt > known.current) known.current = updatedAt;
+  };
   const rested = () => {
     if (dirty.current) setBehind(true);
     else setRevision((count) => count + 1);
   };
   useLiveRefresh(campaignId, isNoticeOf('days'), rested);
+  const played = async () => {
+    const { characters } = services;
+    const found = await (target.own
+      ? characters.get(target.characterId)
+      : characters.getInParty(target.characterId));
+    if (known.current !== '' && found.ok && (found.value?.updatedAt ?? '') > known.current) {
+      rested();
+    }
+  };
+  useLiveRefresh(campaignId, changesSheets, () => void played());
   const { state: table } = useLoad(
     () => loadHomebrewTable(services, campaignId, target.characterId),
     [services, campaignId, target.characterId, revision],
@@ -99,32 +117,36 @@ function RestedSheet({
         title={target.label}
         source={target.own ? 'own' : 'party'}
       >
-        {(opened) => (
-          <>
-            {table.status === 'failed' && opened.stored.character.homebrew ? (
-              <p class="compendium-notice" role="status">
-                {NO_RULINGS}
-              </p>
-            ) : null}
-            {!target.own && table.status === 'ready' && table.data.humanGm ? (
-              <GiveHomebrew
-                character={opened.stored.character}
-                profile={opened.profile}
+        {(opened) => {
+          knows(opened.stored.updatedAt);
+          return (
+            <>
+              {table.status === 'failed' && opened.stored.character.homebrew ? (
+                <p class="compendium-notice" role="status">
+                  {NO_RULINGS}
+                </p>
+              ) : null}
+              {!target.own && table.status === 'ready' && table.data.humanGm ? (
+                <GiveHomebrew
+                  character={opened.stored.character}
+                  profile={opened.profile}
+                  origin={origin}
+                />
+              ) : null}
+              <SheetView
+                {...opened}
                 origin={origin}
+                table={table.status === 'ready' ? table.data : null}
+                mode={target.own ? 'table' : 'viewing'}
+                onSaved={knows}
+                onDirty={(now) => {
+                  dirty.current = now;
+                  if (!now) setBehind(false);
+                }}
               />
-            ) : null}
-            <SheetView
-              {...opened}
-              origin={origin}
-              table={table.status === 'ready' ? table.data : null}
-              mode={target.own ? 'table' : 'viewing'}
-              onDirty={(now) => {
-                dirty.current = now;
-                if (!now) setBehind(false);
-              }}
-            />
-          </>
-        )}
+            </>
+          );
+        }}
       </LoadedCharacter>
     </>
   );
@@ -163,7 +185,13 @@ export function SheetPanel({ target, back, campaignId, rests, asksRests = false 
         </button>
       ) : null}
       {target.kind === 'character' ? (
-        <RestedSheet campaignId={campaignId} rests={rests} asksRests={asksRests} target={target} />
+        <RestedSheet
+          key={target.characterId}
+          campaignId={campaignId}
+          rests={rests}
+          asksRests={asksRests}
+          target={target}
+        />
       ) : null}
       {target.kind === 'monster' ? (
         <MonsterSheet key={target.monsterId} monsterId={target.monsterId} label={target.label} />

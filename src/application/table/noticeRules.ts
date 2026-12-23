@@ -23,3 +23,7 @@ export function changesBoardList(notice: TableNotice, knownIds: readonly string[
 export function isNoticeOf(kind: TableNotice['kind']): (notice: TableNotice) => boolean {
   return (notice) => notice.kind === kind;
 }
+
+/** Whether what the notice tells of may have changed the sheet of a character: a fight, or something told at the table. */
+export const changesSheets = ({ kind }: TableNotice): boolean =>
+  kind === 'combat' || kind === 'events';
