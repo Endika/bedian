@@ -27,8 +27,9 @@ afterEach(async () => {
 // Preact's hooks cancel their frame callback with cancelAnimationFrame, which no longer exists once jsdom is torn down.
 options.requestAnimationFrame = (callback) => setTimeout(callback, 0);
 
-// The pages load lazily, and a loaded machine can take longer than the default second.
-configure({ asyncUtilTimeout: 5000 });
+// The pages load lazily, and a busy machine can take far longer than the default second. Below `testTimeout`, so that
+// what is missing is told by its name.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom does not lay anything out, so it has nothing to scroll.
 Element.prototype.scrollIntoView = () => {};

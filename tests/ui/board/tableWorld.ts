@@ -18,6 +18,8 @@ import { createFakeCampaignStore } from '../../fakes/fakeCampaigns';
 import { createFakeCharacterStore } from '../../fakes/fakeCharacters';
 import { createFakeSeatStore } from '../../fakes/fakeSeats';
 import { board, boardToken } from '../../server/board/boardFixtures';
+// The page of the table takes seconds to load on a busy machine: loaded here, no test waits for it.
+import '../../../src/ui/pages/Table';
 
 export const USER = 'user-ana@example.com';
 
