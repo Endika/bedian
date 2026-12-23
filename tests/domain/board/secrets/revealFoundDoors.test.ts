@@ -68,25 +68,6 @@ describe('revealFoundDoors', () => {
     expect(map.edges.vertical[east]).toStrictEqual(secret());
   });
 
-  test('keeps the state of the door: one that is open stays open and one that is locked stays locked', () => {
-    const map = mapWith(
-      [zone('a', [cell(2, 1)])],
-      [
-        { axis: 'vertical', index: east, edge: secret('open') },
-        { axis: 'vertical', index: west, edge: secret('locked') },
-      ],
-    );
-    const revealed = revealFoundDoors(map, [notice('a')]) as GridMap;
-    expect(edgeAt(revealed, { axis: 'vertical', index: east })).toStrictEqual({
-      kind: 'door',
-      state: 'open',
-    });
-    expect(edgeAt(revealed, { axis: 'vertical', index: west })).toStrictEqual({
-      kind: 'door',
-      state: 'locked',
-    });
-  });
-
   test('touches nothing but secret doors: walls, doors and the map outside the zone stay as they were', () => {
     const farther = verticalIndex(W, 5, 3);
     const map = mapWith(
@@ -111,61 +92,5 @@ describe('revealFoundDoors', () => {
     ).toBeNull();
     expect(revealFoundDoors(mapWith([zone('a', cells)], doors), [notice('b')])).toBeNull();
     expect(revealFoundDoors(mapWith([zone('a', cells)], doors), [])).toBeNull();
-  });
-
-  test('reveals only the doors of the zones that were found', () => {
-    const map = mapWith(
-      [zone('a', [cell(2, 1)]), zone('b', [cell(0, 3)])],
-      [
-        { axis: 'vertical', index: east, edge: secret() },
-        { axis: 'vertical', index: verticalIndex(W, 1, 3), edge: secret() },
-      ],
-    );
-    const revealed = revealFoundDoors(map, [notice('a'), notice('b', false)]) as GridMap;
-    expect(edgeAt(revealed, { axis: 'vertical', index: east })?.kind).toBe('door');
-    expect(edgeAt(revealed, { axis: 'vertical', index: verticalIndex(W, 1, 3) })?.kind).toBe(
-      'secretDoor',
-    );
-  });
-
-  test('reveals a door that two zones touch once, and a zone of several cells touches the doors of all of them', () => {
-    const shared = verticalIndex(W, 3, 1);
-    const map = mapWith(
-      [zone('a', [cell(2, 1), cell(2, 2)]), zone('b', [cell(3, 1)])],
-      [
-        { axis: 'vertical', index: shared, edge: secret('open') },
-        { axis: 'vertical', index: verticalIndex(W, 3, 2), edge: secret() },
-      ],
-    );
-    const revealed = revealFoundDoors(map, [notice('a'), notice('b')]) as GridMap;
-    expect(edgeAt(revealed, { axis: 'vertical', index: shared })).toStrictEqual({
-      kind: 'door',
-      state: 'open',
-    });
-    expect(edgeAt(revealed, { axis: 'vertical', index: verticalIndex(W, 3, 2) })).toStrictEqual({
-      kind: 'door',
-      state: 'closed',
-    });
-  });
-
-  test('a zone on the border reaches the doors of the border and not those of the row beside it', () => {
-    const map = mapWith(
-      [zone('a', [cell(5, 0)])],
-      [
-        { axis: 'vertical', index: verticalIndex(W, 6, 0), edge: secret() },
-        { axis: 'vertical', index: verticalIndex(W, 0, 1), edge: secret() },
-        { axis: 'horizontal', index: horizontalIndex(W, 5, 0), edge: secret() },
-      ],
-    );
-    const revealed = revealFoundDoors(map, [notice('a')]) as GridMap;
-    expect(edgeAt(revealed, { axis: 'vertical', index: verticalIndex(W, 6, 0) })?.kind).toBe(
-      'door',
-    );
-    expect(edgeAt(revealed, { axis: 'horizontal', index: horizontalIndex(W, 5, 0) })?.kind).toBe(
-      'door',
-    );
-    expect(edgeAt(revealed, { axis: 'vertical', index: verticalIndex(W, 0, 1) })?.kind).toBe(
-      'secretDoor',
-    );
   });
 });

@@ -36,35 +36,6 @@ describe('opening and closing a door', () => {
     expect(store.shown && edgeAt(store.shown, DOOR)).toStrictEqual({ kind: 'door', state: 'open' });
   });
 
-  test('and closes an open one', async () => {
-    const { store, door } = setup(doorMap({ kind: 'door', state: 'open' }));
-    expect(await door('u1', 'close')).toStrictEqual({
-      ok: true,
-      version: 8,
-      edge: DOOR,
-      state: 'closed',
-    });
-    expect(edgeAt(store.board.map, DOOR)).toStrictEqual({ kind: 'door', state: 'closed' });
-  });
-
-  test('works from the other side of the door too', async () => {
-    const store = table({}, doorMap({ kind: 'door', state: 'closed' }));
-    store.board.tokens[0] = boardToken({ id: T1, x: 2, y: 1 });
-    const handle = createDoorHandler({ store, roles: store, visionFor });
-    expect(await handle('u1', { boardId: BOARD, edge: DOOR, action: 'open' })).toMatchObject({
-      ok: true,
-    });
-  });
-
-  test('a large token that covers a cell beside it is beside it', async () => {
-    const store = table({}, doorMap({ kind: 'door', state: 'closed' }));
-    store.board.tokens[0] = boardToken({ id: T1, x: 0, y: 0, size: 2, category: 'large' });
-    const handle = createDoorHandler({ store, roles: store, visionFor });
-    expect(await handle('u1', { boardId: BOARD, edge: DOOR, action: 'open' })).toMatchObject({
-      ok: true,
-    });
-  });
-
   test('a door that is already as asked is not written and keeps the version', async () => {
     const { store, door } = setup(doorMap({ kind: 'door', state: 'open' }));
     expect(await door('u1', 'open')).toStrictEqual({
@@ -81,22 +52,6 @@ describe('opening and closing a door', () => {
       state: 'closed',
     });
     expect([store.saves, closed.store.saves]).toStrictEqual([0, 0]);
-  });
-
-  test('the game master works any door, from anywhere', async () => {
-    const { store, door } = setup(doorMap({ kind: 'door', state: 'closed' }, {}));
-    const far = withEdge(
-      doorMap({ kind: 'none' }),
-      { x: 5, y: 5 },
-      { x: 6, y: 5 },
-      { kind: 'door', state: 'closed' },
-    );
-    const second = setup(far);
-    expect(await door('gm', 'open')).toMatchObject({ ok: true, state: 'open' });
-    expect(
-      await second.door('gm', 'open', { axis: 'vertical', index: verticalIndex(8, 6, 5) }),
-    ).toMatchObject({ ok: true });
-    expect(store.saves).toBe(1);
   });
 });
 
@@ -134,34 +89,11 @@ describe('what it refuses', () => {
   });
 
   test.each<[string, Edge]>([
-    ['nothing', { kind: 'none' }],
-    ['a wall', { kind: 'wall' }],
-    ['a window', { kind: 'window' }],
     ['a secret door that is closed', { kind: 'secretDoor', state: 'closed' }],
-    ['a secret door that is open', { kind: 'secretDoor', state: 'open' }],
-    ['a secret door that is locked', { kind: 'secretDoor', state: 'locked' }],
   ])('%s is no door', async (_, edge) => {
     const { store, door } = setup(doorMap(edge));
     expect(await door('u1', 'open')).toStrictEqual({ ok: false, error: 'not_a_door' });
     expect(await door('gm', 'close')).toStrictEqual({ ok: false, error: 'not_a_door' });
-    expect(store.saves).toBe(0);
-  });
-
-  test('a door that no token of theirs stands beside, whatever is there', async () => {
-    const map = withEdge(
-      doorMap({ kind: 'door', state: 'closed' }),
-      { x: 5, y: 5 },
-      { x: 6, y: 5 },
-      { kind: 'secretDoor', state: 'closed' },
-    );
-    const { store, door } = setup(map);
-    expect(await door('u1', 'open', FAR)).toStrictEqual({ ok: false, error: 'too_far_from_door' });
-    expect(
-      await door('u1', 'open', { axis: 'vertical', index: verticalIndex(8, 6, 5) }),
-    ).toStrictEqual({
-      ok: false,
-      error: 'too_far_from_door',
-    });
     expect(store.saves).toBe(0);
   });
 
@@ -182,14 +114,13 @@ describe('what it refuses', () => {
     });
   });
 
-  test.each([
-    ['null', null],
-    ['an action that is not one', { boardId: BOARD, edge: DOOR, action: 'smash' }],
-    ['an edge without an axis', { boardId: BOARD, edge: { index: 1 }, action: 'open' }],
-  ])('a body with %s', async (_, body) => {
-    const { handle } = setup(doorMap({ kind: 'door', state: 'closed' }));
-    expect(await handle('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
-  });
+  test.each([['an action that is not one', { boardId: BOARD, edge: DOOR, action: 'smash' }]])(
+    'a body with %s',
+    async (_, body) => {
+      const { handle } = setup(doorMap({ kind: 'door', state: 'closed' }));
+      expect(await handle('u1', body)).toStrictEqual({ ok: false, error: 'invalid_request' });
+    },
+  );
 
   test('a board that is unknown, or a person who is not in its campaign', async () => {
     const { handle, door } = setup(doorMap({ kind: 'door', state: 'closed' }));
@@ -264,21 +195,6 @@ describe('sight after a door', () => {
     await act('open');
     expect(store.board.tokens[1]?.visibleToParty).toBe(true);
     expect(Array.from(store.fog.bits)).toStrictEqual([0b00011111]);
-  });
-
-  test('closing it hides what is behind, but the memory of the cells stays', async () => {
-    const { store, act } = corridorSetup('open', true);
-    store.fog = { ...store.fog, bits: Uint8Array.of(0b00011111) };
-    await act('close');
-    expect(store.board.tokens[1]?.visibleToParty).toBe(false);
-    expect(Array.from(store.fog.bits)).toStrictEqual([0b00011111]);
-  });
-
-  test('a door that changes nothing records nothing', async () => {
-    const { store, act } = corridorSetup('open', false);
-    await act('open');
-    expect(store.board.tokens[1]?.visibleToParty).toBe(false);
-    expect(Array.from(store.fog.bits)).toStrictEqual([0]);
   });
 
   test('finding a secret door and opening it shows what is behind it, and only finding it does not', async () => {

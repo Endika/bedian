@@ -16,7 +16,7 @@ export type FoePlan = {
 };
 
 /** How many cells apart from the party a foe stands when there is room to keep that far. */
-export const PARTY_CLEARANCE = 3;
+const PARTY_CLEARANCE = 3;
 
 const squash = (text: string): string =>
   // Stryker disable next-line MethodExpression: equivalent, both names are folded the same way, so upper or lower case compare alike

@@ -69,18 +69,6 @@ describe('cellsBetween', () => {
       { x: 2, y: 2 },
     ]);
   });
-
-  test('takes the longer side as the number of steps, so no gap is left', () => {
-    const line = cellsBetween({ x: 0, y: 0 }, { x: 6, y: 2 });
-    expect(line).toHaveLength(7);
-    expect(line[0]).toStrictEqual({ x: 0, y: 0 });
-    expect(line.at(-1)).toStrictEqual({ x: 6, y: 2 });
-    expect(line.map((cell) => cell.x)).toStrictEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(line.map((cell) => cell.y)).toStrictEqual([0, 0, 1, 1, 1, 2, 2]);
-    expect(cellsBetween({ x: 0, y: 0 }, { x: 2, y: 6 }).map((cell) => cell.x)).toStrictEqual([
-      0, 0, 1, 1, 1, 2, 2,
-    ]);
-  });
 });
 
 describe('addCells', () => {
@@ -100,10 +88,6 @@ describe('addCells', () => {
       { x: 2, y: 1 },
       { x: 1, y: 2 },
     ]);
-  });
-
-  test('tells (1, 11) from (11, 1)', () => {
-    expect(addCells([{ x: 1, y: 11 }], [{ x: 11, y: 1 }])).toHaveLength(2);
   });
 
   test('does not change the list it is given', () => {

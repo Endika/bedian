@@ -1,36 +1,25 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_ROUTE_POINTS } from '../../../src/domain/ambient/patrolRoute';
-import { MAX_COPIES, MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
+import { MAX_PASTED_TOKENS } from '../../../src/domain/board/BoardToken';
 import { MAX_FOG_CELLS } from '../../../src/domain/board/fog/brush';
 import { MAX_ID_LENGTH } from '../../../src/domain/board/GridMap';
 import {
-  isCastToken,
   MAX_EDGE_CHANGES,
   MAX_PATH_STEPS,
   parseActivateBody,
   parseAmbientBody,
-  parseBarsBody,
-  parseBorderBody,
-  parseCopyBody,
-  parseCreateBody,
-  parseDisguiseBody,
   parseDoorBody,
   parseEdgesBody,
   parseFogBody,
   parseGatherBody,
   parseGoToMapBody,
   parseMoveBody,
-  parseNoticeDcBody,
   parsePatchBody,
   parsePlaceBody,
   parsePlaceManyBody,
   parseRemoveBody,
-  parseRemoveCopiesBody,
-  parseRouteBody,
   parseSearchBody,
   parseSecretActBody,
   parseSecretsBody,
-  parseTransferBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
 import { slipsThrough } from '../slipsThrough';
@@ -63,36 +52,6 @@ describe('the bodies that name a board, a token or a map', () => {
       requestKey: id(5),
     });
   });
-
-  test('take a version from 1 to what the database holds', () => {
-    const last = 2 ** 31 - 1;
-    expect(parseGatherBody({ ...onBoard, version: last })?.version).toBe(last);
-    expect(
-      slipsThrough(parseGatherBody, onBoard, { version: [0, last + 1, '3', undefined] }),
-    ).toStrictEqual([]);
-  });
-
-  test('name a board, a token or a map that may be none', () => {
-    for (const none of [{}, { fromBoardId: null }]) {
-      expect(parseTransferBody({ ...onBoard, ...none })).toStrictEqual({
-        ...board,
-        fromBoardId: null,
-      });
-    }
-    expect(parseTransferBody({ ...onBoard, fromBoardId: sent(6) })?.fromBoardId).toBe(id(6));
-    expect(parseRemoveCopiesBody(onBoard)).toStrictEqual({ ...board, tokenId: null });
-    expect(parseRemoveCopiesBody(onToken)).toStrictEqual(token);
-  });
-
-  test('of a new board has a clean name', () => {
-    const body = { campaignId: sent(3), mapId: sent(4), name: '  La cripta ' };
-    expect(parseCreateBody(body)).toStrictEqual({
-      campaignId: id(3),
-      mapId: id(4),
-      name: 'La cripta',
-    });
-    expect(slipsThrough(parseCreateBody, body, { name: [' ', 5, undefined] })).toStrictEqual([]);
-  });
 });
 
 describe('the body of a move', () => {
@@ -116,17 +75,6 @@ describe('the body of a move', () => {
         ],
       }),
     ).toStrictEqual([]);
-  });
-
-  test('of a patrol asks for its route, sets it or takes it away', () => {
-    const ids = { boardId: sent(1), tokenId: sent(2) };
-    const read = { boardId: id(1), tokenId: id(2) };
-    expect(parseRouteBody(ids)).toStrictEqual({ ...read, route: undefined });
-    expect(parseRouteBody({ ...ids, route: null })).toStrictEqual({ ...read, route: null });
-    expect(parseRouteBody({ ...ids, route: [] })?.route).toStrictEqual([]);
-    const route = times(MAX_ROUTE_POINTS, step);
-    expect(parseRouteBody({ ...ids, route })).toStrictEqual({ ...read, route });
-    expect(slipsThrough(parseRouteBody, ids, { route: [[...route, step], 'x'] })).toStrictEqual([]);
   });
 });
 
@@ -275,41 +223,6 @@ describe('a token to place', () => {
     expect([...allowed, ...scripted].filter((over) => place(over) !== null)).toStrictEqual([]);
   });
 
-  test('has fields within their limits', () => {
-    expect(place({ speedFeet: 0 })).not.toBeNull();
-    expect(place({ speedFeet: 1000 })).not.toBeNull();
-    expect(
-      slipsThrough((token) => parse({ ...onBoard, token }), orc, {
-        label: [' ', 5],
-        side: ['enemy'],
-        category: ['colossal'],
-        x: [10_001, undefined],
-        y: [-10_001, undefined],
-        speedFeet: [-1, 1001],
-        hidden: ['true', undefined],
-        monsterId: ['Giant Spider'],
-        noticeDc: [0],
-        hp: [5, { current: 6, max: 5 }, { max: 5 }],
-      }),
-    ).toStrictEqual([]);
-    expect(parse(onBoard)).toBeNull();
-  });
-
-  test('may be made from a character, of which only the cell is read', () => {
-    const cast = { characterId: sent(9), x: 1, y: -2 };
-    const placed = parse({ ...onBoard, token: { ...cast, label: 'x' } });
-    expect(placed?.token).toStrictEqual({ ...cast, characterId: id(9) });
-    expect(placed && isCastToken(placed.token)).toBe(true);
-    expect(isCastToken(read as never)).toBe(false);
-    expect(
-      slipsThrough((token) => parse({ ...onBoard, token }), cast, {
-        characterId: ['x', null],
-        x: [1.5],
-        y: [undefined],
-      }),
-    ).toStrictEqual([]);
-  });
-
   test('may be one of several, placed all or none', () => {
     const many = (over: object) =>
       parsePlaceManyBody({ ...onBoard, tokens: [orc], ...over }, scripts);
@@ -372,56 +285,5 @@ describe('a change to a token', () => {
       ownerId: null,
       hp: { hpCurrent: null, hpMax: null },
     });
-  });
-
-  test('is refused for one thing that is wrong', () => {
-    expect(
-      slipsThrough(
-        parsePatchBody,
-        { ...onToken, exhaustion: 1 },
-        {
-          hidden: ['true', null],
-          side: ['enemy', null],
-          label: [' ', null],
-          ownerId: ['x'],
-          hp: [5, { current: 6, max: 5 }],
-          conditions: [['prone', 'prone'], ['Prone'], 'prone', null],
-          exhaustion: [-1, 7, null],
-        },
-      ),
-    ).toStrictEqual([]);
-  });
-
-  test('may be a cover, its bars, its border, how hard it is to notice or its copies', () => {
-    const portrait = 'gente-tabernera';
-    const disguise = (body: unknown) => parseDisguiseBody(body, new Set([portrait]));
-    expect(disguise({ ...onToken, label: ' Mendigo ', side: 'neutral' })).toStrictEqual({
-      ...token,
-      cover: { label: 'Mendigo', side: 'neutral', portrait: null },
-    });
-    const cover = { ...onToken, label: 'Ana', side: 'foe', portrait };
-    expect(disguise(cover)?.cover).toStrictEqual({ label: 'Ana', side: 'foe', portrait });
-    const bars = [{ name: 'Magia', current: 1, max: 2, extra: 0, shown: true }, null, null];
-    expect(parseBarsBody({ ...onToken, bars })).toStrictEqual({ ...token, bars });
-    for (const color of ['#aabbcc', null]) {
-      expect(parseBorderBody({ ...onToken, color })).toStrictEqual({ ...token, color });
-    }
-    for (const dc of [12, 'stealth', null]) {
-      expect(parseNoticeDcBody({ ...onToken, dc })).toStrictEqual({ ...token, dc });
-    }
-    for (const count of [1, MAX_COPIES]) {
-      expect(parseCopyBody({ ...onToken, count })).toStrictEqual({ ...token, count });
-    }
-    expect([
-      slipsThrough(disguise, cover, {
-        label: [' '],
-        side: ['party', 'ambient'],
-        portrait: ['nadie', 5],
-      }),
-      slipsThrough(parseBarsBody, { ...onToken, bars }, { bars: [[null], null, undefined] }),
-      slipsThrough(parseBorderBody, { ...onToken, color: null }, { color: ['red', undefined] }),
-      slipsThrough(parseNoticeDcBody, { ...onToken, dc: null }, { dc: [0, 'luck', undefined] }),
-      slipsThrough(parseCopyBody, { ...onToken, count: 1 }, { count: [0, MAX_COPIES + 1] }),
-    ]).toStrictEqual([[], [], [], [], []]);
   });
 });

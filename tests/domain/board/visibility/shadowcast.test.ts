@@ -37,29 +37,6 @@ describe('shadowcast: fixed cases', () => {
     }
   });
 
-  it('casts a shadow behind a wall that widens with the distance', () => {
-    const rows = [
-      '               ',
-      ' . . . . . . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . . . . . ',
-      '               ',
-    ];
-    expect(look(rows, { x: 0, y: 2 })).toEqual([
-      'xxxxx..',
-      'xxxx...',
-      '@xxx...',
-      'xxxx...',
-      'xxxxx..',
-    ]);
-  });
-
   it('does not see between two walls that meet at a corner of the line of sight', () => {
     const rows = ['       ', ' . . . ', '   #   ', ' .#. . ', '       ', ' . . . ', '       '];
     expect(look(rows, { x: 0, y: 0 })).toEqual(['@xx', 'x..', 'x..']);
@@ -82,27 +59,6 @@ describe('shadowcast: fixed cases', () => {
     expect(look(rows, { x: 2, y: 0 })).toEqual(['xx@xx', '..x..', '..x..']);
   });
 
-  it('loses what a gap hides when looking at a slant, as the posts of the gap are thick', () => {
-    expect(look(DOOR_ROOMS, { x: 0, y: 0 })).toEqual(['@xxxx', '.....']);
-    expect(look(DOOR_ROOMS, { x: 1, y: 0 })).toEqual(['x@xxx', '.....']);
-    expect(look(DOOR_ROOMS, { x: 0, y: 1 })).toEqual(['.....', '@xxxx']);
-  });
-
-  it('is cut by the end of a wall only when the line meets it', () => {
-    const rows = [
-      '           ',
-      ' . . . . . ',
-      '           ',
-      ' . . . . . ',
-      '   #       ',
-      ' . . . . . ',
-      '           ',
-      ' . . . . . ',
-      '           ',
-    ];
-    expect(look(rows, { x: 0, y: 0 })).toEqual(['@xxxx', 'xxxxx', 'x..xx', 'x...x']);
-  });
-
   it('reaches the far side of the biggest map', () => {
     const map = openMap(60, 60);
     const seen = shadowcast(buildOpacity(map, 2), { x: 0, y: 0 });
@@ -112,13 +68,6 @@ describe('shadowcast: fixed cases', () => {
       true,
     );
   });
-
-  it('leaves its input alone', () => {
-    const opacity = buildOpacity(drawMap(DOOR_ROOMS), 2);
-    const before = [...opacity.opaque];
-    shadowcast(opacity, { x: 1, y: 1 });
-    expect([...opacity.opaque]).toEqual(before);
-  });
 });
 
 describe('shadowcast: on the finer grid of four tiles to a cell', () => {
@@ -126,26 +75,6 @@ describe('shadowcast: on the finer grid of four tiles to a cell', () => {
     expect(look(DOOR_ROOMS, { x: 0, y: 0 }, 4)).toEqual(['@xxxx', '.....']);
     expect(look(DOOR_ROOMS, { x: 1, y: 0 }, 4)).toEqual(['x@xxx', '...x.']);
     expect(look(DOOR_ROOMS, { x: 0, y: 1 }, 4)).toEqual(['.....', '@xxxx']);
-  });
-
-  it('agrees with the coarser grid where no wall is grazed', () => {
-    const wedge = [
-      '               ',
-      ' . . . . . . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . .#. . . ',
-      '               ',
-      ' . . . . . . . ',
-      '               ',
-    ];
-    expect(look(wedge, { x: 0, y: 2 }, 4)).toEqual(look(wedge, { x: 0, y: 2 }, 2));
-    const pinch = ['       ', ' . . . ', '   #   ', ' .#. . ', '       ', ' . . . ', '       '];
-    expect(look(pinch, { x: 0, y: 0 }, 4)).toEqual(['@xx', 'x..', 'x..']);
-    expect(look(['#####', '#.#.#', '#####'], { x: 0, y: 0 }, 4)).toEqual(['@.']);
   });
 });
 

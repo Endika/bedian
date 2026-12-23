@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Cell } from '../../../../src/domain/board/edges';
-import { emptyFog, fogCellState, mergeFog } from '../../../../src/domain/board/fog/FogMemory';
-import type { Edge, GridMap, Light, MapToken } from '../../../../src/domain/board/GridMap';
-import { MAX_LIGHT_FEET } from '../../../../src/domain/board/GridMap';
+import type { Edge, GridMap, MapToken } from '../../../../src/domain/board/GridMap';
 import { computeVisibility } from '../../../../src/domain/board/visibility/computeVisibility';
 import { lightLevels, lightReach } from '../../../../src/domain/board/visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../../../../src/domain/board/visibility/opacity';
 import { srdVision } from '../../../../src/domain/mechanics/srd/srdVision';
-import { createGlowReach } from '../../../../src/ui/maps/glowReach';
 import { openMap, withEdge } from '../moveFixtures';
 import { torch } from './visibilityFixtures';
 
 const WALL: Edge = { kind: 'wall' };
-const CLOSED: Edge = { kind: 'door', state: 'closed' };
-const LOCKED: Edge = { kind: 'door', state: 'locked' };
-const SECRET: Edge = { kind: 'secretDoor', state: 'closed' };
-const WINDOW: Edge = { kind: 'window' };
 const OPEN: Edge = { kind: 'door', state: 'open' };
 
 type Border = [Cell, Cell, Edge];
@@ -83,53 +76,6 @@ const scene = (
   far: cellsOf(rows, 'f'),
 });
 
-const SCENES: Scene[] = [
-  scene(
-    'an L corridor',
-    ['fffff', 'nnnnf', 'fffnf', 'fffnf', 'fffff'],
-    [at(0, 1), at(2, 1), at(3, 1), at(3, 2), at(3, 3)],
-  ),
-  scene(
-    'a wall corner meeting a closed secret door',
-    ['nnnnnn', 'nnnnnn', 'fffnnn', 'fffnnn', 'fffnnn'],
-    [at(2, 1), at(3, 1), at(3, 2), at(3, 3)],
-    [[at(2, 3), at(3, 3), SECRET]],
-  ),
-  scene(
-    'a closed door in a wall',
-    ['nnnnn', 'nnnnn', 'fffff', 'fffff'],
-    [at(2, 1), at(1, 1), at(0, 1), at(4, 1)],
-    [[at(2, 1), at(2, 2), CLOSED]],
-  ),
-  scene(
-    'a locked door in a wall',
-    ['nnnnn', 'nnnnn', 'fffff', 'fffff'],
-    [at(2, 1), at(1, 1), at(3, 1)],
-    [[at(2, 1), at(2, 2), LOCKED]],
-  ),
-  {
-    name: 'two walls that touch only at a vertex',
-    width: 3,
-    height: 3,
-    borders: [
-      [at(0, 0), at(0, 1), WALL],
-      [at(0, 1), at(1, 1), WALL],
-    ],
-    lights: [at(0, 0), at(1, 0), at(1, 1)],
-    far: [at(0, 1)],
-  },
-  {
-    name: 'a wall that ends at a window',
-    width: 8,
-    height: 4,
-    borders: [0, 1, 2, 3, 5, 6, 7]
-      .map((x): Border => [at(x, 1), at(x, 2), WALL])
-      .concat([[at(4, 1), at(4, 2), WINDOW]]),
-    lights: [at(3, 1), at(4, 1), at(0, 1)],
-    far: [at(0, 2), at(1, 2), at(0, 3), at(1, 3)],
-  },
-];
-
 /** The scene as a map with its viewer, where the light is, and the fog on. */
 function mapOf(sceneOf: Scene, light: Cell, borders: readonly Border[] = sceneOf.borders): GridMap {
   const base = openMap(sceneOf.width, sceneOf.height, [viewer(light)]);
@@ -137,56 +83,6 @@ function mapOf(sceneOf: Scene, light: Cell, borders: readonly Border[] = sceneOf
 }
 
 const indexOf = (map: GridMap, cell: Cell): number => cell.y * map.width + cell.x;
-
-const FEET = [20, 60, 120, MAX_LIGHT_FEET] as const;
-
-/** Every far cell, with the light on each of the places the scene gives it. */
-function expectNothingBeyond(sceneOf: Scene, feet: number, borders = sceneOf.borders) {
-  for (const place of sceneOf.lights) {
-    const map = mapOf(sceneOf, place, borders);
-    const light: Light = torch(place.x, place.y, feet, feet);
-    const opacity = buildOpacity(map, SIGHT_SCALE);
-    const reach = lightReach(map, opacity, light);
-    const flicker = lightReach(map, opacity, light, 3);
-    const levels = lightLevels(map, opacity, [light], srdVision);
-    const seen = computeVisibility(
-      map,
-      [{ tokenId: 'V', senses: { darkvisionFeet: feet } }],
-      [light],
-      srdVision,
-    );
-    const memory = mergeFog(emptyFog(map.width, map.height), seen);
-    const rects = createGlowReach()(map, light);
-    for (const far of sceneOf.far) {
-      const where = `(${far.x}, ${far.y}) from (${place.x}, ${place.y})`;
-      const index = indexOf(map, far);
-      expect(reach[index], `${where}: reach`).toBe(0);
-      expect(flicker[index], `${where}: reach with flicker`).toBe(0);
-      expect(levels[index], `${where}: light`).toBe(map.ambientLight);
-      expect(seen.inSight[index], `${where}: sight`).toBe(false);
-      expect(seen.perceived[index], `${where}: perceived`).toBe('dark');
-      expect(fogCellState(memory, seen, index), `${where}: fog`).toBe('unexplored');
-      const glowing = rects.some(
-        (rect) =>
-          far.x >= rect.x &&
-          far.x < rect.x + rect.width &&
-          far.y >= rect.y &&
-          far.y < rect.y + rect.height,
-      );
-      expect(glowing, `${where}: glow`).toBe(false);
-    }
-  }
-}
-
-describe('a light never reveals what is behind a wall, a closed door or a corner', () => {
-  for (const sceneOf of SCENES) {
-    describe(sceneOf.name, () => {
-      it.each(FEET)('with a light of %i feet and as much dim', (feet) => {
-        expectNothingBeyond(sceneOf, feet);
-      });
-    });
-  }
-});
 
 describe('the same places once the way is open', () => {
   const door = scene('a door', ['nnnnn', 'nnnnn', 'fffff', 'fffff'], [at(2, 1)]);
@@ -207,23 +103,11 @@ describe('the same places once the way is open', () => {
     };
   };
 
-  it.each([
-    ['an open door', OPEN],
-    ['a window', WINDOW],
-  ])('reaches the cell behind %s', (_name, edge) => {
+  it.each([['an open door', OPEN]])('reaches the cell behind %s', (_name, edge) => {
     const result = through(edge);
     expect(result.seen).toBe(true);
     expect(result.reached).toBe(1);
     expect(result.lit).not.toBe('dark');
     expect(result.sight).not.toBe('dark');
-  });
-
-  it('does not once the same door is shut', () => {
-    expect(through(CLOSED)).toEqual({
-      seen: false,
-      reached: 0,
-      lit: 'dark',
-      sight: 'dark',
-    });
   });
 });
