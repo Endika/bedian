@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { categoryOfMonster } from '../../../../src/application/board/editor/monsterPicker';
+import { categoryOfMonster } from '../../../src/domain/board/monsterCategory';
 
 describe('categoryOfMonster', () => {
   test('is the first size when it is one of the categories', () => {

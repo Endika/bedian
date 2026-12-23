@@ -36,6 +36,7 @@ import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { isObject } from '../domain/shared/schema.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup.ts';
+import { createServerBestiary } from '../infrastructure/supabase/serverBestiary.ts';
 import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator.ts';
 import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator.ts';
 import {
@@ -153,7 +154,9 @@ import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createMoveCore } from '../server/board/moveHandler.ts';
 import type { NoticeDeps } from '../server/board/noticing.ts';
 import { createPatchHandler } from '../server/board/patchHandler.ts';
+import { createPlaceManyHandler } from '../server/board/placeManyHandler.ts';
 import type { LoadedBoard } from '../server/board/ports.ts';
+import { createFoePreparer } from '../server/board/prepareFoes.ts';
 import {
   AI_GM_SEARCH,
   companionSearch,
@@ -367,9 +370,24 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const newId = () => crypto.randomUUID();
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
+  const placeMany = createPlaceManyHandler({
+    store: boards,
+    roles,
+    // It only puts foes on a board, which no seat holds.
+    roster: { castOf: async () => [] },
+    bestiary: createServerBestiary(deps.profiles),
+    visionFor,
+    ambientScripts: new Set(),
+    newId,
+  });
   const travel = createPlaceTravel({
     places: createServerPlaceSource(admin),
     boards,
+    prepareFoes: createFoePreparer({
+      boards,
+      creaturesOf: async (profileId) => (await deps.profiles.load(profileId))?.monsters ?? [],
+      placeMany,
+    }),
     goToMap: createGoToMapHandler({
       roles,
       sources: createServerBoardSources(admin),

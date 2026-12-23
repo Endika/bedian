@@ -8,6 +8,21 @@ export type WantedFoe = { label: string; name: string; monsterId: string; catego
 
 export type PlacedFoe = WantedFoe & { x: number; y: number };
 
+/** The speed a foe walks at on a board when nothing says otherwise: the walking speed of a medium creature in the SRD. */
+const FOE_SPEED_FEET = 30;
+
+/** The token of a foe as it is put on a board: hidden until the party finds it. */
+export const hiddenFoe = ({ label, monsterId, category, x, y }: PlacedFoe) => ({
+  label,
+  side: 'foe' as const,
+  category,
+  monsterId,
+  x,
+  y,
+  speedFeet: FOE_SPEED_FEET,
+  hidden: true,
+});
+
 export type FoePlan = {
   placed: PlacedFoe[];
   /** The foes that found no room, in the order they were asked for. */

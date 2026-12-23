@@ -27,11 +27,24 @@ function api(stored: Stored, asked: string[] = []): ServerPlaceApi {
 }
 
 describe('the places of the dossier of a campaign', () => {
-  test('finds a place by its id with the map that shows it, reading the dossier of that campaign', async () => {
+  test('finds a place by its id with its map and the foes of its encounters, reading the dossier of that campaign', async () => {
     const asked: string[] = [];
     const places = createServerPlaceSource(api({ data: asJson(makeLinkedDossier()) }, asked));
-    expect(await places.find(CAMPAIGN, id(2))).toStrictEqual({ mapId: id(90) });
+    expect(await places.find(CAMPAIGN, id(2))).toStrictEqual({
+      name: makeLinkedDossier().places[0]?.name,
+      mapId: id(90),
+      foes: [{ monsterId: 'giant-rat', count: 3 }],
+    });
     expect(asked).toStrictEqual([`campaign_dossiers data campaign_id=${CAMPAIGN}`]);
+  });
+
+  test('leaves out the foes of the encounters of other places', async () => {
+    const dossier = makeLinkedDossier();
+    const elsewhere = dossier.encounters.map((encounter) => ({ ...encounter, placeId: null }));
+    const places = createServerPlaceSource(
+      api({ data: asJson({ ...dossier, encounters: elsewhere }) }),
+    );
+    expect(await places.find(CAMPAIGN, id(2))).toMatchObject({ foes: [] });
   });
 
   test('knows no place the dossier does not have', async () => {

@@ -25,8 +25,14 @@ export function createServerPlaceSource(api: ServerPlaceApi): PlaceSource {
       if (error) throw new Error('dossier lookup failed');
       if (!data) return null;
       const parsed = parseDossier(data.data);
-      const place = parsed.ok ? parsed.dossier.places.find(({ id }) => id === placeId) : undefined;
-      return place ? { mapId: place.mapId } : null;
+      if (!parsed.ok) return null;
+      const { places, encounters } = parsed.dossier;
+      const place = places.find(({ id }) => id === placeId);
+      if (!place) return null;
+      const foes = encounters
+        .filter((encounter) => encounter.placeId === placeId)
+        .flatMap(({ foeList }) => foeList);
+      return { name: place.name, mapId: place.mapId, foes };
     },
   };
 }

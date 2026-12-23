@@ -1,19 +1,16 @@
 import { MAX_PASTED_TOKENS } from '../../../domain/board/BoardToken';
-import { placeFoes } from '../../../domain/board/encounter/placeFoes';
+import { foesToPlace } from '../../../domain/board/encounter/foesToPlace';
+import { hiddenFoe, placeFoes } from '../../../domain/board/encounter/placeFoes';
 import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
 import type { BoardGateway } from '../../board/BoardGateway';
 import { boardFailureMessage } from '../../board/boardMessages';
 import type { BringOutcome } from './bringGroup';
-import { foesToPlace } from './encounterFoes';
 import {
   ENCOUNTER_NOT_HERE_MESSAGE,
   ENCOUNTER_READY_MESSAGE,
   encounterMessage,
 } from './encounterMessages';
-
-/** The speed a foe walks at on a board when nothing says otherwise: the walking speed of a medium creature in the SRD. */
-const FOE_SPEED_FEET = 30;
 
 export type EncounterToPrepare = {
   foeList: readonly DossierFoe[];
@@ -72,16 +69,7 @@ export async function prepareEncounter(
   const put = await board.placeMany({
     boardId: target,
     version,
-    tokens: plan.placed.map(({ label, monsterId, category, x, y }) => ({
-      label,
-      side: 'foe',
-      category,
-      monsterId,
-      x,
-      y,
-      speedFeet: FOE_SPEED_FEET,
-      hidden: true,
-    })),
+    tokens: plan.placed.map(hiddenFoe),
   });
   if (!put.ok) return { ok: false, message: boardFailureMessage(put), placed: 0 };
   return {

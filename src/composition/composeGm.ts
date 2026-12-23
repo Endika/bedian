@@ -35,6 +35,7 @@ import { srdVision } from '../domain/mechanics/srd/srdVision';
 import { isObject } from '../domain/shared/schema';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup';
+import { createServerBestiary } from '../infrastructure/supabase/serverBestiary';
 import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator';
 import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator';
 import {
@@ -152,7 +153,9 @@ import { createGoToMapHandler } from '../server/board/goToMapHandler';
 import { createMoveCore } from '../server/board/moveHandler';
 import type { NoticeDeps } from '../server/board/noticing';
 import { createPatchHandler } from '../server/board/patchHandler';
+import { createPlaceManyHandler } from '../server/board/placeManyHandler';
 import type { LoadedBoard } from '../server/board/ports';
+import { createFoePreparer } from '../server/board/prepareFoes';
 import {
   AI_GM_SEARCH,
   companionSearch,
@@ -366,9 +369,24 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const newId = () => crypto.randomUUID();
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
+  const placeMany = createPlaceManyHandler({
+    store: boards,
+    roles,
+    // It only puts foes on a board, which no seat holds.
+    roster: { castOf: async () => [] },
+    bestiary: createServerBestiary(deps.profiles),
+    visionFor,
+    ambientScripts: new Set(),
+    newId,
+  });
   const travel = createPlaceTravel({
     places: createServerPlaceSource(admin),
     boards,
+    prepareFoes: createFoePreparer({
+      boards,
+      creaturesOf: async (profileId) => (await deps.profiles.load(profileId))?.monsters ?? [],
+      placeMany,
+    }),
     goToMap: createGoToMapHandler({
       roles,
       sources: createServerBoardSources(admin),

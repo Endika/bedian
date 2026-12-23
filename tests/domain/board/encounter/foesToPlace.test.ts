@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { foesToPlace } from '../../../../src/application/campaign/play/encounterFoes';
+import { foesToPlace } from '../../../../src/domain/board/encounter/foesToPlace';
 import type { MonsterIndexEntry } from '../../../../src/domain/rules/RuleProfile';
 
 const monster = (id: string, name: string, sizes: string[] = ['medium']): MonsterIndexEntry => ({

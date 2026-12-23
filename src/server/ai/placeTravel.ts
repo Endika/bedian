@@ -1,13 +1,21 @@
+import type { DossierFoe } from '../../domain/campaign/dossier/Dossier';
 import type { GoToMapReply } from '../board/goToMapHandler';
 import type { BoardStore } from '../board/ports';
+import type { PreparedFoes } from '../board/prepareFoes';
 import type { TransferReply } from '../board/transferHandler';
 
-/** What the dossier says of a place: the map of the library that shows it, if it has one. */
-export type PlaceMap = { mapId: string | null };
+/** What the dossier says of a place. */
+export type DossierPlace = {
+  name: string;
+  /** The map of the library that shows it, if it has one. */
+  mapId: string | null;
+  /** The foes of all its encounters. */
+  foes: readonly DossierFoe[];
+};
 
 export type PlaceSource = {
   /** The place of the campaign's dossier with that id, or null when the dossier has none, or none that can be read. */
-  find(campaignId: string, placeId: string): Promise<PlaceMap | null>;
+  find(campaignId: string, placeId: string): Promise<DossierPlace | null>;
 };
 
 export type TravelError =
@@ -25,6 +33,8 @@ export type TravelReply =
       /** How many tokens came along; none when the party could not be brought, which `stayed` says why. */
       moved: number;
       stayed?: Extract<TransferReply, { ok: false }>['error'];
+      /** What became of the foes of the place on its new board, where they stand hidden; absent when it has none to put. */
+      foes?: PreparedFoes;
     }
   | { ok: false; error: TravelError };
 
@@ -35,12 +45,16 @@ export type PlaceTravelDeps = {
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
   /** The use case that brings the group to a board. */
   transfer(userId: string, body: unknown): Promise<TransferReply>;
+  /** Puts the foes of a place on its board, hidden. */
+  prepareFoes(userId: string, boardId: string, place: DossierPlace): Promise<PreparedFoes>;
 };
 
 /**
  * Takes the table to the place of the dossier, as the game master of the campaign: the board made from
  * its map becomes the one the campaign plays on, and the party comes along from `fromBoardId`. A party
  * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
+ * The foes of the place are put on a board that is new, once the party is there so that they keep away from it; one
+ * that was there already is left as it is, for what stands on it may be what is left of a fight.
  */
 export function createPlaceTravel(deps: PlaceTravelDeps) {
   return async (
@@ -62,14 +76,15 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
       version: board.version,
       fromBoardId,
     });
-    return brought.ok
-      ? { ok: true, boardId: went.boardId, created: went.created, moved: brought.moved }
-      : {
-          ok: true,
-          boardId: went.boardId,
-          created: went.created,
-          moved: 0,
-          stayed: brought.error,
-        };
+    const { boardId, created } = went;
+    return {
+      ok: true,
+      boardId,
+      created,
+      ...(brought.ok ? { moved: brought.moved } : { moved: 0, stayed: brought.error }),
+      ...(created && place.foes.length > 0
+        ? { foes: await deps.prepareFoes(userId, boardId, place) }
+        : {}),
+    };
   };
 }

@@ -105,6 +105,9 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       created: reply.created,
       moved: reply.moved,
       ...(reply.stayed === undefined ? {} : { stayed: reply.stayed }),
+      ...(reply.foes === undefined
+        ? {}
+        : { hiddenFoes: reply.foes.placed, missingFoes: reply.foes.missing }),
     });
   }
 
