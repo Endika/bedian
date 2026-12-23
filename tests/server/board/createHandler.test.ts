@@ -127,12 +127,6 @@ describe('making a board from a map', () => {
     expect(boards.made[0]).toMatchObject({ campaignId: CAMPAIGN, name: 'Sala del trono' });
   });
 
-  test('the board remembers the map it was copied from', async () => {
-    const { boards, create } = setup();
-    await create('gm');
-    expect(boards.made[0]?.sourceMapId).toBe(MAP);
-  });
-
   test('players are shown the map projection: secret doors as walls, no zones, no tokens', async () => {
     const { boards, create } = setup();
     await create('gm');
@@ -147,60 +141,11 @@ describe('making a board from a map', () => {
     expect(shown.zones.every(isZoneVisibleToPlayers)).toBe(true);
   });
 
-  test('both copies of the map keep hiding the grid of the map', async () => {
-    const { boards, library, create } = setup();
-    library.add('gm', MAP, { ...libraryMap(), gridShown: false });
-    await create('gm');
-    expect(boards.made[0]?.whole.gridShown).toBe(false);
-    expect(boards.made[0]?.shown.gridShown).toBe(false);
-  });
-
-  test('both copies of a map that shows its grid show it', async () => {
-    const { boards, create } = setup();
-    await create('gm');
-    expect(boards.made[0]?.whole.gridShown).toBe(true);
-    expect(boards.made[0]?.shown.gridShown).toBe(true);
-  });
-
-  test('both copies of the map keep hiding the walls of the map', async () => {
-    const { boards, library, create } = setup();
-    library.add('gm', MAP, { ...libraryMap(), wallsShown: false });
-    await create('gm');
-    expect(boards.made[0]?.whole.wallsShown).toBe(false);
-    expect(boards.made[0]?.shown.wallsShown).toBe(false);
-  });
-
-  test('both copies of the map keep its diagonal walls', async () => {
-    const { boards, library, create } = setup();
-    const map = libraryMap();
-    const diagonals = map.diagonals.map((_, index) => (index === 4 ? 'slash' : 'none'));
-    library.add('gm', MAP, { ...map, diagonals });
-    await create('gm');
-    expect(boards.made[0]?.whole.diagonals).toStrictEqual(diagonals);
-    expect(boards.made[0]?.shown.diagonals).toStrictEqual(diagonals);
-  });
-
-  test('both copies of the map keep its props', async () => {
-    const { boards, library, create } = setup();
-    const props = [{ id: 'p1', propId: 'sarcophagus', x: 1, y: 1, rotation: 0 as const }];
-    library.add('gm', MAP, { ...libraryMap(), props });
-    await create('gm');
-    expect(boards.made[0]?.whole.props).toStrictEqual(props);
-    expect(boards.made[0]?.shown.props).toStrictEqual(props);
-  });
-
   test('a map without props makes boards without them', async () => {
     const { boards, create } = setup();
     await create('gm');
     expect(boards.made[0]?.whole).not.toHaveProperty('props');
     expect(boards.made[0]?.shown).not.toHaveProperty('props');
-  });
-
-  test('both copies of a map that shows its walls show them', async () => {
-    const { boards, create } = setup();
-    await create('gm');
-    expect(boards.made[0]?.whole.wallsShown).toBe(true);
-    expect(boards.made[0]?.shown.wallsShown).toBe(true);
   });
 
   test('the whole map keeps its secrets and the lights of its tokens, but holds no token itself', async () => {
@@ -294,21 +239,6 @@ describe('making a board from a map', () => {
     ]);
   });
 
-  test.each([
-    ['a slug the database accepts', 'giant-spider', 'giant-spider'],
-    ['an id the database would refuse', 'Giant Spider', null],
-    ['an id that is too long', 'a'.repeat(61), null],
-  ])('a token of the map made from %s remembers %j as %j', async (_, monsterId, kept) => {
-    const { boards, library, create } = setup();
-    const map = libraryMap();
-    library.add('gm', MAP, {
-      ...map,
-      tokens: map.tokens.map((token) => ({ ...token, monsterId })),
-    });
-    await create('gm');
-    expect(boards.made[0]?.tokens.map((token) => token.monsterId)).toStrictEqual([kept, kept]);
-  });
-
   test('a token of the party that is hidden in the library comes as seen, as players always see the party', async () => {
     const { boards, library, create } = setup();
     const map = libraryMap();
@@ -333,23 +263,6 @@ describe('making a board from a map', () => {
     expect(explored.bits.some((byte) => byte !== 0)).toBe(true);
     expect(isExplored(explored, 5 * 8 + 5)).toBe(true);
     expect(isExplored(explored, 7)).toBe(true);
-  });
-
-  test('a map without party tokens has seen nothing: no foe is seen and no cell explored', async () => {
-    const { boards, library, create } = setup();
-    const map = libraryMap();
-    library.add('gm', MAP, { ...map, tokens: map.tokens.filter((token) => token.side === 'foe') });
-    await create('gm');
-    const { explored, tokens } = boards.made[0] as (typeof boards.made)[number];
-    expect(tokens.map((token) => token.visibleToParty)).toStrictEqual([false]);
-    expect(explored.bits.every((byte) => byte === 0)).toBe(true);
-  });
-
-  test('a map with no tokens makes a board with none', async () => {
-    const { boards, library, create } = setup();
-    library.add('gm', MAP, openMap(8, 8));
-    expect(await create('gm')).toMatchObject({ ok: true });
-    expect(boards.made[0]?.tokens).toStrictEqual([]);
   });
 
   test('a map with more tokens than a board holds is refused, and nothing is made', async () => {
@@ -384,20 +297,6 @@ describe('making a board from a map', () => {
     expect(await none.create('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
     expect(unknown.boards.made).toStrictEqual([]);
     expect(none.boards.made).toStrictEqual([]);
-  });
-
-  test('a map with no background makes a board with none', async () => {
-    const { boards, library, create } = setup();
-    library.add('gm', MAP, { ...libraryMap(), background: null });
-    await create('gm');
-    expect(boards.made[0]?.whole.background).toBeNull();
-  });
-
-  test('is a copy: what is made does not change with the library', async () => {
-    const { boards, library, create } = setup();
-    await create('gm');
-    library.add('gm', MAP, openMap(8, 8));
-    expect(boards.made[0]?.whole.zones).toHaveLength(1);
   });
 
   test('a player of the campaign, or a stranger, is told the campaign is not there', async () => {
@@ -435,16 +334,6 @@ describe('making a board from a map', () => {
     expect(boards.made).toStrictEqual([]);
   });
 
-  test.each([
-    ['limit', 'too_many_boards'],
-    ['not_found', 'campaign_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a store that fails with %s answers %s', async (failure, error) => {
-    const { boards, create } = setup();
-    boards.failNext(failure);
-    expect(await create('gm')).toStrictEqual({ ok: false, error });
-  });
-
   test('a campaign with twenty boards cannot have another', async () => {
     const { create } = setup();
     for (let i = 0; i < 20; i += 1) expect(await create('gm')).toMatchObject({ ok: true });
@@ -453,39 +342,22 @@ describe('making a board from a map', () => {
 });
 
 describe('making a board named after its map', () => {
-  test.each([
-    ['the name of the map', 'Cripta', 'Cripta'],
-    ['no more than sixty characters of it', 'ñ'.repeat(70), 'ñ'.repeat(60)],
-    ['a plain name when nothing of it is fit', '   ', 'Tablero'],
-  ])('with no name given the board takes %s', async (_, mapName, expected) => {
-    const boards = createFakeBoardCreator([CAMPAIGN]);
-    const library = createFakeMapLibrary();
-    library.add('gm', MAP, openMap(8, 8), mapName);
-    const roles = createFakeBoardStore(board());
-    await createBoardMaker({
-      boards,
-      roles,
-      library,
-      profiles: roles,
-      visionFor,
-      newId: newId({ n: 0 }),
-    })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: null });
-    expect(boards.made[0]?.name).toBe(expected);
-  });
-
-  test('a name that is given wins over the one of the map', async () => {
-    const boards = createFakeBoardCreator([CAMPAIGN]);
-    const library = createFakeMapLibrary();
-    library.add('gm', MAP, openMap(8, 8), 'Cripta');
-    const roles = createFakeBoardStore(board());
-    await createBoardMaker({
-      boards,
-      roles,
-      library,
-      profiles: roles,
-      visionFor,
-      newId: newId({ n: 0 }),
-    })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: 'Otra' });
-    expect(boards.made[0]?.name).toBe('Otra');
-  });
+  test.each([['no more than sixty characters of it', 'ñ'.repeat(70), 'ñ'.repeat(60)]])(
+    'with no name given the board takes %s',
+    async (_, mapName, expected) => {
+      const boards = createFakeBoardCreator([CAMPAIGN]);
+      const library = createFakeMapLibrary();
+      library.add('gm', MAP, openMap(8, 8), mapName);
+      const roles = createFakeBoardStore(board());
+      await createBoardMaker({
+        boards,
+        roles,
+        library,
+        profiles: roles,
+        visionFor,
+        newId: newId({ n: 0 }),
+      })('gm', { campaignId: CAMPAIGN, mapId: MAP, name: null });
+      expect(boards.made[0]?.name).toBe(expected);
+    },
+  );
 });

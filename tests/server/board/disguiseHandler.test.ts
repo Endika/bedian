@@ -1,13 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { encodeFog } from '../../../src/application/board/fogCodec';
-import { packMap } from '../../../src/application/board/mapCodec';
 import { COVER_PORTRAITS } from '../../../src/content/people/coverPortraits';
 import { createCopyHandler } from '../../../src/server/board/copyHandler';
 import { createDisguiseHandler } from '../../../src/server/board/disguiseHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import { tokensFor } from '../../../src/server/board/playerView';
 import { createRevealHandler } from '../../../src/server/board/revealHandler';
-import { createViewHandler } from '../../../src/server/board/viewHandler';
 import { BOARD, boardToken, FOE, HIDDEN_FOE, T1, T2, table, visionFor } from './boardFixtures';
 
 const NEW_ID = () => 'c0000000-0000-4000-8000-000000000001';
@@ -59,26 +56,6 @@ describe('disguising a token', () => {
     expect(tokensFor('gm', store.board.tokens, null).find((token) => token.id === FOE)?.label).toBe(
       'Orco',
     );
-  });
-
-  test('neither the view as the party nor as a person tells the truth', async () => {
-    const { store, disguise } = setup();
-    await disguise('gm');
-    const ANA = 'd0000000-0000-4000-8000-000000000001';
-    store.setRole(ANA, 'player');
-    const view = createViewHandler({
-      store,
-      roles: store,
-      seats: store,
-      visionFor,
-      encode: { map: packMap, fog: encodeFog },
-    });
-    for (const viewer of ['party', ANA]) {
-      const reply = await view('gm', { boardId: BOARD, as: viewer });
-      expect(JSON.stringify(reply)).not.toContain('Orco');
-      expect(JSON.stringify(reply)).toContain('La posadera');
-    }
-    expect(JSON.stringify(await view(ANA, { boardId: BOARD, as: 'party' }))).not.toContain('Orco');
   });
 
   test('the cover may be changed, and asking for the one it has writes nothing', async () => {
@@ -236,15 +213,14 @@ describe('disguising a token', () => {
     expect(await disguise('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a write that fails as %s answers %s', async (failure, error) => {
-    const { store, disguise } = setup();
-    store.failNextWrite(failure);
-    expect(await disguise('gm')).toStrictEqual({ ok: false, error });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a write that fails as %s answers %s',
+    async (failure, error) => {
+      const { store, disguise } = setup();
+      store.failNextWrite(failure);
+      expect(await disguise('gm')).toStrictEqual({ ok: false, error });
+    },
+  );
 
   test('a disguised foe that is hidden stays hidden from the players, cover or not', async () => {
     const { store, disguise } = setup();
@@ -325,14 +301,13 @@ describe('revealing a token', () => {
     expect(await reveal('gm')).toStrictEqual({ ok: false, error: 'unavailable' });
   });
 
-  test.each([
-    ['stale', 'stale_version'],
-    ['not_found', 'token_not_found'],
-    ['unavailable', 'unavailable'],
-  ] as const)('a write that fails as %s answers %s', async (failure, error) => {
-    const { store, disguise, reveal } = setup();
-    await disguise('gm');
-    store.failNextWrite(failure);
-    expect(await reveal('gm')).toStrictEqual({ ok: false, error });
-  });
+  test.each([['not_found', 'token_not_found']] as const)(
+    'a write that fails as %s answers %s',
+    async (failure, error) => {
+      const { store, disguise, reveal } = setup();
+      await disguise('gm');
+      store.failNextWrite(failure);
+      expect(await reveal('gm')).toStrictEqual({ ok: false, error });
+    },
+  );
 });

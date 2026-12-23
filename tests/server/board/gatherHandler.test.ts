@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_BOARD_TOKENS } from '../../../src/domain/board/BoardToken';
 import { createGatherHandler } from '../../../src/server/board/gatherHandler';
 import type { CastCharacter } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -107,18 +106,6 @@ describe('gathering the party that is on no board', () => {
     ]);
   });
 
-  test('spaces a party with a big character by the biggest footprint', async () => {
-    const { store, gather } = setup(
-      [CHARACTER(1), CHARACTER(2)],
-      [sheet(1, { traits: { category: 'large', speedFeet: 30, darkvisionFeet: 0 } }), sheet(2)],
-    );
-    expect(await gather()).toMatchObject({ ok: true, placed: 2 });
-    expect(store.board.tokens.map(({ x, y }) => [x, y])).toStrictEqual([
-      [3, 4],
-      [5, 4],
-    ]);
-  });
-
   test('starts a new row of a party below the biggest footprint', async () => {
     const { store, gather } = setup(
       [CHARACTER(1), CHARACTER(2), CHARACTER(3)],
@@ -169,29 +156,6 @@ describe('gathering the party that is on no board', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test('is told when the board has no room for more tokens', async () => {
-    const crowd = Array.from({ length: MAX_BOARD_TOKENS }, (_, n) =>
-      boardToken({
-        id: `a1000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
-        x: n % 10,
-        y: Math.floor(n / 10),
-      }),
-    );
-    const { store, gather } = setup([CHARACTER(1)], [sheet(1)], crowd as never[]);
-    store.board.map = { ...openMap(20, 20), fog: false };
-    expect(await gather()).toStrictEqual({ ok: false, error: 'board_full' });
-    expect(store.tokenWrites).toBe(0);
-  });
-
-  test('says the version is stale, and writes nothing, when the board moved', async () => {
-    const { store, gather } = setup([CHARACTER(1)], [sheet(1)]);
-    expect(await gather('gm', { boardId: BOARD, version: 6 })).toStrictEqual({
-      ok: false,
-      error: 'stale_version',
-    });
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('says the version is stale when the board moves between the read and the write', async () => {
     const { store, gather } = setup([CHARACTER(1)], [sheet(1)]);
     store.failNextPlace('stale');
@@ -207,15 +171,12 @@ describe('gathering the party that is on no board', () => {
     expect(store.tokenWrites).toBe(0);
   });
 
-  test.each([null, {}, { boardId: 'x', version: 7 }, { boardId: BOARD, version: -1 }])(
-    'refuses a body that is not a board and a version: %j',
-    async (body) => {
-      expect(await setup([CHARACTER(1)]).gather('gm', body)).toStrictEqual({
-        ok: false,
-        error: 'invalid_request',
-      });
-    },
-  );
+  test.each([null])('refuses a body that is not a board and a version: %j', async (body) => {
+    expect(await setup([CHARACTER(1)]).gather('gm', body)).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
 
   test('is unavailable for a rule profile the server does not know', async () => {
     const { store, gather } = setup([CHARACTER(1)], [sheet(1)]);

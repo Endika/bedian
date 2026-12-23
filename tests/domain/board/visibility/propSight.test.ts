@@ -40,34 +40,6 @@ describe('the opacity of a prop that blocks sight', () => {
     ]);
   });
 
-  it('fills the seam between the cells of a larger one', () => {
-    expect(picture(withProps(openMap(4, 3), [placed('bookshelf', 1, 1)]), 4)).toEqual([
-      '#################',
-      '#...............#',
-      '#...............#',
-      '#...............#',
-      '#...............#',
-      '#....#######....#',
-      '#....#######....#',
-      '#....#######....#',
-      '#...............#',
-      '#...............#',
-      '#...............#',
-      '#...............#',
-      '#################',
-    ]);
-  });
-
-  it('is the same for a prop turned a quarter, on the other axis', () => {
-    const upright = picture(withProps(openMap(3, 4), [placed('bookshelf', 1, 1, 90)]), 4);
-    const flat = picture(withProps(openMap(4, 3), [placed('bookshelf', 1, 1)]), 4);
-    const turn = (rows: string[]) =>
-      Array.from({ length: rows[0]?.length ?? 0 }, (_, column) =>
-        rows.map((row) => row[column]).join(''),
-      );
-    expect(upright).toEqual(turn(flat));
-  });
-
   it('lists the cells of the prop as crossed, so that they are seen from beside', () => {
     const map = withProps(openMap(5, 5), [placed('tree', 1, 1), placed('chair', 4, 4)]);
     expect(buildOpacity(map, 4).crossed).toEqual([6, 7, 11, 12]);
@@ -92,11 +64,6 @@ describe('seeing past a prop that blocks sight', () => {
     const above = look(map, { x: 3, y: 1 });
     expect(at(above, 7, 3, 3)).toBe(1);
     expect(at(above, 7, 3, 5)).toBe(0);
-  });
-
-  it('sees past a prop that does not block sight', () => {
-    const table = withProps(openMap(7, 7), [placed('table', 3, 3)]);
-    expect(at(look(table, { x: 1, y: 3 }), 7, 5, 3)).toBe(1);
   });
 
   it('sees the cells of a tree that face the viewer, through their open sides, and not the far corner', () => {

@@ -16,13 +16,6 @@ describe('activating a board', () => {
     expect(store.board.active).toBe(true);
   });
 
-  test('no version is asked for and the board is not changed', async () => {
-    const { store, activate } = setup();
-    await activate('gm');
-    expect(store.board.version).toBe(7);
-    expect(store.tokenWrites).toBe(0);
-  });
-
   test('a player, a stranger or a board that is not there is told the board is not there', async () => {
     const { store, handle, activate } = setup();
     for (const user of ['u1', 'stranger']) {

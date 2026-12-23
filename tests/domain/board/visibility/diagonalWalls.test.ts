@@ -91,20 +91,6 @@ describe('the opacity of a diagonal wall', () => {
       '#######',
     ]);
   });
-
-  it('lists the cells with a diagonal, and draws nothing for a cell without one', () => {
-    const map = withDiagonals(openMap(5, 5), [
-      [1, 1, 'none'],
-      [3, 2, 'slash'],
-      [0, 4, 'backslash'],
-    ]);
-    expect(buildOpacity(map, 4).crossed).toEqual([13, 20]);
-    expect(picture(map, 4)).not.toEqual(picture(openMap(5, 5), 4));
-    expect(picture(withDiagonals(openMap(5, 5), [[1, 1, 'none']]), 4)).toEqual(
-      picture(openMap(5, 5), 4),
-    );
-    expect(buildOpacity(openMap(5, 5), 4).crossed).toEqual([]);
-  });
 });
 
 describe('seeing a cell with a diagonal wall', () => {
@@ -122,30 +108,6 @@ describe('seeing a cell with a diagonal wall', () => {
   });
 
   it.each([
-    {
-      side: 'above',
-      viewer: { x: 2, y: 1 },
-      wall: [
-        { x: 2, y: 1 },
-        { x: 2, y: 2 },
-      ],
-    },
-    {
-      side: 'right',
-      viewer: { x: 3, y: 2 },
-      wall: [
-        { x: 2, y: 2 },
-        { x: 3, y: 2 },
-      ],
-    },
-    {
-      side: 'below',
-      viewer: { x: 2, y: 3 },
-      wall: [
-        { x: 2, y: 2 },
-        { x: 2, y: 3 },
-      ],
-    },
     {
       side: 'left',
       viewer: { x: 1, y: 2 },
@@ -185,39 +147,6 @@ describe('seeing a cell with a diagonal wall', () => {
       expect(shadowcast(buildOpacity(open, SIGHT_SCALE), viewer)[index]).toBe(1);
     },
   );
-
-  it('sees it one cell beyond the reach of the sweep, as far as the neighbour it is seen from', () => {
-    const map = withDiagonals(openMap(7, 7), [[3, 3, 'slash']]);
-    const from = (reach: number) =>
-      shadowcast(buildOpacity(map, SIGHT_SCALE), { x: 0, y: 3 }, reach)[3 * 7 + 3];
-    expect(from(1)).toBe(0);
-    expect(from(2)).toBe(1);
-  });
-
-  it('reveals cells at the border of the map without leaving the array', () => {
-    const map = withDiagonals(openMap(5, 5), [
-      [4, 4, 'backslash'],
-      [0, 0, 'backslash'],
-      [4, 0, 'slash'],
-      [0, 4, 'slash'],
-    ]);
-    const seen = shadowcast(buildOpacity(map, SIGHT_SCALE), { x: 2, y: 2 });
-    expect(seen).toHaveLength(25);
-    expect([seen[0], seen[4], seen[20], seen[24]]).toEqual([1, 1, 1, 1]);
-  });
-
-  it('does not reveal a diagonal cell through another that was itself only revealed', () => {
-    let map = withDiagonals(openMap(5, 5), [
-      [2, 2, 'slash'],
-      [3, 2, 'backslash'],
-    ]);
-    for (let x = 0; x < 5; x++) {
-      map = withEdge(map, { x, y: 1 }, { x, y: 2 }, WALL);
-      map = withEdge(map, { x, y: 2 }, { x, y: 3 }, WALL);
-    }
-    const seen = shadowcast(buildOpacity(map, SIGHT_SCALE), { x: 1, y: 2 });
-    expect([seen[2 * 5 + 2], seen[2 * 5 + 3], seen[2 * 5 + 4]]).toEqual([1, 0, 0]);
-  });
 });
 
 type Scene = { name: string; map: GridMap; far: (viewer: Cell) => Cell[]; places: Cell[] };

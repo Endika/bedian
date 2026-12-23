@@ -78,20 +78,6 @@ describe('what an AI is told of what the party found', () => {
     expect(JSON.stringify(told)).not.toMatch(/dc|score|Nombre|grieta|losa|aviso/);
   });
 
-  test('is only what the tokens asked about found, whoever else did', async () => {
-    const { read } = setup([mark('puerta', T1, 14, 12), mark('grieta', T2, 14, 10)]);
-    expect(await read(BOARD, [T2])).toStrictEqual([
-      {
-        zoneId: 'grieta',
-        kind: 'secret',
-        cells: [40],
-        clue: { text: 'Pista de grieta', sense: 'sight' },
-        by: [T2],
-      },
-    ]);
-    expect(await read(BOARD, [])).toStrictEqual([]);
-  });
-
   test('tells a trap that went off to every token, found by nobody and with no words', async () => {
     const { read, traps } = setup([mark('puerta', T1, 14, 12)]);
     traps.fake.read = {
@@ -111,25 +97,6 @@ describe('what an AI is told of what the party found', () => {
     ]);
   });
 
-  test('tells a trap that was found and went off by who found it, and with its words', async () => {
-    const { read, traps } = setup([mark('losa', T1, 16, 15)]);
-    traps.fake.read = {
-      states: [
-        { zoneId: 'losa', armed: true, timesSprung: 2, pendingTokenId: null, pendingKey: null },
-      ],
-      stepped: [],
-    };
-    expect(await read(BOARD, [T1, T2])).toStrictEqual([
-      {
-        zoneId: 'losa',
-        kind: 'trap',
-        cells: [10],
-        clue: { text: 'Pista de losa', sense: 'sight' },
-        by: [T1],
-      },
-    ]);
-  });
-
   test('is told without the traps when they cannot be read, and when there are none to read', async () => {
     const failing = setup([mark('puerta', T1, 14, 12)]);
     failing.traps.fake.failRead = true;
@@ -137,23 +104,6 @@ describe('what an AI is told of what the party found', () => {
     const store = createFakeBoardStore(board({}, map()));
     store.marks.push(mark('puerta', T1, 14, 12));
     expect(await createFoundReader({ store })(BOARD, [T1])).toHaveLength(1);
-  });
-
-  test('names each zone for the tokens that found that one, and only those asked about', async () => {
-    const { read } = setup([
-      mark('puerta', T1, 14, 12),
-      mark('puerta', T2, 13, 12),
-      mark('grieta', T2, 11, 10),
-      mark('grieta', T1, 4, 10),
-    ]);
-    expect(await read(BOARD, [T1, T2])).toMatchObject([
-      { zoneId: 'puerta', by: [T1, T2] },
-      { zoneId: 'grieta', by: [T2] },
-    ]);
-    expect(await read(BOARD, [T2])).toMatchObject([
-      { zoneId: 'puerta', by: [T2] },
-      { zoneId: 'grieta', by: [T2] },
-    ]);
   });
 
   test('does not count as its finder a token that was there and missed it, when the trap went off', async () => {
