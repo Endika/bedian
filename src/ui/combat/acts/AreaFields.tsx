@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'preact/hooks';
-import type { AreaForm } from '../../application/combat/areaForm';
+import type { AreaForm } from '../../../application/combat/areaForm';
 import {
   AREA_FIELD,
   AREA_PLACE,
@@ -8,10 +8,10 @@ import {
   AREA_TICK,
   areaReachLabel,
   NO_AREA,
-} from '../../application/combat/areaTexts';
-import type { AreaShape } from '../../domain/board/areaCells';
-import { AREA_SHAPES } from '../../domain/board/areaCells';
-import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+} from '../../../application/combat/areaTexts';
+import type { AreaShape } from '../../../domain/board/areaCells';
+import { AREA_SHAPES } from '../../../domain/board/areaCells';
+import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 
 type Props = {
   unit: DistanceUnit;

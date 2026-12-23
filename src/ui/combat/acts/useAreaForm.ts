@@ -3,7 +3,7 @@ import {
   type AreaPickRequest,
   type AreaPlace,
   needsAim,
-} from '../../application/board/table/areaPicking';
+} from '../../../application/board/table/areaPicking';
 import {
   type AreaForm,
   areaOf,
@@ -11,16 +11,16 @@ import {
   creaturesIn,
   reachFeet,
   reachMessage,
-} from '../../application/combat/areaForm';
+} from '../../../application/combat/areaForm';
 import {
   AREA_NOBODY,
   areaHiddenText,
   areaPlacedText,
   areaTickedText,
-} from '../../application/combat/areaTexts';
-import type { AreaMap, AreaShape } from '../../domain/board/areaCells';
-import type { BoardToken } from '../../domain/board/BoardToken';
-import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
+} from '../../../application/combat/areaTexts';
+import type { AreaMap, AreaShape } from '../../../domain/board/areaCells';
+import type { BoardToken } from '../../../domain/board/BoardToken';
+import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 
 type Inputs = {
   unit: DistanceUnit;
@@ -80,10 +80,6 @@ export function useAreaForm({
   const shape = form.shape;
   return {
     drawn,
-    reset: () => {
-      setForm(BLANK_AREA);
-      setNote(null);
-    },
     fields: {
       form,
       placed:

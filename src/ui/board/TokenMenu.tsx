@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
 import { asksCover } from '../../application/board/table/tokenMenu';
-import { ActsPanel } from '../combat/ActsPanel';
+import { ActsPanel } from '../combat/acts/ActsPanel';
 import { DisguiseForm } from './DisguiseForm';
 import { MenuEntries } from './MenuEntries';
 import { AmountFields, BarFields, BorderFields, ConditionsFields, NameFields } from './TokenForms';

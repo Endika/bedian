@@ -54,7 +54,7 @@ import { inTurnIds } from '../../application/combat/turnOfCombat';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
-import type { ActsRequest } from '../combat/ActsPanel';
+import type { ActsRequest } from '../combat/acts/ActsPanel';
 import type { TurnActs } from '../combat/useCombat';
 import { useServices } from '../services/ServicesProvider';
 import type { useAreaPicker } from './useAreaPicker';
