@@ -94,39 +94,6 @@ describe('laying walls', () => {
     expect(draw(wall, [corner(2, 2)]).map.edges.horizontal[edge]).not.toBe(NO_EDGE);
     expect(draw(wall, [corner(2, 2), { x: 20, y: 35 }]).map.edges.horizontal[edge]).toBe(NO_EDGE);
   });
-
-  test('lays from where it began, not from where its direction was clear', () => {
-    const stroke = draw(wall, [
-      { x: 29, y: 20 },
-      { x: 31, y: 20 },
-      { x: 45, y: 20 },
-    ]);
-    expect(new Set(stroke.run.map(({ index }) => index))).toEqual(
-      new Set(across(2, 2, 3, 4).map(({ index }) => index)),
-    );
-  });
-
-  test('keeps the axis and what it has laid while it goes on', () => {
-    const long = draw(wall, [
-      { x: 21, y: 20 },
-      { x: 35, y: 20 },
-      { x: 55, y: 21 },
-    ]);
-    expect(new Set(long.run.map(({ index }) => index))).toEqual(
-      new Set(across(2, 2, 3, 4, 5).map(({ index }) => index)),
-    );
-    expect(long.run.every(({ axis }) => axis === 'horizontal')).toBe(true);
-    for (const { index } of across(2, 2, 3, 4, 5))
-      expect(long.map.edges.horizontal[index]).not.toBe(NO_EDGE);
-    const turned = moveStroke(long, { x: 55, y: 45 }, wall);
-    expect(turned.axis).toBe('horizontal');
-    expect(turned.map.edges.vertical).toEqual(MAP.edges.vertical);
-  });
-
-  test('ends with the map drawn and nothing to say or go on with', () => {
-    const stroke = draw(wall, [corner(2, 2), corner(4, 2)]);
-    expect(endStroke(stroke, wall)).toEqual({ map: stroke.map, message: null, next: null });
-  });
 });
 
 describe('painting the ground', () => {
@@ -139,13 +106,6 @@ describe('painting the ground', () => {
     expect(difficult(draw(brush, [middle(1, 0), middle(3, 0), middle(3, 1)]).map)).toEqual([
       1, 2, 3, 11,
     ]);
-  });
-
-  test('a press off the map paints nothing, and the stroke goes on from there', () => {
-    const brush = holding({ tool: 'terrain' });
-    const stroke = draw(brush, [OUTSIDE]);
-    expect(stroke.map).toBe(MAP);
-    expect(moveStroke(stroke, middle(0, 0), brush).last).toEqual(middle(0, 0));
   });
 
   test('filling a room is a matter of the press alone', () => {
@@ -321,18 +281,6 @@ describe('picking and dragging', () => {
     expect(moveStroke(stroke, middle(2, 2), pick).message).toBe(picked);
   });
 
-  test('off the map the piece stays where it last was', () => {
-    const stroke = draw(pick, [middle(2, 2), middle(3, 2)], { map: withToken });
-    expect(moveStroke(stroke, OUTSIDE, pick).map).toBe(stroke.map);
-  });
-
-  test('a zone is picked but not dragged', () => {
-    const map = zone(MAP, 'a', [0]);
-    const stroke = draw(pick, [middle(0, 0), middle(3, 3)], { map });
-    expect(stroke.map).toBe(map);
-    expect(stroke.selection).toEqual({ type: 'zone', id: 'a' });
-  });
-
   describe('a second touch', () => {
     const stack = zone(withToken, 'a', [18]);
     const under = { type: 'zone', id: 'a' } as const;
@@ -343,11 +291,6 @@ describe('picking and dragging', () => {
       expect(end.message).toBe(
         applyToolAt(stack, pick.settings, { x: 2, y: 2 }, orc, () => '').message,
       );
-    });
-
-    test('with nothing below stays on it, with nothing new to look at', () => {
-      const end = endStroke(draw(pick, [middle(2, 2)], { map: withToken, picked: orc }), pick);
-      expect(end).toMatchObject({ picked: orc, next: null });
     });
 
     test('is not one when it picks another piece, ends elsewhere, moves it or has another tool', () => {

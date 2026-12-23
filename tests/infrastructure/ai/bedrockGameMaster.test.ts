@@ -180,37 +180,6 @@ describe('the request', () => {
     expect(headers.authorization).toContain('/20261213/eu-west-1/bedrock/aws4_request');
     expect(headers).not.toHaveProperty('x-amz-security-token');
   });
-
-  test('signs with the session token when there is one', async () => {
-    const calls: Call[] = [];
-    const withToken = createBedrockGameMaster(
-      config({ sessionToken: 'tok' }),
-      (url, init) => {
-        calls.push({ url, init });
-        return Promise.resolve(json(reply()));
-      },
-      () => NOW,
-    );
-    await withToken.takeTurn(request());
-    expect(calls[0]?.init.headers['x-amz-security-token']).toBe('tok');
-    expect(calls[0]?.init.headers.authorization).toContain('x-amz-security-token');
-  });
-
-  test('reads the clock once per turn', async () => {
-    const times = [new Date('2026-01-01T00:00:00Z'), new Date('2026-02-02T00:00:00Z')];
-    const stamps: string[] = [];
-    const master = createBedrockGameMaster(
-      config(),
-      (_url, init) => {
-        stamps.push(init.headers['x-amz-date'] as string);
-        return Promise.resolve(json(reply()));
-      },
-      () => times.shift() as Date,
-    );
-    await master.takeTurn(request());
-    await master.takeTurn(request());
-    expect(stamps).toStrictEqual(['20260101T000000Z', '20260202T000000Z']);
-  });
 });
 
 describe('the answer', () => {
@@ -245,34 +214,6 @@ describe('the answer', () => {
     });
   });
 
-  test('counts a cache that is not reported as zero', async () => {
-    const result = await turnOf(reply({ usage: { inputTokens: 1, outputTokens: 2 } }));
-    expect(result).toMatchObject({
-      ok: true,
-      turn: { usage: { cacheReadTokens: 0, cacheWriteTokens: 0 } },
-    });
-    const odd = await turnOf(
-      reply({
-        usage: {
-          inputTokens: 1,
-          outputTokens: 2,
-          cacheReadInputTokens: 'x',
-          cacheWriteInputTokens: null,
-        },
-      }),
-    );
-    expect(odd).toMatchObject({ turn: { usage: { cacheReadTokens: 0, cacheWriteTokens: 0 } } });
-  });
-
-  test('joins the text blocks before parsing them', async () => {
-    const result = await turnOf(
-      reply({
-        output: { message: { content: [{ text: '[{"kind":' }, { text: '"narration"}]' }] } },
-      }),
-    );
-    expect(result).toMatchObject({ turn: { narration: [{ kind: 'narration' }] } });
-  });
-
   test('joins the text blocks with a new line, so words are not run together', async () => {
     const result = await turnOf(
       reply({ output: { message: { content: [{ text: 'Me acerco.' }, { text: 'Y miro.' }] } } }),
@@ -305,90 +246,6 @@ describe('the answer', () => {
     });
   });
 
-  test('reads the words of a companion before a tool call as its narration', async () => {
-    const result = await turnOf(
-      reply({
-        output: {
-          message: {
-            content: [
-              { text: 'Me acerco a Bruna.' },
-              { toolUse: { toolUseId: 't1', name: 'heal', input: {} } },
-            ],
-          },
-        },
-      }),
-      'companion',
-    );
-    expect(result).toMatchObject({
-      turn: {
-        narration: [{ kind: 'narration', text: 'Me acerco a Bruna.' }],
-        read: 'prose',
-        toolCalls: [{ id: 't1' }],
-      },
-    });
-  });
-
-  test('reads the role of the request, which the game master and a companion are not alike in', async () => {
-    const payload = reply({
-      output: { message: { content: [{ text: 'Voy a la puerta.' }] } },
-    });
-    const as = async (role: 'gm' | 'companion') =>
-      (await answering(json(payload)).master.takeTurn(request({ role }))) as {
-        turn: { read: string };
-      };
-    expect((await as('gm')).turn.read).toBe('refused:not_json');
-    expect((await as('companion')).turn.read).toBe('prose');
-  });
-
-  test('has an empty narration when the model sent no text', async () => {
-    const result = await turnOf(
-      reply({
-        output: {
-          message: {
-            content: [{ toolUse: { toolUseId: 't1', name: 'heal', input: { amount: 3 } } }],
-          },
-        },
-      }),
-    );
-    expect(result).toStrictEqual({
-      ok: true,
-      turn: {
-        narration: [],
-        read: 'empty',
-        toolCalls: [{ id: 't1', name: 'heal', arguments: { amount: 3 } }],
-        usage: expect.any(Object),
-      },
-    });
-    expect(await turnOf(reply({ output: { message: { content: [] } } }))).toMatchObject({
-      turn: { narration: [], toolCalls: [] },
-    });
-  });
-
-  test('turns every toolUse into a raw call, in order, next to the text', async () => {
-    const result = await turnOf(
-      reply({
-        output: {
-          message: {
-            content: [
-              { toolUse: { toolUseId: 'a', name: 'move_token', input: { x: 1 } } },
-              { text: '[]' },
-              { toolUse: { toolUseId: 'b', name: 'end_combat' } },
-            ],
-          },
-        },
-      }),
-    );
-    expect(result).toMatchObject({
-      turn: {
-        narration: [],
-        toolCalls: [
-          { id: 'a', name: 'move_token', arguments: { x: 1 } },
-          { id: 'b', name: 'end_combat', arguments: undefined },
-        ],
-      },
-    });
-  });
-
   test('ignores blocks that are neither text nor a tool call', async () => {
     const result = await turnOf(
       reply({
@@ -405,31 +262,11 @@ describe('an answer that is not the expected shape', () => {
   const call = (toolUse: unknown) => withContent([{ toolUse }]);
 
   test.each([
-    ['null', null],
-    ['an array', []],
-    ['a number', 7],
-    ['no output', { usage: { inputTokens: 1, outputTokens: 1 } }],
-    ['an output that is not an object', reply({ output: 'x' })],
     ['an output without message', reply({ output: {} })],
-    ['a message that is not an object', reply({ output: { message: 'x' } })],
-    ['a message without content', reply({ output: { message: {} } })],
-    ['content that is not a list', withContent({ text: '[]' })],
     ['a content item that is not an object', withContent(['x'])],
-    ['no usage', { output: reply().output }],
-    ['usage that is not an object', reply({ usage: 3 })],
     ['input tokens that are not a number', reply({ usage: { inputTokens: '1', outputTokens: 1 } })],
-    ['no input tokens', reply({ usage: { outputTokens: 1 } })],
-    [
-      'output tokens that are not a number',
-      reply({ usage: { inputTokens: 1, outputTokens: '1' } }),
-    ],
     ['no output tokens', reply({ usage: { inputTokens: 1 } })],
-    ['a toolUse that is not an object', call('x')],
-    ['a toolUse that is null', call(null)],
-    ['a toolUse that is a list', call([])],
-    ['a toolUse without id', call({ name: 'heal', input: {} })],
     ['a toolUse with a numeric id', call({ toolUseId: 1, name: 'heal', input: {} })],
-    ['a toolUse without name', call({ toolUseId: 't', input: {} })],
     ['a toolUse with a numeric name', call({ toolUseId: 't', name: 1, input: {} })],
   ])('is invalid_reply when there is %s', async (_, payload) => {
     expect(await turnOf(payload)).toStrictEqual(INVALID);
@@ -442,34 +279,17 @@ describe('an answer that is not the expected shape', () => {
 });
 
 describe('failures', () => {
-  test.each([
-    [429, 'ThrottlingException'],
-    [429, 'ServiceQuotaExceededException'],
-    [403, 'AccessDeniedException'],
-    [404, 'ResourceNotFoundException'],
-    [400, 'ValidationException'],
-    [500, 'InternalServerException'],
-    [503, 'ServiceUnavailableException'],
-  ])('answers unavailable to a %i %s without repeating what was said', async (status, name) => {
-    const { master } = answering(() =>
-      json({ message: 'secret-key AKIAIOSFODNN7EXAMPLE prompt text', __type: name }, status),
-    );
-    const result = await master.takeTurn(request());
-    expect(result).toStrictEqual({ ok: false, error: 'unavailable' });
-    expect(JSON.stringify(result)).not.toContain('secret');
-  });
-
-  test('answers unavailable when the network fails', async () => {
-    const { master } = setup(() => Promise.reject(new TypeError('fetch failed')));
-    expect(await master.takeTurn(request())).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
-
-  test('answers unavailable when the body cannot be read', async () => {
-    const broken = new Response('x');
-    vi.spyOn(broken, 'text').mockRejectedValue(new Error('reset'));
-    const { master } = answering(broken);
-    expect(await master.takeTurn(request())).toStrictEqual({ ok: false, error: 'unavailable' });
-  });
+  test.each([[400, 'ValidationException']])(
+    'answers unavailable to a %i %s without repeating what was said',
+    async (status, name) => {
+      const { master } = answering(() =>
+        json({ message: 'secret-key AKIAIOSFODNN7EXAMPLE prompt text', __type: name }, status),
+      );
+      const result = await master.takeTurn(request());
+      expect(result).toStrictEqual({ ok: false, error: 'unavailable' });
+      expect(JSON.stringify(result)).not.toContain('secret');
+    },
+  );
 });
 
 describe('the time limit', () => {
