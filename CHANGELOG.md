@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.290.2](https://github.com/Endika/bedian/compare/v0.290.1...v0.290.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **deploy:** fit the functions in the size Supabase takes ([cd5be9d](https://github.com/Endika/bedian/commit/cd5be9df804610d1b4907915055f5ecf86ecc66b))
+* **gm:** keep a narration that takes up the words of the player ([2965d4d](https://github.com/Endika/bedian/commit/2965d4d92a044033cbb1c8891a34790289af76b2))
+* **maps:** draw the tokens of a big map seen whole ([847314f](https://github.com/Endika/bedian/commit/847314f552c97abf0837e0e1a4df713e0b755721))
+
 ## [0.290.1](https://github.com/Endika/bedian/compare/v0.290.0...v0.290.1) (2026-12-23)
 
 
