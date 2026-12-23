@@ -230,7 +230,7 @@ function isSecondTouch({ base, selection, before, tapCell, last }: Stroke, cellP
 export function endStroke(stroke: Stroke, { cellPx }: Pick<Hand, 'cellPx'>): StrokeEnd {
   const { base, map, selection, before, message } = stroke;
   if (isSecondTouch(stroke, cellPx)) {
-    const picked = pickAt(base, stroke.tapCell as Cell, selection, 'next');
+    const picked = pickAt(base, stroke.tapCell as Cell, selection);
     return {
       map,
       picked,

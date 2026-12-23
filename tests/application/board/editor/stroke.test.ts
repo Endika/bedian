@@ -82,6 +82,8 @@ describe('laying walls', () => {
   test('follows the axis of the stroke from where it began, once it has gone half a cell', () => {
     const near = draw(wall, [corner(2, 2), { x: 24.9, y: 20 }]);
     expect(near.axis).toBeNull();
+    const pressed = draw(wall, [corner(2, 2)]);
+    expect(moveStroke(pressed, { x: 24.9, y: 20 }, wall).run).toBe(pressed.run);
     const half = draw(wall, [corner(2, 2), { x: 25, y: 20 }]);
     expect(half.axis).toBe('horizontal');
     const falling = draw(wall, [corner(2, 2), { x: 20, y: 24 }, { x: 20, y: 45 }]);
@@ -209,6 +211,11 @@ describe('a zone', () => {
     expect(still.map).toBe(stroke.map);
     expect(still.message).toBe(stroke.message);
   });
+
+  test('goes on when the pointer comes back from off the map', () => {
+    const back = draw(paint, [middle(0, 0), OUTSIDE, middle(1, 0)]);
+    expect(back.map.zones[0]?.cells).toEqual(expect.arrayContaining([0, 1]));
+  });
 });
 
 describe('picking and dragging', () => {
@@ -266,6 +273,45 @@ describe('picking and dragging', () => {
     const moved = draw(pick, [middle(1, 1), middle(3, 4)], { map });
     expect(moved.map.lights).toEqual([{ ...light, x: 3, y: 4 }]);
     expect(draw(lamp, [middle(1, 1), middle(3, 4)], { map }).map).toBe(map);
+  });
+
+  test('of several pieces, the one that was taken is led by its own corner', () => {
+    const ogre = token(token(MAP, 'Orco', 6, 5), 'Ogro', 1, 1, 'large');
+    const led = draw(pick, [middle(2, 2), middle(5, 4)], { map: ogre });
+    expect(led.map.tokens.map(({ x, y }) => [x, y])).toEqual([
+      [6, 5],
+      [4, 3],
+    ]);
+    const lamp = holding({ tool: 'light' });
+    const { map } = draw(lamp, [middle(3, 3)], { map: draw(lamp, [middle(1, 1)]).map });
+    const [first, second] = map.lights;
+    const lit = { ...map, lights: [first, { ...second, id: 'second' }] } as GridMap;
+    const moved = draw(pick, [middle(3, 3), middle(3, 4)], { map: lit });
+    expect(moved.map.lights.map(({ x, y }) => [x, y])).toEqual([
+      [1, 1],
+      [3, 4],
+    ]);
+    const chairs = placeProp(
+      placeProp(MAP, 'table', { x: 0, y: 0 }, 0, () => 'one'),
+      'table',
+      { x: 4, y: 3 },
+      0,
+      () => 'two',
+    );
+    const pushed = draw(pick, [middle(5, 3), middle(5, 4)], { map: chairs });
+    expect(pushed.map.props?.map(({ x, y }) => [x, y])).toEqual([
+      [0, 0],
+      [4, 4],
+    ]);
+  });
+
+  test('a zone has no corner to be led by, even named as a prop is', () => {
+    const map = zone(
+      placeProp(MAP, 'table', { x: 4, y: 3 }, 0, () => 'a'),
+      'a',
+      [0],
+    );
+    expect(draw(pick, [middle(0, 0)], { map }).grab).toBeNull();
   });
 
   test('a piece that cannot land stays where it was and says why; back where it was, only that it is picked', () => {
