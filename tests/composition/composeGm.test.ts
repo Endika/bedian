@@ -3,6 +3,7 @@ import type { GameMasterAI } from '../../src/application/ai/GameMasterAI';
 import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import type { AuthApi } from '../../src/server/auth';
+import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
@@ -53,6 +54,7 @@ function setup(options: Setup = {}) {
     reserver: createFakeSpendReserver(),
     prices: PRICES,
     log: (code) => logs.push(code),
+    telemetry: silentTelemetry,
     authApiFor(jwt): AuthApi {
       jwts.push(jwt);
       return {

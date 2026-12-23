@@ -4,6 +4,7 @@ import { PRICES } from '../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { SUMMARY_ESTIMATE_MICROUSD } from '../../src/server/session/summaryHandler';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { SCRIPTED_USAGE } from '../fakes/scriptedTextModel';
 import { noCreatures } from '../server/ai/noDossier';
 
@@ -87,6 +88,7 @@ function setup(options: Options = {}) {
       return done('failed');
     },
   };
+  const telemetry = createFakeTelemetry();
   const handle = composeGm({
     admin: admin as unknown as GmCompositionDeps['admin'],
     gm: {
@@ -127,6 +129,7 @@ function setup(options: Options = {}) {
     reserver,
     prices: PRICES,
     log: (code) => logs.push(code),
+    telemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: GM } }, error: null }),
     }),
@@ -143,7 +146,7 @@ function setup(options: Options = {}) {
         body: JSON.stringify(body),
       }),
     );
-  return { post, rpcs, requests, ownRequests, logs, reserver };
+  return { post, rpcs, requests, ownRequests, logs, reserver, telemetry };
 }
 
 const BODY = { action: 'summarise-session', campaignId: CAMPAIGN, number: 3 };
@@ -218,9 +221,13 @@ describe('the summaries of a session through the composition', () => {
   });
 
   test('is booked and settled as a tool of the campaign for the person who asked, under the caps', async () => {
-    const { post, reserver } = setup();
+    const { post, reserver, telemetry } = setup();
     await post(BODY);
     expect(reserver.bookings).toHaveLength(2);
+    expect(telemetry.events).toMatchObject([
+      { kind: 'ai_call', task: 'summary' },
+      { kind: 'ai_call', task: 'summary' },
+    ]);
     for (const booking of reserver.bookings) {
       expect(booking).toMatchObject({
         userId: GM,

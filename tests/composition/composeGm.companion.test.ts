@@ -5,6 +5,7 @@ import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { COMPANION_ID, RAW_CLERIC } from '../application/campaign/companion/companionFixtures';
 import { profile } from '../application/character/wizard/wizardHarness';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { createScriptedTextModel, SCRIPTED_USAGE, type TextStep } from '../fakes/scriptedTextModel';
 
 const JWT = 'aaa.bbb.ccc';
@@ -44,6 +45,7 @@ function setup(
       error: null,
     }),
   };
+  const telemetry = createFakeTelemetry();
   const deps: GmCompositionDeps = {
     admin: { from: () => chain } as unknown as GmCompositionDeps['admin'],
     gm: {
@@ -69,6 +71,7 @@ function setup(
     reserver,
     prices: PRICES,
     log: () => {},
+    telemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
     }),
@@ -86,12 +89,12 @@ function setup(
         body: JSON.stringify(body),
       }),
     );
-  return { post, model, reserver, loaded };
+  return { post, model, reserver, loaded, telemetry };
 }
 
 describe('a companion through the composition', () => {
   test('is built from what the model chose, with a UUID for a character, and booked and settled as a tool of the campaign', async () => {
-    const { post, model, reserver, loaded } = setup([JSON.stringify(RAW_CLERIC)]);
+    const { post, model, reserver, loaded, telemetry } = setup([JSON.stringify(RAW_CLERIC)]);
     const response = await post(BODY);
     expect(response.status).toBe(200);
     const { companion } = await response.json();
@@ -110,6 +113,13 @@ describe('a companion through the composition', () => {
       campaignId: CAMPAIGN,
       settled: { userId: 'user-1', campaignId: CAMPAIGN, role: 'tool' },
     });
+    expect(telemetry.events).toMatchObject([
+      {
+        kind: 'ai_call',
+        task: 'companion_draft',
+        costMicrousd: reserver.bookings[0]?.settled?.costMicrousd,
+      },
+    ]);
   });
 
   test('is retried once and then refused as an invalid draft', async () => {

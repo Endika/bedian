@@ -3,6 +3,7 @@ import type { GameMasterResult } from '../../src/application/ai/GameMasterAI';
 import { packMap, toColumns } from '../../src/application/board/mapCodec';
 import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
+import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
 import { openMap } from '../domain/board/moveFixtures';
 import {
   asJson,
@@ -179,6 +180,7 @@ async function travel(existing: string | null, placeId = PLACE) {
     reserver: createFakeSpendReserver(),
     prices: PRICES,
     log: () => {},
+    telemetry: silentTelemetry,
     authApiFor: () => ({ getUser: async () => ({ data: { user: { id: USER } }, error: null }) }),
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,

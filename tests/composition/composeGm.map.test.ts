@@ -5,6 +5,7 @@ import { PRICES } from '../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { RAW_PLAN } from '../domain/board/plan/planFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { createScriptedTextModel, SCRIPTED_USAGE, type TextStep } from '../fakes/scriptedTextModel';
 
 const JWT = 'aaa.bbb.ccc';
@@ -41,6 +42,7 @@ function setup(
       error: null,
     }),
   };
+  const telemetry = createFakeTelemetry();
   const deps: GmCompositionDeps = {
     admin: { from: () => chain } as unknown as GmCompositionDeps['admin'],
     gm: {
@@ -65,6 +67,7 @@ function setup(
     reserver,
     prices: PRICES,
     log: () => {},
+    telemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: 'user-1' } }, error: null }),
     }),
@@ -82,12 +85,12 @@ function setup(
         body: JSON.stringify(body),
       }),
     );
-  return { post, model, reserver };
+  return { post, model, reserver, telemetry };
 }
 
 describe('a map through the composition', () => {
   test('is drawn from the plan the model wrote, with every id a UUID, and booked and settled as a tool of the campaign', async () => {
-    const { post, model, reserver } = setup([JSON.stringify(RAW_PLAN)]);
+    const { post, model, reserver, telemetry } = setup([JSON.stringify(RAW_PLAN)]);
     const response = await post(BODY);
     expect(response.status).toBe(200);
     const { map } = await response.json();
@@ -106,6 +109,9 @@ describe('a map through the composition', () => {
       campaignId: CAMPAIGN,
       settled: { userId: 'user-1', campaignId: CAMPAIGN, role: 'tool' },
     });
+    expect(telemetry.events).toMatchObject([
+      { kind: 'ai_call', task: 'map', costMicrousd: reserver.bookings[0]?.settled?.costMicrousd },
+    ]);
   });
 
   test('is retried once and then refused as an invalid draft', async () => {

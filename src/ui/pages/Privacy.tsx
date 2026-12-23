@@ -20,34 +20,37 @@ export function Privacy() {
         cuando quieras. Lo ven las personas que se sientan contigo en una campaña. La contraseña
         solo se guarda cifrada de forma irreversible (un hash), nunca en claro. El proveedor de
         cuentas conserva registros de seguridad con tu IP y tu navegador cuando entras. La web se
-        aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos analítica
-        ni cookies de seguimiento. Si creas personajes, guardamos sus fichas, incluido el texto
-        libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones): están
-        en nuestra base de datos, en la UE, y solo las ves tú. Si creas mapas, guardamos sus datos
-        (nombre, rejilla, muros, zonas, luces y fichas) en las mismas condiciones. Tu navegador
-        guarda la sesión para que no tengas que entrar cada vez, y el tema que eliges. Si abres una
-        mesa de pruebas o una campaña, guardamos su título, el perfil de reglas y quién participa y
-        con qué papel (de momento, solo tú), en la misma base de datos, y solo ven la campaña
-        quienes participan. Al descargar tus datos ves tus campañas y cuántas personas participan en
-        cada una, nunca sus identificadores. Cada tirada de dados se hace en nuestro servidor y se
-        guarda con quién la hizo, la notación, el motivo que escribas (hasta 80 caracteres), el
-        resultado y la fecha; la ven quienes participan en la campaña y se incluye en tu descarga.
-        Si eliges una tirada oculta (solo para ti o para el máster), el grupo ve solo un sello, una
-        huella que no revela el resultado; el resultado y una clave aleatoria se guardan aparte,
-        solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para el máster) y
-        salen al público únicamente cuando el máster las revela. Tu descarga incluye los resultados
-        ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster activa los dados
-        físicos, puedes anotar lo que salió en dados de verdad: se guarda y se descarga como
-        cualquier otra tirada, marcada como «dado físico», y es siempre pública. Si subes imágenes,
-        como el fondo de un mapa, tu navegador las recodifica antes de enviarlas (así no llevan los
-        datos de la cámara ni la ubicación) y se guardan como ficheros privados: los ves tú y, si
-        los usas en una mesa, quienes participan en ella. La lista de tus ficheros se incluye en tu
-        descarga. Lo que ocurre en una mesa se anota en el registro de la partida: tus mensajes del
-        chat (lo que hace tu personaje, lo que dice y tus comentarios fuera de personaje), con la
-        fecha y quién los escribió. Lo ven quienes participan en la mesa, o solo el máster o la
-        persona a quien va dirigido cuando así se indica; nadie lo modifica y se descarga en tu
-        archivo, con lo que escribiste o se te dirigió a ti. Se borra con la campaña o con tu
-        cuenta.
+        aloja en GitHub Pages, que también registra las IP de quien la visita. No usamos cookies de
+        seguimiento. Para encontrar fallos y vigilar lo que cuesta la inteligencia artificial,
+        nuestro servidor apunta en PostHog cada vez que la usa: la tarea, el modelo, el tamaño, el
+        coste, lo que tarda y el código del error si falla. Nunca apunta quién eres, en qué campaña
+        juegas ni nada de lo que escribes. Si creas personajes, guardamos sus fichas, incluido el
+        texto libre y opcional de personalidad (rasgos, ideales, vínculos, defectos y relaciones):
+        están en nuestra base de datos, en la UE, y solo las ves tú. Si creas mapas, guardamos sus
+        datos (nombre, rejilla, muros, zonas, luces y fichas) en las mismas condiciones. Tu
+        navegador guarda la sesión para que no tengas que entrar cada vez, y el tema que eliges. Si
+        abres una mesa de pruebas o una campaña, guardamos su título, el perfil de reglas y quién
+        participa y con qué papel (de momento, solo tú), en la misma base de datos, y solo ven la
+        campaña quienes participan. Al descargar tus datos ves tus campañas y cuántas personas
+        participan en cada una, nunca sus identificadores. Cada tirada de dados se hace en nuestro
+        servidor y se guarda con quién la hizo, la notación, el motivo que escribas (hasta 80
+        caracteres), el resultado y la fecha; la ven quienes participan en la campaña y se incluye
+        en tu descarga. Si eliges una tirada oculta (solo para ti o para el máster), el grupo ve
+        solo un sello, una huella que no revela el resultado; el resultado y una clave aleatoria se
+        guardan aparte, solo los lee quien puede (tú, o quienes hacen de máster en las tiradas para
+        el máster) y salen al público únicamente cuando el máster las revela. Tu descarga incluye
+        los resultados ocultos de tus propias tiradas, nunca los de tiradas ajenas. Si el máster
+        activa los dados físicos, puedes anotar lo que salió en dados de verdad: se guarda y se
+        descarga como cualquier otra tirada, marcada como «dado físico», y es siempre pública. Si
+        subes imágenes, como el fondo de un mapa, tu navegador las recodifica antes de enviarlas
+        (así no llevan los datos de la cámara ni la ubicación) y se guardan como ficheros privados:
+        los ves tú y, si los usas en una mesa, quienes participan en ella. La lista de tus ficheros
+        se incluye en tu descarga. Lo que ocurre en una mesa se anota en el registro de la partida:
+        tus mensajes del chat (lo que hace tu personaje, lo que dice y tus comentarios fuera de
+        personaje), con la fecha y quién los escribió. Lo ven quienes participan en la mesa, o solo
+        el máster o la persona a quien va dirigido cuando así se indica; nadie lo modifica y se
+        descarga en tu archivo, con lo que escribiste o se te dirigió a ti. Se borra con la campaña
+        o con tu cuenta.
       </p>
 
       <h2>Para qué los usamos</h2>
@@ -72,7 +75,7 @@ export function Privacy() {
         <a href="https://www.cloudflare.com/turnstile-privacy-policy/" rel="noopener noreferrer">
           política de privacidad de Turnstile
         </a>
-        .
+        . PostHog (Unión Europea) guarda las medidas del servidor, que no llevan ningún dato tuyo.
       </p>
 
       <h2>Inteligencia artificial</h2>

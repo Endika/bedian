@@ -5,6 +5,7 @@ import { composeGm, type GmCompositionDeps } from '../../src/composition/compose
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
 const OWNER = 'd0000000-0000-4000-8000-000000000001';
@@ -138,6 +139,7 @@ function setup(options: Options) {
   };
   const queue = [...options.steps];
   const gm: GameMasterAI = { takeTurn: async () => queue.shift() as GameMasterResult };
+  const telemetry = createFakeTelemetry();
   const handle = composeGm({
     admin: admin as unknown as GmCompositionDeps['admin'],
     gm,
@@ -156,6 +158,7 @@ function setup(options: Options) {
       models: { m: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } },
     },
     log: () => {},
+    telemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: MEMBER } }, error: null }),
     }),
@@ -172,7 +175,7 @@ function setup(options: Options) {
         body: JSON.stringify({ action: 'advance', campaignId: CAMPAIGN }),
       }),
     );
-  return { advance, rpcs };
+  return { advance, rpcs, telemetry };
 }
 
 describe('the advance action through the composition', () => {
@@ -243,7 +246,7 @@ describe('the advance action through the composition', () => {
   });
 
   test('plays a companion step with its roll and its lines under its own seat', async () => {
-    const { advance, rpcs } = setup({
+    const { advance, rpcs, telemetry } = setup({
       claim: companionClaim,
       steps: [
         answer({ toolCalls: [rollCall], narration: [] }),
@@ -252,6 +255,7 @@ describe('the advance action through the composition', () => {
       after: { phase: 'players', gm_step: null },
     });
     expect(await (await advance()).json()).toStrictEqual({ ran: 'companion', next: 'idle' });
+    expect(telemetry.events[0]).toMatchObject({ kind: 'ai_call', task: 'companion' });
     expect(rpcs.find((call) => call.fn === 'append_game_event')?.args).toMatchObject({
       p_actor_kind: 'companion',
       p_actor_seat: SEAT,

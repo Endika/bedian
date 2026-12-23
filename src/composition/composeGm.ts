@@ -174,6 +174,8 @@ import { createRollEvents } from '../server/gamelog/rollEvents';
 import { isRecord } from '../server/record';
 import { createApplyHandler } from '../server/rest/restApply';
 import { createSummaryHandler } from '../server/session/summaryHandler';
+import { measuredCall, measuredLog, measuredReserver } from '../server/telemetry/measured';
+import type { AiTask, Telemetry } from '../server/telemetry/Telemetry';
 import { createAdvanceHandler } from '../server/turn/advanceHandler';
 import { createOpenStoryHandler } from '../server/turn/openStoryHandler';
 
@@ -216,6 +218,7 @@ export type GmCompositionDeps = {
   reserver: SpendReserver;
   prices: PriceTable;
   log(code: string): void;
+  telemetry: Telemetry;
   /** The Auth API as the person with this JWT sees it. */
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
@@ -323,7 +326,24 @@ export function composeFoundReader(admin: ServerBoardApi & ServerTrapApi): Found
  * bridge differ only in the model, the reserver and who holds the clients.
  */
 export function composeGm(deps: GmCompositionDeps): (request: Request) => Promise<Response> {
-  const { admin } = deps;
+  const { admin, telemetry } = deps;
+  const log = measuredLog(deps.log, telemetry);
+  const clock = { now: () => new Date() };
+  const spendOn = (task: AiTask) => ({
+    reserver: measuredReserver(deps.reserver, telemetry, task),
+    clock,
+    budget: DEFAULT_LIMITS,
+    prices: deps.prices,
+    log,
+  });
+  const writing = (task: AiTask, model: TextModelPort = deps.text) => ({
+    ...spendOn(task),
+    model: { complete: measuredCall(model.complete.bind(model), telemetry, task) },
+  });
+  const playing = (task: AiTask) => ({
+    ...spendOn(task),
+    gm: { takeTurn: measuredCall(deps.gm.takeTurn.bind(deps.gm), telemetry, task) },
+  });
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
@@ -444,7 +464,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     gifts: createServerGiftStore(admin),
     profiles: deps.profiles,
     homebrewFor,
-    clock: { now: () => new Date() },
+    clock,
   });
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
@@ -459,7 +479,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     proposals,
     walkAmbient,
     fighting: createInCombat(combats),
-    log: deps.log,
+    log,
     combat: combatAs(GM_SEAT),
     tools: GM_PROPOSABLE_TOOLS,
     validateNarration,
@@ -480,7 +500,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     }),
   });
   const gmDeps = (actor?: EventActor) => ({
-    gm: deps.gm,
+    ...playing('gm'),
     tools: GM_TOOLS_IN_PLAY,
     combatTools: GM_COMBAT_TOOLS,
     validateNarration,
@@ -490,12 +510,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     boards,
     roles,
     proposals,
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
     limits: DEFAULT_TURN_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
     move: turnMove,
     search: searchAs(AI_GM_SEARCH),
     patch: turnPatch,
@@ -510,7 +525,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   });
   const turn = createGmTurnHandler(gmDeps());
   const companionDeps = (actor: { kind: 'companion'; seatId: string }) => ({
-    gm: deps.gm,
+    ...playing('companion'),
     tools: COMPANION_TOOLS,
     combatTools: COMPANION_COMBAT_TOOLS,
     validateNarration,
@@ -519,12 +534,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     companions: deps.companionScenes,
     boards,
     roles,
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
     limits: DEFAULT_COMPANION_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
     move: turnMove,
     search: searchAs(companionSearch(actor.seatId)),
     patch: turnPatch,
@@ -548,10 +558,10 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     walkAmbient,
     gm: gmDeps,
     companion: companionDeps,
-    clock: { now: () => new Date() },
+    clock,
     leaseSeconds: deps.leaseSeconds,
     modelConfigured: deps.modelConfigured,
-    log: deps.log,
+    log,
   });
   const openStory = createOpenStoryHandler({
     roles,
@@ -564,7 +574,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     modelConfigured: deps.modelConfigured,
   });
   const dossier = createDossierHandler({
-    model: deps.text,
+    ...writing('dossier'),
     roles,
     creatures: deps.creatures,
     tables: createServerCampaignTables(admin),
@@ -572,14 +582,9 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       dossier
         ? completeDossier({ model, newId }, { ...input, dossier })
         : draftDossier({ model, newId }, input),
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
   });
   const companion = createCompanionDraftHandler({
-    model: deps.text,
+    ...writing('companion_draft'),
     roles,
     tables: createServerCampaignTables(admin),
     profiles: deps.profiles,
@@ -587,39 +592,24 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       const drafted = await draftCompanion({ model, newId }, input);
       return drafted.ok ? { ...drafted, companion: companionToJson(drafted.companion) } : drafted;
     },
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
   });
   const map = createMapDraftHandler({
-    model: deps.text,
+    ...writing('map'),
     roles,
     tables: createServerCampaignTables(admin),
     draft: async (model, input) => {
       const drafted = await draftMap({ model, newId }, input);
       return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;
     },
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
   });
   const summary = createSummaryHandler({
-    model: deps.summaryText ?? deps.text,
+    ...writing('summary', deps.summaryText),
     roles,
     store: createServerSessionSummaries(admin),
     lines: createServerSessionLines(admin),
     summarise: (model, input) => summariseSession({ model }, input),
     leaseSeconds: deps.leaseSeconds,
     modelConfigured: deps.modelConfigured,
-    reserver: deps.reserver,
-    clock: { now: () => new Date() },
-    budget: DEFAULT_LIMITS,
-    prices: deps.prices,
-    log: deps.log,
   });
   return createEndpoint({
     allowedOrigin: deps.allowedOrigin,

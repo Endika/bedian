@@ -1135,3 +1135,10 @@ Errors: `invalid_request` 400, `unauthorized` 401, `forbidden` 403, `campaign_no
 The deploy workflow runs `supabase db push` and `supabase functions deploy --use-api` when
 `supabase/**` changes. Nothing else is needed: the copies in `_shared` are committed. The function is
 configured in `supabase/config.jsonc` (`functions.<name>.verify_jwt`).
+
+## Telemetry
+
+The `gm` function reports each call to a model (task, model, tokens, cost, time) and the fixed code of what goes
+wrong to PostHog (EU), through the `Telemetry` port of `src/server/telemetry`. It never sends a text, a person or a
+campaign. It is off without `POSTHOG_KEY`, which the deploy takes from the variable of the repository with that name.
+The ledger of the spend is still the `ai_calls` table.

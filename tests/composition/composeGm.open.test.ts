@@ -3,6 +3,7 @@ import type { GameMasterAI, GameMasterResult } from '../../src/application/ai/Ga
 import { packMap } from '../../src/application/board/mapCodec';
 import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
 import { PRICES } from '../../src/domain/ai/CostLedger';
+import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
 import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { noCreatures, noText } from '../server/ai/noDossier';
@@ -91,6 +92,7 @@ function setup(options: Options = {}) {
     reserver: createFakeSpendReserver(),
     prices: { ...PRICES, models: { m: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } } },
     log: () => {},
+    telemetry: silentTelemetry,
     authApiFor: () => ({
       getUser: async () => ({ data: { user: { id: OWNER } }, error: null }),
     }),
