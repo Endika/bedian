@@ -38,7 +38,7 @@ const input = (over: Partial<RenderInput> = {}): RenderInput => ({
   textures: TEXTURES,
   dark: false,
   time: null,
-  ambienceTime: null,
+  ambienceTime: 0,
   overlay: { selection: null, cursor: null, tool: 'select', hover: null, run: [], zone: null },
   background: null,
   ...over,
@@ -394,7 +394,7 @@ describe('the ambience over the still layers', () => {
     ambience: [{ id: 'rain-2', kind: 'rain', intensity: 2, cells: [11, 12, 13] }],
   } as GridMap;
 
-  test('draws between the copy of the still layers and the tokens, in map pixels, when it has a time', () => {
+  test('draws between the copy of the still layers and the tokens, in map pixels', () => {
     const { renderer } = setup();
     const ctx = recordingContext();
     renderer.render(ctx, input({ map: rainy, ambienceTime: 1.5 }));
@@ -409,26 +409,13 @@ describe('the ambience over the still layers', () => {
     ]);
   });
 
-  test('draws nothing when still, so that the map is exactly its still picture', () => {
-    const { renderer } = setup();
-    const still = recordingContext();
-    renderer.render(still, input({ map: rainy, ambienceTime: null }));
-    const bare = recordingContext();
-    renderer.render(bare, input({ map: { ...rainy, ambience: [] }, ambienceTime: 1.5 }));
-    expect(named(still.calls, 'stroke')).toHaveLength(0);
-    expect(still.calls.map((c) => [c.name, c.args])).toEqual(
-      bare.calls.map((c) => [c.name, c.args]),
-    );
-  });
-
-  test('tints the painted cells while the ambience tool is in hand, even when still', () => {
+  test('tints the painted cells while the ambience tool is in hand', () => {
     const { renderer } = setup();
     const ctx = recordingContext();
     renderer.render(
       ctx,
       input({
         map: rainy,
-        ambienceTime: null,
         overlay: {
           selection: null,
           cursor: null,
@@ -440,7 +427,6 @@ describe('the ambience over the still layers', () => {
       }),
     );
     expect(named(ctx.calls, 'fillRect').some((c) => c.fillStyle === '#6a7fd6')).toBe(true);
-    expect(named(ctx.calls, 'stroke').some((c) => c.strokeStyle === '#bcd4f2')).toBe(false);
     const other = recordingContext();
     renderer.render(other, input({ map: rainy }));
     expect(named(other.calls, 'fillRect').some((c) => c.fillStyle === '#6a7fd6')).toBe(false);

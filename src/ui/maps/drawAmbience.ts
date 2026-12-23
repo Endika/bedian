@@ -27,6 +27,9 @@ const RAIN_ALPHA = 0.55;
 const RAIN_SPEEDS: readonly number[] = [0, 1.7, 2.1, 2.5];
 const DUST_LIT_ALPHA = 0.7;
 const DUST_UNLIT_ALPHA = 0.22;
+/** How far a mote strays from its place, and how far apart the places of a cell are, in cells: together they keep it in its cell. */
+const DUST_DRIFT = 0.3;
+const DUST_SPREAD = 0.36;
 
 /** Whole numbers from a pair of whole numbers, the same on every call: no state, so that any time can be drawn alone. */
 export function hash(a: number, b: number): number {
@@ -187,8 +190,16 @@ function drawDust(
       const twinkle = 0.5 + 0.5 * Math.sin(time * 0.9 + phase);
       ctx.globalAlpha = base * (0.25 + 0.75 * twinkle);
       ctx.fillRect(
-        (column + unit(cell, piece * 8) * 0.8 + Math.sin(time * 0.35 + phase) * 0.12) * cellPx,
-        (row + unit(cell, piece * 8 + 1) * 0.8 + Math.cos(time * 0.27 + phase) * 0.12) * cellPx,
+        (column +
+          DUST_DRIFT +
+          unit(cell, piece * 8) * DUST_SPREAD +
+          Math.sin(time * 0.8 + phase) * DUST_DRIFT) *
+          cellPx,
+        (row +
+          DUST_DRIFT +
+          unit(cell, piece * 8 + 1) * DUST_SPREAD +
+          Math.cos(time * 0.6 + phase) * DUST_DRIFT) *
+          cellPx,
         size,
         size,
       );
