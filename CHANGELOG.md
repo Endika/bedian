@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.285.0](https://github.com/Endika/bedian/compare/v0.284.0...v0.285.0) (2026-12-23)
+
+
+### Features
+
+* **character:** let a homebrew item be a spell ([6bcdb4e](https://github.com/Endika/bedian/commit/6bcdb4ee9fa7ccf55ae89fdda3f50c21b59c32fe))
+
 ## [0.284.0](https://github.com/Endika/bedian/compare/v0.283.0...v0.284.0) (2026-12-23)
 
 
