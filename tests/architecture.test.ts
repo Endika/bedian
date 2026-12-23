@@ -148,7 +148,7 @@ describe('the layers', () => {
 
   test('only the local bridge imports the server composition', () => {
     const offenders = importsUnder('.')
-      .filter(([file]) => !file.startsWith(path.join('src', 'dev') + path.sep))
+      .filter(([file]) => !/^src[\\/](dev|composition)[\\/]/.test(file))
       .filter(([file, specifier]) => reachesFolder(file, specifier, 'composition'));
     expect(offenders).toStrictEqual([]);
   });

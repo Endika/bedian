@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { packMap } from '../../src/application/board/mapCodec';
-import { composeCombatReader, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeCombatReader } from '../../src/composition/combatReader';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import { openMap } from '../domain/board/moveFixtures';
 
 const OWNER = 'd0000000-0000-4000-8000-000000000001';

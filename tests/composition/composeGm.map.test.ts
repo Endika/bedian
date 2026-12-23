@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { mapFromJson } from '../../src/application/board/generated/mapJson';
-import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeGm } from '../../src/composition/composeGm';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { RAW_PLAN } from '../domain/board/plan/planFixtures';

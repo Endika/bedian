@@ -1,12 +1,10 @@
 import { parseEnv } from 'node:util';
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
 import type { TextModel } from '../../application/ai/TextModel';
-import {
-  composeCombatReader,
-  composeFoundReader,
-  composeGm,
-  type GmCompositionDeps,
-} from '../../composition/composeGm';
+import { composeFoundReader } from '../../composition/boardTraps';
+import { composeCombatReader } from '../../composition/combatReader';
+import { composeGm } from '../../composition/composeGm';
+import type { GmCompositionDeps } from '../../composition/GmCompositionDeps';
 import { loadAmbientScripts } from '../../content/ambient/index';
 import {
   type ClaudeRun,

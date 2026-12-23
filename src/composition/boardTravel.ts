@@ -1,0 +1,78 @@
+import { createServerBestiary } from '../infrastructure/supabase/serverBestiary';
+import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator';
+import type { createServerBoardStore } from '../infrastructure/supabase/serverBoardStore';
+import {
+  createServerProfiles,
+  type createServerRoles,
+} from '../infrastructure/supabase/serverCampaignAccess';
+import {
+  createServerBoardActivator,
+  createServerBoardSources,
+  createServerPartyLocator,
+} from '../infrastructure/supabase/serverCampaignBoards';
+import { createServerMapLibrary } from '../infrastructure/supabase/serverMapLibrary';
+import { createServerPlaceSource } from '../infrastructure/supabase/serverPlaceSource';
+import { createServerTownsfolk } from '../infrastructure/supabase/serverTownsfolk';
+import { createPlaceTravel } from '../server/ai/placeTravel';
+import { createBoardMaker } from '../server/board/createHandler';
+import { createGoToMapHandler } from '../server/board/goToMapHandler';
+import { createPlaceManyHandler } from '../server/board/placeManyHandler';
+import { createPlacePreparer } from '../server/board/preparePlace';
+import { createTransferHandler } from '../server/board/transferHandler';
+import type { GmCompositionDeps } from './GmCompositionDeps';
+import { visionFor } from './ruleProfiles';
+
+type Shared = {
+  boards: ReturnType<typeof createServerBoardStore>;
+  roles: ReturnType<typeof createServerRoles>;
+  newId(): string;
+};
+
+/** How an AI takes the party to a place: its board is made and prepared the first time, and the party goes there. */
+export function composeTravel(
+  { admin, profiles }: Pick<GmCompositionDeps, 'admin' | 'profiles'>,
+  { boards, roles, newId }: Shared,
+) {
+  const placeMany = createPlaceManyHandler({
+    store: boards,
+    roles,
+    // It only puts foes and people of the story on a board, which no seat holds.
+    // Stryker disable next-line all: equivalent, with no token of a seat the roster is never asked
+    roster: { castOf: async () => [] },
+    bestiary: createServerBestiary(profiles),
+    visionFor,
+    ambientScripts: new Set(),
+    newId,
+  });
+  return createPlaceTravel({
+    places: createServerPlaceSource(admin),
+    boards,
+    prepare: createPlacePreparer({
+      boards,
+      // Stryker disable next-line ArrayDeclaration: equivalent, a board whose rules are unknown takes no tokens at all
+      creaturesOf: async (profileId) => (await profiles.load(profileId))?.monsters ?? [],
+      placeMany,
+    }),
+    goToMap: createGoToMapHandler({
+      roles,
+      sources: createServerBoardSources(admin),
+      make: createBoardMaker({
+        boards: createServerBoardCreator(admin),
+        roles,
+        library: createServerMapLibrary(admin),
+        townsfolk: createServerTownsfolk(admin),
+        profiles: createServerProfiles(admin),
+        visionFor,
+        newId,
+      }),
+      activator: createServerBoardActivator(admin),
+    }),
+    transfer: createTransferHandler({
+      store: boards,
+      roles,
+      parties: createServerPartyLocator(admin),
+      visionFor,
+      newId,
+    }),
+  });
+}

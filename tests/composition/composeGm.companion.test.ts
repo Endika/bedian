@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeGm } from '../../src/composition/composeGm';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import { DEFAULT_LIMITS } from '../../src/server/ai/budget';
 import { COMPANION_ID, RAW_CLERIC } from '../application/campaign/companion/companionFixtures';

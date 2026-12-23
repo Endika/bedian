@@ -8,17 +8,17 @@ import type {
 import { GM_TOOLS_IN_PLAY } from '../../src/application/ai/gmTools';
 import { packMap } from '../../src/application/board/mapCodec';
 import { toColumns } from '../../src/application/character/characterDto';
+import { composeGm } from '../../src/composition/composeGm';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import {
   combatFor,
   combatStatsFor,
-  composeGm,
-  type GmCompositionDeps,
   homebrewFor,
   maxHitPointsFor,
   movementFor,
   perceptionFor,
   visionFor,
-} from '../../src/composition/composeGm';
+} from '../../src/composition/ruleProfiles';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import { computeCommitment } from '../../src/domain/dice/commitment';
 import { srdCombatStats } from '../../src/domain/mechanics/srd/combatStats';

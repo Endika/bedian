@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { GameMasterAI } from '../../src/application/ai/GameMasterAI';
-import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeGm } from '../../src/composition/composeGm';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import { PRICES } from '../../src/domain/ai/CostLedger';
 import type { AuthApi } from '../../src/server/auth';
 import { silentTelemetry } from '../../src/server/telemetry/Telemetry';

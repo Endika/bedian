@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { GameMasterResult } from '../../src/application/ai/GameMasterAI';
 import { packMap, toColumns } from '../../src/application/board/mapCodec';
-import { composeGm, type GmCompositionDeps } from '../../src/composition/composeGm';
+import { composeGm } from '../../src/composition/composeGm';
+import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import type { PriceTable } from '../../src/domain/ai/CostLedger';
 import type { RuleProfile } from '../../src/domain/rules/RuleProfile';
 import { silentTelemetry } from '../../src/server/telemetry/Telemetry';
