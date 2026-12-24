@@ -32,7 +32,7 @@ const closed = (
 function mount(fake: FakeSessions, isGm = false, tableEvents = createFakeTableEvents()) {
   const view = render(
     <ServicesProvider services={{ sessions: fake, tableEvents } as unknown as Services}>
-      <SessionControl key={CAMPAIGN} campaignId={CAMPAIGN} isGm={isGm} />
+      <SessionControl key={CAMPAIGN} campaignId={CAMPAIGN} isGm={isGm} aiRuns={false} />
     </ServicesProvider>,
   );
   return { tableEvents, view };

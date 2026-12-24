@@ -23,9 +23,12 @@ type Draft = { summary: string; summaryGm: string };
  */
 export function SessionSummary({
   session,
+  aiRuns,
   view,
 }: {
   session: GameSession;
+  /** The AI is the game master: whoever reads this plays too, so what only it knows stays folded. */
+  aiRuns: boolean;
   view: Pick<SessionsView, 'summarising' | 'summarise' | 'readGm' | 'write'>;
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -70,6 +73,20 @@ export function SessionSummary({
     read: edit,
   };
 
+  const gmField = (label: string) =>
+    draft === null ? null : (
+      <>
+        <label for={ids.gm}>{label}</label>
+        <textarea
+          id={ids.gm}
+          rows={6}
+          maxLength={SUMMARY_MAX_LENGTH}
+          value={draft.summaryGm}
+          onInput={(event) => setDraft({ ...draft, summaryGm: event.currentTarget.value })}
+        />
+      </>
+    );
+
   return (
     <section class="session-summary" aria-label={`Resumen de la sesión ${session.number}`}>
       <p class="session-summary-state" aria-live="polite">
@@ -103,14 +120,14 @@ export function SessionSummary({
             value={draft.summary}
             onInput={(event) => setDraft({ ...draft, summary: event.currentTarget.value })}
           />
-          <label for={ids.gm}>Para el máster (solo lo lees tú)</label>
-          <textarea
-            id={ids.gm}
-            rows={6}
-            maxLength={SUMMARY_MAX_LENGTH}
-            value={draft.summaryGm}
-            onInput={(event) => setDraft({ ...draft, summaryGm: event.currentTarget.value })}
-          />
+          {aiRuns ? (
+            <details class="session-summary-secret">
+              <summary>Para el máster IA (puede destriparte la historia)</summary>
+              {gmField('Lo que recuerda el máster')}
+            </details>
+          ) : (
+            gmField('Para el máster (solo lo lees tú)')
+          )}
           <div class="session-summary-buttons">
             <button type="submit" class="button" aria-disabled={saving}>
               {saving ? 'Guardando…' : 'Guardar'}

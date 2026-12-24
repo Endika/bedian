@@ -35,7 +35,7 @@ function mount(sessions: SessionGateway, isGm = true) {
   const tableEvents = createFakeTableEvents();
   const view = render(
     <ServicesProvider services={{ sessions, tableEvents } as unknown as Services}>
-      <SessionControl campaignId={CAMPAIGN} isGm={isGm} />
+      <SessionControl campaignId={CAMPAIGN} isGm={isGm} aiRuns={false} />
     </ServicesProvider>,
   );
   return { tableEvents, view };
