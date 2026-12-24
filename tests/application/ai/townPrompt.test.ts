@@ -7,6 +7,7 @@ const INPUT = {
   request: 'El mercado: puestos junto al lago.',
   count: 8,
   people: [],
+  cast: [],
   portraits: [
     { id: 'gente-pescador', name: 'Pescador' },
     { id: 'gente-nina', name: 'Niña' },
@@ -24,6 +25,7 @@ test('the writer is told what to write and what not to', () => {
 
     Rules:
     - The people the game master wrote already come first in "people", with the same "name": write their "lines", put them in the talks, and keep to their role and their profile. Then add new people up to the number you are asked for, never more.
+    - The people of the story, when you are given their names, are others: never write one of them, never name them, and give nobody a name like theirs.
     - Everybody can hear what they say, the group included: no line and no talk tells a secret of the place or decides anything about the story. Small matters of their day, gossip and humour are enough.
     - Make them different from one another in age, trade and temper, and fitting for the place.
     - Write in Spanish, with inclusive language and no generic masculine for people. For children never write "criatura", which reads as a monster.
@@ -67,4 +69,9 @@ test('the people who are there already go with it, and are never fewer than aske
   expect(buildTownPrompt({ ...INPUT, people: [MAREA, MAREA], count: 1 }).user).toContain(
     'Write 2 people in all',
   );
+});
+
+test('the names of the people of the story go with it, for nobody else to have them', () => {
+  const { user } = buildTownPrompt({ ...INPUT, cast: ['Brisa Calderón', 'Pip'] });
+  expect(user).toContain('\n\n# People of the story\n["Brisa Calderón","Pip"]\n\n# Place\n');
 });

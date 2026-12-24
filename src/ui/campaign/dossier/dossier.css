@@ -1087,6 +1087,10 @@ html:has(.dossier) {
   font-weight: 400;
 }
 
+.town-populate {
+  align-items: end;
+}
+
 .town-wide {
   grid-column: 1 / -1;
 }

@@ -13,7 +13,13 @@ import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { SCRIPTED_USAGE } from '../../fakes/scriptedTextModel';
 
 const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
-const BODY = { campaignId: CAMPAIGN, request: 'El mercado.', count: 8, people: [MAREA] };
+const BODY = {
+  campaignId: CAMPAIGN,
+  request: 'El mercado.',
+  count: 8,
+  people: [MAREA],
+  cast: ['Pip'],
+};
 
 function setup(options: { role?: 'gm' | 'player'; gone?: boolean } = {}) {
   const asked: unknown[] = [];
@@ -66,9 +72,16 @@ test('the game master gets the people, written for the settings of the table', a
       request: 'El mercado.',
       count: 8,
       people: [MAREA],
+      cast: ['Pip'],
       tableSettings: DEFAULT_TABLE_SETTINGS,
     },
   ]);
+});
+
+test('a screen that says nothing of the people of the story is answered too', async () => {
+  const { handle, drafted } = setup();
+  await handle('gm', { ...BODY, cast: undefined });
+  expect(drafted[0]?.input.cast).toStrictEqual([]);
 });
 
 test('each call to the model is booked for what it costs', async () => {
@@ -88,6 +101,7 @@ test.each([
   { count: 0 },
   { count: 13 },
   { people: 'nadie' },
+  { cast: 'nadie' },
   { people: [{ ...MAREA, name: '' }] },
 ])('a request with %o is refused before asking anybody', async (wrong) => {
   const { handle, asked } = setup();
