@@ -31,10 +31,10 @@ export function speakerChoice(
     .map(({ id, label }): Voice => ({ id, label }));
   const voices = isGm ? [GAME_MASTER_VOICE, ...own] : own;
   if (own.length < (isGm ? 1 : 2)) return null;
-  const has = (id: string | null) => voices.some((voice) => voice.id === id);
   const theirs = tokens.filter((token) => token.ownerId === userId).map(({ id }) => id);
-  const played = own.filter(({ id }) => id !== null && theirs.includes(id));
+  const played = own.filter(({ id }) => theirs.includes(id as string));
   const chosen = played.find(({ id }) => id === selectedId) ?? played[0];
   const fallback = isGm && !aiRuns ? null : (chosen?.id ?? null);
-  return { voices, current: picked !== undefined && has(picked) ? picked : fallback };
+  const speaking = voices.find(({ id }) => id === picked);
+  return { voices, current: speaking ? speaking.id : fallback };
 }

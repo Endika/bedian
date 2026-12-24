@@ -75,12 +75,8 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
     if (place === null) return { ok: false, error: 'place_not_found' };
     const noMap = async (): Promise<TravelReply> => {
       const from = await deps.boards.load(fromBoardId);
-      const people = (from?.tokens ?? []).filter(({ id }) => companionIds.includes(id));
-      await deps.askForMap(
-        campaignId,
-        placeId,
-        people.map(({ id }) => id),
-      );
+      const people = from?.tokens.map(({ id }) => id).filter((id) => companionIds.includes(id));
+      await deps.askForMap(campaignId, placeId, people ?? []);
       return { ok: false, error: 'place_has_no_map' };
     };
     if (place.mapId === null) return noMap();
