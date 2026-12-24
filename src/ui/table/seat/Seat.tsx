@@ -43,6 +43,7 @@ import { QuickHint } from './QuickHint';
 import { Rolling } from './Rolling';
 import { ThrownDie } from './ThrownDie';
 import { useNames } from './useNames';
+import { useNewcomers } from './useNewcomers';
 import { useSheetShown } from './useSheetShown';
 import { useTableSettings } from './useTableSettings';
 
@@ -123,6 +124,13 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const [aim, setAim] = useState<Aim | null>(null);
   const [sheetSaved, setSheetSaved] = useState<string | null>(null);
+  useNewcomers({
+    active: gmMode === 'ia' && combat.view === null,
+    boardId: boards.find(({ active }) => active)?.id,
+    seats,
+    tokens: boardTokens,
+    isGm,
+  });
   const names = useNames(userId, seats, boardTokens);
 
   const combatPanel = (shown: CombatView) => (

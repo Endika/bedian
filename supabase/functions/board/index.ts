@@ -37,6 +37,7 @@ import {
   createServerCastPlacement,
   createServerPartyLocator,
 } from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
+import { createServerCampaignTables } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import {
   createServerCastRoster,
   type ServerCastApi,
@@ -296,6 +297,7 @@ Deno.serve(
         roles,
         roster,
         placement: createServerCastPlacement(admin),
+        tables: createServerCampaignTables(admin),
         bestiary,
         visionFor,
         newId: () => crypto.randomUUID(),

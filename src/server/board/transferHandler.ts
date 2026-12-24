@@ -50,7 +50,7 @@ const goesWithParty = (
 };
 
 /** A token of someone's: the party of a table, as opposed to the unowned placeholders a library map may bring. */
-const isRealParty = (token: BoardToken): boolean =>
+export const isRealParty = (token: BoardToken): boolean =>
   looksForParty(token) && (token.ownerId !== null || token.characterId !== null);
 
 /**

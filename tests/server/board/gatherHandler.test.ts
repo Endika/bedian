@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaign/tableSettings';
 import { createGatherHandler } from '../../../src/server/board/gatherHandler';
 import type { CastCharacter } from '../../../src/server/board/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
@@ -22,6 +23,7 @@ function setup(
   cast: CastCharacter[] = [],
   tokens = [] as never[],
   map = { ...openMap(10, 10), fog: false },
+  gmMode: GmMode | null = 'humano',
 ) {
   const store = table({ tokens, map });
   store.cast.push(...cast);
@@ -37,6 +39,12 @@ function setup(
         asked.push(campaignId);
         return unplaced;
       },
+    },
+    tables: {
+      load: async () =>
+        gmMode === null
+          ? null
+          : { profileId: 'srd-5.2', tableSettings: { ...DEFAULT_TABLE_SETTINGS, gmMode } },
     },
     visionFor,
     newId: () => NEW(++next),
@@ -167,6 +175,10 @@ describe('gathering the party that is on no board', () => {
     for (const user of ['u1', 'stranger']) {
       expect(await gather(user)).toStrictEqual({ ok: false, error: 'board_not_found' });
     }
+    for (const mode of ['copiloto', null] as const) {
+      const other = setup([CHARACTER(1)], [sheet(1)], [], undefined, mode);
+      expect(await other.gather('u1')).toStrictEqual({ ok: false, error: 'board_not_found' });
+    }
     expect(asked).toStrictEqual([]);
     expect(store.tokenWrites).toBe(0);
   });
@@ -187,6 +199,41 @@ describe('gathering the party that is on no board', () => {
   test('refuses an owner that does not sit at the table', async () => {
     const { store, gather } = setup([CHARACTER(1)], [sheet(1, { ownerId: 'stranger' })]);
     expect(await gather()).toStrictEqual({ ok: false, error: 'owner_not_player' });
+    expect(store.tokenWrites).toBe(0);
+  });
+});
+
+describe('joining a party that plays already', () => {
+  const standing = [
+    boardToken({ id: NEW(8), ownerId: null, characterId: null, side: 'party', x: 1, y: 1 }),
+    boardToken({ id: NEW(9), ownerId: 'u2', side: 'party', x: 8, y: 8 }),
+  ] as never[];
+
+  test('puts the newcomer beside the party, not in the middle of the map', async () => {
+    const { store, gather } = setup([CHARACTER(1)], [sheet(1)], standing);
+    expect(await gather()).toMatchObject({ ok: true, placed: 1 });
+    const { x, y } = store.board.tokens.at(-1)!;
+    expect(Math.max(Math.abs(x - 8), Math.abs(y - 8))).toBe(1);
+  });
+
+  test('lets a player bring their own character and nobody else where the AI is the game master', async () => {
+    const cast = [sheet(1, { ownerId: 'u2' }), sheet(2)];
+    const ids = [CHARACTER(1), CHARACTER(2)];
+    const { store, gather } = setup(ids, cast, standing, undefined, 'ia');
+    expect(await gather('u1')).toMatchObject({ ok: true, placed: 1 });
+    expect(store.board.tokens.at(-1)).toMatchObject({ characterId: CHARACTER(2), ownerId: 'u1' });
+    const others = setup([CHARACTER(1)], cast, standing, undefined, 'ia');
+    expect(await others.gather('u1')).toStrictEqual({ ok: false, error: 'nobody_to_gather' });
+    expect(others.store.tokenWrites).toBe(0);
+    expect(await others.gather('stranger')).toStrictEqual({ ok: false, error: 'board_not_found' });
+  });
+
+  test('is refused with a version that is not the one of the board', async () => {
+    const { store, gather } = setup([CHARACTER(1)], [sheet(1)]);
+    expect(await gather('gm', { boardId: BOARD, version: 6 })).toStrictEqual({
+      ok: false,
+      error: 'stale_version',
+    });
     expect(store.tokenWrites).toBe(0);
   });
 });
