@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks';
 import { sheetTargetOf } from '../../../application/board/table/sheetTarget';
+import type { Seat } from '../../../application/campaign/CampaignSeats';
 import { ownCharacterToken } from '../../../application/table/ownSheet';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 
@@ -7,9 +8,10 @@ import type { BoardToken } from '../../../domain/board/BoardToken';
 export function useSheetShown(
   tokens: readonly BoardToken[],
   viewer: { userId: string; isGm: boolean },
+  seats: readonly Seat[],
 ) {
   const [viewedId, setViewedId] = useState<string | null>(null);
-  const own = ownCharacterToken(tokens, viewer.userId);
+  const own = ownCharacterToken(tokens, viewer.userId, seats);
   const viewed = tokens.find(({ id }) => id === viewedId) ?? null;
   const token = viewed ?? own;
   return {
