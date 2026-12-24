@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.291.0](https://github.com/Endika/bedian/compare/v0.290.6...v0.291.0) (2026-12-24)
+
+
+### Features
+
+* **table:** open the session when the adventure begins ([7c29c61](https://github.com/Endika/bedian/commit/7c29c6109e83b1d24a4ad02a6732f84177362b7c))
+
 ## [0.290.6](https://github.com/Endika/bedian/compare/v0.290.5...v0.290.6) (2026-12-24)
 
 
