@@ -69,6 +69,17 @@ describe('the speakers of a table', () => {
     });
   });
 
+  test('says «you» of what the person says through a creature, not of what it does in a fight', () => {
+    const speakers = table('ana', [
+      token('orc', { side: 'foe' }),
+      token('own', { ownerId: 'ana' }),
+    ]);
+    const by = { actor: { kind: 'person', userId: 'ana' }, tokenId: 'orc' } as const;
+    expect(speakers.ofAuthor(by).you).toBe(true);
+    expect(speakers.ofAuthor({ ...by, acts: true }).you).toBe(false);
+    expect(speakers.ofAuthor({ ...by, tokenId: 'own', acts: true }).you).toBe(true);
+  });
+
   test("keeps a creature of another side the game master's even if it names a seat", () => {
     const speakers = table('ana', [
       token('charmed', { side: 'foe', ownerId: 'ana', characterId: 'c-s1' }),

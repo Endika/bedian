@@ -150,6 +150,33 @@ describe('move_token that ends short', () => {
     });
   });
 
+  test('says the attacks the walk met, as the table reads them, so that they are told', async () => {
+    const { run, stub } = setup();
+    const line = (visibility: 'all' | 'gm', body: object, kind = 'combat_roll') =>
+      ({ actor: { kind: 'ai_gm' }, kind, visibility, body }) as never;
+    const cost = { version: 9, cost: 5 };
+    stub.move = {
+      ok: true,
+      ...cost,
+      provoked: [
+        line('all', { who: { name: 'Rana' }, outcome: 'hit', damage: { total: 8 } }),
+        line('gm', { who: { name: 'Sombra' }, outcome: 'miss' }),
+        line('all', { who: null, outcome: 'miss' }),
+        line('all', { what: 'down' }, 'combat_effect'),
+      ],
+    };
+    const go = () => run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
+    const result = await go();
+    expect(result.data).toStrictEqual({
+      ...cost,
+      attackedOnTheWay:
+        '[{"by":"Rana","outcome":"hit","damage":8},{"by":"a creature not seen","outcome":"miss","damage":0}]',
+      note: 'narrate these attacks too',
+    });
+    stub.move = { ok: true, ...cost, provoked: [] };
+    expect((await go()).data).toStrictEqual(cost);
+  });
+
   test('says no reason when there was none to see', async () => {
     const { run, stub } = setup();
     stub.move = walked({ x: 2, y: 1, why: null });

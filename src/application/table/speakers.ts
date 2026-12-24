@@ -11,7 +11,12 @@ export type Tint = 'gm' | 'neutral' | `${number}`;
 export type Look = { tint: Tint; you: boolean };
 
 /** Who wrote a line: the actor of the event, and the token it was said through, if any. */
-export type Author = { actor: GameActor; tokenId?: string };
+export type Author = {
+  actor: GameActor;
+  tokenId?: string;
+  /** Whether it is what the token did in a fight, which is not said by whoever rolled for it. */
+  acts?: boolean;
+};
 
 /** The part of a token that tells whose it is. */
 export type TokenVoice = {
@@ -70,10 +75,10 @@ export function createSpeakers(table: {
   };
   return {
     ofToken: (tokenId) => known(tokenId) ?? GAME_MASTER,
-    ofAuthor({ actor, tokenId }) {
+    ofAuthor({ actor, tokenId, acts = false }) {
       const you = actor.kind === 'person' && actor.userId === viewerId;
       const spoken = known(tokenId);
-      if (spoken) return { tint: spoken.tint, you: you || spoken.you };
+      if (spoken) return { tint: spoken.tint, you: (you && !acts) || spoken.you };
       if (actor.kind === 'ai_gm') return GAME_MASTER;
       const seat = seats.find((candidate) =>
         actor.kind === 'companion'

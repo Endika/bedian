@@ -67,7 +67,9 @@ describe('the catalogue of a companion', () => {
     expect(COMPANION_COMBAT_TOOLS).not.toContain(rest);
     expect(GM_PROPOSABLE_TOOLS).toContain(rest);
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
-      ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter((name) => name !== 'cast_spell'),
+      ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter(
+        (name) => name !== 'cast_spell' && name !== 'end_turn',
+      ),
       'rest',
       'cast_spell',
       'give_item',
@@ -131,7 +133,7 @@ describe('the catalogue of a companion', () => {
 
   test('never offers a tool that only a combat is for when there is none', () => {
     const names = GM_TOOLS_IN_PLAY.map((tool) => tool.name);
-    for (const name of ['attack', 'force_save', 'take_action', 'end_combat']) {
+    for (const name of ['attack', 'force_save', 'take_action', 'end_turn', 'end_combat']) {
       expect(names).not.toContain(name);
     }
   });
@@ -152,6 +154,7 @@ describe('the catalogue', () => {
       'attack',
       'force_save',
       'take_action',
+      'end_turn',
       'update_sheet',
       'spawn_token',
       'remove_token',

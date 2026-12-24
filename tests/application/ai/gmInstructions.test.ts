@@ -58,25 +58,29 @@ describe('the instructions of the game master in a combat', () => {
   const rules = GM_INSTRUCTIONS.split('\n').filter(
     (line) =>
       line.startsWith('- While a combat runs') ||
+      line.startsWith('- An attack that a walk') ||
       line.startsWith('- Name an attack') ||
       line.startsWith('- To begin a fight'),
   );
 
   test('read the combat block, leave the dice and the damage to the tools, and act only with the creatures in turn', () => {
     expect(rules[0]).toBe(
-      '- While a combat runs, the scene has a "# Combat" block with the order, whose turn it is and the creatures in turn with what each can do. Never roll dice or work out damage in your text: the tools do it and answer with what happened, so narrate that and nothing else. In a turn act only with the creatures in turn, then end by narrating what they did.',
+      '- While a combat runs, the scene has a "# Combat" block with the order, whose turn it is and the creatures in turn with what each can do. Never roll dice or work out damage in your text: the tools do it and answer with what happened, so narrate that and nothing else. In a turn act only with the creatures in turn, then end by narrating what they did. When a player says that their turn is over, call end_turn after everything else.',
+    );
+    expect(rules[1]).toBe(
+      '- An attack that a walk provoked ("attackedOnTheWay") has happened: narrate it with its wound.',
     );
   });
 
   test('name an attack by entry or weapon, the damage type in one word, the visibility of a creature roll and the surprise', () => {
-    expect(rules[1]).toBe(
+    expect(rules[2]).toBe(
       '- Name an attack with "entry" (the exact name of an action of its stat block) or "weaponId" (a weapon of its sheet), as the block lists them; "damageType" is one lowercase word, such as "fire". A creature_roll is public unless its visibility is "gm", and the group is told what it was for only if it sees the creature. A creature that is surprised rolls its initiative with disadvantage: the server does it.',
     );
-    expect(rules).toHaveLength(3);
+    expect(rules).toHaveLength(4);
   });
 
   test('say how to begin a fight, with the party in it, and leave the blows to the turns', () => {
-    expect(rules[2]).toBe(
+    expect(rules[3]).toBe(
       "- To begin a fight call start_combat with every token that takes part, the party's included, and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.",
     );
   });

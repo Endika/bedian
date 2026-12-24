@@ -3,7 +3,7 @@ import { findPath, type Route } from '../../domain/board/findPath';
 import { findPathNear } from '../../domain/board/findPathNear';
 import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { MoveReply, Stopped } from '../board/moveHandler';
-import type { LoadedBoard } from '../board/ports';
+import type { LoadedBoard, MoveAttack } from '../board/ports';
 import type { ToolCall } from './gmPorts';
 import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult';
 
@@ -11,6 +11,7 @@ import { fail, type ResultData, succeed, type ToolContext, type ToolResult } fro
 export type Walked =
   | (Pick<Extract<MoveReply, { ok: true }>, 'ok' | 'version' | 'cost'> & {
       stopped?: Stopped | null;
+      provoked?: MoveAttack['events'];
     })
   | Extract<MoveReply, { ok: false }>;
 
@@ -30,6 +31,25 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
         stoppedAtY: stopped.y,
         ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
       };
+
+type AttackLine = {
+  who: { name: string } | null;
+  outcome?: string;
+  damage?: { total: number };
+};
+
+/** The attacks the walk provoked, as the table reads them, so that they are told: they have happened already. */
+function provokedData(events: MoveAttack['events'] = []): ResultData {
+  const attacks = events
+    .filter(({ kind, visibility }) => kind === 'combat_roll' && visibility === 'all')
+    .map(({ body }) => {
+      const { who, outcome, damage } = body as AttackLine;
+      return { by: who?.name ?? 'a creature not seen', outcome, damage: damage?.total ?? 0 };
+    });
+  return attacks.length === 0
+    ? {}
+    : { attackedOnTheWay: JSON.stringify(attacks), note: 'narrate these attacks too' };
+}
 
 const cellOf = ({ x, y }: ToolCall['args']) => ({ x: x as number, y: y as number });
 
@@ -95,7 +115,7 @@ export function createMoveTool({ move, movementFor }: MoveToolDeps) {
     if (!route.ok) return fail(call, route.error);
     const reply = await move(context.userId, { ...request, path: route.path }, context.callKey);
     if (!reply.ok) return refusal(call, reply);
-    const { version, cost, stopped } = reply;
-    return succeed(call, { version, cost, ...stoppedData(stopped) });
+    const { version, cost, stopped, provoked } = reply;
+    return succeed(call, { version, cost, ...stoppedData(stopped), ...provokedData(provoked) });
   };
 }

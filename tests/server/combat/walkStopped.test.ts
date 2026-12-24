@@ -53,6 +53,18 @@ describe('where a walk in a combat ends', () => {
     expect(await w.go(EAST)).toMatchObject({ ok: true, stopped: { x: 3, y: 2, why: 'attack' } });
   });
 
+  test('comes with the lines of the attacks it met, and with none when it met none', async () => {
+    const w = await walking();
+    w.roll(15, 3, 15, 3);
+    expect(await w.go(EAST)).toMatchObject({
+      ok: true,
+      provoked: expect.arrayContaining([expect.objectContaining({ kind: 'combat_roll' })]),
+    });
+    const free = await walking();
+    for (const token of free.boards.board.tokens) if (token.id !== ARIA) token.x = 9;
+    expect(await free.go([[1, 2]])).toMatchObject({ ok: true, provoked: [] });
+  });
+
   test('is told, with the cell it never left, when it falls on the step it leaves by', async () => {
     const w = await walking();
     w.token(ARIA).hpCurrent = 1;
