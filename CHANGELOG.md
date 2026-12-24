@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.310.0](https://github.com/Endika/bedian/compare/v0.309.0...v0.310.0) (2026-12-24)
+
+
+### Features
+
+* draw a new map with its way in on the side the party comes from ([a46023a](https://github.com/Endika/bedian/commit/a46023a7bc8ac0972540099d199d2cac6cddb95e))
+* join each map to its neighbours, and let the story walk as far as it goes out of combat ([ee94f11](https://github.com/Endika/bedian/commit/ee94f1197ba67128466949a7c767f3c90fa1bc23))
+* offer the next level on the sheet of the table ([c9fbb65](https://github.com/Endika/bedian/commit/c9fbb65add05562fe205ae4410ca80c813466564))
+
 ## [0.309.0](https://github.com/Endika/bedian/compare/v0.308.0...v0.309.0) (2026-12-24)
 
 
