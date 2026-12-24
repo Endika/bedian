@@ -235,6 +235,9 @@ export type MapToken = {
 /** The picture under the grid, by the id of the stored file. */
 export type MapBackground = { assetId: string };
 
+/** The cell a board is left and entered by when the party goes to or comes from the board `to`. */
+export type Passage = { to: string; x: number; y: number };
+
 export type GridMap = {
   width: number;
   height: number;
@@ -264,6 +267,6 @@ export type GridMap = {
   ambientLight: AmbientLight;
   /** Whether sight is computed and the unseen is hidden; without fog the whole map shows from the start. */
   fog: boolean;
-  /** The cell the party left the map from, to come back to; a map it has never left does not carry it. Never shown to players. */
-  leftAt?: { x: number; y: number };
+  /** Where the map joins each board the party has gone to or come from; a map it has never left has none. Never shown to players. */
+  passages?: readonly Passage[];
 };

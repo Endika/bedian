@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { MAX_BOARD_TOKENS } from '../../../src/domain/board/BoardToken';
 import { isExplored } from '../../../src/domain/board/fog/FogMemory';
-import type { Light } from '../../../src/domain/board/GridMap';
+import type { GridMap, Light, Zone } from '../../../src/domain/board/GridMap';
 import type { LoadedBoard, Transfer, TransferResult } from '../../../src/server/board/ports';
 import { createTransferHandler } from '../../../src/server/board/transferHandler';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -135,31 +135,63 @@ describe('taking the party to another board', () => {
     const [transfer] = written as [Transfer];
     expect(transfer.from.sight.seen).toStrictEqual([id(3)]);
     expect(transfer.from).toMatchObject({ boardId: FROM, version: 4 });
-    expect(transfer.to).toMatchObject({ boardId: TO, version: 4, whole: null });
+    expect(transfer.to).toMatchObject({
+      boardId: TO,
+      version: 4,
+      whole: { passages: [{ to: FROM, x: 3, y: 4 }] },
+    });
     expect(transfer.moves).toStrictEqual([
       { id: id(1), x: 3, y: 4 },
       { id: id(2), x: 4, y: 4 },
     ]);
   });
 
-  test('remembers on the old map the cell of the first of the party, not that of a placeholder or a companion', async () => {
+  test('remembers on both maps where the first of the party left and arrived, not a placeholder nor a companion', async () => {
     const tokens = [
       boardToken({ id: id(8), x: 7, y: 7, ownerId: null, characterId: null }),
       ...group,
     ];
     const { run, written } = setup({ boards: [origin({ tokens }), loaded(TO)] });
     await run();
-    expect(written[0]?.from.whole?.leftAt).toStrictEqual({ x: 1, y: 1 });
+    const [{ from, to, moves }] = written as [Transfer];
+    expect(from.whole?.passages).toStrictEqual([{ to: TO, x: 1, y: 1 }]);
+    const { x, y } = moves.find((move) => move.id === id(1)) as { x: number; y: number };
+    expect(to.whole?.passages).toStrictEqual([{ to: FROM, x, y }]);
   });
 
-  test('comes back to where it left the new map from', async () => {
-    const map = { ...openMap(10, 10), fog: false, leftAt: { x: 6, y: 2 } };
+  test('comes in by the way that joins the two maps, which stays where it is', async () => {
+    const passages = [
+      { to: 'another', x: 1, y: 8 },
+      { to: FROM, x: 6, y: 2 },
+    ];
+    const map = { ...openMap(10, 10), fog: false, passages };
     const { run, written } = setup({ boards: [origin(), loaded(TO, { map })] });
     await run();
     expect(written[0]?.moves).toStrictEqual([
       { id: id(1), x: 5, y: 1 },
       { id: id(2), x: 6, y: 1 },
     ]);
+    expect(written[0]?.to.whole?.passages).toStrictEqual(passages);
+  });
+
+  test('comes to a map it knows from another by the side that faces it, and to a new one by its entrance', async () => {
+    const hall: Zone = {
+      id: 'hall',
+      kind: 'area',
+      name: 'Plaza',
+      dc: null,
+      skillId: null,
+      cells: Array.from({ length: 100 }, (_, index) => index),
+    };
+    const map = { ...openMap(10, 10), fog: false, zones: [hall] };
+    const arrive = async (to: GridMap) => {
+      const { run, written } = setup({ boards: [origin(), loaded(TO, { map: to })] });
+      await run();
+      return written[0]?.moves[0];
+    };
+    expect(await arrive(map)).toMatchObject({ y: 8 });
+    const known = { ...map, passages: [{ to: 'another', x: 1, y: 8 }] };
+    expect(await arrive(known)).toMatchObject({ x: 7 });
   });
 
   test('arrives together when the party was scattered over the old map', async () => {

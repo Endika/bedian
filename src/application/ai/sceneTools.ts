@@ -18,7 +18,7 @@ const VISIBILITY = oneOf(['public', 'gm', 'self'], 'Who sees the result; default
 export const WALKING =
   'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. The move follows the movement rules and is refused if it is not allowed. In a combat, walking out of the reach of a hostile creature that can still react provokes its opportunity attack unless the token has disengaged: the attack is made on the way, and a token that drops stops where it was hit.';
 const REPOSITIONING =
-  ' Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
+  ' With no combat on, a token walks as far as the story takes it, in one call. Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
 
 /** What happens to the creatures of the scene, in a fight or out of it. */
 export const SCENE_TOOLS: readonly GmTool[] = [

@@ -1,12 +1,14 @@
 import { type BoardToken, looksForParty, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken';
+import type { Cell } from '../../domain/board/edges';
 import { closedUp, formationOf } from '../../domain/board/formation';
 import type { Light } from '../../domain/board/GridMap';
+import { passageTo, wayInFrom, withPassage } from '../../domain/board/passages';
 import type { PasteSpot } from '../../domain/board/pastePlan';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { planArrivalOn } from './arrivalOn';
 import { loadBoardForGm } from './boardAccess';
 import { parseTransferBody } from './boardBody';
-import type { BoardStore, CampaignRoles, PartyLocator } from './ports';
+import type { BoardStore, CampaignRoles, LoadedBoard, PartyLocator } from './ports';
 import { observe } from './sight';
 import { WRITE_ERRORS } from './tokenControl';
 
@@ -54,9 +56,18 @@ export const isRealParty = (token: BoardToken): boolean =>
   looksForParty(token) && (token.ownerId !== null || token.characterId !== null);
 
 /**
+ * The cell of `to` that the party comes in by from `from`, which it left by `leftAt`: the way between the two if it has gone
+ * from one to the other, else the side that faces it (`wayInFrom`) when it has been there; none on its first visit.
+ */
+const comingFrom = (to: LoadedBoard, from: LoadedBoard, leftAt: Cell): Cell | undefined =>
+  passageTo(to.map, from.id) ??
+  (to.map.passages ? wayInFrom(to.map, from.map, leftAt) : null) ??
+  undefined;
+
+/**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, where it left the new map from if it has been there and else at its entrance (`planArrivalOn`),
+ * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, by the way that joins the two boards (`comingFrom`) and else at the entrance (`planArrivalOn`),
  * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
  * nearest to there that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
  * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
@@ -102,8 +113,10 @@ export function createTransferHandler({
       return { ok: false, error: 'character_on_board' };
     }
 
+    const lead = going.find(isRealParty) ?? (going[0] as BoardToken);
+    const leftAt = { x: lead.x, y: lead.y };
     const formation = closedUp(formationOf(going));
-    const plan = planArrivalOn(to.map, formation, remaining);
+    const plan = planArrivalOn(to.map, formation, remaining, comingFrom(to, from, leftAt));
     if (!plan.ok) return { ok: false, error: 'no_room' };
 
     const goingIds = new Set<string | null>(going.map(({ id }) => id));
@@ -117,18 +130,20 @@ export function createTransferHandler({
       const carrier = arrived.find(({ id }) => id === light.tokenId) as BoardToken;
       return { ...light, id: taken.has(light.id) ? newId() : light.id, x: carrier.x, y: carrier.y };
     });
-    const { x, y } = going.find(isRealParty) ?? (going[0] as BoardToken);
-    const fromWhole = {
-      ...from.map,
-      lights: from.map.lights.filter((light) => !carried.includes(light)),
-      leftAt: { x, y },
-    };
-    const toWhole =
-      lights.length === 0 ? null : { ...to.map, lights: [...to.map.lights, ...lights] };
+    const fromWhole = withPassage(
+      { ...from.map, lights: from.map.lights.filter((light) => !carried.includes(light)) },
+      to.id,
+      leftAt,
+    );
+    const toWhole = withPassage(
+      { ...to.map, lights: [...to.map.lights, ...lights] },
+      from.id,
+      arrived.find(({ id }) => id === lead.id) as BoardToken,
+    );
 
     const left = from.tokens.filter((token) => !goingIds.has(token.id));
     const gone = observe(fromWhole, left, vision);
-    const here = observe(toWhole ?? to.map, [...remaining, ...arrived], vision);
+    const here = observe(toWhole, [...remaining, ...arrived], vision);
     const saved = await store.transferTokens({
       from: { boardId: from.id, version: from.version, whole: fromWhole, sight: gone.sight },
       to: { boardId: to.id, version: to.version, whole: toWhole, sight: here.sight },

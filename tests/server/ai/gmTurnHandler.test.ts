@@ -362,9 +362,14 @@ describe('what the model is given', () => {
 
   test('every step after the first reads what happened to the calls so far, never cached', async () => {
     const { handler, requests } = setup({
-      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })] },
+      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1 })] },
       steps: [
-        { toolCalls: [move('a', T1, 5, 1), { id: 'b', name: 'dance', arguments: {} }] },
+        {
+          toolCalls: [
+            { id: 'a', name: 'move_token', arguments: { tokenId: T1, x: 59, y: 1, free: true } },
+            { id: 'b', name: 'dance', arguments: {} },
+          ],
+        },
         { narration: 'oops', toolCalls: [move('c', T1, 2, 1), rollCall('d')] },
         { narration: say('Done.') },
       ],
@@ -374,7 +379,7 @@ describe('what the model is given', () => {
       'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
     const first = [
       'Step 1:',
-      '- a move_token: error move_refused {"reason":"too_far","step":2}',
+      '- a move_token: error move_refused {"reason":"out_of_bounds","step":0}',
       '- b unknown tool: error invalid_call {} (unknown tool "dance")',
     ];
     expect(requests[1]?.context.slice(2)).toStrictEqual([
@@ -424,9 +429,13 @@ describe('what the model is given', () => {
 describe('a wrong move comes back and is corrected in the next step', () => {
   test('the error goes to the model, the corrected move is run, and both are reported', async () => {
     const { handler, requests, boards } = setup({
-      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1, speedFeet: 10 })] },
+      boardOverrides: { tokens: [boardToken({ id: T1, x: 1, y: 1 })] },
       steps: [
-        { toolCalls: [move('bad', T1, 5, 1)] },
+        {
+          toolCalls: [
+            { id: 'bad', name: 'move_token', arguments: { tokenId: T1, x: 59, y: 1, free: true } },
+          ],
+        },
         { toolCalls: [move('good', T1, 2, 1)] },
         { narration: say('Aldara steps forward.') },
       ],
@@ -440,7 +449,7 @@ describe('a wrong move comes back and is corrected in the next step', () => {
         name: 'move_token',
         ok: false,
         code: 'move_refused',
-        data: { reason: 'too_far', step: 2 },
+        data: { reason: 'out_of_bounds', step: 0 },
       },
       { id: 'good', name: 'move_token', ok: true, data: { version: 8, cost: 5 } },
     ]);
