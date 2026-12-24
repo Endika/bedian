@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.304.1](https://github.com/Endika/bedian/compare/v0.304.0...v0.304.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* fold what only the AI game master knows in the summary of a session ([fb5765b](https://github.com/Endika/bedian/commit/fb5765b5a66c7d9820538ba2fbb3dc568f1712bc))
+
 ## [0.304.0](https://github.com/Endika/bedian/compare/v0.303.2...v0.304.0) (2026-12-24)
 
 
