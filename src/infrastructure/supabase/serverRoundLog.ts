@@ -264,10 +264,7 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
                   .in('seat_id', [...seats])
                   .eq('principal', true),
               )
-            ).flatMap(({ seat_id, characters }) => {
-              const name = characterName(characters.data);
-              return name === null ? [] : [[seat_id, name] as const];
-            }),
+            ).map(({ seat_id, characters }) => [seat_id, characterName(characters.data)] as const),
       );
       const nameOf = (row: EventRow): string => {
         if (row.actor_kind === 'ai_gm') return GM_AUTHOR;
