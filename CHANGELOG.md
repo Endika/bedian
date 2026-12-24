@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.5](https://github.com/Endika/bedian/compare/v0.307.4...v0.307.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* put on the board the first character to sit once the adventure has begun ([d4becb6](https://github.com/Endika/bedian/commit/d4becb6390f86e301e6e1cd5bb227e0c0e4d1890))
+
 ## [0.307.4](https://github.com/Endika/bedian/compare/v0.307.3...v0.307.4) (2026-12-24)
 
 
