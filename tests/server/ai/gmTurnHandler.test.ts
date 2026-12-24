@@ -1254,6 +1254,34 @@ describe('the turns of a combat', () => {
       expect(JSON.stringify(requests[1])).toContain('ok {\\"ends\\":true}');
     });
 
+    const heal: RawToolCall = {
+      id: 'h1',
+      name: 'heal',
+      arguments: { tokenId: T2, amount: 5 },
+    };
+    const over: RawToolCall = { id: 'e1', name: 'end_turn', arguments: { tokenId: T1 } };
+    const told = [{ kind: 'narration', text: 'Ana cierra la herida y baja el arma.' }];
+
+    test.each([
+      ['ends at once when it is told and nothing of it can surprise', [heal, over], told, 1],
+      ['is asked again when nothing was told', [heal, over], [], 2],
+      ['is asked again when an answer has to be read', [attack('a1'), over], told, 2],
+      ['is asked again when the turn is not given up', [heal], told, 2],
+      [
+        'is asked again when a call was refused',
+        [{ ...heal, arguments: { tokenId: T2 } }, over],
+        told,
+        2,
+      ],
+    ])('%s', async (_what, toolCalls, narration, calls) => {
+      const { deps, combat, requests } = setup({ steps: [{ toolCalls, narration }, {}] });
+      combat.answers.effect = { ok: true, result: { healed: 5 } };
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const reply = await playGmTurn(deps, answering(vi.fn()), scene);
+      expect(requests).toHaveLength(calls);
+      expect(reply).toMatchObject({ ok: true, stop: 'done', steps: calls });
+    });
+
     test.each([
       ['of nobody', null],
       ['of another', { combatId: 'k1', round: 1, position: 1, tokenIds: [T2] }],

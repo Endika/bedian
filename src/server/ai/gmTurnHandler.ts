@@ -2,7 +2,12 @@ import { restrictToCombatant } from './combatantToolRunner';
 import { isGameMasterOfBoard } from './gmAccess';
 import { parseGmBody } from './gmBody';
 import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts';
-import { createToolRunner, type ToolRunner, type ToolRunnerDeps } from './gmToolRunner';
+import {
+  createToolRunner,
+  type ToolResult,
+  type ToolRunner,
+  type ToolRunnerDeps,
+} from './gmToolRunner';
 import { namesOf } from './proposalNames';
 import type { ProposalStore } from './proposalPorts';
 import { fail, succeed } from './toolResult';
@@ -76,6 +81,20 @@ export type GmTurnContext = {
 
 const END_TURN = 'end_turn';
 
+/** The tools that do what they are asked and nothing else, so the model can narrate them before it reads the answer. */
+const FORESEEN = new Set<string | null>([
+  'heal',
+  'stabilize',
+  'take_action',
+  'take_item',
+  END_TURN,
+]);
+
+/** A turn given up with nothing to read in what came of it: asking the model again would only write it twice. */
+const closes = (results: readonly ToolResult[]): boolean =>
+  results.some(({ name }) => name === END_TURN) &&
+  results.every(({ ok, name }) => ok && FORESEEN.has(name));
+
 const withoutEndTurn = <Tool extends { name: string }>(tools: readonly Tool[]): readonly Tool[] =>
   tools.filter(({ name }) => name !== END_TURN);
 
@@ -134,6 +153,7 @@ export function playGmTurn<Tool extends { name: string }>(
       names: scene.names,
       earlier: context.earlier,
       stepKey: context.stepKey,
+      closes,
     },
   );
 }
