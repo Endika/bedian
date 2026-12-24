@@ -79,20 +79,21 @@ export function createSpeakers(table: {
     const token = tokens.find((candidate) => candidate.id === id);
     return token ? tokenLook(token) : null;
   };
+  const actorLook = (actor: GameActor): Look => {
+    if (actor.kind === 'ai_gm') return GAME_MASTER;
+    if (actor.kind === 'companion') {
+      const seat = seats.find(({ id }) => id === actor.seatId);
+      return seat ? seatLook(seat) : { tint: 'neutral', you: false };
+    }
+    const seat = seats.find(({ userId }) => userId === actor.userId);
+    return seat ? seatLook(seat) : withoutSeat(actor.userId);
+  };
   return {
     ofToken: (tokenId) => known(tokenId) ?? GAME_MASTER,
     ofAuthor({ actor, tokenId, acts = false }) {
-      const you = actor.kind === 'person' && actor.userId === viewerId;
+      const author = actorLook(actor);
       const spoken = known(tokenId);
-      if (spoken) return { tint: spoken.tint, you: (you && !acts) || spoken.you };
-      if (actor.kind === 'ai_gm') return GAME_MASTER;
-      const seat = seats.find((candidate) =>
-        actor.kind === 'companion'
-          ? candidate.id === actor.seatId
-          : candidate.userId === actor.userId,
-      );
-      if (seat) return seatLook(seat);
-      return actor.kind === 'person' ? withoutSeat(actor.userId) : { tint: 'neutral', you: false };
+      return spoken ? { tint: spoken.tint, you: (author.you && !acts) || spoken.you } : author;
     },
   };
 }
