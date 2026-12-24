@@ -31,7 +31,7 @@ function setup(store = table({ tokens: [] })) {
     },
   });
   const put = (
-    foes: { monsterId: string; count: number }[],
+    foes: { monsterId: string; count: number; name?: string }[],
     people: string[] = [],
     user = 'gm',
     boardId = BOARD,
@@ -111,6 +111,12 @@ describe('the foes of a place on its board', () => {
 });
 
 describe('the people of a place on its board', () => {
+  test('are not put twice when one of them is a foe by that name', async () => {
+    const { put } = setup();
+    const mara = { monsterId: 'skeleton', count: 1, name: 'Mara' };
+    expect(await put([mara], ['Mara', 'Odila'])).toMatchObject({ hiddenFoes: 1, people: 1 });
+  });
+
   const standing = (store: ReturnType<typeof table>) =>
     store.board.tokens.map(({ label, side, monsterId, hidden }) => [
       label,

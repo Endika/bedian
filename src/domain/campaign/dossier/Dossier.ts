@@ -25,8 +25,11 @@ export type DossierNpc = {
   goal: string;
   secret: string;
 };
-/** A creature of the compendium, by its id, and how many of it. */
-export type DossierFoe = { monsterId: string; count: number };
+/**
+ * A creature of the compendium, by its id, and how many of it. `name` is what the board calls it when its own name
+ * would give the story away.
+ */
+export type DossierFoe = { monsterId: string; count: number; name?: string };
 export type DossierEncounter = {
   id: string;
   title: string;

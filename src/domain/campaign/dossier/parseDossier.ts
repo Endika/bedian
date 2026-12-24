@@ -1,7 +1,8 @@
 import { removeUncleanText } from '../../board/cleanText';
+import { MAX_LABEL_LENGTH } from '../../board/GridMap';
 import { isObject } from '../../shared/schema';
 import { trimSpaces } from '../../shared/trimSpaces';
-import type { Dossier } from './Dossier';
+import type { Dossier, DossierFoe } from './Dossier';
 
 /** About 6 000 tokens once written: the dossier is sent whole in every turn, and the context budget leaves room for the turn after it. */
 export const MAX_DOSSIER_BYTES = 24 * 1024;
@@ -12,6 +13,8 @@ export type Bounds = { max: number; required: boolean; line: boolean };
 const NAME: Bounds = { max: 80, required: true, line: true };
 const SHORT: Bounds = { max: 160, required: false, line: true };
 const LONG: Bounds = { max: 1000, required: false, line: false };
+/** What the board calls a creature: as long as a label. */
+const FOE_NAME: Bounds = { max: MAX_LABEL_LENGTH, required: false, line: true };
 /** `LONG` with room for the place an old encounter named in a text of its own (`placeInNotes`). */
 const ENCOUNTER_NOTES: Bounds = { max: 1200, required: false, line: false };
 const REQUIRED_LONG: Bounds = { max: 1000, required: true, line: false };
@@ -125,11 +128,11 @@ function readFoes(value: unknown, path: string): Read {
   if (!Array.isArray(value)) return bad(path, 'not_a_list');
   if (value.length > MAX_LINKED) return bad(path, 'too_many');
   const seen = new Set<unknown>();
-  const foes: { monsterId: string; count: number }[] = [];
+  const foes: DossierFoe[] = [];
   for (const [index, foe] of value.entries()) {
     const at = `${path}[${index}]`;
     if (!isObject(foe)) return bad(at, 'not_an_object');
-    const { monsterId, count } = foe;
+    const { monsterId, count, name = '' } = foe;
     if (
       typeof monsterId !== 'string' ||
       monsterId.length > MAX_MONSTER_ID ||
@@ -142,7 +145,13 @@ function readFoes(value: unknown, path: string): Read {
     if (!Number.isInteger(count) || (count as number) < 1 || (count as number) > MAX_FOE_COUNT) {
       return bad(`${at}.count`, 'bad_count');
     }
-    foes.push({ monsterId, count: count as number });
+    const called = readText(name, FOE_NAME, `${at}.name`);
+    if (!called.ok) return called;
+    foes.push({
+      monsterId,
+      count: count as number,
+      ...(called.value === '' ? {} : { name: called.value }),
+    });
   }
   return { ok: true, value: foes };
 }

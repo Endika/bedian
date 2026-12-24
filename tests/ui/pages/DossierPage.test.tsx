@@ -1471,6 +1471,9 @@ describe('the links', () => {
     expect(within(foeRow('Goblin')).getByText('3')).toBeTruthy();
     fireEvent.click(within(foeRow('Goblin')).getByRole('button', { name: 'Quitar uno: Goblin' }));
     expect(within(foeRow('Goblin')).getByText('2')).toBeTruthy();
+    fireEvent.input(screen.getByLabelText('Cómo se llama en el tablero: Goblin'), {
+      target: { value: 'El mozo' },
+    });
     pickFoe('band');
     expect(within(foeRow('Bandido')).getByText('1')).toBeTruthy();
     fireEvent.click(
@@ -1481,7 +1484,7 @@ describe('the links', () => {
     press('Guardar');
     await screen.findByText(/Dosier guardado/);
     expect((await savedDossier(seated)).encounters[0]!.foeList).toEqual([
-      { monsterId: 'goblin', count: 2 },
+      { monsterId: 'goblin', count: 2, name: 'El mozo' },
     ]);
   });
 

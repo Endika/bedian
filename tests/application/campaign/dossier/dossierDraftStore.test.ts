@@ -110,7 +110,7 @@ describe('the links of the items', () => {
       {
         ...makeDossier().encounters[0]!,
         placeId: id(2),
-        foeList: [{ monsterId: 'giant-rat', count: 3 }],
+        foeList: [{ monsterId: 'giant-rat', count: 3, name: 'Bicho' }],
       },
     ],
     scenes: [
@@ -138,6 +138,11 @@ describe('the links of the items', () => {
   test.each([
     ['a map that is not text', 'places', { mapId: 5 }],
     ['a treasure that is not text', 'scenes', { treasureIds: [5] }],
+    [
+      'a creature whose name is no text',
+      'encounters',
+      { foeList: [{ monsterId: 'rat', count: 1, name: 7 }] },
+    ],
     ['a creature with no id', 'encounters', { foeList: [{ count: 1 }] }],
     [
       'a creature with a count that is text',

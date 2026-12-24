@@ -1,3 +1,4 @@
+import { MAX_LABEL_LENGTH } from '../../../domain/board/GridMap';
 import {
   DOSSIER_SECTIONS,
   DOSSIER_TEXT_BOUNDS,
@@ -16,10 +17,12 @@ const LINKED_LISTS: ReadonlySet<string | undefined> = new Set([
   'foeList',
 ]);
 
+const FOE_NAME = /\.foeList\[\d+\]\.name$/;
 const PATH = /^(\w+)(?:\[\d+\])?(?:\.(\w+))?$/;
 
 /** The limit of what the path points at: a general field, a section or a field of an item. */
 function maxAt(path: string): number {
+  if (FOE_NAME.test(path)) return MAX_LABEL_LENGTH;
   const match = PATH.exec(path)!;
   const head = match[1]!;
   const field = match[2];

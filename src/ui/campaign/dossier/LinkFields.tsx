@@ -4,6 +4,7 @@ import { monsterResultsText } from '../../../application/campaign/dossier/linkMe
 import type { Listing, MonsterEntry } from '../../../application/compendium/listings';
 import { LOAD_ERROR } from '../../../application/compendium/messages';
 import { rankMatches } from '../../../application/search/rankMatches';
+import { MAX_LABEL_LENGTH } from '../../../domain/board/GridMap';
 import type { DossierEncounter, DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import { MAX_FOE_COUNT, MAX_LINKED } from '../../../domain/campaign/dossier/parseDossier';
 import { Combobox } from './Combobox';
@@ -185,6 +186,22 @@ export function FoePicker({
                     +
                   </button>
                 </span>
+                <input
+                  class="dossier-foe-called"
+                  aria-label={`Cómo se llama en el tablero: ${name}`}
+                  placeholder="Otro nombre en el tablero"
+                  maxLength={MAX_LABEL_LENGTH}
+                  disabled={busy}
+                  value={foe.name ?? ''}
+                  onInput={(event) =>
+                    dispatch({
+                      type: 'set-foe-name',
+                      id: encounter.id,
+                      monsterId: foe.monsterId,
+                      name: event.currentTarget.value,
+                    })
+                  }
+                />
                 <button
                   type="button"
                   class="button button-quiet"
@@ -204,7 +221,8 @@ export function FoePicker({
         </ul>
       )}
       <p class="form-note">
-        Hasta {MAX_LINKED} tipos de enemigo, de 1 a {MAX_FOE_COUNT} de cada uno.
+        Hasta {MAX_LINKED} tipos de enemigo, de 1 a {MAX_FOE_COUNT} de cada uno. Dale otro nombre a
+        quien el suyo delate: los jugadores verán ese.
       </p>
     </fieldset>
   );

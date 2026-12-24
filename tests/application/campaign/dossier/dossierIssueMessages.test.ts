@@ -20,6 +20,12 @@ describe('describeIssue', () => {
     expect(describeIssue({ path: '', reason })).toBe(message);
   });
 
+  test('the name a creature goes by is as long as a label', () => {
+    expect(describeIssue({ path: 'encounters[0].foeList[12].name', reason: 'too_long' })).toBe(
+      'Este texto no cabe: como mucho 40 caracteres.',
+    );
+  });
+
   test('too many items says the limit of the section', () => {
     const many = (path: string) => describeIssue({ path, reason: 'too_many' });
     expect(many('scenes')).toBe('Hay demasiados elementos en este apartado: como mucho 30.');

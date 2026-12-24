@@ -115,7 +115,7 @@ export const torreDelRelojero: CatalogEntry = {
     npcs: [
       {
         id: '1487c2a4-1947-4422-8722-75166e6cd41a',
-        name: 'La relojera falsa',
+        name: 'La relojera',
         role: 'Doppelganger con el rostro de Maelis Thorne',
         personality:
           'Amable y metódica, con un humor frío. Imita bien, pero no recuerda detalles íntimos.',
@@ -178,7 +178,7 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: 'c0344903-6887-41e5-acba-60ea59858923',
         placeId: 'fc45cab6-9b12-47c2-9c1f-800bce020a4c',
-        foeList: [{ monsterId: 'doppelganger', count: 1 }],
+        foeList: [{ monsterId: 'doppelganger', count: 1, name: 'La relojera' }],
         title: 'El rostro robado',
         foes: '1 × Doppelganger',
         notes:

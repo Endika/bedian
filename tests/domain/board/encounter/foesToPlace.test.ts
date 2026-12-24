@@ -28,6 +28,23 @@ describe('what an encounter still needs on a board', () => {
     expect(unknown).toStrictEqual([]);
   });
 
+  test('go by the name the encounter gives them, which hides what they are', () => {
+    const labels = (count: number) =>
+      foesToPlace(
+        [
+          { monsterId: 'gul', count, name: 'La viuda' },
+          { monsterId: 'gul', count: 1, name: 'Otra' },
+        ],
+        [{ monsterId: 'gul' }],
+        MONSTERS,
+      ).wanted.map(({ label, name }) => [label, name]);
+    expect(labels(1)).toStrictEqual([['La viuda 2', 'Gul']]);
+    expect(
+      foesToPlace([{ monsterId: 'gul', count: 1, name: 'La viuda' }], [], MONSTERS).wanted[0]
+        ?.label,
+    ).toBe('La viuda');
+  });
+
   test('cuts a name that would not fit the label, leaving room for its number', () => {
     const long = 'N'.repeat(40);
     const [one, two] = foesToPlace(

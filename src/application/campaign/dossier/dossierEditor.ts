@@ -41,6 +41,7 @@ type LinkAction =
   | { type: 'set-place'; id: string; placeId: string | null }
   | { type: 'add-foe'; id: string; monsterId: string }
   | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
+  | { type: 'set-foe-name'; id: string; monsterId: string; name: string }
   | { type: 'remove-foe'; id: string; monsterId: string }
   | { type: 'toggle-scene-place'; id: string; placeId: string }
   | { type: 'toggle-scene-cast'; id: string; section: CastSection; itemId: string }
@@ -179,6 +180,11 @@ function changedFoes(
       return foes.map((foe) =>
         foe.monsterId === action.monsterId ? { ...foe, count: clampCount(action.count) } : foe,
       );
+    case 'set-foe-name':
+      return foes.map(({ name, ...foe }) => {
+        const called = foe.monsterId === action.monsterId ? action.name : name;
+        return called ? { ...foe, name: called } : foe;
+      });
     case 'remove-foe':
       return foes.filter((foe) => foe.monsterId !== action.monsterId);
   }
@@ -270,6 +276,7 @@ const LINK_ACTIONS: ReadonlySet<string> = new Set([
   'set-place',
   'add-foe',
   'set-foe-count',
+  'set-foe-name',
   'remove-foe',
   'toggle-scene-place',
   'toggle-scene-cast',

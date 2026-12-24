@@ -44,8 +44,8 @@ export function createPlacePreparer({ boards, creaturesOf, placeMany }: PlacePre
     }
     const { tokens } = board;
     const creatures = await creaturesOf(board.profileId);
-    const people = peopleToPlace(place.people, tokens);
     const { wanted: foes, unknown } = foesToPlace(place.foes, tokens, creatures);
+    const people = peopleToPlace(place.people, [...tokens, ...foes]);
     const answer = (placed: readonly PlacedPiece[]): PreparedPlace => {
       const standing = placed.filter(({ monsterId }) => monsterId === null).length;
       const hiddenFoes = placed.length - standing;
