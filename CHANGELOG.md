@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.312.1](https://github.com/Endika/bedian/compare/v0.312.0...v0.312.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* go back to the table after levelling up from it ([db8e419](https://github.com/Endika/bedian/commit/db8e419a9bc38aabbdb5c761ed9fab950ead3c20))
+
 ## [0.312.0](https://github.com/Endika/bedian/compare/v0.311.1...v0.312.0) (2026-12-24)
 
 
