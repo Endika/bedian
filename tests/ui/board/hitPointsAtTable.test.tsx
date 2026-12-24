@@ -86,7 +86,7 @@ describe('the bars of the game master', () => {
     await table('gm', { current: 5, max: 20 });
     await waitFor(() => expect(marks()).toHaveLength(1));
     expect(document.querySelector('[id^="board-summary"]')?.textContent).toContain(
-      'Puntos de golpe: Orco: 5 de 20 PG, malherido.',
+      'Puntos de golpe: Orco: 5 de 20 PG, muy mal.',
     );
   });
 
@@ -102,7 +102,7 @@ describe('the bars of a player', () => {
     await waitFor(() => expect(marks()).toHaveLength(1));
     expect(marks()[0]?.getAttribute('data-numbers')).toBe('false');
     expect(marks()[0]?.getAttribute('data-state')).toBe('bloodied');
-    expect(marks()[0]?.textContent).toBe('Malherido');
+    expect(marks()[0]?.textContent).toBe('Muy mal');
     expect(document.querySelector('.table-board')?.textContent).not.toContain('5/20');
     expect(document.querySelector('.table-board')?.textContent).not.toContain('5 de 20');
   });
@@ -110,7 +110,7 @@ describe('the bars of a player', () => {
   test('a foe at full health is called unhurt, and one at 0 is called down but stays on the board', async () => {
     await table('player', { current: 0, max: 20 });
     await waitFor(() => expect(marks()).toHaveLength(1));
-    expect(marks()[0]?.textContent).toBe('Caído');
+    expect(marks()[0]?.textContent).toBe('Fuera de combate');
     expect(marks()[0]?.getAttribute('data-state')).toBe('down');
   });
 });

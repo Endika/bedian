@@ -3,10 +3,10 @@ import { type HitPoints, type HpState, hpStateOf } from '../../../domain/board/h
 import { hitPointsOf } from './tokenHp';
 
 export const HP_STATE_LABELS = {
-  unhurt: 'Ileso',
-  hurt: 'Herido',
-  bloodied: 'Malherido',
-  down: 'Caído',
+  unhurt: 'Sin heridas',
+  hurt: 'Con heridas',
+  bloodied: 'Muy mal',
+  down: 'Fuera de combate',
 } as const satisfies Record<HpState, string>;
 
 /**

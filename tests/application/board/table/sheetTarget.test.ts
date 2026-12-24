@@ -60,11 +60,11 @@ describe('the stat block of a creature', () => {
     expect(sheetTargetOf(orc({ monsterId: null, hpState: 'bloodied' }), ana)).toStrictEqual({
       kind: 'card',
       label: 'Orco',
-      facts: ['Hostil', 'Malherido'],
+      facts: ['Hostil', 'Muy mal'],
     });
     expect(sheetTargetOf(orc({ hpCurrent: 3, hpMax: 20 }), ana)).toMatchObject({
       kind: 'card',
-      facts: ['Hostil', 'Malherido'],
+      facts: ['Hostil', 'Muy mal'],
     });
   });
 });

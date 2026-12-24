@@ -127,7 +127,7 @@ describe('the sheet tab of a player', () => {
     const panel = await screen.findByRole('tabpanel', { name: 'Ficha' });
     expect(within(panel).getByRole('heading', { level: 2, name: 'Orco' })).toBeTruthy();
     expect(within(panel).getByText('Hostil')).toBeTruthy();
-    expect(within(panel).getByText('Malherido')).toBeTruthy();
+    expect(within(panel).getByText('Muy mal')).toBeTruthy();
     expect(panel.textContent).not.toContain('3 de 20');
     expect(panel.querySelector('.statblock')).toBeNull();
   });
