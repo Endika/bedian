@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.303.1](https://github.com/Endika/bedian/compare/v0.303.0...v0.303.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* keep «(tú)» for the own character and say how hurt somebody is without a gender ([97f52a7](https://github.com/Endika/bedian/commit/97f52a7bbc1446390d0a28c2998255148637e696))
+
 ## [0.303.0](https://github.com/Endika/bedian/compare/v0.302.1...v0.303.0) (2026-12-24)
 
 
