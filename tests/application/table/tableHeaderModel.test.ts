@@ -12,7 +12,7 @@ describe('what the header offers', () => {
         menu: 'Máster',
         scenes: true,
         help: false,
-        items: ['scenes', 'day', 'session', 'sound', 'manage'],
+        items: ['scenes', 'day', 'session', 'ending', 'sound', 'manage'],
       });
     },
   );
@@ -22,7 +22,7 @@ describe('what the header offers', () => {
       menu: 'Máster',
       scenes: false,
       help: true,
-      items: ['day', 'session', 'sound', 'manage'],
+      items: ['day', 'session', 'ending', 'sound', 'manage'],
     });
   });
 

@@ -12,6 +12,7 @@ import {
   createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
+  createUnconfiguredEnding,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredHomebrew,
@@ -291,4 +292,11 @@ test('the homebrew items answer network', async () => {
   expect(await homebrew.grant('c', 'k', {} as never)).toStrictEqual(network);
   expect(await homebrew.waiting('k')).toStrictEqual(network);
   expect(await homebrew.close('g')).toStrictEqual(network);
+});
+
+test('the end of an adventure answers network', async () => {
+  const ending = createUnconfiguredEnding();
+  const network = { ok: false, error: 'network' };
+  expect(await ending.read('c')).toStrictEqual(network);
+  expect(await ending.end('c', 100)).toStrictEqual(network);
 });

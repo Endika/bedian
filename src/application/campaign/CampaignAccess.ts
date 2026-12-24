@@ -36,6 +36,8 @@ export type CampaignSummary = {
   role: CampaignRole;
   memberCount: number;
   createdAt: string;
+  /** Whether its adventure is over; another session opens it again. */
+  ended: boolean;
 };
 
 /** A campaign as the export of the person's own data shows it: nothing about the other members but how many they are. */

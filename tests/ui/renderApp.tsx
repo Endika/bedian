@@ -5,6 +5,7 @@ import { srdCombat } from '../../src/domain/mechanics/srd/srdCombat';
 import { srdMovement } from '../../src/domain/mechanics/srd/srdMovement';
 import { createContentAmbientLibrary } from '../../src/infrastructure/ambient/contentAmbientLibrary';
 import { createContentIllustrations } from '../../src/infrastructure/assets/contentIllustrations';
+import { createUnconfiguredEnding } from '../../src/infrastructure/unconfigured';
 import { App } from '../../src/ui/App';
 import type { AppRoute } from '../../src/ui/routes';
 import { ServicesProvider } from '../../src/ui/services/ServicesProvider';
@@ -60,6 +61,7 @@ type Setup = {
   combat?: Services['combat'];
   homebrew?: Services['homebrew'];
   sessions?: Services['sessions'];
+  ending?: Services['ending'];
   rest?: Services['rest'];
   ambient?: Services['ambient'];
   movement?: Services['movement'];
@@ -112,6 +114,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     turn: setup.turn ?? createFakeTurn(),
     combat: setup.combat ?? createFakeCombat(),
     sessions: setup.sessions ?? createFakeSessions(),
+    ending: setup.ending ?? createUnconfiguredEnding(),
     rest: setup.rest ?? createFakeRest({ failure: 'unavailable' }),
     ambient: setup.ambient ?? createContentAmbientLibrary(),
     movement: setup.movement ?? srdMovement,

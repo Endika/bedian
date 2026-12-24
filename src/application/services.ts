@@ -19,6 +19,7 @@ import type { CampaignWriter } from './campaign/dossier/CampaignWriter';
 import type { DossierRepository } from './campaign/dossier/DossierRepository';
 import type { HomebrewGrants } from './campaign/HomebrewGrants';
 import type { HomebrewRulings } from './campaign/HomebrewRulings';
+import type { EndingGateway } from './campaign/play/EndingGateway';
 import type { CharacterRepository } from './character/CharacterRepository';
 import type { ProfileSource } from './character/wizard/ProfileSource';
 import type { RandomSource } from './character/wizard/RandomSource';
@@ -61,6 +62,8 @@ export type Services = {
   combat: CombatGateway;
   /** The sessions of a table: when the game master opens and closes them. */
   sessions: SessionGateway;
+  /** The end of an adventure, with the experience of everybody. */
+  ending: EndingGateway;
   /** The day of the game and its long rests. */
   rest: RestGateway;
   /** The background characters the game master places on the board. */

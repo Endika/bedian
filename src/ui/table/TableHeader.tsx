@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { DayControl } from './DayControl';
+import { EndAdventure } from './EndAdventure';
 import { HeaderMenu, type MenuHandle } from './HeaderMenu';
 import { ScenePicker } from './ScenePicker';
 import { SessionControl } from './SessionControl';
@@ -128,6 +129,11 @@ function HeaderView({ campaignId, campaignRole, gmMode, director, children }: Vi
     session: (
       <li key="session">
         <SessionControl campaignId={id} isGm={campaignRole === 'gm'} actions={menu.open} />
+      </li>
+    ),
+    ending: (
+      <li key="ending">
+        <EndAdventure campaignId={id} actions={menu.open} />
       </li>
     ),
     sound: menu.open ? (

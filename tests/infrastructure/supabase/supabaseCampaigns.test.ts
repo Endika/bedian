@@ -581,6 +581,7 @@ describe('listMine', () => {
           kind: 'campaign',
           role: 'player',
           member_count: 3,
+          ended: true,
         }),
       ],
     });
@@ -594,6 +595,7 @@ describe('listMine', () => {
           role: 'gm',
           memberCount: 1,
           createdAt: CREATED,
+          ended: false,
         },
         {
           id: OTHER,
@@ -602,6 +604,7 @@ describe('listMine', () => {
           role: 'player',
           memberCount: 3,
           createdAt: CREATED,
+          ended: true,
         },
       ],
     });
