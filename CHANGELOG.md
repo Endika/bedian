@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.7](https://github.com/Endika/bedian/compare/v0.307.6...v0.307.7) (2026-12-24)
+
+
+### Bug Fixes
+
+* make the link to choose characters readable ([480e68b](https://github.com/Endika/bedian/commit/480e68b8be7ee3e6e21470b6925fb02c8ebf5568))
+
 ## [0.307.6](https://github.com/Endika/bedian/compare/v0.307.5...v0.307.6) (2026-12-24)
 
 
