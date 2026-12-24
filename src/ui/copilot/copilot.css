@@ -3,6 +3,15 @@
   min-height: 5rem;
 }
 
+.copilot-blocks textarea {
+  font: inherit;
+  field-sizing: content;
+}
+
+.copilot-proposal {
+  margin-block-end: var(--space-5);
+}
+
 .copilot-blocks,
 .copilot-calls,
 .copilot-results {
