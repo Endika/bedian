@@ -132,7 +132,7 @@ describe('the creatures in turn', () => {
       attacksLeft: 2,
     };
     expect(lines([creature({ resources })])[1]).toBe(
-      '- g1 "Goblin": left move 20 ft of 30 ft, action, reaction, 2 attacks',
+      '- g1 "Goblin": left move 20 ft of 30 ft, action, reaction, 2 attacks; sees no foe',
     );
     expect(
       lines([
@@ -140,12 +140,12 @@ describe('the creatures in turn', () => {
           resources: { ...resources, action: false, bonus: true, reaction: false, attacksLeft: 1 },
         }),
       ])[1],
-    ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, bonus action, 1 attack');
+    ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, bonus action, 1 attack; sees no foe');
     expect(
       lines([
         creature({ resources: { ...resources, bonus: false, reaction: false, attacksLeft: 0 } }),
       ])[1],
-    ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, action');
+    ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, action; sees no foe');
   });
 
   test('speak in the unit of the table', () => {
@@ -251,9 +251,9 @@ describe('the creatures in turn', () => {
       ]),
     ).toStrictEqual([
       'In turn:',
-      '- g1 "Goblin"',
-      '- g2 "Goblin"',
-      '- g3 "Goblin"',
+      '- g1 "Goblin": sees no foe',
+      '- g2 "Goblin": sees no foe',
+      '- g3 "Goblin": sees no foe',
       'Attacks (g1, g2): entry "Garras" +4, reach 5 ft, 1d6+2 slashing',
       'Attacks (g3): entry "Garras" +5, reach 5 ft, 1d6+2 slashing',
       'Saves they ask for (g3): entry "Aliento" DC 13 dex, 6d6 fire, half on a success',

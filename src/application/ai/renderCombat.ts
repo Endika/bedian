@@ -82,7 +82,7 @@ function creatureText(creature: BriefCreature, unit: DistanceUnit): string {
     creature.conditions.length === 0 ? null : `conditions ${creature.conditions.join(', ')}`,
     creature.resources === null ? null : leftText(creature.resources, unit),
     creature.sees.length === 0
-      ? null
+      ? 'sees no foe'
       : `sees ${creature.sees.map(({ tokenId, name, feet }) => `${tokenId} ${quote(name)} ${length(feet, unit)}`).join(', ')}`,
   ].filter((fact) => fact !== null);
   return `- ${creature.tokenId} ${quote(creature.name)}${facts.length === 0 ? '' : `: ${facts.join('; ')}`}`;
