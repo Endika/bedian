@@ -71,7 +71,7 @@ export type GmTurnContext = {
   stepKey?: string | undefined;
 };
 
-export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds' | 'hiddenSpeakerIds'>;
+export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'names'>;
 
 /**
  * Plays the turn of the game master in a scene, as `context.userId`. The caller has already decided
@@ -103,6 +103,7 @@ export function playGmTurn<Tool extends { name: string }>(
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(raw, [...speakers]),
       run: combat?.plays ? restrictToCombatant(run, deps.combat, combat) : run,
+      names: scene.names,
       earlier: context.earlier,
       stepKey: context.stepKey,
     },

@@ -67,6 +67,8 @@ export type TurnPlay = ToolContext & {
   blocks: readonly ContextBlock[];
   validateNarration(raw: unknown): NarrationVerdict;
   run: ToolRunner;
+  /** The names of the tokens of the scene by id, to tell the model who its calls were about. */
+  names?: Readonly<Record<string, string>> | undefined;
   /** What the table read lately, to drop a narration that only says it again. */
   earlier?: readonly string[] | undefined;
   /**
@@ -85,8 +87,19 @@ const FEEDBACK_HEADER =
 const DISCARDED_CALLS =
   '- the tool calls of this step were not taken: send them again if you still want them';
 
-const describe = (result: ToolResult): string => {
-  const name = result.name ?? 'unknown tool';
+/** Who a call was about: the model no longer sees what it called, and what came of it says nothing of whom. */
+const whoOf = (call: RawToolCall, names: Readonly<Record<string, string>>): string => {
+  const told = Object.entries(call.arguments ?? {}).flatMap(([field, value]) => {
+    const known = [value].flat().filter((id) => Object.hasOwn(names, id));
+    return known.length === 0
+      ? []
+      : [`${field} is ${known.map((id) => JSON.stringify(names[id])).join(' and ')}`];
+  });
+  return told.length === 0 ? '' : ` (${told.join(', ')})`;
+};
+
+const describe = (result: ToolResult, who: string): string => {
+  const name = `${result.name ?? 'unknown tool'}${who}`;
   const data = JSON.stringify(result.data);
   if (result.ok) return `- ${result.id} ${name}: ok ${data}`;
   return `- ${result.id} ${name}: error ${result.code} ${data}${result.detail === undefined ? '' : ` (${result.detail})`}`;
@@ -247,7 +260,11 @@ export async function playTurn<Tool extends { name: string }>(
       }
     }
     tools.push(...results);
-    feedback.push(...results.map(describe));
+    feedback.push(
+      ...results.map((result, index) =>
+        describe(result, whoOf(turn.toolCalls[index] as RawToolCall, play.names ?? {})),
+      ),
+    );
     if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {
       return finish('done');
     }

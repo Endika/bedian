@@ -122,6 +122,7 @@ export function createServerSceneSource({
           },
           SCENE_BUDGET,
         ),
+        names: labelsOf(tokens),
         gmMode: table.gmMode,
         // The game master gives voice to what the party sees, never to a player character, a companion or a creature that cannot speak.
         speakerIds: tokens
@@ -136,6 +137,11 @@ export function createServerSceneSource({
     },
   };
 }
+
+const labelsOf = (
+  tokens: readonly { id: string; label: string }[],
+): Readonly<Record<string, string>> =>
+  Object.fromEntries(tokens.map(({ id, label }) => [id, label]));
 
 /**
  * The scene of a board as one AI companion reads it: what the party sees, without the dossier, and
@@ -172,6 +178,7 @@ export function createServerCompanionSceneSource({
       return {
         tokenId: self.token.id,
         characterId: companionId,
+        names: labelsOf(scene.tokens),
         blocks: buildCompanionContext(
           {
             profile,
