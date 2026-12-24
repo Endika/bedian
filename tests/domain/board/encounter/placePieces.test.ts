@@ -268,7 +268,7 @@ describe('placing the people of a place', () => {
     });
     expect(at(plan)).toStrictEqual(['Brisa@5,0', 'Gul@6,0']);
     const near = placeCast(
-      onlyGround(openMap(5, 1), [
+      onlyGround(openMap(3, 1), [
         [0, 0],
         [1, 0],
         [2, 0],

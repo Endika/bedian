@@ -146,6 +146,15 @@ describe('starting the adventure', () => {
     });
   });
 
+  test('says there is no first place when the story has no scenes', async () => {
+    const dossier = { ...makeLinkedDossier(), scenes: [] };
+    const { deps } = setup({ dossier: { ok: true, value: { dossier, version: 1 } } });
+    expect(await startAdventure(deps, 'c1', owned)).toMatchObject({
+      ok: false,
+      message: NO_FIRST_PLACE_MESSAGE,
+    });
+  });
+
   test('says when the current scene or the dossier cannot be read', async () => {
     const first = setup({ current: { ok: false, error: 'network' } });
     expect(await startAdventure(first.deps, 'c1', owned)).toStrictEqual({
