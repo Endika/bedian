@@ -13,22 +13,24 @@ const runa = { side: 'party', characterId: 'runa' } as const;
 
 describe('who took a seat and is not beside the party', () => {
   test('is the own main character for a player, and anybody for who made the table', () => {
-    expect(newcomersOf(seats, [runa], false)).toStrictEqual(['odei']);
-    expect(newcomersOf(seats, [runa], true)).toStrictEqual(['odei', 'perico']);
+    expect(newcomersOf(seats, [runa], false, false)).toStrictEqual(['odei']);
+    expect(newcomersOf(seats, [runa], true, false)).toStrictEqual(['odei', 'perico']);
   });
 
   test('is nobody once they stand there', () => {
     const odei = { side: 'party', characterId: 'odei' } as const;
-    expect(newcomersOf(seats, [runa, odei], false)).toStrictEqual([]);
+    expect(newcomersOf(seats, [runa, odei], false, false)).toStrictEqual([]);
   });
 
-  test('is nobody where no party stands', () => {
+  test('is nobody where no party stands, until the story has begun', () => {
     const others = [
       { side: 'party', characterId: null },
       { side: 'neutral', characterId: 'runa' },
     ] as const;
-    expect(newcomersOf(seats, others, true)).toStrictEqual([]);
-    expect(newcomersOf(seats, [], true)).toStrictEqual([]);
+    expect(newcomersOf(seats, others, true, false)).toStrictEqual([]);
+    expect(newcomersOf(seats, [], true, false)).toStrictEqual([]);
+    expect(newcomersOf(seats, others, true, true)).toStrictEqual(['runa', 'odei', 'perico']);
+    expect(newcomersOf(seats, [], false, true)).toStrictEqual(['odei']);
   });
 });
 

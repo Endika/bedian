@@ -11,6 +11,7 @@ export function useNewcomers({
   seats,
   tokens,
   isGm,
+  begun,
 }: {
   active: boolean;
   /** The board the table plays on. */
@@ -18,9 +19,11 @@ export function useNewcomers({
   seats: readonly Seat[];
   tokens: readonly BoardToken[];
   isGm: boolean;
+  /** Whether the board is on screen and the story has begun on it. */
+  begun: boolean;
 }): void {
   const { board } = useServices();
-  const missing = active ? newcomersOf(seats, tokens, isGm).join() : '';
+  const missing = active ? newcomersOf(seats, tokens, isGm, begun).join() : '';
   useEffect(() => {
     if (missing === '' || boardId === undefined) return;
     void joinParty(board, boardId);

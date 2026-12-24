@@ -6,6 +6,7 @@ import {
   PARTY_VIEWER,
 } from '../../../application/board/table/viewpoints';
 import { fightOn } from '../../../application/effects/combatDice';
+import { storyBegun } from '../../../application/gamelog/storyBegun';
 import { withBase } from '../../../application/navigation/paths';
 import { mayAskForRest } from '../../../application/rest/askForRest';
 import { sessionClosed } from '../../../application/table/sessionClosed';
@@ -138,6 +139,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     seats,
     tokens: boardTokens,
     isGm,
+    begun: boardShown && storyBegun(record.events),
   });
   const names = useNames(userId, seats, boardTokens, settings.gmId);
 
