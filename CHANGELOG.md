@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.299.0](https://github.com/Endika/bedian/compare/v0.298.0...v0.299.0) (2026-12-24)
+
+
+### Features
+
+* **board:** let the people of a place live on its board ([81328fd](https://github.com/Endika/bedian/commit/81328fdb0efc2d8b9c583328231aebfc793e89a9))
+
 ## [0.298.0](https://github.com/Endika/bedian/compare/v0.297.0...v0.298.0) (2026-12-24)
 
 
