@@ -163,7 +163,9 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
       onArrived={arrive}
     >
       {boardChoice ? <BoardMenu choice={boardChoice} combatOn={combat.view !== null} /> : null}
-      {isGm ? <CombatControls combat={combat} tokens={boardTokens} whole={asGm} /> : null}
+      {isGm && (boardChoice || combat.view) ? (
+        <CombatControls combat={combat} tokens={boardTokens} whole={asGm} />
+      ) : null}
     </TableHeader>
   );
 
@@ -180,7 +182,12 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     <>
       {header}
       {isGm && !quick && gmMode === 'ia' ? (
-        <StartAdventure campaignId={campaignId} log={record} onArrived={arrive} />
+        <StartAdventure
+          campaignId={campaignId}
+          log={record}
+          nobody={seatList.answered && seats.every(({ characters }) => characters.length === 0)}
+          onArrived={arrive}
+        />
       ) : null}
       {isGm && !quick ? (
         <MapWanted

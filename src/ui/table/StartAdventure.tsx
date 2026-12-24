@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { startAdventure } from '../../application/campaign/play/startAdventure';
 import { monstersOrNone, travel } from '../../application/campaign/play/travel';
 import { storyBegun } from '../../application/gamelog/storyBegun';
+import { withBase } from '../../application/navigation/paths';
 import type { DossierPlace } from '../../domain/campaign/dossier/Dossier';
 import { useMapShelf } from '../campaign/dossier/useMapShelf';
 import type { GameLogView } from '../chat/useGameLog';
@@ -14,6 +15,8 @@ type Props = {
   campaignId: string;
   /** What has been told and said at the table. */
   log: Pick<GameLogView, 'events' | 'loaded' | 'loadOlder'>;
+  /** Whether the seats are known and no character sits at any. */
+  nobody: boolean;
   /** The table was taken to this board. */
   onArrived(boardId: string): void;
 };
@@ -23,7 +26,7 @@ type Props = {
  * first scene, unless it is already at one, and has the narrator open it. It names no scene, so nothing is
  * given away.
  */
-export function StartAdventure({ campaignId, log, onArrived }: Props) {
+export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
   const { board, dossiers, compendium, gm, sessions } = useServices();
   const library = useMapShelf();
   const { state } = useLoad(() => dossiers.currentScene(campaignId), [dossiers, campaignId]);
@@ -96,8 +99,24 @@ export function StartAdventure({ campaignId, log, onArrived }: Props) {
           ? 'Tu grupo ya está en su sitio: falta que el máster cuente cómo empieza todo.'
           : 'Llevaremos a tu grupo al primer mapa y el máster contará cómo empieza todo.'}
       </p>
+      {nobody ? (
+        <p class="form-note">
+          Aún no hay ningún personaje en la mesa. Sin uno no tendréis ficha en el mapa ni tiradas
+          propias: elígelo o créalo en «Plazas».
+        </p>
+      ) : null}
       <div class="dossier-actions">
-        <button type="button" class="button" disabled={busy} onClick={() => void begin()}>
+        {nobody ? (
+          <a class="button" href={withBase(`/campanas/${campaignId}`)}>
+            Elegir personajes
+          </a>
+        ) : null}
+        <button
+          type="button"
+          class={nobody ? 'button button-quiet' : 'button'}
+          disabled={busy}
+          onClick={() => void begin()}
+        >
           {failed ? 'Probar otra vez' : 'Empezar la aventura'}
         </button>
       </div>

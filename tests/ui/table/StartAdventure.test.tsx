@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { GmResult, StoryOpened } from '../../../src/application/ai/GmGateway';
 import { gmErrorMessage } from '../../../src/application/ai/gmMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
+import type { CampaignSeats, Seat } from '../../../src/application/campaign/CampaignSeats';
 import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
 import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
@@ -43,8 +44,27 @@ const dossier = fixture({
   places: [{ id: id(20), name: 'Cripta', description: '', secret: '', mapId: MAP_A }],
 });
 
+const playedSeats = (seats: CampaignSeats): CampaignSeats => ({
+  ...seats,
+  list: async () => ({
+    ok: true,
+    value: [
+      {
+        id: 's1',
+        position: 1,
+        controller: 'player',
+        userId: USER,
+        displayName: 'Ana',
+        characters: [{ id: 'c1', name: 'Aldara', principal: true }],
+      } as unknown as Seat,
+    ],
+  }),
+});
+
 async function table(options: {
   role?: 'gm' | 'player';
+  /** Whether a character sits at the table. */
+  played?: boolean;
   gmMode?: 'ia' | 'humano';
   current?: string | null;
   /** Whether the first place has no map. */
@@ -107,7 +127,7 @@ async function table(options: {
           : settings;
       },
     },
-    seats: world.seats,
+    seats: options.played ? playedSeats(world.seats) : world.seats,
     board: {
       ...world.gateway,
       goToMap: async () => {
@@ -137,6 +157,23 @@ describe('the card to start the adventure', () => {
       expect(screen.queryByRole('region', { name: 'Empezar la aventura' })).toBeNull(),
     );
     expect(gm.opened).toHaveLength(1);
+  });
+
+  test('warns that nobody has a character, and says where to choose one', async () => {
+    const { gm } = await table({});
+    await card();
+    const choose = await screen.findByRole('link', { name: 'Elegir personajes' });
+    expect(choose.getAttribute('href')).toMatch(/^\/bedian\/campanas\/[^/]+$/);
+    expect((await card()).textContent).toContain('Aún no hay ningún personaje en la mesa');
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar la aventura' }));
+    await waitFor(() => expect(gm.opened).toHaveLength(1));
+  });
+
+  test('has no warning when a character sits at the table', async () => {
+    await table({ played: true });
+    await card();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.queryByRole('link', { name: 'Elegir personajes' })).toBeNull();
   });
 
   test('stays when the opening fails and tries again from there', async () => {
