@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.2](https://github.com/Endika/bedian/compare/v0.307.1...v0.307.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* say in a proposal of the copilot that it would show a hidden creature ([99aadce](https://github.com/Endika/bedian/commit/99aadce8d064ec5f77e3164399b78a1a5b50f4b1))
+
 ## [0.307.1](https://github.com/Endika/bedian/compare/v0.307.0...v0.307.1) (2026-12-24)
 
 
