@@ -28,22 +28,15 @@ const zone = (x: number, y: number): Zone => ({
 });
 
 /** Aria walks east past two goblins, so every step out of reach is attacked; a secret zone with a secret door beside it lies at (`x`, 2). */
-async function walking(zoneAt: Cell | null, walled = false) {
+async function walking(zoneAt: Cell, walled = false) {
   const w = await fight();
   const base = w.boards.board.map;
-  let map: GridMap = {
-    ...base,
-    ambientLight: 'bright',
-    zones: zoneAt ? [zone(zoneAt.x, zoneAt.y)] : [],
-  };
-  if (zoneAt) {
-    map = withEdge(
-      map,
-      zoneAt,
-      { x: zoneAt.x, y: zoneAt.y + 1 },
-      { kind: 'secretDoor', state: 'closed' },
-    );
-  }
+  let map: GridMap = withEdge(
+    { ...base, ambientLight: 'bright', zones: [zone(zoneAt.x, zoneAt.y)] },
+    zoneAt,
+    { x: zoneAt.x, y: zoneAt.y + 1 },
+    { kind: 'secretDoor', state: 'closed' },
+  );
   if (walled) {
     for (let x = 0; x <= 4; x += 1) map = withEdge(map, { x, y: 2 }, { x, y: 3 }, { kind: 'wall' });
   }
