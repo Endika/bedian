@@ -55,17 +55,39 @@ function Asked({ request, ...rest }: Omit<Props, 'events'> & { request: MapReque
   if (dossier === null || library.shelf.status !== 'ready') return null;
   const place = placeWithoutMap(dossier, request.placeId, library.shelf.maps);
   return place === null ? null : (
-    <Choices {...rest} place={place} library={library} onClose={() => setClosed(true)} />
+    <MapChoices
+      {...rest}
+      place={place}
+      library={library}
+      note="La historia va hacia allí, pero ese lugar no tiene mapa. Elige uno y el grupo viajará."
+      onArrived={(boardId) => {
+        if (boardId !== null) rest.onArrived(boardId);
+        setClosed(true);
+      }}
+      onClose={() => setClosed(true)}
+    />
   );
 }
 
-type ChoicesProps = Omit<Props, 'events'> & {
+type ChoicesProps = Pick<Props, 'campaignId' | 'gmMode'> & {
   place: DossierPlace;
   library: ReturnType<typeof useMapShelf>;
+  note: string;
+  /** The party is there; null when the table did not have to change its board. */
+  onArrived(boardId: string | null): void;
   onClose(): void;
 };
 
-function Choices({ campaignId, gmMode, place, library, onArrived, onClose }: ChoicesProps) {
+/** The ways to give a place its map and take the party there. */
+export function MapChoices({
+  campaignId,
+  gmMode,
+  place,
+  library,
+  note,
+  onArrived,
+  onClose,
+}: ChoicesProps) {
   const { board, dossiers, maps, compendium } = useServices();
   const [choosing, setChoosing] = useState(false);
   const [going, setGoing] = useState(false);
@@ -105,8 +127,7 @@ function Choices({ campaignId, gmMode, place, library, onArrived, onClose }: Cho
       setProblem(outcome.message);
       return;
     }
-    if (outcome.boardId !== null) onArrived(outcome.boardId);
-    onClose();
+    onArrived(outcome.boardId);
   };
 
   const generation = useMapGeneration(campaignId, shelf, {
@@ -132,9 +153,7 @@ function Choices({ campaignId, gmMode, place, library, onArrived, onClose }: Cho
   return (
     <section class="quick-start" aria-labelledby="map-wanted-title">
       <h2 id="map-wanted-title">Falta un mapa: {name}</h2>
-      <p class="form-note">
-        La historia va hacia allí, pero ese lugar no tiene mapa. Elige uno y el grupo viajará.
-      </p>
+      <p class="form-note">{note}</p>
       <div class="dossier-actions">
         <button
           type="button"

@@ -1,5 +1,5 @@
 import { castOfScene } from '../../../domain/campaign/dossier/castOf';
-import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
+import type { Dossier, DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import type { GmGateway } from '../../ai/GmGateway';
 import { gmErrorMessage } from '../../ai/gmMessages';
 import type { MapSummary } from '../../board/MapRepository';
@@ -13,7 +13,7 @@ import type { Trip } from './travel';
 
 export const PREPARING_SCENE_MESSAGE = 'Preparando la escena…';
 export const NO_FIRST_PLACE_MESSAGE =
-  'La aventura aún no tiene un primer lugar con mapa. Dibújalo en «Gestionar la partida» y vuelve.';
+  'La aventura aún no tiene un primer lugar: elige el de la primera escena en el dosier y vuelve.';
 const TRIP_NOT_NOTED_MESSAGE =
   'La mesa no ha podido apuntar el comienzo de la aventura. Inténtalo de nuevo.';
 
@@ -27,9 +27,13 @@ export type StartAdventureDeps = {
   progress(message: string): void;
 };
 
-/** `boardId` is the board the table was taken to, null when this call did not take it anywhere. */
+/**
+ * `boardId` is the board the table was taken to, null when this call did not take it anywhere. `mapless` is the
+ * first place of the adventure when it has no map to go to.
+ */
 export type StartOutcome =
-  { ok: true; boardId: string | null } | { ok: false; message: string; boardId: string | null };
+  | { ok: true; boardId: string | null }
+  | { ok: false; message: string; boardId: string | null; mapless?: DossierPlace };
 
 /** The trip to the first place of the first scene, or null when that scene has no place with a map. */
 function firstTrip(dossier: Dossier, owned: readonly MapSummary[]): Trip | null {
@@ -45,6 +49,10 @@ function firstTrip(dossier: Dossier, owned: readonly MapSummary[]): Trip | null 
       }
     : null;
 }
+
+/** The place the first scene begins at. */
+const firstPlace = ({ scenes, places }: Dossier): DossierPlace | undefined =>
+  places.find(({ id }) => id === scenes[0]?.placeIds[0]);
 
 /**
  * Starts the adventure of a table the AI runs: the table and the party go to the first place of the first
@@ -64,8 +72,12 @@ export async function startAdventure(
   if (current.value === null) {
     const stored = await deps.dossiers.load(campaignId);
     if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error), boardId };
-    const first = stored.value?.dossier ? firstTrip(stored.value.dossier, owned) : null;
-    if (!first) return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
+    const dossier = stored.value?.dossier;
+    const first = dossier ? firstTrip(dossier, owned) : null;
+    if (!first) {
+      const mapless = dossier && firstPlace(dossier);
+      return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId, ...(mapless && { mapless }) };
+    }
     const trip = await deps.travel(first);
     if (!trip.ok) return { ok: false, message: trip.message, boardId };
     boardId = trip.arrival?.boardId ?? null;

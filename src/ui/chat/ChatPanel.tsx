@@ -31,6 +31,8 @@ type Props = {
   tokens?: readonly (Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'> & PortraitFace)[];
   /** Whether the viewer is the game master, who may speak through any party token. */
   isGm?: boolean;
+  /** The AI is the game master of the table. */
+  aiRuns?: boolean;
   /** The token the viewer has selected on the board, which speaks unless another is picked. */
   selectedId?: string | null;
   /** The colour of each speaker, and which lines are the viewer's own. */
@@ -56,6 +58,7 @@ export function ChatPanel({
   rolling,
   tokens = [],
   isGm = false,
+  aiRuns = false,
   selectedId = null,
   speakers,
   asGm = false,
@@ -168,6 +171,7 @@ export function ChatPanel({
         log={log}
         userId={userId}
         isGm={isGm}
+        aiRuns={aiRuns}
         queued={queued}
         tokens={tokens}
         selectedId={selectedId}

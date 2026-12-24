@@ -23,6 +23,8 @@ type Props = {
   log: Pick<GameLogView, 'say' | 'sendError'>;
   userId: string;
   isGm: boolean;
+  /** The AI is the game master of the table. */
+  aiRuns: boolean;
   queued: boolean;
   tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
   selectedId: string | null;
@@ -44,6 +46,7 @@ export function Composer({
   log,
   userId,
   isGm,
+  aiRuns,
   queued,
   tokens,
   selectedId,
@@ -57,7 +60,7 @@ export function Composer({
   );
   const [{ style, text }, setDraft] = useState(() => drafts.load());
   const [busy, setBusy] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const tried = useRef<{ message: Message; key: string } | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
@@ -72,7 +75,7 @@ export function Composer({
   }, [text, rolling]);
 
   const choice =
-    style === 'ooc' ? null : speakerChoice(tokens, { userId, isGm }, picked, selectedId);
+    style === 'ooc' ? null : speakerChoice(tokens, { userId, isGm, aiRuns }, picked, selectedId);
   const clean = cleanMessageText(text);
 
   const change = (next: { style?: MessageStyle; text?: string }) => {
