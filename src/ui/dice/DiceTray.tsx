@@ -202,6 +202,11 @@ export function DiceTray({
             {byHand ? 'Anotar tirada' : 'Tirar'}
           </button>
         </div>
+        {byHand || visibility === 'public' ? null : (
+          <p class="form-note">
+            El resto de la mesa no verá el resultado, pero sí que has tirado, los dados y para qué.
+          </p>
+        )}
         <p class="dice-status" role="status">
           {busy ? (byHand ? 'Anotando…' : 'Tirando…') : ''}
         </p>
