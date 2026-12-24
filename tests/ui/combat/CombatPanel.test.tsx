@@ -170,6 +170,14 @@ describe('the panel of the combat', () => {
     expect((document.querySelector('ol.combat-order') as HTMLElement).scrollTop).toBe(240);
   });
 
+  test('scrolls sideways too, when the order is a strip', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(60);
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    show(order);
+    expect((document.querySelector('ol.combat-order') as HTMLElement).scrollLeft).toBe(360);
+  });
+
   test('leaves the list alone when nobody has the turn', () => {
     show(order.map((slot) => ({ ...slot, current: false })));
     expect((document.querySelector('ol.combat-order') as HTMLElement).scrollTop).toBe(0);

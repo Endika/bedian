@@ -134,13 +134,13 @@ const status = () => document.querySelector('.table-board-status')?.textContent;
 const costLabel = () => document.querySelector('.piece-cost text')?.textContent;
 
 describe('the bar of the turn', () => {
-  test('tells the movement, and the action, bonus action and reaction as free or spent', async () => {
+  test('tells the movement left, and only what is spent', async () => {
     await table(createFakeCombat(ownTurn({ movementLeftFeet: 20, bonus: false })));
     const group = await bar();
-    expect(within(group).getByText('Movimiento: 6 m de 9 m')).toBeTruthy();
+    expect(within(group).getByText('Quedan 6 m')).toBeTruthy();
     expect(
       [...group.querySelectorAll('.turn-bar-chip')].map((chip) => chip.textContent),
-    ).toStrictEqual(['Acción: libre', 'Adicional: gastada', 'Reacción: libre']);
+    ).toStrictEqual(['Adicional gastada']);
     expect(
       within(group)
         .getAllByRole('button')
@@ -171,17 +171,28 @@ describe('the bar of the turn', () => {
     );
   });
 
+  test('puts away what the spent action paid for, and says one may still move', async () => {
+    await table(createFakeCombat(ownTurn({ action: false, attacksLeft: 0 })));
+    const group = await bar();
+    expect(within(group).queryAllByRole('button')).toHaveLength(0);
+    expect(within(group).getByText('Acción gastada')).toBeTruthy();
+    expect(within(group).getByText('Aún puedes moverte.')).toBeTruthy();
+  });
+
   test('says why a button cannot be used, to the keyboard and the screen reader, and sends nothing', async () => {
-    const combat = createFakeCombat(ownTurn({ action: false }));
-    await table(combat);
-    const dash = within(await bar()).getByRole('button', { name: /Esprintar/ });
-    expect(dash.getAttribute('aria-disabled')).toBe('true');
-    expect(dash.getAttribute('title')).toBe('Ya se ha gastado la acción de este turno.');
-    expect(dash.getAttribute('aria-describedby')).toBe(dash.querySelector('span')?.id);
-    expect(dash.textContent).toBe('Esprintar (Ya se ha gastado la acción de este turno.)');
-    dash.focus();
-    expect(document.activeElement).toBe(dash);
-    fireEvent.click(dash);
+    const combat = createFakeCombat(ownTurn({ movementLeftFeet: 0 }));
+    await table(combat, (world) => {
+      const token = (world.fakes.get(A)?.store.board.tokens ?? []).find(({ id }) => id === ALDARA);
+      if (token) token.conditions = ['prone'];
+    });
+    const stand = within(await bar()).getByRole('button', { name: /Levantarse/ });
+    expect(stand.getAttribute('aria-disabled')).toBe('true');
+    expect(stand.getAttribute('title')).toBe('No queda movimiento para levantarse.');
+    expect(stand.getAttribute('aria-describedby')).toBe(stand.querySelector('span')?.id);
+    expect(stand.textContent).toBe('Levantarse (No queda movimiento para levantarse.)');
+    stand.focus();
+    expect(document.activeElement).toBe(stand);
+    fireEvent.click(stand);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(combat.acts).toStrictEqual([]);
   });
@@ -412,13 +423,10 @@ describe('«Atacar»', () => {
     );
   });
 
-  test('is blocked, with its reason, when the turn has no attack left', async () => {
+  test('is put away when the turn has no attack left', async () => {
     await sheetTable(createFakeCombat(ownTurn({ action: false, attacksLeft: 0 })));
-    const button = await within(await bar()).findByRole('button', { name: /^Atacar/ });
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(button.getAttribute('title')).toBe('No te quedan acción ni ataques en este turno.');
-    fireEvent.click(button);
-    expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
+    await bar();
+    expect(screen.queryByRole('button', { name: /^Atacar/ })).toBeNull();
   });
 
   test('reads the sheet of a character cast at a table the person runs as one of the party', async () => {
@@ -504,12 +512,12 @@ describe('the bar in a slot of several creatures', () => {
     combat.views.set('gm', view);
     await table(combat, undefined, 'gm');
     const group = await bar();
-    const dash = () => within(group).getByRole('button', { name: /^Esprintar/ });
-    expect(dash().getAttribute('aria-disabled')).toBe('true');
+    const dash = () => within(group).queryByRole('button', { name: 'Esprintar' });
+    expect(dash()).toBeNull();
     fireEvent.change(within(group).getByRole('combobox', { name: 'Actúa con' }), {
       target: { value: ALDARA },
     });
-    expect(dash().getAttribute('aria-disabled')).toBeNull();
+    expect(dash()?.getAttribute('aria-disabled')).toBeNull();
   });
 });
 

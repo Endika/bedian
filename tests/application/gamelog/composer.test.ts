@@ -16,8 +16,8 @@ describe('the modes of the composer', () => {
     expect(MODE_TEXTS).toStrictEqual({
       action: { label: 'Hace', name: 'Mi personaje hace…' },
       speech: { label: 'Dice', name: 'Mi personaje dice…' },
-      ooc: { label: 'Fuera de personaje', name: 'Comentario fuera de personaje' },
-      roll: { label: 'Tirada', name: 'Hacer una tirada de dados' },
+      ooc: { label: 'Aparte', name: 'Comentario fuera de personaje' },
+      roll: { label: 'Tirar', name: 'Hacer una tirada de dados' },
     });
   });
 

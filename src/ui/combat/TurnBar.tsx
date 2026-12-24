@@ -155,7 +155,7 @@ export function TurnBar({
         : { step: 'attack' },
     );
   };
-  const blockedAttack = bar.attack === null ? null : attackWhy(bar.attack.why, sheet.sheet);
+  const blockedAttack = attackWhy(sheet.sheet);
 
   return (
     <fieldset class="turn-bar">
@@ -177,17 +177,9 @@ export function TurnBar({
         </label>
       ) : null}
       <p class="turn-bar-movement">{bar.movement}</p>
-      <ul class="turn-bar-economy">
-        {bar.economy.map(({ id: slot, text, spent }) => (
-          <li key={slot} class="turn-bar-chip" data-spent={spent}>
-            {text}
-          </li>
-        ))}
-      </ul>
-      {holdSwitch}
       {bar.attacks === null ? null : <p class="turn-bar-attacks">{bar.attacks}</p>}
       <div class="turn-bar-actions">
-        {bar.attack === null || cellFeet === null ? null : (
+        {!bar.attack || cellFeet === null ? null : (
           <button
             type="button"
             class="button"
@@ -238,6 +230,17 @@ export function TurnBar({
           );
         })}
       </div>
+      {bar.spent.length === 0 ? null : (
+        <ul class="turn-bar-economy">
+          {bar.spent.map(({ id: slot, text }) => (
+            <li key={slot} class="turn-bar-chip">
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
+      {bar.note === null ? null : <p class="turn-bar-note">{bar.note}</p>}
+      {holdSwitch}
       {flow === null ? null : (
         <AttackPicker
           attack={flow.step === 'target' ? flow.attack : null}

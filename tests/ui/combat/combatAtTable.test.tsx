@@ -85,13 +85,12 @@ async function table(role: 'gm' | 'player', combat: FakeCombat) {
 const asked = (combat: FakeCombat) => combat.calls.filter((call) => call.startsWith('view:'));
 
 describe('the combat at the table, with room', () => {
-  test('is a panel over the chat, in the same column, and has no tab', async () => {
+  test('stands over the turn and the chat, and has no tab', async () => {
     const combat = createFakeCombat(group);
     combat.views.set('gm', truth);
     await table('player', combat);
     const panel = await screen.findByRole('region', { name: 'Combate Asalto 3' });
-    expect(panel.closest('#table-panel-chat')).toBeTruthy();
-    expect(panel.nextElementSibling?.className).toContain('chat-panel');
+    expect(panel.nextElementSibling?.className).toBe('turn-banner');
     expect(screen.queryAllByRole('tab')).toEqual([]);
     expect(within(panel).getByText('Desconocido')).toBeTruthy();
     expect(asked(combat)).toStrictEqual(['view:party']);

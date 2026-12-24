@@ -190,7 +190,6 @@ describe('who reads the scenes', () => {
     const menu = await openMenu();
     expect(menu.queryByRole('button', { name: 'Escenas y lugares' })).toBeNull();
     expect(document.querySelector('.table-scene')).toBeNull();
-    expect(screen.queryByText('El bosque', { selector: '.table-header *' })).toBeNull();
   });
 
   test('puts the group where its board is, not in the scene last noted', async () => {

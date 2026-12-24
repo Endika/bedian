@@ -35,6 +35,7 @@ export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
     const row = box?.querySelector<HTMLElement>('[aria-current]');
     if (!box || !row) return;
     box.scrollTop = scrollToShow(box.scrollTop, box.clientHeight, row.offsetTop, row.offsetHeight);
+    box.scrollLeft = scrollToShow(box.scrollLeft, box.clientWidth, row.offsetLeft, row.offsetWidth);
   }, [current, combat.round]);
 
   return (
@@ -68,8 +69,14 @@ export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
                       </span>
                     )}
                     <span class="combat-hp-word">
-                      {hp.word}
-                      {hp.numbers === null ? '' : ` · ${hp.numbers}`}
+                      {hp.numbers === null ? (
+                        hp.word
+                      ) : (
+                        <>
+                          <span class="combat-hp-state">{hp.word} · </span>
+                          {hp.numbers}
+                        </>
+                      )}
                     </span>
                   </span>
                 ) : null}

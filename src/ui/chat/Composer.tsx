@@ -105,26 +105,44 @@ export function Composer({
 
   return (
     <form class="chat-form" onSubmit={send}>
-      <fieldset class="chat-modes">
-        <legend class="visually-hidden">Qué quieres hacer</legend>
-        {COMPOSER_MODES.map((option) => (
-          <label key={option} class="chat-mode" title={MODE_TEXTS[option].name}>
-            <input
-              type="radio"
-              class="visually-hidden"
-              name={`chat-style-${campaignId}`}
-              value={option}
-              aria-label={MODE_TEXTS[option].name}
-              checked={option === (rolling ? 'roll' : style)}
-              onChange={() => {
-                onRolling(!isWriting(option));
-                if (isWriting(option)) change({ style: option });
-              }}
-            />
-            <span aria-hidden="true">{MODE_TEXTS[option].label}</span>
+      <div class="chat-how">
+        <fieldset class="chat-modes">
+          <legend class="visually-hidden">Qué quieres hacer</legend>
+          {COMPOSER_MODES.map((option) => (
+            <label key={option} class="chat-mode" title={MODE_TEXTS[option].name}>
+              <input
+                type="radio"
+                class="visually-hidden"
+                name={`chat-style-${campaignId}`}
+                value={option}
+                aria-label={MODE_TEXTS[option].name}
+                checked={option === (rolling ? 'roll' : style)}
+                onChange={() => {
+                  onRolling(!isWriting(option));
+                  if (isWriting(option)) change({ style: option });
+                }}
+              />
+              <span aria-hidden="true">{MODE_TEXTS[option].label}</span>
+            </label>
+          ))}
+        </fieldset>
+        {rolling || !choice ? null : (
+          <label class="chat-speaker">
+            <span class="visually-hidden">Habla:</span>
+            <select
+              value={choice.current ?? ''}
+              aria-label="Quién habla"
+              onChange={(event) => setPicked(event.currentTarget.value || null)}
+            >
+              {choice.voices.map((voice) => (
+                <option key={voice.id ?? ''} value={voice.id ?? ''}>
+                  {voice.label}
+                </option>
+              ))}
+            </select>
           </label>
-        ))}
-      </fieldset>
+        )}
+      </div>
       {queued ? (
         <p class="chat-note" role="status">
           Se tendrá en cuenta en la próxima respuesta del máster
@@ -135,22 +153,6 @@ export function Composer({
           {log.sendError}
         </p>
       ) : null}
-      {rolling || !choice ? null : (
-        <label class="chat-speaker">
-          Habla:
-          <select
-            value={choice.current ?? ''}
-            aria-label="Quién habla"
-            onChange={(event) => setPicked(event.currentTarget.value || null)}
-          >
-            {choice.voices.map((voice) => (
-              <option key={voice.id ?? ''} value={voice.id ?? ''}>
-                {voice.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       {rolling ? null : (
         <div class="chat-compose">
           <textarea

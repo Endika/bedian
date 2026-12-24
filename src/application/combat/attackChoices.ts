@@ -33,9 +33,8 @@ export function attackChoices(
 
 export type SheetState = 'loading' | 'failed' | 'ready';
 
-/** Why «Atacar» cannot be used now, or null: what the turn has left comes first, then the state of the sheet that gives the attacks. */
-export const attackWhy = (turnWhy: string | null, sheet: SheetState): string | null => {
-  if (turnWhy !== null) return turnWhy;
+/** Why «Atacar» cannot be used yet, or null: the attacks come from the sheet. */
+export const attackWhy = (sheet: SheetState): string | null => {
   if (sheet === 'loading') return SHEET_LOADING;
   return sheet === 'failed' ? SHEET_FAILED : null;
 };
