@@ -36,6 +36,8 @@ export type RollHandlerDeps = {
   rng: Rng;
   sha256: Sha256;
   newId(): string;
+  /** The AI asks for these rolls, not the person it plays for. */
+  byAi?: boolean;
 };
 
 /** The animation seed is 32 random bits. */
@@ -55,6 +57,7 @@ export function createRollHandler({
   rng,
   sha256,
   newId,
+  byAi = false,
 }: RollHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RollReply> => {
     const request = parseRollBody(body);
@@ -84,7 +87,7 @@ export function createRollHandler({
       purpose: request.purpose,
       anim_seed: animSeed,
       visibility: request.visibility,
-      source: request.source,
+      source: byAi ? ('ai' as const) : request.source,
       request_key: request.requestKey,
     };
 

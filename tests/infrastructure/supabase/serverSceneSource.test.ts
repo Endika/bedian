@@ -680,7 +680,7 @@ describe('who sees what', () => {
   test('lists the public rolls oldest first', async () => {
     const { load } = setup(worldWith({ rolls: ok([rollRow('new'), rollRow('old')]) }));
     expect(sceneOf(await load())).toMatch(
-      /Recent public rolls:\n- .* for "prueba old": 15, success\n- .* for "prueba new": 15, success$/,
+      /Recent public rolls\..*\n- .* for "prueba old": 15, success .*\n- .* for "prueba new": 15, success \(not asked for by you\)$/,
     );
   });
 

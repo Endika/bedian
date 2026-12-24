@@ -25,7 +25,11 @@ const body = (extra: object = {}) => ({
   ...extra,
 });
 
-function setup(values: readonly number[] = [14, 123456], options = {}) {
+function setup(
+  values: readonly number[] = [14, 123456],
+  options = {},
+  extra: { byAi?: boolean } = {},
+) {
   const store = createFakeRollStore(options);
   store.addMember(CAMPAIGN, ANA);
   store.addMember(CAMPAIGN, BEN);
@@ -38,6 +42,7 @@ function setup(values: readonly number[] = [14, 123456], options = {}) {
     events: noRollEvents,
     rng,
     ...crypto,
+    ...extra,
   });
   return { store, rng, roll };
 }
@@ -73,6 +78,11 @@ describe('a roll', () => {
       },
     });
     expect(store.rows).toHaveLength(1);
+  });
+
+  test('says that the AI asked for it when it did', async () => {
+    const reply = await setup([14, 1], {}, { byAi: true }).roll(ANA, body());
+    expect(reply.ok && reply.roll.source).toBe('ai');
   });
 
   test('is made with the notation exactly as sent, without the token when there is none', async () => {

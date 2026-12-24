@@ -381,6 +381,7 @@ describe('a whole turn through the composition', () => {
     expect(searches[0]?.p_events).toMatchObject([
       { actor_kind: 'ai_gm', kind: 'combat_roll', body: { what: 'check', label: 'Buscar' } },
     ]);
+    expect(rolls[0]).toMatchObject({ source: 'ai' });
     expect(rolls).toHaveLength(1);
   });
 
