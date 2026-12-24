@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.312.0](https://github.com/Endika/bedian/compare/v0.311.1...v0.312.0) (2026-12-24)
+
+
+### Features
+
+* let the game master AI put on the board whoever shows up in the story ([eb3edd1](https://github.com/Endika/bedian/commit/eb3edd196b0dde5dfc7539e37aa76e5fbd5aa556))
+
 ## [0.311.1](https://github.com/Endika/bedian/compare/v0.311.0...v0.311.1) (2026-12-24)
 
 

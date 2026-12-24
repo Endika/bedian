@@ -1,7 +1,7 @@
 {
   "name": "bedian",
   "private": true,
-  "version": "0.311.1",
+  "version": "0.312.0",
   "type": "module",
   "engines": {
     "node": ">=22.18"
