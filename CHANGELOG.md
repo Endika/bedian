@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.303.0](https://github.com/Endika/bedian/compare/v0.302.1...v0.303.0) (2026-12-24)
+
+
+### Features
+
+* give the chat of the table the height the bars were taking ([ff8a757](https://github.com/Endika/bedian/commit/ff8a7572066959803a938e54027d8103029911f2))
+
 ## [0.302.1](https://github.com/Endika/bedian/compare/v0.302.0...v0.302.1) (2026-12-24)
 
 
