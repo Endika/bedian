@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.308.0](https://github.com/Endika/bedian/compare/v0.307.12...v0.308.0) (2026-12-24)
+
+
+### Features
+
+* let a foe surrender, out of the fight and into the experience of the adventure ([4edac74](https://github.com/Endika/bedian/commit/4edac74a1f0168d48bde0c0958cc0cdb194275bf))
+
 ## [0.307.12](https://github.com/Endika/bedian/compare/v0.307.11...v0.307.12) (2026-12-24)
 
 
