@@ -69,6 +69,10 @@ describe('projectMapForPlayers', () => {
     expect(text).not.toContain('clue');
   });
 
+  test('where the party left the map from does not go', () => {
+    expect(projectMapForPlayers({ ...openMap(5, 5), leftAt: A })).not.toHaveProperty('leftAt');
+  });
+
   test('no light goes, fixed or carried: they are served by what the party has explored', () => {
     const map = { ...openMap(5, 5), lights: [LIGHT, { ...LIGHT, id: 'm', tokenId: 'orc' }] };
     expect(projectMapForPlayers(map).lights).toEqual([]);

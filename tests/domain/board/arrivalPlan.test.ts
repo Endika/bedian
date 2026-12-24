@@ -147,6 +147,40 @@ describe('planning the arrival of a party', () => {
       expect(places(planArrival(lost, { x: 0, y: 0 }, map, []))).toStrictEqual(['1,4']);
     });
 
+    test('are tried from the one nearest the cell they arrive around, when there is one', () => {
+      const map = ground(5, 5, [
+        [2, 2],
+        [4, 0],
+        [0, 4],
+      ]);
+      const around = (x: number, y: number) =>
+        places(planArrival(lost, { x: 2, y: 2 }, map, [], { x, y }));
+      expect(around(4, 1)).toStrictEqual(['4,0']);
+      expect(around(1, 4)).toStrictEqual(['0,4']);
+      const beside = (cells: [number, number][], x: number, y: number) =>
+        places(planArrival(lost, { x: 0, y: 0 }, ground(5, 5, cells), [], { x, y }));
+      expect(
+        beside(
+          [
+            [4, 0],
+            [0, 1],
+          ],
+          2,
+          0,
+        ),
+      ).toStrictEqual(['4,0']);
+      expect(
+        beside(
+          [
+            [1, 0],
+            [0, 4],
+          ],
+          0,
+          2,
+        ),
+      ).toStrictEqual(['0,4']);
+    });
+
     test('are tied by the cells at the same distance from the middle, and the first of them wins', () => {
       let map = ground(3, 4, [
         [1, 1],

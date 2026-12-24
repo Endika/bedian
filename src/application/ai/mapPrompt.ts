@@ -100,6 +100,7 @@ export const mapInstructions = (secrets: boolean): string =>
     ...(secrets ? [secretsField()] : []),
     '',
     'Rules:',
+    '- The first room is the way in, where the party arrives from outside: the gate, the porch, the mouth of the cave, never the heart of the place.',
     '- Rooms never overlap: no cell belongs to two rooms.',
     '- Two rooms joined by a door must touch along a side, with no gap between them: if a room covers x from 0 to 5, the room on its right starts at x = 6. Rooms that touch without a door are separated by a wall.',
     secrets

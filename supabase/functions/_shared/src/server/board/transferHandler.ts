@@ -4,7 +4,7 @@ import { closedUp, formationOf } from '../../domain/board/formation.ts';
 import type { Light } from '../../domain/board/GridMap.ts';
 import type { PasteSpot } from '../../domain/board/pastePlan.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
-import { planArrivalAtCentre } from './arrivalAtCentre.ts';
+import { planArrivalOn } from './arrivalOn.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseTransferBody } from './boardBody.ts';
 import type { BoardStore, CampaignRoles, PartyLocator } from './ports.ts';
@@ -57,9 +57,9 @@ export const isRealParty = (token: BoardToken): boolean =>
 /**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, around the centre of the new map where it can,
+ * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, where it left the new map from if it has been there and else at its entrance (`planArrivalOn`),
  * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
- * nearest to the middle that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
+ * nearest to there that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
  * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
  * library map brought stay where they are; with no region that has room for everybody the answer is `no_room`.
  * Both boards must be at the version read: the new one at the version sent, the old one as found. The old
@@ -104,7 +104,7 @@ export function createTransferHandler({
     }
 
     const formation = closedUp(formationOf(going));
-    const plan = planArrivalAtCentre(formation, to.map, remaining);
+    const plan = planArrivalOn(to.map, formation, remaining);
     if (!plan.ok) return { ok: false, error: 'no_room' };
 
     const goingIds = new Set<string | null>(going.map(({ id }) => id));
@@ -118,15 +118,17 @@ export function createTransferHandler({
       const carrier = arrived.find(({ id }) => id === light.tokenId) as BoardToken;
       return { ...light, id: taken.has(light.id) ? newId() : light.id, x: carrier.x, y: carrier.y };
     });
-    const fromWhole =
-      carried.length === 0
-        ? null
-        : { ...from.map, lights: from.map.lights.filter((light) => !carried.includes(light)) };
+    const { x, y } = going.find(isRealParty) ?? (going[0] as BoardToken);
+    const fromWhole = {
+      ...from.map,
+      lights: from.map.lights.filter((light) => !carried.includes(light)),
+      leftAt: { x, y },
+    };
     const toWhole =
       lights.length === 0 ? null : { ...to.map, lights: [...to.map.lights, ...lights] };
 
     const left = from.tokens.filter((token) => !goingIds.has(token.id));
-    const gone = observe(fromWhole ?? from.map, left, vision);
+    const gone = observe(fromWhole, left, vision);
     const here = observe(toWhole ?? to.map, [...remaining, ...arrived], vision);
     const saved = await store.transferTokens({
       from: { boardId: from.id, version: from.version, whole: fromWhole, sight: gone.sight },

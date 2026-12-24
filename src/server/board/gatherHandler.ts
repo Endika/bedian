@@ -2,7 +2,7 @@ import { inRows } from '../../domain/board/formation';
 import type { PasteSpot } from '../../domain/board/pastePlan';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import type { CampaignTables } from '../ai/dossierPorts';
-import { planArrivalAtCentre } from './arrivalAtCentre';
+import { planArrivalOn } from './arrivalOn';
 import { boardFor } from './boardAccess';
 import { parseGatherBody } from './boardBody';
 import { readyTokens } from './castTokens';
@@ -34,7 +34,7 @@ export type GatherHandlerDeps = {
  * Brings to a board, for the game master of its campaign, the characters cast in the seats of the
  * campaign that stand on none of its boards, so that a table that has just begun finds its party on the
  * first map. Where the AI is the game master a player may bring their own, which nobody else would. They arrive as a
- * transfer's party does (`planArrivalAtCentre`), beside the party if it is there or else around the middle of the map, on
+ * transfer's party does (`planArrivalOn`), beside the party if it is there or else at the entrance of the map, on
  * ground to stand on and clear of every token there, and are made as a place-many makes them
  * (`makeNewTokens`): all of them or none, with one move of the version, which must be the one sent.
  */
@@ -70,9 +70,9 @@ export function createGatherHandler({
     };
     if (ready.tokens.length === 0) return { ok: false, error: 'nobody_to_gather' };
 
-    const plan = planArrivalAtCentre(
-      inRows(ready.tokens),
+    const plan = planArrivalOn(
       board.map,
+      inRows(ready.tokens),
       board.tokens,
       board.tokens.find(isRealParty),
     );

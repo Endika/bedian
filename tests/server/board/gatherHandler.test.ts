@@ -104,6 +104,25 @@ describe('gathering the party that is on no board', () => {
     ]);
   });
 
+  test('puts them at the entrance of a map that has rooms', async () => {
+    const { store, gather } = setup([CHARACTER(1)], [sheet(1)]);
+    const { width } = store.board.map;
+    const room = (id: string, columns: number[]) => ({
+      id,
+      kind: 'area' as const,
+      name: id,
+      dc: null,
+      skillId: null,
+      cells: columns.flatMap((x) => [0, 1, 2].map((y) => y * width + x)),
+    });
+    store.board.map = {
+      ...store.board.map,
+      zones: [room('porch', [0, 1, 2]), room('nave', [3, 4, 5, 6])],
+    };
+    await gather();
+    expect(store.board.tokens.at(-1)).toMatchObject({ x: 0, y: 1 });
+  });
+
   test('leaves the tokens already on the board where they are and stands clear of them', async () => {
     const standing = boardToken({ id: NEW(9), ownerId: null, side: 'foe', x: 4, y: 4 });
     const { store, gather } = setup([CHARACTER(1)], [sheet(1)], [standing] as never[]);

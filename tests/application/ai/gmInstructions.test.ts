@@ -25,7 +25,7 @@ describe('the instructions of the game master about the board', () => {
 
   test('allow arriving at another place of the dossier only after go_to_place', () => {
     expect(rule('- Never narrate the party arriving')).toStrictEqual([
-      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are, or that they are on their way when it says that the map was asked for. When people of the story travel with the party, name every one of their tokens in "companionIds", those out of sight included: whoever is not named stays behind.',
+      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are, or that they are on their way when it says that the map was asked for. When people of the story travel with the party, name every one of their tokens in "companionIds", those out of sight included: whoever is not named stays behind. The party arrives at the entrance of a place it has not been to, and where it left from in one it comes back to: narrate it there, with the rest of the place still ahead.',
     ]);
   });
 
