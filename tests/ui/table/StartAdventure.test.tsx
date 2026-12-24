@@ -47,6 +47,8 @@ async function table(options: {
   role?: 'gm' | 'player';
   gmMode?: 'ia' | 'humano';
   current?: string | null;
+  /** Whether the first place has no map. */
+  mapless?: boolean;
   openings?: GmResult<StoryOpened>[];
   /** What the narrator has told, line by line. */
   told?: number;
@@ -59,7 +61,9 @@ async function table(options: {
     { id: A, name: 'La cripta', sourceMapId: MAP_A },
   ]);
   const dossiers = createFakeDossierStore({ campaigns: world.campaignStore }).as(USER);
-  await dossiers.save(world.campaignId, dossier, NO_DOSSIER_VERSION);
+  const places = dossier.places.map((place) => ({ ...place, mapId: null }));
+  const held = options.mapless ? { ...dossier, places } : dossier;
+  await dossiers.save(world.campaignId, held, NO_DOSSIER_VERSION);
   if (options.current) await dossiers.setCurrentScene(world.campaignId, options.current);
   const maps = createFakeMapStore().as(USER);
   await maps.create({ id: MAP_A, name: 'Cripta', map: blankMap(8, 8) });
@@ -145,6 +149,23 @@ describe('the card to start the adventure', () => {
       expect(screen.queryByRole('region', { name: 'Empezar la aventura' })).toBeNull(),
     );
     expect(gm.opened).toHaveLength(2);
+  });
+
+  test('offers the ways to draw the first place when it has no map, and opens the story there', async () => {
+    const { gm } = await table({ mapless: true });
+    await card();
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar la aventura' }));
+    await screen.findByRole('region', { name: 'Falta un mapa: Cripta' });
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora no' }));
+    await card();
+    expect(gm.opened).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar la aventura' }));
+    await screen.findByRole('region', { name: 'Falta un mapa: Cripta' });
+    fireEvent.click(screen.getByRole('button', { name: 'Mapa básico' }));
+    await waitFor(() => expect(gm.opened).toHaveLength(1));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Empezar la aventura' })).toBeNull(),
+    );
   });
 
   test('comes back after a reload while nobody has opened the story, and only opens it', async () => {

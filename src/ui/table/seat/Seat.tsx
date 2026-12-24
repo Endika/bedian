@@ -259,6 +259,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             asGm={asGm}
             tokens={boardTokens}
             isGm={isGm}
+            aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
             queued={turn.state.phase !== 'players'}
             active={tab === 'chat'}
