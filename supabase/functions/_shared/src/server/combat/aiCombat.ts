@@ -139,7 +139,7 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
     },
 
     async end(campaignId) {
-      return { ok: true, ended: await endCombatAs(combats, seat.actor, campaignId) };
+      return { ok: true, ended: await endCombatAs(deps, seat.actor, campaignId) };
     },
 
     async turn(campaignId) {

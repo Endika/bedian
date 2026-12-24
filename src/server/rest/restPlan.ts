@@ -148,11 +148,12 @@ const sameDice = (a: SpentHitDice, b: SpentHitDice): boolean => {
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 };
 
-/** The changes to the tokens of each board, the sheets and what is spent that a rest makes; `takes` is what leaves each sheet's equipment. */
+/** The changes to the tokens of each board, the sheets and what is spent that a rest makes; `takes` is what leaves each sheet's equipment and `slept` who had a long rest. */
 export function writesOf(
   boards: readonly RestBoard[],
   rested: readonly Rested[],
   takes: ReadonlyMap<string, Readonly<Record<string, number>>>,
+  slept: { policy: RestPolicy; ids: readonly string[] },
 ): {
   boards: BoardWrite[];
   sheets: SheetWrite[];
@@ -161,7 +162,10 @@ export function writesOf(
   const tokens = new Map<string, TokenChange[]>(boards.map(({ id }) => [id, []]));
   for (const { member, after, day, sleepless } of rested) {
     const woke = gotUp({ member, after });
+    const rests = slept.ids.includes(member.characterId);
     for (const { boardId, token } of member.placed) {
+      const awake = woke ? token.conditions.filter((id) => id !== 'unconscious') : token.conditions;
+      const conditions = rests ? slept.policy.conditionsAfterLongRest(awake) : awake;
       const change: TokenChange = {
         id: token.id,
         ...(token.exhaustion === after.exhaustion ? {} : { exhaustion: after.exhaustion }),
@@ -173,9 +177,9 @@ export function writesOf(
               deathSuccesses: 0,
               deathFailures: 0,
               stable: false,
-              conditions: token.conditions.filter((id) => id !== 'unconscious'),
             }
           : {}),
+        ...(conditions.length === token.conditions.length ? {} : { conditions }),
       };
       if (Object.keys(change).length > 1) (tokens.get(boardId) as TokenChange[]).push(change);
     }

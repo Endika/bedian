@@ -87,7 +87,7 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
       round: combat.round,
       reason: 'no_foes',
     });
-    await combats.finish(combat.id, events);
+    await combats.finish(combat.id, events, ctx.policy.fightConditions);
     return ENDED;
   }
 

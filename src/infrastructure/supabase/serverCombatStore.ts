@@ -180,7 +180,7 @@ export type ServerCombatApi = {
   ): Reply<boolean>;
   rpc(
     fn: 'combat_finish',
-    args: { p_combat: string; p_events: readonly EventRow[] },
+    args: { p_combat: string; p_events: readonly EventRow[]; p_ended: readonly string[] },
   ): Reply<boolean>;
 };
 
@@ -360,10 +360,11 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
       return data.applied ? { ok: true } : { ok: false, reason: 'turn_moved' };
     },
 
-    async finish(combatId, events): Promise<boolean> {
+    async finish(combatId, events, ended): Promise<boolean> {
       const { data, error } = await api.rpc('combat_finish', {
         p_combat: combatId,
         p_events: events.map(toEventRow),
+        p_ended: ended,
       });
       if (error || typeof data !== 'boolean') throw new Error('combat finish failed');
       return data;

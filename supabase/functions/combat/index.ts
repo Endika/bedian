@@ -137,7 +137,7 @@ Deno.serve(
         sha256,
       }),
       'end-turn': createEndTurnHandler({ roles, combats, flow, combatFor, sha256 }),
-      end: createEndHandler({ roles, combats }),
+      end: createEndHandler({ roles, combats, combatFor }),
       hold: createHoldHandler({ store, roles, combats }),
       view: createViewHandler({
         store,

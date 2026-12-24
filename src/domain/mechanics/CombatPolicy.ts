@@ -124,6 +124,8 @@ export interface DamageContext {
  * are rolled by the caller, so what is random is given to it.
  */
 export interface CombatPolicy {
+  /** The conditions that end with the fight, for whoever is not unconscious. */
+  readonly fightConditions: readonly string[];
   /** The dice notation of an initiative roll. */
   initiativeSpec(modifier: number, options: { readonly surprised: boolean }): string;
   /** The slots from the highest initiative to the lowest, leaving the entries as they are. */

@@ -176,7 +176,11 @@ export type CombatStore = {
     events: readonly CombatEvent[];
   }): Promise<AdvanceResult>;
   /** Ends the combat with its last lines; says whether there was one still. */
-  finish(combatId: string, events: readonly CombatEvent[]): Promise<boolean>;
+  finish(
+    combatId: string,
+    events: readonly CombatEvent[],
+    ended: readonly string[],
+  ): Promise<boolean>;
 };
 
 /** The damage of an attack: dice such as `2d6+3`, or a fixed number such as `1`. */

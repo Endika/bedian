@@ -36,7 +36,8 @@ const writes = (
   boards: Parameters<typeof writesOf>[0],
   rested: Parameters<typeof writesOf>[1],
   takes: Parameters<typeof writesOf>[2] = new Map(),
-) => writesOf(boards, rested, takes);
+  slept: readonly string[] = [],
+) => writesOf(boards, rested, takes, { policy: srdRest, ids: slept });
 
 describe('who is at the table', () => {
   const boards = [
@@ -192,6 +193,24 @@ describe('what a rest writes', () => {
         tokens: [{ id: 'a0000000-0000-4000-8000-000000000004', exhaustion: 1 }],
       },
     ]);
+  });
+
+  test('takes off the conditions a night ends from whoever slept, on every board, and leaves stone', () => {
+    const boards = [
+      board(BOARD_A, [characterToken(1, ALDARA, { conditions: ['frightened', 'petrified'] })], 9),
+      board(BOARD_B, [characterToken(4, ALDARA, { conditions: ['petrified'] })], 3),
+    ];
+    const [member] = membersOf(srdRest, boards, sheets([[ALDARA, sheet()]]), new Map()) as [
+      Readable,
+    ];
+    const night = [{ member, after: member.sleeper }];
+    const tokensOf = (slept: string[]) =>
+      writes(boards, night, new Map(), slept).boards.map(({ tokens }) => tokens);
+    expect(tokensOf([ALDARA])).toStrictEqual([
+      [{ id: 'a0000000-0000-4000-8000-000000000001', conditions: ['petrified'] }],
+      [],
+    ]);
+    expect(tokensOf([BRUNO])).toStrictEqual([[], []]);
   });
 
   test('does not touch what has the same dice spent', () => {

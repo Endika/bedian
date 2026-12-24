@@ -456,8 +456,10 @@ describe('ending a turn', () => {
     test('comes when no foe is left on its feet, and says why', async () => {
       const w = await begun();
       for (const id of FOES) w.token(id).hpCurrent = 0;
+      w.token(ARIA).conditions = ['frightened', 'poisoned'];
       expect(await w.end(ANA, 1, 1)).toStrictEqual({ ok: true, ended: true });
       expect(w.combats.combat).toBeNull();
+      expect(w.token(ARIA).conditions).toStrictEqual(['poisoned']);
       const last = w.combats.events.at(-1);
       expect(last).toMatchObject({
         kind: 'combat',
