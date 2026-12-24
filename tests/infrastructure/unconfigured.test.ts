@@ -318,3 +318,10 @@ test('the people of the places answer network', async () => {
   expect(await towns.save('c', 'p', { people: [], talks: [] })).toStrictEqual(network);
   expect(await towns.exportMine()).toStrictEqual(network);
 });
+
+test('who lives on a board answers network', async () => {
+  const towns = createUnconfiguredTowns();
+  const network = { ok: false, error: 'network' };
+  expect(await towns.everybody('c')).toStrictEqual(network);
+  expect(await towns.onBoard('b')).toStrictEqual(network);
+});

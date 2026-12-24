@@ -223,3 +223,12 @@ test('the towns api reads its table', async () => {
     ['GET', `${URL_BASE}/rest/v1/place_townsfolk?select=data&campaign_id=eq.c1`],
   ]);
 });
+
+test('the towns api asks the database for the people of a board', async () => {
+  const requests = stubFetch();
+  const { towns } = createSupabaseApis(URL_BASE, 'anon-key');
+  await towns.rpc('board_town', { p_board: 'b1' });
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    ['POST', `${URL_BASE}/rest/v1/rpc/board_town`],
+  ]);
+});

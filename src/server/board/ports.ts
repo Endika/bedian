@@ -1,4 +1,5 @@
 import type { WalkMemory, WalkPlan } from '../../domain/ambient/planWalks';
+import type { Town, Townsperson } from '../../domain/ambient/Town';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Cell } from '../../domain/board/edges';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
@@ -24,6 +25,14 @@ export type LoadedBoard = {
   active: boolean;
   map: GridMap;
   tokens: BoardToken[];
+};
+
+/** The ordinary people the game master wrote for the places of a campaign. */
+export type Townsfolk = {
+  /** The people of each place of the campaign that the map shows. */
+  ofMap(campaignId: string, mapId: string): Promise<readonly Town[]>;
+  /** Everybody, wherever they live. */
+  ofCampaign(campaignId: string): Promise<readonly Townsperson[]>;
 };
 
 /** `stale` is a version other than the board's; `not_found` a board or token that is not there. */

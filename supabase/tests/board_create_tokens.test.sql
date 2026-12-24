@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -18,14 +18,17 @@ select public.board_create(
     {"id":"11111111-1111-4111-8111-111111111111","side":"foe","owner_id":null,"character_id":null,"x":5,"y":4,"size":2,
      "category":"large","label":"Ogro","speed_feet":30,"light":null,"visible_to_party":true,"hidden":true},
     {"id":"22222222-2222-4222-8222-222222222222","side":"party","owner_id":null,"character_id":null,"x":1,"y":1,"size":1,
-     "category":"medium","label":"Aldara","speed_feet":30,"light":null,"visible_to_party":false,"hidden":false}
+     "category":"medium","label":"Aldara","speed_feet":30,"light":null,"visible_to_party":false,"hidden":false},
+    {"id":"33333333-3333-4333-8333-333333333333","side":"ambient","owner_id":null,"character_id":null,"x":2,"y":3,"size":1,
+     "category":"medium","label":"Marea","speed_feet":30,"light":null,"visible_to_party":false,"hidden":false,
+     "ambient_script":"vecino-a"}
   ]',
   'Bw=='
 ) as result;
 
 select is(
   (select count(*)::int from public.tokens where board_id = (select (result->>'id')::uuid from made)),
-  2,
+  3,
   'a new board has the tokens it was given'
 );
 select is(
@@ -38,6 +41,11 @@ select is(
   (select owner_id from public.tokens where id = '22222222-2222-4222-8222-222222222222'),
   null,
   'a token of the party can start without an owner'
+);
+select is(
+  (select ambient_script from public.tokens where id = '33333333-3333-4333-8333-333333333333'),
+  'vecino-a',
+  'somebody of a place is still themselves'
 );
 select is(
   (select explored from public.fog where board_id = (select (result->>'id')::uuid from made) and group_key = 'party'),

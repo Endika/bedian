@@ -26,7 +26,11 @@ function towns(reply: unknown) {
     calls.push(['from', table]);
     return query;
   };
-  return { gateway: createSupabaseTowns({ from } as unknown as SupabaseTownsApi), calls };
+  const rpc = (name: string, args: unknown) => {
+    calls.push(['rpc', name, args]);
+    return query;
+  };
+  return { gateway: createSupabaseTowns({ from, rpc } as unknown as SupabaseTownsApi), calls };
 }
 const data = (value: unknown) => ({ data: value, error: null });
 const error = (code: string) => ({ data: null, error: { code } });
@@ -70,6 +74,42 @@ describe('the people of a place', () => {
       ['from', 'place_townsfolk'],
       ['upsert', { campaign_id: 'c1', place_id: 'p1', data: TOWN }],
     ]);
+  });
+});
+
+describe('everybody of a campaign', () => {
+  test('is whoever lives in some place that can be read', async () => {
+    const { gateway, calls } = towns(data([{ data: TOWN }, { data: 'roto' }]));
+    expect(await gateway.everybody('c1')).toStrictEqual({ ok: true, value: TOWN.people });
+    expect(calls).toStrictEqual([
+      ['from', 'place_townsfolk'],
+      ['select', 'data'],
+      ['eq', 'campaign_id', 'c1'],
+    ]);
+  });
+
+  test('is nobody when there is nothing', async () => {
+    expect(await towns(data(null)).gateway.everybody('c1')).toStrictEqual({ ok: true, value: [] });
+  });
+});
+
+describe('the people of a board', () => {
+  const seen = {
+    people: [{ id: 'marea', portrait: null, lines: ['Hola.'] }],
+    talks: [[{ who: 'marea', text: 'Hola.' }]],
+  };
+
+  test('are asked for by board', async () => {
+    const { gateway, calls } = towns(data(seen));
+    expect(await gateway.onBoard('b1')).toStrictEqual({ ok: true, value: seen });
+    expect(calls).toStrictEqual([['rpc', 'board_town', { p_board: 'b1' }]]);
+  });
+
+  test('are quiet when the answer does not read', async () => {
+    expect(await towns(data({ people: 3 })).gateway.onBoard('b1')).toStrictEqual({
+      ok: true,
+      value: { people: [], talks: [] },
+    });
   });
 });
 

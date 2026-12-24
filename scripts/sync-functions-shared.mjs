@@ -110,6 +110,7 @@ export const SHARED_SOURCES = [
   'src/domain/ai',
   'src/domain/ambient',
   'src/domain/ambient/Town.ts',
+  'src/domain/ambient/placeTown.ts',
   'src/domain/assets',
   'src/domain/board',
   'src/domain/campaign/barColors.ts',
@@ -153,6 +154,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/r2/r2ObjectStorage.ts',
   'src/infrastructure/random/cryptoRng.ts',
   'src/infrastructure/supabase/serverAwardStore.ts',
+  'src/infrastructure/supabase/serverTownsfolk.ts',
   'src/infrastructure/telemetry/posthogCapture.ts',
   'src/infrastructure/telemetry/posthogTelemetry.ts',
   'src/infrastructure/supabase/characterSheet.ts',
@@ -200,6 +202,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/trapRows.ts',
   'src/server',
   'src/server/ai/townDraftHandler.ts',
+  'src/server/board/localScripts.ts',
 ];
 
 export const SHARED_TARGET = 'supabase/functions/_shared';

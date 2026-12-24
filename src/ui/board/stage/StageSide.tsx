@@ -1,4 +1,5 @@
 import type { ViewpointOption } from '../../../application/board/table/viewpoints';
+import type { BoardToken } from '../../../domain/board/BoardToken';
 import { opensWide } from '../opensWide';
 import { PiecesPanel } from '../PiecesPanel';
 import { SecretsPanel } from '../SecretsPanel';
@@ -7,6 +8,8 @@ import type { useSecrets } from '../useSecrets';
 import type { SidePanel } from './BoardToolbar';
 
 type Props = {
+  campaignId: string;
+  tokens: readonly BoardToken[];
   gm: GmTools;
   pieces: SidePanel;
   secrets: ReturnType<typeof useSecrets>;
@@ -18,13 +21,25 @@ type Props = {
 };
 
 /** The panels of the game master beside the board: the pieces to put on it and what it hides. */
-export function StageSide({ gm, pieces, secrets, secretsId, options, viewer, onLookAt }: Props) {
+export function StageSide({
+  campaignId,
+  tokens,
+  gm,
+  pieces,
+  secrets,
+  secretsId,
+  options,
+  viewer,
+  onLookAt,
+}: Props) {
   return (
     <div class="table-board-side">
       {pieces.open ? (
         <PiecesPanel
           id={pieces.id}
           pending={gm.pending}
+          campaignId={campaignId}
+          tokens={tokens}
           onPlace={(piece) => {
             gm.placing.begin(piece);
             if (!opensWide()) pieces.set(false);

@@ -70,6 +70,10 @@ import {
   type ServerSearchApi,
 } from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
 import { createServerSkillBonuses } from '../_shared/src/infrastructure/supabase/serverSkillBonuses.ts';
+import {
+  createServerTownsfolk,
+  type ServerTownsfolkApi,
+} from '../_shared/src/infrastructure/supabase/serverTownsfolk.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerWalkApi } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
 import { createServerWalkStore } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
@@ -139,6 +143,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerFightersApi &
   ServerRollsApi &
   ServerSearchApi &
+  ServerTownsfolkApi &
   ServerTrapApi;
 const library = createServerMapLibrary(admin);
 const scripts = await loadAmbientScripts();
@@ -196,10 +201,12 @@ const walks = createServerWalkStore(admin);
 const finish = createTrapFinisher(traps);
 const notice = { perceptionFor, skills: createServerSkillBonuses(admin, profiles) };
 
+const townsfolk = createServerTownsfolk(admin);
 const boardMaking = {
   boards: createServerBoardCreator(admin),
   roles,
   library,
+  townsfolk,
   profiles: createServerProfiles(admin),
   visionFor,
   newId: () => crypto.randomUUID(),
@@ -316,7 +323,7 @@ Deno.serve(
       ambient: createAmbientHandler({
         store,
         roles,
-        walk: createBoardWalker({ walks, scripts, movementFor, visionFor }),
+        walk: createBoardWalker({ walks, scripts, townsfolk, movementFor, visionFor }),
         fighting: createInCombat(combats),
       }),
       route: createRouteHandler({ store, roles, walks, patrolling }),
