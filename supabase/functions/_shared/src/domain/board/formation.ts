@@ -49,6 +49,27 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
   }));
 }
 
+/** The tokens laid out in rows, as square as can be, each cell as wide as the biggest of them. */
+export function inRows<T extends Pick<FormationToken, 'category'>>(
+  tokens: readonly T[],
+): (T & { dx: number; dy: number })[] {
+  const stride = Math.max(...tokens.map(({ category }) => FOOTPRINT_OF[category]));
+  const columns = Math.ceil(Math.sqrt(tokens.length));
+  return tokens.map((token, index) => ({
+    ...token,
+    dx: (index % columns) * stride,
+    dy: Math.floor(index / columns) * stride,
+  }));
+}
+
+/** The formation as it stands while it spans no more than twice what it does in rows, and in rows when it is more scattered. */
+export function closedUp(formation: Formation): Formation {
+  const rows = inRows(formation);
+  const [now, close] = [extentOf(formation), extentOf(rows)];
+  const most = 2 * Math.max(close.width, close.height);
+  return Math.max(now.width, now.height) <= most ? formation : rows;
+}
+
 /** The cells a formation spans from its corner. */
 export function extentOf(formation: Formation): { width: number; height: number } {
   return {

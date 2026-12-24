@@ -1,12 +1,11 @@
-import type { FormationToken } from '../../domain/board/formation';
-import { FOOTPRINT_OF } from '../../domain/board/GridMap';
+import { inRows } from '../../domain/board/formation';
 import type { PasteSpot } from '../../domain/board/pastePlan';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import type { CampaignTables } from '../ai/dossierPorts';
 import { planArrivalAtCentre } from './arrivalAtCentre';
 import { boardFor } from './boardAccess';
 import { parseGatherBody } from './boardBody';
-import { type ReadyToken, readyTokens } from './castTokens';
+import { readyTokens } from './castTokens';
 import { makeNewTokens } from './newTokens';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler';
 import type { Bestiary, BoardStore, CampaignRoles, CastPlacement, CastRoster } from './ports';
@@ -30,17 +29,6 @@ export type GatherHandlerDeps = {
   /** The id of a token that is new. */
   newId(): string;
 };
-
-/** The characters laid out in rows as square as can be, each cell as wide as the biggest of them. */
-function formationOfCast(tokens: readonly ReadyToken[]): FormationToken[] {
-  const stride = Math.max(...tokens.map(({ category }) => FOOTPRINT_OF[category]));
-  const columns = Math.ceil(Math.sqrt(tokens.length));
-  return tokens.map((token, index) => ({
-    ...token,
-    dx: (index % columns) * stride,
-    dy: Math.floor(index / columns) * stride,
-  }));
-}
 
 /**
  * Brings to a board, for the game master of its campaign, the characters cast in the seats of the
@@ -83,7 +71,7 @@ export function createGatherHandler({
     if (ready.tokens.length === 0) return { ok: false, error: 'nobody_to_gather' };
 
     const plan = planArrivalAtCentre(
-      formationOfCast(ready.tokens),
+      inRows(ready.tokens),
       board.map,
       board.tokens,
       board.tokens.find(isRealParty),

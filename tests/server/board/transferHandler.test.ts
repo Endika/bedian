@@ -142,6 +142,19 @@ describe('taking the party to another board', () => {
     ]);
   });
 
+  test('arrives together when the party was scattered over the old map', async () => {
+    const tokens = [
+      boardToken({ id: id(1), x: 0, y: 0, characterId: 'ch1' }),
+      boardToken({ id: id(2), x: 9, y: 9, ownerId: 'u2', characterId: 'ch2' }),
+    ];
+    const { run, written } = setup({ boards: [origin({ tokens }), loaded(TO)] });
+    await run();
+    expect(written[0]?.moves).toStrictEqual([
+      { id: id(1), x: 4, y: 4 },
+      { id: id(2), x: 5, y: 4 },
+    ]);
+  });
+
   test('refuses a profile the server does not know', async () => {
     const { run } = setup({ boards: [origin(), loaded(TO, { profileId: 'house' })] });
     expect(await run()).toStrictEqual({ ok: false, error: 'unavailable' });

@@ -1,6 +1,6 @@
 // Generated from src/server/board/transferHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, looksForParty, MAX_BOARD_TOKENS } from '../../domain/board/BoardToken.ts';
-import { formationOf } from '../../domain/board/formation.ts';
+import { closedUp, formationOf } from '../../domain/board/formation.ts';
 import type { Light } from '../../domain/board/GridMap.ts';
 import type { PasteSpot } from '../../domain/board/pastePlan.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
@@ -57,7 +57,7 @@ export const isRealParty = (token: BoardToken): boolean =>
 /**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The people of the story the request names go along. The party keeps its formation around the centre of the new map where it can,
+ * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, around the centre of the new map where it can,
  * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
  * nearest to the middle that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
  * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
@@ -103,7 +103,7 @@ export function createTransferHandler({
       return { ok: false, error: 'character_on_board' };
     }
 
-    const formation = formationOf(going);
+    const formation = closedUp(formationOf(going));
     const plan = planArrivalAtCentre(formation, to.map, remaining);
     if (!plan.ok) return { ok: false, error: 'no_room' };
 
