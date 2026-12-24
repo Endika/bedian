@@ -56,7 +56,7 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => tool.name === 'move_token' || tool.name === 'search' || tool.name === 'request_roll',
 ).map((tool) => {
-  const { free: _repositioning, ...args } = tool.args;
+  const { free: _repositioning, unlock: _unlocking, ...args } = tool.args;
   return tool.name === 'move_token' ? { ...tool, description: WALKING, args } : tool;
 });
 

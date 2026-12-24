@@ -31,6 +31,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
@@ -154,6 +155,7 @@ function setup(options: Options = {}) {
     move: createMoveHandler({
       store: boards,
       roles: boards,
+      ...noDoors,
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
@@ -173,6 +175,7 @@ function setup(options: Options = {}) {
     award: noGift,
     combat,
     sha256: webCryptoSha256,
+    ...noDoors,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };

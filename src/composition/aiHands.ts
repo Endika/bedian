@@ -22,6 +22,7 @@ import { createAward } from '../server/ai/award';
 import { createHomebrewGift } from '../server/ai/homebrewGift';
 import { createMoveCore } from '../server/board/moveHandler';
 import type { NoticeDeps } from '../server/board/noticing';
+import { createOpenDoors } from '../server/board/openDoors';
 import { createPatchHandler } from '../server/board/patchHandler';
 import type { LoadedBoard } from '../server/board/ports';
 import { createSearchCore, type SearchSeat } from '../server/board/searchHandler';
@@ -148,6 +149,8 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
   const handsOf = (search: SearchSeat, combat: ActSeat, actor?: EventActor) => ({
     boards,
     move: turnMove,
+    openDoors: createOpenDoors(combatBoards, visionFor),
+    inCombat: async (campaignId: string) => (await combats.current(campaignId)) !== null,
     search: searchAs(search),
     patch: turnPatch,
     roll: rollAs(actor),

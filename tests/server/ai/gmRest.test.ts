@@ -5,6 +5,7 @@ import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToo
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { table } from '../board/boardFixtures';
 import { CAMPAIGN, GM, KEY } from '../rest/restFixtures';
@@ -17,6 +18,7 @@ function setup() {
     boards: table(),
     combat: createFakeAiCombat(),
     sha256: webCryptoSha256,
+    ...noDoors,
     movementFor: () => null,
     newId: () => KEY,
     move: async () => ({ ok: false, error: 'unavailable' }),

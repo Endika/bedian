@@ -89,6 +89,22 @@ describe('what a companion may call', () => {
     expect(ran).toStrictEqual([]);
   });
 
+  test('may not say that a locked door is open', async () => {
+    const { run, ran } = setup();
+    expect(
+      await run(context, {
+        id: 'm',
+        name: 'move_token',
+        args: { tokenId: 'token-own', x: 1, y: 1, unlock: true },
+      }),
+    ).toMatchObject({
+      ok: false,
+      code: 'door_locked',
+      detail: 'only the game master says when a locked door is open',
+    });
+    expect(ran).toStrictEqual([]);
+  });
+
   test('moving another token beside its own is refused and not run', async () => {
     const { run, ran } = setup();
     const result = await run(context, {

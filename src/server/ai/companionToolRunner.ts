@@ -27,6 +27,11 @@ const RULES: ReadonlyMap<string, readonly Rule[]> = new Map([
         code: 'not_a_walk',
         detail: 'you may only walk, not reposition a token',
       },
+      {
+        holds: ({ unlock }) => unlock === undefined,
+        code: 'door_locked',
+        detail: 'only the game master says when a locked door is open',
+      },
     ],
   ],
   [

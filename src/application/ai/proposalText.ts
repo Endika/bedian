@@ -218,6 +218,8 @@ const REASONS: Readonly<Record<string, string>> = {
   move_refused: 'el movimiento no está permitido',
   move_blocked: 'algo se interpone en el camino',
   no_route: 'no hay camino hasta esa casilla',
+  door_locked: 'hay una puerta cerrada con llave en el camino',
+  door_too_far: 'hay una puerta cerrada en el camino y no llega a pasarla en este turno',
   already_there: 'ya está en esa casilla',
   near_itself: 'una ficha no puede ponerse junto a sí misma',
   near_not_found: 'la ficha de destino ya no está',
