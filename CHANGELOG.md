@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.293.0](https://github.com/Endika/bedian/compare/v0.292.1...v0.293.0) (2026-12-24)
+
+
+### Features
+
+* **character:** carry things of the story and let the game master see the bag ([5cdb182](https://github.com/Endika/bedian/commit/5cdb18270e8be3e203069ed4390df0bd3a783ebf))
+
 ## [0.292.1](https://github.com/Endika/bedian/compare/v0.292.0...v0.292.1) (2026-12-24)
 
 
