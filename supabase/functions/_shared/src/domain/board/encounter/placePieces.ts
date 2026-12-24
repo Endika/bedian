@@ -12,6 +12,7 @@ export type WantedPiece = {
   name: string;
   monsterId: string | null;
   category: SizeCategory;
+  portrait?: string;
 };
 
 export type PlacedPiece = WantedPiece & { x: number; y: number };
@@ -21,13 +22,14 @@ const PIECE_SPEED_FEET = 30;
 
 /** The token of a piece as it is put on a board: where foes lurk everybody stands hidden until the party finds them, and elsewhere in plain sight. */
 export const pieceToken = (
-  { label, monsterId, category, x, y }: PlacedPiece,
+  { label, monsterId, category, portrait, x, y }: PlacedPiece,
   foesLurk: boolean,
 ) => ({
   label,
   side: monsterId === null ? ('neutral' as const) : ('foe' as const),
   category,
   monsterId,
+  ...(portrait && { portrait }),
   x,
   y,
   speedFeet: PIECE_SPEED_FEET,

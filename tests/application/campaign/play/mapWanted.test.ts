@@ -129,7 +129,7 @@ describe('giving a place its map', () => {
         mapId: MAP,
         placeName: place.name,
         encounters: dossier.encounters,
-        people: [dossier.npcs[0]?.name],
+        people: [{ name: dossier.npcs[0]?.name }],
         companionIds: [],
       },
     ]);

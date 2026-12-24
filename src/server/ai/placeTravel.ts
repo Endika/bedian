@@ -1,3 +1,4 @@
+import type { PersonOfStory } from '../../domain/board/encounter/peopleToPlace';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier';
 import type { GoToMapReply } from '../board/goToMapHandler';
 import type { BoardStore } from '../board/ports';
@@ -12,7 +13,7 @@ export type DossierPlace = {
   /** The foes of all its encounters. */
   foes: readonly DossierFoe[];
   /** The names of the people who are there when the party first arrives. */
-  people: readonly string[];
+  people: readonly PersonOfStory[];
 };
 
 export type PlaceSource = {

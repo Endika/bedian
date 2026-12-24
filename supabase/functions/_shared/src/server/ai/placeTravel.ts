@@ -1,4 +1,5 @@
 // Generated from src/server/ai/placeTravel.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import type { PersonOfStory } from '../../domain/board/encounter/peopleToPlace.ts';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier.ts';
 import type { GoToMapReply } from '../board/goToMapHandler.ts';
 import type { BoardStore } from '../board/ports.ts';
@@ -13,7 +14,7 @@ export type DossierPlace = {
   /** The foes of all its encounters. */
   foes: readonly DossierFoe[];
   /** The names of the people who are there when the party first arrives. */
-  people: readonly string[];
+  people: readonly PersonOfStory[];
 };
 
 export type PlaceSource = {

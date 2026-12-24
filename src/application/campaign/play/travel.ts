@@ -1,3 +1,4 @@
+import type { PersonOfStory } from '../../../domain/board/encounter/peopleToPlace';
 import type { DossierEncounter } from '../../../domain/campaign/dossier/Dossier';
 import type { GmMode } from '../../../domain/campaign/tableSettings';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
@@ -14,7 +15,7 @@ export type Trip = {
   mapId: string;
   placeName: string;
   encounters: readonly DossierEncounter[];
-  people: readonly string[];
+  people: readonly PersonOfStory[];
   /** The tokens of the people of the story who come along with the group. */
   companionIds?: readonly string[];
 };
@@ -23,7 +24,7 @@ export type Trip = {
 export const placeEncounters = (
   place: Pick<Trip, 'mapId' | 'placeName'>,
   encounters: readonly DossierEncounter[],
-  people: readonly string[],
+  people: readonly PersonOfStory[],
 ): EncounterToPrepare => ({
   foeList: encounters.flatMap(({ foeList }) => foeList),
   people,

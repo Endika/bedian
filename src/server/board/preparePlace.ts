@@ -1,5 +1,5 @@
 import { type Creature, foesToPlace } from '../../domain/board/encounter/foesToPlace';
-import { peopleToPlace } from '../../domain/board/encounter/peopleToPlace';
+import { type PersonOfStory, peopleToPlace } from '../../domain/board/encounter/peopleToPlace';
 import { type PlacedPiece, pieceToken, placeCast } from '../../domain/board/encounter/placePieces';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier';
 import type { PlaceManyReply } from './placeManyHandler';
@@ -29,7 +29,7 @@ export function createPlacePreparer({ boards, creaturesOf, placeMany }: PlacePre
   return async (
     userId: string,
     boardId: string,
-    place: { name: string; foes: readonly DossierFoe[]; people: readonly string[] },
+    place: { name: string; foes: readonly DossierFoe[]; people: readonly PersonOfStory[] },
   ): Promise<PreparedPlace> => {
     const board = await boards.load(boardId);
     const countOf = (list: readonly DossierFoe[]) =>

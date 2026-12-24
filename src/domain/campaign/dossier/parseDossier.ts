@@ -1,5 +1,6 @@
 import { removeUncleanText } from '../../board/cleanText';
 import { MAX_LABEL_LENGTH } from '../../board/GridMap';
+import { isPeoplePortrait } from '../../board/peoplePortraits';
 import { isObject } from '../../shared/schema';
 import { trimSpaces } from '../../shared/trimSpaces';
 import type { Dossier, DossierFoe } from './Dossier';
@@ -110,6 +111,12 @@ function readLink(value: unknown, path: string): Read {
   return isDossierId(value) ? { ok: true, value } : bad(path, 'bad_id');
 }
 
+/** The face of a person. One there is not reads as none, as it is only how they look. */
+const readPortrait = (value: unknown): Read => ({
+  ok: true,
+  value: typeof value === 'string' && isPeoplePortrait(value) ? value : undefined,
+});
+
 function readIds(value: unknown, path: string): Read {
   if (value === undefined) return { ok: true, value: [] };
   if (!Array.isArray(value)) return bad(path, 'not_a_list');
@@ -175,6 +182,7 @@ const LINKS: Readonly<
 > = {
   scenes: { placeIds: readIds, npcIds: readIds, treasureIds: readIds },
   places: { mapId: readLink },
+  npcs: { portrait: readPortrait },
   encounters: { placeId: readLink, foeList: readFoes },
 };
 
@@ -202,16 +210,15 @@ function readItems(value: unknown, section: Section, name: string, bound: Bound)
     for (const [field, readLinkField] of Object.entries(LINKS[name] ?? {})) {
       const read = readLinkField(entry[field], `${at}.${field}`);
       if (!read.ok) return read;
-      item[field] = read.value;
+      if (read.value !== undefined) item[field] = read.value;
     }
     items.push(item);
   }
   return { ok: true, value: items } as const;
 }
 
-/** A link is null, an id or a list: only the first and an empty list hold nothing. */
-const isNoLink = (value: unknown): boolean =>
-  value === null || (value as readonly unknown[]).length === 0;
+/** A link is missing, null, a text or a list: only the first two and an empty list hold nothing. */
+const isNoLink = (value: unknown): boolean => ((value ?? []) as readonly unknown[]).length === 0;
 
 /**
  * The dossier as it is stored: a link that holds nothing is left out, since a missing one reads as

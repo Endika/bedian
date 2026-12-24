@@ -24,6 +24,8 @@ export type DossierNpc = {
   personality: string;
   goal: string;
   secret: string;
+  /** The stock portrait of a person they wear on the board; without one, the board shows an initial. */
+  portrait?: string;
 };
 /**
  * A creature of the compendium, by its id, and how many of it. `name` is what the board calls it when its own name

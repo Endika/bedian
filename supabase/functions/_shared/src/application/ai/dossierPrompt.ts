@@ -1,4 +1,5 @@
 // Generated from src/application/ai/dossierPrompt.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits.ts';
 import { DOSSIER_SECTIONS, DOSSIER_TEXT_BOUNDS } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { MonsterIndexEntry } from '../../domain/rules/RuleProfile.ts';
@@ -33,7 +34,7 @@ const SECTION_ABOUT = {
   scenes:
     'the story beats, in the order they are meant to be played; "placeIds", "npcIds" and "treasureIds" are lists with the "id" of the items of "places", "npcs" and "treasures" that appear in it, and every scene has at least one place',
   places: 'the places the group visits, with what they see and what they do not',
-  npcs: 'the people the group meets',
+  npcs: `the people the group meets; "portrait" is the face of each on the map, the closest of these to who they are: ${PEOPLE_PORTRAITS.map(({ id }) => id).join(', ')}`,
   encounters:
     'the fights and the dangers; "foes" lists the creatures, "notes" says how the encounter plays out, and "placeId" is the "id" of the item of "places" where it happens',
   treasures: 'the rewards',
@@ -43,6 +44,7 @@ const SECTION_ABOUT = {
 /** What the model links in each section, besides its texts. */
 const SECTION_LINKS: Partial<Record<keyof typeof DOSSIER_SECTIONS, string>> = {
   scenes: ', "placeIds", "npcIds", "treasureIds"',
+  npcs: ', "portrait"',
   encounters: ', "placeId"',
 };
 

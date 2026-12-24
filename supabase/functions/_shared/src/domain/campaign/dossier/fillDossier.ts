@@ -1,5 +1,5 @@
 // Generated from src/domain/campaign/dossier/fillDossier.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { Dossier, DossierEncounter, DossierScene } from './Dossier.ts';
+import type { Dossier, DossierEncounter, DossierNpc, DossierScene } from './Dossier.ts';
 import { DOSSIER_SECTIONS } from './parseDossier.ts';
 
 type SectionName = keyof typeof DOSSIER_SECTIONS;
@@ -34,6 +34,11 @@ const withLists = (scene: DossierScene, proposed: DossierScene): DossierScene =>
   npcIds: orIfEmpty(scene.npcIds, proposed.npcIds),
   treasureIds: orIfEmpty(scene.treasureIds, proposed.treasureIds),
 });
+
+const withFace = (npc: DossierNpc, proposed: DossierNpc): DossierNpc => {
+  const portrait = npc.portrait ?? proposed.portrait;
+  return { ...withTexts('npcs', npc, proposed), ...(portrait && { portrait }) };
+};
 
 /** The creatures are one thing, told as a text or as a list: with either, neither is proposed. */
 const withPlace = (encounter: DossierEncounter, proposed: DossierEncounter): DossierEncounter => {
@@ -80,7 +85,7 @@ export function fillDossier(current: Dossier, proposal: Dossier): FilledDossier 
     hook: orIfBlank(current.hook, proposal.hook),
     scenes: fill('scenes', current.scenes, proposal.scenes, withLists),
     places: fill('places', current.places, proposal.places),
-    npcs: fill('npcs', current.npcs, proposal.npcs),
+    npcs: fill('npcs', current.npcs, proposal.npcs, withFace),
     encounters: fill('encounters', current.encounters, proposal.encounters, withPlace),
     treasures: fill('treasures', current.treasures, proposal.treasures),
     secrets: fill('secrets', current.secrets, proposal.secrets),
