@@ -135,7 +135,7 @@ describe('the sheet of a wizard', () => {
       'Iniciado en la magia',
     ]);
     expect(spells.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
-      'Nivel 12',
+      'Nivel 12 de 2−+',
     ]);
     expect(
       spells.getAllByText('Aptitud mágica').map((term) => term.nextElementSibling?.textContent),
@@ -176,9 +176,16 @@ describe('the spells of other sources', () => {
       makeCharacter({ id: OTHER_ID, name: 'Brisa', classes: [classLevels('warlock', 1)] }),
     );
     const slots = within(screen.getByRole('list', { name: 'Espacios de conjuro' }));
-    expect(slots.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
-      'Pacto, nivel 11',
-    ]);
+    const item = slots.getByRole('listitem');
+    expect(item.textContent).toContain('Pacto, nivel 11 de 1');
+    const spend = slots.getByRole('button', { name: 'Gastar un espacio: Pacto, nivel 1' });
+    const recover = slots.getByRole('button', { name: 'Recuperar un espacio: Pacto, nivel 1' });
+    expect(recover).toHaveProperty('disabled', true);
+    fireEvent.click(spend);
+    expect(item.textContent).toContain('Pacto, nivel 10 de 1');
+    expect(spend).toHaveProperty('disabled', true);
+    fireEvent.click(recover);
+    expect(item.textContent).toContain('Pacto, nivel 11 de 1');
   });
 });
 

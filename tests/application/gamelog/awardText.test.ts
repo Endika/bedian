@@ -10,6 +10,9 @@ test('tells what one character gets or gives up', () => {
   expect(told({})).toBe('Dorna recibe: Llave.');
   expect(told({ amount: 3 })).toBe('Dorna recibe: Llave (×3).');
   expect(told({ amount: -1 })).toBe('Dorna ya no lleva: Llave.');
+  expect(told({ of: 'spell', what: 'Escudo', amount: 2 })).toBe(
+    'Dorna lanza Escudo con un espacio de nivel 2.',
+  );
   expect(told({ of: 'xp', what: '', amount: 300 })).toBe('Dorna gana 300 PX.');
 });
 

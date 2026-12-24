@@ -127,6 +127,7 @@ const WRITE: RestWrite = {
     { characterId: 'only-temporary', updatedAt: 's', temporary: 0 },
   ],
   wear: [{ characterId: ALDARA, spentHitDice: {} }],
+  recovered: [ALDARA],
   event: {
     actor: { kind: 'person', userId: 'u1' },
     visibility: 'all',
@@ -568,7 +569,7 @@ describe('the record of a table', () => {
 
 describe('writing a rest', () => {
   test('is one call with the boards, the sheets, what is spent and the line, in the shape the database reads', async () => {
-    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    const { store, calls } = setup({ rest_long: ok({ applied: true, day: 5 }) });
     expect(await store.apply(WRITE)).toStrictEqual({ applied: true, day: 5 });
     expect(calls).toHaveLength(1);
     expect(rpcArgs(calls)).toStrictEqual({
@@ -594,11 +595,12 @@ describe('writing a rest', () => {
         visibility: 'all',
         body: { what: 'long', day: 4, who: [{ name: 'Aldara', hp: 25 }] },
       },
+      p_rested: [ALDARA],
     });
   });
 
   test('carries what the day took from the equipment and what the characters count, in the shape the database reads', async () => {
-    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    const { store, calls } = setup({ rest_long: ok({ applied: true, day: 5 }) });
     await store.apply({
       ...WRITE,
       sheets: [
@@ -635,7 +637,7 @@ describe('writing a rest', () => {
   });
 
   test('carries the nights without a long rest, as the database reads them', async () => {
-    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    const { store, calls } = setup({ rest_long: ok({ applied: true, day: 5 }) });
     await store.apply({
       ...WRITE,
       wear: [
@@ -651,7 +653,7 @@ describe('writing a rest', () => {
   });
 
   test('names a seat as the actor when a companion asks', async () => {
-    const { store, calls } = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    const { store, calls } = setup({ rest_long: ok({ applied: true, day: 5 }) });
     await store.apply({
       ...WRITE,
       event: { ...WRITE.event, actor: { kind: 'companion', seatId: 's1' } },
@@ -659,7 +661,7 @@ describe('writing a rest', () => {
     expect(rpcArgs(calls)).toMatchObject({
       p_event: { actor_kind: 'companion', actor_user_id: null, actor_seat_id: 's1' },
     });
-    const ai = setup({ rest_apply: ok({ applied: true, day: 5 }) });
+    const ai = setup({ rest_long: ok({ applied: true, day: 5 }) });
     await ai.store.apply({ ...WRITE, event: { ...WRITE.event, actor: { kind: 'ai_gm' } } });
     expect(rpcArgs(ai.calls)).toMatchObject({
       p_event: { actor_kind: 'ai_gm', actor_user_id: null, actor_seat_id: null },
@@ -667,7 +669,7 @@ describe('writing a rest', () => {
   });
 
   test.each(['combat_running'] as const)('says %s', async (reason) => {
-    const { store } = setup({ rest_apply: ok({ applied: false, reason }) });
+    const { store } = setup({ rest_long: ok({ applied: false, reason }) });
     expect(await store.apply(WRITE)).toStrictEqual({ applied: false, reason });
   });
 
@@ -675,7 +677,7 @@ describe('writing a rest', () => {
     ['says nothing', ok(null)],
     ['says it applied without a day', ok({ applied: true })],
   ])('throws when the database %s', async (_, reply) => {
-    await expect(setup({ rest_apply: reply }).store.apply(WRITE)).rejects.toThrow(
+    await expect(setup({ rest_long: reply }).store.apply(WRITE)).rejects.toThrow(
       'rest apply failed',
     );
   });
@@ -683,10 +685,10 @@ describe('writing a rest', () => {
 
 describe('opening a short rest', () => {
   test('is one call with the window and the line, in the shape the database reads', async () => {
-    const { store, calls } = setup({ rest_short: ok({ applied: true }) });
+    const { store, calls } = setup({ rest_break: ok({ applied: true }) });
     expect(await store.openShort(SHORT)).toStrictEqual({ applied: true });
     expect(calls).toHaveLength(1);
-    expect(calls[0]?.[1]).toBe('rest_short');
+    expect(calls[0]?.[1]).toBe('rest_break');
     expect(rpcArgs(calls)).toStrictEqual({
       p_campaign: CAMPAIGN,
       p_request_key: KEY,
@@ -704,7 +706,7 @@ describe('opening a short rest', () => {
   });
 
   test.each(['combat_running'] as const)('says %s', async (reason) => {
-    const { store } = setup({ rest_short: ok({ applied: false, reason }) });
+    const { store } = setup({ rest_break: ok({ applied: false, reason }) });
     expect(await store.openShort(SHORT)).toStrictEqual({ applied: false, reason });
   });
 
@@ -712,7 +714,7 @@ describe('opening a short rest', () => {
     ['says nothing', ok(null)],
     ['says an answer it does not know', ok({ applied: false, reason: 'stale' })],
   ])('throws when the database %s', async (_, reply) => {
-    await expect(setup({ rest_short: reply }).store.openShort(SHORT)).rejects.toThrow(
+    await expect(setup({ rest_break: reply }).store.openShort(SHORT)).rejects.toThrow(
       'short rest failed',
     );
   });

@@ -265,8 +265,14 @@
   list-style: none;
 }
 
+.sheet-slots small,
 .sheet-stats small {
   color: var(--color-text-muted);
+}
+
+.sheet-slot-buttons {
+  display: flex;
+  gap: var(--space-1);
 }
 
 .sheet-more {

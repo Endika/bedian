@@ -133,7 +133,7 @@ export type ServerRestApi = {
     };
   };
   rpc(
-    fn: 'rest_apply',
+    fn: 'rest_long',
     args: {
       p_campaign: string;
       p_request_key: string;
@@ -142,6 +142,7 @@ export type ServerRestApi = {
       p_sheets: readonly Json[];
       p_wear: readonly Json[];
       p_event: EventRow;
+      p_rested: readonly string[];
     },
   ): Reply<{ applied: boolean; day?: number; reason?: string }>;
   rpc(
@@ -150,7 +151,7 @@ export type ServerRestApi = {
   ): Reply<{ mode: NeedsMode }>;
   rpc(fn: 'rest_sleep', args: { p_campaign: string; p_on: boolean }): Reply<{ on: boolean }>;
   rpc(
-    fn: 'rest_short',
+    fn: 'rest_break',
     args: {
       p_campaign: string;
       p_request_key: string;
@@ -418,7 +419,7 @@ export function createServerRestStore(
     },
 
     async apply(write: RestWrite): Promise<RestApplyResult> {
-      const { data, error } = await api.rpc('rest_apply', {
+      const { data, error } = await api.rpc('rest_long', {
         p_campaign: write.campaignId,
         p_request_key: write.requestKey,
         p_day: write.day,
@@ -448,6 +449,7 @@ export function createServerRestStore(
               }),
         })),
         p_event: toEventRow(write.event),
+        p_rested: write.recovered,
       });
       if (error || data === null) throw new Error('rest apply failed');
       if (data.applied && typeof data.day === 'number') return { applied: true, day: data.day };
@@ -457,7 +459,7 @@ export function createServerRestStore(
     },
 
     async openShort(write: ShortRestWrite): Promise<ShortRestResult> {
-      const { data, error } = await api.rpc('rest_short', {
+      const { data, error } = await api.rpc('rest_break', {
         p_campaign: write.campaignId,
         p_request_key: write.requestKey,
         p_day: write.day,
