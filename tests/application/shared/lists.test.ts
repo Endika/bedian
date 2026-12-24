@@ -9,6 +9,8 @@ test.each([
   [['Atletismo', 'Intimidación'], 'Atletismo e Intimidación', 'Atletismo o Intimidación'],
   [['Arcano', 'Historia'], 'Arcano e Historia', 'Arcano o Historia'],
   [['Ana', 'Íñigo'], 'Ana e Íñigo', 'Ana o Íñigo'],
+  [['Toro', 'Híades'], 'Toro e Híades', 'Toro o Híades'],
+  [['Ana', 'Óscar'], 'Ana y Óscar', 'Ana u Óscar'],
   [['Agua', 'hielo'], 'Agua y hielo', 'Agua o hielo'],
   [['Isla', 'Mina'], 'Isla y Mina', 'Isla o Mina'],
   [['Elfo', 'Orco'], 'Elfo y Orco', 'Elfo u Orco'],
