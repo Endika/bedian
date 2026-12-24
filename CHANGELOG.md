@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.297.0](https://github.com/Endika/bedian/compare/v0.296.0...v0.297.0) (2026-12-24)
+
+
+### Features
+
+* **character:** spend the spell slots and get them back with the rests ([bc20345](https://github.com/Endika/bedian/commit/bc203452bb803affc652ee38d4b029df2889e466))
+
 ## [0.296.0](https://github.com/Endika/bedian/compare/v0.295.0...v0.296.0) (2026-12-24)
 
 
