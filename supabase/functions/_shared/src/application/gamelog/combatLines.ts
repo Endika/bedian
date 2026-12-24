@@ -91,8 +91,46 @@ function effectText(effect: CombatEffect): string {
   }
 }
 
+const on = (roll: CombatRoll): string =>
+  roll.target === undefined ? '' : ` a ${called(roll.target)}`;
+
+const harmGist = (roll: CombatRoll): string =>
+  roll.damage === undefined ? '' : `: ${roll.damage.total} de daño`;
+
+/** What came of a roll, without its numbers. */
+function rollGist(roll: CombatRoll): string {
+  const { total, outcome } = roll;
+  switch (roll.what) {
+    case 'initiative':
+      return `saca ${total} de iniciativa${roll.surprised === true ? ' (sorprendido)' : ''}`;
+    case 'attack':
+      if (outcome === 'hit') return `acierta${on(roll)}${harmGist(roll)}`;
+      if (outcome === 'crit') return `hace un crítico${on(roll)}${harmGist(roll)}`;
+      return outcome === 'miss'
+        ? `falla${on(roll)}`
+        : `ataca${on(roll)}: ${total}${harmGist(roll)}`;
+    default: {
+      const trial =
+        roll.what === 'check'
+          ? `una prueba${about(roll)}`
+          : roll.what === 'save'
+            ? `una salvación${about(roll)}`
+            : 'una salvación contra muerte';
+      if (outcome === 'success') return `supera ${trial}${harmGist(roll)}`;
+      return outcome === 'failure'
+        ? `falla ${trial}${harmGist(roll)}`
+        : `saca ${total} en ${trial}${harmGist(roll)}`;
+    }
+  }
+}
+
 /** What a combat line says and who it is about: nobody for a marker, whoever acts for the rest (null if unseen). */
-export type CombatSpeech = { subject: Who | undefined; text: string };
+export type CombatSpeech = {
+  subject: Who | undefined;
+  text: string;
+  /** What is left of it told with others in one line: nothing for whose turn it is, and undefined when it is told on its own. */
+  gist?: string;
+};
 
 /** The lines of a combat that are told in words: an area is only drawn. */
 export type SpokenCombat = CombatMarker | CombatRoll | CombatEffect;
@@ -100,10 +138,16 @@ export type SpokenCombat = CombatMarker | CombatRoll | CombatEffect;
 export function combatSpeech(content: SpokenCombat): CombatSpeech {
   switch (content.kind) {
     case 'combat':
-      return { subject: undefined, text: markerText(content) };
+      return {
+        subject: undefined,
+        text: markerText(content),
+        ...(content.step === 'turn' && { gist: '' }),
+      };
     case 'combat_roll':
-      return { subject: content.who, text: rollText(content) };
-    case 'combat_effect':
-      return { subject: content.who, text: effectText(content) };
+      return { subject: content.who, text: rollText(content), gist: rollGist(content) };
+    case 'combat_effect': {
+      const text = effectText(content);
+      return { subject: content.who, text, gist: text };
+    }
   }
 }

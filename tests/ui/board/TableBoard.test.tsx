@@ -670,15 +670,15 @@ describe('looking from another place', () => {
       const { world, log } = await withTwinLines('gm');
       open(world, { gameLog: log.as(USER) });
       await screen.findByRole('application');
-      await screen.findByText(/ataca: 17/);
-      expect(screen.getByText('Orco')).toBeTruthy();
-      expect(screen.queryByText('Desconocido')).toBeNull();
+      const whole = { selector: '.chat-combat .chat-name' };
+      await screen.findByText('Orco', whole);
+      expect(screen.queryByText('Desconocido', whole)).toBeNull();
       lookFrom('party');
-      await screen.findByText('Desconocido');
-      expect(screen.queryByText('Orco')).toBeNull();
+      await screen.findByText('Desconocido', whole);
+      expect(screen.queryByText('Orco', whole)).toBeNull();
       lookFrom('gm');
-      await screen.findByText('Orco');
-      expect(screen.queryByText('Desconocido')).toBeNull();
+      await screen.findByText('Orco', whole);
+      expect(screen.queryByText('Desconocido', whole)).toBeNull();
     });
   });
 

@@ -640,6 +640,7 @@ describe('the chat', () => {
       let height = 500;
       Object.defineProperty(log, 'scrollHeight', { get: () => height, configurable: true });
       Object.defineProperty(log, 'clientHeight', { value: 100, configurable: true });
+      vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(() => height - 20);
       await add('dos');
       await act(async () => {
         await vi.advanceTimersByTimeAsync(5100);
@@ -666,6 +667,113 @@ describe('the chat', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('where the chat stands when something new comes', () => {
+  /** A log of 300 of tall content per line, seen through a window of 100. */
+  async function chat(lineHeight = 300) {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    const append = (actor: object, kind: string, body: object) =>
+      fake.store.append({
+        campaignId: CAMPAIGN,
+        actor,
+        kind,
+        body,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      } as never);
+    const tell = (text: string) => append({ kind: 'ai_gm' }, 'narration', { text });
+    const say = (text: string) =>
+      append({ kind: 'person', userId: 'ana' }, 'message', { style: 'speech', text });
+    const lines = () => [...document.querySelectorAll('.chat-line')];
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return lines().indexOf(this) * lineHeight;
+    });
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(
+      () => lines().length * lineHeight,
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    await tell('uno');
+    const { view } = setup(fake.as('ana'));
+    await screen.findByText('uno');
+    const log = screen.getByRole('log');
+    await waitFor(() => expect(log.scrollTop).toBe(lineHeight));
+    fireEvent.scroll(log);
+    const arrives = async (text: string) => {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5100);
+      });
+      await screen.findByText(new RegExp(text));
+    };
+    const go = (top: number) => {
+      log.scrollTop = top;
+      fireEvent.scroll(log);
+    };
+    return { log, tell, say, arrives, go, view };
+  }
+  const mark = () => screen.queryByRole('separator', { name: 'Nuevo' });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  test('is the first word of a long text, with a mark over it, and it stays as more comes', async () => {
+    const { log, tell, arrives } = await chat();
+    expect(mark()).toBeNull();
+    await tell('dos');
+    await arrives('dos');
+    expect(log.scrollTop).toBe(292);
+    fireEvent.scroll(log);
+    expect(mark()?.closest('li')?.nextElementSibling?.textContent).toMatch(/dos/);
+    await tell('tres');
+    await arrives('tres');
+    expect(log.scrollTop).toBe(292);
+    expect(mark()?.closest('li')?.nextElementSibling?.textContent).toMatch(/dos/);
+  });
+
+  test('is the next text once the one before has been read to its end', async () => {
+    const { log, tell, arrives, go } = await chat();
+    await tell('dos');
+    await arrives('dos');
+    go(500);
+    await tell('tres');
+    await arrives('tres');
+    expect(log.scrollTop).toBe(592);
+    expect(mark()?.closest('li')?.nextElementSibling?.textContent).toMatch(/tres/);
+  });
+
+  test('is the end while what comes fits, with no mark', async () => {
+    const { log, tell, arrives } = await chat(40);
+    await tell('dos');
+    await arrives('dos');
+    expect(log.scrollTop).toBe(80);
+    expect(mark()).toBeNull();
+  });
+
+  test('does not move whoever has gone up, and marks what they have not read', async () => {
+    const { log, tell, arrives, go } = await chat();
+    go(50);
+    await tell('dos');
+    await arrives('dos');
+    expect(log.scrollTop).toBe(50);
+    expect(mark()?.closest('li')?.nextElementSibling?.textContent).toMatch(/dos/);
+  });
+
+  test('goes to what the person has just written, wherever they were, and takes the mark away', async () => {
+    const { log, tell, say, arrives, go } = await chat();
+    go(50);
+    await tell('dos');
+    await arrives('dos');
+    await say('tres');
+    await arrives('tres');
+    expect(log.scrollTop).toBe(592);
+    expect(mark()).toBeNull();
   });
 });
 
@@ -862,7 +970,9 @@ describe('the combat lines', () => {
       body: { what: 'dying', who: null },
     } as never);
     setup(fake.as('ana'));
-    const line = (await screen.findByText(/cae inconsciente/)).closest('li') as HTMLElement;
+    const line = (await screen.findByText(/cae inconsciente/, { selector: '.chat-line' })).closest(
+      'li',
+    ) as HTMLElement;
     expect(line.querySelector('.chat-name')?.textContent).toBe('Desconocido');
     expect(line.querySelector('.chat-name')?.getAttribute('data-tint')).toBe('gm');
     expect(line.querySelector('.chat-portrait')?.textContent).toBe('?');
@@ -885,8 +995,58 @@ describe('the combat lines', () => {
     } as never);
     await fake.store.append({ ...common, kind: 'combat_effect', body: body(null) } as never);
     setup(fake.as('ana'), undefined, undefined, undefined, { asGm });
-    const names = await screen.findAllByText(/^(Orco|Desconocido)$/);
+    const names = await screen.findAllByText(/^(Orco|Desconocido)$/, {
+      selector: 'summary *',
+    });
     expect(names.map((node) => node.textContent)).toStrictEqual([name]);
+  });
+});
+
+describe('the runs of a fight, in the chat', () => {
+  const orc = { token_id: 'b0000000-0000-4000-8000-0000000000f1', name: 'Orco' };
+  async function fight(...bodies: [string, object][]) {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    for (const [kind, body] of bodies) {
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'ai_gm' },
+        kind,
+        body,
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      } as never);
+    }
+    setup(fake.as('ana'));
+  }
+  const turn: [string, object] = [
+    'combat',
+    { combat_id: 'b0000000-0000-4000-8000-0000000000c1', step: 'turn', round: 1, who: orc },
+  ];
+
+  test('are one line with what came of them, which opens to the whole of each', async () => {
+    await fight(
+      turn,
+      ['combat_effect', { what: 'heal', who: orc, amount: 3 }],
+      ['combat_effect', { what: 'dying', who: orc }],
+    );
+    await screen.findAllByText(/cae inconsciente/);
+    expect(document.querySelector('.chat-run summary')?.textContent).toBe(
+      'Orco recupera 3 PG · Orco cae inconsciente',
+    );
+    const inside = [...document.querySelectorAll('.chat-run .chat-line')];
+    expect(inside.map((line) => line.textContent)).toMatchObject([
+      expect.stringContaining('Turno de Orco'),
+      expect.stringContaining('recupera 3 PG'),
+      expect.stringContaining('cae inconsciente'),
+    ]);
+  });
+
+  test('with nothing but whose turn it is there is no line to open', async () => {
+    await fight(turn);
+    expect(await screen.findByText('Turno de Orco')).toBeTruthy();
+    expect(document.querySelector('.chat-run')).toBeNull();
   });
 });
 

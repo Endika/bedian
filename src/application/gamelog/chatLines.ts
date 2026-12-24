@@ -47,6 +47,8 @@ export type ChatLine = {
       /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
       subject: 'seen' | 'unseen' | 'none';
       text: string;
+      /** What it comes to in a line told with others, as `CombatSpeech` says. */
+      gist?: string;
     }
 );
 
@@ -216,8 +218,8 @@ export function toChatLines(
       case 'combat':
       case 'combat_roll':
       case 'combat_effect': {
-        const { subject, text } = combatSpeech(content);
-        if (subject === undefined) return [{ ...base, kind: 'combat', subject: 'none', text }];
+        const { subject, ...told } = combatSpeech(content);
+        if (subject === undefined) return [{ ...base, kind: 'combat', subject: 'none', ...told }];
         if (subject === null) {
           return [
             {
@@ -226,7 +228,7 @@ export function toChatLines(
               by: { actor: { kind: 'ai_gm' } },
               kind: 'combat',
               subject: 'unseen',
-              text,
+              ...told,
             },
           ];
         }
@@ -237,7 +239,7 @@ export function toChatLines(
             by: { ...base.by, tokenId: subject.tokenId },
             kind: 'combat',
             subject: 'seen',
-            text,
+            ...told,
           },
         ];
       }

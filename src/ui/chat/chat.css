@@ -5,6 +5,7 @@
 
 .chat-log {
   max-height: max(12rem, calc(100dvh - 37rem));
+  position: relative;
   overflow-y: auto;
   padding: var(--space-1) var(--space-3);
   background: var(--color-panel);
@@ -94,6 +95,43 @@
 .chat-session::before,
 .chat-session::after {
   height: 2px;
+}
+
+/* What the story tells reads as a book, over what is said at the table and the dice. */
+.chat-narration {
+  max-width: 66ch;
+  margin-block: var(--space-1);
+  font-family: var(--font-narrative);
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+.chat-fresh {
+  color: var(--color-focus);
+  font-weight: 700;
+}
+
+.chat-run {
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.chat-run summary {
+  min-height: 1.5rem;
+  cursor: pointer;
+}
+
+.chat-run summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.chat-run .chat-name {
+  color: var(--color-text);
 }
 
 .chat-ooc {
