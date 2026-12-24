@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.4](https://github.com/Endika/bedian/compare/v0.307.3...v0.307.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* warn before an adventure starts with no characters, and fit its header on a phone ([e8be87f](https://github.com/Endika/bedian/commit/e8be87fefb13f8d5ab0084316e5f9c17ad8eb2fb))
+
 ## [0.307.3](https://github.com/Endika/bedian/compare/v0.307.2...v0.307.3) (2026-12-24)
 
 
