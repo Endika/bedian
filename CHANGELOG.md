@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.299.2](https://github.com/Endika/bedian/compare/v0.299.1...v0.299.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* show the dead as dead and give them no hit points with a level ([65858eb](https://github.com/Endika/bedian/commit/65858eb7649ec990bb49ca6c99eb146f1e7d0cfe))
+
 ## [0.299.1](https://github.com/Endika/bedian/compare/v0.299.0...v0.299.1) (2026-12-24)
 
 
