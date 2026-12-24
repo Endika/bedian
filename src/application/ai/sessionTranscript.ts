@@ -27,7 +27,7 @@ const clip = (text: string): string => {
 };
 
 /** What a person typed, in one line, so that none of it can pass for another line of the record. */
-const typed = (text: string): string => text.replace(/\s*\n\s*/g, ' ');
+const typed = (text: string): string => text.replace(/\s+/g, ' ');
 
 const verdict = (success: boolean | null): string => {
   if (success === null) return '';
