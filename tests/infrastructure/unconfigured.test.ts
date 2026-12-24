@@ -286,6 +286,7 @@ test('the sessions adapter answers network to everything', async () => {
   const sessions = createUnconfiguredSessions();
   const network = { ok: false, error: 'network' };
   expect(await sessions.list('c')).toStrictEqual(network);
+  expect(await sessions.closeIdle('c')).toStrictEqual(network);
   expect(await sessions.start('c')).toStrictEqual(network);
   expect(await sessions.end('c')).toStrictEqual(network);
   expect(await sessions.summarise('c', 1, false)).toStrictEqual(network);
