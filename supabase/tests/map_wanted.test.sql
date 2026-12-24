@@ -1,5 +1,5 @@
 begin;
-select plan(3);
+select plan(5);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind, gm_mode) values
@@ -20,6 +20,23 @@ select ok(
   and not public.game_event_body_ok('map_wanted',
     '{"place_id":"f0000000-0000-4000-8000-000000000001","name":"La cripta"}'),
   'the line says only the id of the place'
+);
+
+select ok(
+  public.game_event_body_ok('map_wanted', '{"place_id":"f0000000-0000-4000-8000-000000000001",
+    "companion_ids":["f0000000-0000-4000-8000-000000000002"]}'),
+  'and who of the story goes along'
+);
+select ok(
+  not public.game_event_body_ok('map_wanted', '{"place_id":"f0000000-0000-4000-8000-000000000001","companion_ids":[]}')
+  and not public.game_event_body_ok('map_wanted',
+    '{"place_id":"f0000000-0000-4000-8000-000000000001","companion_ids":["Marta"]}')
+  and not public.game_event_body_ok('map_wanted',
+    '{"place_id":"f0000000-0000-4000-8000-000000000001","companion_ids":"Marta"}')
+  and not public.game_event_body_ok('map_wanted',
+    (select jsonb_build_object('place_id', 'f0000000-0000-4000-8000-000000000001',
+      'companion_ids', jsonb_agg('f0000000-0000-4000-8000-000000000002'::text)) from generate_series(1, 51))),
+  'told by their tokens, and never too many'
 );
 
 select * from finish();

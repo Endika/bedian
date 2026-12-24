@@ -182,7 +182,18 @@ describe('a line of a place that waits for its map', () => {
 
   test('names the place, and is left out when it does not', () => {
     const placeId = 'f0000000-0000-4000-8000-000000000001';
-    expect(wanted({ place_id: placeId })).toStrictEqual({ kind: 'map_wanted', placeId });
+    expect(wanted({ place_id: placeId })).toStrictEqual({
+      kind: 'map_wanted',
+      placeId,
+      companionIds: [],
+    });
+    const mara = 'f0000000-0000-4000-8000-000000000002';
+    expect(wanted({ place_id: placeId, companion_ids: [mara] })).toStrictEqual({
+      kind: 'map_wanted',
+      placeId,
+      companionIds: [mara],
+    });
+    expect(wanted({ place_id: placeId, companion_ids: ['Mara'] })).toBeUndefined();
     expect(wanted({ place_id: 'cripta' })).toBeUndefined();
   });
 });

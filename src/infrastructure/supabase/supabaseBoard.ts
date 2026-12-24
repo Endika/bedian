@@ -243,8 +243,12 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
       }, mapBoardDeleteError),
     goToMap: (campaignId, mapId) =>
       call('board/go-to-map', { campaignId, mapId }, wentToMapFromJson),
-    transfer: (boardId, version, fromBoardId) =>
-      call('board/transfer', { boardId, version, fromBoardId }, transferredGroupFromJson),
+    transfer: (boardId, version, fromBoardId, companionIds) =>
+      call(
+        'board/transfer',
+        { boardId, version, fromBoardId, companionIds },
+        transferredGroupFromJson,
+      ),
     gather: (boardId, version) => call('board/gather', { boardId, version }, gatheredPartyFromJson),
     remove: ({ boardId, tokenId, version }) =>
       call('board/remove', { boardId, tokenId, version }, tokensAnswerFromJson),

@@ -11,6 +11,8 @@ export type FakeGm = GmGateway & {
   readonly requests: readonly GmTurnRequest[];
   /** The campaigns whose story was asked to open, in order. */
   readonly opened: readonly string[];
+  /** The arrivals asked for, by the line that asked for their map. */
+  readonly arrivals: readonly number[];
 };
 
 const QUIET: GmTurnAnswer = {
@@ -32,9 +34,15 @@ export function createFakeGm(
 ): FakeGm {
   const requests: GmTurnRequest[] = [];
   const opened: string[] = [];
+  const arrivals: number[] = [];
   return {
     requests,
     opened,
+    arrivals,
+    async tellArrival(_campaignId, request) {
+      arrivals.push(request);
+      return opening;
+    },
     async openStory(campaignId) {
       opened.push(campaignId);
       return opening;

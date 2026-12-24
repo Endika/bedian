@@ -47,5 +47,9 @@ export function createSupabaseGm(api: SupabaseGmApi): GmGateway {
       ),
     openStory: (campaignId) =>
       ask({ action: OPEN_STORY_ACTION, campaignId }, (data) => readOrNull(opened, data)),
+    tellArrival: (campaignId, request) =>
+      ask({ action: OPEN_STORY_ACTION, campaignId, arrival: request }, (data) =>
+        readOrNull(opened, data),
+      ),
   };
 }

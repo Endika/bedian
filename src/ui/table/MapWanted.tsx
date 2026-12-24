@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { gmErrorMessage } from '../../application/ai/gmMessages';
 import { addBlankMap } from '../../application/board/addBlankMap';
 import type { MapSummary } from '../../application/board/MapRepository';
 import { placeRequest } from '../../application/campaign/dossier/placeRequest';
@@ -26,6 +27,8 @@ const BASIC_COLUMNS = 20;
 const BASIC_ROWS = 15;
 const NAMELESS = 'Un lugar de la aventura';
 const GOING_MESSAGE = 'Llevando al grupo…';
+const ARRIVAL_LABEL = 'La llegada';
+const TELLING_MESSAGE = 'El máster está contando la llegada…';
 
 type Props = {
   campaignId: string;
@@ -43,13 +46,39 @@ export function MapWanted({ events, ...rest }: Props) {
 }
 
 function Asked({ request, ...rest }: Omit<Props, 'events'> & { request: MapRequest }) {
-  const { dossiers } = useServices();
+  const { dossiers, gm } = useServices();
   const library = useMapShelf();
   const { state } = useLoad(
     () => dossiers.load(rest.campaignId),
     [dossiers, rest.campaignId, request.placeId],
   );
   const [closed, setClosed] = useState(false);
+  const [arrival, setArrival] = useState<'none' | 'telling' | { failed: string }>('none');
+  const tell = async () => {
+    setArrival('telling');
+    const told = await gm.tellArrival(rest.campaignId, request.seq);
+    if (told.ok || told.error === 'already_begun') setClosed(true);
+    else setArrival({ failed: gmErrorMessage(told.error, told.scope) });
+  };
+  if (!closed && arrival !== 'none') {
+    return (
+      <section class="quick-start" aria-label={ARRIVAL_LABEL}>
+        <p class={arrival === 'telling' ? 'form-note' : 'form-error'} role="status">
+          {arrival === 'telling' ? TELLING_MESSAGE : arrival.failed}
+        </p>
+        {arrival === 'telling' ? null : (
+          <div class="dossier-actions">
+            <button type="button" class="button" onClick={() => void tell()}>
+              Probar otra vez
+            </button>
+            <button type="button" class="button button-quiet" onClick={() => setClosed(true)}>
+              Ahora no
+            </button>
+          </div>
+        )}
+      </section>
+    );
+  }
   if (closed || state.status !== 'ready' || !state.data.ok || !state.data.value) return null;
   const { dossier } = state.data.value;
   if (dossier === null || library.shelf.status !== 'ready') return null;
@@ -59,10 +88,12 @@ function Asked({ request, ...rest }: Omit<Props, 'events'> & { request: MapReque
       {...rest}
       place={place}
       library={library}
+      companionIds={request.companionIds}
       note="La historia va hacia allí, pero ese lugar no tiene mapa. Elige uno y el grupo viajará."
       onArrived={(boardId) => {
         if (boardId !== null) rest.onArrived(boardId);
-        setClosed(true);
+        if (rest.gmMode === 'ia') void tell();
+        else setClosed(true);
       }}
       onClose={() => setClosed(true)}
     />
@@ -73,6 +104,8 @@ type ChoicesProps = Pick<Props, 'campaignId' | 'gmMode'> & {
   place: DossierPlace;
   library: ReturnType<typeof useMapShelf>;
   note: string;
+  /** The tokens of the people of the story who go with the party. */
+  companionIds?: readonly string[];
   /** The party is there; null when the table did not have to change its board. */
   onArrived(boardId: string | null): void;
   onClose(): void;
@@ -85,6 +118,7 @@ export function MapChoices({
   place,
   library,
   note,
+  companionIds = [],
   onArrived,
   onClose,
 }: ChoicesProps) {
@@ -119,6 +153,7 @@ export function MapChoices({
             campaignId,
             place.id,
             mapId,
+            companionIds,
           );
     running.current = false;
     setGoing(false);

@@ -68,4 +68,6 @@ export type GmGateway = {
   takeTurn(request: GmTurnRequest): Promise<GmResult<GmTurnAnswer>>;
   /** The game master of the campaign has the AI tell the opening of the scene, once, before anyone has written. */
   openStory(campaignId: string): Promise<GmResult<StoryOpened>>;
+  /** Has the AI tell the arrival at the place whose map the story asked for; `request` is the number of that line. */
+  tellArrival(campaignId: string, request: number): Promise<GmResult<StoryOpened>>;
 };

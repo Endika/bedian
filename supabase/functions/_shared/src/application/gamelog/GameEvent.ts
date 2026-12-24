@@ -5,6 +5,7 @@ import type { Share } from '../../domain/mechanics/NeedsPolicy.ts';
 import {
   boolean,
   dictionary,
+  filled,
   integer,
   isObject,
   list,
@@ -90,7 +91,7 @@ export type EventContent =
   /** What the story gave somebody or took from them, already on their sheet. */
   | ({ kind: 'award' } & AwardContent)
   /** The story wants to go to a place of the dossier that has no map; only the game master reads it. */
-  | { kind: 'map_wanted'; placeId: string }
+  | { kind: 'map_wanted'; placeId: string; companionIds: readonly string[] }
   | CombatContent;
 
 export type GameEvent = {
@@ -161,7 +162,10 @@ export const awardLine: Parser<AwardContent> = shape({
   amount: integer,
 });
 
-const mapWanted = shape({ place_id: uuid });
+const mapWanted = filled(
+  { companion_ids: [] },
+  shape({ place_id: uuid, companion_ids: list(uuid) }),
+);
 
 const optionalOf =
   <T>(parse: Parser<T>): Parser<T | null> =>
@@ -249,7 +253,10 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
   award: (value) => ({ kind: 'award', ...awardLine(value) }),
-  map_wanted: (value) => ({ kind: 'map_wanted', placeId: mapWanted(value).place_id }),
+  map_wanted: (value) => {
+    const { place_id: placeId, companion_ids: companionIds } = mapWanted(value);
+    return { kind: 'map_wanted', placeId, companionIds };
+  },
   rest: (value) => ({ kind: 'rest', ...restLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);

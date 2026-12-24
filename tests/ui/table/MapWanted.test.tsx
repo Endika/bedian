@@ -1,12 +1,16 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { GmGateway } from '../../../src/application/ai/GmGateway';
+import { gmErrorMessage } from '../../../src/application/ai/gmMessages';
 import { blankMap } from '../../../src/application/board/editor/blankMap';
 import { NO_DOSSIER_VERSION } from '../../../src/application/campaign/dossier/DossierRepository';
 import { mapWriterErrorMessage } from '../../../src/application/campaign/dossier/writerMessages';
+import { DEFAULT_TABLE_SETTINGS, type GmMode } from '../../../src/domain/campaign/tableSettings';
 import { id, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { createFakeWriterStore } from '../../fakes/fakeCampaignWriter';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
+import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { tableWorld, USER } from '../board/tableWorld';
 import { recordingContext } from '../maps/fakeContext';
@@ -15,6 +19,7 @@ import { renderApp } from '../renderApp';
 const A = 'b0000000-0000-4000-8000-00000000000a';
 const MAP = id(90);
 const PLACE = id(20);
+const MARA = id(30);
 
 beforeEach(() => {
   localStorage.clear();
@@ -28,8 +33,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function table(role: 'gm' | 'player' = 'gm') {
+async function table(
+  role: 'gm' | 'player' = 'gm',
+  { gm = createFakeGm(), gmMode = 'humano' }: { gm?: GmGateway; gmMode?: GmMode } = {},
+) {
   const world = await tableWorld(role, [{ id: A, name: 'La posada' }]);
+  await world.campaignStore
+    .as(role === 'gm' ? USER : 'owner')
+    .setTableSettings(world.campaignId, { ...DEFAULT_TABLE_SETTINGS, gmMode });
   const dossiers = createFakeDossierStore({ campaigns: world.campaignStore }).as(USER);
   const place = { id: PLACE, name: 'La torre', description: 'Alta.', secret: '', mapId: null };
   await dossiers.save(
@@ -49,9 +60,10 @@ async function table(role: 'gm' | 'player' = 'gm') {
     audienceUserId: null,
     requestKey: null,
     kind: 'map_wanted',
-    body: { place_id: PLACE },
+    body: { place_id: PLACE, companion_ids: [MARA] },
   });
   const went: string[] = [];
+  const along: unknown[] = [];
   renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
     auth: world.auth,
     campaigns: world.campaignStore.as(USER),
@@ -63,7 +75,12 @@ async function table(role: 'gm' | 'player' = 'gm') {
         await world.gateway.activate(A);
         return { ok: true, value: { boardId: A, created: false } };
       },
+      transfer: async (_boardId, _version, _from, companionIds) => {
+        along.push(companionIds);
+        return { ok: true, value: { fromBoardId: A, moved: 2, elsewhere: 0, version: 2 } };
+      },
     },
+    gm,
     dossiers,
     maps,
     writer: writer.as(USER),
@@ -73,7 +90,7 @@ async function table(role: 'gm' | 'player' = 'gm') {
     const stored = await dossiers.load(world.campaignId);
     return stored.ok ? stored.value?.dossier?.places[0]?.mapId : undefined;
   };
-  return { went, mapOfPlace, writer };
+  return { went, along, mapOfPlace, writer };
 }
 
 const NAME = 'Falta un mapa: La torre';
@@ -130,6 +147,50 @@ describe('the notice of a place that waits for its map', () => {
     press('Ahora no');
     await gone();
     expect(went).toStrictEqual([]);
+  });
+
+  test('takes along the people of the story who were going', async () => {
+    const { along } = await table();
+    await notice();
+    press('Mapa básico');
+    await gone();
+    expect(along).toStrictEqual([[MARA]]);
+  });
+
+  test('has the AI tell the arrival at a table it runs, and nobody at one a person runs', async () => {
+    const person = createFakeGm();
+    await table('gm', { gm: person });
+    await notice();
+    press('Mapa básico');
+    await gone();
+    expect(person.arrivals).toStrictEqual([]);
+    cleanup();
+    const ai = createFakeGm();
+    await table('gm', { gm: ai, gmMode: 'ia' });
+    await notice();
+    press('Mapa básico');
+    await gone();
+    await waitFor(() => expect(ai.arrivals).toStrictEqual([1]));
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'La llegada' })).toBeNull());
+  });
+
+  test('says why the arrival could not be told, and it can be asked for again or left', async () => {
+    const answers = [
+      { ok: false, error: 'timeout' },
+      { ok: false, error: 'already_begun' },
+    ] as const;
+    let asked = 0;
+    const gm: GmGateway = {
+      ...createFakeGm(),
+      tellArrival: async () => answers[asked++] as (typeof answers)[number],
+    };
+    await table('gm', { gm, gmMode: 'ia' });
+    await notice();
+    press('Mapa básico');
+    expect(await screen.findByText(gmErrorMessage('timeout'))).toBeTruthy();
+    press('Probar otra vez');
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'La llegada' })).toBeNull());
+    expect(asked).toBe(2);
   });
 
   test('is not for a player', async () => {

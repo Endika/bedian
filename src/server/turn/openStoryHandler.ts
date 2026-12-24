@@ -1,13 +1,14 @@
+import { fields, optional, reader, whole } from '../../domain/shared/schema';
 import type { SceneSource, TurnLine } from '../ai/gmPorts';
 import { type GmTurnHandlerDeps, playGmTurn } from '../ai/gmTurnHandler';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError } from '../ai/turnLoop';
 import type { BoardStore, CampaignRoles } from '../board/ports';
-import { parseCampaignBody } from '../body';
+import { uuid } from '../body';
 import { uuidFromKey } from '../combat/uuidFromKey';
 import type { GameEventStore, NewGameEvent } from '../gamelog/ports';
 import { eventsOf } from './stepEvents';
-import type { StepActor, StepEvent, StoryLog, TurnStore } from './turnPorts';
+import type { RoundLog, StepActor, StepEvent, StoryLog, TurnStore } from './turnPorts';
 
 export type OpenStoryReply =
   | { ok: true; narrated: number }
@@ -17,6 +18,7 @@ export type OpenStoryDeps<Tool extends { name: string }> = {
   roles: CampaignRoles;
   turns: Pick<TurnStore, 'activeBoard'>;
   story: StoryLog;
+  roundLog: RoundLog;
   scenes: SceneSource;
   boards: BoardStore;
   events: GameEventStore;
@@ -32,7 +34,16 @@ export const OPENING_AUTHOR = 'Sistema';
 export const OPENING_INSTRUCTION =
   "The story has not begun and nobody has spoken yet. Open the current scene: from the dossier's hook and premise and the summary and place of the current scene, set it in one short narration, greet the party and end by asking what they do. Reveal no secret and decide nothing for the characters.";
 
-const OPENING: readonly TurnLine[] = [{ author: OPENING_AUTHOR, text: OPENING_INSTRUCTION }];
+export const ARRIVAL_INSTRUCTION =
+  'The place the party had set out for has its map now, and they are standing in it: it is the current board. Tell their arrival in one short narration, with what they find and whoever of the story came along, and end by asking what they do. Do not take them anywhere else, reveal no secret and decide nothing for the characters.';
+
+const parseOpenBody = reader(
+  fields({
+    campaignId: uuid,
+    /** The request for a map whose place the party has reached: its arrival is told, not an opening. */
+    arrival: optional(whole(1, Number.MAX_SAFE_INTEGER)),
+  }),
+);
 
 const ACTOR: StepActor = { kind: 'ai_gm' };
 
@@ -58,32 +69,46 @@ const lineOf = (campaignId: string, event: StepEvent, requestKey: string): NewGa
  * person to write. Only the game master of the campaign may ask, at a table the AI runs, and only before
  * the story has begun: afterwards it answers `already_begun` and does nothing. The lines are written
  * under keys of the campaign, so a repeat after a lost answer writes nothing twice.
+ * With `arrival` it tells the arrival at the place whose map was asked for instead, which nobody else would: only for
+ * the last request there is, and with what was said at the table before it.
  */
 export function createOpenStoryHandler<Tool extends { name: string }>(deps: OpenStoryDeps<Tool>) {
   return async (userId: string, body: unknown): Promise<OpenStoryReply> => {
-    const request = parseCampaignBody(body);
+    const request = parseOpenBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
-    const { campaignId } = request;
+    const { campaignId, arrival } = request;
     if ((await deps.roles.roleOf(campaignId, userId)) !== 'gm') {
       return { ok: false, error: 'not_found' };
     }
     const boardId = await deps.turns.activeBoard(campaignId);
     if (boardId === null) return { ok: false, error: 'not_found' };
-    if (await deps.story.begun(campaignId)) return { ok: false, error: 'already_begun' };
+    const told =
+      arrival === undefined
+        ? await deps.story.begun(campaignId)
+        : (await deps.story.mapAsked(campaignId)) !== arrival;
+    if (told) return { ok: false, error: 'already_begun' };
     if (!deps.modelConfigured) return { ok: false, error: 'unavailable' };
 
+    const turns: readonly TurnLine[] =
+      arrival === undefined
+        ? [{ author: OPENING_AUTHOR, text: OPENING_INSTRUCTION }]
+        : [
+            ...(await deps.roundLog.recent({ campaignId, upTo: null, withGm: true })),
+            { author: OPENING_AUTHOR, text: ARRIVAL_INSTRUCTION },
+          ];
     const scene = await deps.scenes.load({
       campaignId,
       boardId,
       userId,
       input: null,
-      turns: OPENING,
+      turns,
     });
     if (scene === null) return { ok: false, error: 'not_found' };
     if (scene.gmMode !== 'ia') return { ok: false, error: 'human_gm' };
 
     const gmDeps = deps.gm(ACTOR);
-    const stepKey = `open:${campaignId}`;
+    const stepKey =
+      arrival === undefined ? `open:${campaignId}` : `arrive:${campaignId}:${arrival}`;
     const reply = await playGmTurn(
       gmDeps,
       {

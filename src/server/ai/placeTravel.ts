@@ -46,7 +46,7 @@ export type PlaceTravelDeps = {
   /** The go-to-map use case a person goes through. */
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
   /** Tells whoever runs the table that the story wants to go to a place that has no map. */
-  askForMap(campaignId: string, placeId: string): Promise<void>;
+  askForMap(campaignId: string, placeId: string, companionIds: readonly string[]): Promise<void>;
   /** The use case that brings the group to a board. */
   transfer(userId: string, body: unknown): Promise<TransferReply>;
   /** Puts the foes and the people of a place on its board. */
@@ -60,7 +60,8 @@ export type PlaceTravelDeps = {
  * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
  * The foes and the people of the place are put on a board that is new, once the party is there so that they keep away from it; one
  * that was there already is left as it is, for what stands on it may be what is left of a fight.
- * A place with no map, or whose map is not in the library any more, is asked for and the party stays until it is there.
+ * A place with no map, or whose map is not in the library any more, is asked for and the party stays until it is there;
+ * who goes along is kept with the request, for the trip that follows.
  */
 export function createPlaceTravel(deps: PlaceTravelDeps) {
   return async (
@@ -73,7 +74,13 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
     const place = await deps.places.find(campaignId, placeId);
     if (place === null) return { ok: false, error: 'place_not_found' };
     const noMap = async (): Promise<TravelReply> => {
-      await deps.askForMap(campaignId, placeId);
+      const from = await deps.boards.load(fromBoardId);
+      const people = (from?.tokens ?? []).filter(({ id }) => companionIds.includes(id));
+      await deps.askForMap(
+        campaignId,
+        placeId,
+        people.map(({ id }) => id),
+      );
       return { ok: false, error: 'place_has_no_map' };
     };
     if (place.mapId === null) return noMap();

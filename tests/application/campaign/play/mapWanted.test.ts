@@ -24,7 +24,8 @@ const event = (seq: number, content: EventContent): GameEvent => ({
   createdAt: '2026-12-24T10:00:00.000Z',
   content,
 });
-const wanted = (seq: number, placeId: string) => event(seq, { kind: 'map_wanted', placeId });
+const wanted = (seq: number, placeId: string, companionIds: string[] = []) =>
+  event(seq, { kind: 'map_wanted', placeId, companionIds });
 const said = (seq: number) => event(seq, { kind: 'narration', text: 'Partís.', speaker: null });
 const session = (seq: number, step: 'start' | 'end') =>
   event(seq, { kind: 'session', step, number: 1 });
@@ -37,8 +38,18 @@ describe('the map the story waits for', () => {
       round: 1,
       combatId: 'c1',
     } as unknown as EventContent);
-    const told = [wanted(1, 'a'), wanted(2, 'c'), wanted(3, 'b'), session(4, 'end'), fight];
-    expect(lastMapRequest([...told, said(6)])).toStrictEqual({ seq: 3, placeId: 'b' });
+    const told = [
+      wanted(1, 'a'),
+      wanted(2, 'c'),
+      wanted(3, 'b', ['mara']),
+      session(4, 'end'),
+      fight,
+    ];
+    expect(lastMapRequest([...told, said(6)])).toStrictEqual({
+      seq: 3,
+      placeId: 'b',
+      companionIds: ['mara'],
+    });
   });
 
   test('is none when it asked for none, or before the session of now', () => {
@@ -69,7 +80,7 @@ describe('giving a place its map', () => {
     const trips: Trip[] = [];
     let held = dossier && { dossier, version: 7, updatedAt: '' };
     const saves: unknown[] = [];
-    const give = (placeId: string, failing?: 'load' | 'save') =>
+    const give = (placeId: string, failing?: 'load' | 'save', companionIds?: string[]) =>
       giveMapAndGo(
         {
           dossiers: {
@@ -96,6 +107,7 @@ describe('giving a place its map', () => {
         CAMPAIGN,
         placeId,
         MAP,
+        companionIds,
       );
     return { give, trips, saves };
   }
@@ -118,6 +130,7 @@ describe('giving a place its map', () => {
         placeName: place.name,
         encounters: dossier.encounters,
         people: [dossier.npcs[0]?.name],
+        companionIds: [],
       },
     ]);
   });
@@ -126,6 +139,12 @@ describe('giving a place its map', () => {
     const { give, trips } = await table({ ...dossier, scenes: [] }, { ok: true });
     expect(await give(place.id)).toStrictEqual({ ok: true, boardId: null });
     expect(trips).toMatchObject([{ sceneId: null, people: [] }]);
+  });
+
+  test('takes along the people of the story who were going', async () => {
+    const { give, trips } = await table(dossier, { ok: true });
+    await give(place.id, undefined, ['mara']);
+    expect(trips).toMatchObject([{ companionIds: ['mara'] }]);
   });
 
   test('says why when the party could not go', async () => {

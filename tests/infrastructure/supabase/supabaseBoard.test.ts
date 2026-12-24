@@ -597,8 +597,17 @@ describe('transfer', () => {
       value: { fromBoardId: 'a', moved: 3, elsewhere: 1, version: 8 },
     });
     expect(calls).toStrictEqual([
-      { name: 'board/transfer', body: { boardId: 'b', version: 7, fromBoardId: 'a' } },
+      {
+        name: 'board/transfer',
+        body: { boardId: 'b', version: 7, fromBoardId: 'a', companionIds: undefined },
+      },
     ]);
+  });
+
+  test('says who of the story goes along', async () => {
+    const { gateway, calls } = fakeApi({ data: null });
+    await gateway.transfer('b', 7, 'a', ['mara']);
+    expect(calls).toMatchObject([{ body: { companionIds: ['mara'] } }]);
   });
 
   test('does not trust an answer that is not exactly that', async () => {

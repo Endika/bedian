@@ -28,6 +28,7 @@ async function crossGroup(
   board: BoardGateway,
   boardId: string,
   fromBoardId: string | undefined,
+  companionIds?: readonly string[],
 ): Promise<BringOutcome> {
   const view = await board.viewAs({ boardId, viewer: 'gm' });
   if (!view.ok) return { ok: true, message: groupStayedMessage(boardFailureMessage(view)) };
@@ -35,6 +36,7 @@ async function crossGroup(
     boardId,
     view.value.version,
     fromBoardId === boardId ? undefined : fromBoardId,
+    companionIds,
   );
   if (moved.ok) {
     return { ok: true, message: groupArrivedMessage(moved.value.moved, moved.value.elsewhere) };
@@ -71,12 +73,13 @@ export async function bringGroupToMap(
   board: BoardGateway,
   campaignId: string,
   mapId: string,
+  companionIds?: readonly string[],
 ): Promise<BringOutcome> {
   const origin = await boardOfGroup(board, campaignId);
   const went = await goToPlace(board, campaignId, mapId);
   if (!went.ok) return { ok: false, message: went.message };
   return {
-    ...(await crossGroup(board, went.boardId, origin)),
+    ...(await crossGroup(board, went.boardId, origin, companionIds)),
     arrival: { boardId: went.boardId, created: went.created },
   };
 }

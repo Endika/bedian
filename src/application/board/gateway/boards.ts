@@ -46,6 +46,8 @@ export type CampaignBoards = {
     boardId: string,
     version: number,
     fromBoardId?: string,
+    /** The tokens of the people of the story who go along. */
+    companionIds?: readonly string[],
   ): Promise<BoardResult<TransferredGroup>>;
   /** Only for the game master. Puts on this board, around its centre and all or none, the characters cast at the table that have no token on any board of the campaign. */
   gather(boardId: string, version: number): Promise<BoardResult<GatheredParty>>;
