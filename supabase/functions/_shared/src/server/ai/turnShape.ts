@@ -27,6 +27,9 @@ export function repeats(text: string, earlier: string): boolean {
   return shared / mine.size >= OVERLAP;
 }
 
+const speakerOf = (block: NarrationBlock): string | null =>
+  block.kind === 'speech' ? block.speakerId : null;
+
 /**
  * The blocks of a turn once one more answer of the model is in. An answer that follows what the calls of the one before
  * did tells the scene again, so a creature that speaks in it is heard only there, and not twice.
@@ -35,9 +38,12 @@ export function supersede(
   blocks: readonly NarrationBlock[],
   answer: readonly NarrationBlock[],
 ): NarrationBlock[] {
-  const heard = new Set(answer.map((block) => block.kind === 'speech' && block.speakerId));
+  const heard = new Set(answer.map(speakerOf));
   return [
-    ...blocks.filter((block) => block.kind !== 'speech' || !heard.has(block.speakerId)),
+    ...blocks.filter((block) => {
+      const speaker = speakerOf(block);
+      return speaker === null || !heard.has(speaker);
+    }),
     ...answer,
   ];
 }
