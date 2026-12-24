@@ -351,6 +351,7 @@ describe('the combat lines', () => {
         kind: 'combat',
         subject: 'none',
         text,
+        ...((content.step as string) === 'turn' && { gist: '' }),
       },
     ]);
   });
@@ -403,6 +404,35 @@ describe('the combat lines', () => {
     expect(textOf(content)).toBe(text);
   });
 
+  const harm = { rollId: 'r2', spec: '1d6', total: 6, damageTypeId: 'fire' };
+  test.each([
+    [{ what: 'initiative', total: 8 }, 'saca 8 de iniciativa'],
+    [{ what: 'initiative', total: 8, surprised: true }, 'saca 8 de iniciativa (sorprendido)'],
+    [{ target: ARIA, outcome: 'hit', damage: harm }, 'acierta a Aria: 6 de daño'],
+    [{ target: null, outcome: 'crit', damage: harm }, 'hace un crítico a Desconocido: 6 de daño'],
+    [{ target: ARIA, outcome: 'miss' }, 'falla a Aria'],
+    [{ outcome: 'miss' }, 'falla'],
+    [{ target: ARIA, damage: harm }, 'ataca a Aria: 17: 6 de daño'],
+    [
+      { what: 'save', label: 'Destreza', outcome: 'failure', damage: harm },
+      'falla una salvación de Destreza: 6 de daño',
+    ],
+    [{ what: 'save', outcome: 'success', damage: harm }, 'supera una salvación: 6 de daño'],
+    [{ what: 'death_save', outcome: 'success' }, 'supera una salvación contra muerte'],
+    [
+      { what: 'check', label: 'Sigilo', damage: harm },
+      'saca 17 en una prueba de Sigilo: 6 de daño',
+    ],
+  ])('comes to the gist of a roll as %j: %s', (over, gist) => {
+    expect(toChatLines([event(1, rolled(over), gm)], who)).toMatchObject([{ gist }]);
+  });
+
+  test('the gist of an effect is all of it', () => {
+    expect(toChatLines([event(1, effect({ what: 'dead' }), gm)], who)).toMatchObject([
+      { text: 'ha muerto', gist: 'ha muerto' },
+    ]);
+  });
+
   test.each([
     ['damage', { amount: 6 }, 'recibe 6 de daño'],
     ['heal', { amount: 7 }, 'recupera 7 PG'],
@@ -442,6 +472,7 @@ describe('the combat lines', () => {
         kind: 'combat',
         subject: 'seen',
         text: 'ataca: 17',
+        gist: 'ataca: 17',
       },
     ]);
   });
@@ -456,6 +487,7 @@ describe('the combat lines', () => {
         kind: 'combat',
         subject: 'unseen',
         text: 'ataca: 17',
+        gist: 'ataca: 17',
       },
     ]);
   });
