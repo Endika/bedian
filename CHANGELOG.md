@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.290.5](https://github.com/Endika/bedian/compare/v0.290.4...v0.290.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gm:** write the opening of the story under an id the database takes ([16a8378](https://github.com/Endika/bedian/commit/16a837840be88d031172a914eff5502e47e4af08))
+
 ## [0.290.4](https://github.com/Endika/bedian/compare/v0.290.3...v0.290.4) (2026-12-24)
 
 
