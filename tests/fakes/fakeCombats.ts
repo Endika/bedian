@@ -28,6 +28,8 @@ export type FakeCombats = CombatStore & {
   combat: StoredCombat | null;
   /** The temporary hit points the sheets were left with, by character. */
   temporaries: Map<string, number>;
+  /** The conditions that the last combat to end took with it, or null while none has ended. */
+  ended: readonly string[] | null;
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
@@ -90,6 +92,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     campaign: { ownerId: 'owner', profileId: 'srd-5.2', activeBoardId: boards.board.id },
     events: [],
     combat: null,
+    ended: null,
     keys: [],
     temporaries: new Map(),
     crashOn: (call) => crashes.add(call),
@@ -260,6 +263,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
       crash('finish');
       if (!fake.combat) return false;
       fake.events.push(...events);
+      fake.ended = ended;
       const fought = fake.combat.combatants.map(({ tokenId }) => tokenId);
       for (const token of boards.board.tokens) {
         if (!fought.includes(token.id) || token.conditions.includes('unconscious')) continue;

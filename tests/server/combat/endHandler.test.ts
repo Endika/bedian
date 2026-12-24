@@ -38,6 +38,7 @@ describe('ending a combat', () => {
     aria.conditions = ['prone'];
     w.combats.campaign.profileId = 'gone';
     expect(await w.end(GM, ended())).toStrictEqual({ ok: true, ended: true });
+    expect(w.combats.ended).toStrictEqual([]);
     expect(aria.conditions).toStrictEqual(['prone']);
   });
 
