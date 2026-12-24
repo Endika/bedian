@@ -1,4 +1,4 @@
-import { CONDITION_IDS } from '../../src/application/board/table/conditionLabels';
+import { TOKEN_CONDITIONS } from '../../src/application/board/table/conditionLabels';
 import type { Cell } from '../../src/domain/board/edges';
 import { emptyFog, type FogMemory } from '../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../src/domain/board/GridMap';
@@ -28,7 +28,7 @@ import type {
 
 /** The conditions of the SRD profile, and none for a profile that is not known. */
 export const conditionIds = async (profileId: string) =>
-  profileId === 'srd-5.2' ? CONDITION_IDS.map(({ id }) => id) : null;
+  profileId === 'srd-5.2' ? TOKEN_CONDITIONS.map(({ id }) => id) : null;
 
 export type FakeBoardStore = BoardStore &
   BoardActivator &

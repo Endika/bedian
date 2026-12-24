@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { SURRENDERED } from '../../domain/board/tokenConditions';
 import { statusOf } from '../../domain/board/vitalStatus';
 import type { Vital } from '../../domain/mechanics/CombatPolicy';
 
@@ -11,7 +12,9 @@ export const vitalOf = (token: BoardToken, temporaryHitPoints = 0): Vital => ({
   status: statusOf(token),
 });
 
-export const isUp = (token: BoardToken): boolean => statusOf(token) === 'up';
+/** Whether a token may fight: on its feet, and no foe that has surrendered. */
+export const isUp = (token: BoardToken): boolean =>
+  statusOf(token) === 'up' && !(token.side === 'foe' && token.conditions.includes(SURRENDERED));
 
 /** A character that is at 0 hit points and has not been stabilised: the only creature that rolls death saves. */
 export const isDying = (token: BoardToken): token is BoardToken & { characterId: string } =>

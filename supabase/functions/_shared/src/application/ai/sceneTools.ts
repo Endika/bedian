@@ -88,7 +88,8 @@ export const SCENE_TOOLS: readonly GmTool[] = [
   },
   {
     name: 'set_condition',
-    description: 'Put a condition on a token, or take it off, for example "poisoned" or "prone".',
+    description:
+      'Put a condition on a token, or take it off, for example "poisoned" or "prone". When a foe surrenders, put "surrendered" on it: it stops fighting, the combat ends when no other foe stands, and the group gets its experience as if it had been beaten. Never leave a surrender only in the narration.',
     args: {
       tokenId: id('The token'),
       conditionId: id('The id of the condition, such as "poisoned"'),

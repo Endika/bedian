@@ -1,7 +1,8 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
+import { SURRENDERED } from '../../../domain/board/tokenConditions';
 import { statusOf } from '../../../domain/board/vitalStatus';
 
-/** The conditions a token may carry, in the order of the rules, each with its name and the short code its badge shows. */
+/** The conditions of the rules, in their order, each with its name and the short code its badge shows. */
 export const CONDITION_IDS: readonly { id: string; name: string; code: string }[] = [
   { id: 'grappled', name: 'Agarrado', code: 'Ag' },
   { id: 'restrained', name: 'Apresado', code: 'Ap' },
@@ -19,6 +20,12 @@ export const CONDITION_IDS: readonly { id: string; name: string; code: string }[
   { id: 'petrified', name: 'Petrificado', code: 'Pe' },
 ];
 
+/** Everything a token may carry: the conditions of the rules and the surrender. */
+export const TOKEN_CONDITIONS: typeof CONDITION_IDS = [
+  ...CONDITION_IDS,
+  { id: SURRENDERED, name: 'Rendido', code: 'Re' },
+];
+
 export const EXHAUSTION_NAME = 'Cansancio';
 
 /** What a token carries of the conditions, as far as they are read: the ids and the level of exhaustion. */
@@ -29,8 +36,8 @@ export type Badge = { name: string; code: string };
 
 /** The badges of what a token carries, the conditions in the order of the rules and then the exhaustion; a condition the table does not know shows as its id. */
 export function badgesOf({ conditions, exhaustion }: Carried): Badge[] {
-  const named = CONDITION_IDS.filter(({ id }) => conditions.includes(id));
-  const unknown = conditions.filter((id) => !CONDITION_IDS.some((known) => known.id === id));
+  const named = TOKEN_CONDITIONS.filter(({ id }) => conditions.includes(id));
+  const unknown = conditions.filter((id) => !TOKEN_CONDITIONS.some((known) => known.id === id));
   return [
     ...named,
     ...unknown.map((id) => ({ name: id, code: id.slice(0, 2) })),
