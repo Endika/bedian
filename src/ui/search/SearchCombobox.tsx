@@ -7,6 +7,8 @@ type Props<T> = {
   label: string;
   /** Said to screen readers after the label, e.g. whose list this is. */
   hiddenLabel?: string | undefined;
+  /** What the empty box says to do. */
+  placeholder?: string | undefined;
   items: readonly T[];
   keyOf(item: T): string;
   textOf(item: T): string;
@@ -34,6 +36,7 @@ const NONE = -1;
 export function SearchCombobox<T>({
   label,
   hiddenLabel,
+  placeholder,
   items,
   keyOf,
   textOf,
@@ -110,6 +113,7 @@ export function SearchCombobox<T>({
         type="text"
         role="combobox"
         autocomplete="off"
+        placeholder={placeholder}
         disabled={disabled}
         aria-expanded={listing}
         aria-controls={`${id}-list`}

@@ -326,14 +326,14 @@
   }
 
   .shell[data-table='true'] .table-header-actions {
-    flex: 0 1 auto;
+    flex: none;
     flex-wrap: nowrap;
     gap: var(--space-1);
     min-width: 0;
   }
 
   .shell[data-table='true'] .table-header:has(.table-board-menu) > .table-header-actions {
-    flex-grow: 1;
+    flex: 1 1 auto;
   }
 
   .table-header .table-board-menu {

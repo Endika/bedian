@@ -71,7 +71,8 @@
 }
 
 .invite-actions a.button,
-.seat-actions a.button {
+.seat-actions a.button,
+.seat-cast a.button {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;

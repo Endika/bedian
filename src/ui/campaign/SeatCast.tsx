@@ -101,6 +101,7 @@ function CastAdder({ seat, actions }: { readonly seat: Seat; readonly actions: C
         <SearchCombobox
           label="Añadir personaje"
           hiddenLabel={`a la ${seatName(seat).toLowerCase()}`}
+          placeholder="Elige uno o escribe su nombre"
           items={actions.options}
           keyOf={({ characterId }) => characterId}
           textOf={({ name }) => name}

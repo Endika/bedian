@@ -65,10 +65,11 @@ function narrow() {
   );
 }
 
-async function table(role: 'gm' | 'player', combat: FakeCombat) {
-  const world: TableWorld = await tableWorld(role, [
-    { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
-  ]);
+async function table(role: 'gm' | 'player', combat: FakeCombat, mapless = false) {
+  const world: TableWorld = await tableWorld(
+    role,
+    mapless ? [] : [{ id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } }],
+  );
   const tableEvents = createFakeTableEvents();
   renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
     tableEvents,
@@ -78,7 +79,7 @@ async function table(role: 'gm' | 'player', combat: FakeCombat) {
     seats: world.seats,
     combat,
   });
-  await screen.findByRole('application');
+  if (!mapless) await screen.findByRole('application');
   return { world, tableEvents };
 }
 
@@ -147,6 +148,12 @@ describe('the buttons of the game master', () => {
     await screen.findByRole('button', { name: 'Mesa' });
     expect(screen.queryByRole('button', { name: '¡Combate!' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Fin del combate' })).toBeNull();
+  });
+
+  test('there is none to start a combat while no map is on the table', async () => {
+    await table('gm', createFakeCombat(null), true);
+    await screen.findByText(/Lleva un mapa a la mesa/);
+    expect(screen.queryByRole('button', { name: '¡Combate!' })).toBeNull();
   });
 
   test('«¡Combate!» is in the header, beside the menu', async () => {
