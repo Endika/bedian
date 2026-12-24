@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.309.0](https://github.com/Endika/bedian/compare/v0.308.0...v0.309.0) (2026-12-24)
+
+
+### Features
+
+* open the board on the party, say when the master thinks, and give the chat room on a phone ([665f483](https://github.com/Endika/bedian/commit/665f48365de64e32ecd680975bc5974bb79c1374))
+
 ## [0.308.0](https://github.com/Endika/bedian/compare/v0.307.12...v0.308.0) (2026-12-24)
 
 
