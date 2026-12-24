@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { GridMap, Zone } from '../../../src/domain/board/GridMap';
-import { passageTo, wayInFrom, withPassage } from '../../../src/domain/board/passages';
+import { arrivalSide, passageTo, wayInFrom, withPassage } from '../../../src/domain/board/passages';
 import { openMap, withTerrain, withWall } from './moveFixtures';
 
 const area = (width: number, cells: [number, number][]): Zone => ({
@@ -71,4 +71,11 @@ describe('the way in from a map that is joined by none', () => {
     const blocked = withTerrain(to, { x: 3, y: 3 }, 'impassable');
     expect(wayInFrom(blocked, from, { x: 8, y: 4 })).toStrictEqual({ x: 3, y: 3 });
   });
+});
+
+test('who leaves by one side comes in by the opposite one, and from the middle by none', () => {
+  const from = openMap(9, 9);
+  expect(arrivalSide(from, { x: 8, y: 4 })).toBe('left');
+  expect(arrivalSide(from, { x: 4, y: 0 })).toBe('bottom');
+  expect(arrivalSide(from, { x: 4, y: 4 })).toBeNull();
 });

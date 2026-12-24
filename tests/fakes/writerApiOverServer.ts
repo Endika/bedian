@@ -74,6 +74,7 @@ export function makeServerWriterFixture(
   });
   const maps = createMapDraftHandler({
     ...common,
+    arrivals: { sideFor: async () => null },
     draft: async (metered, input) => {
       const drafted = await draftMap({ model: metered, newId: () => crypto.randomUUID() }, input);
       return drafted.ok ? { ok: true, map: mapToJson(drafted.map) } : drafted;

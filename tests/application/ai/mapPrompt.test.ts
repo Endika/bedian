@@ -172,3 +172,28 @@ describe('the instructions of a map with traps and secrets', () => {
     expect(secret.user).toBe(plain.user);
   });
 });
+
+describe('the side the party comes in by', () => {
+  const input = { request: 'Una cripta', tableSettings: DEFAULT_TABLE_SETTINGS };
+  const plain = buildMapPrompt(input);
+
+  test.each([
+    ['left', 'from the west', 'smallest "x"'],
+    ['right', 'from the east', 'greatest "x"'],
+    ['top', 'from the north', 'smallest "y"'],
+    ['bottom', 'from the south', 'greatest "y"'],
+  ] as const)(
+    '%s is told after the request as the end of the first room',
+    (arriveBy, origin, end) => {
+      const { system, user } = buildMapPrompt({ ...input, arriveBy });
+      expect(system).toBe(plain.system);
+      expect(user.startsWith(`${plain.user}\n\n# Arrival\nThe party comes ${origin}: `)).toBe(true);
+      expect(user).toContain(`the first room is the one with the ${end}`);
+    },
+  );
+
+  test('is not spoken of when it is not known', () => {
+    expect(buildMapPrompt({ ...input, arriveBy: null })).toStrictEqual(plain);
+    expect(plain.user).not.toContain('Arrival');
+  });
+});

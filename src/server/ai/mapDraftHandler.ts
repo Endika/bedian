@@ -1,7 +1,7 @@
 import type { CampaignRoles } from '../board/ports';
 import type { CampaignTables, TextModelPort } from './dossierPorts';
 import { parseMapDraftBody } from './mapDraftBody';
-import type { MapDraftAnswer, MapDraftInput } from './mapDraftPorts';
+import type { ArrivalPort, MapDraftAnswer, MapDraftInput } from './mapDraftPorts';
 import { createMeteredModel, type MeteredModelDeps } from './meteredModel';
 
 /**
@@ -16,6 +16,7 @@ export type MapDraftReply = MapDraftAnswer | { ok: false; error: 'invalid_reques
 export type MapDraftHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd'> & {
   roles: CampaignRoles;
   tables: CampaignTables;
+  arrivals: ArrivalPort;
   /** Describes and draws the map with the model it is given; the application layer's `draftMap`. */
   draft(model: TextModelPort, input: MapDraftInput): Promise<MapDraftAnswer>;
 };
@@ -41,6 +42,7 @@ export function createMapDraftHandler(deps: MapDraftHandlerDeps) {
       request: request.request,
       tableSettings: table.tableSettings,
       secrets: request.secrets,
+      arriveBy: request.arriving ? await deps.arrivals.sideFor(request.campaignId) : null,
     });
   };
 }

@@ -89,6 +89,7 @@ function Asked({ request, ...rest }: Omit<Props, 'events'> & { request: MapReque
       place={place}
       library={library}
       companionIds={request.companionIds}
+      arriving
       note="La historia va hacia allí, pero ese lugar no tiene mapa. Elige uno y el grupo viajará."
       onArrived={(boardId) => {
         if (boardId !== null) rest.onArrived(boardId);
@@ -106,6 +107,8 @@ type ChoicesProps = Pick<Props, 'campaignId' | 'gmMode'> & {
   note: string;
   /** The tokens of the people of the story who go with the party. */
   companionIds?: readonly string[];
+  /** The party goes there from the place it is at now. */
+  arriving?: boolean;
   /** The party is there; null when the table did not have to change its board. */
   onArrived(boardId: string | null): void;
   onClose(): void;
@@ -119,6 +122,7 @@ export function MapChoices({
   library,
   note,
   companionIds = [],
+  arriving = false,
   onArrived,
   onClose,
 }: ChoicesProps) {
@@ -197,7 +201,7 @@ export function MapChoices({
           onClick={() => {
             setChoosing(false);
             setProblem(null);
-            void generation.ask(place.id, placeRequest(place) ?? name, name);
+            void generation.ask(place.id, placeRequest(place) ?? name, name, { arriving });
           }}
         >
           Generar con IA

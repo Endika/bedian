@@ -38,6 +38,7 @@ function setup(
 ) {
   const roles: [string, string][] = [];
   const tables: string[] = [];
+  const arrivals: string[] = [];
   const drafted: { model: TextModelPort; input: MapDraftInput }[] = [];
   const reserver = createFakeSpendReserver(options);
   let answer: MapDraftAnswer = OK;
@@ -52,6 +53,12 @@ function setup(
       load: async (campaignId) => {
         tables.push(campaignId);
         return options.table === undefined ? TABLE : options.table;
+      },
+    },
+    arrivals: {
+      sideFor: async (campaignId) => {
+        arrivals.push(campaignId);
+        return 'left';
       },
     },
     model: {
@@ -75,6 +82,7 @@ function setup(
     handle,
     roles,
     tables,
+    arrivals,
     drafted,
     reserver,
     answerWith: (next: MapDraftAnswer) => {
@@ -119,6 +127,15 @@ describe('a game master', () => {
     const { handle, roles } = setup();
     await handle(GM, { ...BODY, campaignId: CAMPAIGN.toUpperCase() });
     expect(roles).toStrictEqual([[CAMPAIGN, GM]]);
+  });
+
+  test('has the way in put on the side the party comes from, only when it is on its way', async () => {
+    const { handle, drafted, arrivals } = setup();
+    await handle(GM, BODY);
+    expect(arrivals).toStrictEqual([]);
+    await handle(GM, { ...BODY, arriving: true });
+    expect(arrivals).toStrictEqual([CAMPAIGN]);
+    expect(drafted.map(({ input }) => input.arriveBy)).toStrictEqual([null, 'left']);
   });
 
   test('is told when the map may have traps and secrets', async () => {
