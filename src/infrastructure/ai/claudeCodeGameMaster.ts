@@ -11,12 +11,17 @@ export type ClaudeRun = (args: readonly string[], stdin: string) => Promise<Clau
 
 export const CLAUDE_CODE_MODEL = 'claude-code';
 
+/** The model of production, so that a table played here is a fair trial of one played there. */
+const PLAYED_MODEL = 'claude-sonnet-4-6';
+
 const ROLE =
   'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.';
 
 /** One print-mode call with no tools, no MCP servers, no settings and no session kept on disk. */
 export const claudeArgs = (schema?: object): string[] => [
   '-p',
+  '--model',
+  PLAYED_MODEL,
   '--output-format',
   'json',
   '--tools',

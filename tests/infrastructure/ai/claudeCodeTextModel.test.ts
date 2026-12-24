@@ -47,6 +47,8 @@ describe('the call', () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.args).toStrictEqual([
       '-p',
+      '--model',
+      'claude-sonnet-4-6',
       '--output-format',
       'json',
       '--tools',
