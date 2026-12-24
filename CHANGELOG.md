@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.300.0](https://github.com/Endika/bedian/compare/v0.299.3...v0.300.0) (2026-12-24)
+
+
+### Features
+
+* ask for the map of a place when the story goes there ([d1092c9](https://github.com/Endika/bedian/commit/d1092c9bc288d908a080c67e9e7924a55a275f8a))
+
 ## [0.299.3](https://github.com/Endika/bedian/compare/v0.299.2...v0.299.3) (2026-12-24)
 
 
