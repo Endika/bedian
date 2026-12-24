@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.304.0](https://github.com/Endika/bedian/compare/v0.303.2...v0.304.0) (2026-12-24)
+
+
+### Features
+
+* draw the first place of an adventure from the table and speak as your character ([eb3e1e3](https://github.com/Endika/bedian/commit/eb3e1e361d8fc3647d72e23dd8a9257d3960a1bf))
+* tell the arrival at a place whose map was missing, with whoever travels along ([8f07d2e](https://github.com/Endika/bedian/commit/8f07d2e481c4d8490998243f494f832d443b1b29))
+
 ## [0.303.2](https://github.com/Endika/bedian/compare/v0.303.1...v0.303.2) (2026-12-24)
 
 
