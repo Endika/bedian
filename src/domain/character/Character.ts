@@ -150,6 +150,8 @@ export interface CharacterSpells {
   readonly bonusCantripIds: Readonly<Record<string, readonly string[]>>;
 }
 
+export type SpentSlots = Readonly<Record<string, number>>;
+
 export interface CharacterHitPoints {
   readonly current: number;
   readonly temporary: number;
@@ -209,6 +211,8 @@ export interface Character {
   /** The coins the character has, by currency id. */
   readonly coins: Readonly<Record<string, number>>;
   readonly spells: CharacterSpells;
+  /** The spell slots spent, by `slotKey`; left out when there are none, for the same reason. */
+  readonly spentSlots?: SpentSlots;
   readonly hitPoints: CharacterHitPoints;
   readonly xp: number;
   readonly personality: Personality | null;

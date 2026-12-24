@@ -853,7 +853,7 @@ test('gives an item under an id that is the same when the step is tried again', 
 
 test('gives and takes things and coins under a key that is the same when the step is tried again', async () => {
   const { run, awards } = setup();
-  const calls = ['give_item', 'take_item', 'change_coins'].map((name) =>
+  const calls = ['give_item', 'take_item', 'change_coins', 'cast_spell'].map((name) =>
     call(name, { characterId: 'c' }),
   );
   for (const asked of calls) {

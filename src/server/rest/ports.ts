@@ -117,6 +117,8 @@ export type RestWrite = {
     /** The nights in a row without a long rest once the day is over, for a table that asks a save for them. */
     sleeplessNights?: number;
   }[];
+  /** The characters whose spell slots come back: those that slept. */
+  recovered: readonly string[];
   event: RestEvent;
 };
 
@@ -129,7 +131,7 @@ export type ShortRestWrite = {
   campaignId: string;
   requestKey: string;
   day: number;
-  /** The characters that may spend hit dice: none when the rest was interrupted. */
+  /** The characters that may spend hit dice and get back the slots of Pact Magic: none when the rest was interrupted. */
   window: readonly string[];
   event: RestEvent;
 };

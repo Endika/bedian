@@ -103,6 +103,7 @@ describe('the nights in a row without a long rest', () => {
       { name: 'Aldara', sleep_save: { total: 15, dc: 15 } },
       { name: 'Bruno', exhaustion: { from: 0, to: 1 }, sleep_save: { total: 19, dc: 20 } },
     ]);
+    expect(w.state.writes[0]?.recovered).toStrictEqual([]);
     expect(w.state.writes[0]?.wear).toStrictEqual([
       { characterId: ALDARA, sleeplessNights: 2 },
       { characterId: BRUNO, sleeplessNights: 3 },

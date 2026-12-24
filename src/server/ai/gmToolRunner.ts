@@ -180,6 +180,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['give_item', award],
     ['take_item', award],
     ['change_coins', award],
+    ['cast_spell', award],
   ]);
 
   return async (context, call) => {

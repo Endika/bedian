@@ -153,10 +153,13 @@ describe('a journey of several days', () => {
     expect(
       one.state.writes[0]?.sheets.find(({ characterId }) => characterId === CLARA),
     ).toMatchObject({ current: 1 });
+    expect(one.state.writes[0]?.recovered).not.toContain(CLARA);
+    expect(one.state.writes[0]?.recovered).toContain(ALDARA);
     const w = counting();
     withClara(w);
     await w.apply(GM, apply({ days: 2 }));
     const [write] = w.state.writes;
+    expect(write?.recovered).toContain(CLARA);
     expect(write?.sheets.find(({ characterId }) => characterId === CLARA)).toMatchObject({
       current: 20,
     });

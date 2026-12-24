@@ -125,6 +125,7 @@ describe('the catalogue of a companion', () => {
       'start_combat',
       'go_to_place',
       'rest',
+      'cast_spell',
       'give_item',
       'take_item',
       'change_coins',
@@ -143,8 +144,9 @@ describe('the catalogue of a companion', () => {
     expect(COMPANION_COMBAT_TOOLS).not.toContain(rest);
     expect(GM_PROPOSABLE_TOOLS).toContain(rest);
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
-      ...GM_COMBAT_TOOLS.map((tool) => tool.name),
+      ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter((name) => name !== 'cast_spell'),
       'rest',
+      'cast_spell',
       'give_item',
       'take_item',
       'change_coins',
@@ -180,6 +182,10 @@ describe('the catalogue of a companion', () => {
       expect(error(tool, { characterId: 'k', itemId: 'rope', name: 'Llave' })).toContain('"name"');
       expect(error(tool, { characterId: 'k', name: 'a'.repeat(81) })).toContain('"name"');
     }
+    const spell = { characterId: 'k', spellId: 'shield' };
+    expect(args('cast_spell', { ...spell, level: 9 })).toMatchObject({ level: 9 });
+    expect(error('cast_spell', { ...spell, level: 0 })).toContain('"level"');
+    expect(error('cast_spell', { ...spell, level: 10 })).toContain('"level"');
     const coins = { characterId: 'k', currency: 'gp' };
     expect(args('change_coins', { ...coins, amount: -10_000 })).toMatchObject({ amount: -10_000 });
     expect(error('change_coins', { ...coins, amount: -10_001 })).toContain('"amount"');
@@ -230,6 +236,7 @@ describe('the catalogue of a companion', () => {
       'start_combat',
       'end_combat',
       'go_to_place',
+      'cast_spell',
     ]);
     expect(GM_COMBAT_TOOLS.find((tool) => tool.name === 'attack')).toBe(
       GM_TOOLS.find((tool) => tool.name === 'attack'),
@@ -276,6 +283,7 @@ describe('the catalogue', () => {
       'go_to_place',
       'rest',
       'grant_xp',
+      'cast_spell',
       'give_item',
       'take_item',
       'change_coins',
@@ -356,6 +364,7 @@ describe('the catalogue', () => {
       go_to_place: ['placeId:id'],
       rest: ['kind:enum', 'day:integer', 'days?:integer', 'interrupted?:boolean'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
+      cast_spell: ['characterId:id', 'spellId:id', 'level?:integer'],
       give_item: ['characterId:id', 'itemId?:id', 'name?:text', 'quantity?:integer'],
       take_item: ['characterId:id', 'itemId?:id', 'name?:text', 'quantity?:integer'],
       change_coins: ['characterId:id', 'amount:integer', 'currency:id'],

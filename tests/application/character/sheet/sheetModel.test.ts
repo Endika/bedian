@@ -157,8 +157,7 @@ describe('the sheet of a wizard', () => {
   test('spells', () => {
     const sheet = sheetOf();
     expect(sheet.blocks).toContain('spells');
-    expect(sheet.spellcasting.slots).toStrictEqual([{ level: 1, count: 2 }]);
-    expect(sheet.spellcasting.pact).toBeNull();
+    expect(sheet.spellcasting.slots).toStrictEqual([{ key: '1', level: 1, total: 2, left: 2 }]);
     expect(sheet.spellcasting.blocked).toBe(false);
     const [own, feat] = sheet.spellcasting.groups;
     expect(own?.id).toBe('class-wizard');
@@ -316,7 +315,7 @@ describe('other characters', () => {
       makeCharacter({ classes: [classLevels('warlock', 1)], spells: spellsOf({}) }),
       profile,
     );
-    expect(sheet.spellcasting.pact).toStrictEqual({ level: 1, count: 1 });
+    expect(sheet.spellcasting.slots).toStrictEqual([{ key: 'pact', level: 1, total: 1, left: 1 }]);
   });
 
   test('a tiefling who has not chosen an ability still lists its spells, without the figures', () => {

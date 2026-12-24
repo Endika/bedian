@@ -56,6 +56,21 @@ export const PARTY_TOOLS: readonly GmTool[] = [
     },
   },
   {
+    name: 'cast_spell',
+    description:
+      'Have a character of the party cast a spell of level 1 or more that its sheet lists as ready: it spends the slot and is refused when none is left. Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. A cantrip and a spell cast as a ritual need no call.',
+    args: {
+      characterId: id('The character who casts it'),
+      spellId: id('The id of the spell, as its sheet lists it'),
+      level: integer(
+        'The level of the slot, to cast it stronger; the lowest that serves when omitted',
+        1,
+        9,
+        false,
+      ),
+    },
+  },
+  {
     name: 'give_item',
     description:
       'Put something in the bag of a character, in the same turn you tell that they get it: what they find, are given, buy or make. Send "itemId" for an item of the rules, or "name" for a thing of the story, such as a key, a letter or a watch. It is a plain thing with no powers: for a special one use give_homebrew. When it is bought, call change_coins first.',
