@@ -181,7 +181,7 @@ export type Effect =
   | { what: 'heal'; amount: number }
   | { what: 'down' | 'dying' | 'stable' | 'dead' }
   | { what: 'condition_on' | 'condition_off'; conditionId: string }
-  | { what: 'action'; actionId: string };
+  | { what: 'action'; actionId?: string };
 
 /**
  * What happened to a creature: it takes damage or recovers, falls, is stable or dead, or gains or loses a condition.

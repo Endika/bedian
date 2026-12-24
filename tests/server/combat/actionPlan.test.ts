@@ -44,3 +44,18 @@ describe('what an action writes', () => {
     }
   });
 });
+
+describe('an action the rules of the table do not name', () => {
+  test('takes the action and nothing else, and says only that the creature acts', async () => {
+    const w = await fight();
+    const before = { ...w.row(ARIA) };
+    ok(await w.act(ANA, { kind: 'action', action: 'other' }));
+    expect(w.row(ARIA)).toStrictEqual({ ...before, actionUsed: true });
+    const [line] = w.lines();
+    expect(line).toMatchObject({ body: { what: 'action' } });
+    expect(bodyOf(line as never)).not.toHaveProperty('action_id');
+    expect(await w.act(ANA, { kind: 'action', action: 'other' })).toStrictEqual(
+      refused('nothing_left'),
+    );
+  });
+});

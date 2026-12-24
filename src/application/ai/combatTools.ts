@@ -84,10 +84,10 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'take_action',
     description:
-      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", or "stand" to get up from prone.',
+      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", "stand" to get up from prone, or "other" for anything else that takes the action (binding a wound, using an object, helping, a check that is the whole turn): call it together with the roll, which spends nothing by itself.',
     args: {
       tokenId: id('The creature, which must be of the turn'),
-      action: oneOf(['dash', 'disengage', 'dodge', 'stand'], 'What it does', true),
+      action: oneOf(['dash', 'disengage', 'dodge', 'stand', 'other'], 'What it does', true),
       economy: oneOf(['action', 'bonus'], 'What it spends; the action when omitted'),
     },
   },

@@ -16,6 +16,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   disengage: 'destrabarse',
   dodge: 'esquivar',
   stand: 'levantarse',
+  other: 'gastar la acción',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;
