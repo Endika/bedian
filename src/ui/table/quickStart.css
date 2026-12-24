@@ -49,10 +49,3 @@
 .quick-start .dossier-actions {
   align-items: center;
 }
-
-.quick-start a.button {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  text-decoration: none;
-}
