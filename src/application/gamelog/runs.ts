@@ -5,6 +5,7 @@ import type { TimelineEntry } from './timeline';
 export type StoryItem = ChatItem | { kind: 'run'; key: string; entries: readonly TimelineEntry[] };
 
 const folds = ({ line }: TimelineEntry): boolean =>
+  // Stryker disable next-line ConditionalExpression: equivalent, only the lines of a fight have a gist
   line.kind === 'combat' && line.gist !== undefined;
 
 /** The items with the lines of a fight that come in a row as one run, and the rest as they are. */

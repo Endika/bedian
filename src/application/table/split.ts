@@ -22,6 +22,6 @@ export const pushedTo = (split: Split, push: Push): Split => PUSHED[split][push]
 
 /** The push of a finger that has gone this far down, or null when it has not moved enough to be one. */
 export function pushOf(downPx: number): Push | null {
-  if (Math.abs(downPx) < DRAG_PX) return null;
-  return downPx < 0 ? 'up' : 'down';
+  if (downPx <= -DRAG_PX) return 'up';
+  return downPx >= DRAG_PX ? 'down' : null;
 }
