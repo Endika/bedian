@@ -305,6 +305,22 @@ describe('the gm sits at their own table', () => {
       name: `Sentarme aquí en la plaza ${position}`,
     });
 
+  test('lets who made the table create a character for their seat, which comes back chosen', async () => {
+    const { world, table } = await gmPage(['player', 'ai']);
+    fireEvent.click(sitButton(1) as HTMLElement);
+    const create = await within(seatItem(1)).findByRole('link', { name: 'Crear uno nuevo' });
+    expect(create.getAttribute('href')).toBe(`/bedian/personajes/nuevo?campana=${table.id}`);
+    expect(within(seatItem(2)).queryByRole('link', { name: 'Crear uno nuevo' })).toBeNull();
+    cleanup();
+    const odei = await world.character(ME, 'Odei');
+    renderApp(`${open(table.id)}?personaje=${odei}`, world.props);
+    const box = await screen.findByRole('combobox', { name: 'Añadir personaje a la plaza 1' });
+    expect((box as HTMLInputElement).value).toBe('Odei');
+    expect(within(seatItem(1)).getByRole('link', { name: 'Crear uno nuevo' })).toBeTruthy();
+    fireEvent.click(within(seatItem(1)).getByRole('button', { name: 'Añadir a la plaza 1' }));
+    await waitFor(() => expect(world.store.rows(table.id)[0]?.cast).toHaveLength(1));
+  });
+
   test('offers it on free person seats only, next to inviting, and sits there', async () => {
     const { world, table } = await gmPage(['player', 'ai', 'player']);
     await world.character(ME, 'Robo');

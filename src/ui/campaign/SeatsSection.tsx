@@ -8,7 +8,7 @@ import type {
   SeatResult,
 } from '../../application/campaign/CampaignSeats';
 import { inviteUrl } from '../../application/campaign/invite';
-import { suggestedCharacter } from '../../application/campaign/pickCharacter';
+import { newCharacterFor, suggestedCharacter } from '../../application/campaign/pickCharacter';
 import {
   FULL_TABLE_MESSAGE,
   pickedMessage,
@@ -199,6 +199,8 @@ function Seats({
     return {
       disabled: busy,
       options: castableIn(seat, seats, offered),
+      createPath: seat.isMe ? newCharacterFor(campaign.id) : null,
+      suggested: seat.isMe ? suggestedCharacter(query) : null,
       onAssign: (characterId: string) =>
         act(
           () => api.assignCharacter(seat.id, characterId),
