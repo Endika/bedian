@@ -22,7 +22,7 @@ type Props = {
  * given away.
  */
 export function StartAdventure({ campaignId, log, onArrived }: Props) {
-  const { board, dossiers, compendium, gm } = useServices();
+  const { board, dossiers, compendium, gm, sessions } = useServices();
   const library = useMapShelf();
   const { state } = useLoad(() => dossiers.currentScene(campaignId), [dossiers, campaignId]);
   const [status, setStatus] = useState('');
@@ -43,6 +43,7 @@ export function StartAdventure({ campaignId, log, onArrived }: Props) {
       {
         dossiers,
         gm,
+        sessions,
         travel: async (trip) =>
           travel({ board, dossiers }, campaignId, trip, {
             gmMode: 'ia',

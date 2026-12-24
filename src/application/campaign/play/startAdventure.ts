@@ -1,6 +1,7 @@
 import type { GmGateway } from '../../ai/GmGateway';
 import { gmErrorMessage } from '../../ai/gmMessages';
 import type { MapSummary } from '../../board/MapRepository';
+import type { SessionGateway } from '../../table/SessionGateway';
 import { GM_THINKING } from '../../table/turnBanner';
 import type { DossierRepository } from '../dossier/DossierRepository';
 import { dossierErrorMessage } from '../dossier/dossierMessages';
@@ -17,6 +18,7 @@ const TRIP_NOT_NOTED_MESSAGE =
 export type StartAdventureDeps = {
   dossiers: Pick<DossierRepository, 'load' | 'currentScene'>;
   gm: Pick<GmGateway, 'openStory'>;
+  sessions: Pick<SessionGateway, 'start'>;
   /** Takes the table and the party to the place of the trip, as the AI's table does. */
   travel(trip: Trip): Promise<SceneOutcome>;
   /** Told what is being done as each step starts. */
@@ -30,7 +32,8 @@ export type StartOutcome =
 /**
  * Starts the adventure of a table the AI runs: the table and the party go to the first place of the first
  * scene, then the AI tells the opening. A scene already noted as current means the trip is done, so a retry
- * after a failure of the opening goes straight to it; a story already open counts as done.
+ * after a failure of the opening goes straight to it; a story already open counts as done. The opening is told
+ * inside a session, so its summary has it; a session that cannot be opened does not hold the story back.
  */
 export async function startAdventure(
   deps: StartAdventureDeps,
@@ -60,6 +63,7 @@ export async function startAdventure(
     if (!trip.noted) return { ok: false, message: TRIP_NOT_NOTED_MESSAGE, boardId };
   }
   deps.progress(GM_THINKING);
+  await deps.sessions.start(campaignId);
   const opened = await deps.gm.openStory(campaignId);
   if (opened.ok || opened.error === 'already_begun') return { ok: true, boardId };
   return { ok: false, message: gmErrorMessage(opened.error, opened.scope), boardId };
