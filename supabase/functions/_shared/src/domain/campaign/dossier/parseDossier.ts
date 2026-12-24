@@ -1,7 +1,7 @@
 // Generated from src/domain/campaign/dossier/parseDossier.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { removeUncleanText } from '../../board/cleanText.ts';
 import { MAX_LABEL_LENGTH } from '../../board/GridMap.ts';
-import { isPeoplePortrait } from '../../board/peoplePortraits.ts';
+import { givenPortraitOf } from '../../board/peoplePortraits.ts';
 import { isObject } from '../../shared/schema.ts';
 import { trimSpaces } from '../../shared/trimSpaces.ts';
 import type { Dossier, DossierFoe } from './Dossier.ts';
@@ -115,7 +115,7 @@ function readLink(value: unknown, path: string): Read {
 /** The face of a person. One there is not reads as none, as it is only how they look. */
 const readPortrait = (value: unknown): Read => ({
   ok: true,
-  value: typeof value === 'string' && isPeoplePortrait(value) ? value : undefined,
+  value: givenPortraitOf(value) ?? undefined,
 });
 
 function readIds(value: unknown, path: string): Read {
