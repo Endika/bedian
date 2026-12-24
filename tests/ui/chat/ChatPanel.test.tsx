@@ -632,6 +632,47 @@ describe('the chat', () => {
   });
 });
 
+describe('a log that changes size', () => {
+  test('keeps showing its end, unless the reader has gone up, until it leaves the page', async () => {
+    const observed: Element[] = [];
+    let resized = () => {};
+    let watching = true;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe(element: Element) {
+          observed.push(element);
+        }
+        disconnect() {
+          watching = false;
+        }
+      },
+    );
+    try {
+      const { view } = setup();
+      const log = await screen.findByRole('log');
+      Object.defineProperty(log, 'scrollHeight', { value: 500, configurable: true });
+      Object.defineProperty(log, 'clientHeight', { value: 100, configurable: true });
+      expect(observed).toStrictEqual([log]);
+      resized();
+      expect(log.scrollTop).toBe(500);
+      fireEvent.scroll(log);
+      log.scrollTop = 200;
+      fireEvent.scroll(log);
+      resized();
+      expect(log.scrollTop).toBe(200);
+      expect(watching).toBe(true);
+      view.unmount();
+      await waitFor(() => expect(watching).toBe(false));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('the speaker picker', () => {
   const T1 = 'c0000000-0000-4000-8000-000000000001';
   const T2 = 'c0000000-0000-4000-8000-000000000002';

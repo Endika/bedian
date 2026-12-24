@@ -81,6 +81,17 @@ export function ChatPanel({
     if (box && atBottom.current) box.scrollTop = box.scrollHeight;
   }, [timeline, active, portraits]);
 
+  // What stands over the chat in a combat takes room from it, and a log that shrinks no longer shows its end.
+  useEffect(() => {
+    if (typeof ResizeObserver !== 'function') return;
+    const box = logBox.current as HTMLDivElement;
+    const sizes = new ResizeObserver(() => {
+      if (atBottom.current) box.scrollTop = box.scrollHeight;
+    });
+    sizes.observe(box);
+    return () => sizes.disconnect();
+  }, []);
+
   return (
     <section class="section chat-panel" aria-labelledby="chat-title">
       <h2 id="chat-title" class="visually-hidden">
