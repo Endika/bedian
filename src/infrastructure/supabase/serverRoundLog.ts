@@ -1,5 +1,7 @@
+import { awardText } from '../../application/gamelog/awardText';
 import { COMBAT_BODIES, type CombatContent } from '../../application/gamelog/combatEvents';
 import { called, combatSpeech } from '../../application/gamelog/combatLines';
+import { awardLine } from '../../application/gamelog/GameEvent';
 import { isObject, type Parser, readOrNull } from '../../domain/shared/schema';
 import type { TurnLine } from '../../server/ai/gmPorts';
 import type { RoundLog } from '../../server/turn/turnPorts';
@@ -120,6 +122,10 @@ function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | nu
   if (row.kind === 'roll' && typeof body.spec === 'string' && typeof body.purpose === 'string') {
     const result = typeof body.total === 'number' ? `: ${body.total}` : '';
     return { author: nameOf(row), text: `tira ${body.spec} (${body.purpose})${result}` };
+  }
+  if (row.kind === 'award') {
+    const award = readOrNull(awardLine, body);
+    return award === null ? null : { author: GM_AUTHOR, text: awardText(award) };
   }
   const combat = Object.hasOwn(COMBAT_BODIES, row.kind)
     ? readOrNull(COMBAT_BODIES[row.kind] as Parser<CombatContent>, body)

@@ -16,6 +16,7 @@ import {
   shape,
   string,
 } from '../../domain/shared/schema.ts';
+import type { AwardContent } from './awardText.ts';
 import { COMBAT_BODIES, type CombatContent } from './combatEvents.ts';
 import { bounded, uuid } from './readers.ts';
 
@@ -86,6 +87,8 @@ export type EventContent =
       interrupted: boolean;
       needs?: RestNeeds;
     }
+  /** What the story gave somebody or took from them, already on their sheet. */
+  | ({ kind: 'award' } & AwardContent)
   | CombatContent;
 
 export type GameEvent = {
@@ -147,6 +150,14 @@ const bareNarration = shape({ text: string });
 const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: integer });
 
 const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
+
+/** A line of what somebody got or gave up, as the record holds it. */
+export const awardLine: Parser<AwardContent> = shape({
+  who: list(bounded(1, 80)),
+  of: literal<AwardContent['of']>('coins', 'item', 'xp'),
+  what: string,
+  amount: integer,
+});
 
 const optionalOf =
   <T>(parse: Parser<T>): Parser<T | null> =>
@@ -233,6 +244,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   },
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
+  award: (value) => ({ kind: 'award', ...awardLine(value) }),
   rest: (value) => ({ kind: 'rest', ...restLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);

@@ -26,6 +26,7 @@ function setup() {
     search: createFakeSearch(),
     rest: rest.apply,
     giveHomebrew: noGift,
+    award: noGift,
   });
   const context = (callKey?: string): ToolContext => ({
     userId: GM,

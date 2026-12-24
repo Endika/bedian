@@ -1,4 +1,5 @@
 // Generated from src/composition/composeGm.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { awardOfCall } from '../application/ai/awardCall.ts';
 import { draftCompanion } from '../application/ai/companionDraft.ts';
 import { completeDossier } from '../application/ai/dossierCompletion.ts';
 import { draftDossier } from '../application/ai/dossierDraft.ts';
@@ -36,6 +37,10 @@ import { srdVision } from '../domain/mechanics/srd/srdVision.ts';
 import { isObject } from '../domain/shared/schema.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
 import { composeRestStore, needsFor, restFor } from '../infrastructure/supabase/restSetup.ts';
+import {
+  createServerAwardStore,
+  type ServerAwardApi,
+} from '../infrastructure/supabase/serverAwardStore.ts';
 import { createServerBestiary } from '../infrastructure/supabase/serverBestiary.ts';
 import type { ServerBoardCreatorApi } from '../infrastructure/supabase/serverBoardCreator.ts';
 import { createServerBoardCreator } from '../infrastructure/supabase/serverBoardCreator.ts';
@@ -130,6 +135,7 @@ import {
 } from '../infrastructure/supabase/serverTurnStore.ts';
 import type { ServerWalkApi } from '../infrastructure/supabase/serverWalkStore.ts';
 import { createServerWalkStore } from '../infrastructure/supabase/serverWalkStore.ts';
+import { createAward } from '../server/ai/award.ts';
 import { DEFAULT_LIMITS } from '../server/ai/budget.ts';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
 import type { CompanionProfiles } from '../server/ai/companionDraftPorts.ts';
@@ -215,7 +221,8 @@ export type GmCompositionDeps = {
     ServerSearchApi &
     ServerRestApi &
     ServerStoryApi &
-    ServerGiftApi;
+    ServerGiftApi &
+    ServerAwardApi;
   gm: GameMasterAI;
   /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
   text: TextModelPort;
@@ -504,6 +511,11 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     homebrewFor,
     clock,
   });
+  const award = createAward({
+    readCall: awardOfCall,
+    awards: createServerAwardStore(admin),
+    profiles: deps.profiles,
+  });
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
     boards,
@@ -531,6 +543,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       travel,
       rest,
       giveHomebrew,
+      award,
       combat: combatAs(GM_SEAT),
       movementFor,
       newId,
@@ -556,6 +569,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     travel,
     rest,
     giveHomebrew,
+    award,
     combat: combatAs(GM_SEAT),
     movementFor,
     newId,
@@ -580,6 +594,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     travel,
     rest,
     giveHomebrew,
+    award,
     combat: combatAs(companionSeat(actor.seatId)),
     movementFor,
     newId,

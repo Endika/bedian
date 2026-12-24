@@ -904,6 +904,22 @@ describe('the rest in the chat', () => {
   });
 });
 
+test('what somebody gets is a line with no separator of its own', async () => {
+  const fake = createFakeGameLog();
+  fake.seat(CAMPAIGN, 'ana');
+  await fake.store.append({
+    campaignId: CAMPAIGN,
+    actor: { kind: 'ai_gm' },
+    kind: 'award',
+    body: { who: ['Mara'], of: 'item', what: 'Llave', amount: 1 },
+    visibility: 'all',
+    audienceUserId: null,
+    requestKey: null,
+  } as never);
+  setup(fake.as('ana'), [K1]);
+  expect(await screen.findByText('Mara recibe: Llave.')).toBeTruthy();
+});
+
 describe('the sessions in the chat', () => {
   const sessionLine = (step: 'start' | 'end', number: number) => ({
     campaignId: CAMPAIGN,
