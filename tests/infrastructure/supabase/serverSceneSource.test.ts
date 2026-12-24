@@ -30,6 +30,7 @@ import { createFoundReader, type FoundReader } from '../../../src/server/board/a
 import { AI_GM_SEARCH, createSearchCore } from '../../../src/server/board/searchHandler';
 import type { CombatRoller } from '../../../src/server/combat/combatRoller';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
+import { MAREA, TOWN } from '../../domain/ambient/townFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import {
   asJson,
@@ -158,6 +159,7 @@ type World = {
   game_sessions: Reply;
   homebrew_rulings: Reply;
   campaigns: Reply;
+  place_townsfolk: Reply;
 };
 
 const ok = (data: unknown): Reply => ({ data, error: null });
@@ -175,6 +177,7 @@ function worldWith(over: Partial<World> = {}): World {
     game_sessions: ok([]),
     homebrew_rulings: ok([]),
     campaigns: ok({ gm_mode: 'humano' }),
+    place_townsfolk: ok([]),
     ...over,
   };
 }
@@ -429,6 +432,18 @@ describe('the scene of a board', () => {
         '- t-guard "Guardia del puente": "Guardia de ronda"',
       );
       expect(ambientBlock(scene)?.content).toContain('"Circulen."');
+    });
+
+    test('tells who somebody of a place is, from what the game master wrote', async () => {
+      const { load } = setup(
+        worldWith({
+          tokens: ok([tokenRow({}), guard({ label: 'Marea', ambient_script: MAREA.id })]),
+          place_townsfolk: ok([{ place_id: 'p1', data: TOWN }]),
+        }),
+      );
+      expect(ambientBlock(await load())?.content).toContain(
+        '- t-guard "Marea": "Pescadera" (ciudad, medium): "Regatea por deporte."',
+      );
     });
 
     test('leaves out the one that is hidden and the one the library does not know', async () => {

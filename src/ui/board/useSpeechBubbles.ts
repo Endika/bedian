@@ -21,6 +21,8 @@ import { useGameLog } from '../chat/useGameLog';
 export function useSpeechBubbles<Token extends Voice>(
   campaignId: string,
   tokens: readonly Token[],
+  /** What somebody of the place is saying, which the chat does not have. */
+  passing: Utterance | null,
 ) {
   const { events, loaded } = useGameLog(campaignId);
   const [book, setBook] = useState<Book>(EMPTY_BOOK);
@@ -36,6 +38,10 @@ export function useSpeechBubbles<Token extends Voice>(
   useEffect(() => {
     if (loaded) take([...speechMessages(events), ...speechEvents(events)]);
   }, [events, loaded, take]);
+
+  useEffect(() => {
+    if (passing) setBook((held) => hear(held, [passing], latest.current, Date.now()));
+  }, [passing]);
 
   useEffect(() => {
     const wait = untilNext(book, Date.now());

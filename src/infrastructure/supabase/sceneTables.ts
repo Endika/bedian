@@ -10,6 +10,7 @@ import type { Character } from '../../domain/character/Character';
 import { AI_CAST_COLUMNS } from './aiCast';
 import type { ServerHomebrewApi } from './serverHomebrewTables';
 import type { SessionMemoryApi } from './serverSessionMemory';
+import type { ServerTownsfolkApi } from './serverTownsfolk';
 import type { TableSettingsColumns } from './tableSettingsRow';
 import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
@@ -47,6 +48,7 @@ const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
  * which players may see, and never `board_secrets`.
  */
 export type ServerSceneApi = SessionMemoryApi &
+  ServerTownsfolkApi &
   ServerHomebrewApi & {
     from(table: 'boards'): {
       select(columns: typeof BOARD_COLUMNS): {

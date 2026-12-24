@@ -1,5 +1,6 @@
 // Generated from src/server/board/boardBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { MAX_ROUTE_POINTS } from '../../domain/ambient/patrolRoute.ts';
+import { isTownspersonId } from '../../domain/ambient/Town.ts';
 import {
   COVER_SIDES,
   isMonsterId,
@@ -148,7 +149,7 @@ const hitPoints: Parser<HitPointsChange> = (hp) => {
 
 /**
  * A token to place. Only a token of the party has an owner, and it is never hidden nor hard to notice: players
- * always see it. Only one of the ambient side has a script, one of `scripts`.
+ * always see it. Only one of the ambient side has a script: one of `scripts`, or somebody of a place of the campaign.
  */
 const newToken = (scripts: ReadonlySet<string>): Parser<NewToken> =>
   mapped(
@@ -157,7 +158,9 @@ const newToken = (scripts: ReadonlySet<string>): Parser<NewToken> =>
         label: cleaned(cleanTokenLabel),
         side: literal(...TOKEN_SIDES),
         category: literal(...SIZE_CATEGORIES),
-        ambientScript: orNone(where(string, (script) => scripts.has(script))),
+        ambientScript: orNone(
+          where(string, (script) => scripts.has(script) || isTownspersonId(script)),
+        ),
         monsterId: orNone(that(isMonsterId)),
         x: coordinate,
         y: coordinate,
