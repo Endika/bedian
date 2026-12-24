@@ -373,6 +373,31 @@ function renderHomebrew(card: HomebrewCard): string {
   ].join('; ');
 }
 
+const listOrNone = (label: string, entries: readonly string[]): string =>
+  list(label, entries.length === 0 ? ['none'] : entries);
+
+const stackOf = (name: string, quantity: number, note = ''): string =>
+  `${name}${quantity > 1 ? ` x${quantity}` : ''}${note}`;
+
+/** What a character carries. The things of the story were named by a person or a model: they go quoted. */
+function renderBelongings({ equipment, keepsakes = [], coins }: Character): string[] {
+  const purse = Object.entries(coins).filter(([, amount]) => amount > 0);
+  return [
+    listOrNone(
+      'Equipment',
+      equipment.map((e) => stackOf(e.itemId, e.quantity, e.equipped ? ' (in use)' : '')),
+    ),
+    listOrNone(
+      'Things of the story',
+      keepsakes.map((k) => stackOf(quote(k.name), k.quantity)),
+    ),
+    listOrNone(
+      'Coins',
+      purse.map(([currencyId, amount]) => `${amount} ${currencyId}`),
+    ),
+  ];
+}
+
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
   { character, tokenId, companion, exhaustion = 0 }: PartyMember,
@@ -412,6 +437,7 @@ export function renderSheet(
     .map((count, index) => (count > 0 ? `level ${index + 1}: ${count}` : null))
     .filter((entry) => entry !== null);
   if (slots.length > 0) lines.push(list('Spell slots', slots));
+  lines.push(...renderBelongings(character));
   const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);
   if (homebrew.length > 0) {
     lines.push('Homebrew items:', ...homebrew.map(renderHomebrew));
