@@ -40,16 +40,16 @@ type AttackLine = {
 };
 
 /** The attacks the walk provoked, as the table reads them, so that they are told: they have happened already. */
-function provokedData(events: MoveAttack['events'] = []): ResultData {
+function provokedData(events: MoveAttack['events'] | undefined): ResultData {
   const attacks = events
-    .filter(({ kind, visibility }) => kind === 'combat_roll' && visibility === 'all')
+    ?.filter(({ kind, visibility }) => kind === 'combat_roll' && visibility === 'all')
     .map(({ body }) => {
       const { who, outcome, damage } = body as AttackLine;
       return { by: who?.name ?? 'a creature not seen', outcome, damage: damage?.total ?? 0 };
     });
-  return attacks.length === 0
-    ? {}
-    : { attackedOnTheWay: JSON.stringify(attacks), note: 'narrate these attacks too' };
+  return attacks?.length
+    ? { attackedOnTheWay: JSON.stringify(attacks), note: 'narrate these attacks too' }
+    : {};
 }
 
 const cellOf = ({ x, y }: ToolCall['args']) => ({ x: x as number, y: y as number });

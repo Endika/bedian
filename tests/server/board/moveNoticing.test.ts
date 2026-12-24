@@ -205,6 +205,7 @@ describe('every way of moving', () => {
     });
     const spy = vi.spyOn(noticing, 'noticeAlong');
     const reply = await core('gm', body(T1, [[6, 3]], { free: true }));
+    expect(reply).toMatchObject({ ok: true, provoked: [] });
     expect(reply).toMatchObject({
       ok: true,
       cost: 0,
