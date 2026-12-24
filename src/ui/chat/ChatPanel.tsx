@@ -1,18 +1,23 @@
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { type ComponentChildren, Fragment } from 'preact';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { faceKey, type PortraitFace } from '../../application/assets/portraitFace';
 import type { ChatLine } from '../../application/gamelog/chatLines';
 import { withDays } from '../../application/gamelog/days';
 import type { GameActor } from '../../application/gamelog/GameEvent';
-import { toTimeline } from '../../application/gamelog/timeline';
+import { foldRuns, holds } from '../../application/gamelog/runs';
+import { type TimelineEntry, toTimeline } from '../../application/gamelog/timeline';
 import type { Speakers } from '../../application/table/speakers';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { usePortraits } from '../board/usePortraits';
 import { Composer } from './Composer';
 import { Line } from './Line';
+import { Run } from './Run';
 import { useChatLines } from './useChatLines';
 import type { GameLogView } from './useGameLog';
+import { useReadingPlace } from './useReadingPlace';
 import './chat.css';
+
+const FRESH_LABEL = 'Nuevo';
 
 type Props = {
   campaignId: string;
@@ -66,13 +71,10 @@ export function ChatPanel({
   newKey = () => crypto.randomUUID(),
 }: Props) {
   const logBox = useRef<HTMLDivElement>(null);
-  const atBottom = useRef(true);
-  const lastTop = useRef(0);
-  const tall = useRef(0);
   const [rollMode, setRollMode] = useState(false);
   const lines = useChatLines(log.events, whoOf, tokens, asGm);
   const timeline = useMemo(() => toTimeline(lines), [lines]);
-  const items = useMemo(() => withDays(timeline, now()), [timeline, now]);
+  const items = useMemo(() => foldRuns(withDays(timeline, now())), [timeline, now]);
   const portraits = usePortraits(tokens.map(faceKey));
   const faceOf = ({ by }: ChatLine): HTMLImageElement | undefined => {
     const token = tokens.find(({ id }) => id === by.tokenId);
@@ -80,31 +82,16 @@ export function ChatPanel({
     return key ? portraits.get(key) : undefined;
   };
 
-  useEffect(() => {
-    const box = logBox.current;
-    if (box && atBottom.current) box.scrollTop = box.scrollHeight;
-  }, [timeline, active, portraits]);
-
-  // Older lines come in over the ones being read, which stay where they were.
-  const first = timeline[0]?.key;
-  useLayoutEffect(() => {
-    const box = logBox.current as HTMLDivElement;
-    if (!atBottom.current) box.scrollTop += box.scrollHeight - tall.current;
-  }, [first]);
-  useLayoutEffect(() => {
-    tall.current = (logBox.current as HTMLDivElement).scrollHeight;
+  const { fresh, onScroll } = useReadingPlace(logBox, {
+    timeline,
+    loaded: log.loaded,
+    active,
+    pictures: portraits,
+    own: ({ line: { by } }) => by.actor.kind === 'person' && by.actor.userId === userId,
   });
-
-  // What stands over the chat in a combat takes room from it, and a log that shrinks no longer shows its end.
-  useEffect(() => {
-    if (typeof ResizeObserver !== 'function') return;
-    const box = logBox.current as HTMLDivElement;
-    const sizes = new ResizeObserver(() => {
-      if (atBottom.current) box.scrollTop = box.scrollHeight;
-    });
-    sizes.observe(box);
-    return () => sizes.disconnect();
-  }, []);
+  const line = ({ key, line }: TimelineEntry) => (
+    <Line key={key} line={line} speakers={speakers} now={now} face={faceOf(line)} />
+  );
 
   return (
     <section class="section chat-panel" aria-labelledby="chat-title">
@@ -125,13 +112,7 @@ export function ChatPanel({
         aria-label="Mensajes de la mesa"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable with the keyboard
         tabIndex={0}
-        onScroll={(event) => {
-          const box = event.currentTarget;
-          const near = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
-          // Lines that come in while the log is still going down leave it far from the end: only going up is the reader's doing.
-          if (near || box.scrollTop < lastTop.current) atBottom.current = near;
-          lastTop.current = box.scrollTop;
-        }}
+        onScroll={onScroll}
       >
         {log.loadOlder ? (
           <button class="button button-quiet chat-older" type="button" onClick={log.loadOlder}>
@@ -142,28 +123,34 @@ export function ChatPanel({
           <p class="form-note">Aún no se ha dicho nada en esta mesa.</p>
         ) : null}
         <ol class="chat-list">
-          {items.map((item) =>
-            item.kind === 'day' ? (
-              <li key={item.key} role="none" class="chat-day-item">
-                {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the day */}
-                <div
-                  class="chat-day"
-                  role="separator"
-                  aria-label={`Mensajes de ${item.label.toLowerCase()}`}
-                >
-                  {item.label}
-                </div>
-              </li>
-            ) : (
-              <Line
-                key={item.key}
-                line={item.entry.line}
-                speakers={speakers}
-                now={now}
-                face={faceOf(item.entry.line)}
-              />
-            ),
-          )}
+          {items.map((item) => (
+            <Fragment key={item.key}>
+              {item.kind !== 'day' && fresh !== null && holds(item, fresh) ? (
+                <li role="none" class="chat-day-item">
+                  {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold what it says */}
+                  <div class="chat-day chat-fresh" role="separator" aria-label={FRESH_LABEL}>
+                    {FRESH_LABEL}
+                  </div>
+                </li>
+              ) : null}
+              {item.kind === 'day' ? (
+                <li role="none" class="chat-day-item">
+                  {/* biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of the day */}
+                  <div
+                    class="chat-day"
+                    role="separator"
+                    aria-label={`Mensajes de ${item.label.toLowerCase()}`}
+                  >
+                    {item.label}
+                  </div>
+                </li>
+              ) : item.kind === 'run' ? (
+                <Run entries={item.entries} speakers={speakers} line={line} />
+              ) : (
+                line(item.entry)
+              )}
+            </Fragment>
+          ))}
         </ol>
       </div>
       <Composer

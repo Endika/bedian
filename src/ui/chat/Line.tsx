@@ -11,8 +11,16 @@ const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
 /** What parts the chat in two: its name across the list, and what is told under it. */
-const Separator = ({ label, children }: { label: string | null; children?: ComponentChildren }) => (
-  <li role="none" class="chat-day-item">
+const Separator = ({
+  label,
+  seq,
+  children,
+}: {
+  label: string | null;
+  seq: number;
+  children?: ComponentChildren;
+}) => (
+  <li data-seq={seq} role="none" class="chat-day-item">
     {label === null ? null : (
       // biome-ignore lint/a11y/useSemanticElements: an hr cannot hold the visible name of what begins
       <div class="chat-day chat-session" role="separator" aria-label={label}>
@@ -54,24 +62,24 @@ export function Line({ line, speakers, now, face }: LineProps) {
   );
   switch (line.kind) {
     case 'session':
-      return <Separator label={sessionLabel(line, now())} />;
+      return <Separator seq={line.seq} label={sessionLabel(line, now())} />;
     case 'gm_mode':
-      return <Separator label={gmModeLabel(line.mode)} />;
+      return <Separator seq={line.seq} label={gmModeLabel(line.mode)} />;
     case 'rest':
       return (
-        <Separator label={line.endsDay ? restSeparator(line.day, line.days) : null}>
+        <Separator seq={line.seq} label={line.endsDay ? restSeparator(line.day, line.days) : null}>
           <p class="chat-rest">{line.text}</p>
         </Separator>
       );
     case 'award':
       return (
-        <Separator label={null}>
+        <Separator seq={line.seq} label={null}>
           <p class="chat-rest">{line.text}</p>
         </Separator>
       );
     case 'action':
       return (
-        <li class="chat-line chat-action">
+        <li data-seq={line.seq} class="chat-line chat-action">
           {portrait}
           {time}{' '}
           <em>
@@ -81,14 +89,14 @@ export function Line({ line, speakers, now, face }: LineProps) {
       );
     case 'speech':
       return (
-        <li class="chat-line chat-speech">
+        <li data-seq={line.seq} class="chat-line chat-speech">
           {portrait}
           {time} {name(`${line.who}:`)} «{line.text}»
         </li>
       );
     case 'ooc':
       return (
-        <li class="chat-line chat-ooc">
+        <li data-seq={line.seq} class="chat-line chat-ooc">
           {portrait}
           {time} <span>(fuera de personaje) </span>
           {name(`${line.who}:`)} {line.text}
@@ -96,38 +104,39 @@ export function Line({ line, speakers, now, face }: LineProps) {
       );
     case 'narration':
       return (
-        <li class="chat-line chat-narration">
-          {time} {line.text}
+        <li data-seq={line.seq} class="chat-line chat-narration" title={fullStamp(line.createdAt)}>
+          <span class="visually-hidden">{time} </span>
+          {line.text}
         </li>
       );
     case 'combat':
       return line.subject === 'none' ? (
-        <li class="chat-line chat-combat chat-combat-marker">
+        <li data-seq={line.seq} class="chat-line chat-combat chat-combat-marker">
           {time} <strong>{line.text}</strong>
         </li>
       ) : (
-        <li class="chat-line chat-combat">
+        <li data-seq={line.seq} class="chat-line chat-combat">
           {portrait}
           {time} {name(line.who)} {line.text}
         </li>
       );
     case 'reveal':
       return (
-        <li class="chat-line chat-roll">
+        <li data-seq={line.seq} class="chat-line chat-roll">
           <Icon name="d20" size={16} />
           {time} {line.who} ha revelado una tirada oculta: <strong>{line.total}</strong>.
         </li>
       );
     case 'roll':
       return line.sealed ? (
-        <li class="chat-line chat-roll chat-roll-sealed">
+        <li data-seq={line.seq} class="chat-line chat-roll chat-roll-sealed">
           <Icon name="sealed" size={16} />
           {time} {line.who} ha hecho una tirada oculta ({line.spec}
           {line.purpose ? `, ${line.purpose}` : ''}):{' '}
           {line.hidden === 'gm' ? 'solo la ve el máster.' : 'solo la ve quien la ha hecho.'}
         </li>
       ) : (
-        <li class="chat-line chat-roll">
+        <li data-seq={line.seq} class="chat-line chat-roll">
           <Icon name="d20" size={16} />
           {time} {line.who} tira {line.spec}
           {line.purpose ? ` (${line.purpose})` : ''}: <strong>{line.total}</strong>
