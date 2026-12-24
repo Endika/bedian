@@ -3,13 +3,16 @@ import type { AmbientScript } from '../../domain/ambient/AmbientScript.ts';
 import { planWalks } from '../../domain/ambient/planWalks.ts';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
-import type { BoardStore, LoadedBoard, WalkStore, WriteResult } from './ports.ts';
+import { scriptsOn } from './localScripts.ts';
+import type { BoardStore, LoadedBoard, Townsfolk, WalkStore, WriteResult } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type BoardWalkerDeps = {
   walks: WalkStore;
   /** The library of scripts: what each townsperson does. */
   scripts: readonly AmbientScript[];
+  /** The people of the campaign, who do what their own scripts say. */
+  townsfolk: Pick<Townsfolk, 'ofCampaign'>;
   /** How a rule profile prices movement, or null for a profile this server does not know. */
   movementFor(profileId: string): MovementPolicy | null;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
@@ -24,7 +27,13 @@ export type AmbientWalkDeps = BoardWalkerDeps & { boards: Pick<BoardStore, 'load
  * walked or not. `again` walks them although the answer of the turn was walked for already, as a press of the
  * game master asks. A rule profile this server does not know throws.
  */
-export function createBoardWalker({ walks, scripts, movementFor, visionFor }: BoardWalkerDeps) {
+export function createBoardWalker({
+  walks,
+  scripts,
+  townsfolk,
+  movementFor,
+  visionFor,
+}: BoardWalkerDeps) {
   return async (board: LoadedBoard, again: boolean): Promise<WriteResult> => {
     const policy = movementFor(board.profileId);
     const vision = visionFor(board.profileId);
@@ -32,7 +41,7 @@ export function createBoardWalker({ walks, scripts, movementFor, visionFor }: Bo
     const plan = planWalks({
       map: board.map,
       tokens: board.tokens,
-      scripts,
+      scripts: await scriptsOn(scripts, townsfolk, board.campaignId, board.tokens),
       memories: await walks.memories(board.id),
       version: board.version,
       policy,

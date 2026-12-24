@@ -1,3 +1,4 @@
+import { placeTown } from '../../domain/ambient/placeTown';
 import {
   type BoardToken,
   DEFAULT_SPEED_FEET,
@@ -20,6 +21,7 @@ import type {
   CampaignRoles,
   CreateFailure,
   MapLibrary,
+  Townsfolk,
 } from './ports';
 import { observe } from './sight';
 
@@ -38,6 +40,7 @@ export type CreateHandlerDeps = {
   boards: BoardCreator;
   roles: CampaignRoles;
   library: MapLibrary;
+  townsfolk: Pick<Townsfolk, 'ofMap'>;
   profiles: CampaignProfiles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;
@@ -58,6 +61,31 @@ export type BoardRequest = {
   name: string | null;
 };
 
+/** What a token starts as: nobody's, in the dark, whole and at the default speed. */
+const BLANK_TOKEN = {
+  ownerId: null,
+  characterId: null,
+  ambientScript: null,
+  monsterId: null,
+  speedFeet: DEFAULT_SPEED_FEET,
+  darkvisionFeet: 0,
+  light: null,
+  copyOf: null,
+  cover: null,
+  visibleToParty: false,
+  hpCurrent: null,
+  hpMax: null,
+  hpState: null,
+  bars: NO_BARS,
+  borderColor: null,
+  noticeDc: null,
+  portraitAssetId: null,
+  defaultPortrait: null,
+  conditions: NO_CONDITIONS,
+  exhaustion: 0,
+  deathSaves: NO_DEATH_SAVES,
+} as const;
+
 /** The name of a map as a board's name: cut where it is too long, and plain when nothing of it is fit. */
 const nameOfMap = (name: string): string =>
   cleanBoardName([...name].slice(0, BOARD_NAME_MAX_LENGTH).join('')) ?? DEFAULT_BOARD_NAME;
@@ -69,7 +97,7 @@ const nameOfMap = (name: string): string =>
  * new id, its side, its size, its label and whether it is hidden (a token of the party is never hidden, as players always see it), none of them owned by anyone (the
  * game master gives the party their owners at the table) and at the default speed. The light that a
  * token carries goes with it, kept in the secrets under the new id, and the party sees from the start what
- * its tokens see. Anyone who is not the game master of the campaign is told it is not there.
+ * its tokens see. The people of the places the map shows come after, spread over its open ground. Anyone who is not the game master of the campaign is told it is not there.
  */
 export function createCreateHandler(deps: CreateHandlerDeps) {
   const make = createBoardMaker(deps);
@@ -90,6 +118,7 @@ export function createCreateHandler(deps: CreateHandlerDeps) {
 export function createBoardMaker({
   boards,
   library,
+  townsfolk,
   profiles,
   visionFor,
   newId,
@@ -111,37 +140,36 @@ export function createBoardMaker({
         light.tokenId === null ? light : { ...light, tokenId: ids.get(light.tokenId) as string },
       ),
     };
-    const placed: BoardToken[] = stored.tokens.map((token) => ({
+    const pieces: BoardToken[] = stored.tokens.map((token) => ({
+      ...BLANK_TOKEN,
       id: ids.get(token.id) as string,
       side: token.side,
-      ownerId: null,
-      characterId: null,
       x: token.x,
       y: token.y,
       size: token.size,
       category: token.category,
       label: token.label,
-      ambientScript: null,
       monsterId: isMonsterId(token.monsterId) ? token.monsterId : null,
-      speedFeet: DEFAULT_SPEED_FEET,
-      darkvisionFeet: 0,
-      light: null,
-      copyOf: null,
-      cover: null,
-      visibleToParty: false,
-      hpCurrent: null,
-      hpMax: null,
-      hpState: null,
-      bars: NO_BARS,
-      borderColor: null,
-      noticeDc: null,
-      portraitAssetId: null,
-      defaultPortrait: null,
-      conditions: NO_CONDITIONS,
-      exhaustion: 0,
-      deathSaves: NO_DEATH_SAVES,
       hidden: token.side === 'party' ? false : token.hidden,
     }));
+    const towns = await townsfolk.ofMap(request.campaignId, request.mapId);
+    const people = placeTown(stored, {
+      people: towns.flatMap((town) => town.people),
+      talks: towns.flatMap((town) => town.talks),
+    }).map(
+      ({ person, at }): BoardToken => ({
+        ...BLANK_TOKEN,
+        id: newId(),
+        side: 'ambient',
+        ...at,
+        size: 1,
+        category: 'medium',
+        label: person.name,
+        ambientScript: person.id,
+        hidden: false,
+      }),
+    );
+    const placed = [...pieces, ...people].slice(0, MAX_BOARD_TOKENS);
     const { tokens, sight } = observe(whole, placed, vision);
     const created = await boards.create({
       campaignId: request.campaignId,

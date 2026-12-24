@@ -1,3 +1,4 @@
+import { type BoardTown, QUIET_TOWN } from '../../application/ambient/chatter';
 import type {
   ExportedTown,
   TownError,
@@ -5,7 +6,7 @@ import type {
   TownResult,
 } from '../../application/ambient/TownGateway';
 import { parseTown, type Town } from '../../domain/ambient/Town';
-import { isObject } from '../../domain/shared/schema';
+import { fields, isObject, list, nullable, reader, string } from '../../domain/shared/schema';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -17,12 +18,22 @@ export type SupabaseTownsApi = {
       eq(
         column: 'campaign_id',
         value: string,
-      ): { eq(column: 'place_id', value: string): { maybeSingle(): Reply<{ data: unknown }> } };
+      ): Reply<{ data: unknown }[]> & {
+        eq(column: 'place_id', value: string): { maybeSingle(): Reply<{ data: unknown }> };
+      };
     };
     select(columns: 'campaign_id, place_id, data'): Reply<TownRow[]>;
     upsert(row: { campaign_id: string; place_id: string; data: Town }): Reply<unknown>;
   };
+  rpc(fn: 'board_town', args: { p_board: string }): Reply<unknown>;
 };
+
+const readBoardTown = reader<BoardTown>(
+  fields({
+    people: list(fields({ id: string, portrait: nullable(string), lines: list(string) })),
+    talks: list(list(fields({ who: string, text: string }))),
+  }),
+);
 
 /** What the database says when the table is not there yet, as the web is deployed before its migration. */
 const NOT_READY: readonly unknown[] = ['PGRST205', '42P01'];
@@ -65,6 +76,16 @@ export function createSupabaseTowns(api: SupabaseTownsApi): TownGateway {
       answer(
         () => table().upsert({ campaign_id: campaignId, place_id: placeId, data: town }),
         () => null,
+      ),
+    everybody: (campaignId) =>
+      answer(
+        () => table().select('data').eq('campaign_id', campaignId),
+        (rows) => (rows ?? []).flatMap((row) => parseTown(row.data)?.people ?? []),
+      ),
+    onBoard: (boardId) =>
+      answer(
+        () => api.rpc('board_town', { p_board: boardId }),
+        (data) => readBoardTown(data) ?? QUIET_TOWN,
       ),
     async exportMine() {
       const rows = await answer(

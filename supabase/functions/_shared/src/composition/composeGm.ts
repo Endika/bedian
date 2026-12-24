@@ -128,6 +128,10 @@ import {
   type ServerStoryApi,
 } from '../infrastructure/supabase/serverStoryLog.ts';
 import {
+  createServerTownsfolk,
+  type ServerTownsfolkApi,
+} from '../infrastructure/supabase/serverTownsfolk.ts';
+import {
   createServerTrapAuthors,
   createServerTrapStates,
   type ServerTrapApi,
@@ -204,7 +208,8 @@ import { createOpenStoryHandler } from '../server/turn/openStoryHandler.ts';
 
 export type GmCompositionDeps = {
   /** A service-role client: it bypasses row level security, so only a server host may hold it. */
-  admin: ServerBoardApi &
+  admin: ServerTownsfolkApi &
+    ServerBoardApi &
     ServerCampaignAccessApi &
     ServerCampaignBoardsApi &
     ServerBoardCreatorApi &
@@ -379,6 +384,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
+  const townsfolk = createServerTownsfolk(admin);
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const placeMany = createPlaceManyHandler({
@@ -408,6 +414,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
         boards: createServerBoardCreator(admin),
         roles,
         library: createServerMapLibrary(admin),
+        townsfolk,
         profiles: createServerProfiles(admin),
         visionFor,
         newId,
@@ -525,6 +532,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     boards,
     walks: createServerWalkStore(admin),
     scripts: deps.ambientScripts,
+    townsfolk,
     movementFor,
     visionFor,
   });

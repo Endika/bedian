@@ -114,6 +114,7 @@ function fakeAdmin(existing: string | null) {
       },
       eq: (column: string, value: unknown) => {
         asked.push([table, 'eq', column, value]);
+        if (table === 'place_townsfolk') return done([]);
         if (column === 'id') boardId = value as string;
         if (table === 'tokens') return done(rowsOf[value as string]);
         return chain;

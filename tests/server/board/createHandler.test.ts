@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { packMap } from '../../../src/application/board/mapCodec';
+import { MAX_BOARD_TOKENS } from '../../../src/domain/board/BoardToken';
 import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { isZoneVisibleToPlayers } from '../../../src/domain/board/privacy';
@@ -8,7 +9,8 @@ import {
   createBoardMaker,
   createCreateHandler,
 } from '../../../src/server/board/createHandler';
-import { openMap, withEdge } from '../../domain/board/moveFixtures';
+import { MAREA, neighbour, ODO, personId, TOWN } from '../../domain/ambient/townFixtures';
+import { openMap, pawn, withEdge } from '../../domain/board/moveFixtures';
 import { createFakeBoardCreator, createFakeMapLibrary } from '../../fakes/fakeBoardCreator';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { board, visionFor } from './boardFixtures';
@@ -107,6 +109,7 @@ function setup(deps: Partial<CreateHandlerDeps> = {}) {
     boards,
     roles,
     library,
+    townsfolk: { ofMap: async () => [] },
     profiles: roles,
     visionFor,
     newId: newId({ n: 0 }),
@@ -341,6 +344,51 @@ describe('making a board from a map', () => {
   });
 });
 
+describe('the people of the places the map shows', () => {
+  test('stand on the board, after its pieces, for all to see', async () => {
+    const asked: string[][] = [];
+    const townsfolk = {
+      ofMap: async (...of: [string, string]) => {
+        asked.push(of);
+        return [TOWN, { people: [neighbour(3)], talks: [] }];
+      },
+    };
+    const { boards, create } = setup({ townsfolk });
+    await create('gm');
+    expect(asked).toStrictEqual([[CAMPAIGN, MAP]]);
+    const pieces = libraryMap().tokens.length;
+    const people = boards.made[0]?.tokens.slice(pieces) ?? [];
+    expect(people.map(({ label, ambientScript }) => [label, ambientScript])).toStrictEqual([
+      ['Marea', MAREA.id],
+      ['Odo', ODO.id],
+      ['Vecino 3', personId(3)],
+    ]);
+    for (const token of people) {
+      expect(token).toMatchObject({
+        side: 'ambient',
+        size: 1,
+        category: 'medium',
+        hidden: false,
+        speedFeet: 30,
+        ownerId: null,
+      });
+    }
+    expect(new Set(boards.made[0]?.tokens.map(({ id }) => id)).size).toBe(pieces + 3);
+  });
+
+  test('stay out when the board has no room for more pieces', async () => {
+    const library = createFakeMapLibrary();
+    const crowd = Array.from({ length: MAX_BOARD_TOKENS - 1 }, (_, index) =>
+      pawn(`k${index}`, index % 20, Math.floor(index / 20)),
+    );
+    library.add('gm', MAP, openMap(20, 20, crowd));
+    const { boards, create } = setup({ library, townsfolk: { ofMap: async () => [TOWN] } });
+    await create('gm');
+    expect(boards.made[0]?.tokens).toHaveLength(MAX_BOARD_TOKENS);
+    expect(boards.made[0]?.tokens.at(-1)?.label).toBe('Marea');
+  });
+});
+
 describe('making a board named after its map', () => {
   test.each([['no more than sixty characters of it', 'ñ'.repeat(70), 'ñ'.repeat(60)]])(
     'with no name given the board takes %s',
@@ -353,6 +401,7 @@ describe('making a board named after its map', () => {
         boards,
         roles,
         library,
+        townsfolk: { ofMap: async () => [] },
         profiles: roles,
         visionFor,
         newId: newId({ n: 0 }),
