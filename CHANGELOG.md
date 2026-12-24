@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.305.0](https://github.com/Endika/bedian/compare/v0.304.1...v0.305.0) (2026-12-24)
+
+
+### Features
+
+* put beside the party whoever takes a seat with the adventure under way ([339f19a](https://github.com/Endika/bedian/commit/339f19af19ec983cdad2cadbf7a688f520877dc6))
+
+
+### Bug Fixes
+
+* lay out the attacks and the targets to pick in rows, with room for the chat ([e35a42c](https://github.com/Endika/bedian/commit/e35a42ce986eb8313b3b74492bfcaf4f8aab09e0))
+* let the game master spend the action of who binds a wound or uses an object ([08b2f2a](https://github.com/Endika/bedian/commit/08b2f2aa3d18714908b8c6aae2e75dfbee692339))
+* let whoever makes the table create a character for their own seat ([7f8e4c4](https://github.com/Endika/bedian/commit/7f8e4c4cf5213ffc8eee4c77adeecbeb850e1773))
+* say that the session is closed instead of asking the players to act ([0649735](https://github.com/Endika/bedian/commit/06497353575d636a4b33a358b52014021a249bde))
+
 ## [0.304.1](https://github.com/Endika/bedian/compare/v0.304.0...v0.304.1) (2026-12-24)
 
 
