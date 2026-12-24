@@ -134,7 +134,7 @@ describe('the equipment of the character', () => {
     expect(labels).not.toContain('Laúd');
   });
 
-  test('what is bought is not worn, and joins what the package gave', () => {
+  test('what is bought is not worn, but for the weapons, and joins what the package gave', () => {
     const base = play([
       { type: 'select-class', classId: 'fighter' },
       { type: 'select-species', speciesId: 'human' },
@@ -163,11 +163,14 @@ describe('the equipment of the character', () => {
     expect(held.find(({ itemId }) => itemId === 'greatsword')).toEqual({
       itemId: 'greatsword',
       quantity: 1,
-      equipped: false,
+      equipped: true,
     });
     expect(held.filter(({ itemId }) => itemId === 'chain-mail')).toHaveLength(1);
     expect(
       equipmentOf({ ...base, purchases: [{ itemId: 'chain-mail', quantity: 1 }] }, [], profile),
     ).toEqual([{ itemId: 'chain-mail', quantity: 1, equipped: false }]);
+    expect(
+      equipmentOf({ ...base, purchases: [{ itemId: 'mace', quantity: 1 }] }, [], profile),
+    ).toEqual([{ itemId: 'mace', quantity: 1, equipped: true }]);
   });
 });

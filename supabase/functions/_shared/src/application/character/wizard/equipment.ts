@@ -115,13 +115,14 @@ interface Line {
   readonly equipped: boolean;
 }
 
-/** The items the character holds: those of the packages as picked, and what it bought, each item once. */
+/** The items the character holds: those of the packages as picked, and what it bought, each item once. Every weapon is at hand, and the armour of the packages worn. */
 export function equipmentOf(
   draft: WizardDraft,
   packages: readonly EquipmentPackage[],
   profile: RuleProfile,
 ): EquipmentEntry[] {
   const armorIds = profile.armors.map(({ id }) => id);
+  const isWeapon = (itemId: string) => profile.weapons.some(({ id }) => id === itemId);
   const given: Omit<Line, 'equipped'>[] = packages.flatMap(({ items }) =>
     items.flatMap((stack) => {
       if (isCategory(stack)) {
@@ -136,8 +137,11 @@ export function equipmentOf(
     .slice(0, chosenToolCount(packages))
     .map((itemId) => ({ itemId, quantity: 1 }));
   const lines: Line[] = [
-    ...[...given, ...tools].map((line) => ({ ...line, equipped: armorIds.includes(line.itemId) })),
-    ...draft.purchases.map((purchase) => ({ ...purchase, equipped: false })),
+    ...[...given, ...tools].map((line) => ({
+      ...line,
+      equipped: armorIds.includes(line.itemId) || isWeapon(line.itemId),
+    })),
+    ...draft.purchases.map((purchase) => ({ ...purchase, equipped: isWeapon(purchase.itemId) })),
   ];
   return [...new Set(lines.map(({ itemId }) => itemId))].map((itemId) => {
     const same = lines.filter((line) => line.itemId === itemId);
