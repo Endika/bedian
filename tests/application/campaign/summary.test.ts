@@ -15,7 +15,7 @@ describe('summary text', () => {
   });
 
   const summary = (id: string, kind: 'sandbox' | 'campaign', memberCount: number) =>
-    ({ id, title: `T${id}`, kind, role: 'gm', memberCount, createdAt: '' }) as const;
+    ({ id, title: `T${id}`, kind, role: 'gm', memberCount, createdAt: '', ended: false }) as const;
 
   test('the list has the quick game first with its lead, then the campaigns in order', () => {
     expect(
@@ -41,6 +41,11 @@ describe('summary text', () => {
       },
       { id: 'b', title: 'Tb', path: '/campanas/b/mesa', lead: null, detail: 'Diriges · 1 persona' },
     ]);
+  });
+
+  test('a campaign whose adventure is over says so', () => {
+    const [, over] = listedGames([{ ...summary('a', 'campaign', 2), ended: true }]);
+    expect(over?.detail).toBe('Diriges · 2 personas · Aventura terminada');
   });
 
   test('the list has the quick game first even before it was ever opened', () => {

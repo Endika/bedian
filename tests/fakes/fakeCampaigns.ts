@@ -137,6 +137,7 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
               role: row.members.get(userId) as CampaignRole,
               memberCount: row.members.size,
               createdAt: row.createdAt,
+              ended: false,
             }))
             .sort(
               (a, b) =>

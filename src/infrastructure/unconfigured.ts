@@ -12,6 +12,7 @@ import type { CampaignWriter } from '../application/campaign/dossier/CampaignWri
 import type { DossierRepository } from '../application/campaign/dossier/DossierRepository';
 import type { HomebrewGrants } from '../application/campaign/HomebrewGrants';
 import type { HomebrewRulings } from '../application/campaign/HomebrewRulings';
+import type { EndingGateway } from '../application/campaign/play/EndingGateway';
 import type { CharacterRepository } from '../application/character/CharacterRepository';
 import type { CombatGateway } from '../application/combat/CombatGateway';
 import type { DiceGateway } from '../application/dice/DiceGateway';
@@ -258,6 +259,10 @@ export function createUnconfiguredTurn(): TurnGateway {
     endGmAnswer: async () => UNAVAILABLE,
     retry: async () => UNAVAILABLE,
   };
+}
+
+export function createUnconfiguredEnding(): EndingGateway {
+  return { read: async () => UNAVAILABLE, end: async () => UNAVAILABLE };
 }
 
 export function createUnconfiguredSessions(): SessionGateway {

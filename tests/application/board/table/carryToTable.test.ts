@@ -17,6 +17,7 @@ const summary = (over: Partial<CampaignSummary>): CampaignSummary => ({
   kind: 'campaign',
   role: 'gm',
   memberCount: 2,
+  ended: false,
   createdAt: '2026-12-01T10:00:00.000Z',
   ...over,
 });
