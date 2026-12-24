@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.310.2](https://github.com/Endika/bedian/compare/v0.310.1...v0.310.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* stop saying that the session is closed once somebody plays on ([e115d24](https://github.com/Endika/bedian/commit/e115d24577a576da967066f2b3af9d208bf9b688))
+
 ## [0.310.1](https://github.com/Endika/bedian/compare/v0.310.0...v0.310.1) (2026-12-24)
 
 
