@@ -83,7 +83,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const [selectedTab, setSelectedTab] = useState<TableTab>('board');
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
   const [cellFeet, setCellFeet] = useState<number | null>(null);
-  const sheet = useSheetShown(boardTokens, { userId, isGm });
+  const sheet = useSheetShown(boardTokens, { userId, isGm }, seats);
   const withCopilot = isGm && gmMode === 'copiloto';
   const tabs = visibleTabs(withCopilot, wide, sheet.target !== null, combat.view !== null);
   const alone = tabs.length < 2;
