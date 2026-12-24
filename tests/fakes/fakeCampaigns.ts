@@ -87,6 +87,7 @@ export function createFakeCampaignStore(options: FakeCampaignsOptions = {}): Fak
     ...row.table,
     allowPhysicalDice: row.allowPhysicalDice,
     role,
+    gmId: row.ownerId,
   });
 
   return {

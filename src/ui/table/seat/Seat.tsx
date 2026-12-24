@@ -132,7 +132,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     tokens: boardTokens,
     isGm,
   });
-  const names = useNames(userId, seats, boardTokens);
+  const names = useNames(userId, seats, boardTokens, settings.gmId);
 
   const combatPanel = (shown: CombatView) => (
     <CombatPanel combat={shown} tokens={boardTokens} whole={asGm} speakers={names.speakers} />
@@ -226,6 +226,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             role={role}
             userId={userId}
             unit={distanceUnit}
+            gmId={settings.gmId}
             barColors={barColors}
             blows={animates && fightOn(record.events) ? { landed: hold.landed } : undefined}
             overlay={
@@ -276,7 +277,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             isGm={isGm}
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
-            queued={turn.state.phase !== 'players'}
+            queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             active={tab === 'chat'}
             rolling={
               <Rolling

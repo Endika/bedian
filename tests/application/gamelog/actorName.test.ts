@@ -4,6 +4,7 @@ import { actorName, type NameBook } from '../../../src/application/gamelog/actor
 const book = (over: Partial<NameBook> = {}): NameBook => ({
   userId: 'ana',
   ownName: 'Ana',
+  gmId: 'ivo',
   nameOf: (id) => (id === 'eva' ? 'Eva' : undefined),
   companionName: (id) => (id === 'c1' ? 'Bruni' : undefined),
   ...over,
@@ -26,6 +27,11 @@ describe('actorName', () => {
 
   test('uses the name of another member, or someone', () => {
     expect(actorName({ kind: 'person', userId: 'eva' }, book())).toBe('Eva');
-    expect(actorName({ kind: 'person', userId: 'ivo' }, book())).toBe('Alguien de la mesa');
+    expect(actorName({ kind: 'person', userId: 'leo' }, book())).toBe('Alguien de la mesa');
+  });
+
+  test('calls the person who directs the master, unless a seat gives them a name', () => {
+    expect(actorName({ kind: 'person', userId: 'ivo' }, book())).toBe('El máster');
+    expect(actorName({ kind: 'person', userId: 'eva' }, book({ gmId: 'eva' }))).toBe('Eva');
   });
 });

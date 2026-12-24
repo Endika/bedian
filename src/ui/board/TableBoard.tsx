@@ -44,6 +44,8 @@ type Props = {
   /** What distances are shown in; the table has its own from its settings. */
   unit: DistanceUnit;
   /** The colours of the three bars of a token at this table, from its settings. */
+  /** Who directs the table, once known. */
+  gmId: string | null;
   barColors: BarColors;
   /** What goes over the board that is shown, such as the die; see `BoardStage`. */
   overlay?: BoardOverlay | undefined;
@@ -84,6 +86,7 @@ export function TableBoard({
   role,
   userId,
   unit,
+  gmId,
   barColors,
   overlay,
   blows,
@@ -253,6 +256,7 @@ export function TableBoard({
         userId={userId}
         role={role}
         unit={unit}
+        gmId={gmId}
         barColors={barColors}
         overlay={overlay}
         blows={blows}

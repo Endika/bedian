@@ -38,7 +38,7 @@ type TableSettingsColumns = {
   bar_colors: string[];
 };
 
-export type SettingsRow = TableSettingsColumns & { allow_physical_dice: boolean };
+export type SettingsRow = TableSettingsColumns & { owner_id: string; allow_physical_dice: boolean };
 
 export type ExportedCampaignRow = TableSettingsColumns & {
   id: string;
@@ -67,7 +67,7 @@ export type CreatedCampaignRow = Omit<CampaignRow, 'owner_id'>;
 
 const CREATED_COLUMNS = 'id,title,profile_id,kind,created_at';
 const SETTINGS_COLUMNS =
-  'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length,bar_colors';
+  'owner_id,allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length,bar_colors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -168,7 +168,8 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
     // A table the person does not belong to is not there for them.
     if (!data) return NOT_ALLOWED;
     const table = tableSettingsFromRow(data);
-    if (!table || typeof data.allow_physical_dice !== 'boolean') return failure(null);
+    if (!table || typeof data.owner_id !== 'string') return failure(null);
+    if (typeof data.allow_physical_dice !== 'boolean') return failure(null);
     const gm = await api.rpc('is_campaign_gm', { c: campaignId });
     if (gm.error || typeof gm.data !== 'boolean') return failure(gm.error);
     return {
@@ -177,6 +178,7 @@ export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAcce
         ...table,
         allowPhysicalDice: data.allow_physical_dice,
         role: gm.data ? 'gm' : 'player',
+        gmId: data.owner_id,
       },
     };
   };

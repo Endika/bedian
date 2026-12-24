@@ -20,6 +20,7 @@ const tableColumns = {
   bar_colors: ['#c93c3c', '#3f9d57', '#3b78d4'],
 };
 const settingsRow = (overrides = {}) => ({
+  owner_id: ANA,
   allow_physical_dice: false,
   ...tableColumns,
   ...overrides,
@@ -198,7 +199,7 @@ const CALL_SELECT = {
   args: {
     table: 'campaigns',
     columns:
-      'allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length,bar_colors',
+      'owner_id,allow_physical_dice,play_mode,gm_mode,lines,veils,romance,distance_unit,reply_length,bar_colors',
     column: 'id',
     value: ID,
   },
@@ -210,7 +211,7 @@ describe('getSettings', () => {
     const api = createFakeCampaignsApi({ settings: settingsRow(), gm: true });
     expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm', gmId: ANA },
     });
     expect(api.calls).toStrictEqual([CALL_SELECT, CALL_GM]);
   });
@@ -243,6 +244,7 @@ describe('getSettings', () => {
         replyLength: 'detallado',
         barColors: ['#111111', '#222222', '#333333'],
         role: 'player',
+        gmId: ANA,
       },
     });
   });
@@ -305,6 +307,7 @@ describe('getSettings', () => {
       { bar_colors: ['#111111', '#222222', '#33333'] },
       { allow_physical_dice: 'true' },
       { allow_physical_dice: null },
+      { owner_id: null },
     ]) {
       const api = createFakeCampaignsApi({ settings: settingsRow(bad), gm: true });
       expect(await createSupabaseCampaigns(api).getSettings(ID)).toStrictEqual(failed('unknown'));
@@ -336,7 +339,7 @@ describe('setPhysicalDice', () => {
     const api = createFakeCampaignsApi({ physical: true, settings: settingsRow(), gm: true });
     expect(await createSupabaseCampaigns(api).setPhysicalDice(ID, true)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm', gmId: ANA },
     });
     expect(api.calls).toStrictEqual([
       {
@@ -437,7 +440,7 @@ describe('setTableSettings', () => {
     const api = createFakeCampaignsApi({ settings: stored, gm: true });
     expect(await createSupabaseCampaigns(api).setTableSettings(ID, chosen)).toStrictEqual({
       ok: true,
-      value: { ...chosen, allowPhysicalDice: false, role: 'gm' },
+      value: { ...chosen, allowPhysicalDice: false, role: 'gm', gmId: ANA },
     });
     expect(api.calls).toStrictEqual([call, CALL_SELECT, CALL_GM]);
   });

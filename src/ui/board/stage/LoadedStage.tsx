@@ -64,6 +64,8 @@ export type StageProps = {
   /** What distances are shown in at this table. */
   unit: DistanceUnit;
   /** The colours of the three bars of a token at this table. */
+  /** Who directs the table, once known. */
+  gmId: string | null;
   barColors: BarColors;
   /** Drawn over the map and its pieces, without taking clicks. */
   overlay?: BoardOverlay | undefined;
@@ -110,6 +112,7 @@ export function LoadedStage({
   userId,
   role,
   unit,
+  gmId,
   barColors,
   overlay,
   blows,
@@ -188,8 +191,8 @@ export function LoadedStage({
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
   const bubbles = useSpeechBubbles(campaignId, map.tokens, saying);
   const speakers = useMemo(
-    () => createSpeakers({ seats: tableSeats, tokens: view.tokens, viewerId: userId }),
-    [tableSeats, view.tokens, userId],
+    () => createSpeakers({ seats: tableSeats, tokens: view.tokens, viewerId: userId, gmId }),
+    [tableSeats, view.tokens, userId, gmId],
   );
 
   useShown(onShown);

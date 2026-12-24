@@ -8,14 +8,12 @@ import type { BoardToken } from '../../../domain/board/BoardToken';
 import { useProfile } from '../../auth/ProfileProvider';
 import type { useSeatList } from '../../board/useSeats';
 
-const YOU = 'Tú';
-const SOMEONE = 'Alguien de la mesa';
-
 /** What those at the table are called, as whoever looks reads it. */
 export function useNames(
   userId: string,
   seats: ReturnType<typeof useSeatList>['seats'],
   tokens: readonly BoardToken[],
+  gmId: string | null,
 ) {
   const { displayName } = useProfile();
   const nameOf = useCallback(
@@ -23,8 +21,8 @@ export function useNames(
     [seats],
   );
   const speakers = useMemo(
-    () => createSpeakers({ seats, tokens, viewerId: userId }),
-    [seats, tokens, userId],
+    () => createSpeakers({ seats, tokens, viewerId: userId, gmId }),
+    [seats, tokens, userId, gmId],
   );
   const whoOfActor = useCallback(
     (actor: GameActor) =>
@@ -32,14 +30,14 @@ export function useNames(
         userId,
         ownName: displayName,
         nameOf,
+        gmId,
         companionName: (id) => {
           const seat = seats.find((candidate) => candidate.id === id);
           return seat && principalOf(seat)?.name;
         },
       }),
-    [userId, displayName, seats, nameOf],
+    [userId, displayName, seats, nameOf, gmId],
   );
-  const whoOfRoll = ({ actorId }: RollMessage) =>
-    actorId === userId ? (displayName ?? YOU) : (nameOf(actorId) ?? SOMEONE);
+  const whoOfRoll = ({ actorId }: RollMessage) => whoOfActor({ kind: 'person', userId: actorId });
   return { speakers, whoOfActor, whoOfRoll };
 }

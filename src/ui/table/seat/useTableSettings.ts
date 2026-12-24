@@ -7,9 +7,10 @@ import type { GmMode } from '../../../domain/campaign/tableSettings';
 import { useServices } from '../../services/ServicesProvider';
 
 type Known = {
-  /** Null, as the mode, until the settings are read. */
+  /** Null, as the mode and who directs, until the settings are read. */
   role: CampaignRole | null;
   gmMode: GmMode | null;
+  gmId: string | null;
   distanceUnit: DistanceUnit;
   barColors: BarColors;
   allowPhysicalDice: boolean;
@@ -18,6 +19,7 @@ type Known = {
 const UNREAD: Known = {
   role: null,
   gmMode: null,
+  gmId: null,
   distanceUnit: DEFAULT_DISTANCE_UNIT,
   barColors: DEFAULT_BAR_COLORS,
   allowPhysicalDice: false,

@@ -151,10 +151,10 @@ describe('speech bubbles on the board', () => {
     await t.say('speech', 'Yo iré delante');
     await t.heardChat();
     const [bubble] = bubbles();
-    expect(bubble?.getAttribute('data-tint')).toBe('neutral');
+    expect(bubble?.getAttribute('data-tint')).toBe('gm');
     expect(bubble?.querySelector('[aria-label="Habla tu personaje"]')?.textContent).toBe('tú');
     const line = await screen.findByText(/Yo iré delante/, { selector: 'li' });
-    expect(line.querySelector('.chat-portrait')?.getAttribute('data-tint')).toBe('neutral');
+    expect(line.querySelector('.chat-portrait')?.getAttribute('data-tint')).toBe('gm');
     expect(line.querySelector('.chat-you')).not.toBeNull();
   });
 
