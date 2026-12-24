@@ -178,6 +178,14 @@ describe('the prompt of a completion', () => {
     `);
   });
 
+  test('tells who a creature is in the story', () => {
+    const whole = makeLinkedDossier();
+    const [first] = whole.encounters;
+    const foeList = [{ ...first!.foeList[0]!, monsterId: 'goblin-boss', count: 1, name: 'Gorrak' }];
+    const { user } = promptOf({ ...whole, encounters: [{ ...first!, foeList }] });
+    expect(user).toContain('"foes":"1 × goblin-boss (Gorrak)"');
+  });
+
   test('tells what is written with short names, and what is missing', () => {
     const whole = makeLinkedDossier();
     const { user } = promptOf({

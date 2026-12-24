@@ -1,4 +1,5 @@
 // Generated from src/domain/campaign/dossier/linkLegacyDossier.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_LABEL_LENGTH } from '../../board/GridMap.ts';
 import type { Dossier, DossierEncounter, DossierFoe } from './Dossier.ts';
 import { FOE_SEPARATOR, parseFoePart } from './foeText.ts';
 import { MAX_FOE_COUNT, MAX_LINKED, parseDossier } from './parseDossier.ts';
@@ -34,18 +35,23 @@ function byKey<T>(items: readonly T[], key: (item: T) => string): Map<string, T 
 }
 
 function foesOf(encounter: DossierEncounter, ids: Map<string, string | null>): DossierFoe[] {
-  const counts = new Map<string, number>();
+  const asked = new Map<string, Omit<DossierFoe, 'monsterId'>>();
   for (const part of encounter.foes.split(FOE_SEPARATOR)) {
     const foe = parseFoePart(part);
     if (foe === null) continue;
     const monsterId = ids.get(squash(foe.name));
     if (!monsterId) continue;
-    counts.set(monsterId, (counts.get(monsterId) ?? 0) + foe.count);
+    const before = asked.get(monsterId);
+    const called = before?.name ?? foe.called?.slice(0, MAX_LABEL_LENGTH).trimEnd();
+    asked.set(monsterId, {
+      count: (before?.count ?? 0) + foe.count,
+      ...(called === undefined ? {} : { name: called }),
+    });
   }
-  return [...counts]
-    .filter(([, count]) => count <= MAX_FOE_COUNT)
+  return [...asked]
+    .filter(([, { count }]) => count <= MAX_FOE_COUNT)
     .slice(0, MAX_LINKED)
-    .map(([monsterId, count]) => ({ monsterId, count }));
+    .map(([monsterId, foe]) => ({ monsterId, ...foe }));
 }
 
 const hasLinks = (dossier: Dossier): boolean =>
@@ -57,7 +63,7 @@ const hasLinks = (dossier: Dossier): boolean =>
 
 /**
  * Gives each encounter the creatures its `foes` text names as the compendium does (case, accents and
- * punctuation do not count), a creature named twice with the sum of its counts. What does not match
+ * punctuation do not count), a creature named twice with the sum of its counts, and the name of who it is when the text says so. What does not match
  * stays in the text, which is never touched.
  */
 export function linkFoes(dossier: Dossier, creatures: readonly CreatureName[]): LinkedDossier {
