@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   askEvery,
   changesBoardList,
+  changesSheets,
   isNoticeOf,
   LIVE_SAFETY_MS,
   movesBoard,
@@ -63,4 +64,10 @@ describe('askEvery', () => {
     expect(askEvery('live', 5000)).toBe(LIVE_SAFETY_MS);
     expect(LIVE_SAFETY_MS).toBeGreaterThan(5000);
   });
+});
+
+test('a fight and what is told at the table may change the sheets, and a board does not', () => {
+  expect(changesSheets({ kind: 'combat' } as TableNotice)).toBe(true);
+  expect(changesSheets({ kind: 'events' } as TableNotice)).toBe(true);
+  expect(changesSheets({ kind: 'boards' } as TableNotice)).toBe(false);
 });
