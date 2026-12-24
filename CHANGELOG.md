@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.293.1](https://github.com/Endika/bedian/compare/v0.293.0...v0.293.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **table:** open the sheet of the character the person plays ([0232ffc](https://github.com/Endika/bedian/commit/0232ffc5f1af89bb34f4bba06b34a844cab9a594))
+
 ## [0.293.0](https://github.com/Endika/bedian/compare/v0.292.1...v0.293.0) (2026-12-24)
 
 
