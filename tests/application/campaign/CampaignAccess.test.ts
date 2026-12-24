@@ -149,7 +149,7 @@ describe('physical dice', () => {
     store.addPlayer(id, 'ben');
     expect(await store.as('ben').getSettings(id)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'player' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'player', gmId: 'ana' },
     });
     expect(await store.as('ben').setPhysicalDice(id, true)).toStrictEqual({
       ok: false,
@@ -157,11 +157,11 @@ describe('physical dice', () => {
     });
     expect(await store.as('ana').setPhysicalDice(id, true)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'gm', gmId: 'ana' },
     });
     expect(await store.as('ben').getSettings(id)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'player' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: true, role: 'player', gmId: 'ana' },
     });
   });
 
@@ -172,7 +172,7 @@ describe('physical dice', () => {
     await store.as('ana').setPhysicalDice(one, true);
     expect(await store.as('ana').getSettings(two)).toStrictEqual({
       ok: true,
-      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm' },
+      value: { ...DEFAULT_TABLE_SETTINGS, allowPhysicalDice: false, role: 'gm', gmId: 'ana' },
     });
     const exported = await store.as('ana').exportAll();
     expect(exported.ok && Object.keys(exported.value[0] ?? {})).not.toContain('allowPhysicalDice');

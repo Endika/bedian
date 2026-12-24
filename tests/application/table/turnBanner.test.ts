@@ -193,6 +193,10 @@ describe('in a combat', () => {
       action: 'end-answer',
     });
     expect(turnBanner(person, player, seats, true, view(goblins)).text).toBe(
+      'Asalto 2 · El máster juega el turno de Goblin (3)',
+    );
+    const unseen = view(entry({ current: true, label: null }));
+    expect(turnBanner(person, player, seats, true, unseen).text).toBe(
       'Asalto 2 · El máster está respondiendo…',
     );
     const review = ai({ gmStep: 'review' });

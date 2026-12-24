@@ -127,7 +127,14 @@ export function turnBanner(
       if (state.gmStep === 'person') {
         return viewer.isGm
           ? banner(inRound(fight, 'Te toca responder'), null, 'end-answer')
-          : banner(inRound(fight, 'El máster está respondiendo…'));
+          : banner(
+              inRound(
+                fight,
+                fight?.current.label
+                  ? `El máster juega el turno de ${entryName(fight.current)}`
+                  : 'El máster está respondiendo…',
+              ),
+            );
       }
       return banner(
         inRound(
