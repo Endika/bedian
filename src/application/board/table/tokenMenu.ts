@@ -1,12 +1,11 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { COVER_SIDES, type TokenCover } from '../../../domain/board/BoardToken';
-import { MAX_LABEL_LENGTH, type TokenSide } from '../../../domain/board/GridMap';
+import { MAX_LABEL_LENGTH, TOKEN_SIDES, type TokenSide } from '../../../domain/board/GridMap';
 import type { Seat } from '../../campaign/CampaignSeats';
 import { ATTACK_WITH, END_TURN, SAVE_WITH } from '../../combat/combatTexts';
 import { counted } from '../../shared/plural';
 import type { PatchTokenRequest } from '../BoardGateway';
 import { SIDE_LABELS } from '../editor/entities';
-import { PIECE_KINDS } from './pieces';
 import {
   type BarStep,
   type BarsCommand,
@@ -310,13 +309,13 @@ const sideCommand = (token: BoardToken, side: TokenSide): PatchCommand => ({
  * first: it leaves the party, loses its owner and its seat is left with no token.
  */
 export function sideEntries(token: BoardToken): MenuEntry[] {
-  return PIECE_KINDS.filter((kind) => kind.side !== token.side).map((kind) => ({
-    id: `side-${kind.side}`,
-    label: kind.label,
+  return TOKEN_SIDES.filter((side) => side !== token.side).map((side) => ({
+    id: `side-${side}`,
+    label: SIDE_LABELS[side],
     command:
       token.side === 'party' && token.ownerId !== null
-        ? { kind: 'step', step: { leave: kind.side } }
-        : sideCommand(token, kind.side),
+        ? { kind: 'step', step: { leave: side } }
+        : sideCommand(token, side),
   }));
 }
 

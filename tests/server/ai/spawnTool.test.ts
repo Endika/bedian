@@ -80,6 +80,12 @@ describe('spawn_token', () => {
     expect(placed()).toMatchObject([{ side: 'neutral', monsterId: null, category: 'medium' }]);
   });
 
+  test('gives whoever it puts the face the call picks', async () => {
+    const { run, placed } = setup();
+    await run({ side: 'neutral', label: 'Tilda', portrait: 'gente-tabernera' });
+    expect(placed()).toMatchObject([{ defaultPortrait: 'gente-tabernera' }]);
+  });
+
   test('gives a big one its size, and says who cannot speak', async () => {
     const ogre = setup();
     await ogre.run({ side: 'foe', label: 'Bruto', creature: 'Ogro' });

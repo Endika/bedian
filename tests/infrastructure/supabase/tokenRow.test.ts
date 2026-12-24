@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { type StoredTokenRow, toToken } from '../../../src/infrastructure/supabase/tokenRow';
+import {
+  type StoredTokenRow,
+  toToken,
+  toTokenRow,
+} from '../../../src/infrastructure/supabase/tokenRow';
 
 const row = (overrides: Partial<StoredTokenRow> = {}): StoredTokenRow => ({
   id: 't1',
@@ -148,4 +152,19 @@ test('a background character wears the portrait of its script, if there is one',
   const wears = (ambient_script: string) => toToken(row({ side: 'ambient', ambient_script }));
   expect(wears('cantante-de-taberna').defaultPortrait).toBe('gente-juglar');
   expect(wears('zorro-curioso').defaultPortrait).toBeNull();
+});
+
+describe('the portrait of a person a token was given', () => {
+  const given = (over: object = {}) => toToken(row({ portrait: 'gente-nina', ...over }));
+
+  test('is worn before the picture of what it is made from, and kept when it is written', () => {
+    expect(given().defaultPortrait).toBe('gente-nina');
+    expect(given({ monster_id: 'owlbear' }).defaultPortrait).toBe('gente-nina');
+    expect(toTokenRow(given()).portrait).toBe('gente-nina');
+  });
+
+  test('is not made up of the picture of a creature, nor when there is none', () => {
+    expect(toTokenRow(toToken(row({ monster_id: 'owlbear' }))).portrait).toBeNull();
+    expect(toTokenRow(toToken(row())).portrait).toBeNull();
+  });
 });

@@ -6,7 +6,7 @@ import { summariseSession } from '../application/ai/sessionSummary';
 import { draftTown } from '../application/ai/townDraft';
 import { mapToJson } from '../application/board/generated/mapJson';
 import { companionToJson } from '../application/campaign/companion/companionJson';
-import { PEOPLE_PORTRAITS } from '../content/people/portraits';
+import { PEOPLE_PORTRAITS } from '../domain/board/peoplePortraits';
 import { createServerBoardStore } from '../infrastructure/supabase/serverBoardStore';
 import { createServerRoles } from '../infrastructure/supabase/serverCampaignAccess';
 import { createServerPartyLocator } from '../infrastructure/supabase/serverCampaignBoards';

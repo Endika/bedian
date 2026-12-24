@@ -13,6 +13,8 @@ export type CustomTokenSpec = {
   ambientScript?: string | null;
   /** The slug of the bestiary creature it is made from; none when left out. */
   monsterId?: string | null;
+  /** The portrait of a person to wear; the face of what it is made from when left out. */
+  portrait?: string | null;
   /** The top left cell of the square it covers. */
   x: number;
   y: number;

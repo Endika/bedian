@@ -11,6 +11,7 @@ const member = (label: string, dx: number, dy: number, category: SizeCategory = 
   category,
   ambientScript: null,
   monsterId: null,
+  defaultPortrait: null,
   speedFeet: 30,
   hidden: false,
   noticeDc: null,

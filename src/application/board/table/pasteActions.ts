@@ -70,6 +70,7 @@ export async function sendPaste(
             category: token.category,
             ambientScript: token.ambientScript,
             monsterId: token.monsterId,
+            portrait: token.defaultPortrait,
             x: at.x,
             y: at.y,
             speedFeet: token.speedFeet,

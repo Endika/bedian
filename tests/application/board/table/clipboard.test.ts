@@ -14,6 +14,7 @@ const token = (label: string) => ({
   category: 'large' as const,
   ambientScript: null,
   monsterId: null,
+  defaultPortrait: null,
   speedFeet: 25,
   hidden: false,
   noticeDc: null,
@@ -43,7 +44,7 @@ function memory() {
 
 describe('the clipboard key', () => {
   test('is one per campaign', () => {
-    expect(clipboardKey('c1')).toBe('bedian.table.clipboard.v4.c1');
+    expect(clipboardKey('c1')).toBe('bedian.table.clipboard.v5.c1');
     expect(clipboardKey('c2')).not.toBe(clipboardKey('c1'));
   });
 });
@@ -52,7 +53,7 @@ describe('keeping the clipboard', () => {
   test.each([copy, cut])('is read back as it was written, a copy or a cut', (value) => {
     const storage = memory();
     writeClipboard(storage, 'c1', value);
-    expect(storage.values.get('bedian.table.clipboard.v4.c1')).toBe(JSON.stringify(value));
+    expect(storage.values.get('bedian.table.clipboard.v5.c1')).toBe(JSON.stringify(value));
     expect(readClipboard(storage, 'c1')).toStrictEqual(value);
   });
 

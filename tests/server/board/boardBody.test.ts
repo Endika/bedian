@@ -200,12 +200,24 @@ describe('a token to place', () => {
     ownerId: null,
     hpCurrent: null,
     hpMax: null,
+    defaultPortrait: null,
   };
 
   test('is read with none of what it does not say', () => {
     expect(place({ size: 2, id: 'x' })).toStrictEqual({ ...board, token: read });
     const nothing = { ambientScript: null, monsterId: null, noticeDc: null, ownerId: null };
     expect(place({ ...nothing, hp: null })).toStrictEqual({ ...board, token: read });
+  });
+
+  test('may wear the portrait of a person, and of nothing else', () => {
+    expect(place({ portrait: 'gente-nina' })?.token).toStrictEqual({
+      ...read,
+      defaultPortrait: 'gente-nina',
+    });
+    expect(place({ portrait: null })?.token).toStrictEqual(read);
+    for (const portrait of ['creature:orc', 'elfo-f-magico', 'nadie', '', 3]) {
+      expect(place({ portrait }), String(portrait)).toBeNull();
+    }
   });
 
   test('is read with what it says, each thing for the sides that may have it', () => {

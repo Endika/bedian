@@ -1,14 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
-  ALLY,
   ambientPiece,
+  CREATURE_SIDES,
   clampCell,
+  creaturePiece,
   dropOn,
   type NewPiece,
-  newPiece,
-  PIECE_KINDS,
-  type PieceKind,
   pendingCast,
+  personPiece,
   placeRequest,
 } from '../../../../src/application/board/table/pieces';
 import type { Seat } from '../../../../src/application/campaign/CampaignSeats';
@@ -36,56 +35,51 @@ const seat = (over: Partial<Seat> = {}): Seat => ({
   ...over,
 });
 
-describe('the kinds of piece', () => {
-  test('are of the party, hostile, neutral and scenery, named as the sides are', () => {
-    expect(PIECE_KINDS.map(({ id, label, side }) => [id, label, side])).toStrictEqual([
-      ['ally', 'Del grupo', 'party'],
-      ['foe', 'Hostil', 'foe'],
-      ['neutral', 'Neutral', 'neutral'],
-      ['scenery', 'Escenario', 'ambient'],
-    ]);
-    expect(PIECE_KINDS[0]).toBe(ALLY);
-  });
+describe('a creature of the bestiary', () => {
+  const wolf = { id: 'wolf', name: 'Lobo', sizes: ['large'] };
 
-  test('each has the name a piece of it bears until it is named', () => {
-    expect(PIECE_KINDS.map(({ name }) => name)).toStrictEqual([
-      'Ficha del grupo',
-      'Ficha hostil',
-      'Ficha neutral',
-      'Ficha de escenario',
-    ]);
-  });
-});
-
-describe('a new piece', () => {
-  test('is named as typed, of the side of its kind and with no owner', () => {
-    expect(newPiece(ALLY, '  Remedios ', 'large', null)).toStrictEqual({
-      label: 'Remedios',
-      side: 'party',
+  test('is a piece of its size, called after it, on the side it is put', () => {
+    expect(creaturePiece(wolf, ' ', 'foe')).toStrictEqual({
+      label: 'Lobo',
+      side: 'foe',
       category: 'large',
       ownerId: null,
       characterId: null,
+      monsterId: 'wolf',
     });
-    const foe = PIECE_KINDS.find((kind) => kind.id === 'foe') as PieceKind;
-    expect(newPiece(foe, 'Orco', 'medium', null).side).toBe('foe');
+    expect(CREATURE_SIDES.map(({ side, label }) => [side, label])).toStrictEqual([
+      ['foe', 'Hostil'],
+      ['neutral', 'Neutral'],
+      ['party', 'Aliado del grupo'],
+    ]);
   });
 
-  test('is named after its kind when no name is typed', () => {
-    expect(newPiece(ALLY, '   ', 'medium', null).label).toBe('Ficha del grupo');
-    expect(newPiece(ALLY, '', 'medium', null).label).toBe('Ficha del grupo');
+  test('takes the name typed, no longer than a token allows, cut by letters', () => {
+    const called = (name: string) => creaturePiece(wolf, name, 'party').label;
+    expect(called('  Colmillo ')).toBe('Colmillo');
+    expect(called('a'.repeat(41))).toBe('a'.repeat(40));
+    expect(called(`${'a'.repeat(39)}😀😀`)).toBe(`${'a'.repeat(39)}😀`);
+  });
+});
+
+describe('a person', () => {
+  const face = { id: 'gente-tabernera', name: 'Tabernera' };
+
+  test('is a neutral piece with the face picked, called as typed or after the face', () => {
+    expect(personPiece(face, 'Odila')).toStrictEqual({
+      label: 'Odila',
+      side: 'neutral',
+      category: 'medium',
+      ownerId: null,
+      characterId: null,
+      portrait: 'gente-tabernera',
+    });
+    expect(personPiece(face, '').label).toBe('Tabernera');
   });
 
-  test('remembers the creature of the bestiary it is made from, and a generic one has none', () => {
-    expect(newPiece(ALLY, 'Lobo', 'medium', 'wolf')).toMatchObject({ monsterId: 'wolf' });
-    expect('monsterId' in newPiece(ALLY, 'Lobo', 'medium', null)).toBe(false);
-  });
-
-  test('has a name no longer than a token allows, cut by letters', () => {
-    expect(newPiece(ALLY, 'a'.repeat(40), 'medium', null).label).toBe('a'.repeat(40));
-    expect(newPiece(ALLY, 'a'.repeat(41), 'medium', null).label).toBe('a'.repeat(40));
-    expect(newPiece(ALLY, `${'a'.repeat(39)}😀😀`, 'medium', null).label).toBe(
-      `${'a'.repeat(39)}😀`,
-    );
+  test('is placed with its face', () => {
+    const { token } = placeRequest('b1', 4, personPiece(face, ''), { x: 0, y: 0 });
+    expect(token).toMatchObject({ label: 'Tabernera', portrait: 'gente-tabernera' });
   });
 });
 

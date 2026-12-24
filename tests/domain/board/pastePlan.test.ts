@@ -9,6 +9,7 @@ const medium = (label: string, dx: number, dy: number) => ({
   category: 'medium' as const,
   ambientScript: null,
   monsterId: null,
+  defaultPortrait: null,
   speedFeet: 30,
   hidden: false,
   noticeDc: null,

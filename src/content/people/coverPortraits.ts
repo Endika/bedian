@@ -1,7 +1,7 @@
 import { creatureStockName } from '../../domain/board/creaturePortrait';
+import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits';
 import { STOCK_PORTRAITS } from '../../domain/character/defaultPortrait';
 import { ILLUSTRATED_CREATURES } from '../creatures/images';
-import { PEOPLE_PORTRAITS } from './portraits';
 
 /** The names of the stock portraits a disguise may show. */
 export const COVER_PORTRAITS: ReadonlySet<string> = new Set([

@@ -1,5 +1,6 @@
 // Generated from src/application/ai/tableTools.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap.ts';
+import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits.ts';
 import { coordinate, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from './toolSpec.ts';
 
 /** What stands on the table: the sheets, the tokens, the combat and the place. */
@@ -17,6 +18,10 @@ export const TABLE_TOOLS: readonly GmTool[] = [
         'The creature of the rules it is made from, by its name in Spanish, such as "Bandido": always for a foe, and for anybody who may end up in a fight',
         MAX_LABEL_LENGTH,
         false,
+      ),
+      portrait: oneOf(
+        PEOPLE_PORTRAITS.map(({ id }) => id),
+        'The face of a person on the board: choose the closest one for anybody who is not a monster',
       ),
     },
   },

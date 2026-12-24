@@ -33,6 +33,7 @@ const scenery = {
   category: 'medium' as const,
   ambientScript: null,
   monsterId: null,
+  defaultPortrait: null,
   x: 2,
   y: 2,
   speedFeet: 0,

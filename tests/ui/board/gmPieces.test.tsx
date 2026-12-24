@@ -161,7 +161,8 @@ describe('the panel of pieces', () => {
       .mockImplementation((query) => screenReporting(query, true));
     await table();
     wide.mockImplementation((query) => screenReporting(query, false));
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Colocar a Ficha del grupo' }));
+    pickPerson('Tabernera');
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Colocar a Tabernera' }));
     expect(document.querySelector('.table-pieces')).toBeNull();
     expect(document.querySelector('.table-placing-bar')).not.toBeNull();
   });
@@ -171,57 +172,31 @@ describe('the panel of pieces', () => {
     expect(screen.queryByRole('button', { name: 'Fichas' })).toBeNull();
   });
 
-  test('offers a new ally, foe, neutral or scenery of any size', async () => {
+  test('makes nobody up without a face or a creature', async () => {
     await table();
-    const kinds = within(within(panel()).getByLabelText('Tipo'))
-      .getAllByRole('option')
-      .map((option) => option.textContent);
-    expect(kinds).toStrictEqual(['Del grupo', 'Hostil', 'Neutral', 'Escenario']);
-    const sizes = within(within(panel()).getByLabelText('Tamaño')).getAllByRole('option');
-    expect(sizes).toHaveLength(6);
+    const headings = within(panel()).getAllByRole('heading', { level: 3 });
+    expect(headings.map(({ textContent }) => textContent)).toStrictEqual([
+      'Colocar personajes',
+      'Bestias y enemigos',
+      'Gente',
+      'Ambiente',
+    ]);
+    expect(within(panel()).queryByLabelText('Nombre')).toBeNull();
   });
 });
 
-describe('a new piece from the bestiary', () => {
-  const box = () => within(panel()).findByRole('combobox', { name: 'Buscar monstruo' });
-  const origin = (name: string) => within(panel()).getByRole('button', { name });
+const pickCreature = async (name: RegExp) => {
+  fireEvent.click(within(panel()).getByRole('button', { name: 'Abrir el bestiario' }));
+  fireEvent.focus(await within(panel()).findByRole('combobox', { name: 'Buscar monstruo' }));
+  fireEvent.click(within(panel()).getByRole('option', { name }));
+};
+const pickPerson = (name: string) => fireEvent.click(within(panel()).getByRole('radio', { name }));
 
-  test('is generic until the bestiary is asked for, and it is loaded only then', async () => {
-    await table();
-    expect(origin('Genérico').getAttribute('aria-pressed')).toBe('true');
-    expect(origin('Del bestiario').getAttribute('aria-pressed')).toBe('false');
-    expect(within(panel()).queryByRole('combobox', { name: 'Buscar monstruo' })).toBeNull();
-    fireEvent.click(origin('Del bestiario'));
-    expect(within(panel()).getByText('Abriendo el bestiario…')).toBeTruthy();
-    expect(await box()).toBeTruthy();
-    expect(origin('Del bestiario').getAttribute('aria-pressed')).toBe('true');
-  });
-
-  test('a monster fills the name, the size and the hostile kind', async () => {
-    await table();
-    fireEvent.click(origin('Del bestiario'));
-    const search = await box();
-    fireEvent.focus(search);
-    fireEvent.click(within(panel()).getByRole('option', { name: /Dragón rojo adulto/ }));
-    expect((within(panel()).getByLabelText('Nombre') as HTMLInputElement).value).toBe(
-      'Dragón rojo adulto',
-    );
-    expect((within(panel()).getByLabelText('Tamaño') as HTMLSelectElement).value).toBe('huge');
-    expect((within(panel()).getByLabelText('Tipo') as HTMLSelectElement).value).toBe('foe');
-    expect(chipOf('Dragón rojo adulto')).toBeTruthy();
-    fireEvent.keyDown(search, { key: 'ArrowDown' });
-    expect(
-      within(panel())
-        .getByRole('option', { name: /Dragón rojo adulto/ })
-        .getAttribute('aria-selected'),
-    ).toBe('true');
-  });
-
-  test('the piece made from a monster is placed with its name and size', async () => {
+describe('a creature of the bestiary', () => {
+  test('is a foe of its size called after it, and the bestiary is loaded only when asked for', async () => {
     const world = await table();
-    fireEvent.click(origin('Del bestiario'));
-    fireEvent.focus(await box());
-    fireEvent.click(within(panel()).getByRole('option', { name: /Goblin/ }));
+    expect(within(panel()).queryByRole('combobox', { name: 'Buscar monstruo' })).toBeNull();
+    await pickCreature(/Goblin/);
     fireEvent.dragStart(chipOf('Goblin'));
     dropAt(stageBox(), cell(2, 2));
     await waitFor(() => expect(tokens(world).some((token) => token.label === 'Goblin')).toBe(true));
@@ -229,6 +204,39 @@ describe('a new piece from the bestiary', () => {
       side: 'foe',
       category: 'small',
       monsterId: 'goblin',
+    });
+  });
+
+  test('may be an ally of the group with a name of its own', async () => {
+    const world = await table();
+    await pickCreature(/Goblin/);
+    fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Pipo' } });
+    fireEvent.change(within(panel()).getByLabelText('Bando'), { target: { value: 'party' } });
+    fireEvent.dragStart(chipOf('Pipo'));
+    dropAt(stageBox(), cell(2, 2));
+    await waitFor(() => expect(tokens(world).some((token) => token.label === 'Pipo')).toBe(true));
+    expect(tokens(world).find((token) => token.label === 'Pipo')).toMatchObject({
+      side: 'party',
+      monsterId: 'goblin',
+      ownerId: null,
+    });
+  });
+});
+
+describe('a person', () => {
+  test('is placed with the face picked and the name typed', async () => {
+    const world = await table();
+    pickPerson('Tabernera');
+    fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Odila' } });
+    expect(chipOf('Odila').querySelector('img')?.getAttribute('src')).toBe(
+      '/bedian/portraits/gente-tabernera.webp',
+    );
+    fireEvent.dragStart(chipOf('Odila'));
+    dropAt(stageBox(), cell(5, 2));
+    await waitFor(() => expect(tokens(world).some((token) => token.label === 'Odila')).toBe(true));
+    expect(tokens(world).find((token) => token.label === 'Odila')).toMatchObject({
+      side: 'neutral',
+      defaultPortrait: 'gente-tabernera',
     });
   });
 });
@@ -255,18 +263,17 @@ describe('dragging a piece onto the map', () => {
 
   test('places a new foe with its name and size, pulled in so that it fits', async () => {
     const world = await table();
-    fireEvent.change(within(panel()).getByLabelText('Tipo'), { target: { value: 'foe' } });
+    await pickCreature(/Dragón rojo adulto/);
     fireEvent.input(within(panel()).getByLabelText('Nombre'), { target: { value: 'Ogro' } });
-    fireEvent.change(within(panel()).getByLabelText('Tamaño'), { target: { value: 'large' } });
     fireEvent.dragStart(chipOf('Ogro'));
     dropAt(stageBox(), cell(7, 7));
     await waitFor(() => expect(tokens(world).some((token) => token.label === 'Ogro')).toBe(true));
     expect(tokens(world).find((token) => token.label === 'Ogro')).toMatchObject({
       side: 'foe',
-      category: 'large',
-      size: 2,
-      x: 6,
-      y: 6,
+      category: 'huge',
+      size: 3,
+      x: 5,
+      y: 5,
     });
   });
 
@@ -280,7 +287,8 @@ describe('dragging a piece onto the map', () => {
 
     test('shows the cell it would land in, and follows the pointer', async () => {
       await table();
-      fireEvent.dragStart(chipOf('Ficha del grupo'));
+      pickPerson('Tabernera');
+      fireEvent.dragStart(chipOf('Tabernera'));
       hover(cell(5, 2));
       expect(preview()?.getAttribute('x')).toBe(String(fit.x + 5 * fit.cellPx));
       expect(preview()?.getAttribute('y')).toBe(String(fit.y + 2 * fit.cellPx));
@@ -294,7 +302,8 @@ describe('dragging a piece onto the map', () => {
   test('refuses a drop off the map and places nothing', async () => {
     const world = await table();
     const before = tokens(world).length;
-    fireEvent.dragStart(chipOf('Ficha del grupo'));
+    pickPerson('Tabernera');
+    fireEvent.dragStart(chipOf('Tabernera'));
     dropAt(stageBox(), { clientX: -50, clientY: -50 });
     expect(status()).toBe('Esa ficha no cabe ahí: se sale del mapa. Elige otra casilla.');
     expect(tokens(world)).toHaveLength(before);
@@ -302,7 +311,8 @@ describe('dragging a piece onto the map', () => {
 
   test('says why the server refused a cell, as with an occupied one', async () => {
     await table();
-    fireEvent.dragStart(chipOf('Ficha del grupo'));
+    pickPerson('Tabernera');
+    fireEvent.dragStart(chipOf('Tabernera'));
     dropAt(stageBox(), cell(1, 1));
     await waitFor(() =>
       expect(status()).toBe(
@@ -356,8 +366,8 @@ describe('placing a piece with the keyboard', () => {
 
   test('a tap on the map chooses the cell, and keeps big pieces whole', async () => {
     await table();
-    fireEvent.change(within(panel()).getByLabelText('Tamaño'), { target: { value: 'large' } });
-    fireEvent.click(within(panel()).getByRole('button', { name: 'Colocar a Ficha del grupo' }));
+    await pickCreature(/Dragón rojo adulto/);
+    fireEvent.click(within(panel()).getByRole('button', { name: 'Colocar a Dragón rojo adulto' }));
     fireEvent.pointerDown(canvas(), {
       pointerType: 'touch',
       button: 0,
@@ -365,8 +375,8 @@ describe('placing a piece with the keyboard', () => {
       ...cell(7, 7),
     });
     fireEvent.pointerUp(canvas(), { pointerType: 'touch', button: 0, pointerId: 1, ...cell(7, 7) });
-    expect(placing()?.getAttribute('x')).toBe(String(fit.x + 6 * fit.cellPx));
-    expect(placing()?.getAttribute('y')).toBe(String(fit.y + 6 * fit.cellPx));
+    expect(placing()?.getAttribute('x')).toBe(String(fit.x + 5 * fit.cellPx));
+    expect(placing()?.getAttribute('y')).toBe(String(fit.y + 5 * fit.cellPx));
   });
 
   test('a cell that is taken is refused and the piece is still in hand to try another', async () => {

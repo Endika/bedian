@@ -51,6 +51,7 @@ export function createSpawnTool({ creatureCalled, placeMany }: SpawnToolDeps) {
           side,
           category,
           monsterId: creature?.id ?? null,
+          portrait: call.args.portrait ?? null,
           speedFeet: DEFAULT_SPEED_FEET,
           hidden: false,
         },
