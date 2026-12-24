@@ -301,6 +301,24 @@ describe('the scene of a companion', () => {
     expect(text).not.toContain('t-lurker');
   });
 
+  test('is not told of the people of the story its party does not see', async () => {
+    const world = worldWith({
+      tokens: ok([
+        tokenRow('t-b', BRUNILDA, 'Brunilda'),
+        tokenRow('t-a', ALDARA, 'Aldara'),
+        {
+          ...tokenRow('t-marga', ALDARA, 'Marga'),
+          side: 'neutral',
+          character_id: null,
+          visible_to_party: false,
+        } as TokenRow,
+      ]),
+    });
+    const text = (await setup(world).load())?.blocks.map((b) => b.content).join('\n');
+    expect(text).toContain('Aldara');
+    expect(text).not.toContain('Marga');
+  });
+
   test('is told of the townsfolk in sight and of none out of it', async () => {
     const townsperson = (id: string, label: string, over: Partial<TokenRow> = {}) =>
       ({

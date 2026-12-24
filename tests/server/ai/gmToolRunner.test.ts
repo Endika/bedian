@@ -213,6 +213,29 @@ describe('move_token', () => {
     expect(boards.board.tokens.find((token) => token.id === T1)).toMatchObject({ x: 2, y: 2 });
   });
 
+  test('tells whom the party sees because of the walk, by the name the players read', async () => {
+    const other = (id: string, label: string, y: number) =>
+      boardToken({ id, side: 'neutral', ownerId: null, x: 4, y, label, visibleToParty: false });
+    const { run } = setup(
+      {
+        tokens: [
+          boardToken({ id: T1, x: 0, y: 0 }),
+          other(T2, 'Odila', 0),
+          { ...other(HIDDEN_FOE, 'Sombra', 1), hidden: true },
+        ],
+      },
+      { ...openMap(6, 6), fog: true, ambientLight: 'bright' },
+    );
+    const first = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 3 }));
+    expect(first).toMatchObject({
+      ok: true,
+      data: { cost: expect.anything(), nowInSight: JSON.stringify([{ id: T2, label: 'Odila' }]) },
+    });
+    const second = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 4 }));
+    expect(second.ok).toBe(true);
+    expect(second.data).not.toHaveProperty('nowInSight');
+  });
+
   test('says there is no route to a cell that is taken or cannot be reached', async () => {
     const { run } = setup();
     const taken = await run(context(), call('move_token', { tokenId: T1, x: 4, y: 4 }));
@@ -510,6 +533,35 @@ describe('request_roll', () => {
       data: { rollId: ROLL_ID, visibility: 'gm', total: null, success: null },
     });
     expect(bodies.roll[0]).toMatchObject({ visibility: 'gm' });
+  });
+
+  test.each([
+    ['the character', 'ch1'],
+    ['the token', T1],
+  ])('says who rolls, named by %s', async (_, characterId) => {
+    const { run, bodies } = setup({
+      tokens: [
+        boardToken({ id: FOE, side: 'foe', label: 'Falsa', characterId: 'ch1' }),
+        boardToken({ id: T1, characterId: 'ch1' }),
+      ],
+    });
+    await run(context(), call('request_roll', { ...args, characterId }));
+    expect(bodies.roll[0]).toMatchObject({ purpose: 'Aldara: Stealth check' });
+  });
+
+  test('leaves the name out when it does not fit with the reason', async () => {
+    const { run, bodies } = setup();
+    const go = (length: number) =>
+      run(
+        context(),
+        call('request_roll', { ...args, characterId: T1, reason: 'x'.repeat(length) }),
+      );
+    await go(72);
+    await go(73);
+    expect(bodies.roll).toMatchObject([
+      { purpose: `Aldara: ${'x'.repeat(72)}` },
+      { purpose: 'x'.repeat(73) },
+    ]);
   });
 
   test('accepts a reason of exactly 80 characters, counted in characters and not in bytes', async () => {

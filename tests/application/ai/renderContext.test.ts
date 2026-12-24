@@ -330,7 +330,7 @@ describe('rendering the context', () => {
     ).toThrow();
   });
 
-  test('writes the scene as the party sees it, without hidden or unseen tokens', () => {
+  test('writes the scene as the party sees it, and apart the people out of sight and the hidden tokens', () => {
     const scene = renderScene(
       {
         location: 'Nave',
@@ -344,6 +344,7 @@ describe('rendering the context', () => {
           token({ id: 't-3', label: 'Lurker', side: 'foe', visibleToParty: false }),
           token({ id: 't-4', label: 'Statue', side: 'ambient', hidden: true }),
         ],
+        away: [token({ id: 't-5', label: 'Marga "la seca"', side: 'neutral', x: 7, y: 8 })],
         rolls: [],
       },
       full.monsters,
@@ -358,6 +359,8 @@ describe('rendering the context', () => {
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-1 "Aldara" (party) at 3,4, size 1',
         '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
+        'People of the story on the map but out of the sight of the party now (tell nothing they do without being seen; one who travels with the party goes along if you name it):',
+        '- t-5 "Marga \\"la seca\\"" at 7,8',
         'Secrets of the game master (the players do not know them: never reveal them in narration):',
         '- token t-4 "Statue" (ambient) at 3,4, size 1, is hidden from the players until you reveal it',
       ].join('\n'),
