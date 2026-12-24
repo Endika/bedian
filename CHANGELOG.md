@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.305.1](https://github.com/Endika/bedian/compare/v0.305.0...v0.305.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* tell the game master how to count the distance between two creatures ([bba5fc7](https://github.com/Endika/bedian/commit/bba5fc7bf60f91de8b0b620010f0aef909a16a79))
+
 ## [0.305.0](https://github.com/Endika/bedian/compare/v0.304.1...v0.305.0) (2026-12-24)
 
 
