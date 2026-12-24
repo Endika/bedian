@@ -231,6 +231,7 @@ export async function playTurn<Tool extends { name: string }>(
     feedback.push(`Step ${steps}:`);
     const proposed = play.endsAtAcceptedNarration ? play.validateNarration(turn.narration) : null;
     const results =
+      // Stryker disable next-line ArrayDeclaration: equivalent, a refused proposal is dropped before its results are read
       proposed === null || proposed.ok ? await runCalls(deps, play, turn.toolCalls, steps) : [];
     // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
     const narration = proposed ?? play.validateNarration(turn.narration);
