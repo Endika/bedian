@@ -373,6 +373,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     store: boards,
     roles,
     // It only puts foes on a board, which no seat holds.
+    // Stryker disable next-line all: equivalent, with no token of a seat the roster is never asked
     roster: { castOf: async () => [] },
     bestiary: createServerBestiary(deps.profiles),
     visionFor,
@@ -384,6 +385,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
     boards,
     prepareFoes: createFoePreparer({
       boards,
+      // Stryker disable next-line ArrayDeclaration: equivalent, a board whose rules are unknown takes no tokens at all
       creaturesOf: async (profileId) => (await deps.profiles.load(profileId))?.monsters ?? [],
       placeMany,
     }),
