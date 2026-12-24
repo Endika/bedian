@@ -85,7 +85,7 @@ function creatureText(creature: BriefCreature, unit: DistanceUnit): string {
       ? 'sees no foe'
       : `sees ${creature.sees.map(({ tokenId, name, feet }) => `${tokenId} ${quote(name)} ${length(feet, unit)}`).join(', ')}`,
   ].filter((fact) => fact !== null);
-  return `- ${creature.tokenId} ${quote(creature.name)}${facts.length === 0 ? '' : `: ${facts.join('; ')}`}`;
+  return `- ${creature.tokenId} ${quote(creature.name)}: ${facts.join('; ')}`;
 }
 
 /** What the creatures that share it can do, written once: `label (id, id): text`, or `label (all): text` when it is all of them. */
