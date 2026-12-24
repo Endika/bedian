@@ -64,6 +64,15 @@ type Status =
   | { readonly kind: 'conflict'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string };
 
+const LevelUpLink = ({ id, dirty }: { readonly id: string; readonly dirty: boolean }) =>
+  dirty ? (
+    <p class="no-print">Guarda los cambios para poder subir de nivel.</p>
+  ) : (
+    <a class="cta no-print" href={withBase(`/personajes/${id}/subir`)}>
+      Subir de nivel
+    </a>
+  );
+
 function Progress({
   model,
   dirty,
@@ -108,15 +117,7 @@ function Progress({
           Añadir experiencia
         </button>
       </div>
-      {progress.kind === 'ready' ? (
-        dirty ? (
-          <p class="no-print">Guarda los cambios para poder subir de nivel.</p>
-        ) : (
-          <a class="cta no-print" href={withBase(`/personajes/${id}/subir`)}>
-            Subir de nivel
-          </a>
-        )
-      ) : null}
+      {progress.kind === 'ready' ? <LevelUpLink id={id} dirty={dirty} /> : null}
       {progress.kind === 'needs-experience' ? (
         <p class="no-print">Te {experienceMissing(progress.missing)} para subir de nivel.</p>
       ) : null}
@@ -257,6 +258,9 @@ export function SheetView({
             id={character.id}
             onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
           />
+        ) : null}
+        {mode === 'table' && model.progress.kind === 'ready' ? (
+          <LevelUpLink id={character.id} dirty={dirty} />
         ) : null}
         {mode === 'viewing' ? null : (
           <div class="sheet-actions no-print">
