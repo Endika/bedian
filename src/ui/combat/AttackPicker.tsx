@@ -9,6 +9,7 @@ import {
   PICK_ATTACK,
   pickTarget,
 } from '../../application/combat/combatTexts';
+import './attackPicker.css';
 
 type Props = {
   /** The attack already chosen, when the person is choosing the target. */

@@ -1,0 +1,40 @@
+.turn-bar-picker {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.turn-bar-picker > legend {
+  padding: 0 0 var(--space-1);
+  font-weight: 600;
+}
+
+.turn-bar-picker > p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.turn-bar-choices,
+.turn-bar-picker-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.turn-bar-choices {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-bar-picker .button {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+}
