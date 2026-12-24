@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
 import type { AssetsRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { createR2ObjectStorage } from '../_shared/src/infrastructure/r2/r2ObjectStorage.ts';

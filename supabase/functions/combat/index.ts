@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
