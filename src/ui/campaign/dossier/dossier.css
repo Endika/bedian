@@ -1024,3 +1024,69 @@ html:has(.dossier) {
     width: auto;
   }
 }
+
+/* The ordinary people of a place. */
+.town {
+  justify-items: start;
+}
+
+.dossier .town-body {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.town-body h4 {
+  margin: 0;
+}
+
+.town-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.town-person,
+.town-talk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.town-person img {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.town-name,
+.town-talk > div {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.town-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+
+.town-body label {
+  font-weight: 700;
+}
+
+.dossier .town-body .field > :is(input, select, textarea) {
+  font-weight: 400;
+}
+
+.town-wide {
+  grid-column: 1 / -1;
+}

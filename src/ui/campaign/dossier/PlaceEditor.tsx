@@ -5,6 +5,7 @@ import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier
 import { PlaceMap } from './PlaceMap';
 import { fieldIssue, type LiveErrors, TextField } from './SectionEditor';
 import { fieldId, SECTIONS } from './sections';
+import { Townsfolk } from './Townsfolk';
 
 const PLACE_FIELDS = SECTIONS.find((spec) => spec.key === 'places')!.fields;
 
@@ -82,6 +83,7 @@ export function PlaceEditor({
         />
       ))}
       <PlaceMap {...map} place={place} idKey={idKey} name={name} busy={busy} />
+      <Townsfolk campaignId={map.campaignId} place={place} name={name} />
     </>
   );
 }

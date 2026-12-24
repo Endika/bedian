@@ -1,7 +1,8 @@
 import type { NewAiCall } from '../ai/ports';
 
 /** What the model is asked for: a turn of the game or a piece of the preparation. */
-export type AiTask = 'gm' | 'companion' | 'dossier' | 'companion_draft' | 'map' | 'summary';
+export type AiTask =
+  'gm' | 'companion' | 'dossier' | 'companion_draft' | 'map' | 'town' | 'summary';
 
 /** What is measured of a game: numbers and fixed codes, never a text, a person or a campaign. */
 export type TelemetryEvent =

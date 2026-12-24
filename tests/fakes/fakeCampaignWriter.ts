@@ -3,11 +3,14 @@ import type {
   DraftRequest,
   GeneratedMap,
   MapDraftRequest,
+  TownDraftRequest,
   WriterError,
   WriterResult,
 } from '../../src/application/campaign/dossier/CampaignWriter';
+import type { Town } from '../../src/domain/ambient/Town';
 import type { Dossier } from '../../src/domain/campaign/dossier/Dossier';
 import { mapOf } from '../application/board/generated/generatedMapFixtures';
+import { TOWN } from '../domain/ambient/townFixtures';
 import { makeDossier } from '../domain/campaign/dossier/dossierFixtures';
 import type { FakeCampaignStore } from './fakeCampaigns';
 
@@ -17,10 +20,14 @@ export type FakeWriterStore = {
   willDraft(...dossiers: Dossier[]): void;
   /** The next maps, one for each call to `draftMap`; after them every map is `mapOf()`. */
   willDraftMap(...maps: GeneratedMap[]): void;
-  /** The next call, to either method, fails with this error. */
+  /** The next towns, one for each call to `draftTown`; after them every town is `TOWN`. */
+  willDraftTown(...towns: Town[]): void;
+  /** The next call, to any method, fails with this error. */
   willFail(error: WriterError): void;
   /** Every request received, in order, with who made it. */
   readonly requests: readonly { userId: string; request: DraftRequest }[];
+  /** Every request for the people of a place received, in order, with who made it. */
+  readonly townRequests: readonly { userId: string; request: TownDraftRequest }[];
   /** Every request for a map received, in order, with who made it. */
   readonly mapRequests: readonly { userId: string; request: MapDraftRequest }[];
 };
@@ -34,6 +41,8 @@ export function createFakeWriterStore(options: { campaigns: FakeCampaignStore })
   const failures: WriterError[] = [];
   const requests: { userId: string; request: DraftRequest }[] = [];
   const maps: GeneratedMap[] = [];
+  const towns: Town[] = [];
+  const townRequests: { userId: string; request: TownDraftRequest }[] = [];
   const mapRequests: { userId: string; request: MapDraftRequest }[] = [];
   /** The failure that is next in line, or the refusal of someone who is not the gm of the campaign. */
   const refusal = (campaignId: string, userId: string): WriterResult<never> | null => {
@@ -50,6 +59,10 @@ export function createFakeWriterStore(options: { campaigns: FakeCampaignStore })
   return {
     requests,
     mapRequests,
+    townRequests,
+    willDraftTown: (...drafted) => {
+      towns.push(...drafted);
+    },
     willDraftMap: (...generated) => {
       maps.push(...generated);
     },
@@ -66,6 +79,13 @@ export function createFakeWriterStore(options: { campaigns: FakeCampaignStore })
         if (refused) return refused;
         if (request.request.trim() === '') return { ok: false, error: 'invalid_request' };
         return { ok: true, value: structuredClone(drafts.shift() ?? makeDossier()) };
+      },
+      async draftTown(request) {
+        townRequests.push({ userId, request });
+        const refused = refusal(request.campaignId, userId);
+        if (refused) return refused;
+        if (request.request.trim() === '') return { ok: false, error: 'invalid_request' };
+        return { ok: true, value: structuredClone(towns.shift() ?? TOWN) };
       },
       async draftMap(request) {
         mapRequests.push({ userId, request });

@@ -14,11 +14,14 @@ import { homebrewOfCall } from '../application/ai/homebrewCall';
 import { draftMap } from '../application/ai/mapDraft';
 import { spokeEvents, validateNarration } from '../application/ai/narration';
 import { summariseSession } from '../application/ai/sessionSummary';
+import { draftTown } from '../application/ai/townDraft';
 import { validateToolCall } from '../application/ai/validateToolCall';
 import { mapToJson } from '../application/board/generated/mapJson';
 import { companionToJson } from '../application/campaign/companion/companionJson';
+import { PEOPLE_PORTRAITS } from '../content/people/portraits';
 import type { PriceTable } from '../domain/ai/CostLedger';
 import type { AmbientScript } from '../domain/ambient/AmbientScript';
+import { DRAFT_TOWN_ACTION } from '../domain/ambient/Town';
 import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest';
 import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest';
@@ -151,6 +154,7 @@ import { createMapDraftHandler } from '../server/ai/mapDraftHandler';
 import { createPlaceTravel } from '../server/ai/placeTravel';
 import type { SpendReserver } from '../server/ai/ports';
 import { createProposalHandler } from '../server/ai/proposalHandler';
+import { createTownDraftHandler } from '../server/ai/townDraftHandler';
 import { type AuthApi, createAuthenticator } from '../server/auth';
 import { createFoundReader, type FoundReader } from '../server/board/aiFound';
 import { createAmbientWalk } from '../server/board/ambientWalk';
@@ -654,6 +658,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;
     },
   });
+  const town = createTownDraftHandler({
+    ...writing('town'),
+    roles,
+    tables: createServerCampaignTables(admin),
+    draft: (model, input) => draftTown({ model, newId }, { ...input, portraits: PEOPLE_PORTRAITS }),
+  });
   const summary = createSummaryHandler({
     ...writing('summary', deps.summaryText),
     roles,
@@ -673,6 +683,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       const action = isObject(body) ? body.action : undefined;
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === DRAFT_MAP_ACTION) return map(userId, body);
+      if (action === DRAFT_TOWN_ACTION) return town(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
       if (action === ADVANCE_ACTION) return advance(userId, body);

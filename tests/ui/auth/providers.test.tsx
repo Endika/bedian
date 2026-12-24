@@ -12,6 +12,7 @@ import {
   createUnconfiguredEnding,
   createUnconfiguredHomebrew,
   createUnconfiguredSeats,
+  createUnconfiguredTowns,
   createUnconfiguredWriter,
 } from '../../../src/infrastructure/unconfigured';
 import { ProfileProvider, useProfile } from '../../../src/ui/auth/ProfileProvider';
@@ -94,6 +95,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     seats: createUnconfiguredSeats(),
     homebrew: createUnconfiguredHomebrew(),
     dossiers: createUnconfiguredDossiers(),
+    towns: createUnconfiguredTowns(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     gameLog: createFakeGameLog().as('ana'),
@@ -148,6 +150,7 @@ test('the profile is cleared when the session ends', async () => {
     seats: createUnconfiguredSeats(),
     homebrew: createUnconfiguredHomebrew(),
     dossiers: createUnconfiguredDossiers(),
+    towns: createUnconfiguredTowns(),
     maps: createFakeMapStore().as('ana'),
     dice: createFakeDiceStore().as('ana'),
     gameLog: createFakeGameLog().as('ana'),

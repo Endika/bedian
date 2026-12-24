@@ -32,6 +32,7 @@ import { createFakeSeatStore } from '../fakes/fakeSeats';
 import { createFakeSessions } from '../fakes/fakeSessions';
 import { createFakeSound } from '../fakes/fakeSound';
 import { createFakeTableEvents } from '../fakes/fakeTableEvents';
+import { createFakeTowns } from '../fakes/fakeTowns';
 import { createFakeTurn } from '../fakes/fakeTurn';
 import { createFakeUploads } from '../fakes/fakeUploads';
 import { board } from '../server/board/boardFixtures';
@@ -48,6 +49,7 @@ type Setup = {
   campaigns?: Services['campaigns'];
   seats?: Services['seats'];
   dossiers?: Services['dossiers'];
+  towns?: Services['towns'];
   writer?: Services['writer'];
   companions?: Services['companions'];
   gm?: Services['gm'];
@@ -106,6 +108,7 @@ export function renderApp(path: string, setup: Setup = {}) {
     seats: setup.seats ?? tableSeatsOf(campaignStore, characterStore),
     homebrew: setup.homebrew ?? createFakeHomebrew(),
     dossiers: setup.dossiers ?? createFakeDossierStore({ campaigns: campaignStore }).as('ana'),
+    towns: setup.towns ?? createFakeTowns(),
     maps: setup.maps ?? createFakeMapStore().as('ana'),
     dice: setup.dice ?? createFakeDiceStore().as('ana'),
     gameLog: setup.gameLog ?? createFakeGameLog().as('ana'),
