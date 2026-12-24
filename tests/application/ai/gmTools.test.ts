@@ -68,7 +68,7 @@ describe('the catalogue of a companion', () => {
     expect(GM_PROPOSABLE_TOOLS).toContain(rest);
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
       ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter(
-        (name) => name !== 'cast_spell' && name !== 'end_turn',
+        (name) => !['cast_spell', 'take_item', 'end_turn'].includes(name),
       ),
       'rest',
       'cast_spell',
@@ -77,6 +77,12 @@ describe('the catalogue of a companion', () => {
       'change_coins',
       'give_homebrew',
     ]);
+  });
+
+  test('lets something be used up in a combat, such as a potion, but nothing be given', () => {
+    const names = GM_COMBAT_TOOLS.map((tool) => tool.name);
+    expect(names).toContain('take_item');
+    expect(names).not.toContain('give_item');
   });
 
   test('what goes in or out of a bag is an item of the rules or a thing of the story, never both', () => {

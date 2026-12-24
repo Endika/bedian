@@ -72,6 +72,7 @@ describe('beginning a combat', () => {
 
   test('says why it could not begin', async () => {
     const w = world();
+    for (const id of [GOB1, GOB2, ORC]) Object.assign(w.token(id), { visibleToParty: false });
     expect(await w.ai.start(CAMPAIGN, 'k', { tokenIds: [ARIA, BRAN] })).toStrictEqual({
       ok: false,
       error: 'no_foes',

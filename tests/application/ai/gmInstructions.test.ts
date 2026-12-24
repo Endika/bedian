@@ -87,7 +87,7 @@ describe('the instructions of the game master in a combat', () => {
 
   test('say how to begin a fight, with the party in it, and leave the blows to the turns', () => {
     expect(rules[3]).toBe(
-      "- To begin a fight call start_combat with every token that takes part, the party's included, and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.",
+      '- To begin a fight call start_combat with every token that takes part, the party\'s included (the foes in sight that you leave out join it too, and come back in "alsoIn"), and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.',
     );
   });
 });

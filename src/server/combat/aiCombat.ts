@@ -4,6 +4,7 @@ import { parseStartBody } from './combatBody';
 import { createEffectCore, type EffectDeps, type EffectReply } from './effectHandler';
 import type { EffectRequest } from './effectPlan';
 import { endCombatAs } from './endHandler';
+import { foesInSight } from './foesInSight';
 import { createCombatJoin, type JoinError } from './joinCombat';
 import { type BeginDeps, createCombatBegin, type StartError } from './startHandler';
 import { type FlowReply, type State, turnOf } from './turnFlow';
@@ -12,9 +13,12 @@ import { idsFromKey, uuidFromKey } from './uuidFromKey';
 
 export type AiCombatDeps = ActCoreDeps & BeginDeps & EffectDeps;
 
-/** `joined` is how many creatures were added to a combat that was on; it is absent when the call began one. */
+/**
+ * `joined` is how many creatures were added to a combat that was on; it is absent when the call began one. `alsoIn` are the
+ * foes in sight that the call left out and that fight too.
+ */
 export type AiStartReply =
-  | { ok: true; combatId: string; joined?: number }
+  | { ok: true; combatId: string; joined?: number; alsoIn?: string[] }
   | { ok: false; error: StartError | JoinError | 'invalid_request' | 'campaign_not_found' };
 
 /** Where a combat stands: the turn, and the creatures that are on the board of the slot whose turn it is. */
@@ -38,7 +42,7 @@ export type AiCombat = {
   act(campaignId: string, key: string, tokenId: string, act: unknown): Promise<ActReply>;
   effect(campaignId: string, key: string, request: EffectRequest): Promise<EffectReply>;
   /**
-   * Begins a combat WITHOUT settling its first turn, or adds creatures to the one that is on. The first turn of a
+   * Begins a combat WITHOUT settling its first turn, with every foe the party has in sight, or adds creatures to the one that is on. The first turn of a
    * combat that began here is settled by `settle`, once the step that began it is over: settling it inside the step
    * would pass the turn, and passing it lets go of the lease of the step.
    */
@@ -73,7 +77,7 @@ const isTurn = ({ combat }: State, turn: CombatTurnRef) =>
   combat.id === turn.combatId && combat.round === turn.round && combat.position === turn.position;
 
 export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
-  const { combats, flow, combatFor, sha256 } = deps;
+  const { store, combats, flow, combatFor, sha256 } = deps;
   const act = createActCore(deps);
   const effect = createEffectCore(deps);
   const begin = createCombatBegin(deps);
@@ -133,8 +137,12 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
         if (running.id === began) return { ok: true, combatId: running.id };
         return join(seat, campaign, request);
       }
-      const begun = await begin({ actor: seat.actor, startedBy: null }, campaign, request);
-      return begun.ok ? { ok: true, combatId: begun.combatId } : begun;
+      const board = campaign.activeBoardId ? await store.load(campaign.activeBoardId) : null;
+      const alsoIn = foesInSight(board?.tokens ?? [], request.tokenIds);
+      const everybody = { ...request, tokenIds: [...request.tokenIds, ...alsoIn] };
+      const begun = await begin({ actor: seat.actor, startedBy: null }, campaign, everybody);
+      if (!begun.ok) return begun;
+      return { ok: true, combatId: begun.combatId, ...(alsoIn.length > 0 ? { alsoIn } : {}) };
     },
 
     async end(campaignId) {

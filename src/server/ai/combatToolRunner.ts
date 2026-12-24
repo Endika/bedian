@@ -190,7 +190,14 @@ export function createCombatTools(combat: AiCombat, newKey: () => string) {
           ...(args.surprised === undefined ? {} : { surprised: args.surprised as string[] }),
         });
         return reply.ok
-          ? succeed(call, present({ combatId: reply.combatId, joined: reply.joined }))
+          ? succeed(
+              call,
+              present({
+                combatId: reply.combatId,
+                joined: reply.joined,
+                alsoIn: reply.alsoIn?.join(', '),
+              }),
+            )
           : fail(call, reply.error);
       }
       case 'end_combat': {
