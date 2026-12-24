@@ -36,7 +36,7 @@ test('no description or name uses a generic masculine for people', async () => {
 });
 
 test('the portraits are of scripts of the library and are pictures there are', async () => {
-  const ids = new Set((await loadAmbientScripts()).map(({ id }) => id));
+  const ids = new Set<string | null>((await loadAmbientScripts()).map(({ id }) => id));
   const wrong = [...AMBIENT_PORTRAITS].filter(
     ([id, portrait]) => !ids.has(id) || !COVER_PORTRAITS.has(portrait),
   );
