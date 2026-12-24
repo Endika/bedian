@@ -43,6 +43,7 @@ function awardCoins(
 ): Awarded {
   const { id, abbreviation: what } = currency;
   const line: AwardLine = { of: 'coins', what, amount };
+  // Stryker disable next-line EqualityOperator: equivalent, an award is never of zero
   if (amount > 0) {
     const held = character.coins[id] ?? 0;
     return held + amount > MAX_COINS
@@ -61,6 +62,7 @@ function awardItem(character: Character, itemId: string, what: string, amount: n
   const left = held + amount;
   if (left < 0) return refused('not_carried');
   if (left > MAX_STACK) return refused('bag_full');
+  // Stryker disable next-line EqualityOperator: equivalent, an award is never of zero
   if (amount > 0) return { ok: true, character: withItem(character, itemId, amount), line };
   return {
     ok: true,
@@ -79,6 +81,7 @@ function awardKeepsake(character: Character, asked: string, amount: number): Awa
   if (left > MAX_STACK || (known === undefined && keepsakes.length >= MAX_KEEPSAKES)) {
     return refused('bag_full');
   }
+  // Stryker disable next-line EqualityOperator: equivalent, an award is never of zero
   if (amount > 0) return { ok: true, character: withKeepsake(character, name, amount), line };
   const without = withoutKeepsake(character, name);
   return {
@@ -104,7 +107,7 @@ export function awarded(character: Character, profile: RuleProfile, award: Award
         ? refused('unknown_id')
         : awardItem(character, item.id, item.name, amount);
     }
-    default:
+    case 'keepsake':
       return awardKeepsake(character, award.name, amount);
   }
 }

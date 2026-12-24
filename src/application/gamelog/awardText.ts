@@ -9,11 +9,13 @@ const together = new Intl.ListFormat('es', { type: 'conjunction' });
 export function awardText({ who, of, what, amount }: AwardContent): string {
   const names = together.format(who);
   const many = Math.abs(amount);
+  // Stryker disable next-line EqualityOperator: equivalent, an award is never of zero
+  const gets = amount > 0;
   const say = (one: string, several: string) => `${names} ${plural(who.length, one, several)}`;
   if (of === 'xp') return `${say('gana', 'ganan')} ${many} PX.`;
   if (of === 'coins') {
-    return `${amount > 0 ? say('recibe', 'reciben') : say('paga', 'pagan')} ${many} ${what}.`;
+    return `${gets ? say('recibe', 'reciben') : say('paga', 'pagan')} ${many} ${what}.`;
   }
   const thing = many === 1 ? what : `${what} (×${many})`;
-  return `${amount > 0 ? say('recibe', 'reciben') : say('ya no lleva', 'ya no llevan')}: ${thing}.`;
+  return `${gets ? say('recibe', 'reciben') : say('ya no lleva', 'ya no llevan')}: ${thing}.`;
 }
