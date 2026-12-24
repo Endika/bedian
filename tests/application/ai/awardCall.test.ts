@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { awardOfCall } from '../../../src/application/ai/awardCall';
 import type { ToolCall } from '../../../src/application/ai/toolSpec';
-import { makeCharacter } from '../../domain/character/characterFixtures';
+import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
 import { sharedProfile } from '../../fakes/fakeProfiles';
 
 const profile = await sharedProfile();
@@ -32,6 +32,25 @@ test('coins are paid with a negative amount', () => {
   expect(read('change_coins', { currency: 'gp', amount: -4 })).toMatchObject({
     character: { coins: { gp: 6 } },
     line: { of: 'coins', what: 'po', amount: -4 },
+  });
+});
+
+test('a spell of the sheet spends a slot, of the level asked for', () => {
+  const cleric = makeCharacter({
+    classes: [classLevels('wizard', 3)],
+    spells: {
+      byClass: { wizard: { cantripIds: [], preparedIds: ['shield'], spellbookIds: [] } },
+      bonusCantripIds: {},
+    },
+  });
+  const cast = (args: ToolCall['args']) =>
+    awardOfCall({ name: 'cast_spell', args }, cleric, profile);
+  expect(cast({ spellId: 'shield' })).toMatchObject({ line: { of: 'spell', amount: 1 } });
+  expect(cast({ spellId: 'shield', level: 2 })).toMatchObject({ line: { amount: 2 } });
+  expect(cast({ spellId: 'blur' })).toStrictEqual({
+    ok: false,
+    code: 'spell_not_ready',
+    detail: expect.stringContaining('its sheet lists as ready'),
   });
 });
 

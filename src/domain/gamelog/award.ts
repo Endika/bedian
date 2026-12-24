@@ -1,8 +1,8 @@
 /** What a line of the record says that somebody got, or gave up when the amount is below zero. */
 export type AwardLine = {
-  readonly of: 'coins' | 'item' | 'xp';
-  /** The abbreviation of the coin or the name of the thing, in the language of the table; empty for experience. */
+  readonly of: 'coins' | 'item' | 'xp' | 'spell';
+  /** The abbreviation of the coin or the name of the thing, or of the spell cast, in the language of the table; empty for experience. */
   readonly what: string;
-  /** Never zero. */
+  /** Never zero; for a spell, the level of the slot it took. */
   readonly amount: number;
 };

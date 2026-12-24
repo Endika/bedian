@@ -233,7 +233,7 @@ export function buildSheet(
         abbreviation,
         amount: Object.hasOwn(character.coins, id) ? (character.coins[id] as number) : 0,
       })),
-    spellcasting: spellcastingOf(facts.spellSources, stats, profile, character.grammaticalGender),
+    spellcasting: spellcastingOf(facts.spellSources, stats, profile, character),
     personality: PERSONALITY_FIELDS.map(({ field, label, hint }) => ({
       field,
       label,

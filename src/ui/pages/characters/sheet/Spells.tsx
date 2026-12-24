@@ -1,7 +1,8 @@
 import type { SheetSpell } from '../../../../application/character/sheet/sheetSpells';
+import { PACT_SLOTS, type SlotPool, withSpentSlots } from '../../../../domain/character/spellSlots';
 import { Facts } from '../../compendium/parts';
 import { RichText } from '../../compendium/RichText';
-import type { BlockProps } from './blocks';
+import type { BlockProps, Change } from './blocks';
 
 function SpellList({
   title,
@@ -32,26 +33,55 @@ function SpellList({
   );
 }
 
-export function Spells({ model }: BlockProps) {
-  const { groups, slots, pact, blocked } = model.spellcasting;
+/** The slots of one level: how many are left, and a button to spend one and another to get it back. */
+function Slots({ pool, change }: { readonly pool: SlotPool; readonly change: Change }) {
+  const { key, level, total, left } = pool;
+  const title = key === PACT_SLOTS ? `Pacto, nivel ${level}` : `Nivel ${level}`;
+  const spend = (count: number) =>
+    change((found) => withSpentSlots(found, key, total - left + count));
+  return (
+    <>
+      <span>{title}</span>
+      <strong class="sheet-big">
+        {left} <small>de {total}</small>
+      </strong>
+      <span class="sheet-slot-buttons no-print">
+        <button
+          type="button"
+          class="button button-quiet"
+          aria-label={`Gastar un espacio: ${title}`}
+          disabled={left === 0}
+          onClick={() => spend(1)}
+        >
+          −
+        </button>
+        <button
+          type="button"
+          class="button button-quiet"
+          aria-label={`Recuperar un espacio: ${title}`}
+          disabled={left === total}
+          onClick={() => spend(-1)}
+        >
+          +
+        </button>
+      </span>
+    </>
+  );
+}
+
+export function Spells({ model, change }: BlockProps) {
+  const { groups, slots, blocked } = model.spellcasting;
   return (
     <section class="sheet-block" aria-labelledby="sheet-spells">
       <h2 id="sheet-spells">Conjuros</h2>
       {blocked ? <p class="wz-notice">Con esta armadura no puedes lanzar conjuros.</p> : null}
-      {slots.length === 0 && pact === null ? null : (
+      {slots.length === 0 ? null : (
         <ul class="sheet-slots" aria-label="Espacios de conjuro">
-          {slots.map(({ level, count }) => (
-            <li key={level}>
-              <span>Nivel {level}</span>
-              <strong class="sheet-big">{count}</strong>
+          {slots.map((pool) => (
+            <li key={pool.key}>
+              <Slots pool={pool} change={change} />
             </li>
           ))}
-          {pact === null ? null : (
-            <li>
-              <span>Pacto, nivel {pact.level}</span>
-              <strong class="sheet-big">{pact.count}</strong>
-            </li>
-          )}
         </ul>
       )}
       {groups.map((group) => (

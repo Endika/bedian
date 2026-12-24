@@ -82,7 +82,7 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
           coins: character.coins,
           equipment: character.equipment,
           keepsakes: character.keepsakes ?? [],
-          spent_slots: {},
+          spent_slots: character.spentSlots ?? {},
         },
         p_body: { who: [character.name], ...line },
       });

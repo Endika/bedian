@@ -25,6 +25,7 @@ const IN_PLAY = new Set([
   'set_condition',
   'stabilize',
   'creature_roll',
+  'cast_spell',
 ]);
 
 /** The tools that only make sense in a combat that is running. */

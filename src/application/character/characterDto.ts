@@ -137,6 +137,7 @@ const parseCharacterDataV1: Parser<CharacterData> = withOptional(
   {
     homebrew: list(parseHomebrewItem),
     keepsakes: list(shape({ name: string, quantity: integer })),
+    spentSlots: dictionary(integer),
   },
 );
 

@@ -348,11 +348,17 @@ describe('what goes in or out of a bag', () => {
           ? { id: 'c', name, ok: true, data: {} }
           : { id: 'c', name, ok: false, code, data: {} },
       );
-    expect(['give_item', 'take_item', 'change_coins'].map((name) => report(name))).toStrictEqual([
+    expect(
+      ['give_item', 'take_item', 'change_coins', 'cast_spell'].map((name) => report(name)),
+    ).toStrictEqual([
       'Entregado: ya está en su ficha.',
       'Quitado de su ficha.',
       'Monedas cambiadas en su ficha.',
+      'Espacio de conjuro gastado.',
     ]);
+    expect(says('cast_spell', { spellId: 'fireball' })).toBe(
+      'Kaela lanza «fireball» y gasta un espacio de conjuro',
+    );
     expect(report('give_item', 'bag_full')).toBe('No se pudo entregar: no puede llevar más.');
     expect(report('take_item', 'not_carried')).toBe('No se pudo quitar: no lleva tantos.');
     expect(report('change_coins', 'not_enough_coins')).toBe(

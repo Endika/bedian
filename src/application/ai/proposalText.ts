@@ -106,7 +106,7 @@ function describeHomebrew({ args }: ProposedCall, names: Names): string {
   return `Crear ${kind}«${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
 }
 
-/** What the gm reads of something that would go into the bag of a character or out of it, or null if the call is not that. */
+/** What the gm reads of something that would go into the bag of a character or out of it, or of a spell it would cast, or null if the call is not that. */
 function describeAward({ name, args }: ProposedCall, names: Names): string | null {
   const who = names[text(args.characterId)] ?? SOMEONE;
   const thing = `«${text(args.name ?? args.itemId)}»${args.quantity === undefined ? '' : ` (×${text(args.quantity)})`}`;
@@ -120,6 +120,8 @@ function describeAward({ name, args }: ProposedCall, names: Names): string | nul
       const coins = `${Math.abs(amount)} monedas («${text(args.currency)}»)`;
       return amount < 0 ? `Cobrar ${coins} a ${who}` : `Dar ${coins} a ${who}`;
     }
+    case 'cast_spell':
+      return `${who} lanza «${text(args.spellId)}» y gasta un espacio de conjuro`;
     default:
       return null;
   }
@@ -178,6 +180,7 @@ const DONE: Readonly<Record<string, string>> = {
   give_item: 'Entregado: ya está en su ficha.',
   take_item: 'Quitado de su ficha.',
   change_coins: 'Monedas cambiadas en su ficha.',
+  cast_spell: 'Espacio de conjuro gastado.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -200,6 +203,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   give_item: 'No se pudo entregar',
   take_item: 'No se pudo quitar',
   change_coins: 'No se pudieron cambiar las monedas',
+  cast_spell: 'No se pudo lanzar el conjuro',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
