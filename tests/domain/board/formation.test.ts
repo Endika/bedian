@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
   clampCorner,
+  closedUp,
   extentOf,
   type Formation,
   formationOf,
@@ -99,6 +100,45 @@ describe('the extent of a formation', () => {
       width: 3,
       height: 5,
     });
+  });
+});
+
+describe('closing up a formation', () => {
+  const cells = (tokens: Formation) => tokens.map(({ dx, dy }) => [dx, dy]);
+
+  test('leaves it as it stands up to twice as long as it would be in rows', () => {
+    const wide = formation([0, 0, 'medium'], [1, 0, 'medium'], [3, 0, 'medium']);
+    const tall = formation([0, 0, 'medium'], [0, 1, 'medium'], [0, 3, 'medium']);
+    expect(closedUp(wide)).toBe(wide);
+    expect(closedUp(tall)).toBe(tall);
+  });
+
+  test('puts it in rows when somebody is further than that, one way or the other', () => {
+    const rows = [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+    ];
+    expect(
+      cells(closedUp(formation([0, 0, 'medium'], [1, 0, 'medium'], [4, 0, 'medium']))),
+    ).toStrictEqual(rows);
+    expect(
+      cells(closedUp(formation([0, 0, 'medium'], [0, 1, 'medium'], [0, 4, 'medium']))),
+    ).toStrictEqual(rows);
+  });
+
+  test('gives everybody the room of the biggest', () => {
+    const scattered = formation([0, 0, 'large'], [9, 0, 'medium'], [0, 9, 'medium']);
+    expect(cells(closedUp(scattered))).toStrictEqual([
+      [0, 0],
+      [2, 0],
+      [0, 2],
+    ]);
+  });
+
+  test('measures a single row by its width', () => {
+    const two = formation([0, 0, 'medium'], [3, 0, 'medium']);
+    expect(closedUp(two)).toBe(two);
   });
 });
 
