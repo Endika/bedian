@@ -27,10 +27,10 @@ export const PEOPLE_PORTRAITS = [
   { id: 'gente-tabernera', name: 'Tabernera' },
 ] as const;
 
-const NAMES: ReadonlySet<string> = new Set(PEOPLE_PORTRAITS.map(({ id }) => id));
+const NAMES: ReadonlySet<unknown> = new Set(PEOPLE_PORTRAITS.map(({ id }) => id));
 
 export const isPeoplePortrait = (name: string): boolean => NAMES.has(name);
 
 /** The portrait given to a token when it is of a person; null for any other face, which comes from what the token is made from. */
-export const givenPortraitOf = (portrait: string | null): string | null =>
-  portrait !== null && isPeoplePortrait(portrait) ? portrait : null;
+export const givenPortraitOf = (portrait: unknown): string | null =>
+  NAMES.has(portrait) ? (portrait as string) : null;

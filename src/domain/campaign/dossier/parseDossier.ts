@@ -1,6 +1,6 @@
 import { removeUncleanText } from '../../board/cleanText';
 import { MAX_LABEL_LENGTH } from '../../board/GridMap';
-import { isPeoplePortrait } from '../../board/peoplePortraits';
+import { givenPortraitOf } from '../../board/peoplePortraits';
 import { isObject } from '../../shared/schema';
 import { trimSpaces } from '../../shared/trimSpaces';
 import type { Dossier, DossierFoe } from './Dossier';
@@ -114,7 +114,7 @@ function readLink(value: unknown, path: string): Read {
 /** The face of a person. One there is not reads as none, as it is only how they look. */
 const readPortrait = (value: unknown): Read => ({
   ok: true,
-  value: typeof value === 'string' && isPeoplePortrait(value) ? value : undefined,
+  value: givenPortraitOf(value) ?? undefined,
 });
 
 function readIds(value: unknown, path: string): Read {
