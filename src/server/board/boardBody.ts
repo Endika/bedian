@@ -100,8 +100,14 @@ export const parseCreateBody = reader(
 
 export const parseGoToMapBody = reader(fields({ campaignId: uuid, mapId: uuid }));
 
-/** The board the group goes to, and the one it is on when the caller knows. */
-export const parseTransferBody = reader(fields({ ...onBoard, fromBoardId: orNone(uuid) }));
+/** The board the group goes to, the one it is on when the caller knows, and the tokens that are not of the party and go along. */
+export const parseTransferBody = reader(
+  fields({
+    ...onBoard,
+    fromBoardId: orNone(uuid),
+    companionIds: optional(between(0, MAX_PASTED_TOKENS, string), []),
+  }),
+);
 
 export const parseGatherBody = reader(fields(onBoard));
 

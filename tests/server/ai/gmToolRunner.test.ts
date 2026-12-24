@@ -379,7 +379,13 @@ describe('go_to_place', () => {
       ok: true,
       data: { boardId: 'b-new', created: true, moved: 3 },
     });
-    expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE]]);
+    expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE, []]]);
+  });
+
+  test('brings along the people of the story the model names', async () => {
+    const { run, bodies } = setup();
+    await run(context(), call('go_to_place', { placeId: PLACE, companionIds: ['mara'] }));
+    expect(bodies.travel).toStrictEqual([[GM, BOARD_CAMPAIGN, board().id, PLACE, ['mara']]]);
   });
 
   test('tells the model how many foes and people are there, and how many found no room', async () => {

@@ -34,6 +34,7 @@ export type ToolRunnerDeps = MoveToolDeps & {
     campaignId: string,
     fromBoardId: string,
     placeId: string,
+    companionIds: readonly string[],
   ): Promise<TravelReply>;
   /** The use case of the rest the game master's own button goes through. */
   rest(userId: string, body: unknown): Promise<ApplyReply>;
@@ -104,6 +105,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       context.campaignId,
       context.boardId,
       call.args.placeId as string,
+      (call.args.companionIds ?? []) as string[],
     );
     if (!reply.ok) {
       return fail(

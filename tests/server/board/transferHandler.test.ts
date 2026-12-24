@@ -106,6 +106,20 @@ const origin = (overrides: Partial<LoadedBoard> = {}) =>
   });
 
 describe('taking the party to another board', () => {
+  test('brings along the people of the story that are named, with their copies, and never a foe', async () => {
+    const people = [
+      boardToken({ id: id(4), side: 'neutral', ownerId: null, x: 3, y: 3, label: 'Mara' }),
+      boardToken({ id: id(5), side: 'neutral', ownerId: null, x: 4, y: 3, copyOf: id(4) }),
+      boardToken({ id: id(6), side: 'neutral', ownerId: null, x: 5, y: 3, label: 'Tomás' }),
+    ];
+    const board = origin();
+    const from = { ...board, tokens: [...board.tokens, ...people] };
+    const { run, written } = setup({ boards: [from, loaded(TO)] });
+    const companionIds = [id(3), id(4)];
+    expect(await run({ boardId: TO, version: 4, companionIds })).toMatchObject({ moved: 4 });
+    expect(written[0]?.moves.map((move) => move.id)).toStrictEqual([id(1), id(2), id(4), id(5)]);
+  });
+
   test('moves every token of the party, keeping them whole, around the centre of the new map', async () => {
     const { run, written, asked, loads } = setup({ boards: [origin(), loaded(TO)] });
     expect(await run()).toStrictEqual({

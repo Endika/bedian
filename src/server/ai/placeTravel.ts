@@ -55,7 +55,8 @@ export type PlaceTravelDeps = {
 
 /**
  * Takes the table to the place of the dossier, as the game master of the campaign: the board made from
- * its map becomes the one the campaign plays on, and the party comes along from `fromBoardId`. A party
+ * its map becomes the one the campaign plays on, and the party comes along from `fromBoardId` with the people of
+ * the story in `companionIds`. A party
  * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
  * The foes and the people of the place are put on a board that is new, once the party is there so that they keep away from it; one
  * that was there already is left as it is, for what stands on it may be what is left of a fight.
@@ -67,6 +68,7 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
     campaignId: string,
     fromBoardId: string,
     placeId: string,
+    companionIds: readonly string[],
   ): Promise<TravelReply> => {
     const place = await deps.places.find(campaignId, placeId);
     if (place === null) return { ok: false, error: 'place_not_found' };
@@ -84,6 +86,7 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
       boardId: board.id,
       version: board.version,
       fromBoardId,
+      companionIds,
     });
     const { boardId, created } = went;
     return {
