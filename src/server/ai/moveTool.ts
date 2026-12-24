@@ -23,8 +23,8 @@ export type MoveToolDeps = {
   move(userId: string, body: unknown, key?: string): Promise<Walked>;
   movementFor(profileId: string): MovementPolicy | null;
   openDoors: OpenDoors;
-  /** Whether a combat runs at the table, where nobody opens a door they do not reach. */
-  inCombat(campaignId: string): Promise<boolean>;
+  /** The combat that runs at the table, if any: nobody opens then a door they do not reach. */
+  combats: { current(campaignId: string): Promise<unknown> };
 };
 
 /** Where a walk ended short, and why when everybody saw why. */
@@ -101,7 +101,7 @@ const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolRes
     : fail(call, reply.error);
 
 /** Walks a token along the way it finds, opening the doors it comes to, or puts it on a cell when the call says `free`. */
-export function createMoveTool({ move, movementFor, openDoors, inCombat }: MoveToolDeps) {
+export function createMoveTool({ move, movementFor, openDoors, combats }: MoveToolDeps) {
   return async (
     context: ToolContext,
     call: ToolCall,
@@ -135,7 +135,7 @@ export function createMoveTool({ move, movementFor, openDoors, inCombat }: MoveT
     const doors = doorsOnTheWay(board.map, toMapToken(token), path).map(({ edge }) => edge);
     let { version: at } = board;
     if (doors.length > 0) {
-      if (length > token.speedFeet && (await inCombat(context.campaignId))) {
+      if (length > token.speedFeet && (await combats.current(context.campaignId)) !== null) {
         return fail(call, 'door_too_far', {}, FAR_DOOR);
       }
       const opened = await openDoors(board, doors);

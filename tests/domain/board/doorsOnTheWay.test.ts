@@ -60,6 +60,16 @@ describe('the doors on the way', () => {
       ],
       [],
     ],
+    [
+      'round them',
+      at(1, 2),
+      [
+        { x: 1, y: 1 },
+        { x: 2, y: 1 },
+        { x: 3, y: 1 },
+      ],
+      [],
+    ],
     ['through a secret one', at(0, 2), [{ x: 1, y: 2 }], []],
     ['nowhere', at(2, 2), [], []],
   ])('are those of the edges it crosses, %s', (_, token, path, edges) => {
