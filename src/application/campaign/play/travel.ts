@@ -15,6 +15,8 @@ export type Trip = {
   placeName: string;
   encounters: readonly DossierEncounter[];
   people: readonly string[];
+  /** The tokens of the people of the story who come along with the group. */
+  companionIds?: readonly string[];
 };
 
 /** The foes of these encounters and these people, to be put on the board of the place the map draws. */
@@ -50,7 +52,7 @@ export async function travel(
   trip: Trip,
   mode: { gmMode: GmMode | null; monsters: readonly MonsterIndexEntry[] },
 ): Promise<SceneOutcome> {
-  const arrived = await bringGroupToMap(services.board, campaignId, trip.mapId);
+  const arrived = await bringGroupToMap(services.board, campaignId, trip.mapId, trip.companionIds);
   return noteScene(
     services.dossiers,
     campaignId,

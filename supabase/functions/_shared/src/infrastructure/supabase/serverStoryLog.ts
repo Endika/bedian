@@ -4,7 +4,7 @@ import type { StoryLog } from '../../server/turn/turnPorts.ts';
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
 /**
- * The slice of a service-role Supabase client that asks whether a story has begun. It bypasses row
+ * The slice of a service-role Supabase client that asks how far a story has gone. It bypasses row
  * level security, so it must only ever be built inside a server host, never in the browser bundle.
  */
 export type ServerStoryApi = {
@@ -16,6 +16,17 @@ export type ServerStoryApi = {
       ): {
         or(filter: string): {
           limit(count: 1): Reply<{ seq: number }[]>;
+        };
+        eq(
+          column: 'kind',
+          value: 'map_wanted',
+        ): {
+          order(
+            column: 'seq',
+            options: { ascending: false },
+          ): {
+            limit(count: 1): Reply<{ seq: number }[]>;
+          };
         };
       };
     };
@@ -37,6 +48,17 @@ export function createServerStoryLog(api: ServerStoryApi): StoryLog {
         .limit(1);
       if (error || data === null) throw new Error('story lookup failed');
       return data.length > 0;
+    },
+    async mapAsked(campaignId) {
+      const { data, error } = await api
+        .from('game_events')
+        .select('seq')
+        .eq('campaign_id', campaignId)
+        .eq('kind', 'map_wanted')
+        .order('seq', { ascending: false })
+        .limit(1);
+      if (error || data === null) throw new Error('story lookup failed');
+      return data[0]?.seq ?? null;
     },
   };
 }

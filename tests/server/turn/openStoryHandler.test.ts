@@ -4,6 +4,7 @@ import type { GmScene } from '../../../src/server/ai/gmPorts';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { GameEventStore, NewGameEvent } from '../../../src/server/gamelog/ports';
 import {
+  ARRIVAL_INSTRUCTION,
   createOpenStoryHandler,
   OPENING_AUTHOR,
   OPENING_INSTRUCTION,
@@ -17,6 +18,7 @@ const body = { action: 'open', campaignId: CAMPAIGN };
 type Options = Parameters<typeof setup>[0] & {
   begun?: boolean;
   begunThrows?: boolean;
+  asked?: number | null;
   appendFails?: number;
   modelConfigured?: boolean;
 };
@@ -55,7 +57,12 @@ function build(options: Options = {}) {
         if (options.begunThrows) throw new Error('lookup failed');
         return options.begun ?? false;
       },
+      async mapAsked(campaignId) {
+        lookups.push(`map:${campaignId}`);
+        return options.asked ?? null;
+      },
     },
+    roundLog: base.deps.roundLog,
     scenes: base.deps.scenes,
     boards: base.deps.boards,
     events,
@@ -228,5 +235,45 @@ describe('what goes wrong', () => {
     });
     expect(await handler(OWNER, body)).toStrictEqual({ ok: false, error: 'unavailable' });
     expect(appended).toHaveLength(1);
+  });
+});
+
+describe('the arrival at a place whose map was asked for', () => {
+  const arrival = { ...body, arrival: 7 };
+
+  test('is told after what was said at the table, though the story began long ago', async () => {
+    const { handler, gmLoads, lookups, appended } = build({
+      begun: true,
+      asked: 7,
+      steps: [{ narration: say('Llegáis a la torre.') }],
+    });
+    expect(await handler(OWNER, arrival)).toStrictEqual({ ok: true, narrated: 1 });
+    expect(lookups).toStrictEqual([`map:${CAMPAIGN}`]);
+    expect(gmLoads).toMatchObject([
+      { turns: [{ author: 'Ana' }, { author: OPENING_AUTHOR, text: ARRIVAL_INSTRUCTION }] },
+    ]);
+    expect(appended).toMatchObject([
+      {
+        kind: 'narration',
+        body: { text: 'Llegáis a la torre.' },
+        requestKey: await uuidFromKey(webCryptoSha256, `arrive:${CAMPAIGN}:7`, 0),
+      },
+    ]);
+  });
+
+  test.each([null, 9])('is not told for a request that is not the last one: %s', async (asked) => {
+    const { handler, requests } = build({ begun: true, asked });
+    expect(await handler(OWNER, arrival)).toStrictEqual({ ok: false, error: 'already_begun' });
+    expect(requests).toStrictEqual([]);
+  });
+
+  test('refuses a request that is no number of a line', async () => {
+    const { handler } = build({ asked: 0 });
+    for (const wrong of [0, 1.5, '7']) {
+      expect(await handler(OWNER, { ...body, arrival: wrong })).toStrictEqual({
+        ok: false,
+        error: 'invalid_request',
+      });
+    }
   });
 });

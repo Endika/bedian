@@ -73,7 +73,7 @@ function setup(script: Script = {}) {
   return {
     board,
     dossiers,
-    toMap: () => bringGroupToMap(gateway, CAMPAIGN, MAP),
+    toMap: (companionIds?: string[]) => bringGroupToMap(gateway, CAMPAIGN, MAP, companionIds),
     toBoard: () => bringGroupToBoard(gateway, CAMPAIGN, TO),
     note: (
       sceneId: string | null = SCENE,
@@ -92,7 +92,13 @@ describe('taking the table to a map', () => {
     });
     expect(board.goToMap).toHaveBeenCalledWith(CAMPAIGN, MAP);
     expect(board.viewAs).toHaveBeenCalledWith({ boardId: TO, viewer: 'gm' });
-    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
+    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM, undefined);
+  });
+
+  test('takes along the people of the story who go with the group', async () => {
+    const { board, toMap } = setup();
+    await toMap(['mara']);
+    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM, ['mara']);
   });
 
   test('is on the board but leaves the group where it was when the version cannot be read', async () => {
@@ -139,16 +145,16 @@ describe('taking the table to a board of the campaign', () => {
     const { board, toBoard } = setup();
     expect(await toBoard()).toStrictEqual({ ok: true, message: groupArrivedMessage(3) });
     expect(board.activate).toHaveBeenCalledWith(TO);
-    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM);
+    expect(board.transfer).toHaveBeenCalledWith(TO, 7, FROM, undefined);
   });
 
   test('does not name the board of origin when it cannot be told, or is the board it goes to', async () => {
     const unlisted = setup({ listed: fail() });
     await unlisted.toBoard();
-    expect(unlisted.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+    expect(unlisted.board.transfer).toHaveBeenCalledWith(TO, 7, undefined, undefined);
     const same = setup({ listed: { ok: true, value: [{ id: TO, active: true }] } });
     await same.toBoard();
-    expect(same.board.transfer).toHaveBeenCalledWith(TO, 7, undefined);
+    expect(same.board.transfer).toHaveBeenCalledWith(TO, 7, undefined, undefined);
   });
 
   test('brings the cast onto the activated board when no board holds a party', async () => {

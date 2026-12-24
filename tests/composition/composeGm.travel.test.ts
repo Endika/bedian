@@ -43,7 +43,11 @@ const answer = (toolCalls: unknown[]): GameMasterResult =>
     },
   }) as GameMasterResult;
 
-const goTo = (placeId: string) => ({ id: 'g', name: 'go_to_place', arguments: { placeId } });
+const goTo = (placeId: string, companionIds?: string[]) => ({
+  id: 'g',
+  name: 'go_to_place',
+  arguments: { placeId, ...(companionIds && { companionIds }) },
+});
 
 const tokenRow = (over: Record<string, unknown>) => ({
   id: HERO,
@@ -170,10 +174,11 @@ async function travel(
   placeId = PLACE,
   profiles: GmCompositionDeps['profiles'] = { load: async () => null },
   dossier = makeLinkedDossier(),
+  companionIds?: string[],
 ) {
   const world = fakeAdmin(existing, dossier);
   const requests: { context: unknown }[] = [];
-  const queue = [answer([goTo(placeId)]), answer([])];
+  const queue = [answer([goTo(placeId, companionIds)]), answer([])];
   const handle = composeGm({
     admin: world.admin,
     gm: {
@@ -255,6 +260,14 @@ describe('go_to_place through the whole game master turn', () => {
       p_moves: [{ id: HERO, x: expect.any(Number), y: expect.any(Number) }],
     });
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
+  });
+
+  test('keeps who goes along with the request for the map', async () => {
+    const { rpcs } = await travel(null, PLACE, undefined, makeDossier(), [HERO]);
+    expect(rpcs.find(({ args }) => args.p_kind === 'map_wanted')?.args.p_body).toStrictEqual({
+      place_id: PLACE,
+      companion_ids: [HERO],
+    });
   });
 
   test('asks the game master alone for the map of a place that has none', async () => {

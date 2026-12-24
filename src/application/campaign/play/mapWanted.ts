@@ -13,7 +13,12 @@ import type { Trip } from './travel';
 export const PLACE_GONE_MESSAGE = 'Ese lugar ya no está en el dosier de la campaña.';
 
 /** That the story waits for the map of a place: `seq` tells one time it was asked for from another. */
-export type MapRequest = { seq: number; placeId: string };
+export type MapRequest = {
+  seq: number;
+  placeId: string;
+  /** The tokens of the people of the story who go with the party. */
+  companionIds: readonly string[];
+};
 
 /** The last time the story asked for a map, or null when it has not since the session began. */
 export function lastMapRequest(events: readonly GameEvent[]): MapRequest | null {
@@ -24,7 +29,7 @@ export function lastMapRequest(events: readonly GameEvent[]): MapRequest | null 
     )
     .at(-1);
   return last?.content.kind === 'map_wanted'
-    ? { seq: last.seq, placeId: last.content.placeId }
+    ? { seq: last.seq, placeId: last.content.placeId, companionIds: last.content.companionIds }
     : null;
 }
 
@@ -39,7 +44,12 @@ export function placeWithoutMap(
 }
 
 /** The trip to a place of the dossier that is drawn by `mapId`: to the first scene that holds it, if any does. */
-function tripTo(dossier: Dossier, place: DossierPlace, mapId: string): Trip {
+function tripTo(
+  dossier: Dossier,
+  place: DossierPlace,
+  mapId: string,
+  companionIds: readonly string[],
+): Trip {
   const scene = dossier.scenes.find(({ placeIds }) => placeIds.includes(place.id));
   return {
     sceneId: scene?.id ?? null,
@@ -47,6 +57,7 @@ function tripTo(dossier: Dossier, place: DossierPlace, mapId: string): Trip {
     placeName: place.name,
     encounters: dossier.encounters.filter(({ placeId }) => placeId === place.id),
     people: scene ? castOfScene(dossier, scene.id) : [],
+    companionIds,
   };
 }
 
@@ -62,6 +73,7 @@ export async function giveMapAndGo(
   campaignId: string,
   placeId: string,
   mapId: string,
+  companionIds: readonly string[] = [],
 ): Promise<{ ok: true; boardId: string | null } | { ok: false; message: string }> {
   const stored = await dossiers.load(campaignId);
   if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error) };
@@ -77,7 +89,7 @@ export async function giveMapAndGo(
     held.version,
   );
   if (!saved.ok) return saved;
-  const went = await travel(tripTo(dossier, place, mapId));
+  const went = await travel(tripTo(dossier, place, mapId, companionIds));
   return went.ok
     ? { ok: true, boardId: went.arrival?.boardId ?? null }
     : { ok: false, message: went.message };

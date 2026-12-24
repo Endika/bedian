@@ -401,7 +401,7 @@ describe('taking the group to a scene', () => {
     );
     expect(board.goToMap).toHaveBeenCalledWith(seated.campaignId, MAP_A);
     expect(board.viewAs).toHaveBeenCalledWith({ boardId: NEW_BOARD, viewer: 'gm' });
-    expect(board.transfer).toHaveBeenCalledWith(NEW_BOARD, 2, OLD_BOARD);
+    expect(board.transfer).toHaveBeenCalledWith(NEW_BOARD, 2, OLD_BOARD, undefined);
     expect(screen.getByText(groupArrivedMessage(2))).toBeTruthy();
     expect(await seated.dossiers.currentScene(seated.campaignId)).toStrictEqual({
       ok: true,
@@ -1051,7 +1051,7 @@ describe('an improvised scene', () => {
       fireEvent.click(bringButton());
       expect(await screen.findByText(groupArrivedMessage(2))).toBeTruthy();
       expect(stub.activate).toHaveBeenCalledWith('b2');
-      expect(stub.transfer).toHaveBeenCalledWith('b2', 2, undefined);
+      expect(stub.transfer).toHaveBeenCalledWith('b2', 2, undefined, undefined);
       expect(await seated.dossiers.currentScene(seated.campaignId)).toStrictEqual({
         ok: true,
         value: null,

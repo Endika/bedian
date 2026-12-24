@@ -50,11 +50,14 @@ export function composeTravel(
   return createPlaceTravel({
     places: createServerPlaceSource(admin),
     boards,
-    async askForMap(campaignId, placeId) {
+    async askForMap(campaignId, placeId, companionIds) {
       await gameEvents.append({
         campaignId,
         kind: 'map_wanted',
-        body: { place_id: placeId },
+        body: {
+          place_id: placeId,
+          ...(companionIds.length > 0 && { companion_ids: companionIds }),
+        },
         actor: { kind: 'ai_gm' },
         visibility: 'gm',
         audienceUserId: null,

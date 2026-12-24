@@ -82,6 +82,15 @@ describe('openStory', () => {
     expect(calls).toStrictEqual([{ name: 'gm', body: { action: 'open', campaignId: 'c' } }]);
   });
 
+  test('asks for the arrival with the line that asked for the map', async () => {
+    const { gateway, calls } = fakeApi({ data: { narrated: 1 } });
+    expect(await gateway.tellArrival('c', 7)).toStrictEqual({ ok: true, value: { narrated: 1 } });
+    expect(calls).toStrictEqual([
+      { name: 'gm', body: { action: 'open', campaignId: 'c', arrival: 7 } },
+    ]);
+    expect(await fakeApi({ data: {} }).gateway.tellArrival('c', 7)).toMatchObject({ ok: false });
+  });
+
   test('does not trust an answer that does not say how much was narrated', async () => {
     for (const data of [null, {}, { narrated: '2' }, { narrated: 1.5 }]) {
       expect(await fakeApi({ data }).gateway.openStory('c')).toStrictEqual({

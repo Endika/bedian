@@ -95,4 +95,6 @@ export type RoundLog = {
 export type StoryLog = {
   /** Whether the story has begun: the game master told something, or a person acted or spoke in character. */
   begun(campaignId: string): Promise<boolean>;
+  /** The last time the story asked for the map of a place, or null when it never has. */
+  mapAsked(campaignId: string): Promise<number | null>;
 };

@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createPlaceTravel, type DossierPlace } from '../../../src/server/ai/placeTravel';
 import type { GoToMapReply } from '../../../src/server/board/goToMapHandler';
 import type { TransferReply } from '../../../src/server/board/transferHandler';
-import { board } from '../board/boardFixtures';
+import { board, boardToken } from '../board/boardFixtures';
 
 const CAMPAIGN = board().campaignId;
 const HERE = 'b0000000-0000-4000-8000-0000000000a1';
@@ -44,7 +44,15 @@ function setup(world: World = {}) {
     },
     boards: {
       load: async (boardId) =>
-        world.loaded === false ? null : { ...board({ id: boardId }), version: 9 },
+        world.loaded === false
+          ? null
+          : {
+              ...board({
+                id: boardId,
+                tokens: [boardToken({ id: 'mara' }), boardToken({ id: 'odila' })],
+              }),
+              version: 9,
+            },
     },
     goToMap: async (userId, body) => {
       asked.goToMap.push([userId, body]);
@@ -70,7 +78,11 @@ function setup(world: World = {}) {
       return PREPARED;
     },
   });
-  return { asked, go: (placeId = PLACE) => travel('gm', CAMPAIGN, HERE, placeId, ['mara']) };
+  return {
+    asked,
+    go: (placeId = PLACE, companions = ['mara']) =>
+      travel('gm', CAMPAIGN, HERE, placeId, companions),
+  };
 }
 
 describe('the foes of the place', () => {
@@ -146,13 +158,22 @@ describe('going to a place of the dossier', () => {
     const { asked, go } = setup({ places: { [PLACE]: { ...CRYPT, mapId: null } } });
     expect(await go()).toStrictEqual({ ok: false, error: 'place_has_no_map' });
     expect(asked.goToMap).toStrictEqual([]);
-    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE]]);
+    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE, ['mara']]]);
+  });
+
+  test('keeps with the request only who is on the board the party leaves', async () => {
+    const { asked, go } = setup({ places: { [PLACE]: { ...CRYPT, mapId: null } } });
+    await go(PLACE, ['odila', 'Marta']);
+    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE, ['odila']]]);
+    const gone = setup({ places: { [PLACE]: { ...CRYPT, mapId: null } }, loaded: false });
+    await gone.go();
+    expect(gone.asked.maps).toStrictEqual([[CAMPAIGN, PLACE, []]]);
   });
 
   test('asks for another map when the one of the place is not in the library any more', async () => {
     const { asked, go } = setup({ went: { ok: false, error: 'map_not_found' } });
     expect(await go()).toStrictEqual({ ok: false, error: 'place_has_no_map' });
-    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE]]);
+    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE, ['mara']]]);
     expect(asked.transfer).toStrictEqual([]);
   });
 

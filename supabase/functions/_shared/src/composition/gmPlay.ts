@@ -102,6 +102,7 @@ export function composePlay(deps: GmCompositionDeps, spend: Spend) {
     roles,
     turns: createServerTurnStore(admin),
     story: createServerStoryLog(admin),
+    roundLog: createServerRoundLog(admin),
     scenes: deps.scenes,
     boards,
     events: gameEvents,
