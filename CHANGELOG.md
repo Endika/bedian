@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.293.2](https://github.com/Endika/bedian/compare/v0.293.1...v0.293.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gm:** keep only the last words of a creature that speaks twice in a turn ([bd90d6e](https://github.com/Endika/bedian/commit/bd90d6e9d10d2e23321da88ac6443e5126eb2f64))
+
 ## [0.293.1](https://github.com/Endika/bedian/compare/v0.293.0...v0.293.1) (2026-12-24)
 
 
