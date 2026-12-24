@@ -1,7 +1,8 @@
-import { allegianceOf, type BoardToken, looksForParty, toMapToken } from '../board/BoardToken';
+import { type BoardToken, looksForParty, toMapToken } from '../board/BoardToken';
 import type { Cell } from '../board/edges';
 import { findPath } from '../board/findPath';
 import type { GridMap, MapToken } from '../board/GridMap';
+import { occupantsFor } from '../board/occupantsFor';
 import { validateMove } from '../board/validateMove';
 import type { MovementPolicy } from '../mechanics/MovementPolicy';
 import { seededRng } from '../shared/seededRng';
@@ -107,7 +108,7 @@ export function planWalks(input: WalkInput): WalkPlan {
   const standing = tokens.map(toMapToken);
   const slotOf = new Map(standing.map((token, index) => [token.id, index]));
   const world: GridMap = { ...map, tokens: standing };
-  const occupants = new Map(tokens.map((token) => [token.id, allegianceOf(token.side)]));
+  const occupants = occupantsFor(tokens, 'party');
   const party = tokens.filter(looksForParty);
   const nearestParty = (at: Box): number =>
     party.reduce(

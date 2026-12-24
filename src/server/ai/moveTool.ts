@@ -1,7 +1,8 @@
 import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/BoardToken';
 import { findPath, type Route } from '../../domain/board/findPath';
 import { findPathNear } from '../../domain/board/findPathNear';
-import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
+import { occupantsFor } from '../../domain/board/occupantsFor';
+import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { MoveReply, Stopped } from '../board/moveHandler';
 import type { LoadedBoard, MoveAttack } from '../board/ports';
 import type { ToolCall } from './gmPorts';
@@ -65,9 +66,7 @@ function routeFor(
   const rules = {
     remainingFeet: token.speedFeet,
     allegiance: allegianceOf(token.side),
-    occupants: new Map<string, Allegiance>(
-      board.tokens.map((other) => [other.id, allegianceOf(other.side)]),
-    ),
+    occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
   };
   const found = (route: Route | null, none: string) => {
     if (!route) return { ok: false, error: none } as const;

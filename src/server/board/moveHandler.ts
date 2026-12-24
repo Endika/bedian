@@ -2,11 +2,12 @@ import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/Bo
 import type { Cell } from '../../domain/board/edges';
 import { refusalToPlace } from '../../domain/board/footprint';
 import type { MoveReason } from '../../domain/board/MoveError';
+import { occupantsFor } from '../../domain/board/occupantsFor';
 import { openGroundOf } from '../../domain/board/openGround';
 import type { ZoneNotice } from '../../domain/board/secrets/noticeAlong';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors';
 import { validateMove } from '../../domain/board/validateMove';
-import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy';
+import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { parseMoveBody } from './boardBody';
 import { createWalkTraps } from './moveTraps';
@@ -132,9 +133,7 @@ const judgeWalk =
       {
         remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
         allegiance: allegianceOf(token.side),
-        occupants: new Map<string, Allegiance>(
-          tokens.map((other) => [other.id, allegianceOf(other.side)]),
-        ),
+        occupants: occupantsFor(tokens, allegianceOf(token.side)),
       },
     );
 

@@ -1,8 +1,9 @@
 import { allegianceOf, type BoardToken, toMapToken } from '../../../domain/board/BoardToken';
 import type { Cell } from '../../../domain/board/edges';
 import { findPath } from '../../../domain/board/findPath';
+import { occupantsFor } from '../../../domain/board/occupantsFor';
 import type { CombatPolicy } from '../../../domain/mechanics/CombatPolicy';
-import type { Allegiance, MovementPolicy } from '../../../domain/mechanics/MovementPolicy';
+import type { MovementPolicy } from '../../../domain/mechanics/MovementPolicy';
 import type { Threat } from '../../combat/CombatGateway';
 import { provokedBy } from '../../combat/provokedBy';
 import type { ViewAnswer } from '../BoardGateway';
@@ -44,9 +45,7 @@ export function planMove(
   const route = findPath(map, toMapToken(token), goal, policy, {
     remainingFeet: feet,
     allegiance: allegianceOf(token.side),
-    occupants: new Map<string, Allegiance>(
-      view.tokens.map((other) => [other.id, allegianceOf(other.side)]),
-    ),
+    occupants: occupantsFor(view.tokens, allegianceOf(token.side)),
   });
   if (!route) return { kind: 'blocked' };
   if (route.path.length === 0) return { kind: 'stay' };

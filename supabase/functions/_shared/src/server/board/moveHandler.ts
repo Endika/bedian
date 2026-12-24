@@ -3,11 +3,12 @@ import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/Bo
 import type { Cell } from '../../domain/board/edges.ts';
 import { refusalToPlace } from '../../domain/board/footprint.ts';
 import type { MoveReason } from '../../domain/board/MoveError.ts';
+import { occupantsFor } from '../../domain/board/occupantsFor.ts';
 import { openGroundOf } from '../../domain/board/openGround.ts';
 import type { ZoneNotice } from '../../domain/board/secrets/noticeAlong.ts';
 import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
-import type { Allegiance, MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
+import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { parseMoveBody } from './boardBody.ts';
 import { createWalkTraps } from './moveTraps.ts';
@@ -133,9 +134,7 @@ const judgeWalk =
       {
         remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
         allegiance: allegianceOf(token.side),
-        occupants: new Map<string, Allegiance>(
-          tokens.map((other) => [other.id, allegianceOf(other.side)]),
-        ),
+        occupants: occupantsFor(tokens, allegianceOf(token.side)),
       },
     );
 
