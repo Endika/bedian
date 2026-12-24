@@ -151,7 +151,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     boards,
     move: turnMove,
     openDoors: createOpenDoors(combatBoards, visionFor),
-    inCombat: async (campaignId: string) => (await combats.current(campaignId)) !== null,
+    combats,
     search: searchAs(search),
     patch: turnPatch,
     roll: rollAs(actor),

@@ -100,7 +100,9 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     movementFor,
     openDoors: (loaded, doors) =>
       stub.doors ? Promise.resolve(stub.doors) : createOpenDoors(boards, visionFor)(loaded, doors),
-    inCombat: async (campaignId) => campaignId === BOARD_CAMPAIGN && stub.fighting === true,
+    combats: {
+      current: async (campaignId) => (campaignId === BOARD_CAMPAIGN && stub.fighting ? {} : null),
+    },
     newId: () => KEY,
     rest: async (userId, body) => {
       rested.push({ userId, body });
