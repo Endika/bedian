@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/preact';
 import { afterEach, expect, test } from 'vitest';
 import type { StoredCharacter } from '../../../../src/application/character/CharacterRepository';
 import type { Services } from '../../../../src/application/services';
+import type { HomebrewOrigin } from '../../../../src/domain/character/Homebrew';
 import { createContentIllustrations } from '../../../../src/infrastructure/assets/contentIllustrations';
 import { type SheetMode, SheetView } from '../../../../src/ui/pages/characters/sheet/SheetView';
 import { ServicesProvider } from '../../../../src/ui/services/ServicesProvider';
@@ -14,7 +15,7 @@ import { fighter, USER } from './sheetHarness';
 
 afterEach(cleanup);
 
-async function open(mode: SheetMode, xp: number) {
+async function open(mode: SheetMode, xp: number, origin?: HomebrewOrigin) {
   const files = createFakeAssetGatewayStore();
   const repository = createFakeCharacterStore().as(USER);
   const character = fighter(xp);
@@ -40,6 +41,7 @@ async function open(mode: SheetMode, xp: number) {
         reload={() => undefined}
         reloaded={false}
         mode={mode}
+        {...(origin ? { origin } : {})}
       />
     </ServicesProvider>,
   );
@@ -50,6 +52,15 @@ test('at the table the owner is offered the next level once the experience is th
   const link = await open('table', 300);
   expect(link?.getAttribute('href')).toMatch(/\/personajes\/.+\/subir$/);
   expect(screen.queryByText('Añadir experiencia')).toBeNull();
+});
+
+test('at the table of a campaign, the link remembers which one to come back to', async () => {
+  const link = await open('table', 300, {
+    kind: 'campaign',
+    campaignId: 'c1',
+    campaignName: 'La cripta',
+  });
+  expect(link?.getAttribute('href')).toMatch(/\/subir\?mesa=c1$/);
 });
 
 test('nothing is said of it before, nor to the game master who reads the sheet', async () => {
