@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.299.3](https://github.com/Endika/bedian/compare/v0.299.2...v0.299.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* end the conditions of a fight with it, and the rest of them with a night of sleep ([ea7b2f5](https://github.com/Endika/bedian/commit/ea7b2f5e9754b1c1dcad4e83c36ee2caa0313fbb))
+
 ## [0.299.2](https://github.com/Endika/bedian/compare/v0.299.1...v0.299.2) (2026-12-24)
 
 
