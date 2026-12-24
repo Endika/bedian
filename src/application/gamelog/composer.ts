@@ -16,8 +16,8 @@ type ModeText = {
 export const MODE_TEXTS: Readonly<Record<ComposerMode, ModeText>> = {
   action: { label: 'Hace', name: STYLE_LABELS.action },
   speech: { label: 'Dice', name: STYLE_LABELS.speech },
-  ooc: { label: 'Fuera de personaje', name: STYLE_LABELS.ooc },
-  roll: { label: 'Tirada', name: 'Hacer una tirada de dados' },
+  ooc: { label: 'Aparte', name: STYLE_LABELS.ooc },
+  roll: { label: 'Tirar', name: 'Hacer una tirada de dados' },
 };
 
 /** What the empty box suggests for each kind of message. */

@@ -1083,7 +1083,15 @@
   min-height: 2.25rem;
   padding-block: 0;
   cursor: pointer;
+  font-family: var(--font-ui);
   list-style: none;
+}
+
+.table-board-menu-name {
+  overflow: hidden;
+  max-width: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .table-board-menu summary::-webkit-details-marker {

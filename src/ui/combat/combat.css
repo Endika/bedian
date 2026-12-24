@@ -157,14 +157,85 @@
 }
 
 @media (min-width: 64rem) {
-  .table-chat > .combat-panel {
-    flex: 0 1 auto;
-    grid-template-rows: auto minmax(0, 1fr);
-    min-height: 6.5rem;
+  .table-stage > .combat-panel {
+    padding: var(--space-1);
   }
 
-  .table-chat > .combat-panel .combat-order {
-    max-height: min(12rem, 25dvh);
+  .table-stage > .combat-panel .combat-title,
+  .table-stage > .combat-panel .combat-hp-state {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-stage > .combat-panel .combat-order {
+    display: flex;
+    max-height: none;
+    overflow: auto hidden;
+  }
+
+  .table-stage > .combat-panel .combat-row {
+    flex: 1 0 4rem;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 7rem;
+    padding: 2px;
+    border: 1px solid transparent;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  .table-stage > .combat-panel .combat-row[aria-current] {
+    border-color: var(--color-gold);
+  }
+
+  .table-stage > .combat-panel .combat-portrait {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .table-stage > .combat-panel .combat-who {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    width: 100%;
+  }
+
+  .table-stage > .combat-panel .combat-name {
+    overflow: hidden;
+    max-width: 100%;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .table-stage > .combat-panel .combat-row[aria-current] .combat-name {
+    font-weight: 700;
+  }
+
+  .table-stage > .combat-panel .combat-row {
+    position: relative;
+  }
+
+  .table-stage > .combat-panel .combat-you {
+    position: absolute;
+    top: 0;
+    right: 2px;
+  }
+
+  .table-stage > .combat-panel .combat-hp {
+    display: grid;
+    justify-items: center;
+    gap: 1px;
+    font-size: 0.75rem;
+  }
+
+  .table-stage > .combat-panel .combat-initiative {
+    display: none;
   }
 }
 
