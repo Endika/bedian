@@ -28,6 +28,7 @@ const banner = (
 
 const NOT_ANSWERED = 'El máster no ha podido responder: escríbelo otra vez si hace falta.';
 export const GM_THINKING = 'El máster está pensando…';
+const SESSION_CLOSED = 'La sesión está cerrada. Para seguir jugando, escribid en el chat.';
 const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
 
 const companionName = (state: TurnState, seats: readonly Pick<Seat, 'id' | 'characters'>[]) => {
@@ -81,6 +82,7 @@ function handTurn(
  * What the table is told about the round. `aiAvailable` is false once the server has said that no
  * model is wired here: the AI's turns are then never asked for, and the banner says so. In a combat
  * the banner also says the round of the fight and whose turn it is, as far as the viewer sees it.
+ * With the last session `closed` nobody is asked to act.
  */
 export function turnBanner(
   state: TurnState,
@@ -88,6 +90,7 @@ export function turnBanner(
   seats: readonly Pick<Seat, 'id' | 'characters'>[],
   aiAvailable: boolean,
   combat: CombatView | null = null,
+  closed = false,
 ): Banner {
   const fight = fightOf(combat);
   const byHand =
@@ -108,7 +111,7 @@ export function turnBanner(
           'retry',
         );
       }
-      return banner('Os toca: ¿qué hacéis?');
+      return banner(closed ? SESSION_CLOSED : 'Os toca: ¿qué hacéis?');
     case 'companions': {
       const name = companionName(state, seats);
       return banner(

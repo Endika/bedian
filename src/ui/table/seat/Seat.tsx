@@ -9,6 +9,7 @@ import type { CombatView } from '../../../application/combat/CombatGateway';
 import { fightOn } from '../../../application/effects/combatDice';
 import { withBase } from '../../../application/navigation/paths';
 import { mayAskForRest } from '../../../application/rest/askForRest';
+import { sessionClosed } from '../../../application/table/sessionClosed';
 import { shownTab, type TableTab, visibleTabs } from '../../../application/table/tabs';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { type BoardChoice, BoardMenu } from '../../board/BoardMenu';
@@ -179,7 +180,13 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
       {quick && arrival ? <QuickHint /> : null}
       <div class="table-stage">
         {combat.view !== null && wide ? combatPanel(combat.view) : null}
-        <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat}>
+        <TurnBanner
+          turn={turn}
+          isGm={isGm}
+          seats={seats}
+          combat={combat}
+          closed={gmMode === 'ia' && sessionClosed(record.events)}
+        >
           <TurnBar
             campaignId={campaignId}
             combat={combat}

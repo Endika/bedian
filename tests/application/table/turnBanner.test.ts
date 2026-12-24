@@ -21,6 +21,14 @@ describe('the players', () => {
     });
   });
 
+  test('are not asked for anything once the session is closed', () => {
+    expect(turnBanner(turnState(), player, seats, true, null, true)).toStrictEqual({
+      text: 'La sesión está cerrada. Para seguir jugando, escribid en el chat.',
+      detail: null,
+      action: null,
+    });
+  });
+
   test('are told the game master could not answer, with a button to try again', () => {
     for (const viewer of [gm, player]) {
       expect(turnBanner(turnState({ lastError: 'timeout' }), viewer, seats, true)).toStrictEqual({
