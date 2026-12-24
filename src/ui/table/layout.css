@@ -272,6 +272,38 @@
     height: 100%;
   }
 
+  .table-stage > .table-board-area {
+    position: relative;
+  }
+
+  /* The board keeps its size and is only cut, around the middle of the map, so that what it shows does not move. */
+  .table-stage[data-map-small='true'] > .table-board-area {
+    height: 6rem;
+    overflow: hidden;
+  }
+
+  .table-stage[data-map-small='true'] > .table-board-area > .table-boards {
+    position: absolute;
+    top: 50%;
+    width: 100%;
+    height: clamp(13rem, 34dvh, 28rem);
+    transform: translateY(calc(-50% + 1.55rem));
+  }
+
+  .table-map-back {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  .table-map-back:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+  }
+
   .table-stage > .combat-panel {
     grid-row: 1;
     margin-bottom: var(--space-1);

@@ -28,6 +28,10 @@ type Props = {
   whoOf: (actor: GameActor) => string;
   /** Whether the round is past the players: what is said now waits for the game master's next answer. */
   queued?: boolean;
+  /** What the table waits for while the AI answers, when nobody may write, or null. */
+  thinking?: string | null;
+  /** The person has turned to the chat, to read it or to write. */
+  onReading?(): void;
   /** Whether the chat is on screen: a chat that was hidden goes back to the newest line when it shows. */
   active?: boolean;
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
@@ -59,6 +63,8 @@ export function ChatPanel({
   userId,
   whoOf,
   queued = false,
+  thinking = null,
+  onReading,
   active = true,
   rolling,
   tokens = [],
@@ -94,7 +100,13 @@ export function ChatPanel({
   );
 
   return (
-    <section class="section chat-panel" aria-labelledby="chat-title">
+    <section
+      class="section chat-panel"
+      aria-labelledby="chat-title"
+      onFocusIn={(event) => {
+        if (event.target instanceof HTMLTextAreaElement) onReading?.();
+      }}
+    >
       <h2 id="chat-title" class="visually-hidden">
         Conversación de la mesa
       </h2>
@@ -113,6 +125,7 @@ export function ChatPanel({
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls must be reachable with the keyboard
         tabIndex={0}
         onScroll={onScroll}
+        onTouchEnd={onReading}
       >
         {log.loadOlder ? (
           <button class="button button-quiet chat-older" type="button" onClick={log.loadOlder}>
@@ -160,6 +173,7 @@ export function ChatPanel({
         isGm={isGm}
         aiRuns={aiRuns}
         queued={queued}
+        thinking={thinking}
         tokens={tokens}
         selectedId={selectedId}
         rolling={rollMode}

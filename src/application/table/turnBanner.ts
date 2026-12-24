@@ -29,7 +29,7 @@ const banner = (
 const NOT_ANSWERED = 'El máster no ha podido responder: escríbelo otra vez si hace falta.';
 export const GM_THINKING = 'El máster está pensando…';
 const SESSION_CLOSED = 'La sesión está cerrada. Para seguir jugando, escribid en el chat.';
-const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
+export const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
 
 const companionName = (state: TurnState, seats: readonly Pick<Seat, 'id' | 'characters'>[]) => {
   const seat = seats.find(({ id }) => id === state.actingSeatId);
@@ -77,6 +77,12 @@ function handTurn(
     ? turnOfSlot(fight, viewer)
     : null;
 }
+
+/** What the table waits for while the AI that runs it works out its answer, or null when it waits for nobody and may write. */
+export const aiThinking = (state: TurnState, aiRuns: boolean): string | null => {
+  if (!aiRuns || !waitsForAi(state)) return null;
+  return state.phase === 'companions' ? COMPANIONS_THINKING : GM_THINKING;
+};
 
 /**
  * What the table is told about the round. `aiAvailable` is false once the server has said that no

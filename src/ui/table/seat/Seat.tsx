@@ -32,6 +32,7 @@ import { StartAdventure } from '../StartAdventure';
 import { TableHeader } from '../TableHeader';
 import { TableTabs } from '../TableTabs';
 import { TurnBanner } from '../TurnBanner';
+import { useAiThinking } from '../useAiThinking';
 import { useChatUnread } from '../useChatUnread';
 import { useReading } from '../useReading';
 import { useSceneHold } from '../useSceneHold';
@@ -79,6 +80,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const record = useGameLog(campaignId);
   const turn = useTurn(campaignId, userId);
   const isGm = role === 'gm';
+  const thinking = useAiThinking(turn.state, gmMode === 'ia' && turn.aiAvailable);
   const [removed, setRemoved] = useState(false);
   const seatList = useSeatList(campaignId, true, SEAT_REFRESH_MS, () => setRemoved(true));
   const { seats } = seatList;
@@ -101,6 +103,9 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const panelVisible = split !== 'board';
   const chatVisible = panelVisible && tab === 'chat';
   const [reading, setReading] = useReading(wide);
+  // The map is needed whole in a fight; out of one it gives way to whoever reads on a small screen.
+  const [absorbed, setAbsorbed] = useState(false);
+  const mapGivesWay = absorbed && !wide && split === 'half' && chatVisible && combat.view === null;
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
   const [boardChoice, setBoardChoice] = useState<BoardChoice | null>(null);
@@ -200,7 +205,12 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         />
       ) : null}
       {quick && arrival ? <QuickHint /> : null}
-      <div class="table-stage" data-reading={reading} data-split={split}>
+      <div
+        class="table-stage"
+        data-reading={reading}
+        data-split={split}
+        data-map-small={mapGivesWay}
+      >
         {combat.view === null ? null : (
           <CombatPanel
             combat={combat.view}
@@ -250,6 +260,14 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           data-shown={boardVisible}
           inert={reading}
         >
+          {mapGivesWay ? (
+            <button
+              type="button"
+              class="table-map-back"
+              aria-label="Agrandar el mapa"
+              onClick={() => setAbsorbed(false)}
+            />
+          ) : null}
           <TableBoard
             tableSeats={seats}
             onTokens={setBoardTokens}
@@ -313,6 +331,8 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
+            thinking={thinking}
+            onReading={() => setAbsorbed(true)}
             active={chatVisible}
             rolling={
               <Rolling

@@ -18,6 +18,8 @@ import {
 import { Icon } from '../layout/icons';
 import type { GameLogView } from './useGameLog';
 
+const WAIT_PLACEHOLDER = 'Espera un momento…';
+
 type Props = {
   campaignId: string;
   log: Pick<GameLogView, 'say' | 'sendError'>;
@@ -26,6 +28,8 @@ type Props = {
   /** The AI is the game master of the table. */
   aiRuns: boolean;
   queued: boolean;
+  /** What the table waits for, and nobody writes meanwhile, or null. */
+  thinking: string | null;
   tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
   selectedId: string | null;
   /** Whether the dice are out in place of the box. */
@@ -48,6 +52,7 @@ export function Composer({
   isGm,
   aiRuns,
   queued,
+  thinking,
   tokens,
   selectedId,
   rolling,
@@ -87,7 +92,7 @@ export function Composer({
 
   const send = async (event: Event) => {
     event.preventDefault();
-    if (busy || clean === null) return;
+    if (busy || thinking !== null || clean === null) return;
     const message = { style, text: clean, tokenId: choice?.current ?? null };
     const before = tried.current;
     const key = before && sameMessage(before.message, message) ? before.key : newKey();
@@ -147,7 +152,17 @@ export function Composer({
           </label>
         )}
       </div>
-      {queued ? (
+      {thinking === null ? null : (
+        <p class="chat-thinking" aria-hidden="true">
+          <span class="chat-thinking-dots">
+            <span />
+            <span />
+            <span />
+          </span>
+          {thinking.replace('…', '')}
+        </p>
+      )}
+      {queued && thinking === null ? (
         <p class="chat-note" role="status">
           Se tendrá en cuenta en la próxima respuesta del máster
         </p>
@@ -166,7 +181,8 @@ export function Composer({
             rows={1}
             maxLength={MAX_MESSAGE_LENGTH}
             aria-label="Tu mensaje"
-            placeholder={placeholderOf(style, directing)}
+            readOnly={thinking !== null}
+            placeholder={thinking === null ? placeholderOf(style, directing) : WAIT_PLACEHOLDER}
             title={boxTitle(style, directing)}
             onInput={(event) => change({ text: event.currentTarget.value })}
             onKeyDown={(event) => {
@@ -178,7 +194,7 @@ export function Composer({
             type="submit"
             aria-label="Enviar"
             title="Enviar"
-            disabled={busy || clean === null}
+            disabled={busy || thinking !== null || clean === null}
           >
             <Icon name="send" size={20} />
           </button>

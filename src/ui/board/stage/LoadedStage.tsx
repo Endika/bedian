@@ -278,7 +278,9 @@ export function LoadedStage({
               onView={setSeen}
               onScreen={setScreen}
               fitInset={fitInset}
-              startView={(size, before) => (isNarrow() ? startView(map, mine, size, before) : null)}
+              startView={(size, before) =>
+                mine || isNarrow() ? startView(map, mine, size, before) : null
+              }
               label={`Tablero ${board.name}, ${map.width} por ${map.height} casillas`}
               describedBy={`${summaryId} ${helpId}`}
               pieces={gm.pieces}
