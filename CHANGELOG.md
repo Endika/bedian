@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.312.2](https://github.com/Endika/bedian/compare/v0.312.1...v0.312.2) (2026-12-24)
+
+
+### Performance Improvements
+
+* narrate a turn given up in one call to the model ([b870352](https://github.com/Endika/bedian/commit/b870352871deed030620ffab0eb5270039b5bf82))
+* read only the columns that are used of rolls, proposals and files ([5bfd817](https://github.com/Endika/bedian/commit/5bfd817d5e497692e6aefc9e3c149e5df1dcda13))
+
 ## [0.312.1](https://github.com/Endika/bedian/compare/v0.312.0...v0.312.1) (2026-12-24)
 
 
