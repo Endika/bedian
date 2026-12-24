@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.292.0](https://github.com/Endika/bedian/compare/v0.291.0...v0.292.0) (2026-12-24)
+
+
+### Features
+
+* **ai:** remember what was said and told past the last thirty lines ([2836061](https://github.com/Endika/bedian/commit/2836061be17613f774ba6e24bea83f2a75196d36))
+
+
+### Bug Fixes
+
+* **table:** show on the open sheet what the game did to the character ([2485bc8](https://github.com/Endika/bedian/commit/2485bc8d3a3912fc88ef9e57cff2cc317612c571))
+
 ## [0.291.0](https://github.com/Endika/bedian/compare/v0.290.6...v0.291.0) (2026-12-24)
 
 
