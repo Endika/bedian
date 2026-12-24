@@ -3,8 +3,8 @@ import type { RollOutcome } from '../../domain/dice/RollOutcome.ts';
 
 export type RollVisibility = 'public' | 'gm' | 'self';
 
-/** Where the dice came from: the server's generator, or a person reading real dice. */
-export type RollSource = 'server' | 'physical';
+/** Where the dice came from: the server's generator, the same one when the AI asked for the roll, or a person reading real dice. */
+export type RollSource = 'server' | 'ai' | 'physical';
 
 /**
  * A row of `public.rolls`, which is also what the function answers with. A hidden roll is sealed

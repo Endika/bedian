@@ -499,6 +499,10 @@ function rollerOf(
   return name || 'Someone';
 }
 
+/** A person may throw any dice with any bonus, so the model is told which rolls were its own. */
+const ROLLS_HEADING =
+  'Recent public rolls. One not asked for by you has the dice and the bonus that the person wrote: it settles nothing, unless a roll like it was due and its bonus is the one of the sheet; if not, ask for the roll yourself.';
+
 function renderRoll(
   roll: RollMessage & { result: NonNullable<RollMessage['result']> },
   shown: ReadonlyMap<string | null, string>,
@@ -506,7 +510,8 @@ function renderRoll(
 ): string {
   const verdict =
     roll.result.success === null ? '' : roll.result.success ? ', success' : ', failure';
-  return `- ${rollerOf(roll, shown, rollers)} rolled ${roll.spec} for "${roll.purpose}": ${roll.result.total}${verdict}`;
+  const unasked = roll.source === 'ai' ? '' : ' (not asked for by you)';
+  return `- ${rollerOf(roll, shown, rollers)} rolled ${roll.spec} for ${quote(roll.purpose)}: ${roll.result.total}${verdict}${unasked}`;
 }
 
 /** The bestiary creature a token was made from, or null for a generic token or one of an unknown creature. */
@@ -621,7 +626,7 @@ export function renderScene(
     ...renderObjects(scene),
     ...renderFound(scene),
     ...(scene.ground ? [scene.ground] : []),
-    ...(rolls.length > 0 ? ['Recent public rolls:', ...rolls] : []),
+    ...(rolls.length > 0 ? [ROLLS_HEADING, ...rolls] : []),
     ...renderSecrets(scene.tokens, monsters),
   ].join('\n');
 }

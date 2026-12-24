@@ -66,6 +66,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
       rng,
       sha256,
       newId,
+      byAi: true,
     });
   // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
   const rollAs = (actor?: EventActor) => rollWith(createRollEvents(gameEvents, actor));
