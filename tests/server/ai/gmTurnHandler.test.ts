@@ -1269,7 +1269,7 @@ describe('the turns of a combat', () => {
       ['is asked again when the turn is not given up', [heal], told, 2],
       [
         'is asked again when a call was refused',
-        [{ ...heal, arguments: { tokenId: T2 } }, over],
+        [{ id: 'd1', name: 'take_action', arguments: { tokenId: T1, action: 'dodge' } }, over],
         told,
         2,
       ],
