@@ -10,13 +10,10 @@ import {
   flag,
   type GmTool,
   id,
-  ids,
   integer,
   MAX_AMOUNT,
   MAX_DICE_TEXT,
-  MAX_LIST_ITEMS,
   MAX_QUANTITY,
-  MAX_XP,
   oneOf,
   text,
 } from './toolSpec';
@@ -29,7 +26,7 @@ const CARRIED = {
 };
 const ONE_THING = [['itemId'], ['name']];
 
-/** What the party gets: rest, experience and treasure. */
+/** What the party gets: rest and treasure. */
 export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'rest',
@@ -45,14 +42,6 @@ export const PARTY_TOOLS: readonly GmTool[] = [
         false,
       ),
       interrupted: flag('True if something stops the rest before it is over; false when omitted'),
-    },
-  },
-  {
-    name: 'grant_xp',
-    description: 'Give experience points to characters.',
-    args: {
-      amount: integer('Experience points each one gets', 1, MAX_XP),
-      characterIds: ids('Who gets it; the whole party when omitted', MAX_LIST_ITEMS, false),
     },
   },
   {

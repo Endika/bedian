@@ -57,15 +57,6 @@ export const SCENE_TOOLS: readonly GmTool[] = [
     },
   },
   {
-    name: 'roll_passive',
-    description: 'Roll dice yourself for something the characters should not see being rolled.',
-    args: {
-      dice: DICE,
-      reason: text('What the roll is for', MAX_TEXT_LENGTH),
-      visibility: VISIBILITY,
-    },
-  },
-  {
     name: 'apply_damage',
     description:
       'Subtract hit points from a token, for damage that no attack or saving throw of a combat deals (a trap, a fall, fire), with the amount already worked out: resistances are not applied again. A character that drops to 0 is dying and a creature that does is down.',

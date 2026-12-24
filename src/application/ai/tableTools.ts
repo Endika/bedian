@@ -4,15 +4,6 @@ import { coordinate, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from '.
 /** What stands on the table: the sheets, the tokens, the combat and the place. */
 export const TABLE_TOOLS: readonly GmTool[] = [
   {
-    name: 'update_sheet',
-    description: 'Change one field of a character sheet, for example a condition or a note.',
-    args: {
-      characterId: id('The character whose sheet changes'),
-      field: text('The field to change', MAX_LABEL_LENGTH),
-      value: { type: 'scalar', description: 'The new value', required: true },
-    },
-  },
-  {
     name: 'spawn_token',
     description:
       'Put on the board somebody who shows up in the story and has no token yet, in plain sight at the cell or as near as there is room. It answers with "tokenId", to act and speak with.',
@@ -27,11 +18,6 @@ export const TABLE_TOOLS: readonly GmTool[] = [
         false,
       ),
     },
-  },
-  {
-    name: 'remove_token',
-    description: 'Take a token off the board, for example a defeated foe.',
-    args: { tokenId: id('The token to remove') },
   },
   {
     name: 'reveal',

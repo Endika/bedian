@@ -4,7 +4,6 @@ import { MAX_SIDE } from '../../domain/board/GridMap.ts';
 export const MAX_TEXT_LENGTH = 200;
 export const MAX_LIST_ITEMS = 30;
 export const MAX_AMOUNT = 10_000;
-export const MAX_XP = 1_000_000;
 export const MAX_QUANTITY = 999;
 
 const LAST_COORDINATE = MAX_SIDE - 1;
@@ -16,7 +15,6 @@ export type ArgSpec = { description: string; required: boolean } & (
   | { type: 'boolean' }
   | { type: 'enum'; values: readonly string[] }
   | { type: 'dice' }
-  | { type: 'scalar' }
   | { type: 'ids'; maxItems: number }
 );
 
