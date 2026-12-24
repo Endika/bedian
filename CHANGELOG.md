@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.303.2](https://github.com/Endika/bedian/compare/v0.303.1...v0.303.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* say the lists and the conditions of the game in proper Spanish ([f82878d](https://github.com/Endika/bedian/commit/f82878d539719396e20bd07cedbc060e9e94f2b6))
+
 ## [0.303.1](https://github.com/Endika/bedian/compare/v0.303.0...v0.303.1) (2026-12-24)
 
 
