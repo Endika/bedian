@@ -31,9 +31,14 @@ const session = (seq: number, step: 'start' | 'end') =>
 
 describe('the map the story waits for', () => {
   test('is the last one it asked for, whatever was said since', () => {
-    expect(
-      lastMapRequest([wanted(1, 'a'), wanted(2, 'b'), said(3), session(4, 'end')]),
-    ).toStrictEqual({ seq: 2, placeId: 'b' });
+    const fight = event(5, {
+      kind: 'combat',
+      step: 'start',
+      round: 1,
+      combatId: 'c1',
+    } as unknown as EventContent);
+    const told = [wanted(1, 'a'), wanted(2, 'c'), wanted(3, 'b'), session(4, 'end'), fight];
+    expect(lastMapRequest([...told, said(6)])).toStrictEqual({ seq: 3, placeId: 'b' });
   });
 
   test('is none when it asked for none, or before the session of now', () => {

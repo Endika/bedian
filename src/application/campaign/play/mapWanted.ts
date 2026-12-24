@@ -65,14 +65,16 @@ export async function giveMapAndGo(
 ): Promise<{ ok: true; boardId: string | null } | { ok: false; message: string }> {
   const stored = await dossiers.load(campaignId);
   if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error) };
-  const dossier = stored.value?.dossier;
-  const place = dossier?.places.find(({ id }) => id === placeId);
-  if (!stored.value || !dossier || !place) return { ok: false, message: PLACE_GONE_MESSAGE };
+  const held = stored.value;
+  if (!held?.dossier) return { ok: false, message: PLACE_GONE_MESSAGE };
+  const { dossier } = held;
+  const place = dossier.places.find(({ id }) => id === placeId);
+  if (!place) return { ok: false, message: PLACE_GONE_MESSAGE };
   const saved = await saveScenes(
     dossiers,
     campaignId,
     withPlaceMap(dossier, placeId, mapId),
-    stored.value.version,
+    held.version,
   );
   if (!saved.ok) return saved;
   const went = await travel(tripTo(dossier, place, mapId));
