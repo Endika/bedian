@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.307.12](https://github.com/Endika/bedian/compare/v0.307.11...v0.307.12) (2026-12-24)
+
+
+### Bug Fixes
+
+* bring every foe in sight into a fight of the AI, and use up what is drunk in it ([ddcf699](https://github.com/Endika/bedian/commit/ddcf6999bea6f8f6493000fdb2d4f989c67152da))
+* let a creature walk over the fallen ([2a95a88](https://github.com/Endika/bedian/commit/2a95a88ec51c7ca0c5ed1e3ed064826f5ec08caa))
+* put a foe that is somebody of the adventure on the map only once ([86db2d4](https://github.com/Endika/bedian/commit/86db2d4710dd0295fd11194b95f831fae0e1b3fc))
+
 ## [0.307.11](https://github.com/Endika/bedian/compare/v0.307.10...v0.307.11) (2026-12-24)
 
 
