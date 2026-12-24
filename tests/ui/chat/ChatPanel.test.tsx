@@ -834,7 +834,7 @@ describe('the speaker picker', () => {
   const written = (fake: ReturnType<typeof setup>['fake']) =>
     fake.store.rows.map((row) => row.body);
 
-  test('is not there with one character, and the message carries no token', async () => {
+  test('is not there with one character, which the message is said through', async () => {
     const { fake } = setup(undefined, [K1], {}, undefined, {
       tokens: [token(T1, 'ana', 'Pipo Uno'), token(NPC, null, 'Gul')],
     });
@@ -842,7 +842,7 @@ describe('the speaker picker', () => {
     write('Hola');
     send();
     await waitFor(() => expect(fake.store.rows).toHaveLength(1));
-    expect(written(fake)).toStrictEqual([{ style: 'action', text: 'Hola' }]);
+    expect(written(fake)).toStrictEqual([{ style: 'action', text: 'Hola', token_id: T1 }]);
   });
 
   test('is there with two characters and speaks through the first by id', async () => {

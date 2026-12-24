@@ -22,6 +22,14 @@ type EventRow = {
   body: unknown;
 };
 
+const PLAYED_COLUMNS = 'user_id, seat_characters(principal, characters(data))';
+
+/** A seat of a person, with the characters they play from it. */
+type PlayedRow = {
+  user_id: string;
+  seat_characters: { principal: boolean; characters: { data: unknown } }[];
+};
+
 /**
  * The slice of a service-role Supabase client that reads the record for a step. It bypasses row
  * level security, so it must only ever be built inside a server host, never in the browser bundle.
@@ -53,6 +61,19 @@ export type ServerRoundApi = {
   from(table: 'profiles'): {
     select(columns: 'id, display_name'): {
       in(column: 'id', values: readonly string[]): Reply<{ id: string; display_name: string }[]>;
+    };
+  };
+  from(table: 'tokens'): {
+    select(columns: 'id, label'): {
+      in(column: 'id', values: readonly string[]): Reply<{ id: string; label: string }[]>;
+    };
+  };
+  from(table: 'campaign_seats'): {
+    select(columns: typeof PLAYED_COLUMNS): {
+      eq(
+        column: 'campaign_id',
+        value: string,
+      ): { in(column: 'user_id', values: readonly string[]): Reply<PlayedRow[]> };
     };
   };
   from(table: 'seat_characters'): {
@@ -103,15 +124,27 @@ async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
 const textOf = (body: Record<string, unknown>): string | null =>
   typeof body.text === 'string' ? body.text : null;
 
+/** The token a message is said through, if any. */
+const voiceOf = ({ kind, body }: EventRow): string | null =>
+  kind === 'message' && isObject(body) && typeof body.token_id === 'string' ? body.token_id : null;
+
+const characterName = (data: unknown): string | null =>
+  isObject(data) && typeof data.name === 'string' ? data.name : null;
+
 /** What a line of the record says to the model, or null for one that is no part of the scene. */
-function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | null {
+function lineOf(
+  row: EventRow,
+  nameOf: (row: EventRow) => string,
+  plays: (row: EventRow) => boolean,
+): TurnLine | null {
   if (!isObject(row.body)) return null;
   const { body } = row;
   const text = textOf(body);
   if (row.kind === 'message' && text !== null) {
     return {
       author: nameOf(row),
-      text: body.style === 'ooc' ? `(fuera de personaje) ${text}` : text,
+      text,
+      written: body.style === 'ooc' ? 'aside' : plays(row) ? 'player' : 'owner',
     };
   }
   if (row.kind === 'narration' && text !== null) {
@@ -122,7 +155,10 @@ function lineOf(row: EventRow, nameOf: (row: EventRow) => string): TurnLine | nu
   }
   if (row.kind === 'roll' && typeof body.spec === 'string' && typeof body.purpose === 'string') {
     const result = typeof body.total === 'number' ? `: ${body.total}` : '';
-    return { author: nameOf(row), text: `tira ${body.spec} (${body.purpose})${result}` };
+    return {
+      author: nameOf(row),
+      text: `tira ${body.spec} (${JSON.stringify(body.purpose)})${result}`,
+    };
   }
   if (row.kind === 'award') {
     const award = readOrNull(awardLine, body);
@@ -188,6 +224,36 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
               )
             ).map((profile) => [profile.id, profile.display_name] as const),
       );
+      const voices = new Set(rows.flatMap((row) => voiceOf(row) ?? []));
+      const labels = new Map(
+        voices.size === 0
+          ? []
+          : (
+              await rowsOf(
+                api
+                  .from('tokens')
+                  .select('id, label')
+                  .in('id', [...voices]),
+              )
+            ).map(({ id, label }) => [id, label] as const),
+      );
+      /** The main character of each person with a seat, or null while they have none. */
+      const played = new Map(
+        users.size === 0
+          ? []
+          : (
+              await rowsOf(
+                api
+                  .from('campaign_seats')
+                  .select(PLAYED_COLUMNS)
+                  .eq('campaign_id', campaignId)
+                  .in('user_id', [...users]),
+              )
+            ).map(({ user_id, seat_characters }) => {
+              const main = seat_characters.find(({ principal }) => principal);
+              return [user_id, main ? characterName(main.characters.data) : null] as const;
+            }),
+      );
       const companions = new Map(
         seats.size === 0
           ? []
@@ -200,22 +266,26 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
                   .eq('principal', true),
               )
             ).flatMap(({ seat_id, characters }) => {
-              const data = characters.data;
-              return isObject(data) && typeof data.name === 'string'
-                ? [[seat_id, data.name] as const]
-                : [];
+              const name = characterName(characters.data);
+              return name === null ? [] : [[seat_id, name] as const];
             }),
       );
       const nameOf = (row: EventRow): string => {
         if (row.actor_kind === 'ai_gm') return GM_AUTHOR;
-        const known =
-          row.actor_kind === 'companion'
-            ? companions.get(row.actor_seat_id as string)
-            : people.get(row.actor_user_id as string);
-        return known ?? UNNAMED_AUTHOR;
+        if (row.actor_kind === 'companion') {
+          return companions.get(row.actor_seat_id as string) ?? UNNAMED_AUTHOR;
+        }
+        const user = row.actor_user_id as string;
+        return (
+          labels.get(voiceOf(row) as string) ??
+          played.get(user) ??
+          people.get(user) ??
+          UNNAMED_AUTHOR
+        );
       };
+      const plays = (row: EventRow): boolean => played.has(row.actor_user_id as string);
       return rows.flatMap((row) => {
-        const line = lineOf(row, nameOf);
+        const line = lineOf(row, nameOf, plays);
         return line === null ? [] : [line];
       });
     },

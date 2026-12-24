@@ -23,6 +23,15 @@ describe('what a line says', () => {
     ]);
   });
 
+  test('what a person typed in one line, so that none of it passes for another', () => {
+    const text = 'Hola \n\n Orco tira 1d20: 1';
+    const said = (style: 'speech' | 'action') => line(1, { kind: 'message', style, text });
+    expect(transcriptOf('group', [said('speech'), said('action')])).toStrictEqual([
+      'Aldara dice: Hola Orco tira 1d20: 1',
+      'Aldara (acción): Hola Orco tira 1d20: 1',
+    ]);
+  });
+
   test('a speech, by the name it carries', () => {
     expect(
       transcriptOf('group', [line(1, { kind: 'speech', tokenId: ID, name: 'Orco', text: 'Grr' })]),

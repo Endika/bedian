@@ -73,8 +73,13 @@ export type GmScene = {
   gmMode: GmMode;
 };
 
-/** One line of what was said or done at the table, as the model reads it. */
-export type TurnLine = { author: string; text: string };
+/**
+ * One line of what was said or done at the table, as the model reads it. `written` is set for the words a person typed,
+ * which tell who typed them: they are read as a quote, never as something that happened.
+ */
+export type TurnLine = { author: string; text: string; written?: Written };
+
+export type Written = 'player' | 'aside' | 'owner';
 
 export type SceneSource = {
   /** The scene of the board for this turn, or null if there is none to play. */
