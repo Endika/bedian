@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   createServerRoundLog,
   GM_AUTHOR,
+  RECORD_LINES,
   ROUND_LINES,
   type ServerRoundApi,
 } from '../../../src/infrastructure/supabase/serverRoundLog';
@@ -104,6 +105,7 @@ describe('the lines of a step', () => {
     const { api, calls } = fakeApi();
     await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: 17, withGm: false });
     expect(ROUND_LINES).toBe(30);
+    expect(RECORD_LINES).toBe(240);
     expect(calls).toStrictEqual([
       {
         table: 'game_events',
@@ -112,7 +114,7 @@ describe('the lines of a step', () => {
         in: ['visibility', ['all']],
         lte: ['seq', 17],
         order: ['seq', { ascending: false }],
-        count: 60,
+        count: 240,
       },
     ]);
   });
@@ -411,12 +413,23 @@ describe('the twins of a combat line', () => {
     ]);
   });
 
-  test('leave the last thirty lines of a record that has none', async () => {
-    const lines = Array.from({ length: ROUND_LINES * 2 }, (_, index) =>
-      person(index + 1, 'message', { style: 'action', text: `L${index + 1}` }),
+  test('go back only to what was said and told, past the last thirty', async () => {
+    const rolls = Array.from({ length: ROUND_LINES }, (_, index) =>
+      person(index + 5, 'roll', { spec: '1d20', purpose: `t${index}`, sealed: false, total: 9 }),
     );
+    const lines = [
+      person(1, 'message', { style: 'action', text: 'Guardo la llave' }),
+      person(2, 'roll', { spec: '1d20', purpose: 'vieja', sealed: false, total: 4 }),
+      person(3, 'narration', { text: 'La llave es tuya' }),
+      person(4, 'speech', { token_id: 't', name: 'Brisa', text: 'Cuídala' }),
+      ...rolls,
+    ];
     const told = await recent(lines, false);
-    expect(told).toHaveLength(ROUND_LINES);
-    expect(told[0]?.text).toBe(`L${ROUND_LINES + 1}`);
+    expect(told.slice(0, 3).map(({ text }) => text)).toStrictEqual([
+      'Guardo la llave',
+      'La llave es tuya',
+      'Cuídala',
+    ]);
+    expect(told).toHaveLength(ROUND_LINES + 3);
   });
 });

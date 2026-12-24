@@ -67,11 +67,16 @@ export type ServerRoundApi = {
   };
 };
 
-/**
- * The last lines a step reads: a few dozen are the scene as it stands, and older ones do not change what happens next.
- * A round of six creatures in a combat takes about 25.
- */
+/** The last lines a step reads whole: the scene as it stands. A round of six creatures in a combat takes about 25. */
 export const ROUND_LINES = 30;
+
+/**
+ * How far back a step looks for what was said and told, which is all it keeps of the older lines: a promise or a gift
+ * matters long after the rolls around it do not. The budget of the context then keeps the newest that fit.
+ */
+export const RECORD_LINES = 240;
+
+const TOLD: ReadonlySet<string> = new Set(['message', 'narration', 'speech']);
 
 const NO_TWIN = '';
 
@@ -154,10 +159,13 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
             .in('visibility', withGm ? ['all', 'gm'] : ['all'])
             .lte('seq', upTo ?? NO_LIMIT)
             .order('seq', { ascending: false })
-            .limit(ROUND_LINES * 2),
+            .limit(RECORD_LINES),
         )
       ).reverse();
-      const rows = oneOfEachTwin(fetched).slice(-ROUND_LINES);
+      const record = oneOfEachTwin(fetched);
+      const rows = record.filter(
+        ({ kind }, index) => index >= record.length - ROUND_LINES || TOLD.has(kind),
+      );
 
       const users = new Set(rows.flatMap((row) => (row.actor_user_id ? [row.actor_user_id] : [])));
       const seats = new Set(rows.flatMap((row) => (row.actor_seat_id ? [row.actor_seat_id] : [])));
