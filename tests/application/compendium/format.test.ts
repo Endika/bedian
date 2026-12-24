@@ -22,6 +22,7 @@ import {
   spellHigherLevelLabel,
   spellSubtitle,
 } from '../../../src/application/compendium/format';
+import { orList } from '../../../src/application/shared/lists';
 import { goblin, lookups, monster, redDragon, spell } from '../../fakes/compendiumData';
 
 test('numbers use the Spanish separators', () => {
@@ -46,7 +47,7 @@ test('names are looked up by id with the id as the fallback', () => {
   expect(nameOf(table, 'b')).toBe('Beta');
   expect(nameOf(table, 'z')).toBe('z');
   expect(joinNames(table, ['a', 'b'])).toBe('Alfa, Beta');
-  expect(joinNames(table, ['a', 'b'], ' o ')).toBe('Alfa o Beta');
+  expect(joinNames(table, ['a', 'b'], orList)).toBe('Alfa o Beta');
   expect(joinNames(table, [])).toBe('');
   expect(abilityAbbreviation(lookups.abilities, 'str')).toBe('FUE');
   expect(abilityAbbreviation(lookups.abilities, 'xyz')).toBe('xyz');

@@ -17,7 +17,9 @@ import {
   skillOfSpecies,
   speciesOf,
 } from '../../../application/character/wizard/origin';
-import { FEAT_SUBTITLES, nameOf, orList } from '../../../application/compendium/format';
+import { FEAT_SUBTITLES, nameOf } from '../../../application/compendium/format';
+import { byLabel } from '../../../application/compendium/normalize';
+import { orList } from '../../../application/shared/lists';
 import type { FeatChoiceSpec, Weapon } from '../../../domain/rules/RuleProfile';
 import { RichText } from '../compendium/RichText';
 import { ChoiceGroup, MultiChoice, Notice, SelectField } from './controls';
@@ -43,11 +45,13 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
         legend="Habilidades de clase"
         name="skills"
         hint={`Tu clase te deja elegir entre ${orList(skills.offered.map((id) => nameOf(profile.skills, id)))}.`}
-        options={skills.offered.map((id) => ({
-          id,
-          label: nameOf(profile.skills, id),
-          note: known.includes(id) ? 'Ya la tienes' : undefined,
-        }))}
+        options={byLabel(
+          skills.offered.map((id) => ({
+            id,
+            label: nameOf(profile.skills, id),
+            note: known.includes(id) ? 'Ya la tienes' : undefined,
+          })),
+        )}
         selected={draft.skillIds}
         max={skills.max}
         counter="Habilidades elegidas"
@@ -59,7 +63,9 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
           legend="Pericia"
           name="expertise"
           hint="Tu bonificador por competencia se duplica en estas habilidades."
-          options={expertise.offered.map((id) => ({ id, label: nameOf(profile.skills, id) }))}
+          options={byLabel(
+            expertise.offered.map((id) => ({ id, label: nameOf(profile.skills, id) })),
+          )}
           selected={draft.expertiseSkillIds}
           max={expertise.max}
           counter="Pericias elegidas"
@@ -72,7 +78,9 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
           legend="Herramientas de clase"
           name="tools"
           hint="Elige las herramientas que tu clase te enseña a usar."
-          options={tools.offered.map((id) => ({ id, label: nameOfSubject(profile, id, null) }))}
+          options={byLabel(
+            tools.offered.map((id) => ({ id, label: nameOfSubject(profile, id, null) })),
+          )}
           selected={draft.toolIds}
           max={tools.max}
           counter="Herramientas elegidas"
@@ -87,7 +95,9 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
           hint="Tu trasfondo te enseña a usar una herramienta de esta categoría."
           value={draft.backgroundToolId}
           empty="Elige una herramienta"
-          options={backgroundTools.map((id) => ({ id, label: nameOfSubject(profile, id, null) }))}
+          options={byLabel(
+            backgroundTools.map((id) => ({ id, label: nameOfSubject(profile, id, null) })),
+          )}
           onChange={(itemId) => dispatch({ type: 'set-background-tool', itemId })}
         />
       )}
@@ -118,11 +128,13 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
             legend={featureName(klass, view.featureId)}
             name={`feature-${view.featureId}`}
             value={pickedOption(draft, view.featureId, view.choiceId)}
-            options={[...view.feats, ...view.alternatives].map((option) => ({
-              id: option.id,
-              label: option.name,
-              detail: option.description,
-            }))}
+            options={byLabel(
+              [...view.feats, ...view.alternatives].map((option) => ({
+                id: option.id,
+                label: option.name,
+                detail: option.description,
+              })),
+            )}
             onChange={(optionId) =>
               dispatch({
                 type: 'pick-feature-option',
@@ -139,14 +151,16 @@ function ClassPicks({ profile, draft, dispatch }: StepProps) {
           legend="Maestría con armas"
           name="masteries"
           hint="Con estas armas puedes usar su propiedad de maestría."
-          options={masteries.offered.map((id) => {
-            const weapon = profile.weapons.find((candidate) => candidate.id === id) as Weapon;
-            return {
-              id,
-              label: weapon.name,
-              detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
-            };
-          })}
+          options={byLabel(
+            masteries.offered.map((id) => {
+              const weapon = profile.weapons.find((candidate) => candidate.id === id) as Weapon;
+              return {
+                id,
+                label: weapon.name,
+                detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
+              };
+            }),
+          )}
           selected={draft.masteryIds}
           max={masteries.max}
           counter="Armas elegidas"
@@ -245,20 +259,22 @@ function FeatProficiencies({
     categories.includes(spec.toolCategoryId as string),
   );
   const options = [
-    ...(spec.skills
-      ? profile.skills.map((skill) => ({
-          field: 'skillIds' as const,
-          id: skill.id,
-          label: skill.name,
-          held: known.includes(skill.id),
-        }))
-      : []),
-    ...tools.map((tool) => ({
-      field: 'toolIds' as const,
-      id: tool.id,
-      label: tool.name,
-      held: false,
-    })),
+    ...byLabel(
+      (spec.skills ? profile.skills : []).map((skill) => ({
+        field: 'skillIds' as const,
+        id: skill.id,
+        label: skill.name,
+        held: known.includes(skill.id),
+      })),
+    ),
+    ...byLabel(
+      tools.map((tool) => ({
+        field: 'toolIds' as const,
+        id: tool.id,
+        label: tool.name,
+        held: false,
+      })),
+    ),
   ];
   return (
     <fieldset class="wz-group" aria-describedby={`feat-${source}-picks-hint`}>

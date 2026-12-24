@@ -11,6 +11,7 @@ import {
 import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import type { Diagonal, GridMap } from '../../../domain/board/GridMap';
 import { clamp } from '../../../domain/shared/clamp';
+import { andList } from '../../shared/lists';
 import { paintDiagonalCells, paintShape, paintTerrainCells } from './commands/paint';
 import type { Layout, Point } from './snapToEdge';
 
@@ -99,7 +100,7 @@ function laidShape(
     ...(diagonals.length > 0 ? [count(diagonals.length, 'diagonal', 'diagonales')] : []),
   ];
   const of = diagonals.length === 0 ? ` de ${EDGE_NAMES[options.shapeEdge]}` : '';
-  return { map: next, message: `${title}: ${parts.join(' y ')}${of}.` };
+  return { map: next, message: `${title}: ${andList(parts)}${of}.` };
 }
 
 /** Whether the shape is cut with diagonal walls: only walls have a diagonal, so windows keep the staircase. */

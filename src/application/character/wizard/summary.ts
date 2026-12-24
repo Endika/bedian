@@ -1,6 +1,7 @@
 import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../../domain/rules/grants';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
-import { andList, nameOf } from '../../compendium/format';
+import { nameOf } from '../../compendium/format';
+import { andList } from '../../shared/lists';
 import { classOf } from './catalogue';
 import type { WizardDraft } from './draft';
 import { chosenPackages, coinsText, equipmentLabels, packagesOf } from './equipment';

@@ -9,7 +9,8 @@ import {
 import { increasesOf } from '../../../application/character/wizard/build';
 import { ABILITY_IDS, type AbilityMethod } from '../../../application/character/wizard/draft';
 import { backgroundOf } from '../../../application/character/wizard/origin';
-import { andList, formatSigned, nameOf } from '../../../application/compendium/format';
+import { formatSigned, nameOf } from '../../../application/compendium/format';
+import { andList } from '../../../application/shared/lists';
 import { abilityModifier } from '../../../domain/rules/abilityModifier';
 import { ChoiceGroup, Notice, SelectField } from './controls';
 import type { StepProps } from './stepProps';

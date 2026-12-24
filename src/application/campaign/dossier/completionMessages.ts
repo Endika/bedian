@@ -1,4 +1,5 @@
 import type { DossierIssue } from '../../../domain/campaign/dossier/parseDossier';
+import { andList } from '../../shared/lists';
 import { counted } from '../../shared/plural';
 import { describeIssue } from './dossierIssueMessages';
 import type { MergedCompletion } from './mergeCompletion';
@@ -15,7 +16,7 @@ export function completionMessage({ filled, added, left }: Omit<MergedCompletion
       : '';
   return done.length === 0
     ? `La IA no ha encontrado nada que añadir.${full}`
-    : `La IA ${done.join(' y ')}: revísalo y guarda cuando quieras.${full}`;
+    : `La IA ${andList(done)}: revísalo y guarda cuando quieras.${full}`;
 }
 
 /** Why a dossier cannot be sent to be completed. */

@@ -18,6 +18,7 @@ import { hitPointSeed } from '../../../../application/character/levelUp/rollSeed
 import type { LevelUpAction, LevelUpState } from '../../../../application/character/levelUp/state';
 import { genderedName, nameOfSubject } from '../../../../application/character/wizard/names';
 import { nameOf } from '../../../../application/compendium/format';
+import { byLabel } from '../../../../application/compendium/normalize';
 import type {
   ClassAdvancementOption,
   FeatureChoiceRequest,
@@ -48,14 +49,16 @@ export function ClassPick({ character, profile, state, options, dispatch }: Step
       name="levelup-class"
       hint="Puedes seguir con una clase que ya tienes o, si cumples sus requisitos, abrir un camino nuevo."
       value={state.classId}
-      options={options.map((option) => ({
-        id: option.classId,
-        label: genderedName(definitionOf(profile, option.classId).name, gender),
-        note: option.isNew ? 'Clase nueva' : undefined,
-        detail: option.isNew
-          ? 'Empiezas esta clase en el nivel 1.'
-          : `Pasa al nivel ${option.newLevel} de la clase.`,
-      }))}
+      options={byLabel(
+        options.map((option) => ({
+          id: option.classId,
+          label: genderedName(definitionOf(profile, option.classId).name, gender),
+          note: option.isNew ? 'Clase nueva' : undefined,
+          detail: option.isNew
+            ? 'Empiezas esta clase en el nivel 1.'
+            : `Pasa al nivel ${option.newLevel} de la clase.`,
+        })),
+      )}
       onChange={(classId) => dispatch({ type: 'select-class', classId })}
     />
   );
@@ -131,26 +134,30 @@ export function SubclassPick({ character, profile, state, plan, dispatch }: Step
       name="levelup-subclass"
       hint="Es la especialidad que da forma a tu clase a partir de ahora."
       value={state.subclassId}
-      options={option.subclasses.map(({ subclassId }) => {
-        const subclass = definition.subclasses.filter(({ id }) => id === subclassId)[0] as Subclass;
-        return {
-          id: subclassId,
-          label: genderedName(subclass.name, gender),
-          extra: (
-            <details class="wz-more">
-              <summary>Rasgos de {genderedName(subclass.name, gender)}</summary>
-              {subclass.features
-                .filter(({ level }) => level <= option.newLevel)
-                .map((feature) => (
-                  <div key={feature.id}>
-                    <h4>{feature.name}</h4>
-                    <RichText text={feature.description} />
-                  </div>
-                ))}
-            </details>
-          ),
-        };
-      })}
+      options={byLabel(
+        option.subclasses.map(({ subclassId }) => {
+          const subclass = definition.subclasses.filter(
+            ({ id }) => id === subclassId,
+          )[0] as Subclass;
+          return {
+            id: subclassId,
+            label: genderedName(subclass.name, gender),
+            extra: (
+              <details class="wz-more">
+                <summary>Rasgos de {genderedName(subclass.name, gender)}</summary>
+                {subclass.features
+                  .filter(({ level }) => level <= option.newLevel)
+                  .map((feature) => (
+                    <div key={feature.id}>
+                      <h4>{feature.name}</h4>
+                      <RichText text={feature.description} />
+                    </div>
+                  ))}
+              </details>
+            ),
+          };
+        }),
+      )}
       onChange={(subclassId) =>
         dispatch({
           type: 'select-subclass',
@@ -253,11 +260,13 @@ function Request({ view, context }: { readonly view: RequestView; readonly conte
           name={name}
           hint="Elige una dote. Las que piden elecciones propias, como conjuros o competencias, aún no se pueden tomar al subir de nivel."
           value={picked.length === 0 ? null : (picked[0] as string)}
-          options={choices.map((choice) => ({
-            id: choice.id,
-            label: choice.name,
-            detail: choice.description,
-          }))}
+          options={byLabel(
+            choices.map((choice) => ({
+              id: choice.id,
+              label: choice.name,
+              detail: choice.description,
+            })),
+          )}
           onChange={(id) =>
             dispatch({
               type: 'set-pick',
@@ -278,10 +287,12 @@ function Request({ view, context }: { readonly view: RequestView; readonly conte
           label: option.name,
           detail: option.description,
         }))
-      : view.offered.map((id) => ({
-          id,
-          label: nameOf(view.kind === 'skill' ? profile.skills : profile.languages, id),
-        }));
+      : byLabel(
+          view.offered.map((id) => ({
+            id,
+            label: nameOf(view.kind === 'skill' ? profile.skills : profile.languages, id),
+          })),
+        );
   return (
     <MultiChoice
       legend={legend}
@@ -316,7 +327,9 @@ export function Features(context: StepContext) {
           legend={`Habilidades de ${genderedName(definitionOf(profile, option.classId).name, gender)}`}
           name="levelup-multiclass-skills"
           hint={`Al abrir esta clase, elige ${grant.skills.count}.`}
-          options={grant.skills.skillIds.map((id) => ({ id, label: nameOf(profile.skills, id) }))}
+          options={byLabel(
+            grant.skills.skillIds.map((id) => ({ id, label: nameOf(profile.skills, id) })),
+          )}
           selected={state.multiclass.skillIds}
           max={grant.skills.count}
           counter="Habilidades elegidas"
@@ -329,10 +342,12 @@ export function Features(context: StepContext) {
           legend="Herramientas de la clase nueva"
           name="levelup-multiclass-tools"
           hint={`Al abrir esta clase, elige ${grant.tools.count}.`}
-          options={grant.tools.toolIds.map((id) => ({
-            id,
-            label: nameOfSubject(profile, id, null),
-          }))}
+          options={byLabel(
+            grant.tools.toolIds.map((id) => ({
+              id,
+              label: nameOfSubject(profile, id, null),
+            })),
+          )}
           selected={state.multiclass.toolIds}
           max={grant.tools.count}
           counter="Herramientas elegidas"
@@ -351,14 +366,16 @@ export function Masteries({ profile, state, plan, dispatch }: StepContext) {
       legend="Maestría con armas"
       name="levelup-masteries"
       hint="Con estas armas puedes usar su propiedad de maestría."
-      options={weaponMasteries.weaponIds.map((id) => {
-        const weapon = profile.weapons.find((candidate) => candidate.id === id) as Weapon;
-        return {
-          id,
-          label: weapon.name,
-          detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
-        };
-      })}
+      options={byLabel(
+        weaponMasteries.weaponIds.map((id) => {
+          const weapon = profile.weapons.find((candidate) => candidate.id === id) as Weapon;
+          return {
+            id,
+            label: weapon.name,
+            detail: nameOf(profile.weaponMasteries, weapon.mastery as string),
+          };
+        }),
+      )}
       selected={state.weaponMasteries}
       max={weaponMasteries.count}
       counter="Armas elegidas"

@@ -18,7 +18,7 @@ const DAMAGE_PHRASES: ReadonlyMap<string, string> = new Map([
   ['thunder', 'de trueno'],
 ]);
 
-/** The conditions of the SRD profile as they read after «está». */
+/** The conditions of the SRD profile as they are named, whoever has them. */
 const CONDITION_PHRASES: ReadonlyMap<string, string> = new Map([
   ['blinded', 'cegado'],
   ['charmed', 'hechizado'],
@@ -57,7 +57,7 @@ export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new
 /** What a type of damage is called after «de daño»; a type the table does not know shows as its id. */
 export const damagePhrase = (id: string): string => DAMAGE_PHRASES.get(id) ?? id;
 
-/** What a condition reads as after «está»; a condition the table does not know shows as its id. */
+/** What a condition is called; a condition the table does not know shows as its id. */
 export const conditionPhrase = (id: string): string => CONDITION_PHRASES.get(id) ?? id;
 
 export const actionPhrase = (id: CombatActionId): string => ACTION_PHRASES[id];

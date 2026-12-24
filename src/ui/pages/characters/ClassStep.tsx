@@ -1,10 +1,8 @@
 import { classOf } from '../../../application/character/wizard/catalogue';
 import { genderedName } from '../../../application/character/wizard/names';
-import {
-  abilityAbbreviation,
-  andList,
-  primaryAbilitiesText,
-} from '../../../application/compendium/format';
+import { abilityAbbreviation, primaryAbilitiesText } from '../../../application/compendium/format';
+import { byLabel } from '../../../application/compendium/normalize';
+import { andList } from '../../../application/shared/lists';
 import { Facts } from '../compendium/parts';
 import { RichText } from '../compendium/RichText';
 import { ChoiceGroup } from './controls';
@@ -22,11 +20,13 @@ export function ClassStep(props: StepProps) {
         name="class"
         hint="Tu clase es lo que sabes hacer: cómo luchas, qué conjuros lanzas, qué aportas al grupo."
         value={draft.classId}
-        options={profile.classes.map((candidate) => ({
-          id: candidate.id,
-          label: genderedName(candidate.name, draft.gender),
-          detail: `Dado de golpe d${candidate.hitDie} · ${primaryAbilitiesText(candidate, profile.abilities)}`,
-        }))}
+        options={byLabel(
+          profile.classes.map((candidate) => ({
+            id: candidate.id,
+            label: genderedName(candidate.name, draft.gender),
+            detail: `Dado de golpe d${candidate.hitDie} · ${primaryAbilitiesText(candidate, profile.abilities)}`,
+          })),
+        )}
         onChange={(classId) => dispatch({ type: 'select-class', classId })}
       />
       {klass === null ? null : (

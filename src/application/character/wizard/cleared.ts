@@ -1,4 +1,4 @@
-import { andList } from '../../compendium/format';
+import { andList } from '../../shared/lists';
 import type { Cleared, FeatDraft, RootChoice, WizardDraft } from './draft';
 
 type Group = readonly [label: string, held: (draft: WizardDraft) => unknown];

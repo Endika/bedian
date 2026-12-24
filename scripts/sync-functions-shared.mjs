@@ -99,6 +99,7 @@ export const SHARED_SOURCES = [
   'src/application/rest/RestGateway.ts',
   'src/application/rest/restTexts.ts',
   'src/application/shared/functionRoutes.ts',
+  'src/application/shared/lists.ts',
   'src/application/shared/plural.ts',
   'src/composition',
   'src/content/ambient',

@@ -1,6 +1,7 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
 import { MAX_DOSSIER_BYTES } from '../../../domain/campaign/dossier/parseDossier';
+import { andList } from '../../shared/lists';
 import { counted } from '../../shared/plural';
 
 const CLEANED_PATH = /^(encounters|scenes)\[(\d+)\]/;
@@ -47,12 +48,10 @@ export function removePlaceQuestion(place: {
   encounters: number;
   scenes: number;
 }): string {
-  const used = [
-    place.encounters > 0 ? counted(place.encounters, 'encuentro', 'encuentros') : null,
-    place.scenes > 0 ? counted(place.scenes, 'escena', 'escenas') : null,
-  ]
-    .filter(Boolean)
-    .join(' y ');
+  const used = andList([
+    ...(place.encounters > 0 ? [counted(place.encounters, 'encuentro', 'encuentros')] : []),
+    ...(place.scenes > 0 ? [counted(place.scenes, 'escena', 'escenas')] : []),
+  ]);
   const which = place.name ? `El lugar «${place.name}»` : 'Este lugar';
   return `${which} está enlazado con ${used}. Si lo quitas, se quedan sin ese lugar; sus textos no cambian. ¿Quitarlo?`;
 }

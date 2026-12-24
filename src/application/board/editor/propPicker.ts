@@ -8,6 +8,7 @@ import {
 } from '../../../domain/board/propCatalog';
 import { type Box, propBox, propPlacementProblem } from '../../../domain/board/props';
 import { matchesTokens, normalizeText, searchTokens } from '../../compendium/normalize';
+import { andList } from '../../shared/lists';
 
 export const PROP_TAG_LABELS: Readonly<Record<PropTag, string>> = {
   crypt: 'Cripta',
@@ -53,7 +54,7 @@ export function propRulesText({
   );
   return stops.length === 0
     ? `${COVER_LABELS[cover]}; no bloquea nada.`
-    : `${COVER_LABELS[cover]}; bloquea ${stops.join(' y ')}.`;
+    : `${COVER_LABELS[cover]}; bloquea ${andList(stops)}.`;
 }
 
 /** The prop in hand: a catalogue id and the turn it lies at. */

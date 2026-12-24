@@ -11,7 +11,7 @@ import { principalOf } from '../seats';
 /** Ideas that fill in a concept when picked, for a game master who does not know where to start. */
 export const COMPANION_SUGGESTIONS: readonly string[] = [
   'Una clériga gruñona que odia los barcos',
-  'Un pícaro halfling que cuenta chistes malos y solo roba lo imprescindible',
+  'Un pícaro mediano que cuenta chistes malos y solo roba lo imprescindible',
   'Un guerrero veterano, de pocas palabras, que teme a la oscuridad',
 ];
 

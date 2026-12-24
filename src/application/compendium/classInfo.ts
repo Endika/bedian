@@ -5,9 +5,10 @@ import type {
   ToolProficiencies,
   WeaponProficiencies,
 } from '../../domain/rules/RuleProfile';
+import { orList } from '../shared/lists';
 import type { EquipmentBook } from './CompendiumRepository';
 import { equipmentName } from './equipment';
-import { formatMoney, nameOf, orList } from './format';
+import { formatMoney, nameOf } from './format';
 
 const NONE = 'Ninguna';
 
