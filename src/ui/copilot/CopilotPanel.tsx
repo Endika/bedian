@@ -176,30 +176,6 @@ export function CopilotPanel({ campaignId, onApproved }: Props) {
   return (
     <section class="section copilot-panel" aria-labelledby="copilot-title">
       <h2 id="copilot-title">Propuestas del copiloto</h2>
-      <div class="form" ref={askRef}>
-        <div class="field">
-          <label for="copilot-input">¿Qué ha pasado en la mesa?</label>
-          <small id="copilot-input-hint" class="form-note">
-            Opcional. Por ejemplo: «Ana intenta forzar la cerradura».
-          </small>
-          <textarea
-            id="copilot-input"
-            rows={2}
-            value={input}
-            maxLength={MAX_INPUT_LENGTH}
-            aria-describedby="copilot-input-hint"
-            onInput={(event) => setInput(event.currentTarget.value)}
-          />
-        </div>
-        <button
-          class="button"
-          type="button"
-          aria-disabled={busy ? 'true' : undefined}
-          onClick={ask}
-        >
-          {busy === 'asking' ? 'Pensando…' : 'Pedir una propuesta'}
-        </button>
-      </div>
       <p class="form-note" role="status">
         {notice}
       </p>
@@ -292,6 +268,30 @@ export function CopilotPanel({ campaignId, onApproved }: Props) {
           </div>
         </div>
       ) : null}
+      <div class="form" ref={askRef}>
+        <div class="field">
+          <label for="copilot-input">¿Qué ha pasado en la mesa?</label>
+          <small id="copilot-input-hint" class="form-note">
+            Opcional. Por ejemplo: «Ana intenta forzar la cerradura».
+          </small>
+          <textarea
+            id="copilot-input"
+            rows={2}
+            value={input}
+            maxLength={MAX_INPUT_LENGTH}
+            aria-describedby="copilot-input-hint"
+            onInput={(event) => setInput(event.currentTarget.value)}
+          />
+        </div>
+        <button
+          class="button"
+          type="button"
+          aria-disabled={busy ? 'true' : undefined}
+          onClick={ask}
+        >
+          {busy === 'asking' ? 'Pensando…' : 'Pedir una propuesta'}
+        </button>
+      </div>
     </section>
   );
 }
