@@ -1,4 +1,5 @@
 import { castOfScene } from '../../../domain/campaign/dossier/castOf';
+import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { GmGateway } from '../../ai/GmGateway';
 import { gmErrorMessage } from '../../ai/gmMessages';
 import type { MapSummary } from '../../board/MapRepository';
@@ -30,6 +31,21 @@ export type StartAdventureDeps = {
 export type StartOutcome =
   { ok: true; boardId: string | null } | { ok: false; message: string; boardId: string | null };
 
+/** The trip to the first place of the first scene, or null when that scene has no place with a map. */
+function firstTrip(dossier: Dossier, owned: readonly MapSummary[]): Trip | null {
+  const [scene] = scenePicker(dossier, owned, null);
+  const place = scene?.places.find((one): one is BarPlace => one.mapId !== null);
+  return scene && place
+    ? {
+        sceneId: scene.id,
+        mapId: place.mapId,
+        placeName: place.name,
+        encounters: place.encounters,
+        people: castOfScene(dossier, scene.id),
+      }
+    : null;
+}
+
 /**
  * Starts the adventure of a table the AI runs: the table and the party go to the first place of the first
  * scene, then the AI tells the opening. A scene already noted as current means the trip is done, so a retry
@@ -48,18 +64,9 @@ export async function startAdventure(
   if (current.value === null) {
     const stored = await deps.dossiers.load(campaignId);
     if (!stored.ok) return { ok: false, message: dossierErrorMessage(stored.error), boardId };
-    const dossier = stored.value?.dossier;
-    const scene = dossier ? scenePicker(dossier, owned, null)[0] : undefined;
-    const first = scene?.places.find((place): place is BarPlace => place.mapId !== null);
-    if (!dossier || !scene || !first)
-      return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
-    const trip = await deps.travel({
-      sceneId: scene.id,
-      mapId: first.mapId,
-      placeName: first.name,
-      encounters: first.encounters,
-      people: castOfScene(dossier, scene.id),
-    });
+    const first = stored.value?.dossier ? firstTrip(stored.value.dossier, owned) : null;
+    if (!first) return { ok: false, message: NO_FIRST_PLACE_MESSAGE, boardId };
+    const trip = await deps.travel(first);
     if (!trip.ok) return { ok: false, message: trip.message, boardId };
     boardId = trip.arrival?.boardId ?? null;
     if (!trip.noted) return { ok: false, message: TRIP_NOT_NOTED_MESSAGE, boardId };

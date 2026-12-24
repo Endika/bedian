@@ -133,6 +133,7 @@ export function useSceneDirector({
         placeEncounters(
           { mapId: place.mapId, placeName: place.name },
           place.encounters.filter(({ id }) => id === encounterId),
+          [],
         ),
         await monstersOrNone(compendium),
       );

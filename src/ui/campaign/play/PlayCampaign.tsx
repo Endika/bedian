@@ -215,7 +215,7 @@ export function PlayCampaign({
       const prepared = await prepareEncounter(
         board,
         campaignId,
-        placeEncounters({ mapId: card.map.map.id, placeName: mapNameOf(card) }, encounter),
+        placeEncounters({ mapId: card.map.map.id, placeName: mapNameOf(card) }, encounter, []),
         monsters,
       );
       setMessage(prepared.message);

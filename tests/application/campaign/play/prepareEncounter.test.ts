@@ -121,6 +121,21 @@ describe('preparing an encounter on a board', () => {
     expect(fake.store.board.version).toBe(version);
   });
 
+  test('puts the people who are there along with the foes', async () => {
+    const { fake, gateway } = start();
+    const list = { ...encounter([{ monsterId: 'gul', count: 1 }]), people: ['Brisa'] };
+    expect(await prepareEncounter(gateway, CAMPAIGN, list, MONSTERS, BOARD)).toMatchObject({
+      ok: true,
+      placed: 2,
+    });
+    expect(
+      fake.store.board.tokens.slice(1).map(({ label, side, hidden }) => [label, side, hidden]),
+    ).toStrictEqual([
+      ['Brisa', 'neutral', true],
+      ['Gul', 'foe', true],
+    ]);
+  });
+
   test('says when nothing fits and writes nothing', async () => {
     const map = {
       ...openMap(12, 10),
