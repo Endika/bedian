@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { PersonOfStory } from '../../../src/domain/board/encounter/peopleToPlace';
 import { createPlaceManyHandler } from '../../../src/server/board/placeManyHandler';
 import { createPlacePreparer } from '../../../src/server/board/preparePlace';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -32,10 +33,15 @@ function setup(store = table({ tokens: [] })) {
   });
   const put = (
     foes: { monsterId: string; count: number; name?: string }[],
-    people: string[] = [],
+    people: (string | PersonOfStory)[] = [],
     user = 'gm',
     boardId = BOARD,
-  ) => prepare(user, boardId, { name: 'El osario', foes, people });
+  ) =>
+    prepare(user, boardId, {
+      name: 'El osario',
+      foes,
+      people: people.map((person) => (typeof person === 'string' ? { name: person } : person)),
+    });
   return { store, profiles, puts, put };
 }
 
@@ -111,6 +117,14 @@ describe('the foes of a place on its board', () => {
 });
 
 describe('the people of a place on its board', () => {
+  test('wear the face they have in the story', async () => {
+    const { store, put } = setup();
+    await put([], [{ name: 'Odila', portrait: 'gente-curandera' }, 'Brann']);
+    const faces = store.board.tokens.map(({ label, defaultPortrait }) => [label, defaultPortrait]);
+    expect(faces).toContainEqual(['Odila', 'gente-curandera']);
+    expect(faces).toContainEqual(['Brann', null]);
+  });
+
   test('are not put twice when one of them is a foe by that name', async () => {
     const { put } = setup();
     const mara = { monsterId: 'skeleton', count: 1, name: 'Mara' };

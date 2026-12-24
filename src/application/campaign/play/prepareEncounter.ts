@@ -1,5 +1,5 @@
 import { foesToPlace } from '../../../domain/board/encounter/foesToPlace';
-import { peopleToPlace } from '../../../domain/board/encounter/peopleToPlace';
+import { type PersonOfStory, peopleToPlace } from '../../../domain/board/encounter/peopleToPlace';
 import { pieceToken, placeCast } from '../../../domain/board/encounter/placePieces';
 import type { DossierFoe } from '../../../domain/campaign/dossier/Dossier';
 import type { MonsterIndexEntry } from '../../../domain/rules/RuleProfile';
@@ -15,7 +15,7 @@ import {
 export type EncounterToPrepare = {
   foeList: readonly DossierFoe[];
   /** The names of the people who are there with them. */
-  people?: readonly string[];
+  people?: readonly PersonOfStory[];
   /** What the place is called: a room of the map with that name is where the foes stand. */
   placeName: string;
   /** The map of the game master's library the place is drawn on. */

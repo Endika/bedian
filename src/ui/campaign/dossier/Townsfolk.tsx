@@ -10,6 +10,7 @@ import {
 import { MAX_LABEL_LENGTH } from '../../../domain/board/GridMap';
 import type { DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 import { useServices } from '../../services/ServicesProvider';
+import { PortraitField } from './PortraitField';
 import { SECRET_MARK } from './sections';
 import { useTown } from './useTown';
 
@@ -24,7 +25,6 @@ function PersonFields({
   person: Townsperson;
   onEdit(fields: Partial<Townsperson>): void;
 }) {
-  const { illustrations } = useServices();
   return (
     <div class="town-fields">
       <label class="field">
@@ -45,20 +45,7 @@ function PersonFields({
           onInput={(event) => onEdit({ role: event.currentTarget.value })}
         />
       </label>
-      <label class="field">
-        Retrato
-        <select
-          value={person.portrait ?? ''}
-          onChange={(event) => onEdit({ portrait: event.currentTarget.value || null })}
-        >
-          <option value="">Sin retrato</option>
-          {illustrations.people.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PortraitField value={person.portrait} onChange={(portrait) => onEdit({ portrait })} />
       <label class="field">
         Cómo se mueve
         <select

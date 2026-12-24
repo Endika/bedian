@@ -42,6 +42,7 @@ import type { Desk } from './desk';
 import { EncounterLinks } from './EncounterLinks';
 import type { Bestiary } from './LinkFields';
 import { PlaceEditor } from './PlaceEditor';
+import { PortraitField } from './PortraitField';
 import { SaveBar } from './SaveBar';
 import { SceneLinks } from './SceneLinks';
 import { fieldIssue, SectionEditor, TextField } from './SectionEditor';
@@ -274,8 +275,16 @@ export function DossierEditor({
       />
     ) : null;
 
-  const afterFields = (section: ItemSection, id: string) =>
-    section === 'scenes' ? (
+  const faceOf = (id: string) => (
+    <PortraitField
+      value={draft.npcs.find((npc) => npc.id === id)?.portrait ?? null}
+      onChange={(portrait) => change({ type: 'set-portrait', id, portrait })}
+    />
+  );
+
+  const afterFields = (section: ItemSection, id: string) => {
+    if (section === 'npcs') return faceOf(id);
+    return section === 'scenes' ? (
       <SceneLinks
         desk={desk}
         scene={draft.scenes.find((item) => item.id === id) as DossierScene}
@@ -283,6 +292,7 @@ export function DossierEditor({
         renderPlace={placeEditor}
       />
     ) : null;
+  };
 
   if (!writing) {
     return (

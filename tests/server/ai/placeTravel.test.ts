@@ -114,7 +114,7 @@ describe('the foes of the place', () => {
   });
 
   test('are put with the people, or the people alone when it has no foes', async () => {
-    const visited = { ...CRYPT, people: ['Odila Marrec'] };
+    const visited = { ...CRYPT, people: [{ name: 'Odila Marrec' }] };
     const { asked, go } = setup({ places: { [PLACE]: visited } });
     expect(await go()).toMatchObject({ prepared: PREPARED });
     expect(asked.foes).toStrictEqual([['gm', THERE, visited]]);

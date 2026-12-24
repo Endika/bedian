@@ -116,6 +116,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'e80be2a9-2221-4aa5-a933-823b6004d577',
         name: 'Nerea Vado',
+        portrait: 'gente-marinera',
         role: 'Jefa de las barqueras de Cañamar',
         personality: 'Práctica, dura y generosa con su gente. Se ríe de todo para no llorar.',
         goal: 'Recuperar a las personas desaparecidas, entre ellas su hija Lía, y que las barcas vuelvan a salir de noche.',
@@ -125,6 +126,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'a731d293-4771-4f10-804e-81b0e5836767',
         name: 'Tomeu Garza',
+        portrait: 'gente-mercader',
         role: 'Mercader superviviente',
         personality: 'Nervioso, hablador y orgulloso. Nunca admite que tuvo miedo.',
         goal: 'Que le devuelvan sus botas y su mercancía, y olvidar lo que vio.',
@@ -134,6 +136,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'f5325ac5-f85f-47a5-8c27-796e454ff02b',
         name: 'Abuela Junco',
+        portrait: 'gente-anciana',
         role: 'Saga cetrina guardiana de la ciénaga',
         personality:
           'Cariñosa y cruel como una abuela: ofrece sopa mientras amenaza. Le gusta que le cuenten historias.',
@@ -144,6 +147,7 @@ export const pantanoDeLasLuces: CatalogEntry = {
       {
         id: 'd6b82299-0442-40b2-81b8-ccfb0d79f2e7',
         name: 'Ilario Sauce',
+        portrait: 'gente-senor-noble',
         role: 'Agrimensor al servicio del barón',
         personality: 'Educado, ingenioso y bastante cobarde. Cita fórmulas para sentirse seguro.',
         goal: 'Terminar el mapa y cobrar, sin volver a pisar el barro.',

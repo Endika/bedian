@@ -116,6 +116,7 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: '1487c2a4-1947-4422-8722-75166e6cd41a',
         name: 'La relojera',
+        portrait: 'gente-bibliotecaria',
         role: 'Doppelganger con el rostro de Maelis Thorne',
         personality:
           'Amable y metódica, con un humor frío. Imita bien, pero no recuerda detalles íntimos.',
@@ -126,6 +127,7 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: '1b07b145-5799-4992-a245-a4d16ac7aa77',
         name: 'Maelis Thorne',
+        portrait: 'gente-bibliotecaria',
         role: 'Relojera, prisionera en el mecanismo',
         personality:
           'Terca, ingeniosa y sarcástica incluso débil. Habla en frases cortas y cuenta tiempos.',
@@ -136,6 +138,7 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: 'c6d65172-838b-41e0-85aa-5232704db6c0',
         name: 'Brisa Calderón',
+        portrait: 'gente-dama-noble',
         role: 'Concejala de Eriodor',
         personality: 'Seria, justa y preocupada. Confía poco en quien ha cobrado de más.',
         goal: 'Descubrir qué ocurre sin que cunda el pánico en la ciudad.',
@@ -145,6 +148,7 @@ export const torreDelRelojero: CatalogEntry = {
       {
         id: '933ed005-cce2-4fc2-a74a-0e6508f9ff73',
         name: 'Aurelio Fenn',
+        portrait: 'gente-mayordomo',
         role: 'Concejal de Eriodor',
         personality:
           'Encantador, generoso con los favores y siempre ocupado. Sonríe cuando miente.',

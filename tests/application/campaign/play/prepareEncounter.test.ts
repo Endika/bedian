@@ -123,7 +123,7 @@ describe('preparing an encounter on a board', () => {
 
   test('puts the people who are there along with the foes', async () => {
     const { fake, gateway } = start();
-    const list = { ...encounter([{ monsterId: 'gul', count: 1 }]), people: ['Brisa'] };
+    const list = { ...encounter([{ monsterId: 'gul', count: 1 }]), people: [{ name: 'Brisa' }] };
     expect(await prepareEncounter(gateway, CAMPAIGN, list, MONSTERS, BOARD)).toMatchObject({
       ok: true,
       placed: 2,
@@ -139,7 +139,7 @@ describe('preparing an encounter on a board', () => {
   test('puts once somebody who is there as a foe by that name', async () => {
     const { gateway } = start();
     const foe = { monsterId: 'gul', count: 1, name: 'Brisa' };
-    const list = { ...encounter([foe]), people: ['Brisa'] };
+    const list = { ...encounter([foe]), people: [{ name: 'Brisa' }] };
     expect(await prepareEncounter(gateway, CAMPAIGN, list, MONSTERS, BOARD)).toMatchObject({
       placed: 1,
     });

@@ -113,6 +113,7 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: '5d63bba3-89c6-4a4f-8dbc-193fa03afeb6',
         name: 'Ismena Corvo',
+        portrait: 'gente-alcaldesa',
         role: 'Alcaldesa de Arnel',
         personality:
           'Enérgica, pragmática y convincente. Habla rápido y evita mirar a los ojos cuando se la presiona.',
@@ -123,6 +124,7 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: 'c8addeaa-0428-453f-8077-894fca44013a',
         name: 'Odila Marrec',
+        portrait: 'gente-curandera',
         role: 'Sacristana de la ermita',
         personality:
           'Dulce, cansada y de fe inquebrantable. Miente mal y llora cuando la descubren.',
@@ -133,6 +135,7 @@ export const criptaDeArnel: CatalogEntry = {
       {
         id: '8a599e7b-f3b5-4713-a338-6ecc6dc691c5',
         name: 'Marga Peñalta',
+        portrait: 'gente-campesina',
         role: 'Sepulturera del pueblo',
         personality: 'Seca, irónica y valiente. Tutea a todo el mundo y bebe más de la cuenta.',
         goal: 'Descubrir por qué se mueve la tierra del camposanto y proteger la tumba de su padre.',

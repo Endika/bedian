@@ -317,6 +317,19 @@ describe('an existing dossier', () => {
     );
   });
 
+  test('gives a person the face they wear on the board, and takes it away', async () => {
+    await openWith(makeDossier());
+    await ready();
+    showSection('PNJ');
+    card(/^PNJ 1/);
+    const face = () => screen.getByLabelText('Retrato') as HTMLSelectElement;
+    expect(face().value).toBe('');
+    fireEvent.change(face(), { target: { value: 'gente-tabernera' } });
+    expect(face().selectedOptions[0]?.textContent).toBe('Tabernera');
+    fireEvent.change(face(), { target: { value: '' } });
+    expect(face().value).toBe('');
+  });
+
   test('edits an item and saves it with the version read', async () => {
     const seated = await openWith(makeDossier());
     await ready();

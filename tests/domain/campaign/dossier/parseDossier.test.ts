@@ -536,3 +536,23 @@ describe('parseUnfinishedDossier', () => {
     });
   });
 });
+
+describe('the face of a person', () => {
+  const read = (portrait: unknown) => {
+    const [npc] = makeDossier().npcs;
+    const parsed = parseDossier({ ...makeDossier(), npcs: [{ ...npc, portrait }] });
+    return parsed.ok ? parsed.dossier : null;
+  };
+
+  test('is kept, also when it is stored', () => {
+    const dossier = read('gente-nina');
+    expect(dossier?.npcs[0]?.portrait).toBe('gente-nina');
+    expect(compactDossier(dossier!).npcs).toStrictEqual(dossier?.npcs);
+  });
+
+  test('that is not one there is reads as none, and does not refuse the dossier', () => {
+    for (const portrait of ['nadie', '', null, 3, undefined]) {
+      expect(read(portrait)?.npcs, String(portrait)).toStrictEqual(makeDossier().npcs);
+    }
+  });
+});

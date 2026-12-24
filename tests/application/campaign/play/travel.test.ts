@@ -41,7 +41,7 @@ const trip = {
   mapId: MAP,
   placeName: 'Cripta',
   encounters: [encounter],
-  people: ['Odila'],
+  people: [{ name: 'Odila' }],
 };
 
 describe('travelling to a place', () => {

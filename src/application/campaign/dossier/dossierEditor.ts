@@ -20,7 +20,8 @@ export type DossierItem<S extends ItemSection> = Dossier[S][number];
 /** The lists of a scene with who and what appears in it, by the section they come from. */
 export const CAST_FIELDS = { npcs: 'npcIds', treasures: 'treasureIds' } as const;
 export type CastSection = keyof typeof CAST_FIELDS;
-type LinkField = 'placeIds' | 'npcIds' | 'treasureIds' | 'mapId' | 'placeId' | 'foeList';
+type LinkField =
+  'portrait' | 'placeIds' | 'npcIds' | 'treasureIds' | 'mapId' | 'placeId' | 'foeList';
 /** The text fields of an item: the ones a person types. */
 export type ItemField<S extends ItemSection> = Exclude<
   Extract<keyof DossierItem<S>, string>,
@@ -38,6 +39,7 @@ type ItemAction<S extends ItemSection> =
 
 type LinkAction =
   | { type: 'set-place-map'; id: string; mapId: string | null }
+  | { type: 'set-portrait'; id: string; portrait: string | null }
   | { type: 'set-place'; id: string; placeId: string | null }
   | { type: 'add-foe'; id: string; monsterId: string }
   | { type: 'set-foe-count'; id: string; monsterId: string; count: number }
@@ -248,6 +250,15 @@ function linked(dossier: Dossier, action: LinkAction): Dossier {
       ),
     };
   }
+  if (action.type === 'set-portrait') {
+    return {
+      ...dossier,
+      npcs: dossier.npcs.map(({ portrait, ...npc }) => {
+        const worn = npc.id === action.id ? action.portrait : portrait;
+        return worn ? { ...npc, portrait: worn } : npc;
+      }),
+    };
+  }
   if (action.type === 'add-place-to-scene') return withNewPlace(dossier, action);
   if (action.type === 'toggle-scene-place' || action.type === 'toggle-scene-cast') {
     const [field, id] =
@@ -273,6 +284,7 @@ function linked(dossier: Dossier, action: LinkAction): Dossier {
 
 const LINK_ACTIONS: ReadonlySet<string> = new Set([
   'set-place-map',
+  'set-portrait',
   'set-place',
   'add-foe',
   'set-foe-count',

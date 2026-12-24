@@ -511,3 +511,13 @@ describe('the links', () => {
     expect(after.draft.encounters[1]).toBe(before.draft.encounters[1]);
   });
 });
+
+test('a person is given a face, changes it and goes without, and nobody else does', () => {
+  const [npc] = makeDossier().npcs;
+  const other = { ...npc!, id: id(72), portrait: 'gente-nino' };
+  const before = startEditing(makeDossier({ npcs: [npc!, other] }));
+  const put = (portrait: string | null) =>
+    run(before, { type: 'set-portrait', id: npc!.id, portrait }).draft.npcs;
+  expect(put('gente-nina')).toStrictEqual([{ ...npc, portrait: 'gente-nina' }, other]);
+  expect(put(null)).toStrictEqual([npc, other]);
+});

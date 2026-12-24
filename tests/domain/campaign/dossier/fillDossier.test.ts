@@ -65,3 +65,16 @@ describe('fillDossier', () => {
     expect([result.added, result.left]).toEqual([2, 3]);
   });
 });
+
+test('the face of a person is taken when they have none, and theirs is kept', () => {
+  const [npc] = makeDossier().npcs;
+  const wearing = (portrait?: string) =>
+    makeDossier({ npcs: [{ ...npc!, ...(portrait && { portrait }) }] });
+  const faceOf = (mine: Dossier, theirs: Dossier) => fillDossier(mine, theirs).dossier.npcs[0];
+  expect(faceOf(wearing(), wearing('gente-nina'))).toStrictEqual({
+    ...npc,
+    portrait: 'gente-nina',
+  });
+  expect(faceOf(wearing('gente-nino'), wearing('gente-nina'))?.portrait).toBe('gente-nino');
+  expect(faceOf(wearing(), wearing())).toStrictEqual(npc);
+});

@@ -34,7 +34,7 @@ describe('the places of the dossier of a campaign', () => {
       name: makeLinkedDossier().places[0]?.name,
       mapId: id(90),
       foes: [{ monsterId: 'giant-rat', count: 3 }],
-      people: makeLinkedDossier().npcs.map(({ name }) => name),
+      people: makeLinkedDossier().npcs.map(({ name }) => ({ name })),
     });
     expect(asked).toStrictEqual([`campaign_dossiers data campaign_id=${CAMPAIGN}`]);
   });

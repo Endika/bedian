@@ -1,6 +1,6 @@
 // Generated from src/server/board/preparePlace.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type Creature, foesToPlace } from '../../domain/board/encounter/foesToPlace.ts';
-import { peopleToPlace } from '../../domain/board/encounter/peopleToPlace.ts';
+import { type PersonOfStory, peopleToPlace } from '../../domain/board/encounter/peopleToPlace.ts';
 import { type PlacedPiece, pieceToken, placeCast } from '../../domain/board/encounter/placePieces.ts';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier.ts';
 import type { PlaceManyReply } from './placeManyHandler.ts';
@@ -30,7 +30,7 @@ export function createPlacePreparer({ boards, creaturesOf, placeMany }: PlacePre
   return async (
     userId: string,
     boardId: string,
-    place: { name: string; foes: readonly DossierFoe[]; people: readonly string[] },
+    place: { name: string; foes: readonly DossierFoe[]; people: readonly PersonOfStory[] },
   ): Promise<PreparedPlace> => {
     const board = await boards.load(boardId);
     const countOf = (list: readonly DossierFoe[]) =>
