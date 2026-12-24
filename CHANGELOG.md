@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.296.0](https://github.com/Endika/bedian/compare/v0.295.0...v0.296.0) (2026-12-24)
+
+
+### Features
+
+* **campaign:** end the adventure with the same experience for everybody ([dfa9689](https://github.com/Endika/bedian/commit/dfa96899d4c9ae295d97cad0b50b4f93ba1266c8))
+
 ## [0.295.0](https://github.com/Endika/bedian/compare/v0.294.0...v0.295.0) (2026-12-24)
 
 
