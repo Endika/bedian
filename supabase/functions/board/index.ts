@@ -37,7 +37,10 @@ import {
   createServerCastPlacement,
   createServerPartyLocator,
 } from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
-import { createServerCampaignTables } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
+import {
+  createServerCampaignTables,
+  type ServerCampaignApi,
+} from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import {
   createServerCastRoster,
   type ServerCastApi,
@@ -134,6 +137,7 @@ const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 // The structural check of supabase-js's generic query builder is too deep, as in the web client.
 const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
   ServerCampaignAccessApi &
+  ServerCampaignApi &
   ServerCampaignBoardsApi &
   ServerBoardCreatorApi &
   ServerWalkApi &
