@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.311.0](https://github.com/Endika/bedian/compare/v0.310.2...v0.311.0) (2026-12-24)
+
+
+### Features
+
+* close the session of a table the AI runs once nobody has played for hours ([802bba3](https://github.com/Endika/bedian/commit/802bba3bea348fd1cd1871163cbb1ba30409391c))
+
 ## [0.310.2](https://github.com/Endika/bedian/compare/v0.310.1...v0.310.2) (2026-12-24)
 
 
