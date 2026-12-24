@@ -110,7 +110,10 @@ describe('the links of the items', () => {
       {
         ...makeDossier().encounters[0]!,
         placeId: id(2),
-        foeList: [{ monsterId: 'giant-rat', count: 3, name: 'Bicho' }],
+        foeList: [
+          { monsterId: 'giant-rat', count: 3, name: 'Bicho' },
+          { monsterId: 'wolf', count: 1 },
+        ],
       },
     ],
     scenes: [
