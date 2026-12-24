@@ -19,6 +19,7 @@ export type OwnDataSources = Pick<
   | 'gameLog'
   | 'maps'
   | 'seats'
+  | 'towns'
 >;
 
 type Read<T, E> = { ok: true; value: T } | { ok: false; error: E };
@@ -37,6 +38,7 @@ const PARTS: Readonly<Record<string, (from: OwnDataSources) => Promise<Told>>> =
   campaigns: part(({ campaigns }) => campaigns.exportAll(), campaignErrorMessage),
   seats: part(({ seats }) => seats.exportMine(), seatErrorMessage),
   dossiers: part(({ dossiers }) => dossiers.exportMine(), dossierErrorMessage),
+  townsfolk: part(({ towns }) => towns.exportMine(), accountErrorMessage),
   maps: part(({ maps }) => maps.exportAll(), mapErrorMessage),
   rolls: part(({ dice }) => dice.exportMine(), diceErrorMessage),
   rollSecrets: part(({ dice }) => dice.exportSecretsMine(), diceErrorMessage),

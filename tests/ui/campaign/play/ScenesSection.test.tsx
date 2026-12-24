@@ -512,6 +512,7 @@ describe('giving a scene a map', () => {
     const pending: Pending[] = [];
     const writer: CampaignWriter = {
       draft: () => Promise.reject(new Error('the play screen never asks for a dossier')),
+      draftTown: () => Promise.reject(new Error('nobody asks for the people of a place')),
       draftMap: (request) =>
         new Promise((resolve) => {
           pending.push({ request, answer: resolve });

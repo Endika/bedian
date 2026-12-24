@@ -47,6 +47,15 @@ export const mapWriterErrorMessage = messages({
     'La IA no ha conseguido un mapa válido: vuelve a probar o retoca la descripción del lugar.',
 });
 
+/** What to tell the game master when the AI could not write the people of a place. */
+export const townWriterErrorMessage = messages({
+  instead: 'añade tú a los vecinos',
+  invalidRequest:
+    'El máster no ha entendido el lugar: revisa su nombre y su descripción y vuelve a probar.',
+  notFound: 'Solo quien dirige la mesa puede pedirle vecinos a la IA.',
+  invalidDraft: 'La IA no ha conseguido poblar el lugar: vuelve a probar o retoca su descripción.',
+});
+
 /** The line that says the writer is working, and then, every few seconds, a flourish of its own. */
 export const WORKING_MESSAGE = 'El máster está preparando la aventura…';
 

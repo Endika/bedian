@@ -4,6 +4,7 @@ import type { AccountGateway } from './account/AccountGateway';
 import type { CopilotGateway } from './ai/CopilotGateway';
 import type { GmGateway } from './ai/GmGateway';
 import type { AmbientLibrary } from './ambient/AmbientLibrary';
+import type { TownGateway } from './ambient/TownGateway';
 import type { AssetGateway } from './assets/AssetGateway';
 import type { Illustrations } from './assets/Illustrations';
 import type { ImageEncoder } from './assets/ImageEncoder';
@@ -45,6 +46,7 @@ export type Services = {
   /** What each game master decided about the homebrew items of the characters, and those they give. */
   homebrew: HomebrewRulings & HomebrewGrants;
   dossiers: DossierRepository;
+  towns: TownGateway;
   /** Drafts the dossier of a campaign with the AI. */
   writer: CampaignWriter;
   /** Creates the AI companions of a table from a free concept. */

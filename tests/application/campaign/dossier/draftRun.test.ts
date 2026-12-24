@@ -20,6 +20,7 @@ function manualWriter() {
         answers.push(resolve);
       }),
     draftMap: () => Promise.reject(new Error('a run of dossiers never asks for a map')),
+    draftTown: () => Promise.reject(new Error('nor for the people of a place')),
   };
   return {
     writer,

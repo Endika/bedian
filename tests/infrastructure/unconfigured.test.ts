@@ -21,7 +21,9 @@ import {
   createUnconfiguredSeats,
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
+  createUnconfiguredTowns,
   createUnconfiguredTurn,
+  createUnconfiguredWriter,
 } from '../../src/infrastructure/unconfigured';
 
 test('the auth adapter answers network and reports no session', async () => {
@@ -177,6 +179,14 @@ test('the game master adapter says there is no AI', async () => {
   expect(await gm.openStory('c')).toStrictEqual(noAi);
 });
 
+test('the campaign writer adapter says there is no AI', async () => {
+  const writer = createUnconfiguredWriter();
+  const noAi = { ok: false, error: 'not_configured' };
+  expect(await writer.draft({} as never)).toStrictEqual(noAi);
+  expect(await writer.draftMap({} as never)).toStrictEqual(noAi);
+  expect(await writer.draftTown({} as never)).toStrictEqual(noAi);
+});
+
 test('the seats adapter answers network to everything', async () => {
   const seats = createUnconfiguredSeats();
   const network = { ok: false, error: 'network' };
@@ -299,4 +309,12 @@ test('the end of an adventure answers network', async () => {
   const network = { ok: false, error: 'network' };
   expect(await ending.read('c')).toStrictEqual(network);
   expect(await ending.end('c', 100)).toStrictEqual(network);
+});
+
+test('the people of the places answer network', async () => {
+  const towns = createUnconfiguredTowns();
+  const network = { ok: false, error: 'network' };
+  expect(await towns.load('c', 'p')).toStrictEqual(network);
+  expect(await towns.save('c', 'p', { people: [], talks: [] })).toStrictEqual(network);
+  expect(await towns.exportMine()).toStrictEqual(network);
 });
