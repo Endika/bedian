@@ -4,7 +4,6 @@ import { isCleanText } from '../cleanText.ts';
 import {
   AMBIENT_LIGHTS,
   type AmbientLight,
-  type DoorState,
   MAX_CLUE_LENGTH,
   MAX_DC,
   MAX_SIDE,
@@ -18,6 +17,7 @@ import {
   PLAN_DOOR_STATES,
   PLAN_LIMITS,
   type PlanDoor,
+  type PlanDoorState,
   type PlanIssue,
   type PlanLight,
   type PlanProp,
@@ -186,7 +186,7 @@ function readDoors(
           ? 'repeated_door'
           : sharedWall(from, to).length === 0
             ? 'rooms_share_no_wall'
-            : !PLAN_DOOR_STATES.includes(state as DoorState)
+            : !PLAN_DOOR_STATES.includes(state as PlanDoorState)
               ? 'invalid_state'
               : null;
     if (problem) {
@@ -197,8 +197,8 @@ function readDoors(
     doors.push({
       from: from.id,
       to: to.id,
-      state: state as DoorState,
-      ...(secrets && item.secret === true ? { secret: true } : {}),
+      state: state as PlanDoorState,
+      ...(secrets && item.secret === true && state !== 'none' ? { secret: true } : {}),
     });
   });
   return doors;

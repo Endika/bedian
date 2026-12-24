@@ -1,6 +1,7 @@
 import { type AreaShape, type AreaTemplate, areaCells } from '../../domain/board/areaCells';
 import type { GridMap } from '../../domain/board/GridMap';
 import { canFight } from '../../domain/board/vitalStatus';
+import { abilityName } from '../../domain/mechanics/abilityNames';
 import type { SaveAct } from './actBody';
 import type { ActContext, PlanReply } from './actContext';
 import { areaLines } from './combatLog';
@@ -20,7 +21,7 @@ function chosenSave(source: SaveAct['source'], fighter: Fighter): Save | null {
   if ('custom' in source) {
     const { abilityId, dc, damage, damageTypeId, halfOnSuccess, conditionId } = source.custom;
     return {
-      name: 'Efecto',
+      name: abilityName(abilityId),
       abilityId,
       dc,
       damage: damage === null ? [] : [{ dice: damage, damageTypeId: damageTypeId as string }],

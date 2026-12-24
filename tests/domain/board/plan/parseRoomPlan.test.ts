@@ -270,7 +270,16 @@ describe('the doors', () => {
     });
   });
 
-  test('a state that is not one of the three is refused', () => {
+  test('rooms may be joined with no wall between them, which hides nothing', () => {
+    const doors = [{ from: 'a', to: 'b', state: 'none', secret: true }];
+    const raw = rawWith({ rooms: [room('a', 0, 0), room('b', 2, 0)], lights: [], doors });
+    expect(parseRoomPlan(raw, { secrets: true })).toMatchObject({
+      ok: true,
+      plan: { doors: [{ from: 'a', to: 'b', state: 'none' }] },
+    });
+  });
+
+  test('a state that is not one of the four is refused', () => {
     expect(
       issuesOf(rawWith({ ...twoRooms, doors: [{ from: 'a', to: 'b', state: 'broken' }] })).at(0),
     ).toStrictEqual({

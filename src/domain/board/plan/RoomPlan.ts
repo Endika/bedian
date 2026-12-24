@@ -4,7 +4,9 @@ import type { PlanMaterial } from './roomMaterial';
 export const LIGHT_KINDS = ['torch', 'lantern', 'candle', 'light-spell'] as const;
 export type LightKind = (typeof LIGHT_KINDS)[number];
 
-export const PLAN_DOOR_STATES: readonly DoorState[] = ['closed', 'open', 'locked'];
+/** How two rooms are joined: by a door in that state, or by `none`, with no wall at all between them, as open ground is. */
+export type PlanDoorState = DoorState | 'none';
+export const PLAN_DOOR_STATES: readonly PlanDoorState[] = ['closed', 'open', 'locked', 'none'];
 
 /** What a plan may hold; the prompt tells the model the same figures. */
 export const PLAN_LIMITS = {
@@ -39,8 +41,8 @@ export type PlanRoom = {
   material: PlanMaterial | null;
 };
 
-/** A door in the wall that two rooms share; `secret` is written only when it is one: it hides until it is found and is no way in. */
-export type PlanDoor = { from: string; to: string; state: DoorState; secret?: true };
+/** A door in the wall that two rooms share, or the lack of that wall; `secret` is written only when it is one: it hides until it is found and is no way in. */
+export type PlanDoor = { from: string; to: string; state: PlanDoorState; secret?: true };
 
 /** A light in a room; `at` is a cell inside it, or null for its middle. */
 export type PlanLight = { room: string; kind: LightKind; at: { x: number; y: number } | null };
