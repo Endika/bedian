@@ -1,9 +1,30 @@
 import { describe, expect, test } from 'vitest';
+import { GM_PROPOSABLE_TOOLS } from '../../../src/application/ai/gmTools';
 import { describeCall, describeReport, speakerOf } from '../../../src/application/ai/proposalText';
 
 const names = { t1: 'Mara' };
 
+test('has words of its own for all the copilot may propose', () => {
+  const unknown = { id: 'c', name: 'nothing_known', args: {} };
+  for (const { name } of GM_PROPOSABLE_TOOLS) {
+    expect(describeCall({ ...unknown, name }, {}), name).not.toBe(describeCall(unknown, {}));
+    const refused = (tool: string) =>
+      describeReport({ name: tool, ok: false, code: 'conflict' } as never);
+    expect(refused(name), name).not.toBe(refused('nothing_known'));
+  }
+});
+
 describe('describeCall', () => {
+  test('says who comes into sight', () => {
+    expect(describeCall({ id: 'c', name: 'reveal', args: { tokenId: 't1' } }, names)).toBe(
+      'Mostrar al grupo a Mara',
+    );
+    expect(describeReport({ name: 'reveal', ok: true } as never)).toBe('El grupo ya ve la ficha.');
+    expect(describeReport({ name: 'reveal', ok: false, code: 'conflict' } as never)).toBe(
+      'No se pudo mostrar la ficha: la mesa ha cambiado mientras tanto.',
+    );
+  });
+
   test('says who moves and where', () => {
     expect(
       describeCall({ id: 'c', name: 'move_token', args: { tokenId: 't1', x: 3, y: 4 } }, names),

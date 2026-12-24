@@ -141,6 +141,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
       : `Mover a ${who} a la casilla ${cell}`;
   }
   if (call.name === 'search') return `Buscar con ${nameOf(args.tokenId, names)}`;
+  if (call.name === 'reveal') return `Mostrar al grupo a ${nameOf(args.tokenId, names)}`;
   if (call.name === 'request_roll') {
     const reason = text(args.reason);
     const secret = args.visibility === 'gm' ? ', en secreto' : '';
@@ -164,6 +165,7 @@ export function speakerOf(block: NarrationBlock, names: Names): string {
 const DONE: Readonly<Record<string, string>> = {
   move_token: 'Ficha movida.',
   search: 'Búsqueda hecha.',
+  reveal: 'El grupo ya ve la ficha.',
   request_roll: 'Tirada hecha.',
   go_to_place: 'El grupo ha llegado al nuevo lugar.',
   apply_damage: 'Daño aplicado.',
@@ -187,6 +189,7 @@ const DONE: Readonly<Record<string, string>> = {
 const NOT_DONE: Readonly<Record<string, string>> = {
   move_token: 'No se pudo mover la ficha',
   search: 'No se pudo buscar',
+  reveal: 'No se pudo mostrar la ficha',
   request_roll: 'No se pudo hacer la tirada',
   go_to_place: 'No se pudo llevar al grupo',
   apply_damage: 'No se pudo aplicar el daño',
