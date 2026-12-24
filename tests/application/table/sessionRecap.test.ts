@@ -4,6 +4,7 @@ import {
   createRecapMemory,
   listedSessions,
   recapOf,
+  recapToCome,
 } from '../../../src/application/table/sessionRecap';
 import { bareSession } from '../../fakes/fakeSessions';
 
@@ -114,4 +115,14 @@ describe('what a browser remembers of the recaps', () => {
     expect(() => memory.see(1)).not.toThrow();
     expect(memory.isSeen(1)).toBe(false);
   });
+});
+
+test.each([
+  ['the last one that closed waits for its summary', [closed(1), closed(2, 'pending', null)], true],
+  ['only an earlier one waits', [closed(1, 'pending', null), closed(2)], false],
+  ['its summary failed', [closed(1, 'failed', null)], false],
+  ['somebody plays on', [closed(1, 'pending', null), open(2)], false],
+  ['none has closed', [], false],
+])('whether a recap is to come when %s', (_name, sessions, expected) => {
+  expect(recapToCome(sessions)).toBe(expected);
 });

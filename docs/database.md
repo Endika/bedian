@@ -240,6 +240,10 @@ ever: events keep being written and belong to none.
     (trimmed; a blank one is none; at least one says something; 8 000 characters at most) in a closed session, at any time, and from
     then on the session is by hand: the lease is dropped, so what the server finishes later goes nowhere, and it is never claimed again.
     Players never write.
+- At a table the AI runs, a session in which the record has not grown for four hours is over (`20270823000000_close_idle_session.sql`).
+  It is closed when somebody comes back, as of its last line and by the AI: by `session_resume`, before it opens the next one for
+  whoever writes, or by `session_close_idle(p_campaign)`, which the web calls when whoever runs the table opens it. The latter also
+  answers the last closed session while nobody has asked for its summaries, and the web asks for them then. There is no scheduled job.
 - `game_session_gm_summary(p_campaign, p_number)` gives `summary_gm` of one session to the game master, who must
   ask for it by name; anyone else gets `42501`.
 - `export_game_sessions()` gives the sessions of the tables the caller runs, with both summaries, for the export of
@@ -261,7 +265,7 @@ ever: events keep being written and belong to none.
   reads and corrects theirs in the control as before. On opening the table the sheet opens by itself once, as «En la última
   sesión…», with the summary of the session that closed last, when that one is ready and this browser has not dismissed it
   (`localStorage` key `bedian:session-recap:<campaign>` holds the number of the last recap dismissed; a browser that keeps nothing shows it
-  again). It is decided on the first reading of the sessions: a session that closes while the table is open never opens
+  again). It is decided on the first reading of the sessions: while the summary of the last one is still `pending` and none is open it waits for it, and a session that closes while the table is open never opens
   it. It is a fixed sheet, so it takes no room in the page when closed or open; it takes the focus on its heading, Escape
   or its buttons close it and the focus goes back to its button.
 - The line `session` is a new kind: the reader of the web skips the kinds it does not know, and the model reads

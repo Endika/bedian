@@ -26,7 +26,7 @@ export function SessionControl({
   /** Whether its buttons show; what it says and the dialogs and sheets it opened stay either way. */
   actions?: boolean;
 }) {
-  const view = useSessions(campaignId);
+  const view = useSessions(campaignId, isGm && aiRuns);
   const { loaded, open, closed, busy, start, end } = view;
   const recap = useSessionRecap(campaignId, view.sessions, loaded);
   const listButton = useRef<HTMLButtonElement>(null);

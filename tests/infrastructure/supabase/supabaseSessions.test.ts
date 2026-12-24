@@ -111,6 +111,7 @@ describe('list', () => {
 describe.each([
   ['start', 'session_start'],
   ['end', 'session_end'],
+  ['closeIdle', 'session_close_idle'],
 ] as const)('%s', (method, fn) => {
   const answer = { changed: true, session: { ...row(2), campaign_id: 'c1', from_seq: 9 } };
 

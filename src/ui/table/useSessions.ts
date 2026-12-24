@@ -43,9 +43,10 @@ export type SessionsView = {
 
 /**
  * The sessions of a table as the person reads them, asked for again as soon as the table says they
- * changed, and every few seconds while the page is on screen when it does not.
+ * changed, and every few seconds while the page is on screen when it does not. With `tidies`, a session
+ * nobody closed is closed before the first reading and its summaries are asked for.
  */
-export function useSessions(campaignId: string): SessionsView {
+export function useSessions(campaignId: string, tidies: boolean): SessionsView {
   const { sessions } = useServices();
   const [all, setAll] = useState<readonly GameSession[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -64,19 +65,28 @@ export function useSessions(campaignId: string): SessionsView {
     setLoaded(true);
   }, [sessions, campaignId]);
 
-  useEffect(() => {
-    look();
-  }, [look]);
   const link = useLiveRefresh(campaignId, isNoticeOf('sessions'), look);
   useRefreshWhileVisible(look, askEvery(link, REFRESH_MS));
 
-  const summarise = async (number: number, retry: boolean): Promise<string | null> => {
-    setSummarising(number);
-    const done = await sessions.summarise(campaignId, number, retry);
-    setSummarising(null);
-    await look();
-    return done.ok ? null : sessionErrorMessage(done.error);
-  };
+  const summarise = useCallback(
+    async (number: number, retry: boolean): Promise<string | null> => {
+      setSummarising(number);
+      const done = await sessions.summarise(campaignId, number, retry);
+      setSummarising(null);
+      await look();
+      return done.ok ? null : sessionErrorMessage(done.error);
+    },
+    [sessions, campaignId, look],
+  );
+
+  useEffect(() => {
+    async function open() {
+      const left = tidies ? await sessions.closeIdle(campaignId) : null;
+      await look();
+      if (left?.ok && left.value.session) await summarise(left.value.session.number, false);
+    }
+    void open();
+  }, [sessions, campaignId, tidies, look, summarise]);
 
   const change = (
     run: () => ReturnType<SessionGateway['start']>,

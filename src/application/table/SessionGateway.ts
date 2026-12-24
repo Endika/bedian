@@ -51,6 +51,11 @@ export type SessionGateway = {
   /** Closes the open session; with none open it changes nothing. A combat that is on stays as it is. Only the game master of the table may. */
   end(campaignId: string): Promise<SessionResult<SessionChange>>;
   /**
+   * Closes the session of a table the AI runs when nobody has played for hours. The session it answers, if any, is a closed one whose
+   * summaries nobody has asked for yet. Only the game master of the table may.
+   */
+  closeIdle(campaignId: string): Promise<SessionResult<SessionChange>>;
+  /**
    * Asks the server to write both summaries of a closed session. A failed one is tried again only with `retry`.
    * That the model failed is not an error of the call: the session says `failed` and why. Only the game master may.
    */
