@@ -7,7 +7,13 @@ describe('the instructions of the game master about the board', () => {
 
   test('make the board match the story, with a refusal narrated as not getting there', () => {
     expect(rule('- The board must match the story.')).toStrictEqual([
-      '- The board must match the story. Before you narrate that someone goes somewhere or stands next to something, call move_token for that token ("near" with the id of a token to stand beside it); if the call is refused, narrate that they do not get there.',
+      '- The board must match the story. Before you narrate that someone goes somewhere or stands next to something, call move_token for that token ("near" with the id of a token to stand beside it); if the call is refused, narrate that they do not get there. When it answers "nowInSight", the party has just seen those: narrate that they are there.',
+    ]);
+  });
+
+  test('say that the adventure is over and where it is closed', () => {
+    expect(rule('- Keep the story moving')).toStrictEqual([
+      '- Keep the story moving towards its goal. When the adventure is over, say so, and that whoever made the table can close it and share out the experience with «Máster» → «Terminar la aventura».',
     ]);
   });
 
@@ -19,7 +25,7 @@ describe('the instructions of the game master about the board', () => {
 
   test('allow arriving at another place of the dossier only after go_to_place', () => {
     expect(rule('- Never narrate the party arriving')).toStrictEqual([
-      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are, or that they are on their way when it says that the map was asked for. When people of the story travel with the party, name their tokens in "companionIds": whoever is not named stays behind.',
+      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are, or that they are on their way when it says that the map was asked for. When people of the story travel with the party, name every one of their tokens in "companionIds", those out of sight included: whoever is not named stays behind.',
     ]);
   });
 

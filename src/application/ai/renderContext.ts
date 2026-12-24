@@ -55,6 +55,8 @@ export type SceneView = {
   cellFeet: number;
   /** All the tokens of the board; only those players are shown are written. */
   tokens: readonly BoardToken[];
+  /** The people of the story the party does not see now, for the game master alone: none when the reader may not be told. */
+  away?: readonly BoardToken[];
   /** The props of the map the party has seen or remembers, with nothing else of the map; none when the scene has none. */
   props?: readonly PlacedProp[];
   /** What the characters found of the secrets and traps of the map, and nothing of what they did not find; none when the reader may not be told. */
@@ -584,6 +586,14 @@ function renderSecrets(tokens: readonly BoardToken[], monsters: readonly Monster
       ];
 }
 
+const renderAway = (away: readonly BoardToken[]): string[] =>
+  away.length === 0
+    ? []
+    : [
+        'People of the story on the map but out of the sight of the party now (tell nothing they do without being seen; one who travels with the party goes along if you name it):',
+        ...away.map((t) => `- ${t.id} ${quote(t.label)} at ${t.x},${t.y}`),
+      ];
+
 /** The day of the game, when the table keeps one, and who may spend hit dice while a short rest is open. */
 const renderDay = ({ day, shortRest = [] }: SceneView): string[] => [
   ...(day === undefined ? [] : [`Day of the game: ${day}`]),
@@ -628,6 +638,7 @@ export function renderScene(
     ...renderFound(scene),
     ...(scene.ground ? [scene.ground] : []),
     ...(rolls.length > 0 ? [ROLLS_HEADING, ...rolls] : []),
+    ...renderAway(scene.away ?? []),
     ...renderSecrets(scene.tokens, monsters),
   ].join('\n');
 }

@@ -621,6 +621,29 @@ describe('who sees what', () => {
     ]);
   });
 
+  test('tells the game master of the people of the story out of sight, who may still go along', async () => {
+    const person = (id: string, label: string, over: Partial<StoredTokenRow> = {}) =>
+      foe({ id, label, side: 'neutral', visible_to_party: false, ...over });
+    const { load } = setup(
+      worldWith({
+        tokens: ok([
+          tokenRow({}),
+          person('t-marga', 'Marga'),
+          person('t-odila', 'Odila', { visible_to_party: true }),
+          person('t-brann', 'Brann', { hidden: true }),
+        ]),
+      }),
+    );
+    const scene = await load('Miro.');
+    expect(scene?.speakerIds).toStrictEqual(['t-odila']);
+    const lines = (allText(scene) as string).split('\n');
+    const from = lines.findIndex((line) => line.startsWith('People of the story on the map'));
+    expect(lines.slice(from + 1, from + 3)).toStrictEqual([
+      '- t-marga "Marga" at 1,2',
+      'Secrets of the game master (the players do not know them: never reveal them in narration):',
+    ]);
+  });
+
   test('writes and lets speak only what the party sees', async () => {
     const { load } = setup(
       worldWith({

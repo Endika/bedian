@@ -1,5 +1,5 @@
 // Generated from src/server/ai/gmToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, isShownToPlayers, shownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { PatchReply } from '../board/patchHandler.ts';
 import type { BoardStore, LoadedBoard } from '../board/ports.ts';
@@ -61,7 +61,7 @@ const MAP_ASKED_FOR =
  */
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);
-  const moveToken = createMoveTool(deps);
+  const walk = createMoveTool(deps);
 
   /** The key of what the call rolls or writes. */
   const keyOf = async ({ callKey }: ToolContext): Promise<string> =>
@@ -88,6 +88,20 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       const token = board.tokens.find(({ id }) => id === call.args.tokenId);
       return token ? tool(context, call, board, token) : fail(call, 'token_not_found');
     };
+
+  /** Moves a token and tells whom the party sees because of it, whom the scene the model read does not list. */
+  const moveToken = onToken(async (context, call, board, token) => {
+    const before = new Set(board.tokens.filter(isShownToPlayers).map(({ id }) => id));
+    const moved = await walk(context, call, board, token);
+    if (!moved.ok) return moved;
+    const after = (await boardOf(context))?.tokens ?? [];
+    const found = after.filter((other) => isShownToPlayers(other) && !before.has(other.id));
+    if (found.length === 0) return moved;
+    const nowInSight = JSON.stringify(
+      found.map((other) => ({ id: other.id, label: shownToPlayers(other, null).label })),
+    );
+    return succeed(call, { ...moved.data, nowInSight });
+  });
 
   const reveal = onToken(async (context, call, board, token) => {
     if (!token.hidden) return fail(call, 'not_hidden');
@@ -135,10 +149,15 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
         `reason must be at most ${MAX_PURPOSE_LENGTH} characters`,
       );
     }
+    const roller = (await boardOf(context))?.tokens.find(
+      ({ id, characterId, side }) =>
+        side === 'party' && [id, characterId].includes(call.args.characterId as string),
+    );
+    const named = roller ? `${roller.label}: ${reason}` : reason;
     const reply = await deps.roll(context.userId, {
       campaignId: context.campaignId,
       spec: call.args.dice,
-      purpose: reason,
+      purpose: [...named].length > MAX_PURPOSE_LENGTH ? reason : named,
       requestKey: await keyOf(context),
       ...(call.args.visibility === undefined ? {} : { visibility: call.args.visibility }),
     });
@@ -182,7 +201,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   }
 
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
-    ['move_token', onToken(moveToken)],
+    ['move_token', moveToken],
     ['reveal', reveal],
     ['search', search],
     ['request_roll', requestRoll],

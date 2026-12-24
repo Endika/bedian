@@ -116,6 +116,9 @@ export function createServerSceneSource({
             summaries: data.hasSessions ? await memory.gm(campaignId) : [],
             scene: {
               ...scene,
+              away: tokens.filter(
+                (token) => token.side === 'neutral' && !token.hidden && !token.visibleToParty,
+              ),
               found: await foundBy(found, boardId, tokens.filter(looksForParty)),
               ground: describeGround(map, shownAnchors(tokens), () => true),
             },
