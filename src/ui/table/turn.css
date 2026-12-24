@@ -10,8 +10,14 @@
 }
 
 .turn-banner-text {
+  flex: 1 1 12rem;
   margin: 0;
   font-weight: 600;
+}
+
+.turn-banner > .button {
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
 }
 
 .turn-bar {
@@ -36,6 +42,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+}
+
+.turn-bar-attacks {
+  margin: 0;
 }
 
 .turn-bar-movement {
@@ -72,7 +82,7 @@
 
 .turn-bar-actions .button {
   min-height: 2.25rem;
-  padding-block: 0;
+  padding: 0 var(--space-3);
 }
 
 .turn-bar-actions .button[aria-disabled='true'] {
@@ -81,6 +91,7 @@
 }
 
 @media (pointer: coarse) {
+  .turn-banner > .button,
   .turn-bar-actions .button,
   .turn-bar select {
     min-height: 2.75rem;
