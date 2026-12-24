@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.306.0](https://github.com/Endika/bedian/compare/v0.305.1...v0.306.0) (2026-12-24)
+
+
+### Features
+
+* call a foe by another name on the board when its own gives the story away ([2d463de](https://github.com/Endika/bedian/commit/2d463de633d814b508b34d578236e8953233b2e3))
+* end the turn of a player who says so and tell the blows a walk provokes ([84fd05b](https://github.com/Endika/bedian/commit/84fd05b650067802516c8b3b9b7a6b5821a2e61a))
+* let the chat read like a story, with the dice of a fight in one line ([e7076a6](https://github.com/Endika/bedian/commit/e7076a61b58b7f6ced34e7bc30171d204ad2fc8d))
+* put the proposal of the copilot first, with its whole text in sight ([55fa036](https://github.com/Endika/bedian/commit/55fa036d735a682225346dcdc90c0628d26290bc))
+* show the map and the chat of the table at once on a phone ([247cf7f](https://github.com/Endika/bedian/commit/247cf7f17d59b08d947e2ffa7536d5dd766e48db))
+* spread the chat of the table over the map to read at ease ([d76679b](https://github.com/Endika/bedian/commit/d76679b4ab195a35372af5f24e46be6b8ff3c014))
+
+
+### Bug Fixes
+
+* keep from a player the line of their own attack that is for the game master ([f4085b5](https://github.com/Endika/bedian/commit/f4085b56dfc5bab1807857c2892d04fa1f8a466f))
+
 ## [0.305.1](https://github.com/Endika/bedian/compare/v0.305.0...v0.305.1) (2026-12-24)
 
 
