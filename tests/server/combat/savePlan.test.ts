@@ -93,7 +93,7 @@ describe('the effect that is asked for', () => {
     expect(await w.cast([ARIA])).toStrictEqual(refused('unknown_attack'));
   });
 
-  test('is called an effect when it is made up, and asks the rules as a creature with one attack', async () => {
+  test('is called by its ability when it is made up, and asks the rules as a creature with one attack', async () => {
     const w = await caster();
     const allowance = vi.spyOn(srdCombat, 'allowance');
     w.roll(10);
@@ -102,7 +102,7 @@ describe('the effect that is asked for', () => {
     expect(first?.[0]).toStrictEqual({ speedFeet: w.token(GOB1).speedFeet, attacksPerAction: 1 });
     allowance.mockRestore();
     const [all] = w.lines().filter(({ visibility }) => visibility === 'all');
-    expect(bodyOf(all as never)).toMatchObject({ what: 'save', label: 'Efecto' });
+    expect(bodyOf(all as never)).toMatchObject({ what: 'save', label: 'Destreza' });
   });
 });
 

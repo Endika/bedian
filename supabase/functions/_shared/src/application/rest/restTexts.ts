@@ -1,4 +1,5 @@
 // Generated from src/application/rest/restTexts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { abilityName } from '../../domain/mechanics/abilityNames.ts';
 import type { EventContent, RestedPerson } from '../gamelog/GameEvent.ts';
 import { andList } from '../shared/lists.ts';
 import { counted } from '../shared/plural.ts';
@@ -231,18 +232,9 @@ export const eatenText = (food: Share, water: Share): string =>
     ? 'come y bebe lo que necesita'
     : `${FOOD_WORDS[food]}, ${WATER_WORDS[water]}`;
 
-const SAVE_NAMES: Readonly<Record<string, string>> = {
-  str: 'Fuerza',
-  dex: 'Destreza',
-  con: 'Constitución',
-  int: 'Inteligencia',
-  wis: 'Sabiduría',
-  cha: 'Carisma',
-};
-
 /** The saving throw that hunger asks for, as it is said before it is rolled. */
 export const saveAskedText = ({ abilityId, dc }: { abilityId: string; dc: number }): string =>
-  `salvación de ${SAVE_NAMES[abilityId] ?? abilityId} (CD ${dc})`;
+  `salvación de ${abilityName(abilityId)} (CD ${dc})`;
 
 /** What one person got from the rest, as the chat says it. */
 export function restedText({

@@ -134,6 +134,36 @@ describe('the map of a plan', () => {
     expect(edgeOf(map, { x: 6, y: 1 }, { x: 7, y: 1 })).toStrictEqual({ kind: 'wall' });
   });
 
+  test('has no wall where the plan says that the ground goes on', () => {
+    const strip = (id: string, y: number) => ({
+      id,
+      name: id,
+      x: 0,
+      y,
+      width: 6,
+      height: 3,
+      material: null,
+    });
+    const map = buildMapFromPlan(
+      {
+        ...single(),
+        rooms: [strip('bank', 0), strip('river', 3), strip('far', 6)],
+        doors: [
+          { from: 'bank', to: 'river', state: 'none' },
+          { from: 'river', to: 'far', state: 'closed' },
+        ],
+      },
+      counter(),
+    );
+    const between = (y: number) =>
+      Array.from(
+        { length: 6 },
+        (_, x) => edgeOf(map, { x: x + 1, y }, { x: x + 1, y: y + 1 }).kind,
+      );
+    expect(between(3)).toStrictEqual(Array.from({ length: 6 }, () => 'none'));
+    expect(between(6)).toStrictEqual(['wall', 'wall', 'door', 'wall', 'wall', 'wall']);
+  });
+
   test('has a wall where two rooms touch and no door joins them', () => {
     const touching: RoomPlan = {
       ...single(),

@@ -33,6 +33,8 @@ describe('materialForRoomName', () => {
     ['Paso nevado', 'snow'],
     ['Lago de la luna', 'shallow'],
     ['Vado del río', 'shallow'],
+    ['Orilla del río', 'dirt'],
+    ['Riberas del norte', 'dirt'],
     ['Bosque viejo', 'grass'],
     ['Claro del bosque', 'grass'],
     ['Jardín de la torre', 'grass'],

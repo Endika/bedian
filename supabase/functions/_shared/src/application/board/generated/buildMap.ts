@@ -1,6 +1,6 @@
 // Generated from src/application/board/generated/buildMap.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { assertGridMap } from '../../../domain/board/assertGridMap.ts';
-import { edgeBetween } from '../../../domain/board/edges.ts';
+import { type Cell, edgeBetween } from '../../../domain/board/edges.ts';
 import {
   type Edge,
   type GridMap,
@@ -50,7 +50,7 @@ const lightOf = (
 /**
  * The map of a plan, worked out and not drawn: the plan is moved to leave a cell of margin, the
  * floor of every room is normal terrain, or the material of the room with the rule it brings, and the rest solid rock, every border between a room and
- * anything else is a wall, and each door takes the middle of the wall its two rooms share. A room
+ * anything else is a wall, each door takes the middle of the wall its two rooms share, and rooms joined by `none` have no wall between them. A room
  * is a zone of its own with its name, and a light stands in its room. The props of the plan are placed by `furnishRooms`, and a map with none has no `props` key. The map is checked with the
  * rules of every map, so what comes out is one the editor opens.
  */
@@ -90,6 +90,12 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
     const y = Math.floor(index / (width + 1));
     return border(ownerAt(x - 1, y), ownerAt(x, y));
   });
+  const setEdge = (a: Cell, b: Cell, edge: Edge): void => {
+    const { axis, index } = edgeBetween(width, height, a, b) as NonNullable<
+      ReturnType<typeof edgeBetween>
+    >;
+    (axis === 'horizontal' ? horizontal : vertical)[index] = edge;
+  };
   // Stryker disable next-line ArrayDeclaration: equivalent, an entry that is no cell is in no room
   const doorCells: { x: number; y: number }[] = [];
   const hiddenDoors: number[][] = [];
@@ -99,13 +105,11 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
       rooms.find((room) => room.id === to) as PlanRoom,
     );
     const { a, b } = walls[Math.floor((walls.length - 1) / 2)] as (typeof walls)[number];
-    const { axis, index } = edgeBetween(width, height, a, b) as NonNullable<
-      ReturnType<typeof edgeBetween>
-    >;
-    (axis === 'horizontal' ? horizontal : vertical)[index] = {
-      kind: secret ? 'secretDoor' : 'door',
-      state,
-    };
+    if (state === 'none') {
+      for (const wall of walls) setEdge(wall.a, wall.b, NONE);
+    } else {
+      setEdge(a, b, { kind: secret ? 'secretDoor' : 'door', state });
+    }
     doorCells.push(a, b);
     if (secret)
       hiddenDoors.push([a, b].map((cell) => cell.y * width + cell.x).sort((p, q) => p - q));
