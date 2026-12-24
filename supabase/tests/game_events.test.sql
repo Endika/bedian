@@ -1,5 +1,5 @@
 begin;
-select plan(50);
+select plan(52);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -107,6 +107,9 @@ select 'a0000000-0000-0000-0000-000000000001', 100000 + g, 'person', 'bbbbbbbb-b
 from generate_series(1, 1000) g;
 select throws_ok($$ select pg_temp.append('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'message', 'all', '{"style":"ooc","text":"otro"}') $$,
   'BD002', null, 'a thousand messages in a day is the most');
+insert into public.game_events (campaign_id, seq, actor_kind, actor_user_id, kind, visibility, body)
+values ('a0000000-0000-0000-0000-000000000001', 200000, 'person', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'message', 'gm', '{"style":"ooc","text":"la verdad del golpe"}');
 reset role;
 
 select ok(not has_function_privilege('anon', 'public.export_game_events()', 'execute'), 'anon cannot export the record');
@@ -119,11 +122,13 @@ select ok((select bool_and(p.proconfig @> array['search_path=""'])
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","role":"authenticated"}';
 select throws_ok($$ select request_key from public.game_events $$, '42501', null, 'a key is never readable by a person');
-select is((select count(*)::int from public.game_events where campaign_id = 'a0000000-0000-0000-0000-000000000001' and visibility = 'gm'), 1, 'the gm reads what is for the gms');
+select is((select count(*)::int from public.game_events where campaign_id = 'a0000000-0000-0000-0000-000000000001' and visibility = 'gm'), 2, 'the gm reads what is for the gms, whoever is its author');
 select is((select count(*)::int from public.game_events where visibility = 'person'), 0, 'but not what is addressed to a player');
 set local request.jwt.claims = '{"sub":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","role":"authenticated"}';
-select is((select count(*)::int from public.game_events where visibility = 'gm'), 0, 'a player does not read what is for the gms');
+select is((select count(*)::int from public.game_events where visibility = 'gm'), 0, 'a player does not read what is for the gms, not even written in their name');
 select ok((select count(*) from public.game_events where actor_user_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') >= 3, 'and reads their own');
+select is((select count(*)::int from public.export_game_events() e, jsonb_array_elements(e) x where x ->> 'visibility' = 'gm'), 0, 'nor takes it away with their data');
+select ok((select count(*) from public.export_game_events() e, jsonb_array_elements(e) x) >= 3, 'which hold the rest');
 set local request.jwt.claims = '{"sub":"dddddddd-dddd-dddd-dddd-dddddddddddd","role":"authenticated"}';
 select is((select count(*)::int from public.game_events where visibility = 'person'), 1, 'the addressee reads what is for them');
 select is((select count(*)::int from public.export_game_events() e, jsonb_array_elements(e) x where x ->> 'visibility' = 'person'), 1, 'and exports it');
