@@ -221,7 +221,7 @@ describe('describeCall', () => {
   });
 
   test('says that any other action cannot be done yet', () => {
-    expect(describeCall({ id: 'c', name: 'grant_xp', args: {} }, names)).toBe(
+    expect(describeCall({ id: 'c', name: 'sing', args: {} }, names)).toBe(
       'Una acción que todavía no se puede hacer en la mesa',
     );
   });

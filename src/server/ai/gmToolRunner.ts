@@ -58,7 +58,7 @@ const MAP_ASKED_FOR =
 /**
  * Runs the calls of the game master through the same use cases a person goes through, as the
  * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
- * The tools that have no use case yet answer `not_available_yet`, which the model reads as a refusal.
+ * A tool that nobody runs answers `not_available_yet`, which the model reads as a refusal.
  */
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);

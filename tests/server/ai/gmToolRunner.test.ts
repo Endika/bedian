@@ -805,8 +805,9 @@ describe('rest', () => {
   );
 });
 
-describe('the tools without a use case yet', () => {
-  test.each(['grant_xp'])('%s answers not_available_yet and touches nothing', async (name) => {
+describe('a tool that nobody runs', () => {
+  test('answers not_available_yet and touches nothing', async () => {
+    const name = 'sing';
     const { run, boards, rolls, bodies } = setup();
     const result = await run(context(), call(name, { tokenId: T1 }));
     expect(result).toStrictEqual({

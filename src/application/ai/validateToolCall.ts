@@ -3,14 +3,7 @@ import { MAX_ID_LENGTH } from '../../domain/board/GridMap';
 import type { DiceSpecError } from '../../domain/dice/DiceSpecError';
 import { parseDiceSpec } from '../../domain/dice/parseDiceSpec';
 import { isObject } from '../../domain/shared/schema';
-import {
-  type ArgSpec,
-  type ArgValue,
-  type GmTool,
-  MAX_TEXT_LENGTH,
-  type RawToolCall,
-  type ToolCallVerdict,
-} from './toolSpec';
+import type { ArgSpec, ArgValue, GmTool, RawToolCall, ToolCallVerdict } from './toolSpec';
 
 const cleanString = (value: unknown, maxLength: number): string | null =>
   typeof value === 'string' &&
@@ -59,14 +52,6 @@ function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expecte
           expected: `valid dice notation such as 1d20+3 (${(error as DiceSpecError).reason})`,
         };
       }
-    case 'scalar': {
-      if (typeof value === 'boolean') return { value };
-      if (Number.isFinite(value)) return { value: value as number };
-      const read = cleanString(value, MAX_TEXT_LENGTH);
-      return read === null
-        ? { expected: 'a text, a finite number or true or false' }
-        : { value: read };
-    }
     case 'ids': {
       const items = Array.isArray(value)
         ? value.map((item) => cleanString(item, MAX_ID_LENGTH))

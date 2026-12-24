@@ -12,7 +12,6 @@ import {
   MAX_LIST_ITEMS,
   MAX_QUANTITY,
   MAX_TEXT_LENGTH,
-  MAX_XP,
 } from '../../../src/application/ai/toolSpec';
 import { validateToolCall } from '../../../src/application/ai/validateToolCall';
 
@@ -157,7 +156,6 @@ describe('the catalogue', () => {
       'move_token',
       'search',
       'request_roll',
-      'roll_passive',
       'apply_damage',
       'heal',
       'set_condition',
@@ -167,15 +165,12 @@ describe('the catalogue', () => {
       'force_save',
       'take_action',
       'end_turn',
-      'update_sheet',
       'spawn_token',
-      'remove_token',
       'reveal',
       'start_combat',
       'end_combat',
       'go_to_place',
       'rest',
-      'grant_xp',
       'cast_spell',
       'give_item',
       'take_item',
@@ -273,8 +268,6 @@ describe('integers', () => {
       true,
       false,
     ]);
-    const xp = (amount: number) => call('grant_xp', { amount }).ok;
-    expect([xp(0), xp(1), xp(MAX_XP), xp(MAX_XP + 1)]).toStrictEqual([false, true, true, false]);
     const item = (quantity: number) =>
       call('give_item', { characterId: 'c', itemId: 'i', quantity }).ok;
     expect([item(0), item(1), item(MAX_QUANTITY), item(MAX_QUANTITY + 1)]).toStrictEqual([
@@ -287,17 +280,25 @@ describe('integers', () => {
 });
 
 describe('text', () => {
-  const roll = (reason: unknown) => call('roll_passive', { dice: '1d20', reason });
+  const roll = (reason: unknown) =>
+    call('request_roll', { characterId: 'c', dice: '1d20', reason });
 
   test('is trimmed and limited to its length', () => {
-    expect(args('roll_passive', { dice: '1d20', reason: ' Perception ' })).toStrictEqual({
+    expect(
+      args('request_roll', { characterId: 'c', dice: '1d20', reason: ' Perception ' }),
+    ).toStrictEqual({
+      characterId: 'c',
       dice: '1d20',
       reason: 'Perception',
     });
     expect(roll('a'.repeat(MAX_TEXT_LENGTH)).ok).toBe(true);
-    expect(error('roll_passive', { dice: '1d20', reason: 'a'.repeat(MAX_TEXT_LENGTH + 1) })).toBe(
-      'roll_passive: "reason" must be a non-empty text of at most 200 characters',
-    );
+    expect(
+      error('request_roll', {
+        characterId: 'c',
+        dice: '1d20',
+        reason: 'a'.repeat(MAX_TEXT_LENGTH + 1),
+      }),
+    ).toBe('request_roll: "reason" must be a non-empty text of at most 200 characters');
     expect(roll(' ').ok).toBe(false);
     expect(roll('').ok).toBe(false);
     expect(roll(null).ok).toBe(false);
@@ -318,32 +319,31 @@ describe('dice', () => {
   });
 
   test('refuses bad notation with its reason', () => {
-    expect(error('roll_passive', { dice: 'sword', reason: 'r' })).toBe(
-      'roll_passive: "dice" must be valid dice notation such as 1d20+3 (syntax)',
+    expect(error('request_roll', { characterId: 'c', dice: 'sword', reason: 'r' })).toBe(
+      'request_roll: "dice" must be valid dice notation such as 1d20+3 (syntax)',
     );
-    expect(error('roll_passive', { dice: '101d6', reason: 'r' })).toBe(
-      'roll_passive: "dice" must be valid dice notation such as 1d20+3 (too_many_dice)',
+    expect(error('request_roll', { characterId: 'c', dice: '101d6', reason: 'r' })).toBe(
+      'request_roll: "dice" must be valid dice notation such as 1d20+3 (too_many_dice)',
     );
-    expect(error('roll_passive', { dice: 20, reason: 'r' })).toBe(
-      'roll_passive: "dice" must be valid dice notation such as 1d20+3',
+    expect(error('request_roll', { characterId: 'c', dice: 20, reason: 'r' })).toBe(
+      'request_roll: "dice" must be valid dice notation such as 1d20+3',
     );
   });
 });
 
-describe('enums, booleans and scalars', () => {
+describe('enums', () => {
   test('visibility is public, gm or self', () => {
     for (const visibility of ['public', 'gm', 'self']) {
-      expect(args('roll_passive', { dice: '1d4', reason: 'r', visibility })).toHaveProperty(
-        'visibility',
-        visibility,
-      );
+      expect(
+        args('request_roll', { characterId: 'c', dice: '1d4', reason: 'r', visibility }),
+      ).toHaveProperty('visibility', visibility);
     }
-    expect(error('roll_passive', { dice: '1d4', reason: 'r', visibility: 'all' })).toBe(
-      'roll_passive: "visibility" must be one of public, gm, self',
-    );
-    expect(error('roll_passive', { dice: '1d4', reason: 'r', visibility: 1 })).toBe(
-      'roll_passive: "visibility" must be one of public, gm, self',
-    );
+    expect(
+      error('request_roll', { characterId: 'c', dice: '1d4', reason: 'r', visibility: 'all' }),
+    ).toBe('request_roll: "visibility" must be one of public, gm, self');
+    expect(
+      error('request_roll', { characterId: 'c', dice: '1d4', reason: 'r', visibility: 1 }),
+    ).toBe('request_roll: "visibility" must be one of public, gm, self');
   });
 
   test('who shows up in the story is a neutral or a foe, made from a creature or from none', () => {
@@ -361,35 +361,6 @@ describe('enums, booleans and scalars', () => {
     expect(GM_TOOLS_IN_PLAY).toContain(tool);
     expect(GM_COMBAT_TOOLS).toContain(tool);
     expect(COMPANION_COMBAT_TOOLS).not.toContain(tool);
-  });
-
-  test('a sheet value is text, a finite number or a boolean', () => {
-    const value = (v: unknown) => call('update_sheet', { characterId: 'c', field: 'f', value: v });
-    expect(
-      args('update_sheet', { characterId: 'c', field: 'f', value: ' poisoned ' }),
-    ).toHaveProperty('value', 'poisoned');
-    expect(args('update_sheet', { characterId: 'c', field: 'f', value: 0 })).toHaveProperty(
-      'value',
-      0,
-    );
-    expect(args('update_sheet', { characterId: 'c', field: 'f', value: false })).toHaveProperty(
-      'value',
-      false,
-    );
-    expect(value('a'.repeat(MAX_TEXT_LENGTH)).ok).toBe(true);
-    for (const bad of [
-      'a'.repeat(MAX_TEXT_LENGTH + 1),
-      '',
-      null,
-      {},
-      [],
-      Number.NaN,
-      Number.POSITIVE_INFINITY,
-    ]) {
-      expect(error('update_sheet', { characterId: 'c', field: 'f', value: bad })).toBe(
-        'update_sheet: "value" must be a text, a finite number or true or false',
-      );
-    }
   });
 });
 

@@ -111,7 +111,6 @@ describe('the request', () => {
         d: { type: 'boolean', description: 'a flag', required: false },
         e: { type: 'enum', values: ['x', 'y'], description: 'a choice', required: true },
         f: { type: 'dice', description: 'dice', required: true },
-        g: { type: 'scalar', description: 'any', required: false },
         h: { type: 'ids', maxItems: 7, description: 'ids', required: true },
       },
     };
@@ -136,10 +135,6 @@ describe('the request', () => {
                   d: { type: 'boolean', description: 'a flag' },
                   e: { type: 'string', enum: ['x', 'y'], description: 'a choice' },
                   f: { type: 'string', description: 'dice' },
-                  g: {
-                    anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }],
-                    description: 'any',
-                  },
                   h: { type: 'array', items: id, minItems: 1, maxItems: 7, description: 'ids' },
                 },
                 required: ['a', 'c', 'e', 'f', 'h'],

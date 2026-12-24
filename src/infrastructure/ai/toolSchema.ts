@@ -20,8 +20,6 @@ function argSchema(spec: ArgSpec): JsonSchema {
       return { type: 'string', enum: [...spec.values], description };
     case 'dice':
       return { type: 'string', description };
-    case 'scalar':
-      return { anyOf: [{ type: 'string' }, { type: 'number' }, { type: 'boolean' }], description };
     case 'ids':
       return { type: 'array', items: idSchema, minItems: 1, maxItems: spec.maxItems, description };
   }
