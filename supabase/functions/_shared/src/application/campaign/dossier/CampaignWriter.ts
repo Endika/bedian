@@ -55,6 +55,8 @@ export type TownDraftRequest = {
   count: number;
   /** The people the game master wrote, who come back the same with something to say. */
   people: readonly Townsperson[];
+  /** The names of the people of the story, who are others: nobody of the place is given one of them. */
+  cast: readonly string[];
 };
 
 /** A map the writer drew, with the name it gives the place. */

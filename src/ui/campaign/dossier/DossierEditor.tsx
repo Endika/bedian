@@ -258,6 +258,7 @@ export function DossierEditor({
           : undefined
       }
       map={mapOf(place, idKey, change)}
+      cast={draft.npcs.map((npc) => npc.name)}
     />
   );
 

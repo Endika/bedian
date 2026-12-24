@@ -144,7 +144,13 @@ describe('draftMap', () => {
 });
 
 describe('draftTown', () => {
-  const REQUEST_TOWN = { campaignId: 'c', request: 'El mercado.', count: 8, people: [MAREA] };
+  const REQUEST_TOWN = {
+    campaignId: 'c',
+    request: 'El mercado.',
+    count: 8,
+    people: [MAREA],
+    cast: ['Pip'],
+  };
 
   test('calls gm with the town action and what is asked, and reads the people', async () => {
     const { writer, calls } = fakeApi({ data: { town: TOWN } });

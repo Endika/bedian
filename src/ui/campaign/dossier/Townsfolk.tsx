@@ -125,9 +125,9 @@ function Talks({ town, onRemove }: { town: Town; onRemove(index: number): void }
   );
 }
 
-function TownEditor({ campaignId, place }: { campaignId: string; place: DossierPlace }) {
+function TownEditor({ campaignId, place, cast }: Omit<Props, 'name'>) {
   const { illustrations } = useServices();
-  const { town, dirty, busy, notice, ...act } = useTown(campaignId, place);
+  const { town, dirty, busy, notice, ...act } = useTown(campaignId, place, cast);
   const [open, setOpen] = useState<string | null>(null);
   const [count, setCount] = useState(DEFAULT_COUNT);
   return (
@@ -194,7 +194,7 @@ function TownEditor({ campaignId, place }: { campaignId: string; place: DossierP
               Guardar vecinos
             </button>
           </div>
-          <div class="dossier-actions">
+          <div class="dossier-actions town-populate">
             <label class="field town-count">
               Cuántos en total
               <select
@@ -233,12 +233,14 @@ function TownEditor({ campaignId, place }: { campaignId: string; place: DossierP
 type Props = {
   campaignId: string;
   place: DossierPlace;
+  /** The names of the people of the story, for the AI to give nobody else the same. */
+  cast: readonly string[];
   /** How the place is named in the labels, such as "Lugar 1: El pozo". */
   name: string;
 };
 
 /** The ordinary people of a place, read from the server only once they are asked for. */
-export function Townsfolk({ campaignId, place, name }: Props) {
+export function Townsfolk({ campaignId, place, cast, name }: Props) {
   const [shown, setShown] = useState(false);
   return (
     <div class="dossier-map town">
@@ -251,7 +253,7 @@ export function Townsfolk({ campaignId, place, name }: Props) {
       >
         Vecinos
       </button>
-      {shown ? <TownEditor campaignId={campaignId} place={place} /> : null}
+      {shown ? <TownEditor campaignId={campaignId} place={place} cast={cast} /> : null}
     </div>
   );
 }

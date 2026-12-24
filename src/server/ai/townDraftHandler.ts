@@ -1,4 +1,5 @@
 import {
+  castNames,
   MAX_TOWN_REQUEST_LENGTH,
   MAX_TOWNSFOLK,
   type Town,
@@ -6,7 +7,7 @@ import {
   townsfolk,
 } from '../../domain/ambient/Town';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
-import { fields, reader, whole } from '../../domain/shared/schema';
+import { fields, optional, reader, whole } from '../../domain/shared/schema';
 import type { CampaignRoles } from '../board/ports';
 import { uuid, written } from '../body';
 import type { BudgetScope, CampaignTables, TextModelPort } from './dossierPorts';
@@ -26,6 +27,8 @@ const parseTownDraftBody = reader(
     request: written(MAX_TOWN_REQUEST_LENGTH),
     count: whole(1, MAX_TOWNSFOLK),
     people: townsfolk,
+    // The screen of a version before this one sends none.
+    cast: optional(castNames, []),
   }),
 );
 
@@ -33,6 +36,7 @@ export type TownDraftInput = {
   request: string;
   count: number;
   people: readonly Townsperson[];
+  cast: readonly string[];
   tableSettings: TableSettings;
 };
 

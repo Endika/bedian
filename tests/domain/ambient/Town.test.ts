@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  castNames,
   isTownspersonId,
   MAX_PROFILE_LENGTH,
   MAX_ROLE_LENGTH,
@@ -115,4 +116,13 @@ describe('the talks among some people', () => {
 
 test('who leaves takes the talks they were in', () => {
   expect(withoutPerson(TOWN, ODO.id)).toStrictEqual({ people: [MAREA], talks: [] });
+});
+
+test('the names of the people of the story are read in one line, without blanks and up to 40', () => {
+  expect(castNames(['Brisa\nCalderón', '  ', 'a'.repeat(50)])).toStrictEqual([
+    'Brisa Calderón',
+    'a'.repeat(40),
+  ]);
+  expect(castNames(Array.from({ length: 41 }, (_, n) => `N${n}`))).toHaveLength(40);
+  expect(() => castNames('Pip')).toThrow();
 });

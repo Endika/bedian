@@ -22,6 +22,8 @@ type Props = {
   live: LiveErrors;
   dispatch(action: EditorAction): void;
   map: MapProps;
+  /** The names of the people of the story. */
+  cast: readonly string[];
   /** Where the place is used, with a way to go there; only the section of places offers it. */
   appearsIn?: { uses: readonly PlaceUse[]; onGo(use: PlaceUse): void } | undefined;
 };
@@ -37,6 +39,7 @@ export function PlaceEditor({
   live,
   dispatch,
   map,
+  cast,
   appearsIn,
 }: Props) {
   return (
@@ -83,7 +86,7 @@ export function PlaceEditor({
         />
       ))}
       <PlaceMap {...map} place={place} idKey={idKey} name={name} busy={busy} />
-      <Townsfolk campaignId={map.campaignId} place={place} name={name} />
+      <Townsfolk campaignId={map.campaignId} place={place} cast={cast} name={name} />
     </>
   );
 }
