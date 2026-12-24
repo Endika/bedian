@@ -23,6 +23,12 @@ describe('the instructions of the game master about the board', () => {
     ]);
   });
 
+  test('tell what the dossier has to be found, which the search of the map knows nothing of', () => {
+    expect(rule('- The scene lists what the party has found')).toStrictEqual([
+      `- The scene lists what the party has found of secret doors, traps and hidden things, and which characters found each one: you may tell those, and nothing else of what the map hides. When a player says in character that their character looks around, searches or examines something, call search with that character's token: it answers with what the map hides, and knows nothing of the dossier. When the dossier says that something is to be found in what they examine, tell it if the total is 10 or more, or whatever the total if they take their time or look right where it is. Do the same with what a companion has searched since you last spoke. Only when neither the map nor the dossier holds anything there, say that the character finds nothing.`,
+    ]);
+  });
+
   test('let a hostile creature that knows of the party act on its own in the game master turn', () => {
     expect(rule('- A hostile creature the party can see')).toStrictEqual([
       '- A hostile creature the party can see, or that has seen or heard the party, never waits for the players to act: in your turn it acts on its own, as it would. It comes closer with move_token, threatens, attacks, calls for help, sets an ambush or flees; tell what it does and ask for the rolls it needs with request_roll.',

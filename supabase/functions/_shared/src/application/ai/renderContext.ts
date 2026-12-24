@@ -147,7 +147,10 @@ export function renderTableSettings(settings: TableSettings): string {
     DISTANCE_TEXT[settings.distanceUnit],
     ...(settings.lines.length === 0
       ? []
-      : ['Never include these topics, not even in passing:', ...quoted(settings.lines)]),
+      : [
+          'Never include these topics, not even in passing, as a joke or in other words:',
+          ...quoted(settings.lines),
+        ]),
     ...(settings.veils.length === 0
       ? []
       : [
