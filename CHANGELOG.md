@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.290.6](https://github.com/Endika/bedian/compare/v0.290.5...v0.290.6) (2026-12-24)
+
+
+### Bug Fixes
+
+* **table:** keep the chat box in sight during a combat ([2a82159](https://github.com/Endika/bedian/commit/2a8215966ef695ab4bb4d8e11b75e518cc9a7b4c))
+
 ## [0.290.5](https://github.com/Endika/bedian/compare/v0.290.4...v0.290.5) (2026-12-24)
 
 
