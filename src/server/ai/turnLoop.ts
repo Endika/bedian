@@ -76,6 +76,8 @@ export type TurnPlay = ToolContext & {
    * nothing of it is validated, run or kept.
    */
   endsAtAcceptedNarration?: boolean;
+  /** Whether what came of the calls of a step leaves nothing to tell that its narration did not know: the step ends the turn. */
+  closes?(results: readonly ToolResult[]): boolean;
   /** Names the step: the keys of what its calls roll and write come from it and from the place of each call. */
   stepKey?: string | undefined;
 };
@@ -265,6 +267,9 @@ export async function playTurn<Tool extends { name: string }>(
       ),
     );
     if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {
+      return finish('done');
+    }
+    if (narration.ok && narration.blocks.length > 0 && play.closes?.(results)) {
       return finish('done');
     }
   }
