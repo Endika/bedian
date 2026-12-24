@@ -85,16 +85,35 @@ describe('the creature that acts in a slot of several', () => {
 describe('what is left of the turn', () => {
   test('tells the movement in the unit of the campaign', () => {
     const view = own({ resources: resources({ movementFeet: 30, movementLeftFeet: 15 }) });
-    expect(turnBar(view, inputs({ unit: 'm' }))?.movement).toBe('Movimiento: 4,5 m de 9 m');
-    expect(turnBar(view, inputs({ unit: 'ft' }))?.movement).toBe('Movimiento: 15 pies de 30 pies');
+    expect(turnBar(view, inputs({ unit: 'm' }))?.movement).toBe('Quedan 4,5 m');
+    expect(turnBar(view, inputs({ unit: 'ft' }))?.movement).toBe('Quedan 15 pies');
   });
 
-  test('tells the action, the bonus action and the reaction as free or spent', () => {
+  test('tells the whole movement while none is gone', () => {
+    const view = own({ resources: resources({ movementFeet: 30, movementLeftFeet: 30 }) });
+    expect(turnBar(view, inputs())?.movement).toBe('Mueve 9 m');
+  });
+
+  test('says one may still move once the action and its attacks are gone', () => {
+    const note = (changes: Partial<Resources>) =>
+      turnBar(own({ resources: resources(changes) }), inputs())?.note;
+    expect(note({ action: false, attacksLeft: 0, movementLeftFeet: 5 })).toBe(
+      'Aún puedes moverte.',
+    );
+    expect(note({ action: false, attacksLeft: 0, movementLeftFeet: 0 })).toBeNull();
+    expect(note({ action: false, attacksLeft: 1 })).toBeNull();
+    expect(note({ action: true, attacksLeft: 0 })).toBeNull();
+  });
+
+  test('tells only what is spent of the action, the bonus action and the reaction', () => {
     const view = own({ resources: resources({ action: false, bonus: true, reaction: false }) });
-    expect(turnBar(view, inputs())?.economy).toStrictEqual([
-      { id: 'action', spent: true, text: 'Acción: gastada' },
-      { id: 'bonus', spent: false, text: 'Adicional: libre' },
-      { id: 'reaction', spent: true, text: 'Reacción: gastada' },
+    expect(turnBar(view, inputs())?.spent).toStrictEqual([
+      { id: 'action', text: 'Acción gastada' },
+      { id: 'reaction', text: 'Reacción gastada' },
+    ]);
+    const rest = own({ resources: resources({ bonus: false }) });
+    expect(turnBar(rest, inputs())?.spent).toStrictEqual([
+      { id: 'bonus', text: 'Adicional gastada' },
     ]);
   });
 });
@@ -129,9 +148,9 @@ describe('what can be done', () => {
   test('standing up needs some movement left, and the action is not needed', () => {
     const prone = boardToken({ id: 't1', label: 'Aria', conditions: ['prone'] });
     const spent = own({ resources: resources({ movementLeftFeet: 0, action: false }) });
-    const [stand, dash] = turnBar(spent, inputs({ tokens: [prone] }))?.actions ?? [];
-    expect(stand?.why).toBe('No queda movimiento para levantarse.');
-    expect(dash?.why).toBe('Ya se ha gastado la acción de este turno.');
+    const actions = turnBar(spent, inputs({ tokens: [prone] }))?.actions ?? [];
+    expect(actions.map(({ id }) => id)).toStrictEqual(['stand']);
+    expect(actions[0]?.why).toBe('No queda movimiento para levantarse.');
     const some = own({ resources: resources({ movementLeftFeet: 5, action: false }) });
     expect(turnBar(some, inputs({ tokens: [prone] }))?.actions[0]?.why).toBeNull();
   });
@@ -141,27 +160,22 @@ describe('the attacks of the turn', () => {
   const sheet = (changes: Partial<ReturnType<typeof boardToken>> = {}) =>
     inputs({ tokens: [boardToken({ id: 't1', label: 'Aria', characterId: 'c1', ...changes })] });
 
-  test('say how many are left, or nothing when none is', () => {
-    const left = (attacksLeft: number) =>
-      turnBar(own({ resources: resources({ attacksLeft }) }), inputs())?.attacks;
-    expect(left(1)).toBe('Queda 1 ataque');
+  test('say how many are left, or nothing when it is only the one of the action', () => {
+    const left = (attacksLeft: number, action = true) =>
+      turnBar(own({ resources: resources({ attacksLeft, action }) }), inputs())?.attacks;
+    expect(left(1)).toBeNull();
+    expect(left(1, false)).toBe('Queda 1 ataque');
     expect(left(2)).toBe('Quedan 2 ataques');
     expect(left(0)).toBeNull();
   });
 
-  test('«Atacar» is for a creature with a sheet, and not for one without', () => {
-    expect(turnBar(own(), sheet())?.attack).toStrictEqual({ why: null });
-    expect(turnBar(own(), inputs())?.attack).toBeNull();
-  });
-
-  test('«Atacar» is free with the action, or with attacks left of one begun', () => {
+  test('«Atacar» is for a creature with a sheet, with the action or with attacks left of one begun', () => {
     const attack = (changes: Partial<Resources>) =>
-      turnBar(own({ resources: resources(changes) }), sheet())?.attack?.why;
-    expect(attack({ action: true, attacksLeft: 0 })).toBeNull();
-    expect(attack({ action: false, attacksLeft: 1 })).toBeNull();
-    expect(attack({ action: false, attacksLeft: 0 })).toBe(
-      'No te quedan acción ni ataques en este turno.',
-    );
+      turnBar(own({ resources: resources(changes) }), sheet())?.attack;
+    expect(turnBar(own(), inputs())?.attack).toBe(false);
+    expect(attack({ action: true, attacksLeft: 0 })).toBe(true);
+    expect(attack({ action: false, attacksLeft: 1 })).toBe(true);
+    expect(attack({ action: false, attacksLeft: 0 })).toBe(false);
   });
 });
 
@@ -182,11 +196,11 @@ describe('a slot in which the first creature has spent its turn', () => {
   ]);
   const gm = (chosenId: string) => turnBar(pack, inputs({ isGm: true, chosenId }));
 
-  test('blocks the first and leaves the second its action and its movement', () => {
-    expect(gm('t2')?.actions.map(({ why }) => why)).not.toContain(null);
+  test('takes the actions from the first and leaves the second its action and its movement', () => {
+    expect(gm('t2')?.actions).toStrictEqual([]);
     expect(gm('t3')?.actions.map(({ why }) => why)).toStrictEqual([null, null, null]);
-    expect(gm('t3')?.movement).toBe('Movimiento: 6 m de 9 m');
-    expect(gm('t2')?.movement).toBe('Movimiento: 0 m de 9 m');
+    expect(gm('t3')?.movement).toBe('Quedan 6 m');
+    expect(gm('t2')?.movement).toBe('Sin movimiento');
   });
 
   test('has no bar for a creature the server does not list', () => {

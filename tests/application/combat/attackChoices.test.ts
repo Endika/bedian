@@ -62,18 +62,12 @@ describe('the attacks of a sheet as a list', () => {
 });
 
 describe('why «Atacar» cannot be used', () => {
-  test('is what the turn lacks first of all', () => {
-    expect(attackWhy('sin ataques', 'failed')).toBe('sin ataques');
-    expect(attackWhy('sin ataques', 'loading')).toBe('sin ataques');
-    expect(attackWhy('sin ataques', 'ready')).toBe('sin ataques');
-  });
-
   test('is the sheet, while it is read or when it cannot be', () => {
-    expect(attackWhy(null, 'loading')).toBe('Leyendo tu hoja de personaje…');
-    expect(attackWhy(null, 'failed')).toBe('No se ha podido leer tu hoja de personaje.');
+    expect(attackWhy('loading')).toBe('Leyendo tu hoja de personaje…');
+    expect(attackWhy('failed')).toBe('No se ha podido leer tu hoja de personaje.');
   });
 
-  test('is nothing when the sheet is read and the turn has what it takes', () => {
-    expect(attackWhy(null, 'ready')).toBeNull();
+  test('is nothing once the sheet is read', () => {
+    expect(attackWhy('ready')).toBeNull();
   });
 });

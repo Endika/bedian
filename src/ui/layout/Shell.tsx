@@ -1,10 +1,16 @@
 import type { ComponentChildren } from 'preact';
 import { useLocation } from 'preact-iso';
-import { isCurrentPath, isInsidePath, withBase } from '../../application/navigation/paths';
+import {
+  isCurrentPath,
+  isInsidePath,
+  isTablePath,
+  withBase,
+} from '../../application/navigation/paths';
 import { AccountNavItem } from '../auth/AccountNavItem';
 import { useSession } from '../auth/SessionProvider';
 import { routes } from '../routes';
 import { ThemeToggle } from '../theme/ThemeToggle';
+import { SiteMenu } from './SiteMenu';
 import { SOURCE_URL } from './source';
 import './shell.css';
 
@@ -31,40 +37,41 @@ function currentOf(path: string, routePath: string): 'page' | 'true' | undefined
 export function Shell({ children }: { children: ComponentChildren }) {
   const { path } = useLocation();
   const signedIn = useSession() !== null;
+  const atTable = isTablePath(path);
+
+  const bar = (
+    <div class="shell-bar">
+      <a class="brand" href={withBase('/')}>
+        <BrandMark />
+        <span>Bedian</span>
+      </a>
+      <nav aria-label="Principal">
+        <ul>
+          {routes
+            .filter(
+              (route) =>
+                !route.fallback && route.inNav !== false && (route.signedIn !== true || signedIn),
+            )
+            .map((route) => (
+              <li key={route.path}>
+                <a href={withBase(route.path)} aria-current={currentOf(path, route.path)}>
+                  {route.title}
+                </a>
+              </li>
+            ))}
+          <AccountNavItem />
+        </ul>
+      </nav>
+      <ThemeToggle />
+    </div>
+  );
 
   return (
-    <div class="shell">
+    <div class="shell" data-table={atTable}>
       <a class="skip-link" href="#main">
         Saltar al contenido
       </a>
-      <header class="shell-header">
-        <div class="shell-bar">
-          <a class="brand" href={withBase('/')}>
-            <BrandMark />
-            <span>Bedian</span>
-          </a>
-          <nav aria-label="Principal">
-            <ul>
-              {routes
-                .filter(
-                  (route) =>
-                    !route.fallback &&
-                    route.inNav !== false &&
-                    (route.signedIn !== true || signedIn),
-                )
-                .map((route) => (
-                  <li key={route.path}>
-                    <a href={withBase(route.path)} aria-current={currentOf(path, route.path)}>
-                      {route.title}
-                    </a>
-                  </li>
-                ))}
-              <AccountNavItem />
-            </ul>
-          </nav>
-          <ThemeToggle />
-        </div>
-      </header>
+      <header class="shell-header">{atTable ? <SiteMenu>{bar}</SiteMenu> : bar}</header>
       <main id="main" tabIndex={-1}>
         <div class="container">{children}</div>
       </main>

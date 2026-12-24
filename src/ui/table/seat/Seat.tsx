@@ -11,6 +11,7 @@ import { withBase } from '../../../application/navigation/paths';
 import { mayAskForRest } from '../../../application/rest/askForRest';
 import { shownTab, type TableTab, visibleTabs } from '../../../application/table/tabs';
 import type { BoardToken } from '../../../domain/board/BoardToken';
+import { type BoardChoice, BoardMenu } from '../../board/BoardMenu';
 import { TableBoard } from '../../board/TableBoard';
 import { useSeatList } from '../../board/useSeats';
 import type { Aim } from '../../board/useTableControl';
@@ -92,6 +93,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const boardVisible = wide || tab === 'board';
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
+  const [boardChoice, setBoardChoice] = useState<BoardChoice | null>(null);
   const [arrival, setArrival] = useState<{ boardId: string; seq: number } | null>(null);
   // Dice are thrown only where the board shows them; elsewhere the result goes straight to the chat.
   const animates = boardShown && boardVisible;
@@ -138,6 +140,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
       boards={boards}
       onArrived={arrive}
     >
+      {boardChoice ? <BoardMenu choice={boardChoice} combatOn={combat.view !== null} /> : null}
       {isGm ? <CombatControls combat={combat} tokens={boardTokens} whole={asGm} /> : null}
     </TableHeader>
   );
@@ -167,6 +170,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
       ) : null}
       {quick && arrival ? <QuickHint /> : null}
       <div class="table-stage">
+        {combat.view !== null && wide ? combatPanel(combat.view) : null}
         <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat}>
           <TurnBar
             campaignId={campaignId}
@@ -232,6 +236,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             }
             onShown={setBoardShown}
             onBoards={setBoards}
+            onChoice={setBoardChoice}
             arrival={arrival}
             combat={combat.view}
             turnActs={combat}
@@ -245,7 +250,6 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           </Panel>
         ) : null}
         <Panel of="chat" shown={tab === 'chat'} alone={alone}>
-          {combat.view !== null && wide ? combatPanel(combat.view) : null}
           <ChatPanel
             campaignId={campaignId}
             log={told}

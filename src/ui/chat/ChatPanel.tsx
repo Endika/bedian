@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceKey, type PortraitFace } from '../../application/assets/portraitFace';
 import type { ChatLine } from '../../application/gamelog/chatLines';
 import { withDays } from '../../application/gamelog/days';
@@ -65,6 +65,7 @@ export function ChatPanel({
   const logBox = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
   const lastTop = useRef(0);
+  const tall = useRef(0);
   const [rollMode, setRollMode] = useState(false);
   const lines = useChatLines(log.events, whoOf, tokens, asGm);
   const timeline = useMemo(() => toTimeline(lines), [lines]);
@@ -80,6 +81,16 @@ export function ChatPanel({
     const box = logBox.current;
     if (box && atBottom.current) box.scrollTop = box.scrollHeight;
   }, [timeline, active, portraits]);
+
+  // Older lines come in over the ones being read, which stay where they were.
+  const first = timeline[0]?.key;
+  useLayoutEffect(() => {
+    const box = logBox.current as HTMLDivElement;
+    if (!atBottom.current) box.scrollTop += box.scrollHeight - tall.current;
+  }, [first]);
+  useLayoutEffect(() => {
+    tall.current = (logBox.current as HTMLDivElement).scrollHeight;
+  });
 
   // What stands over the chat in a combat takes room from it, and a log that shrinks no longer shows its end.
   useEffect(() => {
@@ -102,11 +113,6 @@ export function ChatPanel({
           {log.error}
         </p>
       ) : null}
-      {log.loadOlder ? (
-        <button class="button button-quiet" type="button" onClick={log.loadOlder}>
-          Ver mensajes anteriores
-        </button>
-      ) : null}
       <div
         class="chat-log"
         ref={logBox}
@@ -124,6 +130,11 @@ export function ChatPanel({
           lastTop.current = box.scrollTop;
         }}
       >
+        {log.loadOlder ? (
+          <button class="button button-quiet chat-older" type="button" onClick={log.loadOlder}>
+            Ver mensajes anteriores
+          </button>
+        ) : null}
         {log.loaded && timeline.length === 0 ? (
           <p class="form-note">Aún no se ha dicho nada en esta mesa.</p>
         ) : null}

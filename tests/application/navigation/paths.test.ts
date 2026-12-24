@@ -5,6 +5,7 @@ import {
   documentTitle,
   isCurrentPath,
   isInsidePath,
+  isTablePath,
   recoveryUrl,
 } from '../../../src/application/navigation/paths';
 
@@ -51,4 +52,12 @@ test('a page inside a section is told apart from the section itself', () => {
 
 test('the home page is never a section of the rest', () => {
   expect(isInsidePath('/bedian/catalogo', '/')).toBe(false);
+});
+
+test('the table is the page of a game, not its settings', () => {
+  expect(isTablePath('/bedian/campanas/c1/mesa')).toBe(true);
+  expect(isTablePath('/bedian/mesa/')).toBe(true);
+  expect(isTablePath('/bedian/mesa/ajustes')).toBe(false);
+  expect(isTablePath('/bedian/campanas')).toBe(false);
+  expect(isTablePath('/bedian/sobremesa')).toBe(false);
 });

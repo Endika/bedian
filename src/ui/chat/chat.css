@@ -120,6 +120,22 @@
   gap: var(--space-1);
 }
 
+/* The kinds of message, and who speaks beside them when there is room. */
+.chat-how {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.chat-how > * {
+  flex: 1 1 11rem;
+}
+
+.chat-older {
+  display: block;
+  margin: 0 auto var(--space-2);
+}
+
 .chat-modes {
   display: flex;
   min-width: 0;
@@ -249,4 +265,11 @@
   color: var(--color-text-muted);
   font-size: 0.875rem;
   text-align: center;
+}
+
+@media (min-width: 64rem) and (pointer: fine) {
+  .chat-how .chat-mode,
+  .chat-how .chat-speaker select {
+    min-height: 2.25rem;
+  }
 }

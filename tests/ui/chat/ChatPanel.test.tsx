@@ -186,8 +186,8 @@ describe('the chat', () => {
     expect([...group.querySelectorAll('label')].map((label) => label.textContent)).toStrictEqual([
       'Hace',
       'Dice',
-      'Fuera de personaje',
-      'Tirada',
+      'Aparte',
+      'Tirar',
     ]);
   });
 
@@ -459,6 +459,43 @@ describe('the chat', () => {
     fireEvent.click(more);
     await waitFor(() => expect(screen.getByText(/mensaje 5$/)).toBeTruthy());
     expect(screen.queryByRole('button', { name: 'Ver mensajes anteriores' })).toBeNull();
+  });
+
+  test('keeps the line being read in its place when older ones come in over it', async () => {
+    const fake = createFakeGameLog();
+    fake.seat(CAMPAIGN, 'ana');
+    for (let n = 1; n <= 60; n += 1) {
+      await fake.store.append({
+        campaignId: CAMPAIGN,
+        actor: { kind: 'person', userId: 'ana' },
+        kind: 'message',
+        body: { style: 'ooc', text: `mensaje ${n}` },
+        visibility: 'all',
+        audienceUserId: null,
+        requestKey: null,
+      });
+    }
+    const tall = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.querySelectorAll('.chat-line').length * 10;
+      });
+    try {
+      setup(fake.as('ana'));
+      const more = await screen.findByRole('button', { name: 'Ver mensajes anteriores' });
+      const log = screen.getByRole('log');
+      const shown = log.scrollHeight;
+      await waitFor(() => expect(log.scrollTop).toBe(shown));
+      fireEvent.scroll(log);
+      log.scrollTop = 0;
+      fireEvent.scroll(log);
+      fireEvent.click(more);
+      await waitFor(() => expect(screen.getByText(/mensaje 5$/)).toBeTruthy());
+      expect(log.scrollHeight).toBeGreaterThan(shown);
+      expect(log.scrollTop).toBe(log.scrollHeight - shown);
+    } finally {
+      tall.mockRestore();
+    }
   });
 
   test('says what failed when the record cannot be read, and when older ones cannot', async () => {

@@ -72,7 +72,7 @@ describe('the bar of the turn before the board has told how long a cell is', () 
         .getAllByRole('button')
         .map((one) => one.textContent),
     ).toStrictEqual(['Esprintar', 'Destrabarse', 'Esquivar']);
-    expect(within(group).getByText('Movimiento: 9 m de 9 m')).toBeTruthy();
+    expect(within(group).getByText('Mueve 9 m')).toBeTruthy();
   });
 
   test('has «Atacar» once the board has told it', () => {

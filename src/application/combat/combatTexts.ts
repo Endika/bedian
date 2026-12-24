@@ -96,13 +96,14 @@ export const ECONOMY_LABELS = {
   reaction: 'Reacción',
 } as const;
 
-export const ACTION_SPENT = 'Ya se ha gastado la acción de este turno.';
 export const NO_MOVEMENT_TO_STAND = 'No queda movimiento para levantarse.';
 
+/** What is left of the movement, told apart from the whole of it. */
 export const movementText = (left: string, whole: string): string =>
-  `Movimiento: ${left} de ${whole}`;
-export const economyText = (label: string, spent: boolean): string =>
-  `${label}: ${spent ? 'gastada' : 'libre'}`;
+  left === whole ? `Mueve ${left}` : `Quedan ${left}`;
+export const NO_MOVEMENT_LEFT = 'Sin movimiento';
+export const spentText = (label: string): string => `${label} gastada`;
+export const STILL_MOVES = 'Aún puedes moverte.';
 
 export const PRONE_TEXT = 'Derribado: hay que levantarse antes de echar a andar.';
 export const leftInTurnMessage = (left: string): string =>
@@ -111,7 +112,6 @@ export const PRONE_PREVIEW = 'Derribado: levántate primero';
 export const reachText = (left: string): string => `no te llega, te quedan ${left}`;
 
 export const ATTACK_LABEL = 'Atacar';
-export const NO_ATTACKS_LEFT = 'No te quedan acción ni ataques en este turno.';
 export const SHEET_LOADING = 'Leyendo tu hoja de personaje…';
 export const SHEET_FAILED = 'No se ha podido leer tu hoja de personaje.';
 export const PICK_ATTACK = 'Elige el ataque';
