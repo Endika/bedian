@@ -280,6 +280,7 @@ export function createUnconfiguredSessions(): SessionGateway {
     list: async () => UNAVAILABLE,
     start: async () => UNAVAILABLE,
     end: async () => UNAVAILABLE,
+    closeIdle: async () => UNAVAILABLE,
     summarise: async () => UNAVAILABLE,
     gmSummary: async () => UNAVAILABLE,
     editSummary: async () => UNAVAILABLE,

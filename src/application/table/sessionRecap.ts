@@ -1,5 +1,5 @@
 import type { GameSession } from './SessionGateway';
-import { lastClosed } from './sessions';
+import { lastClosed, openSession } from './sessions';
 
 /** A closed session as every person at the table reads it: the summary is the one for the group, and only once it is written. */
 export type ListedSession = { number: number; startedAt: string; summary: string | null };
@@ -36,6 +36,10 @@ export function recapOf(
   if (summary === null || isSeen(last.number)) return null;
   return { number: last.number, startedAt: last.startedAt, summary };
 }
+
+/** Whether the summary of the last session is still to come and nobody plays on yet, so that it is worth waiting for. */
+export const recapToCome = (sessions: readonly GameSession[]): boolean =>
+  openSession(sessions) === null && lastClosed(sessions)?.summaryState === 'pending';
 
 /** What this browser remembers of the recaps it has shown, per table. */
 export type RecapMemory = {

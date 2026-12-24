@@ -21,8 +21,10 @@ import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
+type ChangeFunction = 'session_start' | 'session_end' | 'session_close_idle';
+
 export type SupabaseSessionsApi = {
-  rpc(fn: 'session_start' | 'session_end', args: { p_campaign: string }): Reply<unknown>;
+  rpc(fn: ChangeFunction, args: { p_campaign: string }): Reply<unknown>;
   rpc(
     fn: 'game_session_gm_summary',
     args: { p_campaign: string; p_number: number },
@@ -86,7 +88,7 @@ const statusOf: Parser<SummaryStatus> = (value) => {
   return status(value.status);
 };
 
-/** The sessions of a table over the database: read through the granted columns, changed through two functions that only its game master may call. */
+/** The sessions of a table over the database: read through the granted columns, changed through functions that only its game master may call. */
 export function createSupabaseSessions(api: SupabaseSessionsApi): SessionGateway {
   const guarded = async <T>(run: () => Promise<SessionResult<T>>): Promise<SessionResult<T>> => {
     try {
@@ -96,7 +98,7 @@ export function createSupabaseSessions(api: SupabaseSessionsApi): SessionGateway
     }
   };
 
-  const ask = (fn: 'session_start' | 'session_end', campaignId: string) =>
+  const ask = (fn: ChangeFunction, campaignId: string) =>
     guarded<SessionChange>(async () => {
       const { data, error } = await api.rpc(fn, { p_campaign: campaignId });
       if (error) return { ok: false, error: errorOf(error) };
@@ -121,6 +123,7 @@ export function createSupabaseSessions(api: SupabaseSessionsApi): SessionGateway
       }),
     start: (campaignId) => ask('session_start', campaignId),
     end: (campaignId) => ask('session_end', campaignId),
+    closeIdle: (campaignId) => ask('session_close_idle', campaignId),
 
     summarise: (campaignId, number, retry) =>
       guarded<SummaryStatus>(async () => {

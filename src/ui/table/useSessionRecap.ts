@@ -7,6 +7,7 @@ import {
   listedSessions,
   type Recap,
   recapOf,
+  recapToCome,
 } from '../../application/table/sessionRecap';
 
 type Panel = { recap: Recap | null };
@@ -25,7 +26,7 @@ export type SessionRecapView = {
 
 /**
  * The recap of the last session, which the table shows once when the person opens it (decided on the first reading of
- * the sessions, never when one closes while they play), and the list of the sessions they may ask for afterwards.
+ * the sessions, or once the summary it waits for is written if nobody has played on, and never when one closes while they play), and the list of the sessions they may ask for afterwards.
  * Dismissing the recap, in either way, is remembered by this browser for that session.
  */
 export function useSessionRecap(
@@ -38,7 +39,7 @@ export function useSessionRecap(
   const decided = useRef(false);
 
   useEffect(() => {
-    if (!loaded || decided.current) return;
+    if (!loaded || decided.current || recapToCome(sessions)) return;
     decided.current = true;
     const recap = recapOf(sessions, memory.isSeen);
     if (recap !== null) setPanel({ recap });

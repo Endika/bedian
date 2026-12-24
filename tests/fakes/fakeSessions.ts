@@ -12,6 +12,8 @@ export type FakeSessions = SessionGateway & {
   calls: string[];
   /** The failure every call answers with, while there is one. */
   failure: SessionError | null;
+  /** Nobody has played for hours: the open session is over. */
+  idle: boolean;
   /** Holds every call until it settles: the way to click twice while one is on its way. */
   hold: (() => Promise<void>) | null;
   /** The summary for the game master of each session, by number. */
@@ -48,6 +50,7 @@ export function createFakeSessions(sessions: GameSession[] = []): FakeSessions {
     sessions,
     calls: [],
     failure: null,
+    idle: false,
     hold: null,
     gmSummaries: new Map(),
     summaryStatus: 'ready',
@@ -76,6 +79,14 @@ export function createFakeSessions(sessions: GameSession[] = []): FakeSessions {
       if (!held) return { ok: true, value: { changed: false, session: null } };
       held.endedAt = stamp();
       held.summaryState = 'pending';
+      return { ok: true, value: { changed: true, session: held } };
+    },
+    async closeIdle() {
+      const error = await enter('closeIdle');
+      if (error) return { ok: false, error };
+      const held = open();
+      if (!held || !fake.idle) return { ok: true, value: { changed: false, session: null } };
+      Object.assign(held, { endedAt: stamp(), summaryState: 'pending' });
       return { ok: true, value: { changed: true, session: held } };
     },
     async summarise(_campaignId, number, retry) {
