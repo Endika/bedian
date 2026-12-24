@@ -1,4 +1,4 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
 import { composeFoundReader } from '../_shared/src/composition/boardTraps.ts';
 import { composeCombatReader } from '../_shared/src/composition/combatReader.ts';
