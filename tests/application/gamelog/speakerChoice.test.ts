@@ -13,9 +13,16 @@ const ana = { userId: 'ana', isGm: false, aiRuns: false };
 const gm = { userId: 'eva', isGm: true, aiRuns: false };
 
 describe('who gets a picker', () => {
-  test('a player with no token, or one, is not asked', () => {
+  test('a player with no token has no voice', () => {
     expect(speakerChoice([], ana, undefined, null)).toBeNull();
-    expect(speakerChoice([PIPO_UNO, OTHER, NPC, FOE], ana, undefined, null)).toBeNull();
+    expect(speakerChoice([OTHER, NPC, FOE], ana, undefined, null)).toBeNull();
+  });
+
+  test('a player with a single token speaks through it', () => {
+    expect(speakerChoice([PIPO_UNO, OTHER, NPC, FOE], ana, undefined, null)).toStrictEqual({
+      voices: [{ id: 'a1', label: 'Pipo Uno' }],
+      current: 'a1',
+    });
   });
 
   test('a player with two party tokens of their own is asked', () => {
@@ -28,7 +35,7 @@ describe('who gets a picker', () => {
 
   test('a token that is not of the party, or not theirs, is not a voice of the player', () => {
     const mine = token('a3', 'ana', 'Lobo', 'foe');
-    expect(speakerChoice([PIPO_UNO, mine, OTHER, NPC], ana, undefined, null)).toBeNull();
+    expect(speakerChoice([mine, OTHER, NPC], ana, undefined, null)).toBeNull();
     const choice = speakerChoice([PIPO_UNO, PIPO_DOS, mine, OTHER, NPC], ana, undefined, null);
     expect(choice?.voices.map((voice) => voice.id)).toStrictEqual(['a1', 'a2']);
   });

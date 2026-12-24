@@ -39,6 +39,11 @@ type Options = {
   profiles?: { id: string; display_name: string }[];
   profilesError?: boolean;
   seats?: { seat_id: string; characters: { data: unknown } }[];
+  tokens?: { id: string; label: string }[];
+  played?: {
+    user_id: string;
+    seat_characters: { principal: boolean; characters: { data: unknown } }[];
+  }[];
 };
 
 function fakeApi(options: Options = {}) {
@@ -82,6 +87,28 @@ function fakeApi(options: Options = {}) {
                 ? { data: null, error: { code: 'x' } }
                 : { data: options.profiles ?? [], error: null };
             },
+          }),
+        };
+      }
+      if (table === 'tokens') {
+        return {
+          select: (columns: string) => ({
+            async in(c: string, ids: string[]) {
+              calls.push({ table, columns, in: [c, ids] });
+              return { data: options.tokens ?? [], error: null };
+            },
+          }),
+        };
+      }
+      if (table === 'campaign_seats') {
+        return {
+          select: (columns: string) => ({
+            eq: (c: string, v: string) => ({
+              async in(c2: string, ids: string[]) {
+                calls.push({ table, columns, eq: [c, v], in: [c2, ids] });
+                return { data: options.played ?? [], error: null };
+              },
+            }),
           }),
         };
       }
@@ -149,13 +176,13 @@ describe('the lines of a step', () => {
     expect(
       await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: true }),
     ).toStrictEqual([
-      { author: 'Ana', text: 'Abro la puerta.' },
-      { author: 'Ana', text: '(fuera de personaje) Un momento.' },
+      { author: 'Ana', text: 'Abro la puerta.', written: 'owner' },
+      { author: 'Ana', text: 'Un momento.', written: 'aside' },
       { author: GM_AUTHOR, text: 'Cruje.' },
       { author: 'Un guardia', text: 'Dice.' },
       { author: 'Bran', text: 'Cuidado.' },
-      { author: 'Ana', text: 'tira 1d20+5 (Sigilo): 17' },
-      { author: 'Ana', text: 'tira 1d20 (Percepción)' },
+      { author: 'Ana', text: 'tira 1d20+5 ("Sigilo"): 17' },
+      { author: 'Ana', text: 'tira 1d20 ("Percepción")' },
     ]);
   });
 
@@ -172,8 +199,8 @@ describe('the lines of a step', () => {
     expect(
       await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false }),
     ).toStrictEqual([
-      { author: 'Ana', text: 'tira 1d4 (Sigilo): 2' },
-      { author: 'Bran', text: 'tira 1d4 (Sigilo): 2' },
+      { author: 'Ana', text: 'tira 1d4 ("Sigilo"): 2' },
+      { author: 'Bran', text: 'tira 1d4 ("Sigilo"): 2' },
     ]);
   });
 
@@ -197,9 +224,9 @@ describe('the lines of a step', () => {
     expect(
       await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false }),
     ).toStrictEqual([
-      { author: UNNAMED_AUTHOR, text: 'Hola.' },
+      { author: UNNAMED_AUTHOR, text: 'Hola.', written: 'owner' },
       { author: 'Bran', text: 'Eh.' },
-      { author: UNNAMED_AUTHOR, text: 'tira 1d4 (): 2' },
+      { author: UNNAMED_AUTHOR, text: 'tira 1d4 (""): 2' },
     ]);
   });
 
@@ -214,7 +241,64 @@ describe('the lines of a step', () => {
     await createServerRoundLog(api).recent({ campaignId: CAMPAIGN, upTo: null, withGm: false });
     expect(calls.slice(1)).toStrictEqual([
       { table: 'profiles', columns: 'id, display_name', in: ['id', [ANA]] },
+      {
+        table: 'campaign_seats',
+        columns: 'user_id, seat_characters(principal, characters(data))',
+        eq: ['campaign_id', CAMPAIGN],
+        in: ['user_id', [ANA]],
+      },
     ]);
+  });
+
+  describe('of a person with a seat', () => {
+    const said = (token_id?: unknown) =>
+      person(1, 'message', { style: 'action', text: 'Miro.', ...(token_id ? { token_id } : {}) });
+    const seated = (...names: unknown[]) => [
+      {
+        user_id: ANA,
+        seat_characters: names.map((name, index) => ({
+          principal: index === names.length - 1,
+          characters: { data: { name } },
+        })),
+      },
+    ];
+    const told = async (options: Options) => {
+      const { api, calls } = fakeApi({ profiles: [{ id: ANA, display_name: 'Ana' }], ...options });
+      const lines = await createServerRoundLog(api).recent({
+        campaignId: CAMPAIGN,
+        upTo: null,
+        withGm: false,
+      });
+      return {
+        lines,
+        asked: calls.filter((call) => (call as { table: string }).table === 'tokens'),
+      };
+    };
+
+    test('go by the character they speak through', async () => {
+      const { lines, asked } = await told({
+        events: [said('t1'), person(2, 'narration', { text: 'x', token_id: 't2' })],
+        tokens: [{ id: 't1', label: 'Lobo' }],
+        played: seated('Odei'),
+      });
+      expect(lines[0]).toStrictEqual({ author: 'Lobo', text: 'Miro.', written: 'player' });
+      expect(asked).toStrictEqual([{ table: 'tokens', columns: 'id, label', in: ['id', ['t1']] }]);
+    });
+
+    test('go by their main character when they speak through none, or through one that is gone', async () => {
+      const line = { author: 'Odei', text: 'Miro.', written: 'player' };
+      const played = seated('Otra', 'Odei');
+      expect((await told({ events: [said()], played })).lines).toStrictEqual([line]);
+      expect((await told({ events: [said()], played })).asked).toStrictEqual([]);
+      expect((await told({ events: [said('t9')], played })).lines).toStrictEqual([line]);
+      expect((await told({ events: [said(7)], played })).asked).toStrictEqual([]);
+    });
+
+    test('go by the name of their account while they have no character that can be named', async () => {
+      const line = { author: 'Ana', text: 'Miro.', written: 'player' };
+      expect((await told({ events: [said()], played: seated() })).lines).toStrictEqual([line]);
+      expect((await told({ events: [said()], played: seated(7) })).lines).toStrictEqual([line]);
+    });
   });
 
   test('asks for no names when nobody person or seat spoke', async () => {

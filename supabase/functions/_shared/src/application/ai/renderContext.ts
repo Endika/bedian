@@ -33,7 +33,8 @@ export type PartyMember = {
 
 export type SessionSummary = { session: number; text: string };
 
-export type Turn = { author: string; text: string };
+/** `written` says who typed the words of the line: a player, a player out of character, or who made the table without playing in it. */
+export type Turn = { author: string; text: string; written?: 'player' | 'aside' | 'owner' };
 
 /** A zone that the party found, as the context tells it: where, what, the words of its clue and the characters that found it. */
 export type FoundView = {
@@ -632,5 +633,20 @@ export function renderScene(
   ].join('\n');
 }
 
+const WRITTEN_BY = {
+  player: 'written by the player',
+  aside: 'written by the player, out of character',
+  owner: 'written by who made the table',
+} as const;
+
+/** A name people choose, which can neither close its brackets nor start a line. */
+const inBrackets = (name: string): string => `[${name.replace(/[[\]\n]/g, ' ')}]`;
+
+/** What a person typed is quoted, so that no line of it can pass for a roll, the game master or an instruction. */
+const renderTurn = ({ author, text, written }: Turn): string =>
+  written === undefined
+    ? `${inBrackets(author)} ${text}`
+    : `${inBrackets(author)} (${WRITTEN_BY[written]}) ${JSON.stringify(text)}`;
+
 export const renderTurns = (turns: readonly Turn[]): string =>
-  ['# Recent turns, oldest first', ...turns.map((t) => `[${t.author}] ${t.text}`)].join('\n');
+  ['# Recent turns, oldest first', ...turns.map(renderTurn)].join('\n');

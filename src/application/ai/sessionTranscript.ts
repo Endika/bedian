@@ -26,6 +26,9 @@ const clip = (text: string): string => {
   return letters.length <= LINE_LIMIT ? text : `${letters.slice(0, LINE_LIMIT).join('')}…`;
 };
 
+/** What a person typed, in one line, so that none of it can pass for another line of the record. */
+const typed = (text: string): string => text.replace(/\s*\n\s*/g, ' ');
+
 const verdict = (success: boolean | null): string => {
   if (success === null) return '';
   return success ? ' (éxito)' : ' (fallo)';
@@ -78,8 +81,8 @@ function sentence(
   const who = nameOf(line);
   switch (content.kind) {
     case 'message':
-      if (content.style === 'speech') return `${who} dice: ${content.text}`;
-      return `${who} (${content.style === 'action' ? 'acción' : 'fuera de personaje'}): ${content.text}`;
+      if (content.style === 'speech') return `${who} dice: ${typed(content.text)}`;
+      return `${who} (${content.style === 'action' ? 'acción' : 'fuera de personaje'}): ${typed(content.text)}`;
     case 'narration':
       return `${content.speaker ?? GM_NAME} narra: ${content.text}`;
     case 'speech':

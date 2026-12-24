@@ -130,7 +130,7 @@ export function Composer({
             </label>
           ))}
         </fieldset>
-        {rolling || !choice ? null : (
+        {rolling || !choice || choice.voices.length < 2 ? null : (
           <label class="chat-speaker">
             <span class="visually-hidden">Habla:</span>
             <select
