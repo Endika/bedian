@@ -23,10 +23,15 @@ const session = (number: number, over: Partial<GameSession> = {}): GameSession =
     ...over,
   });
 
-function mount(fake: FakeSessions, isGm = true, tableEvents = createFakeTableEvents()) {
+function mount(
+  fake: FakeSessions,
+  isGm = true,
+  tableEvents = createFakeTableEvents(),
+  aiRuns = false,
+) {
   render(
     <ServicesProvider services={{ sessions: fake, tableEvents } as unknown as Services}>
-      <SessionControl campaignId={CAMPAIGN} isGm={isGm} />
+      <SessionControl campaignId={CAMPAIGN} isGm={isGm} aiRuns={aiRuns} />
     </ServicesProvider>,
   );
 }
@@ -233,6 +238,25 @@ describe('reading and correcting', () => {
     expect((await fieldOf('Para el máster (solo lo lees tú)')).value).toBe('Para el máster.');
     expect(count(fake, 'gmSummary 1')).toBe(1);
     expect(screen.queryByRole('button', { name: 'Leer y corregir' })).toBeNull();
+  });
+
+  test('folds what only the game master knows when it is the AI, and says that it may spoil', async () => {
+    const fake = createFakeSessions([ready()]);
+    fake.gmSummaries.set(1, 'La vendedora es la espía.');
+    mount(fake, true, createFakeTableEvents(), true);
+    fireEvent.click(await button('Leer y corregir'));
+    expect((await fieldOf('Para el grupo')).value).toBe('Para el grupo.');
+    const fold = screen
+      .getByText('Para el máster IA (puede destriparte la historia)')
+      .closest('details');
+    expect(fold?.open).toBe(false);
+    const secret = await fieldOf('Lo que recuerda el máster');
+    expect(fold?.contains(secret)).toBe(true);
+    expect(secret.value).toBe('La vendedora es la espía.');
+    expect(screen.queryByLabelText('Para el máster (solo lo lees tú)')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(await screen.findByText('Resumen de la sesión 1, escrito a mano.')).toBeTruthy();
+    expect(fake.gmSummaries.get(1)).toBe('La vendedora es la espía.');
   });
 
   test('limits each text to what the table keeps', async () => {

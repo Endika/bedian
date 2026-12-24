@@ -65,6 +65,16 @@
   font: inherit;
 }
 
+.session-summary-secret > summary {
+  min-height: 24px;
+  cursor: pointer;
+}
+
+.session-summary-secret[open] {
+  display: grid;
+  gap: var(--space-1);
+}
+
 .session-summary-buttons {
   display: flex;
   flex-wrap: wrap;

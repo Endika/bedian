@@ -17,10 +17,12 @@ const CLOSE_BODY =
 export function SessionControl({
   campaignId,
   isGm,
+  aiRuns,
   actions = true,
 }: {
   campaignId: string;
   isGm: boolean;
+  aiRuns: boolean;
   /** Whether its buttons show; what it says and the dialogs and sheets it opened stay either way. */
   actions?: boolean;
 }) {
@@ -91,7 +93,7 @@ export function SessionControl({
         </p>
       ) : null}
       {isGm && closed !== null ? (
-        <SessionSummary key={closed.number} session={closed} view={view} />
+        <SessionSummary key={closed.number} session={closed} aiRuns={aiRuns} view={view} />
       ) : null}
       {recap.panel === null ? null : (
         <SessionsPanel

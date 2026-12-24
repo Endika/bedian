@@ -128,7 +128,12 @@ function HeaderView({ campaignId, campaignRole, gmMode, director, children }: Vi
     ),
     session: (
       <li key="session">
-        <SessionControl campaignId={id} isGm={campaignRole === 'gm'} actions={menu.open} />
+        <SessionControl
+          campaignId={id}
+          isGm={campaignRole === 'gm'}
+          aiRuns={gmMode === 'ia'}
+          actions={menu.open}
+        />
       </li>
     ),
     ending: (
