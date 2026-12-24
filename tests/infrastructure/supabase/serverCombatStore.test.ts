@@ -529,17 +529,20 @@ describe('the switch of a reaction', () => {
 describe('ending a combat', () => {
   test('says whether there was one', async () => {
     const yes = setup(ok(true));
-    expect(await yes.store.finish(COMBAT, [LINE])).toBe(true);
+    expect(await yes.store.finish(COMBAT, [LINE], ['prone'])).toBe(true);
     expect(rpcArgs(yes.calls, 'combat_finish')).toStrictEqual({
       p_combat: COMBAT,
       p_events: [EVENT_ROWS[0]],
+      p_ended: ['prone'],
     });
-    expect(await setup(ok(false)).store.finish(COMBAT, [])).toBe(false);
+    expect(await setup(ok(false)).store.finish(COMBAT, [], [])).toBe(false);
   });
 
   test('fails on an error or on an answer that is not yes or no', async () => {
     for (const reply of [failing('x'), ok(null), ok('yes')]) {
-      await expect(setup(reply).store.finish(COMBAT, [])).rejects.toThrow('combat finish failed');
+      await expect(setup(reply).store.finish(COMBAT, [], [])).rejects.toThrow(
+        'combat finish failed',
+      );
     }
   });
 });

@@ -1,5 +1,5 @@
 begin;
-select plan(126);
+select plan(128);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -491,10 +491,16 @@ select throws_ok(
 delete from public.tokens where id = '22222222-2222-4222-8222-222222222222';
 select is((select count(*)::int from public.combatants), 1, 'and so does one that is taken off the board');
 
--- The end.
+-- The end, which takes off the conditions that end with it from those that fought.
+update public.tokens set conditions = '{poisoned,prone,frightened}'
+  where id in ('11111111-1111-4111-8111-111111111111', '55555555-5555-4555-8555-555555555555');
 select is(public.combat_finish(pg_temp.combat(), jsonb_build_array(jsonb_build_object('actor_kind', 'ai_gm', 'kind', 'combat',
-  'visibility', 'all', 'body', jsonb_build_object('combat_id', 'c4000000-0000-0000-0000-0000000000f1', 'step', 'end', 'round', 2, 'reason', 'gm')))),
+  'visibility', 'all', 'body', jsonb_build_object('combat_id', 'c4000000-0000-0000-0000-0000000000f1', 'step', 'end', 'round', 2, 'reason', 'gm'))), '{prone,frightened,stunned}'),
   true, 'a combat ends');
+select is((select conditions from public.tokens where id = '11111111-1111-4111-8111-111111111111'), '{poisoned}'::text[],
+  'and takes off who fought what ends with it');
+select is((select conditions from public.tokens where id = '55555555-5555-4555-8555-555555555555'),
+  '{poisoned,prone,frightened}'::text[], 'but not off who did not fight');
 select is((select count(*)::int from public.combats) + (select count(*)::int from public.combatants), 0, 'with its order');
 select is(pg_temp.seen(), 'players - - -', 'and the table is with the players');
 select is((select count(*)::int from public.game_events where campaign_id = 'c4000000-0000-0000-0000-000000000001'

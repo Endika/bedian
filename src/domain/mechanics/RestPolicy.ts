@@ -41,6 +41,8 @@ export interface RestPolicy {
   longRestRoll(sleeper: Sleeper): string | null;
   /** The creature after the rest, given what was rolled for it (null when nothing was). */
   afterLongRest(sleeper: Sleeper, rolled: number | null): Sleeper;
+  /** The conditions a creature still has when it wakes up from a long rest. */
+  conditionsAfterLongRest(conditions: readonly string[]): readonly string[];
   /** Whether a creature in this state can start a short rest, which is what lets it spend hit dice. */
   shortRestStarts(status: VitalStatus): boolean;
   /** The hit dice a creature has, by the number of sides of the die, given what its classes give. */

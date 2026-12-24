@@ -52,6 +52,20 @@ const entry = (
   ...overrides,
 });
 
+describe('srdCombat: what ends with the fight', () => {
+  it('is every condition but poison, stone, unconsciousness and invisibility', () => {
+    const all =
+      'blinded charmed deafened frightened grappled incapacitated invisible paralyzed petrified poisoned prone restrained stunned unconscious';
+    expect(all.split(' ').filter((id) => !srdCombat.fightConditions.includes(id))).toStrictEqual([
+      'invisible',
+      'petrified',
+      'poisoned',
+      'unconscious',
+    ]);
+    expect(srdCombat.fightConditions).toHaveLength(10);
+  });
+});
+
 describe('srdCombat initiative', () => {
   it('rolls one d20 plus the modifier, or the lower of two when surprised', () => {
     expect(srdCombat.initiativeSpec(3, { surprised: false })).toBe('1d20+3');

@@ -256,10 +256,15 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
       fake.events.push(...input.events);
       return { ok: true };
     },
-    async finish(_combatId, events) {
+    async finish(_combatId, events, ended) {
       crash('finish');
       if (!fake.combat) return false;
       fake.events.push(...events);
+      const fought = fake.combat.combatants.map(({ tokenId }) => tokenId);
+      for (const token of boards.board.tokens) {
+        if (!fought.includes(token.id) || token.conditions.includes('unconscious')) continue;
+        token.conditions = token.conditions.filter((id) => !ended.includes(id));
+      }
       fake.combat = null;
       return true;
     },

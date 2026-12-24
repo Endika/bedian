@@ -226,7 +226,7 @@ export function world(
       sha256,
     }),
     endTurn: createEndTurnHandler({ roles: boards, combats, flow, combatFor, sha256 }),
-    end: createEndHandler({ roles: boards, combats }),
+    end: createEndHandler({ roles: boards, combats, combatFor }),
     view: createViewHandler({
       store: boards,
       roles: boards,

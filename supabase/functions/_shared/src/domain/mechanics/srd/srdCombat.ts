@@ -31,6 +31,22 @@ const TARGET_EXPOSED = [
 ];
 const TARGET_HELPLESS = ['paralyzed', 'unconscious'];
 const AUTO_FAILED_SAVES = ['paralyzed', 'stunned', 'unconscious', 'petrified'];
+/**
+ * What a fight does to a creature that is on its feet: the SRD measures nearly all of it in rounds. Poison, petrification,
+ * unconsciousness and invisibility outlast the last blow.
+ */
+const FIGHT_CONDITIONS = [
+  'blinded',
+  'charmed',
+  'deafened',
+  'frightened',
+  'grappled',
+  'incapacitated',
+  'paralyzed',
+  'prone',
+  'restrained',
+  'stunned',
+];
 const AUTO_FAILED_ABILITIES: readonly AbilityId[] = ['str', 'dex'];
 
 const has = (state: CombatState, ids: readonly string[]): boolean =>
@@ -63,6 +79,8 @@ const settle = (vital: Vital, status: Vital['status']): Vital => ({
  * hit at 0 fails a death save, two on a critical hit. Damage left over that reaches the maximum kills.
  */
 export const srdCombat: CombatPolicy = {
+  fightConditions: FIGHT_CONDITIONS,
+
   initiativeSpec(modifier, { surprised }) {
     const dice = surprised ? '2d20kl1' : '1d20';
     return `${dice}${modifier < 0 ? '-' : '+'}${Math.abs(modifier)}`;

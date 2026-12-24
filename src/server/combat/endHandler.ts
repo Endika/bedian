@@ -1,3 +1,4 @@
+import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { CampaignRoles } from '../board/ports';
 import { parseCampaignBody } from '../body';
 import type { EventActor } from '../gamelog/ports';
@@ -12,11 +13,12 @@ export type EndReply = { ok: true; ended: boolean } | { ok: false; error: EndErr
 export type EndHandlerDeps = {
   roles: CampaignRoles;
   combats: CombatStore;
+  combatFor(profileId: string): CombatPolicy | null;
 };
 
 /** Ends the combat of a table as `actor`, who says so in the record; says whether there was one to end. */
 export async function endCombatAs(
-  combats: CombatStore,
+  { combats, combatFor }: Pick<EndHandlerDeps, 'combats' | 'combatFor'>,
   actor: EventActor,
   campaignId: string,
 ): Promise<boolean> {
@@ -28,11 +30,13 @@ export async function endCombatAs(
     round: combat.round,
     reason: 'gm',
   });
-  return combats.finish(combat.id, events);
+  const campaign = await combats.campaignOf(campaignId);
+  const policy = campaign && combatFor(campaign.profileId);
+  return combats.finish(combat.id, events, policy?.fightConditions ?? []);
 }
 
 /** Ends the combat of a table, for its game master, who says so in the record. */
-export function createEndHandler({ roles, combats }: EndHandlerDeps) {
+export function createEndHandler({ roles, ...deps }: EndHandlerDeps) {
   return async (userId: string, body: unknown): Promise<EndReply> => {
     const request = parseCampaignBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -41,7 +45,7 @@ export function createEndHandler({ roles, combats }: EndHandlerDeps) {
     if (role !== 'gm') return { ok: false, error: 'forbidden' };
     return {
       ok: true,
-      ended: await endCombatAs(combats, { kind: 'person', userId }, request.campaignId),
+      ended: await endCombatAs(deps, { kind: 'person', userId }, request.campaignId),
     };
   };
 }

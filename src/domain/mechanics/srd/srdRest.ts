@@ -7,6 +7,9 @@ const EXHAUSTION_REMOVED = 1;
 /** SRD 5.2.1 "Stabilizing a Character": a Stable creature that isn't healed «regains 1 Hit Point after 1d4 hours». */
 const STABLE_WAKES_WITH = 1;
 
+/** Only stone does not wear off in a night: the SRD ends the other conditions before that, or lets a rest end them. */
+const OUTLASTS_A_NIGHT = 'petrified';
+
 const KINDS: Readonly<Record<VitalStatus, LongRestKind>> = {
   up: 'rests',
   stable: 'wakes',
@@ -54,6 +57,8 @@ export const srdRest: RestPolicy = {
         return sleeper;
     }
   },
+
+  conditionsAfterLongRest: (conditions) => conditions.filter((id) => id === OUTLASTS_A_NIGHT),
 
   shortRestStarts: (status) => status === 'up',
 

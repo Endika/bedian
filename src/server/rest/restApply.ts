@@ -122,18 +122,22 @@ export function createApplyHandler(deps: ApplyDeps) {
     const { travel } = nights;
     if (travel.nights === 0) return { made: 'refused', error: 'would_die' };
     const journey = travel.nights > 1;
+    // Whoever is got up from the ground by the first night sleeps the next.
+    const recovered =
+      trip.kind === 'long'
+        ? chosen
+            .filter(({ kind }) => kind === 'rests' || journey)
+            .map(({ characterId }) => characterId)
+        : [];
     const applied = await store.apply({
       campaignId: request.campaignId,
       requestKey: lineKey,
       day: table.day,
-      ...writesOf(table.boards, travel.rested, travel.takes),
-      // Whoever is got up from the ground by the first night sleeps the next.
-      recovered:
-        trip.kind === 'long'
-          ? chosen
-              .filter(({ kind }) => kind === 'rests' || journey)
-              .map(({ characterId }) => characterId)
-          : [],
+      ...writesOf(table.boards, travel.rested, travel.takes, {
+        policy: table.policy,
+        ids: recovered,
+      }),
+      recovered,
       event: eventOf(userId, {
         what: trip.kind,
         day: table.day,
