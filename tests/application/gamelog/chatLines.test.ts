@@ -258,6 +258,21 @@ describe('the line of the mode of the game master', () => {
   });
 });
 
+test('the line of an award says who got what', () => {
+  const [line] = toChatLines(
+    [event(2, { kind: 'award', who: ['Mara'], of: 'coins', what: 'po', amount: 50 })],
+    who,
+  );
+  expect(line).toStrictEqual({
+    seq: 2,
+    who: 'Ana',
+    createdAt: '2027-01-01T00:00:02Z',
+    by: { actor: ana },
+    kind: 'award',
+    text: 'Mara recibe 50 po.',
+  });
+});
+
 describe('the line of a long rest', () => {
   test('says the day that ended and what each person got', () => {
     const [line] = toChatLines(

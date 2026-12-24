@@ -170,6 +170,7 @@ function setup(options: Options = {}) {
     travel: noTravel,
     rest: noRest,
     giveHomebrew: noGift,
+    award: noGift,
     combat,
     sha256: webCryptoSha256,
     movementFor: () => srdMovement,

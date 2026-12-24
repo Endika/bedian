@@ -194,6 +194,7 @@ function setup(options: Options = {}) {
     }),
     travel: noTravel,
     giveHomebrew: noGift,
+    award: noGift,
     rest: async (_userId, body) => {
       rested.push(body);
       return { ok: true, day: 4 };
@@ -295,6 +296,7 @@ describe('a turn with the scripted game master', () => {
       travel: noTravel,
       rest: noRest,
       giveHomebrew: noGift,
+      award: noGift,
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
@@ -680,6 +682,7 @@ describe('the spend', () => {
       travel: noTravel,
       rest: noRest,
       giveHomebrew: noGift,
+      award: noGift,
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,

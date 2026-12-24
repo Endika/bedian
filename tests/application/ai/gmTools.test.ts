@@ -125,6 +125,9 @@ describe('the catalogue of a companion', () => {
       'start_combat',
       'go_to_place',
       'rest',
+      'give_item',
+      'take_item',
+      'change_coins',
       'give_homebrew',
     ]);
     expect(GM_TOOLS_IN_PLAY[0]).toBe(GM_TOOLS[0]);
@@ -142,6 +145,9 @@ describe('the catalogue of a companion', () => {
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
       ...GM_COMBAT_TOOLS.map((tool) => tool.name),
       'rest',
+      'give_item',
+      'take_item',
+      'change_coins',
       'give_homebrew',
     ]);
   });
@@ -165,6 +171,19 @@ describe('the catalogue of a companion', () => {
     ] as const) {
       expect(error('give_homebrew', { ...base, [name]: wrong })).toContain(`"${name}" must be`);
     }
+  });
+
+  test('what goes in or out of a bag is an item of the rules or a thing of the story, never both', () => {
+    for (const tool of ['give_item', 'take_item']) {
+      expect(args(tool, { characterId: 'k', name: 'Llave' })).toMatchObject({ name: 'Llave' });
+      expect(error(tool, { characterId: 'k' })).toContain('"itemId"');
+      expect(error(tool, { characterId: 'k', itemId: 'rope', name: 'Llave' })).toContain('"name"');
+      expect(error(tool, { characterId: 'k', name: 'a'.repeat(81) })).toContain('"name"');
+    }
+    const coins = { characterId: 'k', currency: 'gp' };
+    expect(args('change_coins', { ...coins, amount: -10_000 })).toMatchObject({ amount: -10_000 });
+    expect(error('change_coins', { ...coins, amount: -10_001 })).toContain('"amount"');
+    expect(error('change_coins', { ...coins, amount: 10_001 })).toContain('"amount"');
   });
 
   test('a rest is a kind, the day it is seen on, the days it lasts and whether it was interrupted, and no other number', () => {
@@ -258,6 +277,8 @@ describe('the catalogue', () => {
       'rest',
       'grant_xp',
       'give_item',
+      'take_item',
+      'change_coins',
       'give_homebrew',
     ]);
   });
@@ -335,7 +356,9 @@ describe('the catalogue', () => {
       go_to_place: ['placeId:id'],
       rest: ['kind:enum', 'day:integer', 'days?:integer', 'interrupted?:boolean'],
       grant_xp: ['amount:integer', 'characterIds?:ids'],
-      give_item: ['characterId:id', 'itemId:id', 'quantity?:integer'],
+      give_item: ['characterId:id', 'itemId?:id', 'name?:text', 'quantity?:integer'],
+      take_item: ['characterId:id', 'itemId?:id', 'name?:text', 'quantity?:integer'],
+      change_coins: ['characterId:id', 'amount:integer', 'currency:id'],
       give_homebrew: [
         'characterId:id',
         'name:text',

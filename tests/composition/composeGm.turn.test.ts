@@ -82,6 +82,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const applied: Record<string, unknown>[] = [];
   const searches: Record<string, unknown>[] = [];
   const gifts: Record<string, Record<string, unknown>>[] = [];
+  const awards: Record<string, unknown>[] = [];
   const proposal = {
     id: PROPOSAL,
     campaign_id: CAMPAIGN,
@@ -237,6 +238,10 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         gifts.push(args);
         return done(null);
       }
+      if (fn === 'character_award') {
+        awards.push(args);
+        return done('written');
+      }
       if (fn === 'approve_gm_proposal') return done(true);
       if (fn === 'append_game_event') {
         events.push(args);
@@ -258,6 +263,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     applied,
     searches,
     gifts,
+    awards,
     proposal,
   };
 }
@@ -407,6 +413,28 @@ describe('a whole turn through the composition', () => {
     expect(gift).toMatchObject({ p_campaign: CAMPAIGN, p_character: 'ch1' });
     const days = [before, after].map((at) => new Date(at).toISOString().slice(0, 10));
     expect(days).toContain(gift?.p_item?.madeOn);
+  });
+
+  test('gives coins to a character of the table', async () => {
+    const give = {
+      id: 'g',
+      name: 'change_coins',
+      arguments: { characterId: 'ch1', amount: 5, currency: 'gp' },
+    };
+    const { play, awards } = setup({
+      withRules: true,
+      steps: [answer({ toolCalls: [give] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      {
+        id: 'g',
+        name: 'change_coins',
+        ok: true,
+        data: { character: 'Kaela', what: 'po', amount: 5 },
+      },
+    ]);
+    expect(awards).toMatchObject([{ p_campaign: CAMPAIGN, p_body: { who: ['Kaela'], amount: 5 } }]);
   });
 
   test('spends the feet of the turn when the token it moves is in a combat', async () => {

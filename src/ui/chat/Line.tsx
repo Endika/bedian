@@ -63,6 +63,12 @@ export function Line({ line, speakers, now, face }: LineProps) {
           <p class="chat-rest">{line.text}</p>
         </Separator>
       );
+    case 'award':
+      return (
+        <Separator label={null}>
+          <p class="chat-rest">{line.text}</p>
+        </Separator>
+      );
     case 'action':
       return (
         <li class="chat-line chat-action">

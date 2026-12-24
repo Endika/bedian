@@ -80,9 +80,14 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const rested: { userId: string; body: unknown }[] = [];
   const combat = createFakeAiCombat();
   const gifts: unknown[][] = [];
+  const awards: unknown[][] = [];
   const run = createToolRunner({
     boards,
     combat,
+    award: async (...asked) => {
+      awards.push(asked);
+      return succeed(asked[1], { what: 'po' });
+    },
     giveHomebrew: async (...asked) => {
       gifts.push(asked);
       return succeed(asked[1], { item: 'Botas' });
@@ -116,7 +121,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, gifts, stub, run, rng, combat, keys, searching, rested };
+  return { boards, rolls, bodies, gifts, awards, stub, run, rng, combat, keys, searching, rested };
 }
 
 describe('move_token that ends short', () => {
@@ -745,27 +750,23 @@ describe('rest', () => {
 });
 
 describe('the tools without a use case yet', () => {
-  test.each([
-    'roll_passive',
-    'update_sheet',
-    'spawn_token',
-    'remove_token',
-    'grant_xp',
-    'give_item',
-  ])('%s answers not_available_yet and touches nothing', async (name) => {
-    const { run, boards, rolls, bodies } = setup();
-    const result = await run(context(), call(name, { tokenId: T1 }));
-    expect(result).toStrictEqual({
-      id: 'call-1',
-      name,
-      ok: false,
-      code: 'not_available_yet',
-      data: {},
-    });
-    expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
-    expect(boards.moves).toStrictEqual([]);
-    expect(rolls.rows).toStrictEqual([]);
-  });
+  test.each(['roll_passive', 'update_sheet', 'spawn_token', 'remove_token', 'grant_xp'])(
+    '%s answers not_available_yet and touches nothing',
+    async (name) => {
+      const { run, boards, rolls, bodies } = setup();
+      const result = await run(context(), call(name, { tokenId: T1 }));
+      expect(result).toStrictEqual({
+        id: 'call-1',
+        name,
+        ok: false,
+        code: 'not_available_yet',
+        data: {},
+      });
+      expect(bodies).toStrictEqual({ move: [], roll: [], patch: [], travel: [] });
+      expect(boards.moves).toStrictEqual([]);
+      expect(rolls.rows).toStrictEqual([]);
+    },
+  );
 });
 
 describe('search', () => {
@@ -848,4 +849,16 @@ test('gives an item under an id that is the same when the step is tried again', 
     [context({ callKey: 'step' }), asked, again],
     [context(), asked, KEY],
   ]);
+});
+
+test('gives and takes things and coins under a key that is the same when the step is tried again', async () => {
+  const { run, awards } = setup();
+  const calls = ['give_item', 'take_item', 'change_coins'].map((name) =>
+    call(name, { characterId: 'c' }),
+  );
+  for (const asked of calls) {
+    expect(await run(context({ callKey: 'step' }), asked)).toMatchObject({ ok: true });
+  }
+  const key = await uuidFromKey(webCryptoSha256, 'step', 0);
+  expect(awards).toStrictEqual(calls.map((asked) => [context({ callKey: 'step' }), asked, key]));
 });
