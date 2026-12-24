@@ -1,7 +1,12 @@
-import type { MoveToolDeps } from '../../src/server/ai/moveTool';
+import type { ToolRunnerDeps } from '../../src/server/ai/gmToolRunner';
 
-/** The hands of an AI at a table with no doors to open and no combat. */
-export const noDoors: Pick<MoveToolDeps, 'openDoors' | 'combats'> = {
+/** The hands of an AI at a table with no doors to open, no creature to bring in and no combat. */
+export const noDoors: Pick<
+  ToolRunnerDeps,
+  'openDoors' | 'combats' | 'creatureCalled' | 'placeMany'
+> = {
   openDoors: async () => ({ ok: false, error: 'unavailable' }),
+  creatureCalled: async () => null,
+  placeMany: async () => ({ ok: false, error: 'unavailable' }),
   combats: { current: async () => null },
 };

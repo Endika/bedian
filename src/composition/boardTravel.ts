@@ -30,7 +30,7 @@ type Shared = {
   gameEvents: GameEventStore;
 };
 
-/** How an AI takes the party to a place: its board is made and prepared the first time, and the party goes there. */
+/** How an AI takes the party to a place, whose board is made and prepared the first time, and how it puts tokens on a board. */
 export function composeTravel(
   { admin, profiles }: Pick<GmCompositionDeps, 'admin' | 'profiles'>,
   { boards, roles, newId, gameEvents }: Shared,
@@ -46,7 +46,7 @@ export function composeTravel(
     ambientScripts: new Set(),
     newId,
   });
-  return createPlaceTravel({
+  const travel = createPlaceTravel({
     places: createServerPlaceSource(admin),
     boards,
     async askForMap(campaignId, placeId, companionIds) {
@@ -91,4 +91,5 @@ export function composeTravel(
       newId,
     }),
   });
+  return { travel, placeMany };
 }

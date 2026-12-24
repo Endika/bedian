@@ -175,10 +175,11 @@ async function travel(
   profiles: GmCompositionDeps['profiles'] = { load: async () => null },
   dossier = makeLinkedDossier(),
   companionIds?: string[],
+  call: object = goTo(placeId, companionIds),
 ) {
   const world = fakeAdmin(existing, dossier);
   const requests: { context: unknown }[] = [];
-  const queue = [answer([goTo(placeId, companionIds)]), answer([])];
+  const queue = [answer([call]), answer([])];
   const handle = composeGm({
     admin: world.admin,
     gm: {
@@ -313,5 +314,47 @@ describe('go_to_place through the whole game master turn', () => {
         })),
       ],
     });
+  });
+});
+
+describe('spawn_token through the whole game master turn', () => {
+  const bandit = {
+    id: 'bandit',
+    name: 'Bandido',
+    sizes: ['medium'],
+    hitPoints: { average: 11 },
+    languages: { languageIds: ['common'], description: '' },
+  };
+  const spawn = (monsters: readonly unknown[] | null) =>
+    travel(
+      null,
+      PLACE,
+      { load: async () => (monsters && { monsters }) as unknown as RuleProfile },
+      makeLinkedDossier(),
+      undefined,
+      {
+        id: 's',
+        name: 'spawn_token',
+        arguments: { side: 'foe', label: 'Rufo', creature: 'bandido', x: 5, y: 2 },
+      },
+    );
+
+  test('puts somebody new on the board of the table, with the hit points of the creature', async () => {
+    const { body, rpcs } = await spawn([bandit]);
+    expect(body.tools).toMatchObject([
+      { ok: true, data: { tokenId: expect.any(String), maySpeak: true } },
+    ]);
+    expect(rpcs.find(({ fn }) => fn === 'board_apply_place_many')?.args).toMatchObject({
+      p_board_id: FROM,
+      p_tokens: [
+        { label: 'Rufo', side: 'foe', monster_id: 'bandit', x: 5, y: 2, hidden: false, hp_max: 11 },
+      ],
+    });
+  });
+
+  test('knows no creature while the rules cannot be read', async () => {
+    expect((await spawn(null)).body.tools).toMatchObject([
+      { ok: false, code: 'creature_not_found' },
+    ]);
   });
 });

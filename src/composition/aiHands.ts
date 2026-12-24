@@ -1,4 +1,5 @@
 import { awardOfCall } from '../application/ai/awardCall';
+import { creatureCalled } from '../application/ai/creatureCalled';
 import { homebrewOfCall } from '../application/ai/homebrewCall';
 import type { Sha256 } from '../domain/dice/commitment';
 import { cryptoRng } from '../infrastructure/random/cryptoRng';
@@ -53,7 +54,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const gameEvents = createServerGameEventStore(admin);
-  const travel = composeTravel(deps, { boards, roles, newId, gameEvents });
+  const { travel, placeMany } = composeTravel(deps, { boards, roles, newId, gameEvents });
   const sha256: Sha256 = async (data) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   const rng = cryptoRng((array) => crypto.getRandomValues(array));
@@ -155,6 +156,9 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    placeMany,
+    creatureCalled: async (profileId: string, name: string) =>
+      creatureCalled((await deps.profiles.load(profileId))?.monsters ?? [], name),
     rest,
     giveHomebrew,
     award,

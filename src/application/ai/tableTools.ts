@@ -1,5 +1,5 @@
-import { MAX_LABEL_LENGTH, TOKEN_SIDES } from '../../domain/board/GridMap';
-import { coordinate, flag, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from './toolSpec';
+import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
+import { coordinate, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from './toolSpec';
 
 /** What stands on the table: the sheets, the tokens, the combat and the place. */
 export const TABLE_TOOLS: readonly GmTool[] = [
@@ -14,14 +14,18 @@ export const TABLE_TOOLS: readonly GmTool[] = [
   },
   {
     name: 'spawn_token',
-    description: 'Put a new token on the board.',
+    description:
+      'Put on the board somebody who shows up in the story and has no token yet, in plain sight at the cell or as near as there is room. It answers with "tokenId", to act and speak with.',
     args: {
-      side: oneOf(TOKEN_SIDES, 'Whose side it is on', true),
+      side: oneOf(['neutral', 'foe'], 'Whether it is hostile to the party', true),
       label: text('The name shown on the board', MAX_LABEL_LENGTH),
       x: coordinate('column'),
       y: coordinate('row'),
-      monsterId: id('The compendium monster it is made from', false),
-      hidden: flag('Keep it hidden from the players until revealed'),
+      creature: text(
+        'The creature of the rules it is made from, by its name in Spanish, such as "Bandido": always for a foe, and for anybody who may end up in a fight',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
     },
   },
   {

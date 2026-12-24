@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { MAX_PASTED_TOKENS } from '../../../../src/domain/board/BoardToken';
-import { placeCast, type WantedPiece } from '../../../../src/domain/board/encounter/placePieces';
+import {
+  placeCast,
+  roomNear,
+  type WantedPiece,
+} from '../../../../src/domain/board/encounter/placePieces';
 import type { GridMap, SizeCategory, Terrain, Zone } from '../../../../src/domain/board/GridMap';
 import { galleryMap } from '../galleryMap';
 import { openMap, withDiagonal, withEdge, withTerrain, withWall } from '../moveFixtures';
@@ -318,5 +322,35 @@ describe('placing the people of a place', () => {
     expect(
       placeCast(openMap(20, 20), [], { name: '', foes: [], people: crowd, foesLurk: true }).left,
     ).toStrictEqual(crowd.slice(-1));
+  });
+});
+
+describe('the room nearest to a cell', () => {
+  test('is the cell itself when it is free, however near the party stands', () => {
+    expect(roomNear(openMap(5, 5), [standing(2, 1, 1, 'party')], 'medium', { x: 2, y: 2 })).toEqual(
+      {
+        x: 2,
+        y: 2,
+      },
+    );
+    expect(roomNear(openMap(6, 6), [], 'large', { x: 3, y: 2 })).toEqual({ x: 3, y: 2 });
+  });
+
+  test('is beside it when somebody stands there, and on its side of a wall', () => {
+    const map = withWall(openMap(3, 1), { x: 0, y: 0 }, { x: 1, y: 0 });
+    expect(roomNear(map, [standing(1, 0)], 'medium', { x: 1, y: 0 })).toEqual({ x: 2, y: 0 });
+  });
+
+  test('is the nearest ground of the map when the cell is none', () => {
+    const map = onlyGround(openMap(6, 1), [
+      [0, 0],
+      [4, 0],
+    ]);
+    expect(roomNear(map, [], 'medium', { x: 3, y: 0 })).toEqual({ x: 4, y: 0 });
+  });
+
+  test('is none off the map or when all is taken', () => {
+    expect(roomNear(openMap(2, 2), [], 'medium', { x: 2, y: 0 })).toBeNull();
+    expect(roomNear(openMap(1, 1), [standing(0, 0)], 'medium', { x: 0, y: 0 })).toBeNull();
   });
 });

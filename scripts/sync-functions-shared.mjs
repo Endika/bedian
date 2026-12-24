@@ -39,6 +39,7 @@ export const SHARED_SOURCES = [
   'src/application/ai/companionDraft.ts',
   'src/application/ai/companionInstructions.ts',
   'src/application/ai/companionPrompt.ts',
+  'src/application/ai/creatureCalled.ts',
   'src/application/ai/dossierCompletion.ts',
   'src/application/ai/dossierCompletionPrompt.ts',
   'src/application/ai/dossierDraft.ts',

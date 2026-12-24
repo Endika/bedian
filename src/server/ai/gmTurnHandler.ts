@@ -116,6 +116,9 @@ export function playGmTurn<Tool extends { name: string }>(
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
       speakers.add(tokenId);
     }
+    if (call.name === 'spawn_token' && result.data.maySpeak === true) {
+      speakers.add(result.data.tokenId as string);
+    }
     return result;
   };
   return playTurn(

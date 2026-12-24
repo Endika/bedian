@@ -1,6 +1,7 @@
 // Generated from src/domain/board/encounter/placePieces.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, MAX_PASTED_TOKENS } from '../BoardToken.ts';
-import { footprintCells } from '../footprint.ts';
+import type { Cell } from '../edges.ts';
+import { fitsAt, footprintCells } from '../footprint.ts';
 import { FOOTPRINT_OF, type GridMap, type SizeCategory, type Zone } from '../GridMap.ts';
 import { openGroundOf } from '../openGround.ts';
 import { regionsOf } from '../regions.ts';
@@ -63,25 +64,52 @@ const key = (map: GridMap, x: number, y: number): number => y * map.width + x;
 
 type Standing = Pick<BoardToken, 'x' | 'y' | 'size' | 'side'>;
 
-/** Where pieces may stand: the cells, any of the map when null, and the point they gather round. */
-type Space = { cells: ReadonlySet<number> | null; middle: { x: number; y: number } };
+/** Where pieces may stand: the cells, any of the map when null, the point they gather round and how far from the party they keep. */
+type Space = {
+  cells: ReadonlySet<number> | null;
+  middle: { x: number; y: number };
+  clearance: number;
+};
 
 /** The room of the map named like the place when there is exactly one, else the whole map. */
 function spaceOfPlace(map: GridMap, placeName: string): Space {
   const cells = roomOf(map, placeName);
-  return { cells, middle: middleOf(map, cells) };
+  return { cells, middle: middleOf(map, cells), clearance: PARTY_CLEARANCE };
+}
+
+/** The open ground around a cell, as far as a creature walks with no door to open, or null when the cell is not open ground. */
+function regionAt(map: GridMap, { x, y }: Cell): ReadonlySet<number> | null {
+  const region = regionsOf(map, openGroundOf(map)).find((cells) => cells.includes(key(map, x, y)));
+  return region ? new Set(region) : null;
+}
+
+/** The cell nearest to `at` with room for a creature of that size, on the same side of the walls and doors when `at` is open ground. */
+export function roomNear(
+  map: GridMap,
+  tokens: readonly Standing[],
+  category: SizeCategory,
+  at: Cell,
+): Cell | null {
+  if (!fitsAt(map, 1, at)) return null;
+  const half = FOOTPRINT_OF[category] / 2;
+  const [found] = placePieces(map, tokens, [{ category }], {
+    cells: regionAt(map, at),
+    middle: { x: at.x + half, y: at.y + half },
+    clearance: 0,
+  }).placed;
+  return found ? { x: found.x, y: found.y } : null;
 }
 
 /** The ground the party can walk to with no door to open, round the party; null when nobody of it is there. */
 function spaceOfParty(map: GridMap, tokens: readonly Standing[]): Space | null {
   const leader = tokens.find(({ side }) => side === 'party');
   if (!leader) return null;
-  const cell = key(map, leader.x, leader.y);
-  const region = regionsOf(map, openGroundOf(map)).find((cells) => cells.includes(cell));
-  return region
+  const cells = regionAt(map, leader);
+  return cells
     ? {
-        cells: new Set(region),
+        cells,
         middle: { x: leader.x + leader.size / 2, y: leader.y + leader.size / 2 },
+        clearance: PARTY_CLEARANCE,
       }
     : null;
 }
@@ -137,32 +165,32 @@ const asStanding = ({ x, y, category }: PlacedPiece): Standing => ({
  * Chooses the cells for the pieces on the open ground of a space.
  * They gather round its middle, the biggest first, never on a wall, a diagonal wall,
  * impassable or watery ground, nor under a prop with no way through, nor on a token of the board or a piece placed before. They keep
- * `PARTY_CLEARANCE` cells from the party where there is room to, and stand nearer when there is not.
+ * the clearance of the space from the party where there is room to, and stand nearer when there is not.
  * What finds no room is returned in `left`, never dropped. Ties keep the order of the scan, so the pieces
  * asked first and the cell nearest the top left corner come first (the sort is stable).
  */
-function placePieces(
+function placePieces<Piece extends Pick<WantedPiece, 'category'>>(
   map: GridMap,
   tokens: readonly Standing[],
-  wanted: readonly WantedPiece[],
-  { cells: room, middle }: Space,
-): PiecePlan {
+  wanted: readonly Piece[],
+  { cells: room, middle, clearance }: Space,
+): { placed: (Piece & Cell)[]; left: Piece[] } {
   const isOpenGround = openGroundOf(map);
   const taken = new Set(tokens.flatMap(footprintCells).map(({ x, y }) => key(map, x, y)));
   const watchers = tokens.filter(({ side }) => side === 'party');
   const nearParty = (x: number, y: number): boolean =>
     watchers.some(
       (token) =>
-        x >= token.x - PARTY_CLEARANCE &&
-        x < token.x + token.size + PARTY_CLEARANCE &&
-        y >= token.y - PARTY_CLEARANCE &&
-        y < token.y + token.size + PARTY_CLEARANCE,
+        x >= token.x - clearance &&
+        x < token.x + token.size + clearance &&
+        y >= token.y - clearance &&
+        y < token.y + token.size + clearance,
     );
   const order = wanted
     .map((foe, index) => ({ foe, index }))
     .sort((a, b) => FOOTPRINT_OF[b.foe.category] - FOOTPRINT_OF[a.foe.category]);
 
-  const placed = new Map<number, PlacedPiece>();
+  const placed = new Map<number, Piece & Cell>();
   for (const { foe, index } of order) {
     const size = FOOTPRINT_OF[foe.category];
     const fits: { x: number; y: number; far: boolean; distance: number }[] = [];

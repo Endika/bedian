@@ -346,16 +346,21 @@ describe('enums, booleans and scalars', () => {
     );
   });
 
-  test('hidden is a real boolean', () => {
+  test('who shows up in the story is a neutral or a foe, made from a creature or from none', () => {
     const base = { side: 'foe', label: 'L', x: 0, y: 0 };
-    expect(args('spawn_token', { ...base, hidden: false, monsterId: 'goblin' })).toStrictEqual({
-      ...base,
-      hidden: false,
-      monsterId: 'goblin',
-    });
-    expect(error('spawn_token', { ...base, hidden: 'yes' })).toBe(
-      'spawn_token: "hidden" must be true or false',
+    expect(args('spawn_token', base)).toStrictEqual(base);
+    expect(args('spawn_token', { ...base, creature: 'Bandido' })).toHaveProperty(
+      'creature',
+      'Bandido',
     );
+    expect(args('spawn_token', { ...base, side: 'neutral' })).toHaveProperty('side', 'neutral');
+    expect(error('spawn_token', { ...base, side: 'party' })).toBe(
+      'spawn_token: "side" must be one of neutral, foe',
+    );
+    const tool = GM_TOOLS.find(({ name }) => name === 'spawn_token');
+    expect(GM_TOOLS_IN_PLAY).toContain(tool);
+    expect(GM_COMBAT_TOOLS).toContain(tool);
+    expect(COMPANION_COMBAT_TOOLS).not.toContain(tool);
   });
 
   test('a sheet value is text, a finite number or a boolean', () => {

@@ -14,40 +14,42 @@ import type { ToolCall } from './gmPorts';
 import type { GiveHomebrew } from './homebrewGift';
 import { createMoveTool, type MoveToolDeps } from './moveTool';
 import type { TravelReply } from './placeTravel';
+import { createSpawnTool, type SpawnToolDeps } from './spawnTool';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
 export type { ToolContext, ToolResult } from './toolResult';
 
 export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
 
-export type ToolRunnerDeps = MoveToolDeps & {
-  boards: BoardStore;
-  /** The use case that changes a token, which shows a hidden one. */
-  patch(userId: string, body: unknown): Promise<PatchReply>;
-  /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */
-  search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
-  /** The roll use case. */
-  roll(userId: string, body: unknown): Promise<RollReply>;
-  /** Takes the table to a place of the dossier and brings the party along, as the game master. */
-  travel(
-    userId: string,
-    campaignId: string,
-    fromBoardId: string,
-    placeId: string,
-    companionIds: readonly string[],
-  ): Promise<TravelReply>;
-  /** The use case of the rest the game master's own button goes through. */
-  rest(userId: string, body: unknown): Promise<ApplyReply>;
-  /** Makes an item for a character and leaves it for its player. */
-  giveHomebrew: GiveHomebrew;
-  /** Gives a character coins or things of the story, or takes them away. */
-  award: GiveAward;
-  /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
-  combat: AiCombat;
-  newId(): string;
-  /** Makes the key of a call that has a name the same every time it is made. */
-  sha256: Sha256;
-};
+export type ToolRunnerDeps = MoveToolDeps &
+  SpawnToolDeps & {
+    boards: BoardStore;
+    /** The use case that changes a token, which shows a hidden one. */
+    patch(userId: string, body: unknown): Promise<PatchReply>;
+    /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */
+    search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
+    /** The roll use case. */
+    roll(userId: string, body: unknown): Promise<RollReply>;
+    /** Takes the table to a place of the dossier and brings the party along, as the game master. */
+    travel(
+      userId: string,
+      campaignId: string,
+      fromBoardId: string,
+      placeId: string,
+      companionIds: readonly string[],
+    ): Promise<TravelReply>;
+    /** The use case of the rest the game master's own button goes through. */
+    rest(userId: string, body: unknown): Promise<ApplyReply>;
+    /** Makes an item for a character and leaves it for its player. */
+    giveHomebrew: GiveHomebrew;
+    /** Gives a character coins or things of the story, or takes them away. */
+    award: GiveAward;
+    /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
+    combat: AiCombat;
+    newId(): string;
+    /** Makes the key of a call that has a name the same every time it is made. */
+    sha256: Sha256;
+  };
 
 /** What the model reads when the place has no map, so that the story does not stop for it. */
 const MAP_ASKED_FOR =
@@ -61,6 +63,7 @@ const MAP_ASKED_FOR =
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);
   const walk = createMoveTool(deps);
+  const spawn = createSpawnTool(deps);
 
   /** The key of what the call rolls or writes. */
   const keyOf = async ({ callKey }: ToolContext): Promise<string> =>
@@ -112,6 +115,11 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     });
     return reply.ok ? succeed(call, { version: reply.version }) : fail(call, reply.error);
   });
+
+  const spawnToken: ToolRunner = async (context, call) => {
+    const board = await boardOf(context);
+    return board ? spawn(context, call, board) : fail(call, 'board_not_found');
+  };
 
   async function goToPlace(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const reply = await deps.travel(
@@ -202,6 +210,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
     ['move_token', moveToken],
     ['reveal', reveal],
+    ['spawn_token', spawnToken],
     ['search', search],
     ['request_roll', requestRoll],
     ['go_to_place', goToPlace],

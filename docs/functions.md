@@ -547,8 +547,9 @@ Each turn is a loop of at most **4 steps** (`DEFAULT_TURN_LIMITS`):
    (`move_token` finds the route and calls the move handler; `request_roll` calls the roll
    handler). Everything that went wrong, with the code and for validation the reason, goes back to
    the model in the next step as a `turns` block, so it can correct itself. Tools with no use case
-   yet (`roll_passive`, `update_sheet`, `spawn_token`, `remove_token`, `grant_xp`, `give_item`) answer
-   `not_available_yet`. The tools of a fight (`apply_damage`, `heal`, `set_condition`, `stabilize`, `creature_roll`, and
+   yet (`roll_passive`, `update_sheet`, `remove_token`, `grant_xp`, `give_item`) answer
+   `not_available_yet`. `spawn_token` puts somebody who shows up in the story on the board, through the handler that places
+   tokens: near the cell it names, made from the creature it names (a foe always has one), and never with the name of a token of the board. The tools of a fight (`apply_damage`, `heal`, `set_condition`, `stabilize`, `creature_roll`, and
    in a combat `attack`, `force_save`, `take_action`, `start_combat` and `end_combat`) go through the same use cases as the
    `combat` function (see there), written as the AI (`ai_gm`, or `companion` with its seat), never as a person. The key of
    each call is derived from the key of the step, the step and the index of the call, so a retried step does not roll or spend

@@ -17,6 +17,7 @@ const IN_PLAY = new Set([
   'search',
   'request_roll',
   'reveal',
+  'spawn_token',
   'start_combat',
   'go_to_place',
   'apply_damage',
