@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.290.4](https://github.com/Endika/bedian/compare/v0.290.3...v0.290.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** draw a square or a street as one open space ([fe75d1f](https://github.com/Endika/bedian/commit/fe75d1f4df1750bf3ba4b00df2a20fede5b03433))
+* **gm:** keep foes from striking a fallen character in normal mode ([b38d804](https://github.com/Endika/bedian/commit/b38d8048c030b18ab77ef1b71196278164f8c557))
+
 ## [0.290.3](https://github.com/Endika/bedian/compare/v0.290.2...v0.290.3) (2026-12-23)
 
 
