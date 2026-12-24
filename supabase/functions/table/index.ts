@@ -8,6 +8,10 @@ import {
   createServerMembership,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
+import {
+  createServerSessionResumer,
+  type ServerSessionResumerApi,
+} from '../_shared/src/infrastructure/supabase/serverSessionResumer.ts';
 import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { answerWith, createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
@@ -45,6 +49,7 @@ Deno.serve(
       createMessageHandler({
         store: createServerGameEventStore(admin as unknown as ServerGameLogApi),
         membership: createServerMembership(admin as unknown as ServerRollsApi),
+        sessions: createServerSessionResumer(admin as unknown as ServerSessionResumerApi),
       }),
     ),
   }),

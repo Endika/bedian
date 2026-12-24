@@ -10,13 +10,19 @@ const body = { campaignId: CAMPAIGN, requestKey: KEY, style: 'action', text: 'Ab
 function setup() {
   const log = createFakeGameLog();
   log.seat(CAMPAIGN, 'ana');
+  const resumed: { campaignId: string; before: number }[] = [];
   const handle = createMessageHandler({
+    sessions: {
+      resume: async (campaignId) => {
+        resumed.push({ campaignId, before: log.store.rows.length });
+      },
+    },
     store: log.store,
     membership: {
       roleOf: async (_campaign, user) => (user === 'ana' ? 'player' : null),
     },
   });
-  return { log, handle };
+  return { log, handle, resumed };
 }
 
 describe('a message', () => {
@@ -51,6 +57,14 @@ describe('a message', () => {
     const { log, handle } = setup();
     await handle('ana', { ...body, style: 'ooc', tokenId: TOKEN });
     expect(log.store.rows[0]?.body).toStrictEqual({ style: 'ooc', text: 'Abro la puerta' });
+  });
+
+  test('takes the adventure up again before it is written, unless it is out of character', async () => {
+    const { handle, resumed } = setup();
+    await handle('ana', { ...body, style: 'ooc' });
+    expect(resumed).toStrictEqual([]);
+    await handle('ana', { ...body, requestKey: TOKEN });
+    expect(resumed).toStrictEqual([{ campaignId: CAMPAIGN, before: 1 }]);
   });
 
   test('is refused when the body is not a message', async () => {

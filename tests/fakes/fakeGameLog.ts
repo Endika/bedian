@@ -93,6 +93,7 @@ export function createFakeGameLog(options: FakeGameLogOptions = {}): FakeGameLog
         membership: {
           roleOf: async (campaignId, who) => roles.get(roleKey(campaignId, who)) ?? null,
         },
+        sessions: { resume: async () => {} },
       });
       const readable = (campaignId: string): Stored[] => {
         const role = roles.get(roleKey(campaignId, userId));

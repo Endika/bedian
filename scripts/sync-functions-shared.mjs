@@ -176,6 +176,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/serverFighters.ts',
   'src/infrastructure/supabase/serverHomebrewTables.ts',
   'src/infrastructure/supabase/serverGameLogStore.ts',
+  'src/infrastructure/supabase/serverSessionResumer.ts',
   'src/infrastructure/supabase/serverMapLibrary.ts',
   'src/infrastructure/supabase/serverPartyVitals.ts',
   'src/infrastructure/supabase/serverPlaceSource.ts',
