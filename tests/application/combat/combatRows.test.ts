@@ -41,7 +41,7 @@ describe('the rows of the order', () => {
       portraitAssetId: 'asset-1',
       defaultPortrait: 'elfo-f-magico',
       tokenId: 'p1',
-      hp: { state: 'bloodied', word: 'Malherido', numbers: '8/20 PG', fill: 0.4 },
+      hp: { state: 'bloodied', word: 'Muy mal', numbers: '8/20 PG', fill: 0.4 },
       badges: [
         { name: 'Derribado', code: 'De' },
         { name: 'Cansancio 2', code: 'C2' },

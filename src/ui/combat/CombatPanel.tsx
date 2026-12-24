@@ -60,7 +60,9 @@ export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
               </span>
               <span class="combat-who">
                 <strong class="combat-name">{name}</strong>
-                {entry.mine ? <small class="combat-you"> {YOU_MARK}</small> : null}
+                {entry.mine && entry.controller !== 'companion' ? (
+                  <small class="combat-you"> {YOU_MARK}</small>
+                ) : null}
                 {hp ? (
                   <span class="combat-hp" data-state={hp.state}>
                     {hp.fill === null ? null : (

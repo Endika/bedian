@@ -16,10 +16,10 @@ describe('the words for a state', () => {
   test('are one for each state', () => {
     expect(Object.keys(HP_STATE_LABELS).sort()).toStrictEqual([...HP_STATES].sort());
     expect(HP_STATE_LABELS).toStrictEqual({
-      unhurt: 'Ileso',
-      hurt: 'Herido',
-      bloodied: 'Malherido',
-      down: 'Caído',
+      unhurt: 'Sin heridas',
+      hurt: 'Con heridas',
+      bloodied: 'Muy mal',
+      down: 'Fuera de combate',
     });
   });
 });
@@ -38,7 +38,7 @@ describe('the marks of the game master', () => {
         size: 2,
         state: 'bloodied',
         numbers: { current: 5, max: 20 },
-        text: 'Orco: 5 de 20 PG, malherido',
+        text: 'Orco: 5 de 20 PG, muy mal',
       },
       {
         id: 'p1',
@@ -47,7 +47,7 @@ describe('the marks of the game master', () => {
         size: 1,
         state: 'unhurt',
         numbers: { current: 20, max: 20 },
-        text: 'Aldara: 20 de 20 PG, ileso',
+        text: 'Aldara: 20 de 20 PG, sin heridas',
       },
     ]);
   });
@@ -55,7 +55,7 @@ describe('the marks of the game master', () => {
   test('call a token at 0 down, which stays on the board', () => {
     expect(hpMarks([foe({ hpCurrent: 0, hpMax: 9 })], true)[0]).toMatchObject({
       state: 'down',
-      text: 'Orco: 0 de 9 PG, caído',
+      text: 'Orco: 0 de 9 PG, fuera de combate',
     });
   });
 });
@@ -78,14 +78,16 @@ describe('the marks of a player', () => {
     );
     expect(marks.map(({ numbers }) => numbers)).toStrictEqual([null, null]);
     expect(marks.map(({ state }) => state)).toStrictEqual(['bloodied', 'bloodied']);
-    expect(marks.map(({ text }) => text)).toStrictEqual(['Orco: malherido', 'Orco: malherido']);
+    expect(marks.map(({ text }) => text)).toStrictEqual(['Orco: muy mal', 'Orco: muy mal']);
   });
 });
 
 describe('hpSummary', () => {
   test('tells every mark in words', () => {
     const marks = hpMarks([foe({ hpCurrent: 5, hpMax: 20 }), ally({ hpState: 'hurt' })], true);
-    expect(hpSummary(marks)).toBe('Puntos de golpe: Orco: 5 de 20 PG, malherido; Aldara: herido.');
+    expect(hpSummary(marks)).toBe(
+      'Puntos de golpe: Orco: 5 de 20 PG, muy mal; Aldara: con heridas.',
+    );
   });
 
   test('says nothing when there is nothing to say', () => {

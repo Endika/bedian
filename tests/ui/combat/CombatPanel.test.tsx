@@ -107,6 +107,13 @@ describe('the panel of the combat', () => {
     expect(rows[1]?.textContent).not.toContain('(tú)');
   });
 
+  test('does not call the person by a companion that the AI plays for them', () => {
+    show([
+      entry({ position: 1, label: 'Aria', tokenIds: ['p1'], mine: true, controller: 'companion' }),
+    ]);
+    expect(screen.queryByText('(tú)')).toBeNull();
+  });
+
   test('names a group with its count and a slot not seen «Desconocido», with a question mark', () => {
     show(order);
     expect(screen.getByText('Goblin (3)')).toBeTruthy();
@@ -125,10 +132,10 @@ describe('the panel of the combat', () => {
     show([...order, entry({ position: 4, label: 'Ogro', side: 'foe', tokenIds: ['o1'] })]);
     const rows = document.querySelectorAll('.combat-row');
     expect(rows[0]?.querySelector('.combat-hp')?.getAttribute('data-state')).toBe('bloodied');
-    expect(rows[0]?.querySelector('.combat-hp-word')?.textContent).toBe('Malherido · 8/20 PG');
+    expect(rows[0]?.querySelector('.combat-hp-word')?.textContent).toBe('Muy mal · 8/20 PG');
     const fill = rows[0]?.querySelector('.combat-hp-fill') as HTMLElement;
     expect(fill.style.width).toBe('40%');
-    expect(rows[3]?.querySelector('.combat-hp-word')?.textContent).toBe('Caído');
+    expect(rows[3]?.querySelector('.combat-hp-word')?.textContent).toBe('Fuera de combate');
     expect(rows[3]?.querySelector('.combat-hp-bar')).toBeNull();
     expect(rows[1]?.querySelector('.combat-hp')).toBeNull();
     expect(rows[2]?.querySelector('.combat-hp')).toBeNull();
