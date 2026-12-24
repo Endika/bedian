@@ -1,5 +1,6 @@
 // Generated from src/server/ai/townDraftHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import {
+  castNames,
   MAX_TOWN_REQUEST_LENGTH,
   MAX_TOWNSFOLK,
   type Town,
@@ -7,7 +8,7 @@ import {
   townsfolk,
 } from '../../domain/ambient/Town.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
-import { fields, reader, whole } from '../../domain/shared/schema.ts';
+import { fields, optional, reader, whole } from '../../domain/shared/schema.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import { uuid, written } from '../body.ts';
 import type { BudgetScope, CampaignTables, TextModelPort } from './dossierPorts.ts';
@@ -27,6 +28,8 @@ const parseTownDraftBody = reader(
     request: written(MAX_TOWN_REQUEST_LENGTH),
     count: whole(1, MAX_TOWNSFOLK),
     people: townsfolk,
+    // The screen of a version before this one sends none.
+    cast: optional(castNames, []),
   }),
 );
 
@@ -34,6 +37,7 @@ export type TownDraftInput = {
   request: string;
   count: number;
   people: readonly Townsperson[];
+  cast: readonly string[];
   tableSettings: TableSettings;
 };
 

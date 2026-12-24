@@ -36,7 +36,7 @@ const nobody = (): Townsperson => ({
  * The people of a place while the game master writes them. They are kept apart from the dossier, with a button of their
  * own; what the AI writes is kept at once, for it was paid for, even if nobody is looking when it arrives.
  */
-export function useTown(campaignId: string, place: DossierPlace) {
+export function useTown(campaignId: string, place: DossierPlace, cast: readonly string[]) {
   const { towns, writer } = useServices();
   const [town, setTown] = useState<Town | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -117,7 +117,13 @@ export function useTown(campaignId: string, place: DossierPlace) {
       }
       setBusy(true);
       setNotice({ kind: 'said', text: TOWN_WORKING_MESSAGE });
-      const drafted = await writer.draftTown({ campaignId, request, count, people: tidy.people });
+      const drafted = await writer.draftTown({
+        campaignId,
+        request,
+        count,
+        people: tidy.people,
+        cast,
+      });
       if (drafted.ok) return keep(drafted.value, townWrittenMessage(drafted.value));
       setBusy(false);
       setNotice({ kind: 'failed', text: townWriterErrorMessage(drafted) });

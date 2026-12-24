@@ -10,6 +10,7 @@ const INPUT = {
   request: 'El mercado.',
   count: 4,
   people: [],
+  cast: [],
   portraits: [{ id: 'gente-nina', name: 'Niña' }],
   tableSettings: DEFAULT_TABLE_SETTINGS,
 };

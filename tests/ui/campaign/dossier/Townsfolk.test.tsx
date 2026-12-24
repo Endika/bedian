@@ -46,6 +46,7 @@ async function open(stored = TOWN, options: { place?: typeof PLACE; failure?: 'n
       <Townsfolk
         campaignId={campaignId}
         place={options.place ?? PLACE}
+        cast={['Pip']}
         name="Lugar 1: El mercado"
       />
     </ServicesProvider>,
@@ -121,7 +122,7 @@ test('the AI peoples the place, and what it writes is kept at once', async () =>
   expect(await screen.findByText(townWrittenMessage(TOWN))).toBeTruthy();
   expect(kept()).toStrictEqual(TOWN);
   expect(writer.townRequests.map(({ request }) => request)).toStrictEqual([
-    { campaignId, request: 'El mercado: Junto al lago', count: 5, people: [] },
+    { campaignId, request: 'El mercado: Junto al lago', count: 5, people: [], cast: ['Pip'] },
   ]);
 });
 
