@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.9](https://github.com/Endika/bedian/compare/v0.307.8...v0.307.9) (2026-12-24)
+
+
+### Bug Fixes
+
+* let the AI game master know who is out of sight, whom a walk reveals and who rolls ([4df1677](https://github.com/Endika/bedian/commit/4df1677bd81ba5e46de30df4949c554d01e7f2dc))
+
 ## [0.307.8](https://github.com/Endika/bedian/compare/v0.307.7...v0.307.8) (2026-12-24)
 
 
