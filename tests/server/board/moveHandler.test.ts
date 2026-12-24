@@ -667,6 +667,17 @@ describe('a move in a combat', () => {
     expect(await goer('gm', 'outside')).toMatchObject({ reason: 'too_far' });
   });
 
+  test('goes as far as the game master says at a table that knows nothing of combats', async () => {
+    const store = table();
+    store.board.tokens[0] = boardToken({ id: T1, x: 1, y: 1, speedFeet: 5 });
+    const path: [number, number][] = [
+      [2, 1],
+      [1, 1],
+      [2, 1],
+    ];
+    expect(await setup(store).move('gm', T1, path)).toMatchObject({ ok: true, cost: 15 });
+  });
+
   test('moves a player whose board has no combat as it always did', async () => {
     const { store, walk } = combatSetup({ kind: 'none' });
     expect(await walk('u1', T1, [[2, 1]])).toMatchObject({ ok: true, cost: 5 });

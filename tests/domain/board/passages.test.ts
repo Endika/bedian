@@ -62,6 +62,11 @@ describe('the way in from a map that is joined by none', () => {
     expect(wayInFrom(walled, from, { x: 8, y: 4 })).toStrictEqual({ x: 2, y: 3 });
   });
 
+  test('is the first of two cells as far and as near to the entrance', () => {
+    const split = withTerrain(to, { x: 0, y: 3 }, 'impassable');
+    expect(wayInFrom(split, from, { x: 8, y: 4 })).toStrictEqual({ x: 0, y: 2 });
+  });
+
   test('is the entrance itself when nobody could stand on it', () => {
     const blocked = withTerrain(to, { x: 3, y: 3 }, 'impassable');
     expect(wayInFrom(blocked, from, { x: 8, y: 4 })).toStrictEqual({ x: 3, y: 3 });
