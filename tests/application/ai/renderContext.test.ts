@@ -196,6 +196,15 @@ describe('rendering the context', () => {
         languageIds: [],
         weaponIds: [],
       },
+      equipment: [
+        { itemId: 'longsword', quantity: 1, equipped: true },
+        { itemId: 'rope', quantity: 2, equipped: false },
+      ],
+      keepsakes: [
+        { name: 'Llave de bronce', quantity: 1 },
+        { name: 'Reloj', quantity: 3 },
+      ],
+      coins: { gp: 12, sp: 0 },
       personality: { traits: 'Brave', ideals: '', bonds: '', flaws: '', relationships: '' },
     });
     expect(renderParty([{ character: aldara, tokenId: 't-1' }], full, 'm')).toBe(
@@ -206,6 +215,9 @@ describe('rendering the context', () => {
         'Abilities: str 10 (+0), dex 10 (+0), con 10 (+0), int 10 (+0), wis 10 (+0), cha 10 (+0)',
         'Saving throws: str +2*, dex +0, con +2*, int +0, wis +0, cha +0',
         'Skills: athletics +2, intimidation +2',
+        'Equipment: longsword (in use), rope x2',
+        'Things of the story: "Llave de bronce", "Reloj" x3',
+        'Coins: 12 gp',
         'Personality: "Brave"',
       ].join('\n'),
     );
@@ -232,7 +244,17 @@ describe('rendering the context', () => {
         'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
         'Spell slots: level 1: 2',
+        'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
+        'Things of the story: none',
+        'Coins: 13 gp',
       ].join('\n'),
+    );
+  });
+
+  test('says that a character carries nothing', () => {
+    const bare = makeCharacter({ equipment: [], coins: { gp: 0 } });
+    expect(renderParty([{ character: bare, tokenId: null }], full, 'm')).toMatch(
+      /\nEquipment: none\nThings of the story: none\nCoins: none$/,
     );
   });
 

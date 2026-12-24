@@ -16,6 +16,7 @@ import { EquipmentImage, Facts } from '../../compendium/parts';
 import type { BlockProps } from './blocks';
 import { HomebrewItems } from './Homebrew';
 import { ItemPicker } from './ItemPicker';
+import { Keepsakes } from './Keepsakes';
 import { NumberField } from './NumberField';
 
 export function Proficiencies({ model }: BlockProps) {
@@ -188,6 +189,7 @@ export function Equipment({ model, profile, character, change, origin, gifts }: 
         origin={origin}
         gifts={gifts}
       />
+      <Keepsakes character={character} change={change} />
       <h3>Monedas</h3>
       <ul class="sheet-coins">
         {model.coins.map((coin) => (

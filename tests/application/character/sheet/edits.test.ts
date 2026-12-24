@@ -3,6 +3,7 @@ import {
   adjustHitPoints,
   editIssues,
   MAX_COINS,
+  MAX_KEEPSAKES,
   MAX_STACK,
   MAX_TEMPORARY_HIT_POINTS,
   parseCount,
@@ -13,8 +14,10 @@ import {
   withEquipped,
   withExperience,
   withItem,
+  withKeepsake,
   withNotes,
   withoutItem,
+  withoutKeepsake,
   withPersonality,
   withQuantity,
   withRestoredItem,
@@ -238,5 +241,38 @@ describe('experience', () => {
     expect(withExperience(fighterAt(1, 100), profile, -50).xp).toBe(100);
     const top = Math.max(...profile.xpByLevel);
     expect(withExperience(fighterAt(1, top - 1), profile, 10).xp).toBe(top);
+  });
+});
+
+describe('things of the story', () => {
+  const bare = fighterAt(1, 0);
+
+  test('are added to those of the same name, up to a full stack', () => {
+    const one = withKeepsake(withKeepsake(bare, 'Llave', 1), 'Reloj', 2);
+    expect(one.keepsakes).toStrictEqual([
+      { name: 'Llave', quantity: 1 },
+      { name: 'Reloj', quantity: 2 },
+    ]);
+    expect(withKeepsake(one, 'Reloj', 3).keepsakes).toStrictEqual([
+      { name: 'Llave', quantity: 1 },
+      { name: 'Reloj', quantity: 5 },
+    ]);
+    expect(withKeepsake(one, 'Llave', MAX_STACK).keepsakes?.[0]?.quantity).toBe(MAX_STACK);
+    expect(withKeepsake(bare, 'Moneda', MAX_STACK + 1).keepsakes?.[0]?.quantity).toBe(MAX_STACK);
+  });
+
+  test('are put down by name, and a sheet with none has no list', () => {
+    const two = withKeepsake(withKeepsake(bare, 'Llave', 1), 'Reloj', 2);
+    expect(withoutKeepsake(two, 'Llave').keepsakes).toStrictEqual([{ name: 'Reloj', quantity: 2 }]);
+    expect(withoutKeepsake(withKeepsake(bare, 'Llave', 1), 'Llave')).toStrictEqual(bare);
+    expect(withoutKeepsake(bare, 'Llave')).toStrictEqual(bare);
+  });
+
+  test('fill the bag, which then takes only more of the same', () => {
+    let full = bare;
+    for (let n = 0; n < MAX_KEEPSAKES; n += 1) full = withKeepsake(full, `Cosa ${n}`, 1);
+    expect(full.keepsakes).toHaveLength(MAX_KEEPSAKES);
+    expect(withKeepsake(full, 'Otra', 1)).toBe(full);
+    expect(withKeepsake(full, 'Cosa 0', 1).keepsakes?.[0]?.quantity).toBe(2);
   });
 });

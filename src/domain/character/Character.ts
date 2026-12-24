@@ -91,6 +91,12 @@ export interface StartingEquipmentChoice {
   readonly backgroundPackageId: string;
 }
 
+/** Something of the story that is in no book of rules, such as a key or a letter; the name tells one from another. */
+export interface Keepsake {
+  readonly name: string;
+  readonly quantity: number;
+}
+
 /** An item bought with the coins of the starting equipment. */
 export interface PurchasedItem {
   readonly itemId: string;
@@ -198,6 +204,8 @@ export interface Character {
   readonly equipment: readonly EquipmentEntry[];
   /** The items made up for the character; left out when there are none, so that an older reader still reads the sheet. */
   readonly homebrew?: readonly HomebrewItem[];
+  /** The things of the story the character carries; left out when there are none, for the same reason. */
+  readonly keepsakes?: readonly Keepsake[];
   /** The coins the character has, by currency id. */
   readonly coins: Readonly<Record<string, number>>;
   readonly spells: CharacterSpells;

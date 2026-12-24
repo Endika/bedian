@@ -1,4 +1,9 @@
-import type { Character, EquipmentEntry, Personality } from '../../../domain/character/Character';
+import type {
+  Character,
+  EquipmentEntry,
+  Keepsake,
+  Personality,
+} from '../../../domain/character/Character';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 import { clamp } from '../../../domain/shared/clamp';
 import {
@@ -10,6 +15,8 @@ import {
 
 export const MAX_STACK = 9999;
 export const MAX_COINS = 999999;
+export const MAX_KEEPSAKE_NAME = 80;
+export const MAX_KEEPSAKES = 60;
 export const MAX_TEMPORARY_HIT_POINTS = 999;
 
 const NO_PERSONALITY: Personality = {
@@ -115,6 +122,36 @@ export function withItem(character: Character, itemId: string, quantity: number)
         ],
   };
 }
+
+/** With no things of the story the sheet has no list of them, so that an older reader still reads it. */
+function withKeepsakes(character: Character, keepsakes: readonly Keepsake[]): Character {
+  const { keepsakes: _before, ...rest } = character;
+  return keepsakes.length === 0 ? rest : { ...rest, keepsakes };
+}
+
+/** Adds a thing of the story to those of the same name, or as a new one; a full list takes no new ones. */
+export function withKeepsake(character: Character, name: string, quantity: number): Character {
+  const held = character.keepsakes ?? [];
+  if (held.some((one) => one.name === name)) {
+    return withKeepsakes(
+      character,
+      held.map((one) =>
+        one.name === name
+          ? { ...one, quantity: clamp(one.quantity + quantity, 1, MAX_STACK) }
+          : one,
+      ),
+    );
+  }
+  if (held.length >= MAX_KEEPSAKES) return character;
+  return withKeepsakes(character, [...held, { name, quantity: clamp(quantity, 1, MAX_STACK) }]);
+}
+
+/** Puts every thing of that name down. */
+export const withoutKeepsake = (character: Character, name: string): Character =>
+  withKeepsakes(
+    character,
+    (character.keepsakes ?? []).filter((one) => one.name !== name),
+  );
 
 /** The armors that cannot be worn at the same time as an item: a character wears one suit and one shield. */
 export const armorRivals = (profile: RuleProfile, itemId: string): readonly string[] =>
