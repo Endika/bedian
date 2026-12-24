@@ -11,6 +11,10 @@ import {
   startAdventure,
 } from '../../../../src/application/campaign/play/startAdventure';
 import type { Trip } from '../../../../src/application/campaign/play/travel';
+import type {
+  SessionChange,
+  SessionResult,
+} from '../../../../src/application/table/SessionGateway';
 import { GM_THINKING } from '../../../../src/application/table/turnBanner';
 import { id, makeLinkedDossier } from '../../../domain/campaign/dossier/dossierFixtures';
 
@@ -25,12 +29,14 @@ type Setup = {
   } | null>;
   trip?: SceneOutcome;
   story?: GmResult<StoryOpened>;
+  session?: SessionResult<SessionChange>;
 };
 
 function setup(options: Setup = {}) {
   const trips: Trip[] = [];
   const said: string[] = [];
   let opened = 0;
+  const steps: string[] = [];
   const deps: StartAdventureDeps = {
     dossiers: {
       currentScene: async () => options.current ?? { ok: true, value: null },
@@ -40,7 +46,14 @@ function setup(options: Setup = {}) {
     gm: {
       openStory: async () => {
         opened += 1;
+        steps.push('story');
         return options.story ?? { ok: true, value: { narrated: 2 } };
+      },
+    },
+    sessions: {
+      start: async (campaignId) => {
+        steps.push(`session of ${campaignId}`);
+        return options.session ?? { ok: true, value: { changed: true, session: null } };
       },
     },
     travel: async (trip) => {
@@ -56,7 +69,7 @@ function setup(options: Setup = {}) {
     },
     progress: (message) => said.push(message),
   };
-  return { deps, trips, said, opened: () => opened };
+  return { deps, trips, said, steps, opened: () => opened };
 }
 
 describe('starting the adventure', () => {
@@ -69,6 +82,12 @@ describe('starting the adventure', () => {
     expect(trips[0]?.encounters).toHaveLength(1);
     expect(said).toStrictEqual([PREPARING_SCENE_MESSAGE, GM_THINKING]);
     expect(opened()).toBe(1);
+  });
+
+  test('opens a session before the story, and tells the story even when it cannot', async () => {
+    const { deps, steps } = setup({ session: { ok: false, error: 'network' } });
+    expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({ ok: true, boardId: 'b1' });
+    expect(steps).toStrictEqual(['session of c1', 'story']);
   });
 
   test('does not travel again when a scene is already the current one', async () => {
