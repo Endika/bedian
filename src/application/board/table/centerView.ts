@@ -21,7 +21,7 @@ export function centerOn(
 const isPortrait = (screen: Size): boolean => screen.height > screen.width;
 
 /**
- * Where the table starts on a small screen, and starts again when it turns or changes width: the whole
+ * Where the table starts for whoever has a token on it or a small screen, and starts again when it turns or changes width: the whole
  * map when it shows with cells of a readable size or there is no token to look at, and otherwise the
  * token in the middle of the screen at that size. A change of height alone (the bar of a phone
  * browser hides and shows) is left to the view the person has, so null is answered for it.

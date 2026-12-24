@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Seat } from '../../../src/application/campaign/CampaignSeats';
-import { turnBanner, UNAVAILABLE_TEXT } from '../../../src/application/table/turnBanner';
+import {
+  aiThinking,
+  turnBanner,
+  UNAVAILABLE_TEXT,
+} from '../../../src/application/table/turnBanner';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
 import { turnState } from '../../fakes/fakeTurn';
 
@@ -11,6 +15,16 @@ const seats: Pick<Seat, 'id' | 'characters'>[] = [
 const gm = { isGm: true };
 const player = { isGm: false };
 const ai = (changes = {}) => turnState({ phase: 'gm', gmStep: 'ai', ...changes });
+
+test('the table waits, and says for whom, only while the AI that runs it answers', () => {
+  expect(aiThinking(ai(), true)).toBe('El máster está pensando…');
+  expect(aiThinking(turnState({ phase: 'companions' }), true)).toBe(
+    'Los compañeros están pensando su turno…',
+  );
+  expect(aiThinking(ai(), false)).toBeNull();
+  expect(aiThinking(turnState(), true)).toBeNull();
+  expect(aiThinking(turnState({ phase: 'gm', gmStep: 'person' }), true)).toBeNull();
+});
 
 describe('the players', () => {
   test('are asked what they do', () => {

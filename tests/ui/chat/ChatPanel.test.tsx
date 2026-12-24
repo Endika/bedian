@@ -41,7 +41,7 @@ const speakers = createSpeakers({
 
 type Extras = Pick<
   ComponentProps<typeof ChatPanel>,
-  'rolling' | 'now' | 'tokens' | 'isGm' | 'selectedId' | 'asGm'
+  'rolling' | 'now' | 'tokens' | 'thinking' | 'onReading' | 'isGm' | 'selectedId' | 'asGm'
 >;
 
 function Chat({
@@ -109,6 +109,30 @@ function setup(
 const write = (text: string) =>
   fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: text } });
 const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar' }));
+
+describe('while the AI works out its answer', () => {
+  test('says so, keeps what was written and lets nobody send', async () => {
+    const { fake } = setup(undefined, [K1], {}, true, { thinking: 'El máster está pensando…' });
+    expect(screen.getByText('El máster está pensando')).toBeTruthy();
+    expect(screen.queryByText(/próxima respuesta/)).toBeNull();
+    const box = screen.getByLabelText<HTMLTextAreaElement>('Tu mensaje');
+    expect(box.readOnly).toBe(true);
+    write('Abro la puerta');
+    send();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(box.value).toBe('Abro la puerta');
+    expect(screen.queryByRole('button', { name: 'Enviar' })?.hasAttribute('disabled')).toBe(true);
+    expect(await fake.as('ana').latest(CAMPAIGN)).toMatchObject({ value: { events: [] } });
+  });
+
+  test('tells who reads or writes', () => {
+    const onReading = vi.fn();
+    setup(undefined, [K1], {}, false, { onReading });
+    fireEvent.focusIn(screen.getByLabelText('Tu mensaje'));
+    fireEvent.touchEnd(screen.getByRole('log'));
+    expect(onReading).toHaveBeenCalledTimes(2);
+  });
+});
 
 describe('while the round is past the players', () => {
   const NOTE = 'Se tendrá en cuenta en la próxima respuesta del máster';

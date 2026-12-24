@@ -52,12 +52,13 @@ function reduceMotion() {
 describe('the round', () => {
   const NOTE = 'Se tendrá en cuenta en la próxima respuesta del máster';
 
-  test('is on a banner above the chat, with the note for the chat once it is past the players', async () => {
+  test('is on a banner above the chat, which takes nothing more while the AI answers', async () => {
     const { auth, campaigns } = await seat();
     const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', openedBy: 'other' }));
     renderApp('/bedian/mesa', { auth, campaigns, turn });
     expect(await screen.findByText('El máster está pensando…')).toBeTruthy();
-    expect(screen.getByText(NOTE)).toBeTruthy();
+    expect(screen.getByPlaceholderText('Espera un momento…')).toHaveProperty('readOnly', true);
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   test('asks the players what they do when it is their turn, and the chat has no note', async () => {
