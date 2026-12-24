@@ -377,6 +377,22 @@ describe('the links of the dossier', () => {
     });
   });
 
+  test('a creature may go by another name, of up to 40 characters', () => {
+    const read = (name: unknown) => {
+      const parsed = parseDossier(withFoes([{ monsterId: 'rat', count: 1, name }]));
+      return parsed.ok ? parsed.dossier.encounters[0]?.foeList[0] : parsed.issue;
+    };
+    expect(read(' La viuda ')).toStrictEqual({ monsterId: 'rat', count: 1, name: 'La viuda' });
+    expect(read('ñ'.repeat(40))).toMatchObject({ name: 'ñ'.repeat(40) });
+    for (const none of [undefined, '', '  ']) {
+      expect(read(none)).toStrictEqual({ monsterId: 'rat', count: 1 });
+    }
+    const path = 'encounters[0].foeList[0].name';
+    expect(read('n'.repeat(41))).toStrictEqual({ path, reason: 'too_long' });
+    expect(read('La\nviuda')).toStrictEqual({ path, reason: 'new_line' });
+    expect(read(7)).toStrictEqual({ path, reason: 'not_text' });
+  });
+
   test('a creature is a lowercase slug of up to 64 characters, once in the list', () => {
     const at = (monsterId: unknown) => issueOf(withFoes([{ monsterId, count: 1 }]));
     for (const ok of ['a', 'giant-rat', 'a1-b2-c3', '0', 'a'.repeat(64)]) {

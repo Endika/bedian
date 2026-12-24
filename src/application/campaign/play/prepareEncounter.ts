@@ -58,7 +58,7 @@ export async function prepareEncounter(
   const { map, tokens, version } = view.value;
 
   const { wanted: foes, unknown } = foesToPlace(foeList, tokens, monsters);
-  const absent = peopleToPlace(people, tokens);
+  const absent = peopleToPlace(people, [...tokens, ...foes]);
   if (foes.length + absent.length === 0) {
     return unknown.length === 0
       ? { ok: true, message: ENCOUNTER_READY_MESSAGE, placed: 0 }

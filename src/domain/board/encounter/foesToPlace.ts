@@ -24,7 +24,7 @@ function labelOf(name: string, number: number | null): string {
 /**
  * What an encounter still needs on a board: for each creature, the foes it asks for less the tokens of
  * that creature already there, whoever put them. The ones that are missing are numbered on from the
- * ones that stand, when the encounter has more than one of it. A creature the index does not know is
+ * ones that stand, when the encounter has more than one of it, and go by the name the encounter gives them if it does. A creature the index does not know is
  * named in `unknown`.
  */
 export function foesToPlace(
@@ -32,13 +32,17 @@ export function foesToPlace(
   tokens: readonly Pick<BoardToken, 'monsterId'>[],
   monsters: readonly Creature[],
 ): FoesToPlace {
-  const asked = new Map<string, number>();
-  for (const { monsterId, count } of foeList) {
-    asked.set(monsterId, (asked.get(monsterId) ?? 0) + count);
+  const asked = new Map<string, { count: number; called: string | undefined }>();
+  for (const { monsterId, count, name } of foeList) {
+    const before = asked.get(monsterId);
+    asked.set(monsterId, {
+      count: (before?.count ?? 0) + count,
+      called: before?.called ?? name,
+    });
   }
   const wanted: WantedPiece[] = [];
   const unknown: DossierFoe[] = [];
-  for (const [monsterId, count] of asked) {
+  for (const [monsterId, { count, called }] of asked) {
     const monster = monsters.find(({ id }) => id === monsterId);
     if (!monster) {
       unknown.push({ monsterId, count });
@@ -47,7 +51,7 @@ export function foesToPlace(
     const standing = tokens.filter((token) => token.monsterId === monsterId).length;
     for (let number = standing + 1; number <= count; number++) {
       wanted.push({
-        label: labelOf(monster.name, count > 1 ? number : null),
+        label: labelOf(called ?? monster.name, count > 1 ? number : null),
         name: monster.name,
         monsterId,
         category: categoryOfMonster(monster),

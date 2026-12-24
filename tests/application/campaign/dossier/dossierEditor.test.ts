@@ -335,6 +335,21 @@ describe('the links', () => {
     expect(foes(again)).toEqual(foes(full));
   });
 
+  test('a creature goes by another name until it is wiped, and the others keep theirs', () => {
+    const two = run(start(), { type: 'add-foe', id: id(30), monsterId: 'goblin' });
+    const call = (from: typeof two, monsterId: string, name: string) =>
+      run(from, { type: 'set-foe-name', id: id(30), monsterId, name });
+    const both = call(call(two, 'goblin', 'El mozo'), 'giant-rat', 'Bicho');
+    expect(foes(both)).toStrictEqual([
+      { monsterId: 'giant-rat', count: 3, name: 'Bicho' },
+      { monsterId: 'goblin', count: 1, name: 'El mozo' },
+    ]);
+    expect(foes(call(both, 'goblin', ''))).toStrictEqual([
+      { monsterId: 'giant-rat', count: 3, name: 'Bicho' },
+      { monsterId: 'goblin', count: 1 },
+    ]);
+  });
+
   test('a count for a creature that is not there changes nothing', () => {
     const same = run(start(), { type: 'set-foe-count', id: id(30), monsterId: 'x', count: 5 });
     expect(foes(same)).toEqual(dossier().encounters[0]!.foeList);

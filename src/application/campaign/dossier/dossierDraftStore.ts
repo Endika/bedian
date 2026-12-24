@@ -20,7 +20,10 @@ const isNullableText = (value: unknown) => value === null || typeof value === 's
 const isList = (check: (entry: unknown) => boolean) => (value: unknown) =>
   Array.isArray(value) && value.every(check);
 const isFoe = (value: unknown) =>
-  isObject(value) && typeof value.monsterId === 'string' && typeof value.count === 'number';
+  isObject(value) &&
+  typeof value.monsterId === 'string' &&
+  typeof value.count === 'number' &&
+  ['undefined', 'string'].includes(typeof value.name);
 
 const isIdList = isList((id) => typeof id === 'string');
 

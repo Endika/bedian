@@ -136,6 +136,15 @@ describe('preparing an encounter on a board', () => {
     ]);
   });
 
+  test('puts once somebody who is there as a foe by that name', async () => {
+    const { gateway } = start();
+    const foe = { monsterId: 'gul', count: 1, name: 'Brisa' };
+    const list = { ...encounter([foe]), people: ['Brisa'] };
+    expect(await prepareEncounter(gateway, CAMPAIGN, list, MONSTERS, BOARD)).toMatchObject({
+      placed: 1,
+    });
+  });
+
   test('says when nothing fits and writes nothing', async () => {
     const map = {
       ...openMap(12, 10),

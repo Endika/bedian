@@ -449,6 +449,11 @@ html:has(.dossier) {
   overflow-wrap: anywhere;
 }
 
+.dossier-foe-called {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .dossier-foe-count {
   display: inline-flex;
   gap: var(--space-2);
