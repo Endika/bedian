@@ -1,8 +1,11 @@
 import { allegianceOf, type BoardToken, toMapToken } from '../../domain/board/BoardToken';
 import { asIfOpened, doorsOnTheWay } from '../../domain/board/doorsOnTheWay';
+import type { Cell } from '../../domain/board/edges';
 import { findPath, type Route } from '../../domain/board/findPath';
 import { findPathNear } from '../../domain/board/findPathNear';
+import type { MoveReason } from '../../domain/board/MoveError';
 import { occupantsFor } from '../../domain/board/occupantsFor';
+import { validateMove } from '../../domain/board/validateMove';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { MoveReply, Stopped } from '../board/moveHandler';
 import type { OpenDoors } from '../board/openDoors';
@@ -38,6 +41,12 @@ const stoppedData = (stopped: Stopped | null | undefined): ResultData =>
         ...(stopped.why === null ? {} : { stoppedBecause: stopped.why }),
       };
 
+/** Where a walk ended because the token had no movement left, or nothing for one that got there. */
+const outOfMovement = (end: Cell, short: boolean): ResultData =>
+  short
+    ? { stopped: true, stoppedAtX: end.x, stoppedAtY: end.y, stoppedBecause: 'no_movement_left' }
+    : {};
+
 type AttackLine = {
   who: { name: string } | null;
   outcome?: string;
@@ -61,6 +70,16 @@ const cellOf = ({ x, y }: ToolCall['args']) => ({ x: x as number, y: y as number
 
 type Planned = { ok: true; route: Route } | { ok: false; error: string };
 
+const contextOf = (board: LoadedBoard, token: BoardToken) => ({
+  remainingFeet: token.speedFeet,
+  allegiance: allegianceOf(token.side),
+  occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
+});
+
+/** What is left of a walk refused at `step`: up to where the movement runs out, or one cell less when the token cannot stand on the last. */
+const shorter = (cells: readonly Cell[], reason: MoveReason, step: number): readonly Cell[] =>
+  cells.slice(0, reason === 'too_far' ? step : -1);
+
 /** The way of `token` to the cell or next to the token the call names, or why there is none to walk. */
 function routeFor(
   { args }: ToolCall,
@@ -70,11 +89,7 @@ function routeFor(
 ): Planned {
   const map = { ...board.map, tokens: board.tokens.map(toMapToken) };
   const mover = toMapToken(token);
-  const rules = {
-    remainingFeet: token.speedFeet,
-    allegiance: allegianceOf(token.side),
-    occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
-  };
+  const rules = contextOf(board, token);
   const found = (route: Route | null, none: string) => {
     if (!route) return { ok: false, error: none } as const;
     return route.path.length === 0
@@ -92,15 +107,16 @@ function routeFor(
 
 const LOCKED_DOOR =
   'a locked door is in the way: tell it, and let the players open it with a key, a check or by force; once they have, move with "unlock": true';
-const FAR_DOOR =
-  'a closed door is in the way and what is behind it is too far for one turn: move to a cell nearer to the door';
 
 const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolResult =>
   reply.error === 'move_refused'
     ? fail(call, reply.error, { reason: reply.reason, step: reply.step })
     : fail(call, reply.error);
 
-/** Walks a token along the way it finds, opening the doors it comes to, or puts it on a cell when the call says `free`. */
+/**
+ * Walks a token along the way it finds, opening the doors it comes to, or puts it on a cell when the call says `free`.
+ * One that has no movement left to get there walks as far as it gets.
+ */
 export function createMoveTool({ move, movementFor, openDoors, combats }: MoveToolDeps) {
   return async (
     context: ToolContext,
@@ -132,23 +148,48 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
         : fail(call, planned.error);
     }
     const { path, cost: length } = planned.route;
-    const doors = doorsOnTheWay(board.map, toMapToken(token), path).map(({ edge }) => edge);
+    const mover = toMapToken(token);
+    let cells: readonly Cell[] = path;
+    if (
+      !plain.ok &&
+      length > token.speedFeet &&
+      (await combats.current(context.campaignId)) !== null
+    ) {
+      const map = { ...asIfOpened(board.map, true), tokens: board.tokens.map(toMapToken) };
+      const judge = () => validateMove(map, mover, cells, policy, contextOf(board, token));
+      for (let judged = judge(); !judged.ok; judged = judge()) {
+        cells = shorter(cells, judged.error.reason, judged.error.step);
+      }
+      if (cells.length === 0) {
+        return refusal(call, { ok: false, error: 'move_refused', reason: 'too_far', step: 0 });
+      }
+    }
+    const doors = doorsOnTheWay(board.map, mover, cells).map(({ edge }) => edge);
     let { version: at } = board;
     if (doors.length > 0) {
-      if (length > token.speedFeet && (await combats.current(context.campaignId)) !== null) {
-        return fail(call, 'door_too_far', {}, FAR_DOOR);
-      }
       const opened = await openDoors(board, doors);
       if (!opened.ok) return fail(call, opened.error);
       at = opened.version;
     }
-    const reply = await move(context.userId, { ...request, version: at, path }, context.callKey);
+    const walk = () =>
+      move(context.userId, { ...request, version: at, path: cells }, context.callKey);
+    let reply = await walk();
+    while (
+      !reply.ok &&
+      reply.error === 'move_refused' &&
+      (reply.reason === 'too_far' || cells.length < path.length)
+    ) {
+      cells = shorter(cells, reply.reason, reply.step);
+      if (cells.length === 0) break;
+      reply = await walk();
+    }
     if (!reply.ok) return refusal(call, reply);
     const { version, cost, stopped, provoked } = reply;
     return succeed(call, {
       version,
       cost,
       ...(doors.length > 0 ? { openedDoors: doors.length } : {}),
+      ...outOfMovement(cells.at(-1) as Cell, cells.length < path.length),
       ...stoppedData(stopped),
       ...provokedData(provoked),
     });

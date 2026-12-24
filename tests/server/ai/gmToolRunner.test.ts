@@ -75,6 +75,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     move?: Walked;
     doors?: Awaited<ReturnType<OpenDoors>>;
     fighting?: boolean;
+    /** What the move answers each time it is asked, in place of `move`. */
+    moves?: () => Walked;
     roll?: RollReply;
     patch?: PatchReply;
     travel?: TravelReply;
@@ -126,7 +128,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     move: async (userId, body, key) => {
       bodies.move.push(body);
       keys.push(key);
-      return stub.move ?? realMove(userId, body);
+      return stub.moves?.() ?? stub.move ?? realMove(userId, body);
     },
     roll: async (userId, body) => {
       bodies.roll.push(body);
@@ -183,16 +185,68 @@ describe('move_token and the doors on the way', () => {
     expect(await go({}, 9)).toMatchObject({ ok: false, code: 'no_route' });
   });
 
-  test('in a combat opens only what leads where it gets this turn', async () => {
-    const far = corridor('closed', 'open', 20);
+  test('in a combat walks as far as it gets, and opens only the doors up to there', async () => {
+    const far = corridor('closed', 'closed', 15);
     far.stub.fighting = true;
-    const refused = await far.go();
-    expect(refused).toMatchObject({ ok: false, code: 'door_too_far', data: {} });
-    expect(refused).toHaveProperty('detail', expect.stringContaining('nearer to the door'));
-    expect(far.states()).toStrictEqual(['closed', 'open']);
+    expect(await far.go()).toMatchObject({
+      ok: true,
+      data: {
+        cost: 15,
+        openedDoors: 1,
+        stopped: true,
+        stoppedAtX: 3,
+        stoppedAtY: 0,
+        stoppedBecause: 'no_movement_left',
+      },
+    });
+    expect(far.states()).toStrictEqual(['open', 'closed']);
+    expect(far.boards.board.tokens[0]).toMatchObject({ x: 3, y: 0 });
+    const short = corridor('closed', 'open', 5);
+    short.stub.fighting = true;
+    const kept = await short.go();
+    expect(kept).toMatchObject({ ok: true, data: { cost: 5, stoppedAtX: 1 } });
+    expect(kept.data).not.toHaveProperty('openedDoors');
+    expect(short.states()).toStrictEqual(['closed', 'open']);
+    const still = corridor('closed', 'open', 0);
+    still.stub.fighting = true;
+    expect(await still.go()).toMatchObject({
+      ok: false,
+      code: 'move_refused',
+      data: { reason: 'too_far', step: 0 },
+    });
     const near = corridor('closed', 'open', 25);
     near.stub.fighting = true;
     expect(await near.go()).toMatchObject({ ok: true, data: { openedDoors: 1 } });
+  });
+
+  test('asks again for less when the turn has less left than its speed, and never past where a friend stands', async () => {
+    const { go, stub, bodies } = corridor('open', 'open');
+    const left = [
+      { ok: false, error: 'move_refused', reason: 'too_far', step: 3 },
+      { ok: false, error: 'move_refused', reason: 'occupied', step: 2 },
+      { ok: true, version: 9, cost: 10 },
+    ] as const;
+    let asked = 0;
+    stub.moves = () => left[asked++] as Walked;
+    expect(await go()).toMatchObject({
+      ok: true,
+      data: { cost: 10, stoppedAtX: 2, stoppedAtY: 0, stoppedBecause: 'no_movement_left' },
+    });
+    expect(bodies.move.map((body) => (body as { path: unknown[] }).path.length)).toStrictEqual([
+      5, 3, 2,
+    ]);
+  });
+
+  test('is refused with nothing left to walk, or for what is not the movement', async () => {
+    for (const [reason, step] of [
+      ['too_far', 0],
+      ['occupied', 4],
+    ] as const) {
+      const { go, stub, bodies } = corridor('open', 'open');
+      stub.move = { ok: false, error: 'move_refused', reason, step };
+      expect(await go()).toMatchObject({ ok: false, code: 'move_refused', data: { reason, step } });
+      expect(bodies.move).toHaveLength(1);
+    }
   });
 
   test('goes on as far as it is told out of a combat', async () => {
