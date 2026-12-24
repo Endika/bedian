@@ -354,6 +354,7 @@ describe('rendering the context', () => {
         '# Current scene, as the party sees it',
         'Location: Nave',
         'Map: 20 by 15 cells, 1.5 metres each.',
+        'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
         'Tokens in sight (id, label, side, column and row of the top left cell):',
         '- t-1 "Aldara" (party) at 3,4, size 1',
         '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
@@ -512,7 +513,7 @@ describe('rendering the context', () => {
       full.monsters,
       'm',
     );
-    expect(scene.split('\n').slice(5)).toStrictEqual([
+    expect(scene.split('\n').slice(6)).toStrictEqual([
       'Recent public rolls:',
       '- Aldara rolled 1d20+3 for "Stealth check": 15',
       '- Aldara rolled 1d20 for "Save": 9, success',
