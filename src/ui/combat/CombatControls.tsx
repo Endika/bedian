@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import { END_COMBAT, START_COMBAT } from '../../application/combat/combatTexts';
+import { START_COMBAT } from '../../application/combat/combatTexts';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { CombatEndDialog } from './CombatEndDialog';
 import { CombatStartDialog } from './CombatStartDialog';
@@ -37,7 +37,13 @@ export function CombatControls({ combat, tokens, whole }: Props) {
         aria-expanded={open !== null}
         onClick={() => setOpen(running ? 'end' : 'start')}
       >
-        {running ? END_COMBAT : START_COMBAT}
+        {running ? (
+          <>
+            Fin <span class="narrow-hidden">del combate</span>
+          </>
+        ) : (
+          START_COMBAT
+        )}
       </button>
       {open === 'start' ? (
         <CombatStartDialog

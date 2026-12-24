@@ -125,6 +125,19 @@ describe('the panel of pieces', () => {
     expect(screen.queryByRole('button', { name: 'Niebla' })).toBeNull();
   });
 
+  test('keeps the less used tools behind «Más…», for a screen with little room, unless one is on', async () => {
+    await table();
+    const bar = document.querySelector('.table-board-bar') as HTMLElement;
+    expect(bar.dataset.more).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Más…', expanded: false }));
+    expect(bar.dataset.more).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Menos', expanded: true }));
+    expect(bar.dataset.more).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Herramientas del mapa' }));
+    expect(bar.dataset.more).toBe('true');
+    expect(screen.queryByRole('button', { name: /^(Más…|Menos)$/ })).toBeNull();
+  });
+
   test('docks beside the stage, open on a wide screen', async () => {
     await table();
     expect(panel().tagName).toBe('ASIDE');

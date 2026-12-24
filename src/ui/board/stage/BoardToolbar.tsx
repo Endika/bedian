@@ -71,18 +71,20 @@ function StartTools({ gm, pieces, tools, options, viewer, onViewer }: StartProps
       />
       <ToolButton
         icon="wall"
+        class="less-used"
         text={MAP_TOOLS_LABEL}
         opens={tools}
         onClick={() => tools.set(!tools.open)}
       />
       <ToolButton
         icon="walk"
+        class="less-used"
         label="Mover el ambiente"
         off={gm.ambient.still}
         tip={gm.ambient.still ? AMBIENT_COMBAT_TIP : AMBIENT_TIP}
         onClick={gm.ambient.walk}
       />
-      <label class="table-board-eye">
+      <label class="table-board-eye less-used">
         <EditorIcon name="eye" size={20} />
         <span class="table-board-eye-initial" aria-hidden="true">
           {viewpointInitial(options, viewer)}
@@ -244,6 +246,7 @@ function ViewTools({
         <>
           <ToolButton
             icon="free"
+            class="less-used"
             label="Movimiento libre"
             pressed={freeMove}
             tip={freeMove ? FREE_MOVE_ON_TIP : FREE_MOVE_OFF_TIP}
@@ -251,6 +254,7 @@ function ViewTools({
           />
           <ToolButton
             icon="undo"
+            class="less-used"
             label="Deshacer el último movimiento"
             off={!mayUndo}
             tip="Deshacer el último movimiento"
@@ -277,6 +281,7 @@ type Props = Omit<StartProps, 'tools'> &
 export function BoardToolbar(props: Props) {
   const { gm, secrets, secretsId, toolsId, whole } = props;
   const [asked, setAsked] = useState(false);
+  const [more, setMore] = useState(false);
   const open =
     gm.isGm &&
     mapToolsShown(asked, [
@@ -287,12 +292,22 @@ export function BoardToolbar(props: Props) {
       secrets.panelOpen,
     ]);
   return (
-    <div class="table-board-bar">
+    <div class="table-board-bar" data-more={more || open}>
       {gm.isGm ? <StartTools {...props} tools={{ id: toolsId, open, set: setAsked }} /> : null}
       {open ? (
         <MapTools id={toolsId} gm={gm} secrets={secrets} secretsId={secretsId} whole={whole} />
       ) : null}
       <ViewTools {...props} />
+      {gm.isGm && !open ? (
+        <button
+          type="button"
+          class="icon-button with-text table-board-more"
+          aria-expanded={more}
+          onClick={() => setMore(!more)}
+        >
+          {more ? 'Menos' : 'Más…'}
+        </button>
+      ) : null}
     </div>
   );
 }

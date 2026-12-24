@@ -131,37 +131,11 @@ describe('the combat at the table, with room', () => {
 });
 
 describe('the combat at the table, narrow', () => {
-  test('is a tab of its own while there is a combat, and the board still opens first', async () => {
+  test('is over the board, with the chat below, and is no tab', async () => {
     narrow();
-    const combat = createFakeCombat(group);
-    await table('player', combat);
-    await waitFor(() =>
-      expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toStrictEqual([
-        'Tablero',
-        'Combate',
-        'Chat',
-      ]),
-    );
-    expect(screen.getByRole('tab', { name: 'Tablero' }).getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(screen.getByRole('tab', { name: 'Combate' }));
-    const panel = screen.getByRole('tabpanel', { name: 'Combate' });
-    expect(panel.id).toBe('table-panel-combat');
-    expect(within(panel).getByRole('region', { name: 'Combate Asalto 3' })).toBeTruthy();
-  });
-
-  test('has no tab without a combat, and the tab goes when the combat ends', async () => {
-    narrow();
-    const combat = createFakeCombat(null);
-    const { tableEvents, world } = await table('player', combat);
-    expect(screen.queryByRole('tab', { name: 'Combate' })).toBeNull();
-    combat.views.set('party', group);
-    tableEvents.emit(world.campaignId, { kind: 'combat' });
-    fireEvent.click(await screen.findByRole('tab', { name: 'Combate' }));
-    expect(screen.getByRole('tab', { name: 'Combate' }).getAttribute('aria-selected')).toBe('true');
-    combat.views.set('party', null);
-    tableEvents.emit(world.campaignId, { kind: 'combat' });
-    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Combate' })).toBeNull());
-    expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('aria-selected')).toBe('true');
+    await table('player', createFakeCombat(group));
+    expect(await screen.findByRole('region', { name: 'Combate Asalto 3' })).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toStrictEqual([]);
   });
 });
 
