@@ -5,14 +5,16 @@ import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import type { SpentChange, TokenChange } from './ports.ts';
 
-const SPENT_BY: Record<'dash' | 'disengage' | 'dodge', Omit<SpentChange, 'tokenId'>> = {
+const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChange, 'tokenId'>> = {
   dash: { dashes: 1 },
   disengage: { disengaged: true },
   dodge: { dodging: true },
+  other: {},
 };
 
 /**
- * An action of the turn that is not an attack: dash, disengage or dodge, which take the action (or the bonus action),
+ * An action of the turn that is not an attack: dash, disengage, dodge or one the rules of the table do not name (binding a wound,
+ * using an object), which only says that the creature acts; they all take the action (or the bonus action),
  * or standing up from prone, which takes no action and costs a part of the movement of the turn.
  */
 export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
@@ -60,7 +62,7 @@ export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanR
       spent: [{ ...spentWhole(act.economy, token.id), ...SPENT_BY[act.action] }],
       events: await effectLines(
         actor,
-        { what: 'action', actionId: act.action },
+        act.action === 'other' ? { what: 'action' } : { what: 'action', actionId: act.action },
         token,
         null,
         ctx.nextId,

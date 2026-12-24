@@ -157,6 +157,9 @@ describe('describeCall', () => {
     expect(say('take_action', { tokenId: 't1', action: 'dodge' })).toBe(
       'Mara usa su turno para esquivar',
     );
+    expect(say('take_action', { tokenId: 't1', action: 'other' })).toBe(
+      'Mara usa su turno para gastar la acción',
+    );
     expect(say('take_action', { tokenId: 't1', action: 'fly' })).toBe(
       'Mara usa su turno para actuar',
     );

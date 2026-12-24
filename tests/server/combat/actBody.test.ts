@@ -138,7 +138,7 @@ describe('a saving throw', () => {
 });
 
 test('an action is one of the list, never as a reaction', () => {
-  for (const action of ['dash', 'disengage', 'dodge', 'stand']) {
+  for (const action of ['dash', 'disengage', 'dodge', 'stand', 'other']) {
     const read = { kind: 'action', action, economy: 'action' };
     expect(act({ kind: 'action', action })).toStrictEqual(read);
     expect(act(read)).toStrictEqual(read);
