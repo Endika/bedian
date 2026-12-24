@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.6](https://github.com/Endika/bedian/compare/v0.307.5...v0.307.6) (2026-12-24)
+
+
+### Bug Fixes
+
+* tell the AI which character speaks, and quote what a person typed ([d830d5c](https://github.com/Endika/bedian/commit/d830d5c8bbcdfac77bb0a2e58df9a057b43ebf5f))
+
 ## [0.307.5](https://github.com/Endika/bedian/compare/v0.307.4...v0.307.5) (2026-12-24)
 
 
