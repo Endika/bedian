@@ -313,3 +313,20 @@ describe('readRows', () => {
     expect([read?.count, read?.first, read?.last]).toStrictEqual([5, 9, 5]);
   });
 });
+
+describe('an award line', () => {
+  const award = (body: unknown) => gameEventFromRow(row({ kind: 'award', body }))?.content;
+  const body = { who: ['Dorna'], of: 'coins', what: 'po', amount: -4 };
+
+  test('reads who got what', () => {
+    expect(award(body)).toStrictEqual({ kind: 'award', ...body });
+    expect(award({ ...body, of: 'xp', what: '' })).toMatchObject({ of: 'xp' });
+    expect(award({ ...body, of: 'item' })).toMatchObject({ of: 'item' });
+  });
+
+  test('is skipped when it is not one', () => {
+    expect(award({ ...body, of: 'luck' })).toBeUndefined();
+    expect(award({ ...body, who: [''] })).toBeUndefined();
+    expect(award({ ...body, who: ['x'.repeat(81)] })).toBeUndefined();
+  });
+});

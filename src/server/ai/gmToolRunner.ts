@@ -8,6 +8,7 @@ import { uuidFromKey } from '../combat/uuidFromKey';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody';
 import type { RollReply } from '../dice/rollHandler';
 import type { ApplyReply } from '../rest/restApply';
+import type { GiveAward } from './award';
 import { createCombatTools } from './combatToolRunner';
 import type { ToolCall } from './gmPorts';
 import type { GiveHomebrew } from './homebrewGift';
@@ -38,6 +39,8 @@ export type ToolRunnerDeps = MoveToolDeps & {
   rest(userId: string, body: unknown): Promise<ApplyReply>;
   /** Makes an item for a character and leaves it for its player. */
   giveHomebrew: GiveHomebrew;
+  /** Gives a character coins or things of the story, or takes them away. */
+  award: GiveAward;
   /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
   combat: AiCombat;
   newId(): string;
@@ -160,6 +163,10 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return deps.giveHomebrew(context, call, await keyOf(context));
   }
 
+  async function award(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    return deps.award(context, call, await keyOf(context));
+  }
+
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
     ['move_token', onToken(moveToken)],
     ['reveal', reveal],
@@ -168,6 +175,9 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['go_to_place', goToPlace],
     ['rest', rest],
     ['give_homebrew', giveHomebrew],
+    ['give_item', award],
+    ['take_item', award],
+    ['change_coins', award],
   ]);
 
   return async (context, call) => {

@@ -432,4 +432,12 @@ describe('the twins of a combat line', () => {
     ]);
     expect(told).toHaveLength(ROUND_LINES + 3);
   });
+
+  test('tell what somebody got, and skip a line that is not one', async () => {
+    const award = { who: ['Dorna'], of: 'item', what: 'Llave', amount: 1 };
+    const lines = [person(1, 'award', award), person(2, 'award', { ...award, of: 'luck' })];
+    expect(await recent(lines, false)).toStrictEqual([
+      { author: GM_AUTHOR, text: 'Dorna recibe: Llave.' },
+    ]);
+  });
 });

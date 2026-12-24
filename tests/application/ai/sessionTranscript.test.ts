@@ -77,6 +77,17 @@ describe('what a line says', () => {
     ]);
   });
 
+  test('what somebody got is told', () => {
+    const award = {
+      kind: 'award' as const,
+      who: ['Ana'],
+      of: 'item' as const,
+      what: 'Llave',
+      amount: 1,
+    };
+    expect(transcriptOf('group', [line(1, award)])).toStrictEqual(['Ana recibe: Llave.']);
+  });
+
   test('the lines of a session itself are no part of what happened', () => {
     expect(
       transcriptOf('gm', [line(1, { kind: 'session', step: 'start', number: 1 })]),

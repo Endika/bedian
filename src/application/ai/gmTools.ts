@@ -29,8 +29,8 @@ const IN_PLAY = new Set([
 /** The tools that only make sense in a combat that is running. */
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
-/** The tools that are offered only while there is no combat: nobody rests or is given a treasure in the middle of one. */
-const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew']);
+/** The tools that are offered only while there is no combat: nobody rests, trades or is given a treasure in the middle of one. */
+const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew', 'give_item', 'take_item', 'change_coins']);
 
 /** The tools the game master is offered when there is no combat. `start_combat` is one of them, and in a combat it adds creatures to it. */
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
