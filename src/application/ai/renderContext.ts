@@ -615,6 +615,7 @@ export function renderScene(
     `Location: ${scene.location}`,
     ...renderDay(scene),
     `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
+    'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
     'Tokens in sight (id, label, side, column and row of the top left cell):',
     ...tokens,
     ...renderObjects(scene),
