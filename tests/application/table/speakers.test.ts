@@ -163,6 +163,11 @@ describe('the speakers of a table', () => {
     expect(looks('master', 'master')).toStrictEqual({ tint: 'gm', you: false });
     expect(looks('master', 'gone')).toStrictEqual({ tint: 'neutral', you: false });
     expect(looks('ana', 'ana')).toStrictEqual({ tint: '1', you: true });
+    const directed = createSpeakers({ seats: [ana], tokens: [], viewerId: 'ana', gmId: 'master' });
+    expect(directed.ofAuthor({ actor: { kind: 'ai_gm' } })).toStrictEqual({
+      tint: 'gm',
+      you: false,
+    });
     const own = createSpeakers({
       seats: [ana],
       tokens: [token('mine', { ownerId: 'master' })],
