@@ -199,6 +199,7 @@ describe('in a combat', () => {
     expect(turnBanner(person, player, seats, true, unseen).text).toBe(
       'Asalto 2 · El máster está respondiendo…',
     );
+    expect(turnBanner(person, player, seats, true).text).toBe('El máster está respondiendo…');
     const review = ai({ gmStep: 'review' });
     expect(turnBanner(review, gm, seats, true, view(goblins)).text).toBe(
       'Asalto 2 · Revisa la propuesta del copiloto',
