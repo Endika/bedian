@@ -570,6 +570,16 @@ describe('the companion turn without the check of the request', () => {
     expect(boards.moves).toHaveLength(0);
   });
 
+  test('reads who its calls were about, by the names of the scene', async () => {
+    const { deps, requests } = setup({
+      steps: [{ toolCalls: [move('m', T1, 2, 1)] }, { narration: speech(T1, 'Done.') }],
+    });
+    await playCompanionTurn(deps, context(), { ...scene, names: { [T1]: 'Aldara' } });
+    expect(requests[1]?.context.at(-1)?.content).toContain(
+      '- m move_token (tokenId is "Aldara"): ',
+    );
+  });
+
   test('stays within the limits of the context, not those of the deps', async () => {
     const { deps, requests } = setup({
       limits: { maxSteps: 5 },

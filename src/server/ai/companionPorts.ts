@@ -3,7 +3,11 @@ import type { ContextBlock, TurnLine } from './gmPorts';
 /** The one character a companion plays, as it exists on the board. */
 export type CompanionSelf = { tokenId: string; characterId: string };
 
-export type CompanionScene = CompanionSelf & { blocks: readonly ContextBlock[] };
+export type CompanionScene = CompanionSelf & {
+  blocks: readonly ContextBlock[];
+  /** The names of the tokens the companion reads about, by id. */
+  names?: Readonly<Record<string, string>>;
+};
 
 export type CompanionSceneSource = {
   /**

@@ -1204,6 +1204,28 @@ describe('the turns without the check of the request', () => {
     });
   });
 
+  test('tell the model who its calls were about, by the names of the scene', async () => {
+    const { deps, requests } = setup({
+      steps: [
+        {
+          toolCalls: [
+            { id: 'a', name: 'attack', arguments: { tokenId: T1, targetId: T2, entry: 'Golpe' } },
+            { id: 's', name: 'force_save', arguments: { tokenId: T1, targetIds: [T2, 'x', T1] } },
+            { id: 'n', name: 'dance', arguments: null },
+          ],
+        },
+        { narration: say('Fin.') },
+      ],
+    });
+    await playGmTurn(deps, context(), { ...scene, names: { [T1]: 'Aldara', [T2]: 'El "Tuerto"' } });
+    const told = requests[1]?.context.at(-1)?.content.split('\n').slice(2);
+    expect(told?.map((line) => line.split(': error')[0])).toStrictEqual([
+      '- a attack (tokenId is "Aldara", targetId is "El \\"Tuerto\\"")',
+      '- s unknown tool (tokenId is "Aldara", targetIds is "El \\"Tuerto\\"" and "Aldara")',
+      '- n unknown tool',
+    ]);
+  });
+
   const GALLERY =
     'El pasaje desemboca en una galería larga y estrecha con doce hornacinas talladas, cada una con su vela.';
 

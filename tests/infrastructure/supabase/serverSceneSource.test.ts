@@ -639,7 +639,14 @@ describe('who sees what', () => {
         ]),
       }),
     );
-    expect((await load('Miro.'))?.hiddenSpeakerIds).toStrictEqual(['t-woman']);
+    const scene = await load('Miro.');
+    expect(scene?.hiddenSpeakerIds).toStrictEqual(['t-woman']);
+    expect(Object.keys(scene?.names ?? {})).toStrictEqual([
+      't-seen',
+      't-woman',
+      't-bones',
+      't-far',
+    ]);
   });
 
   test('writes and lets speak only what the party sees', async () => {
@@ -804,6 +811,7 @@ describe('the companions of the party', () => {
       ?.content as string;
     expect(party).toContain(`## "Bran" (id ${BRAN}, token t-bran, AI companion)`);
     expect(party).toContain(`## "Aldara" (id ${ALDARA}, token t-aldara)`);
+    expect((await load('Vamos.'))?.names).toStrictEqual({ 't-aldara': 'Aldara', 't-bran': 'Bran' });
   });
 
   test('do not make the person who owns their tokens a person with several characters', async () => {

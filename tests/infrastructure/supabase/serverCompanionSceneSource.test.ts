@@ -303,6 +303,7 @@ describe('the scene of a companion', () => {
       ]),
     });
     const scene = await setup(world).load();
+    expect(scene?.names).toStrictEqual({ 't-b': 'Brunilda', 't-a': 'Aldara' });
     const text = scene?.blocks.map((b) => b.content).join('\n') as string;
     expect(text).not.toContain('Gul 1');
     expect(text).not.toContain('t-lurker');

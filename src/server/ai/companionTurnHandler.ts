@@ -67,6 +67,7 @@ export function playCompanionTurn<Tool extends { name: string }>(
         scene,
         context.combat !== undefined,
       ),
+      names: scene.names,
       earlier: context.earlier,
       stepKey: context.stepKey,
     },
