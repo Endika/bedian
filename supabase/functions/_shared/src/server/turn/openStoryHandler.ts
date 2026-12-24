@@ -5,6 +5,7 @@ import { namesOf } from '../ai/proposalNames.ts';
 import type { TurnError } from '../ai/turnLoop.ts';
 import type { BoardStore, CampaignRoles } from '../board/ports.ts';
 import { parseCampaignBody } from '../body.ts';
+import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import type { GameEventStore, NewGameEvent } from '../gamelog/ports.ts';
 import { eventsOf } from './stepEvents.ts';
 import type { StepActor, StepEvent, StoryLog, TurnStore } from './turnPorts.ts';
@@ -36,13 +37,13 @@ const OPENING: readonly TurnLine[] = [{ author: OPENING_AUTHOR, text: OPENING_IN
 
 const ACTOR: StepActor = { kind: 'ai_gm' };
 
-const lineOf = (campaignId: string, event: StepEvent, index: number): NewGameEvent => {
+const lineOf = (campaignId: string, event: StepEvent, requestKey: string): NewGameEvent => {
   const base = {
     campaignId,
     actor: event.actor,
     visibility: 'all',
     audienceUserId: null,
-    requestKey: `open:${campaignId}:${index}`,
+    requestKey,
   } as const;
   return event.kind === 'narration'
     ? { ...base, kind: 'narration', body: { text: event.body.text } }
@@ -83,6 +84,7 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
     if (scene.gmMode !== 'ia') return { ok: false, error: 'human_gm' };
 
     const gmDeps = deps.gm(ACTOR);
+    const stepKey = `open:${campaignId}`;
     const reply = await playGmTurn(
       gmDeps,
       {
@@ -91,7 +93,7 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
         boardId,
         input: null,
         limits: gmDeps.limits,
-        stepKey: `open:${campaignId}`,
+        stepKey,
       },
       scene,
     );
@@ -106,7 +108,8 @@ export function createOpenStoryHandler<Tool extends { name: string }>(deps: Open
     const names = board ? namesOf(board.tokens, reply.blocks, []) : {};
     const events = eventsOf(reply.blocks, ACTOR, names);
     for (const [index, event] of events.entries()) {
-      const saved = await deps.events.append(lineOf(campaignId, event, index));
+      const requestKey = await uuidFromKey(gmDeps.sha256, stepKey, index);
+      const saved = await deps.events.append(lineOf(campaignId, event, requestKey));
       if (!saved.ok) return { ok: false, error: 'unavailable' };
     }
     return { ok: true, narrated: events.length };
