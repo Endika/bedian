@@ -242,13 +242,14 @@ describe('the arrival at a place whose map was asked for', () => {
   const arrival = { ...body, arrival: 7 };
 
   test('is told after what was said at the table, though the story began long ago', async () => {
-    const { handler, gmLoads, lookups, appended } = build({
+    const { handler, gmLoads, lookups, appended, roundLog } = build({
       begun: true,
       asked: 7,
       steps: [{ narration: say('Llegáis a la torre.') }],
     });
     expect(await handler(OWNER, arrival)).toStrictEqual({ ok: true, narrated: 1 });
     expect(lookups).toStrictEqual([`map:${CAMPAIGN}`]);
+    expect(roundLog.queries).toStrictEqual([{ campaignId: CAMPAIGN, upTo: null, withGm: true }]);
     expect(gmLoads).toMatchObject([
       { turns: [{ author: 'Ana' }, { author: OPENING_AUTHOR, text: ARRIVAL_INSTRUCTION }] },
     ]);
