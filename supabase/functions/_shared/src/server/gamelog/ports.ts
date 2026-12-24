@@ -66,3 +66,8 @@ export type AppendResult = { ok: true; event: GameEventRow } | { ok: false; erro
 export type GameEventStore = {
   append(event: NewGameEvent): Promise<AppendResult>;
 };
+
+export type SessionResumer = {
+  /** Opens the next session of the table if somebody is taking the adventure up again after a while. */
+  resume(campaignId: string): Promise<void>;
+};
