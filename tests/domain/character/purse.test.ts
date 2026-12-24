@@ -25,3 +25,22 @@ test('is not possible with too few coins or a coin that is not of these rules', 
   expect(pay({}, 1)).toBeNull();
   expect(pay({ gp: 5 }, 1, 'euro')).toBeNull();
 });
+
+test('goes by what the coins are worth, whatever their order, and adds the change to what is held', () => {
+  const coin = (id: string, valueInBase: number) => ({
+    id,
+    name: id,
+    abbreviation: id,
+    valueInBase,
+  });
+  const odd = [coin('crown', 100), coin('bit', 10), coin('star', 500), coin('mark', 30)];
+  const cost = { currencyId: 'crown', amount: 1 };
+  expect(paid({ bit: 5, mark: 4 }, odd, cost)).toStrictEqual({ bit: 7, mark: 0, crown: 0 });
+  expect(paid({ bit: 10, mark: 1, star: 1 }, odd, cost)).toStrictEqual({
+    bit: 3,
+    mark: 0,
+    crown: 0,
+    star: 1,
+  });
+  expect(paid({ star: 1 }, odd, cost)).toStrictEqual({ bit: 0, mark: 0, crown: 4, star: 0 });
+});

@@ -332,6 +332,9 @@ describe('what goes in or out of a bag', () => {
     expect(says('change_coins', { currency: 'gp', amount: 50 })).toBe(
       'Dar 50 monedas («gp») a Kaela',
     );
+    expect(says('change_coins', { currency: 'gp', amount: 0 })).toBe(
+      'Dar 0 monedas («gp») a Kaela',
+    );
     expect(says('change_coins', { currency: 'gp', amount: -4 })).toBe(
       'Cobrar 4 monedas («gp») a Kaela',
     );
