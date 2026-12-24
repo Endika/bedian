@@ -153,12 +153,12 @@ describe('taking the party to another board', () => {
   });
 
   test('comes back to where it left the new map from', async () => {
-    const map = { ...openMap(10, 10), fog: false, leftAt: { x: 8, y: 2 } };
+    const map = { ...openMap(10, 10), fog: false, leftAt: { x: 6, y: 2 } };
     const { run, written } = setup({ boards: [origin(), loaded(TO, { map })] });
     await run();
     expect(written[0]?.moves).toStrictEqual([
-      { id: id(1), x: 7, y: 1 },
-      { id: id(2), x: 8, y: 1 },
+      { id: id(1), x: 5, y: 1 },
+      { id: id(2), x: 6, y: 1 },
     ]);
   });
 
