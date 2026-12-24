@@ -20,6 +20,7 @@ import {
   createServerSpendReserver,
   type ServerSpendApi,
 } from '../_shared/src/infrastructure/supabase/serverAiLedger.ts';
+import type { ServerAwardApi } from '../_shared/src/infrastructure/supabase/serverAwardStore.ts';
 import type { ServerBoardCreatorApi } from '../_shared/src/infrastructure/supabase/serverBoardCreator.ts';
 import type { ServerBoardApi } from '../_shared/src/infrastructure/supabase/serverBoardStore.ts';
 import type { ServerCampaignAccessApi } from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
@@ -94,7 +95,8 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerSearchApi &
   ServerRestApi &
   ServerStoryApi &
-  ServerGiftApi;
+  ServerGiftApi &
+  ServerAwardApi;
 
 const { telemetry, log } = observing('gm');
 
