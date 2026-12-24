@@ -1,8 +1,9 @@
 // Generated from src/domain/ambient/planWalks.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { allegianceOf, type BoardToken, looksForParty, toMapToken } from '../board/BoardToken.ts';
+import { type BoardToken, looksForParty, toMapToken } from '../board/BoardToken.ts';
 import type { Cell } from '../board/edges.ts';
 import { findPath } from '../board/findPath.ts';
 import type { GridMap, MapToken } from '../board/GridMap.ts';
+import { occupantsFor } from '../board/occupantsFor.ts';
 import { validateMove } from '../board/validateMove.ts';
 import type { MovementPolicy } from '../mechanics/MovementPolicy.ts';
 import { seededRng } from '../shared/seededRng.ts';
@@ -108,7 +109,7 @@ export function planWalks(input: WalkInput): WalkPlan {
   const standing = tokens.map(toMapToken);
   const slotOf = new Map(standing.map((token, index) => [token.id, index]));
   const world: GridMap = { ...map, tokens: standing };
-  const occupants = new Map(tokens.map((token) => [token.id, allegianceOf(token.side)]));
+  const occupants = occupantsFor(tokens, 'party');
   const party = tokens.filter(looksForParty);
   const nearestParty = (at: Box): number =>
     party.reduce(
