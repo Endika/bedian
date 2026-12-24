@@ -166,6 +166,10 @@ describe('the equipment of the character', () => {
       equipped: true,
     });
     expect(held.filter(({ itemId }) => itemId === 'chain-mail')).toHaveLength(1);
+    expect(held.filter(({ equipped }) => !equipped).map(({ itemId }) => itemId)).toEqual([
+      'dungeoneer-pack',
+      'rope',
+    ]);
     expect(
       equipmentOf({ ...base, purchases: [{ itemId: 'chain-mail', quantity: 1 }] }, [], profile),
     ).toEqual([{ itemId: 'chain-mail', quantity: 1, equipped: false }]);
