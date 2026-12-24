@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import type { WalkMemory, WalkPlan } from '../../../src/domain/ambient/planWalks';
+import type { Townsperson } from '../../../src/domain/ambient/Town';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { createAmbientWalk, createBoardWalker } from '../../../src/server/board/ambientWalk';
 import type { Sight, WalkStore, WriteResult } from '../../../src/server/board/ports';
+import { ODO } from '../../domain/ambient/townFixtures';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { board, boardToken, T1 } from './boardFixtures';
@@ -46,6 +48,7 @@ function setup(
     memories?: WalkMemory[];
     written?: WriteResult;
     scripts?: AmbientScript[];
+    townsfolk?: Townsperson[];
     noMovement?: boolean;
     noVision?: boolean;
   } = {},
@@ -83,6 +86,7 @@ function setup(
   const deps = {
     walks,
     scripts: over.scripts ?? [SCARED, WANDERER],
+    townsfolk: { ofCampaign: async () => over.townsfolk ?? [] },
     movementFor: (profileId: string) =>
       profileId === 'srd-5.2' && !over.noMovement ? srdMovement : null,
     visionFor: (profileId: string) =>
@@ -94,6 +98,17 @@ function setup(
 }
 
 describe('walking the townsfolk of a board', () => {
+  test('somebody of a place walks as they were written', async () => {
+    const strolling = setup({ townsfolk: [ODO] });
+    strolling.store.board.tokens = [neighbour(ODO.id, 5, 1)];
+    await strolling.walk(strolling.store.board.id);
+    expect(strolling.writes[0]?.walk.places).toMatchObject([{ tokenId: NEIGHBOUR }]);
+    const staying = setup({ townsfolk: [{ ...ODO, moves: 'stay' }] });
+    staying.store.board.tokens = [neighbour(ODO.id, 5, 1)];
+    await staying.walk(staying.store.board.id);
+    expect(staying.writes[0]?.walk).toStrictEqual({ moves: [], places: [] });
+  });
+
   test('writes the plan of the rule with what the party sees once they have moved', async () => {
     const { walk, store, asked, writes } = setup();
     await walk(store.board.id);

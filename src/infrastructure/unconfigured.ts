@@ -264,7 +264,7 @@ export function createUnconfiguredTurn(): TurnGateway {
 
 export function createUnconfiguredTowns(): TownGateway {
   const off = async () => UNAVAILABLE;
-  return { load: off, save: off, exportMine: off };
+  return { load: off, save: off, everybody: off, onBoard: off, exportMine: off };
 }
 
 export function createUnconfiguredEnding(): EndingGateway {

@@ -1,5 +1,6 @@
 // Generated from src/server/board/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { WalkMemory, WalkPlan } from '../../domain/ambient/planWalks.ts';
+import type { Town, Townsperson } from '../../domain/ambient/Town.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { FogMemory } from '../../domain/board/fog/FogMemory.ts';
@@ -25,6 +26,14 @@ export type LoadedBoard = {
   active: boolean;
   map: GridMap;
   tokens: BoardToken[];
+};
+
+/** The ordinary people the game master wrote for the places of a campaign. */
+export type Townsfolk = {
+  /** The people of each place of the campaign that the map shows. */
+  ofMap(campaignId: string, mapId: string): Promise<readonly Town[]>;
+  /** Everybody, wherever they live. */
+  ofCampaign(campaignId: string): Promise<readonly Townsperson[]>;
 };
 
 /** `stale` is a version other than the board's; `not_found` a board or token that is not there. */

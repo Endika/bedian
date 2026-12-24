@@ -33,6 +33,7 @@ import { isNarrow, opensWide } from '../opensWide';
 import { PieceOverlay } from '../pieces/PieceOverlay';
 import { SecretOverlay } from '../SecretOverlay';
 import { SpeechBubbles } from '../SpeechBubbles';
+import { useBoardTown } from '../useBoardTown';
 import { useGmTools } from '../useGmTools';
 import type { Blows } from '../useHeldHitPoints';
 import { usePortraits } from '../usePortraits';
@@ -122,10 +123,11 @@ export function LoadedStage({
   seats,
   viewer,
   onViewer,
-  view,
+  view: given,
   error,
   reload,
 }: Props) {
+  const { view, saying } = useBoardTown(board.id, given, combat !== null);
   const [attempt, setAttempt] = useState(0);
   const [seen, setSeen] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
@@ -180,7 +182,7 @@ export function LoadedStage({
   const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width, unit);
   const search = useSearch(board.id);
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
-  const bubbles = useSpeechBubbles(campaignId, map.tokens);
+  const bubbles = useSpeechBubbles(campaignId, map.tokens, saying);
   const speakers = useMemo(
     () => createSpeakers({ seats: tableSeats, tokens: view.tokens, viewerId: userId }),
     [tableSeats, view.tokens, userId],
@@ -224,6 +226,8 @@ export function LoadedStage({
         <div class="table-board-body" data-side={sideOpen}>
           {sideOpen ? (
             <StageSide
+              campaignId={campaignId}
+              tokens={view.tokens}
               gm={gm}
               pieces={pieces}
               secrets={secrets}

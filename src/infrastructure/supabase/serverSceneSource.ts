@@ -20,9 +20,11 @@ import {
 import type { CompanionSceneSource } from '../../server/ai/companionPorts';
 import type { SceneSource } from '../../server/ai/gmPorts';
 import type { FoundReader } from '../../server/board/aiFound';
+import { scriptsOn } from '../../server/board/localScripts';
 import type { CombatReader } from '../../server/combat/sceneReader';
 import { readScene, type SceneReaders, type Seated, soleCharacterOf } from './readScene';
 import { createSessionMemory } from './serverSessionMemory';
+import { createServerTownsfolk } from './serverTownsfolk';
 
 /**
  * What the summaries of the sessions before may take, in estimated tokens: the newest is always whole (the longest a
@@ -97,6 +99,7 @@ export function createServerSceneSource({
   ...readers
 }: SceneDeps & { ambientScripts: readonly AmbientScript[] }): SceneSource {
   const memory = createSessionMemory(readers.api);
+  const townsfolk = createServerTownsfolk(readers.api);
   return {
     async load({ campaignId, boardId, userId, input, turns: given }) {
       const data = await readScene(readers, campaignId, boardId);
@@ -116,7 +119,10 @@ export function createServerSceneSource({
               found: await foundBy(found, boardId, tokens.filter(looksForParty)),
               ground: describeGround(map, shownAnchors(tokens), () => true),
             },
-            ambient: renderAmbient(ambientScripts, placedAmbientOf(tokens)),
+            ambient: renderAmbient(
+              await scriptsOn(ambientScripts, townsfolk, campaignId, tokens),
+              placedAmbientOf(tokens),
+            ),
             combat: await combat.read(campaignId, 'gm'),
             turns,
           },

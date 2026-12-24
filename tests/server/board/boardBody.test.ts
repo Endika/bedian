@@ -22,6 +22,7 @@ import {
   parseSecretsBody,
   parseViewBody,
 } from '../../../src/server/board/boardBody';
+import { personId } from '../../domain/ambient/townFixtures';
 import { slipsThrough } from '../slipsThrough';
 
 const sent = (n: number) => `A0000000-0000-4000-8000-00000000000${n}`;
@@ -215,6 +216,8 @@ describe('a token to place', () => {
     expect(place({ ...hero, ownerId: sent(8) })?.token).toMatchObject({ ownerId: id(8) });
     const guard = { side: 'ambient', ambientScript: 'guardia-de-ronda' };
     expect(place(guard)?.token).toMatchObject(guard);
+    const neighbour = { side: 'ambient', ambientScript: personId(1) };
+    expect(place(neighbour)?.token).toMatchObject(neighbour);
     const allowed = [{ ...hero, hidden: true }, { ...hero, noticeDc: 12 }, { ownerId: sent(8) }];
     const scripted = [
       { ...guard, side: 'foe' },

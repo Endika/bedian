@@ -130,7 +130,10 @@ export function createSupabaseApis(
       rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
     },
-    towns: { from: client.from.bind(client) as unknown as SupabaseTownsApi['from'] },
+    towns: {
+      from: client.from.bind(client) as unknown as SupabaseTownsApi['from'],
+      rpc: client.rpc.bind(client) as unknown as SupabaseTownsApi['rpc'],
+    },
     ending: { rpc: client.rpc.bind(client) as unknown as SupabaseEndingApi['rpc'] },
     tableEvents: {
       channel: (topic, options) =>

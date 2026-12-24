@@ -8,21 +8,34 @@ import {
   PIECE_KINDS,
   type PieceKind,
 } from '../../application/board/table/pieces';
+import type { BoardToken } from '../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH, SIZE_CATEGORIES, type SizeCategory } from '../../domain/board/GridMap';
 import { categoryOfMonster } from '../../domain/board/monsterCategory';
 import { EditorIcon } from '../maps/icons';
 import { MonsterSearch } from '../search/MonsterSearch';
 import { AmbientSection } from './AmbientSection';
 import { Draggable, type PieceHandlers } from './Draggable';
+import { TownsfolkSection } from './TownsfolkSection';
 
 type Props = PieceHandlers & {
   id: string;
   pending: readonly PendingCast[];
+  campaignId: string;
+  tokens: readonly BoardToken[];
   onClose(): void;
 };
 
 /** The pieces the game master puts on the board: the characters of the seats without a token, and new ones. */
-export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onClose }: Props) {
+export function PiecesPanel({
+  id,
+  pending,
+  campaignId,
+  tokens,
+  onPlace,
+  onDragStart,
+  onDragEnd,
+  onClose,
+}: Props) {
   const [kind, setKind] = useState(ALLY);
   const [name, setName] = useState('');
   const [fromBestiary, setFromBestiary] = useState(false);
@@ -146,6 +159,7 @@ export function PiecesPanel({ id, pending, onPlace, onDragStart, onDragEnd, onCl
         </label>
         <Draggable piece={made} caption={made.label} props={handlers} />
       </section>
+      <TownsfolkSection campaignId={campaignId} tokens={tokens} handlers={handlers} />
       <AmbientSection handlers={handlers} />
     </aside>
   );

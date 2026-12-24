@@ -17,8 +17,8 @@ type Props = {
 
 /**
  * What the tokens are saying, over them: one bubble per speaker, which follows the token as it moves
- * and as the board is panned or zoomed, in the colour of its speaker. The chat has the same words, so
- * the words are not read aloud; only the mark of the viewer's own bubble is.
+ * and as the board is panned or zoomed, in the colour of its speaker. The chat has the same words, but
+ * for the small talk of the people of a place, so the words are not read aloud; only the mark of the viewer's own bubble is.
  */
 export function SpeechBubbles({ bubbles, speakers, view, screen }: Props) {
   const placed = bubbles.map(({ bubble: { key, text }, token }) => {
