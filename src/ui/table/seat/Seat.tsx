@@ -32,6 +32,7 @@ import { TableHeader } from '../TableHeader';
 import { panelId, TableTabs, tabId } from '../TableTabs';
 import { TurnBanner } from '../TurnBanner';
 import { useChatUnread } from '../useChatUnread';
+import { useReading } from '../useReading';
 import { useSceneHold } from '../useSceneHold';
 import { useTurn } from '../useTurn';
 import { useWide } from '../useWide';
@@ -93,6 +94,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const alone = tabs.length < 2;
   const tab = shownTab(selectedTab, tabs);
   const boardVisible = wide || tab === 'board';
+  const [reading, setReading] = useReading(wide);
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
   const [boardChoice, setBoardChoice] = useState<BoardChoice | null>(null);
@@ -178,7 +180,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         />
       ) : null}
       {quick && arrival ? <QuickHint /> : null}
-      <div class="table-stage">
+      <div class="table-stage" data-reading={reading}>
         {combat.view !== null && wide ? combatPanel(combat.view) : null}
         <TurnBanner
           turn={turn}
@@ -200,9 +202,20 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             onAim={setAim}
           />
         </TurnBanner>
-        {alone ? null : (
-          <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
-        )}
+        <div class="table-choose">
+          {alone ? null : (
+            <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
+          )}
+          {wide ? (
+            <button
+              type="button"
+              class="button button-quiet table-read"
+              onClick={() => setReading(!reading)}
+            >
+              {reading ? 'Volver al mapa' : 'Leer'}
+            </button>
+          ) : null}
+        </div>
         <section
           class="table-panel table-board-area"
           role={wide ? undefined : 'tabpanel'}
@@ -210,6 +223,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           aria-label={wide ? 'Tablero' : undefined}
           aria-labelledby={wide ? undefined : tabId('board')}
           data-shown={boardVisible}
+          inert={reading}
         >
           <TableBoard
             tableSeats={seats}
