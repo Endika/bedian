@@ -28,7 +28,7 @@ type Props = {
   userId: string;
   isGm: boolean;
   unit: DistanceUnit;
-  /** The feet of a cell of the map, or null while no board is shown (the chat tab of a narrow screen): the distances are not known, so «Atacar» is left out and the rest of the bar works. */
+  /** The feet of a cell of the map, or null while no board is shown: the distances are not known, so «Atacar» is left out and the rest of the bar works. */
   cellFeet: number | null;
   /** When a sheet was last saved from this table: the attacks are read again. */
   sheetSaved: string | null;
@@ -56,6 +56,7 @@ export function TurnBar({
   const [said, setSaid] = useState('');
   const [flow, setFlow] = useState<Flow>(null);
   const [sure, setSure] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const id = useId();
   // The last choice wins: a token selected on the board takes over from the one chosen in the list.
   useEffect(() => setChosenId(null), [selectedId]);
@@ -178,7 +179,7 @@ export function TurnBar({
       ) : null}
       <p class="turn-bar-movement">{bar.movement}</p>
       {bar.attacks === null ? null : <p class="turn-bar-attacks">{bar.attacks}</p>}
-      <div class="turn-bar-actions">
+      <div class="turn-bar-actions" data-more={more}>
         {!bar.attack || cellFeet === null ? null : (
           <button
             type="button"
@@ -229,6 +230,16 @@ export function TurnBar({
             </button>
           );
         })}
+        {bar.actions.length > 1 ? (
+          <button
+            type="button"
+            class="button button-quiet turn-bar-more"
+            aria-expanded={more}
+            onClick={() => setMore(!more)}
+          >
+            {more ? 'Menos' : 'Más…'}
+          </button>
+        ) : null}
       </div>
       {bar.spent.length === 0 ? null : (
         <ul class="turn-bar-economy">

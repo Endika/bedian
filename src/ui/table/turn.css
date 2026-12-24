@@ -109,3 +109,40 @@
     padding: var(--space-1) var(--space-2);
   }
 }
+
+.turn-bar-more {
+  display: none;
+}
+
+@media (max-width: 63.99rem) {
+  .turn-banner,
+  .turn-bar {
+    gap: var(--space-1) var(--space-2);
+    font-size: 1rem;
+  }
+
+  .turn-banner {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .turn-banner-text {
+    flex-basis: 8rem;
+    line-height: 1.2;
+  }
+
+  .turn-bar-more {
+    display: inline-flex;
+  }
+
+  /* «Atacar» and the first of the others; the rest, behind «Más…». */
+  .turn-bar-actions[data-more='false'] > .button-quiet:not(.turn-bar-more) ~ .button-quiet:not(.turn-bar-more) {
+    display: none;
+  }
+}
+
+/* The movement left already says it. */
+@media (max-width: 40rem) {
+  .turn-bar-note {
+    display: none;
+  }
+}

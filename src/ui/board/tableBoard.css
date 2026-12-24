@@ -2,7 +2,6 @@
   display: grid;
   gap: var(--space-3);
   align-items: start;
-  --stage-h: max(24rem, calc(100dvh - 13rem));
 }
 
 .table-stage > * {
@@ -88,7 +87,7 @@
 .table-board-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  height: var(--stage-h);
+  height: 100%;
   min-width: 0;
 }
 
@@ -1382,5 +1381,62 @@
   .table-board-cast {
     padding-inline: var(--space-2);
     font-size: 0.875rem;
+  }
+}
+
+.table-board-bar > .table-board-more {
+  display: none;
+}
+
+/* With the board over the chat its bar goes to the foot, in one row, under the thumb. */
+@media (max-width: 63.99rem) {
+  .table-board-bar {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    border-top: 1px solid var(--color-line);
+    background: var(--float-surface);
+    pointer-events: auto;
+  }
+
+  .table-board-bar[data-more='false'] .less-used {
+    display: none;
+  }
+
+  .table-board-start,
+  .table-board-tools {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .table-board-bar > .table-board-more {
+    display: inline-flex;
+  }
+
+  .table-board-stage .map-frame {
+    bottom: 3rem;
+  }
+
+  .table-board-stage .table-board-foot {
+    bottom: calc(3rem + var(--float-gap));
+  }
+
+  .table-board-bar .icon-button.with-text {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    min-height: 3rem;
+    padding-inline: var(--space-1);
+    font-size: 0.75rem;
+  }
+
+  .table-board-stage .minimap {
+    display: none;
   }
 }

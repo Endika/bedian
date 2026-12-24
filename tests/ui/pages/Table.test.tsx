@@ -145,30 +145,53 @@ describe('the layout of the table', () => {
     expect(screen.queryByRole('button', { name: 'Leer' })).toBeNull();
   });
 
-  test('narrow, the board is a tab too, and it opens first', async () => {
+  test('narrow, the board is over the chat, and the handle gives the room to one or the other', async () => {
     narrowScreen();
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
     await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Tablero', 'Chat']);
+    expect(screen.queryAllByRole('tab')).toEqual([]);
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
+    fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: 'Borrador' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
+    expect(shownPanels()).toEqual(['table-panel-chat']);
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el mapa' }));
     expect(shownPanels()).toEqual(['table-panel-board']);
-    expect(screen.getByRole('tabpanel', { name: 'Tablero' }).id).toBe('table-panel-board');
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el mapa y el chat' }));
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
+    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('Borrador');
   });
 
-  test('narrow, the other tabs keep their panel mounted, with the draft in it', async () => {
+  test('narrow, the handle can be dragged, which is not a tap too', async () => {
     narrowScreen();
     const { auth, campaigns } = await seat();
     renderApp('/bedian/mesa', { auth, campaigns });
-    fireEvent.click(await screen.findByRole('tab', { name: 'Chat' }));
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const drag = (to: number) => {
+      const handle = document.querySelector('.table-split') as HTMLElement;
+      fireEvent.pointerDown(handle, { clientY: 300 });
+      fireEvent.pointerUp(handle, { clientY: to });
+      fireEvent.click(handle);
+    };
+    drag(200);
     expect(shownPanels()).toEqual(['table-panel-chat']);
-    fireEvent.input(screen.getByLabelText('Tu mensaje'), { target: { value: 'Borrador' } });
-    fireEvent.click(screen.getByRole('tab', { name: 'Tablero' }));
+    drag(400);
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
+    drag(400);
     expect(shownPanels()).toEqual(['table-panel-board']);
-    expect((screen.getByLabelText('Tu mensaje') as HTMLTextAreaElement).value).toBe('Borrador');
-    expect(screen.getByRole('tab', { name: 'Tablero', selected: true })).toBeTruthy();
+    drag(305);
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-chat']);
   });
 
-  test('narrow, lines that come to the chat while it is out of sight are counted on its tab until it is opened', async () => {
+  test('with room side by side there is no handle', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    expect(document.querySelector('.table-split')).toBeNull();
+  });
+
+  test('narrow, lines that come to the chat while it is out of sight are counted on the handle until it is seen', async () => {
     narrowScreen();
     const events = createFakeTableEvents();
     const { auth, campaigns, id } = await seat();
@@ -177,6 +200,8 @@ describe('the layout of the table', () => {
     renderApp('/bedian/mesa', { auth, campaigns, gameLog: log.as(USER), tableEvents: events });
     await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
     await waitFor(() => expect(events.watching(id)).toBeGreaterThan(0));
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el mapa' }));
     await log.store.append({
       campaignId: id,
       actor: { kind: 'person', userId: 'someone-else' },
@@ -187,9 +212,12 @@ describe('the layout of the table', () => {
       requestKey: null,
     });
     act(() => events.emit(id, { kind: 'events' }));
-    expect(await screen.findByRole('tab', { name: 'Chat, 1 sin leer' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: /Chat/ }));
-    expect(screen.getByRole('tab', { name: 'Chat' })).toBeTruthy();
+    const handle = await screen.findByRole('button', { name: 'Ver el mapa y el chat, 1 sin leer' });
+    expect(handle.textContent).toBe('1');
+    fireEvent.click(handle);
+    fireEvent.click(await screen.findByRole('button', { name: 'Agrandar el chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el mapa' }));
+    expect(screen.getByRole('button', { name: 'Ver el mapa y el chat' }).textContent).toBe('');
   });
 });
 
@@ -544,6 +572,20 @@ describe('the copilot at the table', () => {
     renderApp('/bedian/mesa', { auth, campaigns });
     await screen.findByRole('link', { name: 'Ajustes de la mesa' });
     expect(screen.queryByRole('heading', { name: 'Propuestas del copiloto' })).toBeNull();
+  });
+
+  test('narrow, a tab opened while the board has all the room brings the panel back', async () => {
+    narrowScreen();
+    const { auth, campaigns } = await copilotTable();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Copiloto' }));
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-copilot']);
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+    expect(shownPanels()).toEqual(['table-panel-chat']);
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el mapa' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Copiloto' }));
+    expect(shownPanels()).toEqual(['table-panel-board', 'table-panel-copilot']);
   });
 
   test('a player of a table with a copilot does not get the panel', async () => {
