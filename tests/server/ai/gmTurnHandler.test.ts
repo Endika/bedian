@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { GM_COMBAT_TOOLS, GM_TOOLS } from '../../../src/application/ai/gmTools';
 import { spokeEvents, validateNarration } from '../../../src/application/ai/narration';
 import { validateToolCall } from '../../../src/application/ai/validateToolCall';
@@ -1180,7 +1180,39 @@ describe('the turns of a combat', () => {
       context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
       scene,
     );
-    expect(names(inside.requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
+    expect(names(inside.requests[0]?.tools ?? [])).toStrictEqual(
+      names(GM_COMBAT_TOOLS).filter((name) => name !== 'end_turn'),
+    );
+  });
+
+  describe('that a player gives up', () => {
+    const answering = (endTurn: () => void) =>
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false }, endTurn });
+    const ending = (tokenId: string) => ({
+      steps: [{ toolCalls: [{ id: 'e1', name: 'end_turn', arguments: { tokenId } }] }, {}],
+    });
+
+    test('offer the way to end it, and ask for it when the character is of the turn', async () => {
+      const { deps, combat, requests } = setup(ending(T1));
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const endTurn = vi.fn();
+      await playGmTurn(deps, answering(endTurn), scene);
+      expect(names(requests[0]?.tools ?? [])).toStrictEqual(names(GM_COMBAT_TOOLS));
+      expect(endTurn).toHaveBeenCalledOnce();
+      expect(JSON.stringify(requests[1])).toContain('ok {\\"ends\\":true}');
+    });
+
+    test.each([
+      ['of nobody', null],
+      ['of another', { combatId: 'k1', round: 1, position: 1, tokenIds: [T2] }],
+    ])('refuse it when the turn is %s', async (_whose, turn) => {
+      const { deps, combat, requests } = setup(ending(T1));
+      combat.answers.turn = turn;
+      const endTurn = vi.fn();
+      await playGmTurn(deps, answering(endTurn), scene);
+      expect(endTurn).not.toHaveBeenCalled();
+      expect(JSON.stringify(requests[1])).toContain('not_your_turn');
+    });
   });
 
   test('give the calls keys of their own when the turn has no key to derive them from', async () => {

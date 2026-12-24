@@ -47,9 +47,9 @@ export const GM_PROPOSABLE_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name) || COMBAT_ONLY.has(tool.name),
 );
 
-/** What the game master is offered in a combat: the same, and what only a combat has use for. */
+/** What the game master is offered in a combat: the same, and what only a combat has use for. `end_turn` is left out of a step that answers nobody. */
 export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
-  (tool) => IN_PLAY.has(tool.name) || COMBAT_ONLY.has(tool.name),
+  ({ name }) => IN_PLAY.has(name) || COMBAT_ONLY.has(name) || name === 'end_turn',
 );
 
 /** What a companion of the party may do: move itself, look around and roll for itself, nothing of the game master's. */

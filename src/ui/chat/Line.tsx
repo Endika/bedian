@@ -41,7 +41,7 @@ type LineProps = {
 
 /** One line of the chat, told as what it is: something done, said, rolled or begun. */
 export function Line({ line, speakers, now, face }: LineProps) {
-  const look = speakers.ofAuthor(line.by);
+  const look = speakers.ofAuthor({ ...line.by, acts: line.kind === 'combat' });
   const portrait = (
     <span class="chat-portrait" data-tint={look.tint} aria-hidden="true">
       {face ? <img src={face.src} alt="" /> : portraitOf(line)}

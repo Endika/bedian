@@ -74,7 +74,9 @@ describe('a foe', () => {
     });
     combat.answers.endTurn = { ok: true, ended: false, round: 2, position: 4 };
     expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'idle' });
-    expect(toolsOf(requests)).toBe(GM_COMBAT_TOOLS);
+    expect(toolsOf(requests)).toStrictEqual(
+      GM_COMBAT_TOOLS.filter(({ name }) => name !== 'end_turn'),
+    );
     expect(order).toStrictEqual(['finish', 'endTurn']);
     expect(endTurnCalls(combat.calls)).toStrictEqual([THIS_TURN]);
     expect(turns.finished).toHaveLength(1);
@@ -125,7 +127,9 @@ describe('a foe', () => {
       after: onReview,
     });
     expect(await call()).toStrictEqual({ ok: true, ran: 'proposal', next: 'wait' });
-    expect(toolsOf(requests)).toBe(GM_COMBAT_TOOLS);
+    expect(toolsOf(requests)).toStrictEqual(
+      GM_COMBAT_TOOLS.filter(({ name }) => name !== 'end_turn'),
+    );
     expect(turns.finished[0]?.proposalId).not.toBeNull();
     expect(endTurnCalls(combat.calls)).toStrictEqual([]);
   });
@@ -143,6 +147,37 @@ describe('an answer', () => {
     expect(toolsOf(requests)).toBe(GM_COMBAT_TOOLS);
     expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act', 'turn']);
     expect(order).toStrictEqual(['finish']);
+  });
+
+  const enough = {
+    toolCalls: [{ id: 'e1', name: 'end_turn', arguments: { tokenId: T1 } }],
+  };
+
+  test('passes the turn, once it is told, when the player has said that it is over', async () => {
+    const { call, combat, order, turns } = run({
+      claim: answer(),
+      steps: [enough, { narration: say('Las ranas saltan.') }],
+      after: players,
+      position: onAi,
+    });
+    combat.answers.turn = { combatId: COMBAT, round: 2, position: 3, tokenIds: [T1] };
+    expect(await call()).toStrictEqual({ ok: true, ran: 'gm', next: 'run' });
+    expect(turns.finished).toHaveLength(1);
+    expect(order).toStrictEqual(['finish', 'endTurn']);
+    expect(endTurnCalls(combat.calls)).toStrictEqual([
+      [CAMPAIGN, `end:${COMBAT}:2:3`, { ...turnEnd.combat, kind: 'answer' }],
+    ]);
+  });
+
+  test('does not pass it when the step lost its lease', async () => {
+    const { call, combat } = run({
+      claim: answer(),
+      steps: [enough, { narration: say('Tarde.') }],
+      after: null,
+    });
+    combat.answers.turn = { combatId: COMBAT, round: 2, position: 3, tokenIds: [T1] };
+    await call();
+    expect(endTurnCalls(combat.calls)).toStrictEqual([]);
   });
 });
 

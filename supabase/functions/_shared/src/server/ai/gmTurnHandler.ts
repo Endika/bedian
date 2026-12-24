@@ -6,6 +6,7 @@ import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts.ts';
 import { createToolRunner, type ToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
 import { namesOf } from './proposalNames.ts';
 import type { ProposalStore } from './proposalPorts.ts';
+import { fail, succeed } from './toolResult.ts';
 import { playTurn, type TurnReply, type TurnStop } from './turnLoop.ts';
 
 /**
@@ -70,9 +71,24 @@ export type GmTurnContext = {
   combat?: CombatTurn | undefined;
   /** Names the step, so that a step tried again makes the same keys. */
   stepKey?: string | undefined;
+  /** Asks for the turn of the player to pass when the step is over; set only for a step that answers a player in their turn. */
+  endTurn?: (() => void) | undefined;
 };
 
+const END_TURN = 'end_turn';
+
+const withoutEndTurn = <Tool extends { name: string }>(tools: readonly Tool[]): readonly Tool[] =>
+  tools.filter(({ name }) => name !== END_TURN);
+
 export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'names'>;
+
+const toolsOf = <Tool extends { name: string }>(
+  { tools, combatTools }: Pick<GmTurnHandlerDeps<Tool>, 'tools' | 'combatTools'>,
+  { combat, endTurn }: GmTurnContext,
+): readonly Tool[] => {
+  if (!combat) return tools;
+  return endTurn ? combatTools : withoutEndTurn(combatTools);
+};
 
 /**
  * Plays the turn of the game master in a scene, as `context.userId`. The caller has already decided
@@ -86,7 +102,16 @@ export function playGmTurn<Tool extends { name: string }>(
   const { combat } = context;
   const speakers = new Set(scene.speakerIds);
   const play = createToolRunner(deps);
+  const endTurn = async (call: ToolCall) => {
+    const turn = await deps.combat.turn(context.campaignId);
+    if (!context.endTurn || !turn?.tokenIds.includes(call.args.tokenId as string)) {
+      return fail(call, 'not_your_turn');
+    }
+    context.endTurn();
+    return succeed(call, { ends: true });
+  };
   const run: ToolRunner = async (table, call) => {
+    if (call.name === END_TURN) return endTurn(call);
     const result = await play(table, call);
     const tokenId = call.args.tokenId as string;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
@@ -95,7 +120,7 @@ export function playGmTurn<Tool extends { name: string }>(
     return result;
   };
   return playTurn(
-    { ...deps, limits: context.limits, tools: combat ? deps.combatTools : deps.tools },
+    { ...deps, limits: context.limits, tools: toolsOf(deps, context) },
     {
       userId: context.userId,
       campaignId: context.campaignId,
@@ -130,7 +155,7 @@ export async function proposeGmTurn<Tool extends { name: string }>(
     {
       ...deps,
       limits: { ...context.limits, maxSteps: 2 },
-      tools: context.combat ? deps.combatTools : deps.tools,
+      tools: toolsOf(deps, { ...context, endTurn: undefined }),
     },
     {
       userId: context.userId,

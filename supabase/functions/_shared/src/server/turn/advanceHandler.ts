@@ -126,7 +126,11 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
-  async function playStep(campaignId: string, claim: TurnClaim): Promise<Outcome> {
+  async function playStep(
+    campaignId: string,
+    claim: TurnClaim,
+    endTurn: () => void,
+  ): Promise<Outcome> {
     const boardId = await deps.turns.activeBoard(campaignId);
     if (boardId === null) return { ok: false, error: 'no_board' };
     const turns = await deps.roundLog.recent({
@@ -174,6 +178,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       earlier,
       stepKey,
       combat: claim.combat && { ...turnRefOf(claim.combat), plays: claim.combat.kind === 'foe' },
+      endTurn: claim.combat?.kind === 'answer' ? endTurn : undefined,
     };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);
@@ -185,10 +190,14 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     return turnOf(reply, actor, boardId);
   }
 
-  async function attempt(campaignId: string, claim: TurnClaim): Promise<Outcome> {
+  async function attempt(
+    campaignId: string,
+    claim: TurnClaim,
+    endTurn: () => void,
+  ): Promise<Outcome> {
     if (!deps.modelConfigured) return { ok: false, error: 'not_configured' };
     try {
-      return await playStep(campaignId, claim);
+      return await playStep(campaignId, claim, endTurn);
     } catch {
       deps.log('advance_step_threw');
       return { ok: false, error: 'unavailable' };
@@ -256,7 +265,10 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     if (claim === null) return answer('none', null, campaignId);
     const { combat } = claim;
     if (combat?.kind === 'close') return close(campaignId, claim, combat);
-    const outcome = await attempt(campaignId, claim);
+    let ended = false;
+    const outcome = await attempt(campaignId, claim, () => {
+      ended = true;
+    });
     const finished = outcome.ok
       ? await deps.turns.finish(campaignId, claim.leaseId, outcome.events, outcome.proposalId)
       : await deps.turns.fail(
@@ -269,7 +281,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       finished !== null &&
       outcome.ok &&
       outcome.proposalId === null &&
-      (combat?.kind === 'foe' || combat?.kind === 'companion');
+      (combat?.kind === 'foe' || combat?.kind === 'companion' || ended);
     if (combat && playedTheTurn) await passTurn(campaignId, combat);
     const settled = await settleNewCombat(campaignId, claim);
     return answer(ranOf(claim), playedTheTurn || settled ? null : finished, campaignId);

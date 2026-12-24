@@ -17,6 +17,7 @@ import type {
   CampaignRoles,
   CombatTurns,
   LoadedBoard,
+  MoveAttack,
   MoveSpend,
   MoveWriteResult,
   TurnStanding,
@@ -57,7 +58,12 @@ export type Stopped = { x: number; y: number; why: 'trap' | 'attack' | null };
 
 /** What the core of a move adds to the answer: what the token noticed on the way, found or not, and where it stopped. Never sent to a browser. */
 export type MoveOutcome =
-  | (Extract<MoveReply, { ok: true }> & { noticed: ZoneNotice[]; stopped: Stopped | null })
+  | (Extract<MoveReply, { ok: true }> & {
+      noticed: ZoneNotice[];
+      stopped: Stopped | null;
+      /** The lines of the attacks the walk provoked. */
+      provoked: MoveAttack['events'];
+    })
   | Extract<MoveReply, { ok: false }>;
 
 export type MoveHandlerDeps = {
@@ -234,6 +240,7 @@ export function createMoveCore({
       noticed:
         seen?.noticed.filter(({ zoneId }) => board.map.zones.some(({ id }) => id === zoneId)) ?? [],
       stopped: null,
+      provoked: [],
     };
   }
 
@@ -314,6 +321,7 @@ export function createMoveCore({
     const walked = {
       ...outcome,
       stopped: reached.cells.length < path.length ? { ...reached.end, why } : null,
+      provoked: reaction?.attack.events ?? [],
     };
     if (!(await met?.finish(sprung))) return walked;
     const fresh = await store.load(board.id).catch(() => undefined);
