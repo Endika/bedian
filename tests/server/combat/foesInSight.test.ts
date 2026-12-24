@@ -56,3 +56,16 @@ test('a combat of the AI takes in the foes in sight that it left out, and says w
     ORC,
   ]);
 });
+
+test('a combat of the AI that names every foe in sight says nothing of others', async () => {
+  const w = world({ naturals: [5, 18, 10] });
+  const reply = await w.ai.start(CAMPAIGN, 'step-1:1:0', { tokenIds: [ARIA, GOB1, GOB2, ORC] });
+  expect(reply).toStrictEqual({ ok: true, combatId: w.combats.combat?.id });
+});
+
+test('a combat of the AI needs a board that is still there', async () => {
+  const w = world();
+  w.combats.campaign.activeBoardId = 'gone';
+  const reply = await w.ai.start(CAMPAIGN, 'step-1:1:0', { tokenIds: [ARIA, GOB1] });
+  expect(reply).toStrictEqual({ ok: false, error: 'board_not_found' });
+});

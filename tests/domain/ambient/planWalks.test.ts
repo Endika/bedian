@@ -482,6 +482,35 @@ describe('a patrol with a route', () => {
     ]);
   });
 
+  test('walks over a foe that has fallen in a narrow way, and not past one on its feet', () => {
+    const inTheWay = (hpCurrent: number) => {
+      const foe = boardToken({
+        id: 'orc',
+        side: 'foe',
+        ownerId: null,
+        x: 2,
+        y: 0,
+        hpCurrent,
+        hpMax: 9,
+      });
+      return plan([person('a', 1, 0), foe], {
+        map: openMap(8, 1),
+        scripts: [guard],
+        memories: [
+          {
+            tokenId: 'a',
+            home: { x: 1, y: 0 },
+            last: { x: 1, y: 0 },
+            route: [{ x: 4, y: 0 }],
+            leg: 0,
+          },
+        ],
+      }).moves;
+    };
+    expect(inTheWay(0)).toStrictEqual([{ tokenId: 'a', to: { x: 4, y: 0 } }]);
+    expect(inTheWay(9)).toStrictEqual([]);
+  });
+
   test('goes round a route whose last point touches the first, and never back', () => {
     const ring = [there, { x: 11, y: 5 }, { x: 11, y: 9 }, { x: 5, y: 9 }, { x: 5, y: 6 }];
     const { stood, legs } = follow(ring, there, 9);

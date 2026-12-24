@@ -33,7 +33,7 @@ const first = (dossier: Dossier) => link(dossier).dossier.encounters[0]!;
 describe('the creatures of an encounter', () => {
   test('are linked by their name, in a count', () => {
     const result = link(withEncounters(encounter({ foes: '3 × Rata gigante; 1 × Gul' })));
-    expect(result.dossier.encounters[0]!.foeList).toEqual([
+    expect(result.dossier.encounters[0]!.foeList).toStrictEqual([
       { monsterId: 'giant-rat', count: 3 },
       { monsterId: 'ghoul', count: 1 },
     ]);
