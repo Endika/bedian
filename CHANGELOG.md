@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.310.1](https://github.com/Endika/bedian/compare/v0.310.0...v0.310.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* let the game master AI open the doors on the way ([a916a10](https://github.com/Endika/bedian/commit/a916a10829b6dc00ae7ec171fbd9924c44cc3963))
+
 ## [0.310.0](https://github.com/Endika/bedian/compare/v0.309.0...v0.310.0) (2026-12-24)
 
 
