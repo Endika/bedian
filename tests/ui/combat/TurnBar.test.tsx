@@ -7,6 +7,7 @@ import type { CombatState } from '../../../src/ui/combat/useCombat';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
 import { createFakeProfiles } from '../../fakes/fakeProfiles';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
 
 afterEach(cleanup);
@@ -39,7 +40,13 @@ const combat = (): CombatState => ({
 const show = (cellFeet: number | null) =>
   render(
     <ServicesProvider
-      services={{ characters: {}, profiles: createFakeProfiles() } as unknown as Services}
+      services={
+        {
+          characters: {},
+          profiles: createFakeProfiles(),
+          tableEvents: createFakeTableEvents(),
+        } as unknown as Services
+      }
     >
       <TurnBar
         campaignId="c1"
@@ -50,6 +57,7 @@ const show = (cellFeet: number | null) =>
         isGm={false}
         unit="m"
         cellFeet={cellFeet}
+        sheetSaved={null}
         onAim={() => {}}
       />
     </ServicesProvider>,

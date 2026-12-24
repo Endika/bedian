@@ -29,7 +29,7 @@ import { FIRST_VIEW, MapCanvas } from '../../maps/MapCanvas';
 import { Minimap } from '../../maps/Minimap';
 import { useBackgroundImage } from '../../maps/useBackgroundImage';
 import type { BoardOverlay } from '../boardFrame';
-import { isNarrow, opensWide } from '../opensWide';
+import { isNarrow } from '../opensWide';
 import { PieceOverlay } from '../pieces/PieceOverlay';
 import { SecretOverlay } from '../SecretOverlay';
 import { SpeechBubbles } from '../SpeechBubbles';
@@ -89,6 +89,9 @@ export type StageProps = {
   turnActs?: TurnActs | null | undefined;
   /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
   aim?: Aim | null | undefined;
+  /** Whether the panel of pieces is open: the table keeps it from one board to the next. */
+  piecesOpen: boolean;
+  onPiecesOpen(open: boolean): void;
 };
 
 type Props = StageProps & {
@@ -120,6 +123,8 @@ export function LoadedStage({
   combat = null,
   turnActs = null,
   aim = null,
+  piecesOpen,
+  onPiecesOpen,
   seats,
   viewer,
   onViewer,
@@ -133,7 +138,6 @@ export function LoadedStage({
   const [screen, setScreen] = useState<Size>(NO_SCREEN);
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
   const [freeMove, setFreeMove] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(opensWide);
   const stage = useRef<HTMLDivElement>(null);
   const whole = viewer === GM_VIEWER;
   const scene = useMemo(() => buildScene(view, board.name, userId), [view, board.name, userId]);
@@ -199,11 +203,11 @@ export function LoadedStage({
     looker !== null && (gm.isGm || (looker.ownerId === userId && looker.copyOf === null));
   const options = viewpointOptions(seats);
   const lookAt = (next: View) => setSeen(keepInReach(next, map, screen));
-  const pieces = { id: `board-pieces-${board.id}`, open: panelOpen, set: setPanelOpen };
+  const pieces = { id: `board-pieces-${board.id}`, open: piecesOpen, set: onPiecesOpen };
   const secretsId = `board-secrets-${board.id}`;
   const summaryId = `board-summary-${board.id}`;
   const helpId = `board-help-${board.id}`;
-  const sideOpen = gm.isGm && (panelOpen || secrets.panelOpen);
+  const sideOpen = gm.isGm && (piecesOpen || secrets.panelOpen);
   const { marking } = gm.route;
   const { choosing } = gm.area;
 

@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type {
   EndingGateway,
   EndingOutcome,
@@ -29,6 +29,7 @@ function mount({
       return { ok: true, value: outcome };
     },
   };
+  const onEnded = vi.fn();
   const sessions = createFakeSessions();
   const services = {
     ending,
@@ -38,15 +39,15 @@ function mount({
   } as unknown as Services;
   render(
     <ServicesProvider services={services}>
-      <EndAdventure campaignId="c1" actions={true} />
+      <EndAdventure campaignId="c1" actions={true} onEnded={onEnded} />
     </ServicesProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Terminar la aventura' }));
-  return { given, sessions };
+  return { given, sessions, onEnded };
 }
 
 test('suggests an experience that can be changed, gives it and closes the question', async () => {
-  const { given, sessions } = mount();
+  const { given, sessions, onEnded } = mount();
   const dialog = within(await screen.findByRole('dialog'));
   expect(dialog.getByText(/^Kaela y Bren recibirán/)).toBeTruthy();
   expect(dialog.getByText('Por llegar al final: 75 PX')).toBeTruthy();
@@ -57,16 +58,18 @@ test('suggests an experience that can be changed, gives it and closes the questi
   await screen.findByText(/^Aventura terminada/);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(given).toStrictEqual([300]);
+  expect(onEnded).toHaveBeenCalledTimes(1);
   expect(sessions.calls).toStrictEqual(['summarise 1 false']);
 });
 
 test('stays open with the reason when it cannot end, and leaves nothing behind when given up', async () => {
-  const { given } = mount({ outcome: { kind: 'combat_running' }, names: ['Kaela'] });
+  const { given, onEnded } = mount({ outcome: { kind: 'combat_running' }, names: ['Kaela'] });
   const dialog = within(await screen.findByRole('dialog'));
   expect(dialog.getByText(/^Kaela recibirá la/)).toBeTruthy();
   fireEvent.click(dialog.getByRole('button', { name: 'Terminar la aventura' }));
   expect((await dialog.findByRole('alert')).textContent).toMatch(/combate en marcha/);
   expect(given).toStrictEqual([75]);
+  expect(onEnded).not.toHaveBeenCalled();
   fireEvent.click(dialog.getByRole('button', { name: 'Seguir jugando' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(screen.queryByRole('alert')).toBeNull();

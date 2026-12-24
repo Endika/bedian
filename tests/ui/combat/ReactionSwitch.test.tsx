@@ -7,6 +7,7 @@ import type { CombatState } from '../../../src/ui/combat/useCombat';
 import { ServicesProvider } from '../../../src/ui/services/ServicesProvider';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
 import { createFakeProfiles } from '../../fakes/fakeProfiles';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
 
 afterEach(cleanup);
@@ -62,7 +63,13 @@ function show(options: {
   };
   render(
     <ServicesProvider
-      services={{ characters: {}, profiles: createFakeProfiles() } as unknown as Services}
+      services={
+        {
+          characters: {},
+          profiles: createFakeProfiles(),
+          tableEvents: createFakeTableEvents(),
+        } as unknown as Services
+      }
     >
       <TurnBar
         campaignId="c1"
@@ -73,6 +80,7 @@ function show(options: {
         isGm={options.isGm ?? false}
         unit="m"
         cellFeet={5}
+        sheetSaved={null}
         onAim={() => {}}
       />
     </ServicesProvider>,

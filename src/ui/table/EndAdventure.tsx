@@ -78,7 +78,15 @@ function EndingDialog({
 }
 
 /** For whoever runs the table: ends its adventure, with the same experience for everybody, suggested and theirs to change. */
-export function EndAdventure({ campaignId, actions }: { campaignId: string; actions: boolean }) {
+export function EndAdventure({
+  campaignId,
+  actions,
+  onEnded,
+}: {
+  campaignId: string;
+  actions: boolean;
+  onEnded(): void;
+}) {
   const services = useServices();
   const [proposal, setProposal] = useState<EndingProposal | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +112,7 @@ export function EndAdventure({ campaignId, actions }: { campaignId: string; acti
     if (message !== null) return;
     setProposal(null);
     setEnded(true);
+    onEnded();
   };
 
   return (

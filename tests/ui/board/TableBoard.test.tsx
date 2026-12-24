@@ -212,6 +212,14 @@ describe('the boards of a table', () => {
     expect((screen.getByRole('combobox', { name: 'Tablero' }) as HTMLSelectElement).value).toBe(B);
   });
 
+  test('the panel of pieces stays shut on the next board once it has been shut', async () => {
+    open(await tableWorld('gm', [cripta, bosque]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fichas', expanded: true }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Tablero' }), { target: { value: B } });
+    await screen.findByRole('application', { name: /^Tablero El bosque/ });
+    expect(screen.getByRole('button', { name: 'Fichas', expanded: false })).toBeTruthy();
+  });
+
   test('a remembered board that is gone gives way to the first one', async () => {
     const world = await tableWorld('gm', [cripta, bosque]);
     localStorage.setItem(rememberedBoardKey(world.campaignId), 'gone');

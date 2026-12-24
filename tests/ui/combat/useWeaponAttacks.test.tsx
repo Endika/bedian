@@ -9,6 +9,7 @@ import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { createFakeHomebrew } from '../../fakes/fakeHomebrew';
 import { createFakeProfiles } from '../../fakes/fakeProfiles';
+import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 
 afterEach(cleanup);
 
@@ -27,25 +28,35 @@ function mount(
   const campaigns = {
     getSettings: async () => ({ ok: true, value: { ...DEFAULT_TABLE_SETTINGS, gmMode: 'humano' } }),
   };
+  const tableEvents = createFakeTableEvents();
   const seen: { read: ReturnType<typeof useWeaponAttacks> | null } = { read: null };
-  function Probe({ id, own, turn }: { id: string | null; own: boolean; turn: string }) {
-    seen.read = useWeaponAttacks('t1', id, own, turn);
+  type Asked = { id: string | null; own: boolean; turn: string; saved: string | null };
+  function Probe({ id, own, turn, saved }: Asked) {
+    seen.read = useWeaponAttacks('t1', id, own, turn, saved);
     return null;
   }
-  const tree = (id: string | null, own: boolean, turn: string) => (
+  const tree = (id: string | null, own: boolean, turn: string, saved: string | null = null) => (
     <ServicesProvider
       services={
-        { characters, profiles, campaigns, homebrew: homebrewRulings } as unknown as Services
+        {
+          characters,
+          profiles,
+          campaigns,
+          homebrew: homebrewRulings,
+          tableEvents,
+        } as unknown as Services
       }
     >
-      <Probe id={id} own={own} turn={turn} />
+      <Probe id={id} own={own} turn={turn} saved={saved} />
     </ServicesProvider>
   );
   const view = render(tree(SHEET, true, '1:1'));
   return {
     seen,
+    tableEvents,
     view,
-    show: (id: string | null, own = true, turn = '1:1') => view.rerender(tree(id, own, turn)),
+    show: (id: string | null, own = true, turn = '1:1', saved: string | null = null) =>
+      view.rerender(tree(id, own, turn, saved)),
   };
 }
 
@@ -73,6 +84,19 @@ describe('the attacks of a sheet', () => {
     expect(seen.read?.choices.map(({ name }) => name)).toStrictEqual(['Ataque sin armas']);
     show(SHEET, false, '1:2');
     await waitFor(() => expect(calls).toStrictEqual([`get:${SHEET}`, `party:${SHEET}`]));
+  });
+
+  test('are read again when a sheet is saved, and when the table is told something', async () => {
+    const calls: string[] = [];
+    const { seen, show, tableEvents } = mount(ready(calls));
+    await waitFor(() => expect(seen.read?.sheet).toBe('ready'));
+    show(SHEET, true, '1:1', '2026-12-24T10:00:00Z');
+    await waitFor(() => expect(calls).toHaveLength(2));
+    act(() => tableEvents.emit('t1', { kind: 'turn' }));
+    act(() => tableEvents.emit('t1', { kind: 'events' }));
+    await waitFor(() => expect(calls).toHaveLength(3));
+    act(() => tableEvents.emit('t1', { kind: 'events' }));
+    await waitFor(() => expect(calls).toHaveLength(4));
   });
 
   describe('with a homebrew weapon that the rules do not allow', () => {

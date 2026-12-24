@@ -27,6 +27,7 @@ import { useServices } from '../services/ServicesProvider';
 import { BoardStage, REFRESH_MS } from './BoardStage';
 import type { BoardOverlay } from './boardFrame';
 import { DeleteBoard } from './DeleteBoard';
+import { opensWide } from './opensWide';
 import type { Blows } from './useHeldHitPoints';
 import { useLiveRefresh } from './useLiveRefresh';
 import { useRefreshWhileVisible } from './useRefreshWhileVisible';
@@ -105,6 +106,7 @@ export function TableBoard({
   const [picked, setPicked] = useState(() => readRememberedBoard(browserStorage(), campaignId));
   const read = useRef({ boards, picked });
   read.current = { boards, picked };
+  const [piecesOpen, setPiecesOpen] = useState(opensWide);
   const [activating, setActivating] = useState(false);
   const [said, setSaid] = useState('');
   const noticeRef = useRef<HTMLParagraphElement>(null);
@@ -260,6 +262,8 @@ export function TableBoard({
         combat={combat}
         turnActs={turnActs}
         aim={aim}
+        piecesOpen={piecesOpen}
+        onPiecesOpen={setPiecesOpen}
       />
     );
   return (
