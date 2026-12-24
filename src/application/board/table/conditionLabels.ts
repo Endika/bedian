@@ -1,3 +1,6 @@
+import type { BoardToken } from '../../../domain/board/BoardToken';
+import { statusOf } from '../../../domain/board/vitalStatus';
+
 /** The conditions a token may carry, in the order of the rules, each with its name and the short code its badge shows. */
 export const CONDITION_IDS: readonly { id: string; name: string; code: string }[] = [
   { id: 'grappled', name: 'Agarrado', code: 'Ag' },
@@ -36,6 +39,12 @@ export function badgesOf({ conditions, exhaustion }: Carried): Badge[] {
       : [{ name: `${EXHAUSTION_NAME} ${exhaustion}`, code: `C${exhaustion}` }]),
   ];
 }
+
+const DEAD: Badge = { name: 'Muerto', code: '†' };
+
+/** The badges of a token as it stands: a dead character shows only that, whatever it carried when it died. */
+export const badgesOfToken = (token: BoardToken): Badge[] =>
+  statusOf(token) === 'dead' ? [DEAD] : badgesOf(token);
 
 /** The names of what a token carries, as they read aloud. */
 export const conditionNamesOf = (carried: Carried): string[] =>

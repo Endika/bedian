@@ -48,6 +48,14 @@ describe('taking a level in the class the character has', () => {
     expect(deriveStats(result, profile).maxHitPoints).toBe(20);
     expect(result.xp).toBe(300);
   });
+
+  it.each([
+    [0, 0],
+    [1, 9],
+  ])('leaves a character with %i hit points at %i: nobody gets up by it', (current, left) => {
+    const hurt = { ...fighterAt(1, 300), hitPoints: { current, temporary: 0 } };
+    expect(characterOf(apply(hurt, plainChoice('fighter'))).hitPoints.current).toBe(left);
+  });
 });
 
 describe('rolling the hit points', () => {

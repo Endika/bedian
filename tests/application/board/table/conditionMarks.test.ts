@@ -36,6 +36,19 @@ describe('the marks of the conditions', () => {
     ]);
   });
 
+  test('say only that a character is dead, whatever it carried', () => {
+    const dead = boardToken({
+      label: 'Fermín',
+      characterId: 'c1',
+      conditions: ['unconscious', 'prone'],
+      exhaustion: 1,
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    expect(conditionMarks([dead])).toMatchObject([
+      { badges: [{ name: 'Muerto', code: '†' }], text: 'Fermín: Muerto' },
+    ]);
+  });
+
   test('are none when nobody carries any', () => {
     expect(conditionMarks([boardToken()])).toStrictEqual([]);
     expect(conditionsSummary([])).toBe('');
