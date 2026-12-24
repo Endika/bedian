@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { GridMap } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
@@ -234,6 +235,41 @@ describe('move_token', () => {
     const second = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 4 }));
     expect(second.ok).toBe(true);
     expect(second.data).not.toHaveProperty('nowInSight');
+  });
+
+  test('tells of nobody after a walk that is refused, whoever has come into sight meanwhile', async () => {
+    const { run, boards, stub } = setup();
+    stub.move = { ok: false, error: 'stale_version' };
+    const load = boards.load.bind(boards);
+    let loads = 0;
+    boards.load = async (id) => {
+      const loaded = await load(id);
+      loads += 1;
+      const shown = (token: BoardToken) => ({
+        ...token,
+        hidden: loads === 1,
+        visibleToParty: true,
+      });
+      return loaded && { ...loaded, tokens: loaded.tokens.map(shown) };
+    };
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 3, y: 1 }));
+    expect(result).toMatchObject({ ok: false, code: 'stale_version' });
+  });
+
+  test('keeps what the walk answered when the board is gone right after it', async () => {
+    const { run, boards } = setup();
+    const load = boards.load.bind(boards);
+    const go = call('move_token', { tokenId: T1, x: 3, y: 1 });
+    let moved = false;
+    const moveToken = boards.moveToken.bind(boards);
+    boards.moveToken = async (...args) => {
+      moved = true;
+      return moveToken(...args);
+    };
+    boards.load = async (id) => (moved ? null : load(id));
+    const result = await run(context(), go);
+    expect(result.ok).toBe(true);
+    expect(result.data).not.toHaveProperty('nowInSight');
   });
 
   test('says there is no route to a cell that is taken or cannot be reached', async () => {
@@ -547,6 +583,12 @@ describe('request_roll', () => {
     });
     await run(context(), call('request_roll', { ...args, characterId }));
     expect(bodies.roll[0]).toMatchObject({ purpose: 'Aldara: Stealth check' });
+  });
+
+  test('rolls with the reason alone when there is no board to look for who rolls on', async () => {
+    const { run, bodies } = setup();
+    await run(context({ boardId: 'gone' }), call('request_roll', { ...args, characterId: T1 }));
+    expect(bodies.roll).toMatchObject([{ purpose: 'Stealth check' }]);
   });
 
   test('leaves the name out when it does not fit with the reason', async () => {
