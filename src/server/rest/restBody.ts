@@ -10,6 +10,7 @@ import {
   Mismatch,
   mapped,
   optional,
+  orNone,
   type Parser,
   reader,
   where,
@@ -48,7 +49,7 @@ const corrections: Parser<Record<string, Partial<Intake>>> = (value) => {
 const preview = {
   campaignId: uuid,
   /** Who rests, or null for all of the table that can. */
-  characterIds: optional(distinct(between(1, MAX_RESTERS, uuid)), null),
+  characterIds: orNone(distinct(between(1, MAX_RESTERS, uuid))),
   foodHere: optional(boolean, false),
   waterNear: optional(boolean, true),
   corrections: optional(corrections, {}),
