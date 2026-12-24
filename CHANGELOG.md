@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.301.0](https://github.com/Endika/bedian/compare/v0.300.1...v0.301.0) (2026-12-24)
+
+
+### Features
+
+* open the next session by itself when an adventure of the AI is taken up again ([c7a7994](https://github.com/Endika/bedian/commit/c7a7994fabfc9cb313204e6969fcf067273b7ca0))
+
 ## [0.300.1](https://github.com/Endika/bedian/compare/v0.300.0...v0.300.1) (2026-12-24)
 
 
