@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.294.0](https://github.com/Endika/bedian/compare/v0.293.4...v0.294.0) (2026-12-24)
+
+
+### Features
+
+* **gm:** put the people of a scene on its board when the AI runs the table ([bc6686b](https://github.com/Endika/bedian/commit/bc6686bc90c3139351428bc5896cf6f3e98eb89a))
+
 ## [0.293.4](https://github.com/Endika/bedian/compare/v0.293.3...v0.293.4) (2026-12-24)
 
 
