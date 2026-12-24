@@ -4,6 +4,8 @@ export const SANDBOX_LABEL = 'Partida rápida';
 export const QUICK_GAME_LEAD =
   'Una mesa sin campaña: elige un mapa, pon a tus personajes y a jugar.';
 
+const ENDED_LABEL = 'Aventura terminada';
+
 const ROLE_LABELS: Record<CampaignRole, string> = { gm: 'Diriges', player: 'Juegas' };
 
 export function roleLabel(role: CampaignRole): string {
@@ -47,7 +49,11 @@ const listed = (summary: CampaignSummary): ListedGame => ({
   title: summaryTitle(summary),
   path: summaryPath(summary),
   lead: summary.kind === 'sandbox' ? QUICK_GAME_LEAD : null,
-  detail: `${roleLabel(summary.role)} · ${peopleLabel(summary.memberCount)}`,
+  detail: [
+    roleLabel(summary.role),
+    peopleLabel(summary.memberCount),
+    ...(summary.ended ? [ENDED_LABEL] : []),
+  ].join(' · '),
 });
 
 /** The games of the person, the quick game first even before it exists, for it is made when its table is opened. */

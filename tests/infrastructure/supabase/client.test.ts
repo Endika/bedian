@@ -205,3 +205,12 @@ test('the homebrew api reads its tables and calls its functions', async () => {
     ['POST', `${URL_BASE}/rest/v1/rpc/homebrew_rule`],
   ]);
 });
+
+test('the ending api calls its functions of the database', async () => {
+  const requests = stubFetch();
+  const { ending } = createSupabaseApis(URL_BASE, 'anon-key');
+  await ending.rpc('campaign_ending', { p_campaign: 'c1' });
+  expect(requests.map((r) => [r.method, r.url])).toStrictEqual([
+    ['POST', `${URL_BASE}/rest/v1/rpc/campaign_ending`],
+  ]);
+});
