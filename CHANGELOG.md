@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.292.1](https://github.com/Endika/bedian/compare/v0.292.0...v0.292.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gm:** let the creature just revealed speak in the same turn ([d25a450](https://github.com/Endika/bedian/commit/d25a4509114aaa17e17ee7ca796c4277f372cd3f))
+* **gm:** put the foes of a place on its board when the AI takes the party there ([ec8c4e5](https://github.com/Endika/bedian/commit/ec8c4e5d1ec99eac614639797f23cf3828c6f8cd))
+
 ## [0.292.0](https://github.com/Endika/bedian/compare/v0.291.0...v0.292.0) (2026-12-24)
 
 
