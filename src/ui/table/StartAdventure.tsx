@@ -107,7 +107,7 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
       ) : null}
       <div class="dossier-actions">
         {nobody ? (
-          <a class="button" href={withBase(`/campanas/${campaignId}`)}>
+          <a class="cta" href={withBase(`/campanas/${campaignId}`)}>
             Elegir personajes
           </a>
         ) : null}
