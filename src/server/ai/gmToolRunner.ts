@@ -93,9 +93,9 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     const before = new Set(board.tokens.filter(isShownToPlayers).map(({ id }) => id));
     const moved = await walk(context, call, board, token);
     if (!moved.ok) return moved;
-    const after = (await boardOf(context))?.tokens ?? [];
-    const found = after.filter((other) => isShownToPlayers(other) && !before.has(other.id));
-    if (found.length === 0) return moved;
+    const after = await boardOf(context);
+    const found = after?.tokens.filter((other) => isShownToPlayers(other) && !before.has(other.id));
+    if (!found?.length) return moved;
     const nowInSight = JSON.stringify(
       found.map((other) => ({ id: other.id, label: shownToPlayers(other, null).label })),
     );
