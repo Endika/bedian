@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.293.4](https://github.com/Endika/bedian/compare/v0.293.3...v0.293.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **gm:** tell the model who each of its calls was about ([a1d7674](https://github.com/Endika/bedian/commit/a1d76741b7eb4f9a79733f54069b8956b2cc00d0))
+
 ## [0.293.3](https://github.com/Endika/bedian/compare/v0.293.2...v0.293.3) (2026-12-24)
 
 
