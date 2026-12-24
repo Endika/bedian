@@ -24,6 +24,7 @@ const settingsOf = (allowPhysicalDice: boolean, role: CampaignRole = 'gm') => ({
   ...DEFAULT_TABLE_SETTINGS,
   allowPhysicalDice,
   role,
+  gmId: ANA,
 });
 const CHOSEN: TableSettings = {
   playMode: 'heroe',
@@ -141,10 +142,10 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       const store = makeStore();
       const id = store.withPlayer(ANA, BEN);
       expect(await store.as(ANA).setTableSettings(id, CHOSEN)).toStrictEqual(
-        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm', gmId: ANA }),
       );
       expect(await store.as(BEN).getSettings(id)).toStrictEqual(
-        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'player' }),
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'player', gmId: ANA }),
       );
       const exported = await store.as(BEN).exportAll();
       expect(exported.ok && exported.value[0]).toMatchObject(CHOSEN);
@@ -156,10 +157,10 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       const id = sandbox.ok ? sandbox.value.id : '';
       await ana.setPhysicalDice(id, true);
       expect(await ana.setTableSettings(id, CHOSEN)).toStrictEqual(
-        ok({ ...CHOSEN, allowPhysicalDice: true, role: 'gm' }),
+        ok({ ...CHOSEN, allowPhysicalDice: true, role: 'gm', gmId: ANA }),
       );
       expect(await ana.setPhysicalDice(id, false)).toStrictEqual(
-        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm', gmId: ANA }),
       );
     });
 
@@ -212,7 +213,7 @@ export function describeCampaignAccess(name: string, makeStore: CampaignFactory)
       await ana.setTableSettings(id, CHOSEN);
       await ana.setTableSettings(id, { ...CHOSEN, romance: false, lines: ['a'.repeat(121)] });
       expect(await ana.getSettings(id)).toStrictEqual(
-        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm' }),
+        ok({ ...CHOSEN, allowPhysicalDice: false, role: 'gm', gmId: ANA }),
       );
     });
 

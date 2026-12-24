@@ -139,7 +139,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     tokens: boardTokens,
     isGm,
   });
-  const names = useNames(userId, seats, boardTokens);
+  const names = useNames(userId, seats, boardTokens, settings.gmId);
 
   const openTab = (chosen: TableTab) => {
     setSelectedTab(chosen);
@@ -256,6 +256,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             role={role}
             userId={userId}
             unit={distanceUnit}
+            gmId={settings.gmId}
             barColors={barColors}
             blows={animates && fightOn(record.events) ? { landed: hold.landed } : undefined}
             overlay={
@@ -302,7 +303,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             isGm={isGm}
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
-            queued={turn.state.phase !== 'players'}
+            queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             active={chatVisible}
             rolling={
               <Rolling

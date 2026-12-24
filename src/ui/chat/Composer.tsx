@@ -5,7 +5,7 @@ import {
   COMPOSER_MODES,
   isWriting,
   MODE_TEXTS,
-  PLACEHOLDERS,
+  placeholderOf,
 } from '../../application/gamelog/composer';
 import { speakerChoice } from '../../application/gamelog/speakerChoice';
 import { browserStorage } from '../../application/shared/storage';
@@ -76,6 +76,7 @@ export function Composer({
 
   const choice =
     style === 'ooc' ? null : speakerChoice(tokens, { userId, isGm, aiRuns }, picked, selectedId);
+  const directing = isGm && !aiRuns && !choice?.current;
   const clean = cleanMessageText(text);
 
   const change = (next: { style?: MessageStyle; text?: string }) => {
@@ -165,8 +166,8 @@ export function Composer({
             rows={1}
             maxLength={MAX_MESSAGE_LENGTH}
             aria-label="Tu mensaje"
-            placeholder={PLACEHOLDERS[style]}
-            title={boxTitle(style)}
+            placeholder={placeholderOf(style, directing)}
+            title={boxTitle(style, directing)}
             onInput={(event) => change({ text: event.currentTarget.value })}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) send(event);

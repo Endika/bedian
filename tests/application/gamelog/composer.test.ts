@@ -4,8 +4,9 @@ import {
   COMPOSER_MODES,
   isWriting,
   MODE_TEXTS,
-  PLACEHOLDERS,
+  placeholderOf,
 } from '../../../src/application/gamelog/composer';
+import { MESSAGE_STYLES } from '../../../src/domain/gamelog/message';
 
 describe('the modes of the composer', () => {
   test('are the three kinds of message and then the roll, in that order', () => {
@@ -22,18 +23,25 @@ describe('the modes of the composer', () => {
   });
 
   test('each kind of message tells what the empty box is for', () => {
-    expect(PLACEHOLDERS).toStrictEqual({
-      action: 'Qué hace tu personaje…',
-      speech: 'Qué dice tu personaje…',
-      ooc: 'Lo fuera de personaje no cuenta como acción',
-    });
+    const hints = (directing: boolean) =>
+      MESSAGE_STYLES.map((style) => placeholderOf(style, directing));
+    expect(hints(false)).toStrictEqual([
+      'Qué hace tu personaje…',
+      'Qué dice tu personaje…',
+      'Lo fuera de personaje no cuenta como acción',
+    ]);
+    expect(hints(true)).toStrictEqual([
+      'Qué ocurre en la escena…',
+      'Qué le dices al grupo…',
+      'Lo fuera de personaje no cuenta como acción',
+    ]);
   });
 
   test('the title of the box adds how to send', () => {
-    expect(boxTitle('speech')).toBe(
-      'Qué dice tu personaje… (Intro envía; Mayús + Intro añade una línea)',
+    expect(boxTitle('speech', true)).toBe(
+      'Qué le dices al grupo… (Intro envía; Mayús + Intro añade una línea)',
     );
-    expect(boxTitle('ooc')).toBe(
+    expect(boxTitle('ooc', false)).toBe(
       'Lo fuera de personaje no cuenta como acción (Intro envía; Mayús + Intro añade una línea)',
     );
   });

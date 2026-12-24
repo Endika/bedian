@@ -42,15 +42,18 @@ const GAME_MASTER: Look = { tint: 'gm', you: false };
  * of its place in the seat order (position, then id), so two seats never share one while there are
  * `SPEAKER_COLOURS` or fewer; a seat with no character, and a person with no seat, are grey. A token
  * belongs to the seat that plays its character, else to the seat of its owner (grey when the owner
- * has none), and a token of the party that nobody owns is the game master's, so a person and their
+ * has none), and a token of the party that nobody owns is the game master's, as is what
+ * the person who directs says or owns from no seat, so a person and their
  * character's token have the same colour in the chat and over the board.
  */
 export function createSpeakers(table: {
   seats: readonly SeatVoice[];
   tokens: readonly TokenVoice[];
   viewerId: string;
+  /** Who directs the table, once known. */
+  gmId?: string | null;
 }): Speakers {
-  const { seats, tokens, viewerId } = table;
+  const { seats, tokens, viewerId, gmId } = table;
   const ranked = [...seats].sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
   const seatLook = (seat: SeatVoice): Look => ({
     tint:
@@ -59,15 +62,18 @@ export function createSpeakers(table: {
         : `${(ranked.findIndex(({ id }) => id === seat.id) % SPEAKER_COLOURS) + 1}`,
     you: seat.userId === viewerId,
   });
+  const withoutSeat = (userId: string): Look => ({
+    tint: userId === gmId ? 'gm' : 'neutral',
+    you: userId === viewerId,
+  });
   const tokenLook = (token: TokenVoice): Look => {
     if (token.side !== 'party') return GAME_MASTER;
     const seat =
       seats.find(({ characters }) => characters.some(({ id }) => id === token.characterId)) ??
       seats.find(({ userId }) => token.ownerId !== null && userId === token.ownerId);
     if (seat) return seatLook(seat);
-    return token.ownerId === null
-      ? GAME_MASTER
-      : { tint: 'neutral', you: token.ownerId === viewerId };
+    if (token.ownerId === null) return GAME_MASTER;
+    return withoutSeat(token.ownerId);
   };
   const known = (id: string | undefined): Look | null => {
     const token = tokens.find((candidate) => candidate.id === id);
@@ -85,7 +91,8 @@ export function createSpeakers(table: {
           ? candidate.id === actor.seatId
           : candidate.userId === actor.userId,
       );
-      return seat ? seatLook(seat) : { tint: 'neutral', you };
+      if (seat) return seatLook(seat);
+      return actor.kind === 'person' ? withoutSeat(actor.userId) : { tint: 'neutral', you: false };
     },
   };
 }

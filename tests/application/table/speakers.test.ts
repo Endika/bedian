@@ -155,6 +155,23 @@ describe('the speakers of a table', () => {
     ).toStrictEqual({ tint: 'gm', you: true });
   });
 
+  test('paints gold the person who directs, unless they sit at the table', () => {
+    const looks = (gmId: string, userId: string) =>
+      createSpeakers({ seats: [ana], tokens: [], viewerId: 'ana', gmId }).ofAuthor({
+        actor: { kind: 'person', userId },
+      });
+    expect(looks('master', 'master')).toStrictEqual({ tint: 'gm', you: false });
+    expect(looks('master', 'gone')).toStrictEqual({ tint: 'neutral', you: false });
+    expect(looks('ana', 'ana')).toStrictEqual({ tint: '1', you: true });
+    const own = createSpeakers({
+      seats: [ana],
+      tokens: [token('mine', { ownerId: 'master' })],
+      viewerId: 'master',
+      gmId: 'master',
+    });
+    expect(own.ofToken('mine')).toStrictEqual({ tint: 'gm', you: true });
+  });
+
   test('finds the seat of a token among several characters of the seat', () => {
     const speakers = createSpeakers({
       seats: [seat('s1', 1, 'ana', ['c-a', 'c-b']), seat('s2', 2, 'bea')],

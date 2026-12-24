@@ -13,6 +13,8 @@ export type CampaignSettings = TableSettings & {
   allowPhysicalDice: boolean;
   /** What the person is at this table. */
   role: CampaignRole;
+  /** Who directs the table, unless the AI does. */
+  gmId: string;
 };
 
 export type CampaignKind = 'sandbox' | 'campaign';

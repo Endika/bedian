@@ -20,17 +20,28 @@ export const MODE_TEXTS: Readonly<Record<ComposerMode, ModeText>> = {
   roll: { label: 'Tirar', name: 'Hacer una tirada de dados' },
 };
 
-/** What the empty box suggests for each kind of message. */
-export const PLACEHOLDERS: Readonly<Record<MessageStyle, string>> = {
+/** What the empty box suggests to whoever plays a character. */
+const PLACEHOLDERS: Readonly<Record<MessageStyle, string>> = {
   action: 'Qué hace tu personaje…',
   speech: 'Qué dice tu personaje…',
   ooc: 'Lo fuera de personaje no cuenta como acción',
 };
 
+const DIRECTING: Readonly<Record<MessageStyle, string>> = {
+  ...PLACEHOLDERS,
+  action: 'Qué ocurre en la escena…',
+  speech: 'Qué le dices al grupo…',
+};
+
+/** What the empty box suggests for a kind of message; `directing` is a person who speaks as the game master. */
+export const placeholderOf = (style: MessageStyle, directing: boolean): string =>
+  (directing ? DIRECTING : PLACEHOLDERS)[style];
+
 const KEYS_HINT = 'Intro envía; Mayús + Intro añade una línea';
 
 /** What shows when the pointer rests on the box: the placeholder and how to send. */
-export const boxTitle = (style: MessageStyle): string => `${PLACEHOLDERS[style]} (${KEYS_HINT})`;
+export const boxTitle = (style: MessageStyle, directing: boolean): string =>
+  `${placeholderOf(style, directing)} (${KEYS_HINT})`;
 
 /** Whether the mode writes a message, as opposed to rolling. */
 export const isWriting = (mode: ComposerMode): mode is MessageStyle => mode !== 'roll';
