@@ -810,6 +810,7 @@ describe('asking the AI', () => {
           pending.push({ request, answer: resolve });
         }),
       draftMap: () => Promise.reject(new Error('the dossier panel never asks for a map')),
+      draftTown: () => Promise.reject(new Error('nor for the people of a place')),
     };
     return { writer, pending };
   }
@@ -1168,6 +1169,7 @@ describe('drawing the map of a place', () => {
     const pending: PendingMap[] = [];
     const writer: CampaignWriter = {
       draft: () => Promise.reject(new Error('a place never asks for a dossier')),
+      draftTown: () => Promise.reject(new Error('nobody asks for the people of a place')),
       draftMap: (request) =>
         new Promise((resolve) => {
           pending.push({ request, answer: resolve });

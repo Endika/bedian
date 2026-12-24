@@ -1,6 +1,7 @@
 import type { AccountGateway } from '../application/account/AccountGateway';
 import type { CopilotGateway } from '../application/ai/CopilotGateway';
 import type { GmGateway } from '../application/ai/GmGateway';
+import type { TownGateway } from '../application/ambient/TownGateway';
 import type { AssetGateway } from '../application/assets/AssetGateway';
 import type { AuthGateway } from '../application/auth/AuthGateway';
 import type { BoardGateway } from '../application/board/BoardGateway';
@@ -205,7 +206,7 @@ export function createUnconfiguredCopilot(): CopilotGateway {
 }
 
 export function createUnconfiguredWriter(): CampaignWriter {
-  return { draft: async () => NO_AI, draftMap: async () => NO_AI };
+  return { draft: async () => NO_AI, draftMap: async () => NO_AI, draftTown: async () => NO_AI };
 }
 
 export function createUnconfiguredCompanions(): CompanionWriter {
@@ -259,6 +260,11 @@ export function createUnconfiguredTurn(): TurnGateway {
     endGmAnswer: async () => UNAVAILABLE,
     retry: async () => UNAVAILABLE,
   };
+}
+
+export function createUnconfiguredTowns(): TownGateway {
+  const off = async () => UNAVAILABLE;
+  return { load: off, save: off, exportMine: off };
 }
 
 export function createUnconfiguredEnding(): EndingGateway {

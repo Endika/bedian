@@ -42,6 +42,7 @@ import { createSupabaseRest } from '../infrastructure/supabase/supabaseRest';
 import { createSupabaseSeats } from '../infrastructure/supabase/supabaseSeats';
 import { createSupabaseSessions } from '../infrastructure/supabase/supabaseSessions';
 import { createSupabaseTableEvents } from '../infrastructure/supabase/supabaseTableEvents';
+import { createSupabaseTowns } from '../infrastructure/supabase/supabaseTowns';
 import { createSupabaseTurn } from '../infrastructure/supabase/supabaseTurn';
 import {
   createUnconfiguredAccount,
@@ -64,6 +65,7 @@ import {
   createUnconfiguredSeats,
   createUnconfiguredSessions,
   createUnconfiguredTableEvents,
+  createUnconfiguredTowns,
   createUnconfiguredTurn,
   createUnconfiguredWriter,
 } from '../infrastructure/unconfigured';
@@ -105,6 +107,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       seats: createUnconfiguredSeats(),
       homebrew: createUnconfiguredHomebrew(),
       dossiers: createUnconfiguredDossiers(),
+      towns: createUnconfiguredTowns(),
       maps: createUnconfiguredMaps(),
       dice: createUnconfiguredDice(),
       gameLog: createUnconfiguredGameLog(),
@@ -149,6 +152,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
     seats: createSupabaseSeats(apis.seats),
     homebrew: createSupabaseHomebrew(apis.homebrew),
     dossiers: createSupabaseDossiers(apis.dossiers),
+    towns: createSupabaseTowns(apis.towns),
     maps: forgettingDroppedBackgrounds(createSupabaseMaps(apis.maps), assets),
     dice: createSupabaseDice(apis.dice),
     gameLog: createSupabaseGameLog(apis.gameLog),

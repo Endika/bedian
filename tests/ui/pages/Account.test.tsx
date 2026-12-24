@@ -172,6 +172,7 @@ describe('download my data', () => {
       campaigns: [],
       seats: [],
       dossiers: [],
+      townsfolk: [],
       maps: [],
       rolls: [],
       rollSecrets: [],

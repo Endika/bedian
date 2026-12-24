@@ -53,6 +53,7 @@ export const SHARED_SOURCES = [
   'src/application/ai/partyTools.ts',
   'src/application/ai/proposals.ts',
   'src/application/ai/readJson.ts',
+  'src/application/ai/readTownAnswer.ts',
   'src/application/ai/renderAmbient.ts',
   'src/application/ai/renderCombat.ts',
   'src/application/ai/renderContext.ts',
@@ -64,6 +65,8 @@ export const SHARED_SOURCES = [
   'src/application/ai/tableTools.ts',
   'src/application/ai/tokenEstimate.ts',
   'src/application/ai/toolSpec.ts',
+  'src/application/ai/townDraft.ts',
+  'src/application/ai/townPrompt.ts',
   'src/application/ai/validateToolCall.ts',
   'src/application/board/MapRepository.ts',
   'src/application/board/editor/blankMap.ts',
@@ -101,10 +104,12 @@ export const SHARED_SOURCES = [
   'src/content/ambient',
   'src/content/creatures',
   'src/content/people',
+  'src/content/people/portraits.ts',
   'src/content/srd-5.2/index.ts',
   ...SRD_DATA,
   'src/domain/ai',
   'src/domain/ambient',
+  'src/domain/ambient/Town.ts',
   'src/domain/assets',
   'src/domain/board',
   'src/domain/campaign/barColors.ts',
@@ -194,6 +199,7 @@ export const SHARED_SOURCES = [
   'src/infrastructure/supabase/tokenRow.ts',
   'src/infrastructure/supabase/trapRows.ts',
   'src/server',
+  'src/server/ai/townDraftHandler.ts',
 ];
 
 export const SHARED_TARGET = 'supabase/functions/_shared';

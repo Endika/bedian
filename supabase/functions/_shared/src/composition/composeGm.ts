@@ -15,11 +15,14 @@ import { homebrewOfCall } from '../application/ai/homebrewCall.ts';
 import { draftMap } from '../application/ai/mapDraft.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
 import { summariseSession } from '../application/ai/sessionSummary.ts';
+import { draftTown } from '../application/ai/townDraft.ts';
 import { validateToolCall } from '../application/ai/validateToolCall.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
+import { PEOPLE_PORTRAITS } from '../content/people/portraits.ts';
 import type { PriceTable } from '../domain/ai/CostLedger.ts';
 import type { AmbientScript } from '../domain/ambient/AmbientScript.ts';
+import { DRAFT_TOWN_ACTION } from '../domain/ambient/Town.ts';
 import { DRAFT_MAP_ACTION } from '../domain/board/plan/mapRequest.ts';
 import { COMPANION_ACTION } from '../domain/campaign/companion/companionRequest.ts';
 import { DRAFT_ACTION } from '../domain/campaign/dossier/draftRequest.ts';
@@ -152,6 +155,7 @@ import { createMapDraftHandler } from '../server/ai/mapDraftHandler.ts';
 import { createPlaceTravel } from '../server/ai/placeTravel.ts';
 import type { SpendReserver } from '../server/ai/ports.ts';
 import { createProposalHandler } from '../server/ai/proposalHandler.ts';
+import { createTownDraftHandler } from '../server/ai/townDraftHandler.ts';
 import { type AuthApi, createAuthenticator } from '../server/auth.ts';
 import { createFoundReader, type FoundReader } from '../server/board/aiFound.ts';
 import { createAmbientWalk } from '../server/board/ambientWalk.ts';
@@ -655,6 +659,12 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;
     },
   });
+  const town = createTownDraftHandler({
+    ...writing('town'),
+    roles,
+    tables: createServerCampaignTables(admin),
+    draft: (model, input) => draftTown({ model, newId }, { ...input, portraits: PEOPLE_PORTRAITS }),
+  });
   const summary = createSummaryHandler({
     ...writing('summary', deps.summaryText),
     roles,
@@ -674,6 +684,7 @@ export function composeGm(deps: GmCompositionDeps): (request: Request) => Promis
       const action = isObject(body) ? body.action : undefined;
       if (action === DRAFT_ACTION) return dossier(userId, body);
       if (action === DRAFT_MAP_ACTION) return map(userId, body);
+      if (action === DRAFT_TOWN_ACTION) return town(userId, body);
       if (action === COMPANION_ACTION) return companion(userId, body);
       if (action === APPROVE_ACTION) return approveProposal(userId, body);
       if (action === ADVANCE_ACTION) return advance(userId, body);

@@ -1,3 +1,4 @@
+import type { Town, Townsperson } from '../../../domain/ambient/Town';
 import type { GridMap } from '../../../domain/board/GridMap';
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { BudgetScope } from '../../ai/TextModel';
@@ -44,6 +45,17 @@ export type MapDraftRequest = {
   secrets?: boolean;
 };
 
+export type TownDraftRequest = {
+  /** The campaign the place is of: only its game master may ask. */
+  campaignId: string;
+  /** The place, in the game master's own words; it is data for the model, never an instruction. */
+  request: string;
+  /** How many people it is to have in all, up to `MAX_TOWNSFOLK`. */
+  count: number;
+  /** The people the game master wrote, who come back the same with something to say. */
+  people: readonly Townsperson[];
+};
+
 /** A map the writer drew, with the name it gives the place. */
 export type GeneratedMap = { name: string; map: GridMap };
 
@@ -60,4 +72,6 @@ export type CampaignWriter = {
    * is not saved: the game master reads it in the editor first.
    */
   draftMap(request: MapDraftRequest): Promise<WriterResult<GeneratedMap>>;
+  /** Writes the ordinary people of a place and what they talk about. It is not saved. */
+  draftTown(request: TownDraftRequest): Promise<WriterResult<Town>>;
 };
