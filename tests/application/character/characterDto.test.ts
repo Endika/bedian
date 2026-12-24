@@ -132,6 +132,14 @@ describe('migrateCharacterData', () => {
 });
 
 describe('toValidColumns', () => {
+  test('keeps the things of the story and the spell slots spent, and refuses them misshapen', () => {
+    const extras = { keepsakes: [{ name: 'Llave', quantity: 1 }], spentSlots: { '1': 2, pact: 1 } };
+    const valid = { ...wizardCharacter(), ...extras };
+    expect(toValidColumns(valid)?.data).toMatchObject(extras);
+    expect(toValidColumns({ ...valid, keepsakes: ['Llave'] } as never)).toBeNull();
+    expect(toValidColumns({ ...valid, spentSlots: { '1': 'dos' } } as never)).toBeNull();
+  });
+
   test('gives the columns of a character, with the data as JSON carries it', () => {
     expect(toValidColumns(rich)).toStrictEqual({ ...toColumns(rich), data: dataOf(rich) });
   });

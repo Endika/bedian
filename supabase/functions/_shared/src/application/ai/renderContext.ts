@@ -10,10 +10,13 @@ import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { ReplyLength } from '../../domain/campaign/replyLength.ts';
 import type { PlayMode, TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { Character } from '../../domain/character/Character.ts';
+import type { DerivedStats } from '../../domain/character/DerivedStats.ts';
 import { deriveStats } from '../../domain/character/deriveStats.ts';
 import { isThere } from '../../domain/character/Homebrew.ts';
+import { slotsOf } from '../../domain/character/spellSlots.ts';
 import type { CharacterClass, Monster, RuleProfile, Species } from '../../domain/rules/RuleProfile.ts';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units.ts';
+import { readySpells } from '../character/castSpell.ts';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew.ts';
 import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
@@ -398,6 +401,26 @@ function renderBelongings({ equipment, keepsakes = [], coins }: Character): stri
   ];
 }
 
+/** The spells a character can cast now, by id, and the slots it has left for them. */
+function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
+  const ready = readySpells(character, profile);
+  const cantrips = ready.filter(({ level }) => level === 0).map(({ id }) => id);
+  const leveled = ready.filter(({ level }) => level > 0).map(({ id, level }) => `${id} (${level})`);
+  const slots = slotsOf(stats, character.spentSlots);
+  return [
+    ...(cantrips.length > 0 ? [list('Cantrips', cantrips)] : []),
+    ...(leveled.length > 0 ? [list('Spells ready', leveled)] : []),
+    ...(slots.length > 0
+      ? [
+          list(
+            'Spell slots left',
+            slots.map(({ level, left, total }) => `level ${level}: ${left} of ${total}`),
+          ),
+        ]
+      : []),
+  ];
+}
+
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
   { character, tokenId, companion, exhaustion = 0 }: PartyMember,
@@ -433,10 +456,7 @@ export function renderSheet(
         .map((s) => `${s.skillId} ${signed(s.bonus)}`),
     ),
   ];
-  const slots = stats.spellSlots
-    .map((count, index) => (count > 0 ? `level ${index + 1}: ${count}` : null))
-    .filter((entry) => entry !== null);
-  if (slots.length > 0) lines.push(list('Spell slots', slots));
+  lines.push(...renderSpells(character, stats, profile));
   lines.push(...renderBelongings(character));
   const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);
   if (homebrew.length > 0) {

@@ -1,5 +1,6 @@
-import type { GrammaticalGender } from '../../../domain/character/Character';
+import type { Character, GrammaticalGender } from '../../../domain/character/Character';
 import type { DerivedStats } from '../../../domain/character/DerivedStats';
+import { type SlotPool, slotsOf } from '../../../domain/character/spellSlots';
 import type { SheetSpellSource } from '../../../domain/mechanics/SheetLayout';
 import type { RuleProfile, Spell } from '../../../domain/rules/RuleProfile';
 import { formatSigned, nameOf, spellSubtitle } from '../../compendium/format';
@@ -28,15 +29,9 @@ export interface SheetSpellGroup {
   readonly granted: readonly SheetSpell[];
 }
 
-export interface SheetSlots {
-  readonly level: number;
-  readonly count: number;
-}
-
 export interface SheetSpellcasting {
   readonly groups: readonly SheetSpellGroup[];
-  readonly slots: readonly SheetSlots[];
-  readonly pact: { readonly level: number; readonly count: number } | null;
+  readonly slots: readonly SlotPool[];
   /** Armor the character is not trained with stops spellcasting. */
   readonly blocked: boolean;
 }
@@ -84,17 +79,11 @@ export function spellcastingOf(
   sources: readonly SheetSpellSource[],
   stats: DerivedStats,
   profile: RuleProfile,
-  gender: GrammaticalGender,
+  { grammaticalGender: gender, spentSlots }: Pick<Character, 'grammaticalGender' | 'spentSlots'>,
 ): SheetSpellcasting {
   return {
     groups: sources.map((source) => groupOf(source, profile, gender)),
-    slots: stats.spellSlots
-      .map((count, index) => ({ level: index + 1, count }))
-      .filter(({ count }) => count > 0),
-    pact:
-      stats.pactMagic === null
-        ? null
-        : { level: stats.pactMagic.slotLevel, count: stats.pactMagic.slots },
+    slots: slotsOf(stats, spentSlots),
     blocked: stats.spellcastingBlocked,
   };
 }

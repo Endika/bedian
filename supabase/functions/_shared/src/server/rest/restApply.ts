@@ -128,6 +128,13 @@ export function createApplyHandler(deps: ApplyDeps) {
       requestKey: lineKey,
       day: table.day,
       ...writesOf(table.boards, travel.rested, travel.takes),
+      // Whoever is got up from the ground by the first night sleeps the next.
+      recovered:
+        trip.kind === 'long'
+          ? chosen
+              .filter(({ kind }) => kind === 'rests' || journey)
+              .map(({ characterId }) => characterId)
+          : [],
       event: eventOf(userId, {
         what: trip.kind,
         day: table.day,
