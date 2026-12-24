@@ -320,3 +320,40 @@ describe('a search', () => {
     ).toBe('No se pudo buscar: esa ficha no está en condiciones de actuar.');
   });
 });
+
+describe('what goes in or out of a bag', () => {
+  const says = (name: string, args: Record<string, string | number>) =>
+    describeCall({ id: 'c', name, args: { characterId: 'k1', ...args } }, { k1: 'Kaela' });
+
+  test('says what, how many and whose', () => {
+    expect(says('give_item', { name: 'Llave de bronce' })).toBe('Dar «Llave de bronce» a Kaela');
+    expect(says('give_item', { itemId: 'rope', quantity: 2 })).toBe('Dar «rope» (×2) a Kaela');
+    expect(says('take_item', { itemId: 'rope' })).toBe('Quitar «rope» a Kaela');
+    expect(says('change_coins', { currency: 'gp', amount: 50 })).toBe(
+      'Dar 50 monedas («gp») a Kaela',
+    );
+    expect(says('change_coins', { currency: 'gp', amount: -4 })).toBe(
+      'Cobrar 4 monedas («gp») a Kaela',
+    );
+    expect(says('give_item', { characterId: 'k2', name: 'Llave' })).toBe('Dar «Llave» a alguien');
+  });
+
+  test('says whether it was done and why not', () => {
+    const report = (name: string, code?: string) =>
+      describeReport(
+        code === undefined
+          ? { id: 'c', name, ok: true, data: {} }
+          : { id: 'c', name, ok: false, code, data: {} },
+      );
+    expect(['give_item', 'take_item', 'change_coins'].map((name) => report(name))).toStrictEqual([
+      'Entregado: ya está en su ficha.',
+      'Quitado de su ficha.',
+      'Monedas cambiadas en su ficha.',
+    ]);
+    expect(report('give_item', 'bag_full')).toBe('No se pudo entregar: no puede llevar más.');
+    expect(report('take_item', 'not_carried')).toBe('No se pudo quitar: no lleva tantos.');
+    expect(report('change_coins', 'not_enough_coins')).toBe(
+      'No se pudieron cambiar las monedas: no le llega el dinero.',
+    );
+  });
+});

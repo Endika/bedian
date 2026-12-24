@@ -76,6 +76,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
     }),
     travel: noTravel,
     giveHomebrew: noGift,
+    award: noGift,
     rest: async (userId, body) => {
       rested.push({ userId, body });
       return { ok: true, day: 4 };

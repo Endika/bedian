@@ -1,4 +1,5 @@
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
+import { MAX_KEEPSAKE_NAME } from '../character/sheet/edits';
 import {
   MAX_HOMEBREW_CHARGES,
   MAX_HOMEBREW_NAME,
@@ -11,6 +12,7 @@ import {
   id,
   ids,
   integer,
+  MAX_AMOUNT,
   MAX_DICE_TEXT,
   MAX_LIST_ITEMS,
   MAX_QUANTITY,
@@ -18,6 +20,14 @@ import {
   oneOf,
   text,
 } from './toolSpec';
+
+/** One thing of a bag: an item of the rules or a thing of the story, and how many. */
+const CARRIED = {
+  itemId: id('The item of the rules, such as "rope"', false),
+  name: text('The thing of the story, in the language of the table', MAX_KEEPSAKE_NAME, false),
+  quantity: integer('How many; one when omitted', 1, MAX_QUANTITY, false),
+};
+const ONE_THING = [['itemId'], ['name']];
 
 /** What the party gets: rest, experience and treasure. */
 export const PARTY_TOOLS: readonly GmTool[] = [
@@ -47,11 +57,32 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   },
   {
     name: 'give_item',
-    description: 'Put an item from the compendium in a character inventory.',
+    description:
+      'Put something in the bag of a character, in the same turn you tell that they get it: what they find, are given, buy or make. Send "itemId" for an item of the rules, or "name" for a thing of the story, such as a key, a letter or a watch. It is a plain thing with no powers: for a special one use give_homebrew. When it is bought, call change_coins first.',
     args: {
       characterId: id('The character who receives it'),
-      itemId: id('The compendium item'),
-      quantity: integer('How many; one when omitted', 1, MAX_QUANTITY, false),
+      ...CARRIED,
+    },
+    exactlyOne: ONE_THING,
+  },
+  {
+    name: 'take_item',
+    description:
+      'Take something out of the bag of a character, in the same turn you tell that they hand it over, use it up, sell it or lose it. Send "itemId" or "name" as its sheet lists it.',
+    args: {
+      characterId: id('The character who no longer has it'),
+      ...CARRIED,
+    },
+    exactlyOne: ONE_THING,
+  },
+  {
+    name: 'change_coins',
+    description:
+      'Give coins to a character, or have it pay with a negative amount, in the same turn you tell it. The server breaks a larger coin when it has no change, and refuses a payment it cannot afford.',
+    args: {
+      characterId: id('The character whose coins change'),
+      amount: integer('Coins to add, or to pay when negative', -MAX_AMOUNT, MAX_AMOUNT),
+      currency: id('The coin, as the sheet names it, such as "gp"'),
     },
   },
   {

@@ -1,0 +1,79 @@
+import type { Character } from '../../domain/character/Character';
+import type { AwardLine } from '../../domain/gamelog/award';
+import type { RuleProfile } from '../../domain/rules/RuleProfile';
+import type { ToolCall } from './gmPorts';
+import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
+
+/** A sheet as it was read, to be written only over that same version. */
+export type AwardSheet = {
+  readonly character: Character;
+  readonly profileId: string;
+  readonly updatedAt: string;
+};
+
+export type AwardWrite = Pick<AwardSheet, 'character' | 'updatedAt'> & {
+  readonly campaignId: string;
+  /** Names the award: the same one twice is written once. */
+  readonly requestKey: string;
+  readonly line: AwardLine;
+};
+
+export type AwardStore = {
+  /** The sheet of a character that plays in the campaign, or null. */
+  sheet(campaignId: string, characterId: string): Promise<AwardSheet | null>;
+  /** Whether the award of this key was written. */
+  done(campaignId: string, requestKey: string): Promise<boolean>;
+  /** Writes what the character carries and the line that tells it, both or neither; `stale` when the sheet changed since it was read. */
+  write(award: AwardWrite): Promise<'written' | 'stale'>;
+};
+
+/** What a call makes of a sheet, or why it cannot. */
+export type ReadAwardCall = (
+  call: Pick<ToolCall, 'name' | 'args'>,
+  character: Character,
+  profile: RuleProfile,
+) =>
+  | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
+
+export type AwardDeps = {
+  readonly readCall: ReadAwardCall;
+  readonly awards: AwardStore;
+  readonly profiles: { load(profileId: string): Promise<RuleProfile | null> };
+};
+
+export type GiveAward = (
+  context: ToolContext,
+  call: ToolCall,
+  requestKey: string,
+) => Promise<ToolResult>;
+
+/** The times an award is worked out again because the sheet changed meanwhile. */
+const ATTEMPTS = 3;
+
+/** Gives a character coins or things, or takes them away, on its sheet and with a line in the record. */
+export const createAward =
+  ({ readCall, awards, profiles }: AwardDeps): GiveAward =>
+  async ({ campaignId }, call, requestKey) => {
+    if (await awards.done(campaignId, requestKey)) return succeed(call, {});
+    for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+      const sheet = await awards.sheet(campaignId, call.args.characterId as string);
+      if (sheet === null) return fail(call, 'character_not_found');
+      const profile = await profiles.load(sheet.profileId);
+      if (profile === null) return fail(call, 'unavailable');
+      const read = readCall(call, sheet.character, profile);
+      if (!read.ok) return fail(call, read.code, {}, read.detail);
+      const { character, line } = read;
+      const outcome = await awards.write({
+        campaignId,
+        requestKey,
+        character,
+        updatedAt: sheet.updatedAt,
+        line,
+      });
+      if (outcome === 'written') {
+        return succeed(call, { character: character.name, what: line.what, amount: line.amount });
+      }
+    }
+    return fail(call, 'conflict');
+  };

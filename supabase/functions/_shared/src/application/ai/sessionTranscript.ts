@@ -1,4 +1,5 @@
 // Generated from src/application/ai/sessionTranscript.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { awardText } from '../gamelog/awardText.ts';
 import { called, combatSpeech } from '../gamelog/combatLines.ts';
 import type { GameEvent } from '../gamelog/GameEvent.ts';
 import { restSummary } from '../rest/restTexts.ts';
@@ -102,6 +103,8 @@ function sentence(
     case 'gm_mode':
     case 'combat_area':
       return null;
+    case 'award':
+      return awardText(content);
     case 'rest':
       return restSummary(content);
     default: {

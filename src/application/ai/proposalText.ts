@@ -106,6 +106,25 @@ function describeHomebrew({ args }: ProposedCall, names: Names): string {
   return `Crear ${kind}«${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
 }
 
+/** What the gm reads of something that would go into the bag of a character or out of it, or null if the call is not that. */
+function describeAward({ name, args }: ProposedCall, names: Names): string | null {
+  const who = names[text(args.characterId)] ?? SOMEONE;
+  const thing = `«${text(args.name ?? args.itemId)}»${args.quantity === undefined ? '' : ` (×${text(args.quantity)})`}`;
+  switch (name) {
+    case 'give_item':
+      return `Dar ${thing} a ${who}`;
+    case 'take_item':
+      return `Quitar ${thing} a ${who}`;
+    case 'change_coins': {
+      const amount = Number(args.amount);
+      const coins = `${Math.abs(amount)} monedas («${text(args.currency)}»)`;
+      return amount < 0 ? `Cobrar ${coins} a ${who}` : `Dar ${coins} a ${who}`;
+    }
+    default:
+      return null;
+  }
+}
+
 /** What the gm reads of a call that will run when the proposal is approved. */
 export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
@@ -129,6 +148,8 @@ export function describeCall(call: ProposedCall, names: Names): string {
   if (call.name === 'go_to_place') return 'Llevar al grupo a otro lugar de la campaña';
   if (call.name === 'give_homebrew') return describeHomebrew(call, names);
   if (call.name === 'rest') return describeRest(call);
+  const award = describeAward(call, names);
+  if (award !== null) return award;
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
 
@@ -154,6 +175,9 @@ const DONE: Readonly<Record<string, string>> = {
   end_combat: 'Combate terminado.',
   rest: 'El grupo ha descansado.',
   give_homebrew: 'Creación entregada: espera en la ficha, en «Creaciones».',
+  give_item: 'Entregado: ya está en su ficha.',
+  take_item: 'Quitado de su ficha.',
+  change_coins: 'Monedas cambiadas en su ficha.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -173,6 +197,9 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   end_combat: 'No se pudo terminar el combate',
   rest: 'No se pudo descansar',
   give_homebrew: 'No se pudo entregar la creación',
+  give_item: 'No se pudo entregar',
+  take_item: 'No se pudo quitar',
+  change_coins: 'No se pudieron cambiar las monedas',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -210,6 +237,9 @@ const REASONS: Readonly<Record<string, string>> = {
   incomplete_item: 'al objeto le falta algo',
   breaks_the_rules: 'es demasiado para el nivel del personaje',
   too_many_gifts: 'el personaje tiene demasiadas cosas por coger',
+  not_enough_coins: 'no le llega el dinero',
+  not_carried: 'no lleva tantos',
+  bag_full: 'no puede llevar más',
   no_foes: 'no hay nadie enfrente',
   combat_running: 'hay un combate en marcha',
   nobody_to_rest: 'no hay nadie que pueda descansar',

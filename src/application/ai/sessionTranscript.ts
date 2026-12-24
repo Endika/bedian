@@ -1,3 +1,4 @@
+import { awardText } from '../gamelog/awardText';
 import { called, combatSpeech } from '../gamelog/combatLines';
 import type { GameEvent } from '../gamelog/GameEvent';
 import { restSummary } from '../rest/restTexts';
@@ -101,6 +102,8 @@ function sentence(
     case 'gm_mode':
     case 'combat_area':
       return null;
+    case 'award':
+      return awardText(content);
     case 'rest':
       return restSummary(content);
     default: {
