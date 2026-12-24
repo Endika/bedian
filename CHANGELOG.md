@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.307.1](https://github.com/Endika/bedian/compare/v0.307.0...v0.307.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* let the game master rest the party from the table ([494e664](https://github.com/Endika/bedian/commit/494e664f35eb8fbf6f56db1e54949d666c82f3c4))
+* tell the game master which rolls it did not ask for, so that a made-up bonus settles nothing ([b5e9d51](https://github.com/Endika/bedian/commit/b5e9d51cdb0ab247262f915169555773c130ad5c))
+
 ## [0.307.0](https://github.com/Endika/bedian/compare/v0.306.0...v0.307.0) (2026-12-24)
 
 
