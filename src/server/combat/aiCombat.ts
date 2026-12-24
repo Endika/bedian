@@ -138,7 +138,8 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
         return join(seat, campaign, request);
       }
       const board = campaign.activeBoardId ? await store.load(campaign.activeBoardId) : null;
-      const alsoIn = foesInSight(board?.tokens ?? [], request.tokenIds);
+      if (!board) return { ok: false, error: 'board_not_found' };
+      const alsoIn = foesInSight(board.tokens, request.tokenIds);
       const everybody = { ...request, tokenIds: [...request.tokenIds, ...alsoIn] };
       const begun = await begin({ actor: seat.actor, startedBy: null }, campaign, everybody);
       if (!begun.ok) return begun;
