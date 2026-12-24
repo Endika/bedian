@@ -135,7 +135,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
       stockPortraitOf(row.characters) ??
       row.portrait ??
       illustrationOf(row.monster_id) ??
-      AMBIENT_PORTRAITS.get(row.ambient_script ?? '') ??
+      AMBIENT_PORTRAITS.get(row.ambient_script) ??
       null,
     conditions: row.conditions ?? NO_CONDITIONS,
     exhaustion: row.exhaustion ?? 0,
