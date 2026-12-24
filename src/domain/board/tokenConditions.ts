@@ -1,5 +1,8 @@
-/** The most conditions a token carries at once, as the database allows: the 15 of the SRD. */
+/** The most conditions a token carries at once, as the database allows: the 14 of the SRD and `SURRENDERED`. */
 export const MAX_CONDITIONS = 15;
+
+/** What a foe that lays down its arms carries: no condition of the rules, it takes it out of the fight as a fall does. */
+export const SURRENDERED = 'surrendered';
 
 /** The longest id of a condition, as the database allows. */
 export const MAX_CONDITION_ID = 40;

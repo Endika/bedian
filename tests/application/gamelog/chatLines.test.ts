@@ -443,6 +443,8 @@ describe('the combat lines', () => {
     ['condition_on', {}, 'tiene una condición'],
     ['condition_off', { conditionId: 'prone' }, 'se libra de la condición «derribado»'],
     ['condition_off', {}, 'se libra de una condición'],
+    ['condition_on', { conditionId: 'surrendered' }, 'se rinde'],
+    ['condition_off', { conditionId: 'surrendered' }, 'vuelve a la lucha'],
     ['action', {}, 'actúa'],
   ])('says a %s effect with %j as: %s', (what, rest, text) => {
     expect(textOf(effect({ what, ...rest }))).toBe(text);

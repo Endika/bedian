@@ -139,6 +139,12 @@ describe('describeCall', () => {
     expect(say('set_condition', { tokenId: 't1', conditionId: 'prone', on: false })).toBe(
       'Quitar la condición «prone» de Mara',
     );
+    expect(say('set_condition', { tokenId: 't2', conditionId: 'surrendered', on: true })).toBe(
+      'Dar por rendido a Orco',
+    );
+    expect(say('set_condition', { tokenId: 't2', conditionId: 'surrendered', on: false })).toBe(
+      'Devolver a la lucha a Orco',
+    );
     expect(say('stabilize', { tokenId: 't1' })).toBe('Estabilizar a Mara');
     expect(say('creature_roll', { tokenId: 't2', dice: '1d20+3', reason: 'Sigilo' })).toBe(
       'Tirar 1d20+3 por Orco para «Sigilo»',

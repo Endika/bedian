@@ -1,3 +1,4 @@
+import { SURRENDERED } from '../../domain/board/tokenConditions';
 import { restIntro } from '../rest/restTexts';
 import type { GmToolReport } from './GmGateway';
 import type { NarrationBlock } from './narration';
@@ -35,6 +36,9 @@ function describeFight(call: ProposedCall, names: Names): string | null {
     case 'heal':
       return `Curar ${text(args.amount)} puntos de vida a ${nameOf(args.tokenId, names)}`;
     case 'set_condition':
+      if (args.conditionId === SURRENDERED) {
+        return `${args.on === true ? 'Dar por rendido' : 'Devolver a la lucha'} a ${nameOf(args.tokenId, names)}`;
+      }
       return `${args.on === true ? 'Poner' : 'Quitar'} la condición «${text(args.conditionId)}» ${args.on === true ? 'a' : 'de'} ${nameOf(args.tokenId, names)}`;
     case 'stabilize':
       return `Estabilizar a ${nameOf(args.tokenId, names)}`;

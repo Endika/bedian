@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { MAX_EXHAUSTION } from '../../../domain/board/tokenConditions';
-import { CONDITION_IDS, conditionNamesOf, EXHAUSTION_NAME } from './conditionLabels';
+import { conditionNamesOf, EXHAUSTION_NAME, TOKEN_CONDITIONS } from './conditionLabels';
 import type { MenuEntry, PatchCommand } from './tokenMenu';
 
 /** The step of the menu where the conditions and the exhaustion of a token are set. */
@@ -38,7 +38,7 @@ export const conditionsFormOf = (token: BoardToken, step: unknown): ConditionsFo
     ? {
         key: `conditions-${token.id}`,
         title: `Condiciones de ${token.label}`,
-        options: CONDITION_IDS.map(({ id, name }) => ({
+        options: TOKEN_CONDITIONS.map(({ id, name }) => ({
           id,
           name,
           checked: token.conditions.includes(id),
@@ -53,7 +53,9 @@ export const conditionsFormOf = (token: BoardToken, step: unknown): ConditionsFo
  * the conditions in the order of the rules, so they are sent in it.
  */
 export function conditionsCommand(token: BoardToken, typed: TypedConditions): PatchCommand | null {
-  const conditions = CONDITION_IDS.filter(({ id }) => typed.ids.includes(id)).map(({ id }) => id);
+  const conditions = TOKEN_CONDITIONS.filter(({ id }) => typed.ids.includes(id)).map(
+    ({ id }) => id,
+  );
   if (
     typed.exhaustion === token.exhaustion &&
     conditions.length === token.conditions.length &&

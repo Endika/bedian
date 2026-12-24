@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -41,6 +41,15 @@ select is(
   public.campaign_ending('a0000000-0000-0000-0000-000000000001'),
   '{"ended":false,"beaten":["wolf"],"party":[{"name":"Bren","level":1},{"name":"Kaela","level":3}]}'::jsonb,
   'the game master is shown the creatures beaten and who gets the experience'
+);
+reset role;
+insert into public.tokens (id, board_id, side, size, label, x, y, monster_id, hp_current, hp_max, conditions) values
+  (gen_random_uuid(), 'b0000000-0000-0000-0000-000000000001', 'neutral', 1, 'Gorrak', 4, 1, 'bandit', 9, 11, '{surrendered}'),
+  (gen_random_uuid(), 'b0000000-0000-0000-0000-000000000001', 'neutral', 1, 'Mirka', 5, 1, 'commoner', 0, 4, '{}');
+select pg_temp.play_as('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+select is(
+  public.campaign_ending('a0000000-0000-0000-0000-000000000001') -> 'beaten',
+  '["bandit","wolf"]'::jsonb, 'a foe that surrendered counts once, whatever its side is now, and a fallen neighbour does not'
 );
 select throws_ok($$ select public.campaign_end('a0000000-0000-0000-0000-000000000001', -1) $$, '22023', null, 'no experience is taken away');
 select public.session_start('a0000000-0000-0000-0000-000000000001');

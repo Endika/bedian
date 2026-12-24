@@ -1,10 +1,13 @@
+import { SURRENDERED } from '../../domain/board/tokenConditions';
 import type { ConditionCatalog } from '../../server/board/ports';
 import type { RuleProfiles } from './ruleProfiles';
 
-/** The conditions of the rule profiles the server knows; exhaustion is left out, as a token counts its levels apart. */
+/** The conditions of the rule profiles the server knows; exhaustion is left out, as a token counts its levels apart. After them comes the surrender. */
 export const createServerConditions = (profiles: RuleProfiles): ConditionCatalog => ({
   async idsOf(profileId) {
     const profile = await profiles.load(profileId);
-    return profile?.conditions.map(({ id }) => id).filter((id) => id !== 'exhaustion') ?? null;
+    if (!profile) return null;
+    const ofTheRules = profile.conditions.map(({ id }) => id).filter((id) => id !== 'exhaustion');
+    return [...ofTheRules, SURRENDERED];
   },
 });
