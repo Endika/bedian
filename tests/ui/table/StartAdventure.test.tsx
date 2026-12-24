@@ -218,6 +218,7 @@ describe('the card to start the adventure', () => {
   test.each([
     ['a person runs the table', { gmMode: 'humano' }],
     ['the story has begun', { current: SCENE_1, told: 1 }],
+    ['the story goes on at a place that no scene holds', { told: 1 }],
     ['the story began long ago', { current: SCENE_1, told: 1, asides: 60 }],
     ['nobody knows whether it has begun', { current: SCENE_1, unread: true }],
     ['the person is a player', { role: 'player' }],

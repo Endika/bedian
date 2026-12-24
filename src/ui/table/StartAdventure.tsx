@@ -38,8 +38,9 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
 
   if (state.status !== 'ready' || !state.data.ok) return null;
   const arrived = state.data.value !== null;
-  const unopened = log.loaded && log.loadOlder === null && !storyBegun(log.events);
-  if ((arrived && !unopened) || done || library.shelf.status !== 'ready') return null;
+  // A table that is at no scene may still be in the middle of the story: at a place that no scene holds.
+  const unopened = log.loaded && !storyBegun(log.events) && !(arrived && log.loadOlder !== null);
+  if (!unopened || done || library.shelf.status !== 'ready') return null;
   const { maps } = library.shelf;
 
   const begin = async () => {
