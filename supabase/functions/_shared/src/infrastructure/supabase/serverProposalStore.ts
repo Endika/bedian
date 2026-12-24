@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/supabase/serverProposalStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { proposalFromRow } from '../../application/ai/proposals.ts';
+import { PROPOSAL_COLUMNS, proposalFromRow } from '../../application/ai/proposals.ts';
 import type { ProposalStore } from '../../server/ai/proposalPorts.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
@@ -10,7 +10,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
  */
 export type ServerProposalApi = {
   from(table: 'gm_proposals'): {
-    select(columns: '*'): {
+    select(columns: typeof PROPOSAL_COLUMNS): {
       eq(
         column: 'id',
         value: string,
@@ -58,7 +58,7 @@ export function createServerProposalStore(api: ServerProposalApi): ProposalStore
     async loadPending(id, campaignId) {
       const { data, error } = await api
         .from('gm_proposals')
-        .select('*')
+        .select(PROPOSAL_COLUMNS)
         .eq('id', id)
         .eq('campaign_id', campaignId)
         .eq('status', 'pending')

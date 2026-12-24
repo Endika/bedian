@@ -87,14 +87,11 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     id: PROPOSAL,
     campaign_id: CAMPAIGN,
     board_id: BOARD,
-    requested_by: USER,
     input: null,
     blocks: [],
     calls: [] as unknown[],
     names: {},
-    status: 'pending',
     created_at: '2026-12-13T00:00:00+00:00',
-    decided_at: null,
   };
   const done = <T>(data: T) => Promise.resolve({ data, error: null });
   const row = {
@@ -248,7 +245,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         return done({ seq: events.length });
       }
       hidden.push({ roll: args.p_roll as Record<string, unknown>, secret: args.p_secret as never });
-      return done({ ...args.p_roll, created_at: '2026-12-13T00:00:00Z' });
+      return { select: () => done({ ...args.p_roll, created_at: '2026-12-13T00:00:00Z' }) };
     },
   };
   return {

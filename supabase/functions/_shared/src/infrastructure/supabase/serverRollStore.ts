@@ -1,4 +1,5 @@
 // Generated from src/infrastructure/supabase/serverRollStore.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { ROLL_COLUMNS } from '../../application/dice/RollMessage.ts';
 import type {
   CampaignMembership,
   CampaignRole,
@@ -25,7 +26,7 @@ const SECRET_COLUMNS = 'roll_id, outcome, outcome_text, total, success, salt';
  */
 export type ServerRollsApi = {
   from(table: 'rolls'): {
-    select(columns: '*'): {
+    select(columns: typeof ROLL_COLUMNS): {
       eq(
         column: 'campaign_id',
         value: string,
@@ -33,7 +34,9 @@ export type ServerRollsApi = {
         eq(column: 'request_key', value: string): { maybeSingle(): Reply<RollRow> };
       };
     };
-    insert(row: NewRoll): { select(): { single(): Reply<RollRow> } };
+    insert(row: NewRoll): {
+      select(columns: typeof ROLL_COLUMNS): { single(): Reply<RollRow> };
+    };
   };
   from(table: 'roll_secrets'): {
     select(columns: typeof SECRET_COLUMNS): {
@@ -58,11 +61,11 @@ export type ServerRollsApi = {
   rpc(
     fn: 'insert_hidden_roll',
     args: { p_roll: NewHiddenRoll; p_secret: RollSecretRow },
-  ): PromiseLike<{ data: RollRow | null; error: { code?: string } | null }>;
+  ): { select(columns: typeof ROLL_COLUMNS): Reply<RollRow> };
   rpc(
     fn: 'reveal_roll',
     args: { p_roll_id: string; p_user_id: string },
-  ): PromiseLike<{ data: RollRow | null; error: { code?: string } | null }>;
+  ): { select(columns: typeof ROLL_COLUMNS): Reply<RollRow> };
 };
 
 const FAILURES = new Map<string | undefined, StoreFailure>([
@@ -77,7 +80,7 @@ export function createServerRollStore(api: ServerRollsApi): RollStore {
     async findByKey(campaignId, requestKey) {
       const { data, error } = await api
         .from('rolls')
-        .select('*')
+        .select(ROLL_COLUMNS)
         .eq('campaign_id', campaignId)
         .eq('request_key', requestKey)
         .maybeSingle();
@@ -86,16 +89,15 @@ export function createServerRollStore(api: ServerRollsApi): RollStore {
     },
 
     async insert(roll): Promise<InsertResult> {
-      const { data, error } = await api.from('rolls').insert(roll).select().single();
+      const { data, error } = await api.from('rolls').insert(roll).select(ROLL_COLUMNS).single();
       if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
       return { ok: true, roll: data };
     },
 
     async insertHidden(roll, secret): Promise<InsertResult> {
-      const { data, error } = await api.rpc('insert_hidden_roll', {
-        p_roll: roll,
-        p_secret: secret,
-      });
+      const { data, error } = await api
+        .rpc('insert_hidden_roll', { p_roll: roll, p_secret: secret })
+        .select(ROLL_COLUMNS);
       if (error || !data) return { ok: false, error: FAILURES.get(error?.code) ?? 'unavailable' };
       return { ok: true, roll: data };
     },
@@ -105,10 +107,9 @@ export function createServerRollStore(api: ServerRollsApi): RollStore {
 export function createServerRevealStore(api: ServerRollsApi): RevealStore {
   return {
     async reveal(rollId, userId): Promise<RevealResult> {
-      const { data, error } = await api.rpc('reveal_roll', {
-        p_roll_id: rollId,
-        p_user_id: userId,
-      });
+      const { data, error } = await api
+        .rpc('reveal_roll', { p_roll_id: rollId, p_user_id: userId })
+        .select(ROLL_COLUMNS);
       if (error || !data) {
         return { ok: false, error: error?.code === '42501' ? 'forbidden' : 'unavailable' };
       }

@@ -1,7 +1,11 @@
 // Generated from src/infrastructure/supabase/sceneTables.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { decodeFog } from '../../application/board/fogCodec.ts';
 import { fromRecord } from '../../application/character/characterDto.ts';
-import { type RollMessage, rollMessageFromRow } from '../../application/dice/RollMessage.ts';
+import {
+  ROLL_COLUMNS,
+  type RollMessage,
+  rollMessageFromRow,
+} from '../../application/dice/RollMessage.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { isExplored } from '../../domain/board/fog/FogMemory.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
@@ -82,7 +86,7 @@ export type ServerSceneApi = SessionMemoryApi &
       };
     };
     from(table: 'rolls'): {
-      select(columns: '*'): {
+      select(columns: typeof ROLL_COLUMNS): {
         eq(
           column: 'campaign_id',
           value: string,
@@ -201,7 +205,7 @@ export async function publicRollsOf(
   const rows = await rowsOf(
     api
       .from('rolls')
-      .select('*')
+      .select(ROLL_COLUMNS)
       .eq('campaign_id', campaignId)
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })

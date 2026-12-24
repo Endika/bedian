@@ -7,14 +7,17 @@ import type {
 } from '../../src/server/assets/ports';
 import { MAX_FILES, MAX_TOTAL_BYTES } from '../../src/server/assets/rules';
 
+/** The whole row, of which the server only reads some columns. */
+type StoredAsset = AssetRow & { owner_id: string; created_at: string };
+
 export type FakeAssetStore = AssetStore & {
-  rows: AssetRow[];
+  rows: StoredAsset[];
   calls: string[];
   /** The ids that a map, a board or a character uses. */
   used: Set<string>;
   /** What `insertPending` answers instead of storing, once. */
   failNextInsert?: InsertResult;
-  seed(row: Partial<AssetRow> & { id: string; owner_id: string }): AssetRow;
+  seed(row: Partial<StoredAsset> & { id: string; owner_id: string }): StoredAsset;
 };
 
 /**
@@ -22,14 +25,14 @@ export type FakeAssetStore = AssetStore & {
  * quotas of the insert trigger refuse the row.
  */
 export function createFakeAssetStore(createdAt = '2026-12-21T10:00:00.000Z'): FakeAssetStore {
-  const rows: AssetRow[] = [];
+  const rows: StoredAsset[] = [];
   const calls: string[] = [];
   const store: FakeAssetStore = {
     rows,
     calls,
     used: new Set(),
     seed(partial) {
-      const row: AssetRow = {
+      const row: StoredAsset = {
         key: `u/${partial.owner_id}/${partial.id}.webp`,
         kind: 'image',
         bytes: 1000,

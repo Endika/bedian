@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ROLL_COLUMNS } from '../../../src/application/dice/RollMessage';
 import {
   createServerMembership,
   createServerRevealStore,
@@ -41,9 +42,14 @@ function fakeApi(reply: Reply) {
   };
   const api = {
     from: (table: string) => record('from', table),
-    rpc: async (...args: unknown[]) => {
+    rpc: (...args: unknown[]) => {
       calls.push(['rpc', ...args]);
-      return reply;
+      return {
+        select: async (columns: string) => {
+          calls.push(['select', columns]);
+          return reply;
+        },
+      };
     },
   } as unknown as ServerRollsApi;
   return { api, calls };
@@ -55,7 +61,7 @@ describe('findByKey', () => {
     expect(await createServerRollStore(api).findByKey(CAMPAIGN, KEY)).toBe(ROW);
     expect(calls).toStrictEqual([
       ['from', 'rolls'],
-      ['select', '*'],
+      ['select', ROLL_COLUMNS],
       ['eq', 'campaign_id', CAMPAIGN],
       ['eq', 'request_key', KEY],
     ]);
@@ -76,7 +82,11 @@ describe('insert', () => {
       ok: true,
       roll: ROW,
     });
-    expect(calls).toStrictEqual([['from', 'rolls'], ['insert', NEW_ROLL], ['select']]);
+    expect(calls).toStrictEqual([
+      ['from', 'rolls'],
+      ['insert', NEW_ROLL],
+      ['select', ROLL_COLUMNS],
+    ]);
   });
 
   test.each([['42501', 'forbidden']])('maps the database code %s to %s', async (code, error) => {
@@ -105,6 +115,7 @@ describe('insertHidden', () => {
     });
     expect(calls).toStrictEqual([
       ['rpc', 'insert_hidden_roll', { p_roll: HIDDEN, p_secret: SECRET }],
+      ['select', ROLL_COLUMNS],
     ]);
   });
 
@@ -132,7 +143,10 @@ describe('reveal', () => {
       ok: true,
       roll: ROW,
     });
-    expect(calls).toStrictEqual([['rpc', 'reveal_roll', { p_roll_id: 'r1', p_user_id: 'ana' }]]);
+    expect(calls).toStrictEqual([
+      ['rpc', 'reveal_roll', { p_roll_id: 'r1', p_user_id: 'ana' }],
+      ['select', ROLL_COLUMNS],
+    ]);
   });
 
   test.each([['42501', 'forbidden']])('maps the database code %s to %s', async (code, error) => {

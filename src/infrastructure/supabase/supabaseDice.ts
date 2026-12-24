@@ -5,6 +5,8 @@ import {
   TABLE_LOG_LIMIT,
 } from '../../application/dice/DiceGateway';
 import {
+  ROLL_COLUMNS,
+  ROLL_SECRET_COLUMNS,
   type RollMessage,
   type RollSecret,
   rollMessageFromRow,
@@ -23,12 +25,12 @@ export type SupabaseDiceApi = {
   rpc(fn: 'table_die_colors', args: { p_campaign: string }): Reply<unknown>;
   /** Row level security decides which secrets come back. */
   from(table: 'roll_secrets'): {
-    select(columns: '*'): {
+    select(columns: typeof ROLL_SECRET_COLUMNS): {
       eq(column: 'roll_id', value: string): { maybeSingle(): Reply<unknown> };
     };
   };
   from(table: 'rolls'): {
-    select(columns: '*'): {
+    select(columns: typeof ROLL_COLUMNS): {
       eq(
         column: 'campaign_id',
         value: string,
@@ -123,7 +125,7 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
       guarded<RollSecret | null>(async () => {
         const { data, error } = await api
           .from('roll_secrets')
-          .select('*')
+          .select(ROLL_SECRET_COLUMNS)
           .eq('roll_id', rollId)
           .maybeSingle();
         if (error) return failure(error);
@@ -136,7 +138,7 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
       guarded<readonly RollMessage[]>(async () => {
         const { data, error } = await api
           .from('rolls')
-          .select('*')
+          .select(ROLL_COLUMNS)
           .eq('campaign_id', campaignId)
           .order('created_at', { ascending: false })
           .limit(TABLE_LOG_LIMIT);
