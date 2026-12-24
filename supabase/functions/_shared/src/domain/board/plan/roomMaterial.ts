@@ -31,7 +31,7 @@ const BY_NAME: readonly (readonly [RegExp, PlanMaterial])[] = [
   [/\b(?:cienaga|pantano|cenagal|barrizal|marisma|fango)(?:e?s)?\b/, 'mud'],
   [/\b(?:glaciar|hielo|helad[oa])(?:e?s)?\b/, 'ice'],
   [/\b(?:nieve|nevad[oa]|ventisquero)(?:e?s)?\b/, 'snow'],
-  [/\b(?:lago|estanque|charca|rio|arroyo|vado|orilla)(?:e?s)?\b/, 'shallow'],
+  [/\b(?:lago|estanque|charca|rio|arroyo|vado)(?:e?s)?\b/, 'shallow'],
   [/\b(?:bosque|claro|jardin|prado|pradera|huerto|selva)(?:e?s)?\b/, 'grass'],
   [/\b(?:playa|desierto|duna|arenal)(?:e?s)?\b/, 'sand'],
   [/\b(?:trono|alcoba|aposento)(?:e?s)?\b/, 'carpet'],
@@ -40,7 +40,7 @@ const BY_NAME: readonly (readonly [RegExp, PlanMaterial])[] = [
     'wood',
   ],
   [/\b(?:patio|plaza|calle|mercado|puerto|muelle)(?:e?s)?\b/, 'cobble'],
-  [/\b(?:camino|sendero|corral|granja)(?:e?s)?\b/, 'dirt'],
+  [/\b(?:camino|sendero|corral|granja|orilla|ribera)(?:e?s)?\b/, 'dirt'],
   [/\b(?:cripta|mazmorra|calabozo|sotano|bodega|torre|fortaleza)(?:e?s)?\b/, 'stone'],
 ];
 

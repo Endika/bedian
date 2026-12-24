@@ -1,19 +1,11 @@
-import { TRAP_ABILITIES, type Trap, type TrapAbility } from '../../../domain/board/GridMap';
+import { TRAP_ABILITIES, type Trap } from '../../../domain/board/GridMap';
 import { SRD_TRAPS, type SrdTrap } from '../../../domain/board/secrets/srdTraps';
 import { sameTrap } from '../../../domain/board/traps';
-
-const TRAP_ABILITY_LABELS: Readonly<Record<TrapAbility, string>> = {
-  str: 'Fuerza',
-  dex: 'Destreza',
-  con: 'Constitución',
-  int: 'Inteligencia',
-  wis: 'Sabiduría',
-  cha: 'Carisma',
-};
+import { ABILITY_NAMES } from '../../../domain/mechanics/abilityNames';
 
 export const TRAP_ABILITY_OPTIONS = TRAP_ABILITIES.map((value) => ({
   value,
-  label: TRAP_ABILITY_LABELS[value],
+  label: ABILITY_NAMES[value],
 }));
 
 /** The types of damage of the rules, with the names the table gives them. */
