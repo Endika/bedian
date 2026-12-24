@@ -23,7 +23,7 @@ import { buildSheet } from '../../../../application/character/sheet/sheetModel';
 import { issueMessage } from '../../../../application/character/wizard/issueMessages';
 import { MAX_NAME_LENGTH } from '../../../../application/character/wizard/validate';
 import { formatNumber } from '../../../../application/compendium/format';
-import { withBase } from '../../../../application/navigation/paths';
+import { levelUpPath, withBase } from '../../../../application/navigation/paths';
 import { defaultPortraitOf } from '../../../../domain/character/defaultPortrait';
 import type { HomebrewOrigin } from '../../../../domain/character/Homebrew';
 import type { HomebrewTable } from '../../../../domain/mechanics/homebrewAtTable';
@@ -64,11 +64,20 @@ type Status =
   | { readonly kind: 'conflict'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string };
 
-const LevelUpLink = ({ id, dirty }: { readonly id: string; readonly dirty: boolean }) =>
+const LevelUpLink = ({
+  id,
+  dirty,
+  campaignId = null,
+}: {
+  readonly id: string;
+  readonly dirty: boolean;
+  /** The table it is offered at, to come back to. */
+  readonly campaignId?: string | null;
+}) =>
   dirty ? (
     <p class="no-print">Guarda los cambios para poder subir de nivel.</p>
   ) : (
-    <a class="cta no-print" href={withBase(`/personajes/${id}/subir`)}>
+    <a class="cta no-print" href={levelUpPath(id, campaignId)}>
       Subir de nivel
     </a>
   );
@@ -260,7 +269,11 @@ export function SheetView({
           />
         ) : null}
         {mode === 'table' && model.progress.kind === 'ready' ? (
-          <LevelUpLink id={character.id} dirty={dirty} />
+          <LevelUpLink
+            id={character.id}
+            dirty={dirty}
+            campaignId={origin.kind === 'campaign' ? origin.campaignId : null}
+          />
         ) : null}
         {mode === 'viewing' ? null : (
           <div class="sheet-actions no-print">

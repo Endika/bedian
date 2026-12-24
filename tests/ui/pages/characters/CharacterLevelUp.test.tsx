@@ -320,6 +320,25 @@ describe('when it is not the time', () => {
     );
   });
 
+  test('opened from a table, it goes back to it: when it is done, cancelled or not yet due', async () => {
+    const table = 'c0000000-0000-4000-8000-000000000001';
+    const mesa = `/bedian/campanas/${table}/mesa`;
+    await openAt(`${path(FIGHTER_ID)}?mesa=${table}`, [fighter(300)]);
+    await loaded(/^Guerrera/);
+    expect(screen.getByRole('link', { name: 'Cancelar' }).getAttribute('href')).toBe(mesa);
+    radio(/^Guerrera/);
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Valor fijo: 6' }));
+    next();
+    fireEvent.click(screen.getByRole('button', { name: 'Subir de nivel' }));
+    await waitFor(() => expect(location.pathname).toBe(mesa));
+
+    cleanup();
+    await openAt(`${path(FIGHTER_ID)}?mesa=${table}`, [fighter(100)]);
+    const link = await screen.findByRole('link', { name: 'Volver a la mesa' });
+    expect(link.getAttribute('href')).toBe(mesa);
+  });
+
   test('without a session the door is closed', async () => {
     renderApp(`/bedian${path(FIGHTER_ID)}`);
     expect(await screen.findByText(/La puerta está cerrada/)).toBeTruthy();

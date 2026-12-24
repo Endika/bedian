@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
 import {
+  afterLevelUp,
   appUrl,
   BASE_PATH,
   documentTitle,
   isCurrentPath,
   isInsidePath,
   isTablePath,
+  levelUpPath,
   recoveryUrl,
 } from '../../../src/application/navigation/paths';
 
@@ -60,4 +62,13 @@ test('the table is the page of a game, not its settings', () => {
   expect(isTablePath('/bedian/mesa/ajustes')).toBe(false);
   expect(isTablePath('/bedian/campanas')).toBe(false);
   expect(isTablePath('/bedian/sobremesa')).toBe(false);
+});
+
+test('levelling up from a table goes back to it, and from the sheet to the sheet', () => {
+  const table = 'c0000000-0000-4000-8000-000000000001';
+  expect(levelUpPath('p1', null)).toBe('/bedian/personajes/p1/subir');
+  expect(levelUpPath('p1', table)).toBe(`/bedian/personajes/p1/subir?mesa=${table}`);
+  expect(afterLevelUp('p1', table)).toBe(`/bedian/campanas/${table}/mesa`);
+  expect(afterLevelUp('p1', undefined)).toBe('/bedian/personajes/p1');
+  expect(afterLevelUp('p1', '../../otra')).toBe('/bedian/personajes/p1');
 });

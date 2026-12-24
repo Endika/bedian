@@ -14,11 +14,12 @@ import {
 import { saveCharacter } from '../../../../application/character/sheet/save';
 import { issueMessage } from '../../../../application/character/wizard/issueMessages';
 import { formatNumber } from '../../../../application/compendium/format';
-import { withBase } from '../../../../application/navigation/paths';
+import { afterLevelUp } from '../../../../application/navigation/paths';
 import type { ClassAdvancementOption } from '../../../../domain/character/Advancement';
 import type { Character } from '../../../../domain/character/Character';
 import { deriveStats } from '../../../../domain/character/deriveStats';
 import { levelUpOptions } from '../../../../domain/character/levelUp';
+import { isUuid } from '../../../../domain/shared/uuid';
 import { PageHeader } from '../../../layout/PageHeader';
 import { Facts } from '../../compendium/parts';
 import { SignedIn } from '../SignedIn';
@@ -55,13 +56,10 @@ const BODIES: Readonly<
   spells: Spells,
 };
 
-function Blocked({
-  character,
-  message,
-}: {
-  readonly character: { id: string };
-  readonly message: string;
-}) {
+/** Where the page goes back to: the table it was opened from, or the sheet. */
+type Back = { readonly href: string; readonly label: string };
+
+function Blocked({ back, message }: { readonly back: Back; readonly message: string }) {
   return (
     <>
       <PageHeader title="Subir de nivel" />
@@ -69,8 +67,8 @@ function Blocked({
         {message}
       </p>
       <p>
-        <a class="cta" href={withBase(`/personajes/${character.id}`)}>
-          Volver a la ficha
+        <a class="cta" href={back.href}>
+          {back.label}
         </a>
       </p>
     </>
@@ -132,8 +130,13 @@ function Review({
 }
 
 function Flow({ profile, stored, repository, reload, reloaded }: Opened) {
-  const { route } = useLocation();
+  const { route, query } = useLocation();
   const { character } = stored;
+  const { mesa } = query;
+  const back: Back = {
+    href: afterLevelUp(character.id, mesa),
+    label: isUuid(mesa) ? 'Volver a la mesa' : 'Volver a la ficha',
+  };
   const options = useMemo(() => levelUpOptions(character, profile), [character, profile]);
   const reducer = useMemo(
     () =>
@@ -168,7 +171,7 @@ function Flow({ profile, stored, repository, reload, reloaded }: Opened) {
   if (options.blocked !== null) {
     return (
       <Blocked
-        character={character}
+        back={back}
         message={
           options.blocked === 'max-level'
             ? 'Has llegado al nivel máximo: no hay más peldaños que subir.'
@@ -191,7 +194,7 @@ function Flow({ profile, stored, repository, reload, reloaded }: Opened) {
     setFailure(null);
     const outcome = await saveCharacter(repository, leveled, stored.updatedAt);
     if (outcome.kind === 'saved') {
-      route(withBase(`/personajes/${character.id}`));
+      route(back.href);
     } else {
       setSaving(false);
       setFailure({ message: outcome.message, conflict: outcome.kind === 'conflict' });
@@ -231,7 +234,7 @@ function Flow({ profile, stored, repository, reload, reloaded }: Opened) {
         )}
         <div class="wz-nav">
           {previous === undefined ? (
-            <a class="button button-quiet" href={withBase(`/personajes/${character.id}`)}>
+            <a class="button button-quiet" href={back.href}>
               Cancelar
             </a>
           ) : (
