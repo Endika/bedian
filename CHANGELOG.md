@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.302.1](https://github.com/Endika/bedian/compare/v0.302.0...v0.302.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* let the game master tell the clues of the dossier when somebody searches ([7a3eadf](https://github.com/Endika/bedian/commit/7a3eadf33115921f02eefeb829efe8bbd9c230be))
+
 ## [0.302.0](https://github.com/Endika/bedian/compare/v0.301.0...v0.302.0) (2026-12-24)
 
 
