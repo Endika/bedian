@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.295.0](https://github.com/Endika/bedian/compare/v0.294.0...v0.295.0) (2026-12-24)
+
+
+### Features
+
+* **ai:** give, take and charge for things on the sheets of the characters ([3000698](https://github.com/Endika/bedian/commit/30006987bbbfb3762791b60e260ec4d7829e3b8f))
+
 ## [0.294.0](https://github.com/Endika/bedian/compare/v0.293.4...v0.294.0) (2026-12-24)
 
 
