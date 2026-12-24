@@ -73,6 +73,7 @@ const TOKEN: TokenRow = {
   label: 'Ogro',
   ambient_script: null,
   monster_id: 'ogre',
+  portrait: null,
   speed_feet: 40,
   darkvision_feet: 0,
   light: { brightFeet: 10 },

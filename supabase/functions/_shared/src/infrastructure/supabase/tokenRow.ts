@@ -4,6 +4,7 @@ import { ILLUSTRATED_CREATURES } from '../../content/creatures/images.ts';
 import { type BoardToken, shownFace } from '../../domain/board/BoardToken.ts';
 import { creatureStockName } from '../../domain/board/creaturePortrait.ts';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap.ts';
+import { givenPortraitOf } from '../../domain/board/peoplePortraits.ts';
 import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars.ts';
 import { NO_CONDITIONS } from '../../domain/board/tokenConditions.ts';
 import type { GrammaticalGender } from '../../domain/character/Character.ts';
@@ -24,6 +25,8 @@ export type TokenRow = {
   ambient_script: string | null;
   /** Absent in a row of a database that does not have the column yet. */
   monster_id?: string | null;
+  /** The portrait of a person the token was given. Absent in a row of a database that does not have the column yet. */
+  portrait?: string | null;
   speed_feet: number;
   darkvision_feet: number;
   light: Record<string, unknown> | null;
@@ -130,6 +133,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
     defaultPortrait:
       stockPortraitOf(row.characters) ??
+      row.portrait ??
       illustrationOf(row.monster_id) ??
       AMBIENT_PORTRAITS.get(row.ambient_script ?? '') ??
       null,
@@ -172,6 +176,7 @@ export const toTokenRow = (token: BoardToken): TokenWrite => ({
   category: token.category,
   ambient_script: token.ambientScript,
   monster_id: token.monsterId,
+  portrait: givenPortraitOf(token.defaultPortrait),
   speed_feet: token.speedFeet,
   darkvision_feet: token.darkvisionFeet,
   light: token.light as TokenRow['light'],

@@ -7,7 +7,7 @@ import { summariseSession } from '../application/ai/sessionSummary.ts';
 import { draftTown } from '../application/ai/townDraft.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
-import { PEOPLE_PORTRAITS } from '../content/people/portraits.ts';
+import { PEOPLE_PORTRAITS } from '../domain/board/peoplePortraits.ts';
 import { createServerBoardStore } from '../infrastructure/supabase/serverBoardStore.ts';
 import { createServerRoles } from '../infrastructure/supabase/serverCampaignAccess.ts';
 import { createServerPartyLocator } from '../infrastructure/supabase/serverCampaignBoards.ts';

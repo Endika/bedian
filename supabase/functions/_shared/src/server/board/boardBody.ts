@@ -21,6 +21,7 @@ import {
   type TokenSide,
 } from '../../domain/board/GridMap.ts';
 import { isTokenHp } from '../../domain/board/hitPoints.ts';
+import { isPeoplePortrait } from '../../domain/board/peoplePortraits.ts';
 import { isDc } from '../../domain/board/secrets/hidingCreatures.ts';
 import { isTokenBars } from '../../domain/board/tokenBars.ts';
 import { isConditionList, isExhaustion } from '../../domain/board/tokenConditions.ts';
@@ -130,6 +131,8 @@ export type NewToken = {
   /** How hard it is for the party to notice it while it hides, or null for one that nobody notices. */
   noticeDc: number | null;
   ownerId: string | null;
+  /** The portrait of a person it is given to wear, or null for the face of what it is made from. */
+  defaultPortrait: string | null;
   /** Its hit points: what is left and the most it can have, both null for a token with none to count. */
   hpCurrent: number | null;
   hpMax: number | null;
@@ -174,13 +177,14 @@ const newToken = (scripts: ReadonlySet<string>): Parser<NewToken> =>
         hidden: boolean,
         noticeDc: orNone(that(isDc)),
         ownerId: orNone(uuid),
+        portrait: orNone(where(string, isPeoplePortrait)),
         hp: optional(hitPoints, { hpCurrent: null, hpMax: null }),
       }),
       ({ side, ownerId, hidden, noticeDc, ambientScript }) =>
         (side === 'party' ? !hidden && noticeDc === null : ownerId === null) &&
         (side === 'ambient' || ambientScript === null),
     ),
-    ({ hp, ...token }) => ({ ...token, ...hp }),
+    ({ hp, portrait, ...token }) => ({ ...token, ...hp, defaultPortrait: portrait }),
   );
 
 const wantedToken =

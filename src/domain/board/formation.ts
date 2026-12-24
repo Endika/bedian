@@ -1,6 +1,7 @@
 import type { BoardToken } from './BoardToken';
 import type { Cell } from './edges';
 import { FOOTPRINT_OF, type GridMap, type SizeCategory, type TokenSide } from './GridMap';
+import { givenPortraitOf } from './peoplePortraits';
 
 /** One token of a formation: what is kept of it, and where it stands from the corner of the group. */
 export type FormationToken = {
@@ -10,6 +11,8 @@ export type FormationToken = {
   ambientScript: string | null;
   /** The bestiary creature the token was made from. */
   monsterId: string | null;
+  /** The portrait of a person it was given, or null for the face of what it is made from. */
+  defaultPortrait: string | null;
   speedFeet: number;
   hidden: boolean;
   /** How hard it is to notice while it hides, or null for one that nobody notices. */
@@ -25,7 +28,7 @@ export type FormationToken = {
 export type Formation = readonly FormationToken[];
 
 /**
- * The formation of some tokens: the name, the side, the size, the ambient script, the creature, the speed, whether they are hidden and how hard
+ * The formation of some tokens: the name, the side, the size, the ambient script, the creature, the portrait it was given, the speed, whether they are hidden and how hard
  * they are to notice, who moves each and the character each was made from, and the cells between them, counted from the left of the leftmost and the top of the topmost.
  * The id, the light and what the party sees of them are not kept: the board they go to makes its own.
  */
@@ -38,6 +41,7 @@ export function formationOf(tokens: readonly BoardToken[]): Formation {
     category: token.category,
     ambientScript: token.ambientScript,
     monsterId: token.monsterId,
+    defaultPortrait: givenPortraitOf(token.defaultPortrait),
     speedFeet: token.speedFeet,
     hidden: token.hidden,
     noticeDc: token.noticeDc,

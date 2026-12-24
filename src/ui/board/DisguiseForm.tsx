@@ -10,6 +10,7 @@ import type { TokenCover } from '../../domain/board/BoardToken';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { PortraitOption } from './PortraitOption';
 
 type Props = {
   /** The name of the token, for those who cannot see which one is being disguised. */
@@ -80,23 +81,16 @@ export function DisguiseForm({ label, cover, onDisguise, onBack }: Props) {
           Solo la inicial
         </label>
         {options.map((option) => (
-          <label key={option.id} class="disguise-option" title={option.name}>
-            <input
-              type="radio"
-              name="disguise-portrait"
-              class="visually-hidden"
-              checked={portrait === option.id}
-              onChange={() => {
-                setPortrait(option.id);
-                setCalled(option.called);
-              }}
-            />
-            <img
-              src={illustrations.portrait(option.id) ?? undefined}
-              alt={option.name}
-              loading="lazy"
-            />
-          </label>
+          <PortraitOption
+            key={option.id}
+            group="disguise-portrait"
+            option={option}
+            checked={portrait === option.id}
+            onPick={() => {
+              setPortrait(option.id);
+              setCalled(option.called);
+            }}
+          />
         ))}
       </fieldset>
       {group === 'creatures' && state.status === 'loading' ? (

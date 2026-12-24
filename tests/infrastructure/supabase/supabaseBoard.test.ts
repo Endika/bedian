@@ -398,6 +398,7 @@ describe('place', () => {
             ownerId: null,
             ambientScript: null,
             monsterId: null,
+            portrait: null,
             noticeDc: null,
           },
         },
@@ -484,6 +485,7 @@ describe('placeMany', () => {
               ownerId: null,
               ambientScript: null,
               monsterId: null,
+              portrait: null,
               noticeDc: null,
             },
             {
@@ -493,6 +495,7 @@ describe('placeMany', () => {
               ownerId: 'u2',
               ambientScript: null,
               monsterId: null,
+              portrait: null,
               noticeDc: 12,
             },
           ],

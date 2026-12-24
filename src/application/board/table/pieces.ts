@@ -9,6 +9,7 @@ import {
   type SizeCategory,
   type TokenSide,
 } from '../../../domain/board/GridMap';
+import { categoryOfMonster } from '../../../domain/board/monsterCategory';
 import type { Seat } from '../../campaign/CampaignSeats';
 import { occupantLabel } from '../../campaign/seats';
 import type { PlaceTokenRequest } from '../BoardGateway';
@@ -28,56 +29,47 @@ export type NewPiece = {
   ambientScript?: string;
   /** The slug of the bestiary creature the piece is made from. */
   monsterId?: string;
+  /** The stock portrait of a person it is given. */
+  portrait?: string;
   characterId: string | null;
 };
 
-export type PieceKind = {
-  id: string;
-  label: string;
-  side: TokenSide;
-  /** What a piece of the kind is called until it is named. */
-  name: string;
-};
+/** The sides a creature of the bestiary may be put on, the usual one first. */
+export const CREATURE_SIDES = [
+  { side: 'foe', label: SIDE_LABELS.foe },
+  { side: 'neutral', label: SIDE_LABELS.neutral },
+  { side: 'party', label: 'Aliado del grupo' },
+] as const satisfies readonly { side: TokenSide; label: string }[];
 
-/** The kinds of piece made on the spot; a character is placed from its seat. */
-export const ALLY: PieceKind = {
-  id: 'ally',
-  label: SIDE_LABELS.party,
-  side: 'party',
-  name: 'Ficha del grupo',
-};
+export type CreatureSide = (typeof CREATURE_SIDES)[number]['side'];
 
-export const FOE: PieceKind = {
-  id: 'foe',
-  label: SIDE_LABELS.foe,
-  side: 'foe',
-  name: 'Ficha hostil',
-};
+/** The name as typed, or `otherwise` when nothing was, cut to the longest name a token has. */
+const nameOr = (typed: string, otherwise: string): string =>
+  [...(typed.trim() || otherwise)].slice(0, MAX_LABEL_LENGTH).join('');
 
-export const PIECE_KINDS: readonly PieceKind[] = [
-  ALLY,
-  FOE,
-  { id: 'neutral', label: SIDE_LABELS.neutral, side: 'neutral', name: 'Ficha neutral' },
-  { id: 'scenery', label: SIDE_LABELS.ambient, side: 'ambient', name: 'Ficha de escenario' },
-];
-
-/** A piece of a kind, named as the game master typed it or else as its kind, and cut to the longest name a token has. */
-export function newPiece(
-  kind: PieceKind,
+/** A creature of the bestiary as a piece: it has its size and is called after it unless the game master names it. */
+export const creaturePiece = (
+  monster: { id: string; name: string; sizes: readonly string[] },
   name: string,
-  category: SizeCategory,
-  monsterId: string | null,
-): NewPiece {
-  const typed = name.trim();
-  return {
-    label: [...(typed === '' ? kind.name : typed)].slice(0, MAX_LABEL_LENGTH).join(''),
-    side: kind.side,
-    category,
-    ownerId: null,
-    characterId: null,
-    ...(monsterId === null ? {} : { monsterId }),
-  };
-}
+  side: CreatureSide,
+): NewPiece => ({
+  label: nameOr(name, monster.name),
+  side,
+  category: categoryOfMonster(monster),
+  ownerId: null,
+  characterId: null,
+  monsterId: monster.id,
+});
+
+/** Somebody with the face of a stock portrait as a piece, called after what it shows unless the game master names them. */
+export const personPiece = (portrait: { id: string; name: string }, name: string): NewPiece => ({
+  label: nameOr(name, portrait.name),
+  side: 'neutral',
+  category: 'medium',
+  ownerId: null,
+  characterId: null,
+  portrait: portrait.id,
+});
 
 /** A background character of the library as a piece: it has the name and the size of its script and belongs to the ambient side. */
 export const ambientPiece = (script: AmbientScript): NewPiece => ({
@@ -160,6 +152,7 @@ export function placeRequest(
       ...(piece.side === 'party' ? { ownerId: piece.ownerId } : {}),
       ...(piece.ambientScript === undefined ? {} : { ambientScript: piece.ambientScript }),
       ...(piece.monsterId === undefined ? {} : { monsterId: piece.monsterId }),
+      ...(piece.portrait === undefined ? {} : { portrait: piece.portrait }),
     },
   };
 }

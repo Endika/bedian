@@ -6,7 +6,6 @@ export type ReadyToken = NewToken & {
   characterId: string | null;
   darkvisionFeet: number;
   portraitAssetId: string | null;
-  defaultPortrait: string | null;
 };
 
 export type CastTokensError = 'character_not_cast' | 'character_on_board';
@@ -16,7 +15,6 @@ const ordinary = (token: NewToken): ReadyToken => ({
   characterId: null,
   darkvisionFeet: 0,
   portraitAssetId: null,
-  defaultPortrait: null,
 });
 
 const fromCharacter = (
