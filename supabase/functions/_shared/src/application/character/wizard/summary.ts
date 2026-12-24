@@ -1,7 +1,8 @@
 // Generated from src/application/character/wizard/summary.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../../domain/rules/grants.ts';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile.ts';
-import { andList, nameOf } from '../../compendium/format.ts';
+import { nameOf } from '../../compendium/format.ts';
+import { andList } from '../../shared/lists.ts';
 import { classOf } from './catalogue.ts';
 import type { WizardDraft } from './draft.ts';
 import { chosenPackages, coinsText, equipmentLabels, packagesOf } from './equipment.ts';

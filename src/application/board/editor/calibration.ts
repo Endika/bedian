@@ -1,5 +1,6 @@
 import { type GridMap, MAX_CELL_PX, MIN_CELL_PX } from '../../../domain/board/GridMap';
 import { clamp } from '../../../domain/shared/clamp';
+import { andList } from '../../shared/lists';
 import { counted } from '../../shared/plural';
 
 export type Grid = GridMap['grid'];
@@ -131,5 +132,5 @@ export function describeMissing(missing: { columns: number; rows: number }): str
   ].filter((part) => part !== null);
   return parts.length === 0
     ? null
-    : `Con esta rejilla al mapa le faltan ${parts.join(' y ')} de dibujo: esas casillas se verán sin imagen.`;
+    : `Con esta rejilla al mapa le faltan ${andList(parts)} de dibujo: esas casillas se verán sin imagen.`;
 }

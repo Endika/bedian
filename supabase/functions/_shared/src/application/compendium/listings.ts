@@ -7,6 +7,7 @@ import type {
   Money,
   Species,
 } from '../../domain/rules/RuleProfile.ts';
+import { orList } from '../shared/lists.ts';
 import type {
   EquipmentBook,
   Lookups,
@@ -27,7 +28,7 @@ import {
   primaryAbilitiesText,
   spellSubtitle,
 } from './format.ts';
-import { compareNames } from './normalize.ts';
+import { byLabel, compareNames } from './normalize.ts';
 import { sectionPath } from './rules.ts';
 
 export interface ListEntry extends Searchable {
@@ -42,10 +43,6 @@ export interface Listing<E extends ListEntry> {
 
 function sorted<E extends ListEntry>(entries: E[]): E[] {
   return entries.sort(compareNames);
-}
-
-function byLabel(options: { value: string; label: string }[]): { value: string; label: string }[] {
-  return options.sort((a, b) => a.label.localeCompare(b.label, 'es'));
 }
 
 function dotted(parts: readonly (string | null)[]): string {
@@ -138,7 +135,7 @@ export function monsterListing(book: MonsterBook): Listing<MonsterEntry> {
     sizes: monster.sizes,
     summary: dotted([
       `VD ${formatChallengeRating(monster.challengeRating)}`,
-      `${nameOf(book.types, monster.type)} ${joinNames(book.sizes, monster.sizes, ' o ')}`,
+      `${nameOf(book.types, monster.type)} ${joinNames(book.sizes, monster.sizes, orList)}`,
     ]),
   }));
   return {
@@ -336,7 +333,7 @@ export function speciesListing(
     name: one.name,
     path: pathFor('species', one.id),
     summary: dotted([
-      joinNames(lookups.creatureSizes, one.sizes, ' o '),
+      joinNames(lookups.creatureSizes, one.sizes, orList),
       `Velocidad ${formatMetres(one.speed)}`,
     ]),
   }));

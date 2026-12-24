@@ -13,11 +13,11 @@ import {
   formatMetres,
   joinNames,
   nameOf,
-  orList,
   prerequisiteText,
   primaryAbilitiesText,
 } from '../../../application/compendium/format';
 import { SPELLCASTING_CLASSES } from '../../../application/compendium/spellcastingClasses';
+import { andList, orList } from '../../../application/shared/lists';
 import type { ClassFeature, EquipmentPackage } from '../../../domain/rules/RuleProfile';
 import { useServices } from '../../services/ServicesProvider';
 import { LoadedItem, Sheet, SpellRefs } from './Detail';
@@ -104,7 +104,7 @@ export function ClassDetail({ id }: { id: string }) {
             <Facts
               facts={[
                 ['Característica principal', primaryAbilitiesText(characterClass, abilities)],
-                ['Salvaciones', joinNames(abilities, characterClass.savingThrows, ' y ')],
+                ['Salvaciones', joinNames(abilities, characterClass.savingThrows, andList)],
                 [
                   'Habilidades',
                   `Elige ${skillChoices.count} entre ${joinNames(skills, skillChoices.options)}`,
@@ -204,7 +204,7 @@ export function SpeciesDetail({ id }: { id: string }) {
       {(species, [, terms]) => (
         <Sheet
           title={species.name}
-          subtitle={`${joinNames(terms.creatureSizes, species.sizes, ' o ')} · Velocidad ${formatMetres(species.speed)}`}
+          subtitle={`${joinNames(terms.creatureSizes, species.sizes, orList)} · Velocidad ${formatMetres(species.speed)}`}
           trail={[categoryCrumb('species')]}
         >
           {species.spells.length === 0 ? null : (
@@ -265,7 +265,7 @@ export function BackgroundDetail({ id }: { id: string }) {
         <Sheet title={background.name} trail={[categoryCrumb('backgrounds')]}>
           <Facts
             facts={[
-              ['Características', joinNames(abilities, background.abilityOptions, ', ')],
+              ['Características', joinNames(abilities, background.abilityOptions)],
               [
                 'Dote de origen',
                 <EntryLink path={pathFor('feats', background.originFeat)}>
@@ -275,7 +275,7 @@ export function BackgroundDetail({ id }: { id: string }) {
                     : ` (${nameOf(SPELLCASTING_CLASSES, background.originFeatOption)})`}
                 </EntryLink>,
               ],
-              ['Habilidades', joinNames(skills, background.skillProficiencies, ' y ')],
+              ['Habilidades', joinNames(skills, background.skillProficiencies, andList)],
               ['Herramienta', referenceName(background.toolProficiency, equipment)],
               ['Equipo', equipmentFact(background.equipment, equipment)],
             ]}

@@ -49,6 +49,24 @@ describe('every step of the wizard renders, with the options its profile offers'
     30000,
   );
 
+  test('lists its options in Spanish order', async () => {
+    const labels = (selector: string) =>
+      [...document.querySelectorAll(selector)].map(({ textContent }) => textContent as string);
+    const inOrder = (names: readonly string[]) => {
+      expect(names.length).toBeGreaterThan(2);
+      expect(names).toStrictEqual([...names].sort((a, b) => a.localeCompare(b, 'es')));
+    };
+    await show(wizardActions, 'class');
+    inOrder(labels('input[name="class"] ~ .wz-option-body .wz-option-label'));
+    cleanup();
+    await show(wizardActions, 'spells');
+    inOrder(labels('input[name="cantrips"] ~ .wz-option-body .wz-option-label'));
+    cleanup();
+    await show([...wizardActions, { type: 'set-package', which: 'class', id: 'b' }], 'equipment');
+    inOrder(labels('.wz-shop .wz-shop-name'));
+    inOrder(labels('#shop-category option').slice(1));
+  });
+
   test('the full wizard shows its spells with the feat of the background', async () => {
     await show(wizardActions, 'spells');
     expect(screen.getAllByRole('group').length).toBeGreaterThan(2);

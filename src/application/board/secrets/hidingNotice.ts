@@ -1,3 +1,4 @@
+import { andList } from '../../shared/lists';
 import type { SecretsAnswer } from '../BoardGateway';
 
 const AFTER = 'Puedes revelar la ficha desde Secretos.';
@@ -29,7 +30,7 @@ export function hidingNotice(
     return who.length === 0
       ? []
       : [
-          `${who.join(' y ')} ${who.length === 1 ? 'ha notado' : 'han notado'} a «${name}», que se esconde`,
+          `${andList(who)} ${who.length === 1 ? 'ha notado' : 'han notado'} a «${name}», que se esconde`,
         ];
   });
   return lines.length === 0 ? null : `${lines.join('. ')}. ${AFTER}`;

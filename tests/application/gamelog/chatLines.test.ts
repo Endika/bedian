@@ -356,7 +356,7 @@ describe('the combat lines', () => {
   test.each([
     [
       rolled({ what: 'initiative', spec: '2d20kl1+3', total: 8, surprised: true }),
-      'tira iniciativa (2d20kl1+3): 8 (sorprendido)',
+      'tira iniciativa (2d20kl1+3): 8 (le pillan por sorpresa)',
     ],
     [
       rolled({ what: 'initiative', total: 8, group: 3 }),
@@ -408,8 +408,8 @@ describe('the combat lines', () => {
     ['dying', {}, 'cae inconsciente'],
     ['stable', {}, 'se estabiliza'],
     ['dead', {}, 'ha muerto'],
-    ['condition_on', {}, 'sufre una condición'],
-    ['condition_off', { conditionId: 'prone' }, 'ya no está derribado'],
+    ['condition_on', {}, 'tiene una condición'],
+    ['condition_off', { conditionId: 'prone' }, 'se libra de la condición «derribado»'],
     ['condition_off', {}, 'se libra de una condición'],
     ['action', {}, 'actúa'],
   ])('says a %s effect with %j as: %s', (what, rest, text) => {
@@ -421,7 +421,9 @@ describe('the combat lines', () => {
   });
 
   test.each([['blinded', 'cegado']])('names the condition %s as %s', (id, phrase) => {
-    expect(textOf(effect({ what: 'condition_on', conditionId: id }))).toBe(`está ${phrase}`);
+    expect(textOf(effect({ what: 'condition_on', conditionId: id }))).toBe(
+      `tiene la condición «${phrase}»`,
+    );
   });
 
   test.each([['dash', 'esprinta']])('names the action %s as %s', (id, phrase) => {

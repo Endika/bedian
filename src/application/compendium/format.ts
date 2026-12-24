@@ -11,6 +11,7 @@ import type {
   Spell,
   SpellComponents,
 } from '../../domain/rules/RuleProfile';
+import { andList, orList } from '../shared/lists';
 import type { Lookups } from './CompendiumRepository';
 
 const FRACTIONS: Readonly<Record<number, string>> = { 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' };
@@ -54,26 +55,12 @@ export function abilityAbbreviation(
   return abilities.find((ability) => ability.id === id)?.abbreviation ?? id;
 }
 
-const ALTERNATIVES = new Intl.ListFormat('es', { type: 'disjunction' });
-
-/** Spanish alternatives: "A o B", "A, B o C". */
-export function orList(items: readonly string[]): string {
-  return ALTERNATIVES.format(items);
-}
-
-const CONJUNCTION = new Intl.ListFormat('es', { type: 'conjunction' });
-
-/** Spanish enumeration: "A y B", "A, B y C". */
-export function andList(items: readonly string[]): string {
-  return CONJUNCTION.format(items);
-}
-
 export function joinNames(
   table: readonly { id: string; name: string }[],
   ids: readonly string[],
-  separator = ', ',
+  join: (names: readonly string[]) => string = (names) => names.join(', '),
 ): string {
-  return ids.map((id) => nameOf(table, id)).join(separator);
+  return join(ids.map((id) => nameOf(table, id)));
 }
 
 export function spellSubtitle(spell: Spell, schoolName: string): string {
@@ -142,8 +129,8 @@ export function primaryAbilitiesText(
   characterClass: Pick<CharacterClass, 'primaryAbilities' | 'primaryAbilityMode'>,
   abilities: readonly { id: string; name: string }[],
 ): string {
-  const separator = characterClass.primaryAbilityMode === 'any' ? ' o ' : ' y ';
-  return joinNames(abilities, characterClass.primaryAbilities, separator);
+  const join = characterClass.primaryAbilityMode === 'any' ? orList : andList;
+  return joinNames(abilities, characterClass.primaryAbilities, join);
 }
 
 export const ARMOR_CATEGORY_NAMES: Readonly<Record<ArmorCategory, string>> = {
@@ -154,7 +141,7 @@ export const ARMOR_CATEGORY_NAMES: Readonly<Record<ArmorCategory, string>> = {
 };
 
 export function monsterTypeLine(monster: Monster, lookups: Lookups): string {
-  const sizes = joinNames(lookups.creatureSizes, monster.sizes, ' o ');
+  const sizes = joinNames(lookups.creatureSizes, monster.sizes, orList);
   const tags = monster.tags.length > 0 ? ` (${monster.tags.join(', ')})` : '';
   const swarm =
     monster.swarmSize === null

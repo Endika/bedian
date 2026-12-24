@@ -6,6 +6,7 @@ import {
   resolveDraft,
 } from '../../../application/character/wizard/spells';
 import { nameOf, spellCastingTime, spellSubtitle } from '../../../application/compendium/format';
+import { compareNames } from '../../../application/compendium/normalize';
 import type { RuleProfile, Spell } from '../../../domain/rules/RuleProfile';
 import { RichText } from '../compendium/RichText';
 import { type ChoiceOption, MultiChoice, Notice } from './controls';
@@ -16,7 +17,7 @@ export function spellOptions(
   profile: RuleProfile,
   held: readonly string[],
 ): ChoiceOption[] {
-  return spells.map((spell) => ({
+  return [...spells].sort(compareNames).map((spell) => ({
     id: spell.id,
     label: spell.name,
     note: held.includes(spell.id) ? 'Ya lo conoces' : undefined,

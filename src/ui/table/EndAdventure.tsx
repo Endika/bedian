@@ -5,6 +5,7 @@ import {
   MAX_ENDING_XP,
   proposeEnding,
 } from '../../application/campaign/play/endAdventure';
+import { andList } from '../../application/shared/lists';
 import { counted } from '../../application/shared/plural';
 import { useModal } from '../layout/useModal';
 import { NumberField } from '../pages/characters/sheet/NumberField';
@@ -12,7 +13,6 @@ import { useServices } from '../services/ServicesProvider';
 import './sessions.css';
 
 const LABEL = 'Terminar la aventura';
-const names = new Intl.ListFormat('es', { type: 'conjunction' });
 
 function EndingDialog({
   proposal: { party, beaten, forCreatures, forFinishing },
@@ -42,8 +42,8 @@ function EndingDialog({
       >
         <h2 id="ending-title">¿{LABEL}?</h2>
         <p>
-          {names.format(party)} {party.length === 1 ? 'recibirá' : 'recibirán'} la experiencia y
-          quedará dicho en el chat. Si hay una sesión en curso, se cierra.
+          {andList(party)} {party.length === 1 ? 'recibirá' : 'recibirán'} la experiencia y quedará
+          dicho en el chat. Si hay una sesión en curso, se cierra.
         </p>
         <ul>
           <li>

@@ -8,13 +8,9 @@ import {
   speciesGivesSpells,
   speciesOf,
 } from '../../../application/character/wizard/origin';
-import {
-  andList,
-  formatMetres,
-  joinNames,
-  nameOf,
-  orList,
-} from '../../../application/compendium/format';
+import { formatMetres, joinNames, nameOf } from '../../../application/compendium/format';
+import { byLabel } from '../../../application/compendium/normalize';
+import { andList, orList } from '../../../application/shared/lists';
 import type { Species, SpeciesChoice } from '../../../domain/rules/RuleProfile';
 import { Facts } from '../compendium/parts';
 import { NamedText } from '../compendium/RichText';
@@ -56,10 +52,12 @@ function SpeciesChoiceControl({
           value={value}
           empty="Elige una habilidad"
           required
-          options={choice.skillIds.map((id) => ({
-            id,
-            label: `${nameOf(profile.skills, id)}${known.includes(id) ? ' (ya la tienes)' : ''}`,
-          }))}
+          options={byLabel(
+            choice.skillIds.map((id) => ({
+              id,
+              label: `${nameOf(profile.skills, id)}${known.includes(id) ? ' (ya la tienes)' : ''}`,
+            })),
+          )}
           onChange={(id) => id !== null && pick(id)}
         />
       );
@@ -71,9 +69,11 @@ function SpeciesChoiceControl({
           value={value}
           empty="Elige una dote"
           required
-          options={profile.feats
-            .filter(({ category }) => category === choice.category)
-            .map(({ id, name }) => ({ id, label: name }))}
+          options={byLabel(
+            profile.feats
+              .filter(({ category }) => category === choice.category)
+              .map(({ id, name }) => ({ id, label: name })),
+          )}
           onChange={(id) => id !== null && pick(id)}
         />
       );
@@ -95,7 +95,7 @@ function SpeciesSummary({
       <Facts
         facts={[
           ['Velocidad', formatMetres(species.speed)],
-          ['Tamaño', joinNames(profile.creatureSizes, species.sizes, ' o ')],
+          ['Tamaño', joinNames(profile.creatureSizes, species.sizes, orList)],
         ]}
       />
       <details class="wz-more">
@@ -120,11 +120,13 @@ export function OriginStep(props: StepProps) {
         name="background"
         hint="Tu trasfondo cuenta lo que hacías antes de aventurarte: da competencias, una dote de origen y mejora tus características."
         value={draft.backgroundId}
-        options={profile.backgrounds.map((candidate) => ({
-          id: candidate.id,
-          label: genderedName(candidate.forms, draft.gender),
-          detail: `${joinNames(profile.skills, candidate.skillProficiencies, ' y ')} · ${featOf(profile, candidate.originFeat).name}`,
-        }))}
+        options={byLabel(
+          profile.backgrounds.map((candidate) => ({
+            id: candidate.id,
+            label: genderedName(candidate.forms, draft.gender),
+            detail: `${joinNames(profile.skills, candidate.skillProficiencies, andList)} · ${featOf(profile, candidate.originFeat).name}`,
+          })),
+        )}
         onChange={(backgroundId) => dispatch({ type: 'select-background', backgroundId })}
       />
       {background === null ? null : (
@@ -136,7 +138,7 @@ export function OriginStep(props: StepProps) {
                 'Mejora características',
                 andList(background.abilityOptions.map((id) => nameOf(profile.abilities, id))),
               ],
-              ['Habilidades', joinNames(profile.skills, background.skillProficiencies, ' y ')],
+              ['Habilidades', joinNames(profile.skills, background.skillProficiencies, andList)],
               ['Dote de origen', featOf(profile, background.originFeat).name],
             ]}
           />
@@ -147,11 +149,13 @@ export function OriginStep(props: StepProps) {
         name="species"
         hint="Tu especie es tu linaje: da velocidad, sentidos y rasgos propios."
         value={draft.speciesId}
-        options={profile.species.map((candidate) => ({
-          id: candidate.id,
-          label: genderedName(candidate.forms, draft.gender),
-          detail: `${formatMetres(candidate.speed)} · ${joinNames(profile.creatureSizes, candidate.sizes, ' o ')}`,
-        }))}
+        options={byLabel(
+          profile.species.map((candidate) => ({
+            id: candidate.id,
+            label: genderedName(candidate.forms, draft.gender),
+            detail: `${formatMetres(candidate.speed)} · ${joinNames(profile.creatureSizes, candidate.sizes, orList)}`,
+          })),
+        )}
         onChange={(speciesId) => dispatch({ type: 'select-species', speciesId })}
       />
       {species === null ? null : (
@@ -198,7 +202,9 @@ export function OriginStep(props: StepProps) {
         hint={`Ya conoces ${nameOf(profile.languages, profile.languageTables.standard.knownByAllId)}. Elige ${languages.max} más${
           languages.outsideTable > 0 ? '; tu clase te deja elegir cualquiera' : ''
         }.`}
-        options={languages.offered.map((id) => ({ id, label: nameOf(profile.languages, id) }))}
+        options={byLabel(
+          languages.offered.map((id) => ({ id, label: nameOf(profile.languages, id) })),
+        )}
         selected={draft.languageIds}
         max={languages.max}
         counter="Idiomas elegidos"

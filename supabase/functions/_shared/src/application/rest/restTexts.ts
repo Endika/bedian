@@ -1,5 +1,6 @@
 // Generated from src/application/rest/restTexts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { EventContent, RestedPerson } from '../gamelog/GameEvent.ts';
+import { andList } from '../shared/lists.ts';
 import { counted } from '../shared/plural.ts';
 import type {
   HitDiceSize,
@@ -202,16 +203,12 @@ export function restMemberText(member: RestMember, kind: RestMode, interrupted: 
     : shortMemberText(member, kind === 'short' && interrupted);
 }
 
-/** A list of names as it is read aloud: «Ana», «Ana y Bea», «Ana, Bea y Cris». */
-const listOf = (names: readonly string[]): string =>
-  [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' y ');
-
 /** Who stands in the way of the rest, as it is said above the button, or null when nobody does. */
 export function blockedText(chosen: readonly RestMember[]): string | null {
   const names = chosen.filter(({ kind }) => kind === 'refused').map(({ name }) => name);
   return names.length === 0
     ? null
-    : `Primero hay que estabilizar ${listOf(names.map((name) => `a ${name}`))}.`;
+    : `Primero hay que estabilizar ${andList(names.map((name) => `a ${name}`))}.`;
 }
 
 const FOOD_WORDS: Readonly<Record<Share, string>> = {
@@ -415,7 +412,7 @@ const lacksOf = ({
     ...(rations > 0 ? [counted(rations, 'ración', 'raciones')] : []),
     ...(waterskins > 0 ? [counted(waterskins, 'cantimplora llena', 'cantimploras llenas')] : []),
   ];
-  return lacks.length === 0 ? null : lacks.join(' y ');
+  return lacks.length === 0 ? null : andList(lacks);
 };
 
 /** What the group lacks of what it needs, or null when it lacks nothing. */
@@ -446,7 +443,7 @@ export function journeyStopText(
   nameOf: (characterId: string) => string,
 ): string {
   const names = stop.characterIds.map(nameOf);
-  return `El viaje se para el día ${stop.day}: ${listOf(names)} ${names.length === 1 ? 'podría' : 'podrían'} morir.`;
+  return `El viaje se para el día ${stop.day}: ${andList(names)} ${names.length === 1 ? 'podría' : 'podrían'} morir.`;
 }
 
 export type JourneyLine = {

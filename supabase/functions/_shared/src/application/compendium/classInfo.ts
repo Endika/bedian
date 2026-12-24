@@ -6,9 +6,10 @@ import type {
   ToolProficiencies,
   WeaponProficiencies,
 } from '../../domain/rules/RuleProfile.ts';
+import { orList } from '../shared/lists.ts';
 import type { EquipmentBook } from './CompendiumRepository.ts';
 import { equipmentName } from './equipment.ts';
-import { formatMoney, nameOf, orList } from './format.ts';
+import { formatMoney, nameOf } from './format.ts';
 
 const NONE = 'Ninguna';
 

@@ -1,5 +1,5 @@
 // Generated from src/application/character/wizard/cleared.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { andList } from '../../compendium/format.ts';
+import { andList } from '../../shared/lists.ts';
 import type { Cleared, FeatDraft, RootChoice, WizardDraft } from './draft.ts';
 
 type Group = readonly [label: string, held: (draft: WizardDraft) => unknown];

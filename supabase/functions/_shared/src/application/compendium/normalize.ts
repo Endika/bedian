@@ -13,6 +13,10 @@ export function matchesTokens(haystack: string, tokens: readonly string[]): bool
   return tokens.every((token) => haystack.includes(token));
 }
 
+/** The options of a list in Spanish order, whatever the order of the data. */
+export const byLabel = <O extends { readonly label: string }>(options: readonly O[]): O[] =>
+  [...options].sort((a, b) => a.label.localeCompare(b.label, 'es'));
+
 export function compareNames(a: { name: string }, b: { name: string }): number {
   return a.name.localeCompare(b.name, 'es');
 }

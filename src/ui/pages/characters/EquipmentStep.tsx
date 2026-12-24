@@ -14,6 +14,7 @@ import {
 import { backgroundOf } from '../../../application/character/wizard/origin';
 import { packageTexts } from '../../../application/compendium/classInfo';
 import { formatMoney, nameOf } from '../../../application/compendium/format';
+import { byLabel, compareNames } from '../../../application/compendium/normalize';
 import type { EquipmentPackage, Item, Money } from '../../../domain/rules/RuleProfile';
 import { EquipmentImage } from '../compendium/parts';
 import { ChoiceGroup, Notice, SelectField } from './controls';
@@ -37,9 +38,9 @@ function Shop({ profile, draft, dispatch }: StepProps) {
     chosenPackages(draft, klass, backgroundOf(profile, draft.backgroundId)),
   );
   const remaining = remainingOf(draft, packages, profile);
-  const catalogue = catalogueOf(profile).filter(
-    (item): item is Item & { readonly cost: Money } => item.cost !== null,
-  );
+  const catalogue = catalogueOf(profile)
+    .filter((item): item is Item & { readonly cost: Money } => item.cost !== null)
+    .sort(compareNames);
   const needle = search.trim().toLowerCase();
   const matches = catalogue.filter(
     (item) =>
@@ -95,7 +96,7 @@ function Shop({ profile, draft, dispatch }: StepProps) {
           label="Categoría"
           value={category === '' ? null : category}
           empty="Todas"
-          options={categories.map(({ id, name }) => ({ id, label: name }))}
+          options={byLabel(categories.map(({ id, name }) => ({ id, label: name })))}
           onChange={(id) => setCategory(id ?? '')}
         />
       </div>
@@ -173,7 +174,7 @@ export function EquipmentStep(props: StepProps) {
           }
           empty="Elige un objeto"
           required
-          options={options.map(({ id, name }) => ({ id, label: name }))}
+          options={byLabel(options.map(({ id, name }) => ({ id, label: name })))}
           onChange={(itemId) =>
             itemId !== null && dispatch({ type: 'set-category-item', categoryId, itemId })
           }

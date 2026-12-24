@@ -1,14 +1,13 @@
 // Generated from src/application/gamelog/awardText.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AwardLine } from '../../domain/gamelog/award.ts';
+import { andList } from '../shared/lists.ts';
 import { plural } from '../shared/plural.ts';
 
 export type AwardContent = AwardLine & { readonly who: readonly string[] };
 
-const together = new Intl.ListFormat('es', { type: 'conjunction' });
-
 /** What the table reads when somebody gets something of the game or gives it up. */
 export function awardText({ who, of, what, amount }: AwardContent): string {
-  const names = together.format(who);
+  const names = andList(who);
   const many = Math.abs(amount);
   // Stryker disable next-line EqualityOperator: equivalent, an award is never of zero
   const gets = amount > 0;

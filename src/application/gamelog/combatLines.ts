@@ -45,7 +45,7 @@ function rollText(roll: CombatRoll): string {
   const { total } = roll;
   switch (roll.what) {
     case 'initiative':
-      return `tira iniciativa (${roll.spec}): ${total}${roll.surprised === true ? ' (sorprendido)' : ''}${crowd(roll.group)}`;
+      return `tira iniciativa (${roll.spec}): ${total}${roll.surprised === true ? ' (le pillan por sorpresa)' : ''}${crowd(roll.group)}`;
     case 'attack': {
       const target = roll.target === undefined ? '' : ` a ${called(roll.target)}`;
       const weapon = roll.label === undefined ? '' : ` con ${roll.label}`;
@@ -79,12 +79,12 @@ function effectText(effect: CombatEffect): string {
       return 'ha muerto';
     case 'condition_on':
       return effect.conditionId === undefined
-        ? 'sufre una condición'
-        : `está ${conditionPhrase(effect.conditionId)}`;
+        ? 'tiene una condición'
+        : `tiene la condición «${conditionPhrase(effect.conditionId)}»`;
     case 'condition_off':
       return effect.conditionId === undefined
         ? 'se libra de una condición'
-        : `ya no está ${conditionPhrase(effect.conditionId)}`;
+        : `se libra de la condición «${conditionPhrase(effect.conditionId)}»`;
     case 'action':
       return effect.actionId === undefined ? 'actúa' : actionPhrase(effect.actionId);
   }

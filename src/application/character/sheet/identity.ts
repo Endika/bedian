@@ -1,6 +1,6 @@
 import type { GrammaticalGender } from '../../../domain/character/Character';
 import type { GenderedName, RuleProfile } from '../../../domain/rules/RuleProfile';
-import { andList } from '../../compendium/format';
+import { andList } from '../../shared/lists';
 import { genderedName } from '../wizard/names';
 
 /** What the interface says of a name the profile no longer has. */
