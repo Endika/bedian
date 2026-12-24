@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.11](https://github.com/Endika/bedian/compare/v0.307.10...v0.307.11) (2026-12-24)
+
+
+### Bug Fixes
+
+* give the rivers of a drawn map their banks, and name the ability of a made up save ([4dd270b](https://github.com/Endika/bedian/commit/4dd270bb10951eb412c6f1c1cd28c4783929ed81))
+
 ## [0.307.10](https://github.com/Endika/bedian/compare/v0.307.9...v0.307.10) (2026-12-24)
 
 
