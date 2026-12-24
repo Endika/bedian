@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.312.3](https://github.com/Endika/bedian/compare/v0.312.2...v0.312.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* let a creature of the AI walk as far as its movement gets it ([4b99c14](https://github.com/Endika/bedian/commit/4b99c14ef99f587326b4849533286f4ca9da4289))
+
 ## [0.312.2](https://github.com/Endika/bedian/compare/v0.312.1...v0.312.2) (2026-12-24)
 
 
