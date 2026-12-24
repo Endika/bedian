@@ -112,6 +112,16 @@ describe('the notation form', () => {
     ]);
   });
 
+  test('warns that the table still reads what a hidden roll is for', () => {
+    setup(undefined, true);
+    const warning = () => screen.queryByText(/no verá el resultado, pero sí .* para qué/);
+    expect(warning()).toBeNull();
+    fireEvent.click(screen.getByLabelText('Para el máster'));
+    expect(warning()).not.toBeNull();
+    fireEvent.click(screen.getByLabelText('Pública'));
+    expect(warning()).toBeNull();
+  });
+
   test('limits the notation to 64 characters and the purpose to 80', () => {
     setup();
     expect((screen.getByLabelText('Notación') as HTMLInputElement).maxLength).toBe(64);
