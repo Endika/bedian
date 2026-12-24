@@ -70,7 +70,7 @@ function setup(world: World = {}) {
       return PREPARED;
     },
   });
-  return { asked, go: (placeId = PLACE) => travel('gm', CAMPAIGN, HERE, placeId) };
+  return { asked, go: (placeId = PLACE) => travel('gm', CAMPAIGN, HERE, placeId, ['mara']) };
 }
 
 describe('the foes of the place', () => {
@@ -128,7 +128,7 @@ describe('going to a place of the dossier', () => {
     expect(asked.places).toStrictEqual([[CAMPAIGN, PLACE]]);
     expect(asked.goToMap).toStrictEqual([['gm', { campaignId: CAMPAIGN, mapId: MAP }]]);
     expect(asked.transfer).toStrictEqual([
-      ['gm', { boardId: THERE, version: 9, fromBoardId: HERE }],
+      ['gm', { boardId: THERE, version: 9, fromBoardId: HERE, companionIds: ['mara'] }],
     ]);
   });
 

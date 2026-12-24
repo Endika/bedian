@@ -49,6 +49,13 @@ export const TABLE_TOOLS: readonly GmTool[] = [
     name: 'go_to_place',
     description:
       'Take the party to another place of the dossier: the table plays on that place from the next turn and the party tokens come along. If the place has no map, the table is asked for one and the party arrives when it is there. Move no tokens in the same turn after it.',
-    args: { placeId: id('The id of the place in the dossier') },
+    args: {
+      placeId: id('The id of the place in the dossier'),
+      companionIds: ids(
+        'The tokens of the people of the story, not of the party, who travel with it',
+        MAX_LIST_ITEMS,
+        false,
+      ),
+    },
   },
 ];

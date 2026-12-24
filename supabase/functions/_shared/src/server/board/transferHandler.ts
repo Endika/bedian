@@ -36,9 +36,17 @@ export type TransferHandlerDeps = {
   newId(): string;
 };
 
-/** The tokens that go with the party: its own, and the copies of them, which cannot stand apart from what they copy. */
-const goesWithParty = (tokens: readonly BoardToken[]): BoardToken[] => {
-  const party = new Set<string | null>(tokens.filter(looksForParty).map(({ id }) => id));
+/**
+ * The tokens that go with the party: its own, the people of the story among `companionIds` (never a foe), and the
+ * copies of them, which cannot stand apart from what they copy.
+ */
+const goesWithParty = (
+  tokens: readonly BoardToken[],
+  companionIds: readonly string[],
+): BoardToken[] => {
+  const goes = (token: BoardToken) =>
+    looksForParty(token) || (token.side === 'neutral' && companionIds.includes(token.id));
+  const party = new Set<string | null>(tokens.filter(goes).map(({ id }) => id));
   return tokens.filter((token) => party.has(token.id) || party.has(token.copyOf));
 };
 
@@ -49,7 +57,7 @@ const isRealParty = (token: BoardToken): boolean =>
 /**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The party keeps its formation around the centre of the new map where it can,
+ * and only their cells change. The people of the story the request names go along. The party keeps its formation around the centre of the new map where it can,
  * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
  * nearest to the middle that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
  * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
@@ -84,7 +92,7 @@ export function createTransferHandler({
     const [first] = holders;
     const from = claimed ? named : first === undefined ? null : await store.load(first);
     if (!from) return { ok: false, error: 'no_party' };
-    const going = goesWithParty(from.tokens);
+    const going = goesWithParty(from.tokens, request.companionIds);
     if (going.length === 0) return { ok: false, error: 'no_party' };
     const remaining = to.tokens;
     if (remaining.length + going.length > MAX_BOARD_TOKENS) {
