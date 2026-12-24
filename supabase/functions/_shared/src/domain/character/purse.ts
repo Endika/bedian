@@ -18,11 +18,8 @@ export function paid(
   if (own === undefined) return null;
   const left: Record<string, number> = { ...coins };
   let owed = amount * own.valueInBase;
-  for (const { id, valueInBase } of [
-    own,
-    ...byValue.slice(0, at).reverse(),
-    ...byValue.slice(at + 1),
-  ]) {
+  // Once the smaller ones are gone, going up from the bottom only finds the larger ones.
+  for (const { id, valueInBase } of [own, ...byValue.slice(0, at).reverse(), ...byValue]) {
     const held = left[id] ?? 0;
     const used = Math.min(held, Math.ceil(owed / valueInBase));
     left[id] = held - used;
