@@ -29,6 +29,7 @@ const usual = {
 describe('the body of a preview', () => {
   test('is a long rest of one night for whoever can, unless it says otherwise', () => {
     expect(parsePreviewBody({ ...asked, day: 4 })).toStrictEqual(usual);
+    expect(parsePreviewBody({ ...asked, characterIds: null })).toStrictEqual(usual);
   });
 
   test('says who rests, how long and what there is around', () => {
@@ -75,7 +76,7 @@ describe('the body of a preview', () => {
     expect(
       slipsThrough(parsePreviewBody, asked, {
         campaignId: ['x'],
-        characterIds: [[], many(MAX_RESTERS + 1), [sent(2), id(2)], ['x'], null],
+        characterIds: [[], many(MAX_RESTERS + 1), [sent(2), id(2)], ['x']],
         foodHere: ['yes', null],
         waterNear: ['yes', null],
         corrections: [
