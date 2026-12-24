@@ -865,7 +865,8 @@ The table does not ask for a proposal by itself yet: the gm does, from the panel
 ### Playing the game master locally
 
 For trying the turn without Bedrock, a development-only bridge plays the whole turn on your machine
-with the same code as the function (`composeGm`), swapping only the model: Claude Code (`claude -p`)
+with the same code as the function (`composeGm`), swapping only the way to the model: Claude Code
+(`claude -p`, with the same Sonnet 4.6 as production, whatever the default of the machine is)
 or an Ollama model. It uses the Supabase project's service role key, records no spend (the models
 are free), listens on `127.0.0.1` only, and nothing of it is in the published build.
 
