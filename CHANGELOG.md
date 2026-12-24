@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.300.1](https://github.com/Endika/bedian/compare/v0.300.0...v0.300.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* read the attacks again when the sheet changes, and keep panels and menus out of the way ([7d63d29](https://github.com/Endika/bedian/commit/7d63d2939946554d9971c84d6fbed1af5dca1535))
+
 ## [0.300.0](https://github.com/Endika/bedian/compare/v0.299.3...v0.300.0) (2026-12-24)
 
 
