@@ -413,6 +413,18 @@ describe('go_to_place', () => {
 
   test('refuses by the code of the reason, with no data, so the model narrates without changing', async () => {
     const { run, stub } = setup();
+    stub.travel = { ok: false, error: 'already_here' };
+    expect(await run(context(), go())).toStrictEqual({
+      id: 'call-1',
+      name: 'go_to_place',
+      ok: false,
+      code: 'already_here',
+      data: {},
+    });
+  });
+
+  test('says that the map was asked for, so that the story sets out instead of stopping', async () => {
+    const { run, stub } = setup();
     stub.travel = { ok: false, error: 'place_has_no_map' };
     expect(await run(context(), go())).toStrictEqual({
       id: 'call-1',
@@ -420,6 +432,8 @@ describe('go_to_place', () => {
       ok: false,
       code: 'place_has_no_map',
       data: {},
+      detail:
+        'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, and do not call it again',
     });
   });
 });

@@ -10,6 +10,7 @@ import { openMap } from '../domain/board/moveFixtures';
 import {
   asJson,
   id as dossierId,
+  makeDossier,
   makeLinkedDossier,
 } from '../domain/campaign/dossier/dossierFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
@@ -73,7 +74,7 @@ const boardRow = (boardId: string, version: number) => ({
   campaigns: { profile_id: 'srd-5.2', active_board_id: null },
 });
 
-function fakeAdmin(existing: string | null) {
+function fakeAdmin(existing: string | null, dossier = makeLinkedDossier()) {
   const asked: unknown[][] = [];
   const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
   const library = toColumns({
@@ -130,7 +131,7 @@ function fakeAdmin(existing: string | null) {
       limit: () => done(existing === null ? [] : [{ id: existing }]),
       maybeSingle: () => {
         if (table === 'campaign_members') return done({ role: 'gm' });
-        if (table === 'campaign_dossiers') return done({ data: asJson(makeLinkedDossier()) });
+        if (table === 'campaign_dossiers') return done({ data: asJson(dossier) });
         if (table === 'campaigns') return done({ profile_id: 'srd-5.2' });
         if (table === 'maps') {
           return done({
@@ -168,8 +169,9 @@ async function travel(
   existing: string | null,
   placeId = PLACE,
   profiles: GmCompositionDeps['profiles'] = { load: async () => null },
+  dossier = makeLinkedDossier(),
 ) {
-  const world = fakeAdmin(existing);
+  const world = fakeAdmin(existing, dossier);
   const requests: { context: unknown }[] = [];
   const queue = [answer([goTo(placeId)]), answer([])];
   const handle = composeGm({
@@ -253,6 +255,22 @@ describe('go_to_place through the whole game master turn', () => {
       p_moves: [{ id: HERO, x: expect.any(Number), y: expect.any(Number) }],
     });
     expect(JSON.stringify(requests[1]?.context)).toContain(NEW);
+  });
+
+  test('asks the game master alone for the map of a place that has none', async () => {
+    const { rpcs, body } = await travel(null, PLACE, undefined, makeDossier());
+    expect(body.tools).toMatchObject([{ ok: false, code: 'place_has_no_map' }]);
+    expect(rpcs.find(({ args }) => args.p_kind === 'map_wanted')).toStrictEqual({
+      fn: 'append_game_event',
+      args: expect.objectContaining({
+        p_campaign: CAMPAIGN,
+        p_actor_kind: 'ai_gm',
+        p_visibility: 'gm',
+        p_audience: null,
+        p_body: { place_id: PLACE },
+        p_request_key: null,
+      }),
+    });
   });
 
   test('puts the foes and the people of the place on its new board, hidden', async () => {

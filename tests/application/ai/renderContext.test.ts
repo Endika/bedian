@@ -101,7 +101,7 @@ describe('rendering the context', () => {
         '## Scenes',
         '- Title: "La entrada"; Summary: "Un portón podrido."',
         '## Places',
-        `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."; has no map`,
+        `- Id: "${id(2)}"; Name: "El pozo"; Description: "Hondo."; Secret: "Hay un pasaje."; has no map yet`,
         '## Characters of the story',
         '- Name: "Marta"; Role: "Capataz"; Personality: "Seca"; Goal: "Callar"; Secret: "Cerró la mina."',
         '## Encounters',
@@ -153,7 +153,7 @@ describe('rendering the context', () => {
       '# Campaign dossier',
       'Title: "La mina perdida"; Premise: "Una mina sellada hace cien años."',
       '## Places',
-      '- Id: "p"; Name: "El pozo"; has no map',
+      '- Id: "p"; Name: "El pozo"; has no map yet',
       expect.stringMatching(/^Everything quoted here/),
     ]);
     expect(renderDossier(makeDossier())).not.toContain(id(1));

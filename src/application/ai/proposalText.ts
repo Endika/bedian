@@ -215,7 +215,7 @@ const REASONS: Readonly<Record<string, string>> = {
   near_not_found: 'la ficha de destino ya no está',
   no_route_near: 'no hay camino hasta un sitio libre junto a esa ficha',
   place_not_found: 'ese lugar ya no está en la campaña',
-  place_has_no_map: 'ese lugar no tiene mapa',
+  place_has_no_map: 'ese lugar no tiene mapa todavía: elígelo arriba, en el aviso de la mesa',
   already_here: 'el grupo ya está en ese lugar',
   stale_version: 'la mesa ha cambiado mientras tanto',
   token_not_found: 'esa ficha ya no está',

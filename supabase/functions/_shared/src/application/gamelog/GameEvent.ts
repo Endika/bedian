@@ -89,6 +89,8 @@ export type EventContent =
     }
   /** What the story gave somebody or took from them, already on their sheet. */
   | ({ kind: 'award' } & AwardContent)
+  /** The story wants to go to a place of the dossier that has no map; only the game master reads it. */
+  | { kind: 'map_wanted'; placeId: string }
   | CombatContent;
 
 export type GameEvent = {
@@ -158,6 +160,8 @@ export const awardLine: Parser<AwardContent> = shape({
   what: string,
   amount: integer,
 });
+
+const mapWanted = shape({ place_id: uuid });
 
 const optionalOf =
   <T>(parse: Parser<T>): Parser<T | null> =>
@@ -245,6 +249,7 @@ const BODIES: Readonly<Record<string, Parser<EventContent>>> = {
   session: (value) => ({ kind: 'session', ...sessionLine(value) }),
   gm_mode: (value) => ({ kind: 'gm_mode', ...gmModeLine(value) }),
   award: (value) => ({ kind: 'award', ...awardLine(value) }),
+  map_wanted: (value) => ({ kind: 'map_wanted', placeId: mapWanted(value).place_id }),
   rest: (value) => ({ kind: 'rest', ...restLine(value) }),
   roll_revealed: (value) => {
     const { roll_id: rollId, ...rest } = revealedRoll(value);

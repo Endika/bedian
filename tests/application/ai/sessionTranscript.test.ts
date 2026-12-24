@@ -96,6 +96,7 @@ describe('what a line says', () => {
 
   test('the line that says who runs the game is no part of what happened', () => {
     expect(transcriptOf('gm', [line(1, { kind: 'gm_mode', mode: 'ia' })])).toStrictEqual([]);
+    expect(transcriptOf('gm', [line(1, { kind: 'map_wanted', placeId: 'p' })])).toStrictEqual([]);
     expect(transcriptOf('group', [line(1, { kind: 'gm_mode', mode: 'humano' })])).toStrictEqual([]);
     const area = { kind: 'combat_area', who: null, shape: 'cube', cells: [4] } as const;
     expect(transcriptOf('gm', [line(2, area)])).toStrictEqual([]);

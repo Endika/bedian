@@ -46,6 +46,8 @@ export type PlaceTravelDeps = {
   boards: Pick<BoardStore, 'load'>;
   /** The go-to-map use case a person goes through. */
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
+  /** Tells whoever runs the table that the story wants to go to a place that has no map. */
+  askForMap(campaignId: string, placeId: string): Promise<void>;
   /** The use case that brings the group to a board. */
   transfer(userId: string, body: unknown): Promise<TransferReply>;
   /** Puts the foes and the people of a place on its board. */
@@ -58,6 +60,7 @@ export type PlaceTravelDeps = {
  * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
  * The foes and the people of the place are put on a board that is new, once the party is there so that they keep away from it; one
  * that was there already is left as it is, for what stands on it may be what is left of a fight.
+ * A place with no map, or whose map is not in the library any more, is asked for and the party stays until it is there.
  */
 export function createPlaceTravel(deps: PlaceTravelDeps) {
   return async (
@@ -68,9 +71,13 @@ export function createPlaceTravel(deps: PlaceTravelDeps) {
   ): Promise<TravelReply> => {
     const place = await deps.places.find(campaignId, placeId);
     if (place === null) return { ok: false, error: 'place_not_found' };
-    if (place.mapId === null) return { ok: false, error: 'place_has_no_map' };
+    const noMap = async (): Promise<TravelReply> => {
+      await deps.askForMap(campaignId, placeId);
+      return { ok: false, error: 'place_has_no_map' };
+    };
+    if (place.mapId === null) return noMap();
     const went = await deps.goToMap(userId, { campaignId, mapId: place.mapId });
-    if (!went.ok) return went;
+    if (!went.ok) return went.error === 'map_not_found' ? noMap() : went;
     if (went.boardId === fromBoardId) return { ok: false, error: 'already_here' };
     const board = await deps.boards.load(went.boardId);
     if (!board) return { ok: false, error: 'board_not_found' };

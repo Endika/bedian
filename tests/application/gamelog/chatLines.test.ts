@@ -246,6 +246,7 @@ describe('the lines of a session', () => {
 
 describe('the line of the mode of the game master', () => {
   test('shows where the table changes who runs it, with the mode', () => {
+    expect(toChatLines([event(2, { kind: 'map_wanted', placeId: 'p' })], who)).toStrictEqual([]);
     const [line] = toChatLines([event(2, { kind: 'gm_mode', mode: 'humano' })], who);
     expect(line).toStrictEqual({
       seq: 2,

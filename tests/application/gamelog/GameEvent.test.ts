@@ -177,6 +177,16 @@ describe('a line of the mode of the game master', () => {
   );
 });
 
+describe('a line of a place that waits for its map', () => {
+  const wanted = (body: unknown) => gameEventFromRow(row({ kind: 'map_wanted', body }))?.content;
+
+  test('names the place, and is left out when it does not', () => {
+    const placeId = 'f0000000-0000-4000-8000-000000000001';
+    expect(wanted({ place_id: placeId })).toStrictEqual({ kind: 'map_wanted', placeId });
+    expect(wanted({ place_id: 'cripta' })).toBeUndefined();
+  });
+});
+
 describe('gameEventFromRow', () => {
   test('reads a message of a person', () => {
     expect(gameEventFromRow(row())).toStrictEqual({

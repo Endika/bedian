@@ -11,6 +11,8 @@ export type EventBody =
   | { kind: 'message'; body: { style: MessageStyle; text: string; token_id?: string } }
   | { kind: 'narration'; body: { text: string; speaker?: string } }
   | { kind: 'speech'; body: { token_id: string; name: string; text: string } }
+  /** The story wants to go to a place of the dossier that has no map. */
+  | { kind: 'map_wanted'; body: { place_id: string } }
   | { kind: 'session'; body: { step: 'start' | 'end'; number: number } }
   | {
       kind: 'roll';

@@ -19,7 +19,7 @@ describe('the instructions of the game master about the board', () => {
 
   test('allow arriving at another place of the dossier only after go_to_place', () => {
     expect(rule('- Never narrate the party arriving')).toStrictEqual([
-      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are.',
+      '- Never narrate the party arriving at another place of the dossier without calling go_to_place first; if it is refused, narrate that they stay where they are, or that they are on their way when it says that the map was asked for.',
     ]);
   });
 
