@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.302.0](https://github.com/Endika/bedian/compare/v0.301.0...v0.302.0) (2026-12-24)
+
+
+### Features
+
+* let the people of the story travel with the party ([3991301](https://github.com/Endika/bedian/commit/399130104b09f416a07d4dda2dbb87d978619adf))
+
 ## [0.301.0](https://github.com/Endika/bedian/compare/v0.300.1...v0.301.0) (2026-12-24)
 
 
