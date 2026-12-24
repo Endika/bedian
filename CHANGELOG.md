@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.0](https://github.com/Endika/bedian/compare/v0.306.0...v0.307.0) (2026-12-24)
+
+
+### Features
+
+* warn that the table reads what a hidden roll is for ([c700a5f](https://github.com/Endika/bedian/commit/c700a5f2a90e9f92c499e823be264813387369ca))
+
 ## [0.306.0](https://github.com/Endika/bedian/compare/v0.305.1...v0.306.0) (2026-12-24)
 
 
