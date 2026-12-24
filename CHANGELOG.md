@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.3](https://github.com/Endika/bedian/compare/v0.307.2...v0.307.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* call the person who directs the game master, and say in combat that they are playing the turn ([d881330](https://github.com/Endika/bedian/commit/d8813303e181be121f8a115713c029a4fc285297))
+
 ## [0.307.2](https://github.com/Endika/bedian/compare/v0.307.1...v0.307.2) (2026-12-24)
 
 
