@@ -21,6 +21,7 @@ import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/mov
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
+import { noDoors } from '../../fakes/noDoors';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
 import { board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
@@ -103,6 +104,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     combats: {
       current: async (campaignId) => (campaignId === BOARD_CAMPAIGN && stub.fighting ? {} : null),
     },
+    creatureCalled: noDoors.creatureCalled,
+    placeMany: noDoors.placeMany,
     newId: () => KEY,
     rest: async (userId, body) => {
       rested.push({ userId, body });
@@ -751,6 +754,26 @@ describe('reveal', () => {
     const result = await run(context({ userId: 'u1' }), call('reveal', { tokenId: HIDDEN_FOE }));
     expect(result).toMatchObject({ ok: false });
     expect(boards.board.tokens.find((token) => token.id === HIDDEN_FOE)?.hidden).toBe(true);
+  });
+});
+
+describe('spawn_token', () => {
+  const rufo = { side: 'neutral', label: 'Rufo', x: 3, y: 3 };
+
+  test('goes through the use case that puts tokens on the board of the turn', async () => {
+    const { run } = setup();
+    expect(await run(context(), call('spawn_token', rufo))).toMatchObject({
+      ok: false,
+      code: 'unavailable',
+    });
+  });
+
+  test('finds no board of another campaign', async () => {
+    const { run } = setup();
+    expect(await run(context({ campaignId: 'c-other' }), call('spawn_token', rufo))).toMatchObject({
+      ok: false,
+      code: 'board_not_found',
+    });
   });
 });
 

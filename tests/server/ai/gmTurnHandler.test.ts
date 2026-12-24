@@ -1053,6 +1053,43 @@ describe('the turns without the check of the request', () => {
     });
   });
 
+  describe('that bring somebody in and speak for them', () => {
+    const NEW = 'a9000000-0000-4000-8000-000000000001';
+    const spoken = async (speaks: boolean, name = 'spawn_token') => {
+      const { deps } = setup({
+        steps: [
+          {
+            narration: [{ kind: 'speech' as const, speakerId: NEW, text: '¡No me hagáis daño!' }],
+            toolCalls: [
+              {
+                id: 'n1',
+                name,
+                arguments: { side: 'foe', label: 'Rufo', creature: 'Bandido', x: 5, y: 5 },
+              },
+            ],
+          },
+          { narration: say('Fin.') },
+        ],
+      });
+      const reply = await playGmTurn(
+        {
+          ...deps,
+          creatureCalled: async () => ({ id: 'bandit', sizes: ['medium'], speaks }),
+          placeMany: async () => ({ ok: true, version: 2, tokenIds: [NEW], tokens: [] }),
+        },
+        context(),
+        scene,
+      );
+      return ok(reply).blocks.some(({ kind }) => kind === 'speech');
+    };
+
+    test('are heard when they can speak, and only once they are there', async () => {
+      expect(await spoken(true)).toBe(true);
+      expect(await spoken(false)).toBe(false);
+      expect(await spoken(true, 'dance')).toBe(false);
+    });
+  });
+
   test('tell the model who its calls were about, by the names of the scene', async () => {
     const { deps, requests } = setup({
       steps: [

@@ -25,6 +25,30 @@ describe('describeCall', () => {
     );
   });
 
+  test('says who is put on the map, and why not', () => {
+    expect(describeCall({ id: 'c', name: 'spawn_token', args: { label: 'Rufo' } }, names)).toBe(
+      'Poner en el mapa a «Rufo»',
+    );
+    expect(describeReport({ name: 'spawn_token', ok: true } as never)).toBe(
+      'Ficha puesta en el mapa.',
+    );
+    const refused = (code: string) =>
+      describeReport({ name: 'spawn_token', ok: false, code } as never);
+    expect(refused('already_on_board')).toBe(
+      'No se pudo poner la ficha: ya hay alguien con ese nombre en el mapa.',
+    );
+    expect(refused('creature_not_found')).toBe(
+      'No se pudo poner la ficha: esa criatura no existe en estas reglas.',
+    );
+    expect(refused('foe_needs_creature')).toBe(
+      'No se pudo poner la ficha: falta decir qué criatura es.',
+    );
+    expect(refused('no_room')).toBe('No se pudo poner la ficha: no hay sitio libre.');
+    expect(refused('board_full')).toBe(
+      'No se pudo poner la ficha: no caben más fichas en el mapa.',
+    );
+  });
+
   test('says who moves and where', () => {
     expect(
       describeCall({ id: 'c', name: 'move_token', args: { tokenId: 't1', x: 3, y: 4 } }, names),

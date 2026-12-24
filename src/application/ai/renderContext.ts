@@ -529,7 +529,7 @@ export interface CreatureTongue {
 
 const MUTE_REMARK = 'no puede hablar';
 
-const tongueOfCreature = ({ languages }: Monster): CreatureTongue => ({
+export const tongueOfCreature = ({ languages }: Monster): CreatureTongue => ({
   languageIds: languages.languageIds,
   speaks: languages.languageIds.length > 0 && !languages.description.includes(MUTE_REMARK),
 });

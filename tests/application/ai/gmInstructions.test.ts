@@ -11,6 +11,12 @@ describe('the instructions of the game master about the board', () => {
     ]);
   });
 
+  test('put on the board whoever shows up with no token', () => {
+    expect(rule('- Whoever shows up in the story')).toStrictEqual([
+      '- Whoever shows up in the story stands on the board. Before you narrate that the party meets somebody whom the scene does not list, neither in sight, hidden nor out of sight (a bandit the dossier tells of, a guard who comes to the noise, a merchant on the road), call spawn_token, and speak for them with the "tokenId" it answers. Bring in only whom the dossier or the story calls for, and never a second token of somebody the scene already lists.',
+    ]);
+  });
+
   test('say that the adventure is over and where it is closed', () => {
     expect(rule('- Keep the story moving')).toStrictEqual([
       '- Keep the story moving towards its goal. When the adventure is over, say so, and that whoever made the table can close it and share out the experience with «Máster» → «Terminar la aventura».',

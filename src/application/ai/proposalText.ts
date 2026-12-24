@@ -146,6 +146,7 @@ export function describeCall(call: ProposedCall, names: Names): string {
   }
   if (call.name === 'search') return `Buscar con ${nameOf(args.tokenId, names)}`;
   if (call.name === 'reveal') return `Mostrar al grupo a ${nameOf(args.tokenId, names)}`;
+  if (call.name === 'spawn_token') return `Poner en el mapa a «${text(args.label)}»`;
   if (call.name === 'request_roll') {
     const reason = text(args.reason);
     const secret = args.visibility === 'gm' ? ', en secreto' : '';
@@ -170,6 +171,7 @@ const DONE: Readonly<Record<string, string>> = {
   move_token: 'Ficha movida.',
   search: 'Búsqueda hecha.',
   reveal: 'El grupo ya ve la ficha.',
+  spawn_token: 'Ficha puesta en el mapa.',
   request_roll: 'Tirada hecha.',
   go_to_place: 'El grupo ha llegado al nuevo lugar.',
   apply_damage: 'Daño aplicado.',
@@ -194,6 +196,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   move_token: 'No se pudo mover la ficha',
   search: 'No se pudo buscar',
   reveal: 'No se pudo mostrar la ficha',
+  spawn_token: 'No se pudo poner la ficha',
   request_roll: 'No se pudo hacer la tirada',
   go_to_place: 'No se pudo llevar al grupo',
   apply_damage: 'No se pudo aplicar el daño',
@@ -229,6 +232,11 @@ const REASONS: Readonly<Record<string, string>> = {
   already_here: 'el grupo ya está en ese lugar',
   stale_version: 'la mesa ha cambiado mientras tanto',
   token_not_found: 'esa ficha ya no está',
+  already_on_board: 'ya hay alguien con ese nombre en el mapa',
+  creature_not_found: 'esa criatura no existe en estas reglas',
+  foe_needs_creature: 'falta decir qué criatura es',
+  no_room: 'no hay sitio libre',
+  board_full: 'no caben más fichas en el mapa',
   board_not_found: 'ese tablero ya no está',
   rate_limited: 'se han hecho demasiadas tiradas seguidas',
   no_combat: 'no hay un combate en marcha',

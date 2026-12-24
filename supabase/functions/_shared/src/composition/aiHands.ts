@@ -1,5 +1,6 @@
 // Generated from src/composition/aiHands.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { awardOfCall } from '../application/ai/awardCall.ts';
+import { creatureCalled } from '../application/ai/creatureCalled.ts';
 import { homebrewOfCall } from '../application/ai/homebrewCall.ts';
 import type { Sha256 } from '../domain/dice/commitment.ts';
 import { cryptoRng } from '../infrastructure/random/cryptoRng.ts';
@@ -54,7 +55,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const gameEvents = createServerGameEventStore(admin);
-  const travel = composeTravel(deps, { boards, roles, newId, gameEvents });
+  const { travel, placeMany } = composeTravel(deps, { boards, roles, newId, gameEvents });
   const sha256: Sha256 = async (data) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   const rng = cryptoRng((array) => crypto.getRandomValues(array));
@@ -156,6 +157,9 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     patch: turnPatch,
     roll: rollAs(actor),
     travel,
+    placeMany,
+    creatureCalled: async (profileId: string, name: string) =>
+      creatureCalled((await deps.profiles.load(profileId))?.monsters ?? [], name),
     rest,
     giveHomebrew,
     award,
