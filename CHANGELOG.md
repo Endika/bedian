@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.8](https://github.com/Endika/bedian/compare/v0.307.7...v0.307.8) (2026-12-24)
+
+
+### Bug Fixes
+
+* bring a scattered party together when it reaches another map ([84e8f02](https://github.com/Endika/bedian/commit/84e8f02e397365bacd3d2de66ae83c96a9a56151))
+
 ## [0.307.7](https://github.com/Endika/bedian/compare/v0.307.6...v0.307.7) (2026-12-24)
 
 
