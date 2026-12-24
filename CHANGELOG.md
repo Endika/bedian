@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.298.0](https://github.com/Endika/bedian/compare/v0.297.0...v0.298.0) (2026-12-24)
+
+
+### Features
+
+* **campaign:** write the people of a place by hand or with the AI ([817ab78](https://github.com/Endika/bedian/commit/817ab78e6077fc7716e24d3b1c3ff42459250411))
+
 ## [0.297.0](https://github.com/Endika/bedian/compare/v0.296.0...v0.297.0) (2026-12-24)
 
 
