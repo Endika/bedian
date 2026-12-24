@@ -75,6 +75,14 @@ const hex64: Parser<string> = (value) => {
   throw new Mismatch();
 };
 
+/** The columns of `rolls` that a roll is read from: asked for by name, a new one never reaches a page that does not know it. */
+export const ROLL_COLUMNS =
+  'id, campaign_id, actor_id, actor_token_id, spec, purpose, outcome, total, success, anim_seed, visibility, commitment, salt, source, request_key, created_at';
+
+/** The columns of `roll_secrets` that a secret is read from. */
+export const ROLL_SECRET_COLUMNS =
+  'roll_id, outcome, outcome_text, total, success, salt, created_at';
+
 const row = shape({
   id: string,
   campaign_id: string,

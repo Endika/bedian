@@ -1,6 +1,10 @@
 import { decodeFog } from '../../application/board/fogCodec';
 import { fromRecord } from '../../application/character/characterDto';
-import { type RollMessage, rollMessageFromRow } from '../../application/dice/RollMessage';
+import {
+  ROLL_COLUMNS,
+  type RollMessage,
+  rollMessageFromRow,
+} from '../../application/dice/RollMessage';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isExplored } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
@@ -81,7 +85,7 @@ export type ServerSceneApi = SessionMemoryApi &
       };
     };
     from(table: 'rolls'): {
-      select(columns: '*'): {
+      select(columns: typeof ROLL_COLUMNS): {
         eq(
           column: 'campaign_id',
           value: string,
@@ -200,7 +204,7 @@ export async function publicRollsOf(
   const rows = await rowsOf(
     api
       .from('rolls')
-      .select('*')
+      .select(ROLL_COLUMNS)
       .eq('campaign_id', campaignId)
       .eq('visibility', 'public')
       .order('created_at', { ascending: false })

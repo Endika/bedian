@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { PROPOSAL_COLUMNS } from '../../../src/application/ai/proposals';
 import {
   createServerProposalStore,
   type ServerProposalApi,
@@ -13,14 +14,11 @@ const row = {
   id: ID,
   campaign_id: CAMPAIGN,
   board_id: BOARD,
-  requested_by: GM,
   input: 'Ana abre la puerta',
   blocks: [{ kind: 'narration', text: 'La puerta cruje.' }],
   calls: [{ id: 'c1', name: 'move_token', args: { tokenId: 't1', x: 1, y: 2 } }],
   names: { t1: 'Mara' },
-  status: 'pending',
   created_at: '2027-04-10T10:00:00+00:00',
-  decided_at: null,
 };
 
 type Reply = { data?: unknown; error?: { code?: string } | null };
@@ -116,7 +114,7 @@ describe('loadPending', () => {
     expect(calls).toStrictEqual([
       {
         table: 'gm_proposals',
-        columns: '*',
+        columns: PROPOSAL_COLUMNS,
         eq: [
           ['id', ID],
           ['campaign_id', CAMPAIGN],

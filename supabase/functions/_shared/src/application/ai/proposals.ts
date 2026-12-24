@@ -48,21 +48,22 @@ const argument: Parser<string | number | boolean | string[]> = (value) => {
 
 const call = shape({ id: string, name: string, args: dictionary(argument) });
 
+/** The columns of `gm_proposals` that a proposal is read from. */
+export const PROPOSAL_COLUMNS =
+  'id, campaign_id, board_id, input, blocks, calls, names, created_at';
+
 const proposalRow = shape({
   id: string,
   campaign_id: string,
   board_id: string,
-  requested_by: string,
   input: nullable(string),
   blocks,
   calls: list(call),
   names: dictionary(string),
-  status: literal('pending', 'approved', 'discarded'),
   created_at: string,
-  decided_at: nullable(string),
 });
 
-/** Reads a row of `gm_proposals`, or returns null if it is not exactly that. */
+/** Reads the columns of a proposal, or returns null if it is not exactly that. */
 export function proposalFromRow(row: unknown): Proposal | null {
   const parsed = readOrNull(proposalRow, row);
   if (!parsed) return null;

@@ -2,6 +2,9 @@ import type { AssetRow, AssetStore, NewAsset } from '../../server/assets/ports';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
+const ASSET_COLUMNS = 'id, key, kind, bytes, width, height, status';
+const STALE_COLUMNS = 'id, key';
+
 /**
  * The slice of a service-role Supabase client the assets function uses. It bypasses row level
  * security, so it must only ever be built inside an Edge Function, never in the browser bundle.
@@ -9,16 +12,21 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 export type ServerAssetsApi = {
   from(table: 'assets'): {
     select(columns: 'bytes'): { eq(column: 'owner_id', value: string): Reply<{ bytes: number }[]> };
-    select(columns: '*'): {
+    select(columns: typeof ASSET_COLUMNS): {
+      eq(
+        column: 'owner_id',
+        value: string,
+      ): { eq(column: 'id', value: string): { maybeSingle(): Reply<AssetRow> } };
+    };
+    select(columns: typeof STALE_COLUMNS): {
       eq(
         column: 'owner_id',
         value: string,
       ): {
-        eq(column: 'id', value: string): { maybeSingle(): Reply<AssetRow> };
         eq(
           column: 'status',
           value: 'pending',
-        ): { lt(column: 'created_at', value: string): Reply<AssetRow[]> };
+        ): { lt(column: 'created_at', value: string): Reply<{ id: string; key: string }[]> };
       };
     };
     insert(row: NewAsset): Reply<null>;
@@ -64,7 +72,7 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
 
     async findOwned(ownerId, id) {
       const { data, error } = await assets()
-        .select('*')
+        .select(ASSET_COLUMNS)
         .eq('owner_id', ownerId)
         .eq('id', id)
         .maybeSingle();
@@ -84,7 +92,7 @@ export function createServerAssetStore(api: ServerAssetsApi): AssetStore {
 
     async stalePending(ownerId, before) {
       const { data, error } = await assets()
-        .select('*')
+        .select(STALE_COLUMNS)
         .eq('owner_id', ownerId)
         .eq('status', 'pending')
         .lt('created_at', before.toISOString());

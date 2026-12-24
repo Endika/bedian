@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { ROLL_SECRET_COLUMNS } from '../../src/application/dice/RollMessage';
 import { createServices } from '../../src/bootstrap/container';
 
 const ORIGIN = 'https://endika.github.io';
@@ -109,9 +110,7 @@ test('a reveal goes to the roll function and a secret is read from its table, wi
   vi.unstubAllGlobals();
   expect(requests).toStrictEqual([
     'POST:http://localhost:54321/functions/v1/roll:{"action":"reveal","rollId":"r1"}',
-    expect.stringMatching(
-      /^GET:http:\/\/localhost:54321\/rest\/v1\/roll_secrets\?select=\*&roll_id=eq\.r1:$/,
-    ),
+    `GET:http://localhost:54321/rest/v1/roll_secrets?select=${encodeURIComponent(ROLL_SECRET_COLUMNS.replaceAll(' ', ''))}&roll_id=eq.r1:`,
     'POST:http://localhost:54321/rest/v1/rpc/export_roll_secrets:{}',
   ]);
 });

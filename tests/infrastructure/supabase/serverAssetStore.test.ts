@@ -50,13 +50,14 @@ function fakeApi(replies: Record<string, Reply> = {}) {
 
 const ROW = {
   id: 'f1',
-  owner_id: 'ana',
   key: 'u/ana/f1.webp',
   kind: 'image' as const,
   bytes: 10,
   width: 1,
   height: 2,
 };
+
+const NEW = { ...ROW, owner_id: 'ana' };
 
 describe('the store of assets', () => {
   test('usage counts the files and adds the bytes of the owner', async () => {
@@ -78,15 +79,15 @@ describe('the store of assets', () => {
 
   test('insertPending stores the row and maps the limit error of the database to quota', async () => {
     const { api, calls } = fakeApi();
-    expect(await createServerAssetStore(api).insertPending(ROW)).toStrictEqual({ ok: true });
-    expect(calls).toStrictEqual([['insert', ROW]]);
+    expect(await createServerAssetStore(api).insertPending(NEW)).toStrictEqual({ ok: true });
+    expect(calls).toStrictEqual([['insert', NEW]]);
     for (const [code, error] of [
       ['54000', 'quota'],
       ['23505', 'unavailable'],
       [undefined, 'unavailable'],
     ] as const) {
       const failing = fakeApi({ insert: { error: code ? { code } : {} } });
-      expect(await createServerAssetStore(failing.api).insertPending(ROW)).toStrictEqual({
+      expect(await createServerAssetStore(failing.api).insertPending(NEW)).toStrictEqual({
         ok: false,
         error,
       });
@@ -94,12 +95,21 @@ describe('the store of assets', () => {
   });
 
   test('findOwned asks for the row by owner and id', async () => {
-    const { api, calls } = fakeApi({ 'select *': { data: ROW } });
+    const { api, calls } = fakeApi({
+      'select id, key, kind, bytes, width, height, status': { data: ROW },
+    });
     expect(await createServerAssetStore(api).findOwned('ana', 'f1')).toStrictEqual(ROW);
     expect(calls).toStrictEqual([
-      ['select *', ['table', 'assets'], ['eq', 'owner_id', 'ana'], ['eq', 'id', 'f1']],
+      [
+        'select id, key, kind, bytes, width, height, status',
+        ['table', 'assets'],
+        ['eq', 'owner_id', 'ana'],
+        ['eq', 'id', 'f1'],
+      ],
     ]);
-    const failing = fakeApi({ 'select *': { error: {} } });
+    const failing = fakeApi({
+      'select id, key, kind, bytes, width, height, status': { error: {} },
+    });
     await expect(createServerAssetStore(failing.api).findOwned('a', 'b')).rejects.toStrictEqual(
       new Error('assets lookup failed'),
     );
@@ -131,12 +141,12 @@ describe('the store of assets', () => {
   });
 
   test('stalePending asks for the pending rows of the owner before the moment', async () => {
-    const { api, calls } = fakeApi({ 'select *': { data: [ROW] } });
+    const { api, calls } = fakeApi({ 'select id, key': { data: [ROW] } });
     const before = new Date('2026-12-21T09:30:00.000Z');
     expect(await createServerAssetStore(api).stalePending('ana', before)).toStrictEqual([ROW]);
     expect(calls).toStrictEqual([
       [
-        'select *',
+        'select id, key',
         ['table', 'assets'],
         ['eq', 'owner_id', 'ana'],
         ['eq', 'status', 'pending'],
@@ -146,7 +156,7 @@ describe('the store of assets', () => {
     expect(await createServerAssetStore(fakeApi().api).stalePending('ana', before)).toStrictEqual(
       [],
     );
-    const failing = fakeApi({ 'select *': { error: {} } });
+    const failing = fakeApi({ 'select id, key': { error: {} } });
     await expect(
       createServerAssetStore(failing.api).stalePending('a', before),
     ).rejects.toStrictEqual(new Error('assets cleanup lookup failed'));

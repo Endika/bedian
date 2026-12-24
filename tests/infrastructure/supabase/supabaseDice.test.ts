@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { ROLL_COLUMNS, ROLL_SECRET_COLUMNS } from '../../../src/application/dice/RollMessage';
 import {
   createSupabaseDice,
   type SupabaseDiceApi,
@@ -51,7 +52,7 @@ function fakeApi(invoke: Reply, rpc: Reply = { data: [] }, table: Reply = { data
       return settle(rpc);
     },
     from: ((name: 'roll_secrets' | 'rolls') => ({
-      select: (columns: '*') => ({
+      select: (columns: string) => ({
         eq: (column: string, value: string) => ({
           maybeSingle() {
             calls.push({ from: name, columns, column, value });
@@ -198,7 +199,7 @@ describe('readSecret', () => {
       value: { rollId: 'r1', result: row.outcome, salt: SALT },
     });
     expect(calls).toStrictEqual([
-      { from: 'roll_secrets', columns: '*', column: 'roll_id', value: 'r1' },
+      { from: 'roll_secrets', columns: ROLL_SECRET_COLUMNS, column: 'roll_id', value: 'r1' },
     ]);
   });
 
@@ -324,7 +325,7 @@ describe('listTable', () => {
     expect(calls).toStrictEqual([
       {
         from: 'rolls',
-        columns: '*',
+        columns: ROLL_COLUMNS,
         column: 'campaign_id',
         value: CAMPAIGN,
         by: 'created_at',

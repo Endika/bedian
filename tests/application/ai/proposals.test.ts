@@ -5,7 +5,6 @@ const proposalRow = {
   id: 'p1',
   campaign_id: 'c1',
   board_id: 'b1',
-  requested_by: 'u1',
   input: null,
   blocks: [
     { kind: 'narration', text: 'La puerta cruje.' },
@@ -16,9 +15,7 @@ const proposalRow = {
     { id: 'c2', name: 'start_combat', args: { tokenIds: ['t1', 't2'], loud: true } },
   ],
   names: { t1: 'Mara' },
-  status: 'pending',
   created_at: '2027-04-10T10:00:00+00:00',
-  decided_at: null,
 };
 
 describe('proposalFromRow', () => {
@@ -35,10 +32,9 @@ describe('proposalFromRow', () => {
     });
   });
 
-  test('refuses what is not exactly a row: extra or missing columns, odd blocks, calls or status', () => {
+  test('refuses what is not exactly a row: extra or missing columns, odd blocks or calls', () => {
     const bad = [
       { ...proposalRow, extra: 1 },
-      { ...proposalRow, status: 'maybe' },
       { ...proposalRow, blocks: [{ kind: 'shout', text: 'x' }] },
       { ...proposalRow, blocks: [{ kind: 'speech', text: 'x' }] },
       { ...proposalRow, calls: [{ id: 'c', name: 'n', args: { a: { b: 1 } } }] },

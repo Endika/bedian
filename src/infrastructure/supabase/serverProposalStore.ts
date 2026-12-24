@@ -1,4 +1,4 @@
-import { proposalFromRow } from '../../application/ai/proposals';
+import { PROPOSAL_COLUMNS, proposalFromRow } from '../../application/ai/proposals';
 import type { ProposalStore } from '../../server/ai/proposalPorts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
@@ -9,7 +9,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
  */
 export type ServerProposalApi = {
   from(table: 'gm_proposals'): {
-    select(columns: '*'): {
+    select(columns: typeof PROPOSAL_COLUMNS): {
       eq(
         column: 'id',
         value: string,
@@ -57,7 +57,7 @@ export function createServerProposalStore(api: ServerProposalApi): ProposalStore
     async loadPending(id, campaignId) {
       const { data, error } = await api
         .from('gm_proposals')
-        .select('*')
+        .select(PROPOSAL_COLUMNS)
         .eq('id', id)
         .eq('campaign_id', campaignId)
         .eq('status', 'pending')

@@ -5,6 +5,7 @@ import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { toColumns } from '../../../src/application/character/characterDto';
+import { ROLL_COLUMNS } from '../../../src/application/dice/RollMessage';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { AmbientScript } from '../../../src/domain/ambient/AmbientScript';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
@@ -347,7 +348,7 @@ describe('the scene of a board', () => {
       {
         table: 'rolls',
         steps: [
-          ['select', '*'],
+          ['select', ROLL_COLUMNS],
           ['eq', 'campaign_id', CAMPAIGN],
           ['eq', 'visibility', 'public'],
           ['order', 'created_at', { ascending: false }],

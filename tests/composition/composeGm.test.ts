@@ -130,14 +130,11 @@ describe('the composed gm handler', () => {
         id: proposalId,
         campaign_id: TURN.campaignId,
         board_id: TURN.boardId,
-        requested_by: 'user-1',
         input: null,
         blocks: [],
         calls: [{ id: 'm1', name: 'move_token', args: { tokenId: 't1', x: 1, y: 2 } }],
         names: {},
-        status: 'pending',
         created_at: '2027-04-10T10:00:00+00:00',
-        decided_at: null,
       },
     });
     const response = await post({

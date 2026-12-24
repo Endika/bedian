@@ -4,7 +4,7 @@ import type {
   CopilotResult,
 } from '../../application/ai/CopilotGateway';
 import { toolReports } from '../../application/ai/gmAnswers';
-import { proposalFromRow } from '../../application/ai/proposals';
+import { PROPOSAL_COLUMNS, proposalFromRow } from '../../application/ai/proposals';
 import { APPROVE_ACTION } from '../../domain/campaign/proposal/proposalRequest';
 import {
   integer,
@@ -25,7 +25,7 @@ export type SupabaseCopilotApi = {
   rpc(fn: 'export_gm_proposals' | 'export_table_narrations'): Reply<unknown>;
   /** Row level security decides what comes back: proposals only to a gm. */
   from(table: 'gm_proposals'): {
-    select(columns: '*'): {
+    select(columns: typeof PROPOSAL_COLUMNS): {
       eq(
         column: 'campaign_id',
         value: string,
@@ -93,7 +93,7 @@ export function createSupabaseCopilot(api: SupabaseCopilotApi): CopilotGateway {
       guarded(async () => {
         const { data, error } = await api
           .from('gm_proposals')
-          .select('*')
+          .select(PROPOSAL_COLUMNS)
           .eq('campaign_id', campaignId)
           .eq('status', 'pending')
           .maybeSingle();

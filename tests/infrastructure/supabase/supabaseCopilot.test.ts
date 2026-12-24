@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { PROPOSAL_COLUMNS } from '../../../src/application/ai/proposals';
 import {
   createSupabaseCopilot,
   type SupabaseCopilotApi,
@@ -12,14 +13,11 @@ const proposalRow = {
   id: ID,
   campaign_id: CAMPAIGN,
   board_id: BOARD,
-  requested_by: 'u1',
   input: null,
   blocks: [{ kind: 'narration', text: 'Hola' }],
   calls: [],
   names: {},
-  status: 'pending',
   created_at: '2027-04-10T10:00:00+00:00',
-  decided_at: null,
 };
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
@@ -131,7 +129,7 @@ describe('pending', () => {
     expect(calls).toStrictEqual([
       {
         table: 'gm_proposals',
-        columns: '*',
+        columns: PROPOSAL_COLUMNS,
         column: 'campaign_id',
         value: CAMPAIGN,
         column2: 'status',

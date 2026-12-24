@@ -1,20 +1,18 @@
 import type { AssetKind, StoredType } from './rules';
 
-/** A row of `public.assets`. */
+/** What the server reads of a row of `public.assets`. */
 export type AssetRow = {
   id: string;
-  owner_id: string;
   key: string;
   kind: AssetKind;
   bytes: number;
   width: number;
   height: number;
   status: 'pending' | 'ready';
-  created_at: string;
 };
 
 /** What the handler decides; the database adds the status and the date. */
-export type NewAsset = Omit<AssetRow, 'status' | 'created_at'>;
+export type NewAsset = Omit<AssetRow, 'status'> & { owner_id: string };
 
 export type InsertResult = { ok: true } | { ok: false; error: 'quota' | 'unavailable' };
 
@@ -27,7 +25,7 @@ export type AssetStore = {
   markReady(id: string): Promise<void>;
   remove(id: string): Promise<void>;
   /** The person's pending files created before the given moment. */
-  stalePending(ownerId: string, before: Date): Promise<AssetRow[]>;
+  stalePending(ownerId: string, before: Date): Promise<{ id: string; key: string }[]>;
   /** The person's ready files created before the given moment that no map, board or character uses. */
   unused(ownerId: string, before: Date): Promise<{ id: string; key: string }[]>;
   /** The ready files among `ids` that belong to the person and that no map, board or character uses. */
