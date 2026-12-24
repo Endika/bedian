@@ -33,8 +33,10 @@ function sideOf({ width, height }: GridMap, { x, y }: Cell): Side | null {
   const across = (2 * x + 1) / width - 1;
   const down = (2 * y + 1) / height - 1;
   if (Math.max(Math.abs(across), Math.abs(down)) < NEAR_A_SIDE) return null;
-  if (Math.abs(across) >= Math.abs(down)) return across < 0 ? 'left' : 'right';
-  return down < 0 ? 'top' : 'bottom';
+  if (Math.abs(across) >= Math.abs(down)) {
+    return Math.sign(across) === -1 ? 'left' : 'right';
+  }
+  return Math.sign(down) === -1 ? 'top' : 'bottom';
 }
 
 /** How far towards `side` a cell is. */
@@ -55,8 +57,9 @@ export function wayInFrom(map: GridMap, from: GridMap, cell: Cell): Cell | null 
   const region = regionsOf(map, openGroundOf(map)).find((cells) =>
     cells.includes(entrance.y * map.width + entrance.x),
   );
+  if (!region) return entrance;
   const away = (at: Cell): number => (at.x - entrance.x) ** 2 + (at.y - entrance.y) ** 2;
-  return (region ?? [])
+  return region
     .map((index) => ({ x: index % map.width, y: Math.floor(index / map.width) }))
     .reduce((best, at) => {
       const farther = towards(side, at) - towards(side, best);

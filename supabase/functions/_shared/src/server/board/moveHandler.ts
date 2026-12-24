@@ -277,7 +277,7 @@ export function createMoveCore({
         ? { ok: false, error: 'must_stand' }
         : { ok: true, turn: standing, feet: standing.remainingFeet };
     }
-    const unhurried = role === 'gm' && (standing?.kind ?? 'none') === 'none';
+    const unhurried = role === 'gm' && (!standing || standing.kind === 'none');
     return { ok: true, turn: null, feet: unhurried ? Number.POSITIVE_INFINITY : token.speedFeet };
   }
 
