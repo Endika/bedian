@@ -224,6 +224,7 @@ export function createFakeBoard(
           .map(({ characterId }) => characterId)
           .filter((id) => !store.board.tokens.some(({ characterId }) => characterId === id)),
     },
+    tables: { load: async () => null },
     bestiary: store,
     visionFor,
     newId: () => `a8000000-0000-4000-8000-${String(++gathered).padStart(12, '0')}`,
