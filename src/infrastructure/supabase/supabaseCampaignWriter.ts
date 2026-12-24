@@ -4,6 +4,7 @@ import type {
   WriterError,
   WriterResult,
 } from '../../application/campaign/dossier/CampaignWriter';
+import { DRAFT_TOWN_ACTION, parseTown } from '../../domain/ambient/Town';
 import { DRAFT_MAP_ACTION } from '../../domain/board/plan/mapRequest';
 import { DRAFT_ACTION } from '../../domain/campaign/dossier/draftRequest';
 import { compactDossier, parseDossier } from '../../domain/campaign/dossier/parseDossier';
@@ -40,7 +41,7 @@ async function ask<T>(
 const field = (data: unknown, name: string): unknown =>
   (data as Record<string, unknown> | null)?.[name];
 
-/** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action, and a map under its `draft-map` one. */
+/** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action, a map under its `draft-map` one and the people of a place under `draft-town`. */
 export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter {
   return {
     draft: ({ campaignId, request, players, dossier }) =>
@@ -64,5 +65,7 @@ export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter
         { action: DRAFT_MAP_ACTION, campaignId, request, ...(secrets ? { secrets } : {}) },
         (data) => mapFromJson(field(data, 'map')),
       ),
+    draftTown: (request) =>
+      ask(api, { action: DRAFT_TOWN_ACTION, ...request }, (data) => parseTown(field(data, 'town'))),
   };
 }

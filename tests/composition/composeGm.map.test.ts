@@ -126,3 +126,25 @@ describe('a map through the composition', () => {
     expect(model.requests).toStrictEqual([]);
   });
 });
+
+test('the people of a place are written through the composition, with the portraits there are', async () => {
+  const tila = {
+    name: 'Tila',
+    role: 'Panadera',
+    portrait: 'gente-nina',
+    profile: 'Madruga.',
+    moves: 'stay',
+    lines: ['¡Pan!'],
+  };
+  const { post, model, reserver, telemetry } = setup([
+    JSON.stringify({ people: [tila], talks: [] }),
+  ]);
+  const response = await post({ ...BODY, action: 'draft-town', count: 3, people: [] });
+  expect(response.status).toBe(200);
+  const { town } = await response.json();
+  expect(town).toStrictEqual({ people: [{ ...tila, id: expect.any(String) }], talks: [] });
+  expect(town.people[0].id.replace('vecino-', '')).toMatch(UUID);
+  expect(model.requests[0]?.user).toContain('gente-nina (Niña)');
+  expect(reserver.bookings).toHaveLength(1);
+  expect(telemetry.events).toMatchObject([{ kind: 'ai_call', task: 'town' }]);
+});

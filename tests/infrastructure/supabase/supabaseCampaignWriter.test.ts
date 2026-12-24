@@ -5,6 +5,7 @@ import { compactDossier } from '../../../src/domain/campaign/dossier/parseDossie
 import { createSupabaseCampaignWriter } from '../../../src/infrastructure/supabase/supabaseCampaignWriter';
 import type { SupabaseGmApi } from '../../../src/infrastructure/supabase/supabaseGm';
 import { mapOf } from '../../application/board/generated/generatedMapFixtures';
+import { MAREA, TOWN } from '../../domain/ambient/townFixtures';
 import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 
 type Reply = { data?: unknown; error?: unknown } | { throws: unknown };
@@ -136,6 +137,23 @@ describe('draftMap', () => {
       await fakeApi({ throws: new TypeError('offline') }).writer.draftMap(MAP_REQUEST),
     ).toStrictEqual({ ok: false, error: 'network' });
     expect(await fakeApi({ throws: new Error('x') }).writer.draftMap(MAP_REQUEST)).toStrictEqual({
+      ok: false,
+      error: 'unknown',
+    });
+  });
+});
+
+describe('draftTown', () => {
+  const REQUEST_TOWN = { campaignId: 'c', request: 'El mercado.', count: 8, people: [MAREA] };
+
+  test('calls gm with the town action and what is asked, and reads the people', async () => {
+    const { writer, calls } = fakeApi({ data: { town: TOWN } });
+    expect(await writer.draftTown(REQUEST_TOWN)).toStrictEqual({ ok: true, value: TOWN });
+    expect(calls).toStrictEqual([{ name: 'gm', body: { action: 'draft-town', ...REQUEST_TOWN } }]);
+  });
+
+  test('does not trust an answer that is not a town', async () => {
+    expect(await fakeApi({ data: { town: {} } }).writer.draftTown(REQUEST_TOWN)).toStrictEqual({
       ok: false,
       error: 'unknown',
     });

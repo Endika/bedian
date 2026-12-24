@@ -19,6 +19,7 @@ import type { SupabaseRestApi } from './supabaseRest';
 import type { SupabaseSeatsApi } from './supabaseSeats';
 import type { SupabaseSessionsApi } from './supabaseSessions';
 import type { SupabaseTableApi } from './supabaseTableEvents';
+import type { SupabaseTownsApi } from './supabaseTowns';
 import type { SupabaseTurnApi } from './supabaseTurn';
 
 export function createSupabaseApis(
@@ -45,6 +46,7 @@ export function createSupabaseApis(
   homebrew: SupabaseHomebrewApi;
   sessions: SupabaseSessionsApi;
   ending: SupabaseEndingApi;
+  towns: SupabaseTownsApi;
   rest: SupabaseRestApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
@@ -128,6 +130,7 @@ export function createSupabaseApis(
       rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
     },
+    towns: { from: client.from.bind(client) as unknown as SupabaseTownsApi['from'] },
     ending: { rpc: client.rpc.bind(client) as unknown as SupabaseEndingApi['rpc'] },
     tableEvents: {
       channel: (topic, options) =>
