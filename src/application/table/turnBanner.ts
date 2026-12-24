@@ -29,7 +29,7 @@ const banner = (
 const NOT_ANSWERED = 'El máster no ha podido responder: escríbelo otra vez si hace falta.';
 export const GM_THINKING = 'El máster está pensando…';
 const SESSION_CLOSED = 'La sesión está cerrada. Para seguir jugando, escribid en el chat.';
-export const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
+const COMPANIONS_THINKING = 'Los compañeros están pensando su turno…';
 
 const companionName = (state: TurnState, seats: readonly Pick<Seat, 'id' | 'characters'>[]) => {
   const seat = seats.find(({ id }) => id === state.actingSeatId);
