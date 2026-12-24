@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.299.1](https://github.com/Endika/bedian/compare/v0.299.0...v0.299.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** keep the names of the story for the people of the story ([4f28481](https://github.com/Endika/bedian/commit/4f2848154f5c9fc0a37cea44fd66a3cfeb5f45a5))
+
 ## [0.299.0](https://github.com/Endika/bedian/compare/v0.298.0...v0.299.0) (2026-12-24)
 
 
