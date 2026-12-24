@@ -20,7 +20,7 @@ export type Trip = {
 export const placeEncounters = (
   place: Pick<Trip, 'mapId' | 'placeName'>,
   encounters: readonly DossierEncounter[],
-  people: readonly string[] = [],
+  people: readonly string[],
 ): EncounterToPrepare => ({
   foeList: encounters.flatMap(({ foeList }) => foeList),
   people,

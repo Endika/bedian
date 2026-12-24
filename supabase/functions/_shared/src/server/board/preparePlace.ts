@@ -33,22 +33,30 @@ export function createPlacePreparer({ boards, creaturesOf, placeMany }: PlacePre
     place: { name: string; foes: readonly DossierFoe[]; people: readonly string[] },
   ): Promise<PreparedPlace> => {
     const board = await boards.load(boardId);
-    const tokens = board?.tokens ?? [];
-    const creatures = board ? await creaturesOf(board.profileId) : [];
+    const countOf = (list: readonly DossierFoe[]) =>
+      list.reduce((sum, { count }) => sum + count, 0);
+    if (!board) {
+      return {
+        hiddenFoes: 0,
+        missingFoes: countOf(place.foes),
+        people: 0,
+        missingPeople: place.people.length,
+      };
+    }
+    const { tokens } = board;
+    const creatures = await creaturesOf(board.profileId);
     const people = peopleToPlace(place.people, tokens);
     const { wanted: foes, unknown } = foesToPlace(place.foes, tokens, creatures);
-    const strangers = unknown.reduce((sum, { count }) => sum + count, 0);
     const answer = (placed: readonly PlacedPiece[]): PreparedPlace => {
       const standing = placed.filter(({ monsterId }) => monsterId === null).length;
       const hiddenFoes = placed.length - standing;
       return {
         hiddenFoes,
-        missingFoes: foes.length + strangers - hiddenFoes,
+        missingFoes: foes.length + countOf(unknown) - hiddenFoes,
         people: standing,
         missingPeople: people.length - standing,
       };
     };
-    if (!board) return answer([]);
     const foesLurk = place.foes.length > 0;
     const { placed } = placeCast(board.map, tokens, { name: place.name, foes, people, foesLurk });
     if (placed.length === 0) return answer([]);

@@ -253,6 +253,37 @@ describe('placing the people of a place', () => {
     expect(plan.left).toStrictEqual([]);
   });
 
+  test('never puts a foe on the cell of a person', () => {
+    const map = onlyGround(openMap(12, 1), [
+      [0, 0],
+      [5, 0],
+      [6, 0],
+      [7, 0],
+    ]);
+    const plan = placeCast(map, [], {
+      name: '',
+      foes: [foe('Gul')],
+      people: [person('Brisa')],
+      foesLurk: false,
+    });
+    expect(at(plan)).toStrictEqual(['Brisa@5,0', 'Gul@6,0']);
+    const near = placeCast(
+      onlyGround(openMap(5, 1), [
+        [0, 0],
+        [1, 0],
+        [2, 0],
+      ]),
+      [standing(0, 0, 1, 'party')],
+      {
+        name: '',
+        foes: [foe('Gul')],
+        people: [person('Brisa')],
+        foesLurk: false,
+      },
+    );
+    expect(at(near)).toStrictEqual(['Brisa@1,0', 'Gul@2,0']);
+  });
+
   test('puts them with the foes where foes lurk, and when the party is not there', () => {
     const cast = { name: '', foes: [], people: [person('Brisa')] };
     const middle = ['Brisa@5,2'];

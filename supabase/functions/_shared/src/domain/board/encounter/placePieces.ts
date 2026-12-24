@@ -18,7 +18,7 @@ export type PlacedPiece = WantedPiece & { x: number; y: number };
 /** The speed a piece walks at on a board when nothing says otherwise: the walking speed of a medium creature in the SRD. */
 const PIECE_SPEED_FEET = 30;
 
-/** The token of a piece as it is put on a board: a foe stands hidden until the party finds it, and a person in plain sight unless foes lurk there. */
+/** The token of a piece as it is put on a board: where foes lurk everybody stands hidden until the party finds them, and elsewhere in plain sight. */
 export const pieceToken = (
   { label, monsterId, category, x, y }: PlacedPiece,
   foesLurk: boolean,
@@ -30,7 +30,7 @@ export const pieceToken = (
   x,
   y,
   speedFeet: PIECE_SPEED_FEET,
-  hidden: monsterId !== null || foesLurk,
+  hidden: foesLurk,
 });
 
 export type PiecePlan = {
@@ -129,6 +129,7 @@ const asStanding = ({ x, y, category }: PlacedPiece): Standing => ({
   x,
   y,
   size: FOOTPRINT_OF[category],
+  // Stryker disable next-line StringLiteral: equivalent, any side but that of the party is kept clear of alike
   side: 'neutral',
 });
 

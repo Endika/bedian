@@ -9,21 +9,26 @@ const SKELETON = { id: 'skeleton', name: 'Esqueleto', sizes: ['medium'] as const
 function setup(store = table({ tokens: [] })) {
   let next = 0;
   const profiles: string[] = [];
+  const puts: unknown[] = [];
+  const placeMany = createPlaceManyHandler({
+    store,
+    roles: store,
+    roster: store,
+    bestiary: store,
+    visionFor,
+    ambientScripts: new Set(),
+    newId: () => `a9000000-0000-4000-8000-${String(++next).padStart(12, '0')}`,
+  });
   const prepare = createPlacePreparer({
     boards: store,
     creaturesOf: async (profileId) => {
       profiles.push(profileId);
       return [SKELETON];
     },
-    placeMany: createPlaceManyHandler({
-      store,
-      roles: store,
-      roster: store,
-      bestiary: store,
-      visionFor,
-      ambientScripts: new Set(),
-      newId: () => `a9000000-0000-4000-8000-${String(++next).padStart(12, '0')}`,
-    }),
+    placeMany: (userId, body) => {
+      puts.push(body);
+      return placeMany(userId, body);
+    },
   });
   const put = (
     foes: { monsterId: string; count: number }[],
@@ -31,7 +36,7 @@ function setup(store = table({ tokens: [] })) {
     user = 'gm',
     boardId = BOARD,
   ) => prepare(user, boardId, { name: 'El osario', foes, people });
-  return { store, profiles, put };
+  return { store, profiles, puts, put };
 }
 
 describe('the foes of a place on its board', () => {
@@ -73,14 +78,14 @@ describe('the foes of a place on its board', () => {
   });
 
   test('are not asked to the board when none can be put', async () => {
-    const { store, put } = setup();
+    const { puts, put } = setup();
     expect(await put([{ monsterId: 'no-such', count: 2 }])).toStrictEqual({
       hiddenFoes: 0,
       missingFoes: 2,
       people: 0,
       missingPeople: 0,
     });
-    expect(store.tokenWrites).toBe(0);
+    expect(puts).toStrictEqual([]);
   });
 
   test('are no more than a paste can hold', async () => {
