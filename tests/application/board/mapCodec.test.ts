@@ -493,19 +493,27 @@ describe('the diagonal walls of the map', () => {
   });
 });
 
-describe('where the party left the map from', () => {
-  test('is written once it has left, and read back as it was', () => {
-    expect(dataOf(simpleMap())).not.toHaveProperty('leftAt');
-    const data = dataOf(simpleMap({ leftAt: { x: 2, y: 3 } }));
-    expect(migrateMapData(data, 3)?.leftAt).toStrictEqual({ x: 2, y: 3 });
-    expect(migrateMapData(dataOf(simpleMap()), 3)).not.toHaveProperty('leftAt');
+describe('the ways to other boards', () => {
+  const passages = [{ to: 'b2', x: 2, y: 3 }];
+
+  test('are written once the party has left, and read back as they were', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('passages');
+    const data = dataOf(simpleMap({ passages }));
+    expect(migrateMapData(data, 3)?.passages).toStrictEqual(passages);
+    expect(migrateMapData(dataOf(simpleMap()), 3)).not.toHaveProperty('passages');
   });
 
-  test('is refused when it is not a cell', () => {
+  test('are refused when they are no list of cells and boards', () => {
     const data = dataOf(simpleMap());
-    for (const leftAt of [null, 'door', { x: 1 }, { x: 1.5, y: 2 }]) {
-      expect(migrateMapData({ ...data, leftAt }, 3)).toBeNull();
+    for (const wrong of [null, 'door', [{ x: 1, y: 1 }], [{ to: 'b2', x: 1.5, y: 2 }]]) {
+      expect(migrateMapData({ ...data, passages: wrong }, 3)).toBeNull();
     }
+  });
+
+  test('a map with the one cell that was kept before is read without it', () => {
+    const map = migrateMapData({ ...dataOf(simpleMap()), leftAt: { x: 1, y: 1 } }, 3);
+    expect(map).not.toBeNull();
+    expect(map).not.toHaveProperty('leftAt');
   });
 });
 

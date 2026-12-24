@@ -70,7 +70,9 @@ describe('projectMapForPlayers', () => {
   });
 
   test('where the party left the map from does not go', () => {
-    expect(projectMapForPlayers({ ...openMap(5, 5), leftAt: A })).not.toHaveProperty('leftAt');
+    expect(
+      projectMapForPlayers({ ...openMap(5, 5), passages: [{ to: 'b2', ...A }] }),
+    ).not.toHaveProperty('passages');
   });
 
   test('no light goes, fixed or carried: they are served by what the party has explored', () => {

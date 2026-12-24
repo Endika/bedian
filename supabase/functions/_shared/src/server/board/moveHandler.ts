@@ -124,7 +124,7 @@ function refusalToStand({ map, tokens }: LoadedBoard, token: BoardToken, end: Ce
 
 /** What walking `path` comes to for the token of `mover`, with only `tokens` on the board. */
 const judgeWalk =
-  ({ board, token }: Mover, movement: MovementPolicy, turn: TurnOfToken | null) =>
+  ({ board, token }: Mover, movement: MovementPolicy, remainingFeet: number) =>
   (tokens: readonly BoardToken[], path: readonly Cell[]) =>
     validateMove(
       { ...board.map, tokens: tokens.map(toMapToken) },
@@ -132,7 +132,7 @@ const judgeWalk =
       path,
       movement,
       {
-        remainingFeet: turn ? turn.remainingFeet : token.speedFeet,
+        remainingFeet,
         allegiance: allegianceOf(token.side),
         occupants: occupantsFor(tokens, allegianceOf(token.side)),
       },
@@ -255,13 +255,16 @@ export function createMoveCore({
     return refusal ? refused(refusal) : save(mover, vision, { end, cells: [end], cost: 0 });
   }
 
-  /** The turn the walk is taken from, or null when it is taken from none, unless the token may not walk now. */
+  /**
+   * The turn the walk is taken from, or null when it is taken from none, and the feet it may take, unless the token may
+   * not walk now. With no combat on the board nothing hurries the game master, who takes a token as far as the story goes.
+   */
   async function turnFor({
     board,
     role,
     token,
   }: Mover): Promise<
-    | { ok: true; turn: TurnOfToken | null }
+    | { ok: true; turn: TurnOfToken | null; feet: number }
     | { ok: false; error: 'unavailable' | 'not_your_turn' | 'must_stand' }
   > {
     const standing = await turns?.standing(board, token);
@@ -269,8 +272,13 @@ export function createMoveCore({
     if (role === 'player' && (standing?.kind === 'outside' || standing?.kind === 'waiting')) {
       return { ok: false, error: 'not_your_turn' };
     }
-    if (standing?.kind !== 'turn') return { ok: true, turn: null };
-    return standing.prone ? { ok: false, error: 'must_stand' } : { ok: true, turn: standing };
+    if (standing?.kind === 'turn') {
+      return standing.prone
+        ? { ok: false, error: 'must_stand' }
+        : { ok: true, turn: standing, feet: standing.remainingFeet };
+    }
+    const unhurried = role === 'gm' && (standing?.kind ?? 'none') === 'none';
+    return { ok: true, turn: null, feet: unhurried ? Number.POSITIVE_INFINITY : token.speedFeet };
   }
 
   async function walk(
@@ -282,9 +290,9 @@ export function createMoveCore({
     const { board, role, token, userId } = mover;
     const standing = await turnFor(mover);
     if (!standing.ok) return standing;
-    const { turn } = standing;
+    const { turn, feet } = standing;
 
-    const judge = judgeWalk(mover, movement, turn);
+    const judge = judgeWalk(mover, movement, feet);
     const shown = judge(tokensFor(role, board.tokens, userId), path);
     if (!shown.ok) return refused(shown.error.reason, shown.error.step);
     if (!judge(board.tokens, path).ok) return { ok: false, error: 'move_blocked' };

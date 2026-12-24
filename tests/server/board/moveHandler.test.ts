@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { Edge } from '../../../src/domain/board/GridMap';
 import type { MoveReason } from '../../../src/domain/board/MoveError';
 import type { MovementPolicy } from '../../../src/domain/mechanics/MovementPolicy';
@@ -652,6 +653,19 @@ describe('a move in a combat', () => {
       expect(store.spends).toStrictEqual([]);
     },
   );
+
+  test('takes a token as far as the game master says when there is no combat, and only then', async () => {
+    const far = Array.from({ length: 7 }, (_, step) => [1 + (step % 2), 1]) as [number, number][];
+    const goer = async (who: string, kind: 'none' | 'outside') => {
+      const { store, walk } = combatSetup({ kind });
+      const token = store.board.tokens.find(({ id }) => id === T1) as BoardToken;
+      Object.assign(token, { x: 2, y: 1, speedFeet: 10 });
+      return walk(who, T1, far);
+    };
+    expect(await goer('gm', 'none')).toMatchObject({ ok: true, cost: 35 });
+    expect(await goer('u1', 'none')).toMatchObject({ error: 'move_refused', reason: 'too_far' });
+    expect(await goer('gm', 'outside')).toMatchObject({ reason: 'too_far' });
+  });
 
   test('moves a player whose board has no combat as it always did', async () => {
     const { store, walk } = combatSetup({ kind: 'none' });
