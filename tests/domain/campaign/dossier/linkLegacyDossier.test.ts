@@ -40,6 +40,20 @@ describe('the creatures of an encounter', () => {
     expect(result.linked).toEqual(['encounters[0].foeList']);
   });
 
+  test('keep the name of who they are, the first one when a creature is written twice', () => {
+    const named = encounter({ foes: '1 × Gul (Oriol el Mudo); 2 × Rata gigante; 1 × Gul (Nadie)' });
+    expect(first(withEncounters(named)).foeList).toEqual([
+      { monsterId: 'ghoul', count: 2, name: 'Oriol el Mudo' },
+      { monsterId: 'giant-rat', count: 2 },
+    ]);
+    const long = encounter({ foes: `1 × Gul (${'a'.repeat(39)} ${'b'.repeat(20)})` });
+    expect(first(withEncounters(long)).foeList[0]?.name).toBe('a'.repeat(39));
+    const later = encounter({ foes: '1 × Gul; 1 × Gul (Oriol)' });
+    expect(first(withEncounters(later)).foeList).toEqual([
+      { monsterId: 'ghoul', count: 2, name: 'Oriol' },
+    ]);
+  });
+
   test.each([
     ['with punctuation around', '2 × «Rata gigante».'],
     ['with a dash or more spaces inside', '2 × Rata  -  gigante'],

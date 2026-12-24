@@ -5,7 +5,7 @@ import {
   type DossierSection,
   dossierGaps,
 } from '../../domain/campaign/dossier/dossierGaps.ts';
-import { FOE_SEPARATOR } from '../../domain/campaign/dossier/foeText.ts';
+import { FOE_SEPARATOR, foePartOf } from '../../domain/campaign/dossier/foeText.ts';
 import { compactDossier } from '../../domain/campaign/dossier/parseDossier.ts';
 import { buildDossierPrompt, type DossierPromptInput } from './dossierPrompt.ts';
 import type { TextRequest } from './TextModel.ts';
@@ -61,7 +61,11 @@ function renderDossier(dossier: Dossier, names: ReadonlyMap<string, string>): st
       foes:
         foeList.length === 0
           ? encounter.foes
-          : foeList.map((foe) => `${foe.count} × ${foe.monsterId}`).join(FOE_SEPARATOR),
+          : foeList
+              .map(({ monsterId, count, name }) =>
+                foePartOf({ count, name: monsterId, ...(name ? { called: name } : {}) }),
+              )
+              .join(FOE_SEPARATOR),
       foeList: [],
     })),
   };
