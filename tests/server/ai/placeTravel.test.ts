@@ -22,11 +22,18 @@ type World = {
 };
 
 function setup(world: World = {}) {
-  const asked: { goToMap: unknown[]; transfer: unknown[]; places: string[][]; foes: unknown[] } = {
+  const asked: {
+    goToMap: unknown[];
+    transfer: unknown[];
+    places: string[][];
+    foes: unknown[];
+    maps: unknown[];
+  } = {
     goToMap: [],
     transfer: [],
     places: [],
     foes: [],
+    maps: [],
   };
   const travel = createPlaceTravel({
     places: {
@@ -54,6 +61,9 @@ function setup(world: World = {}) {
           version: 10,
         }
       );
+    },
+    askForMap: async (...args) => {
+      asked.maps.push(args);
     },
     prepare: async (...args) => {
       asked.foes.push(args);
@@ -132,15 +142,24 @@ describe('going to a place of the dossier', () => {
     expect(asked.transfer).toStrictEqual([]);
   });
 
-  test('refuses a place with no map, and goes nowhere', async () => {
+  test('asks for the map of a place with none, and goes nowhere', async () => {
     const { asked, go } = setup({ places: { [PLACE]: { ...CRYPT, mapId: null } } });
     expect(await go()).toStrictEqual({ ok: false, error: 'place_has_no_map' });
     expect(asked.goToMap).toStrictEqual([]);
+    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE]]);
+  });
+
+  test('asks for another map when the one of the place is not in the library any more', async () => {
+    const { asked, go } = setup({ went: { ok: false, error: 'map_not_found' } });
+    expect(await go()).toStrictEqual({ ok: false, error: 'place_has_no_map' });
+    expect(asked.maps).toStrictEqual([[CAMPAIGN, PLACE]]);
+    expect(asked.transfer).toStrictEqual([]);
   });
 
   test('passes on why the use case would not go to the map', async () => {
     const { asked, go } = setup({ went: { ok: false, error: 'campaign_not_found' } });
     expect(await go()).toStrictEqual({ ok: false, error: 'campaign_not_found' });
+    expect(asked.maps).toStrictEqual([]);
     expect(asked.transfer).toStrictEqual([]);
   });
 

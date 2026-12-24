@@ -52,8 +52,8 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
   const newId = () => crypto.randomUUID();
   const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
-  const travel = composeTravel(deps, { boards, roles, newId });
   const gameEvents = createServerGameEventStore(admin);
+  const travel = composeTravel(deps, { boards, roles, newId, gameEvents });
   const sha256: Sha256 = async (data) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   const rng = cryptoRng((array) => crypto.getRandomValues(array));

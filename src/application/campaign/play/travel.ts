@@ -9,7 +9,8 @@ import { type EncounterToPrepare, prepareOnArrival } from './prepareEncounter';
 
 /** Where the group goes: the map of a place of a scene, with the encounters that place holds and the people of the scene. */
 export type Trip = {
-  sceneId: string;
+  /** Null for a place that no scene holds. */
+  sceneId: string | null;
   mapId: string;
   placeName: string;
   encounters: readonly DossierEncounter[];

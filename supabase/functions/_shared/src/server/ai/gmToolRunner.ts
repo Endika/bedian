@@ -49,6 +49,10 @@ export type ToolRunnerDeps = MoveToolDeps & {
   sha256: Sha256;
 };
 
+/** What the model reads when the place has no map, so that the story does not stop for it. */
+const MAP_ASKED_FOR =
+  'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, and do not call it again';
+
 /**
  * Runs the calls of the game master through the same use cases a person goes through, as the
  * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
@@ -102,7 +106,14 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       context.boardId,
       call.args.placeId as string,
     );
-    if (!reply.ok) return fail(call, reply.error);
+    if (!reply.ok) {
+      return fail(
+        call,
+        reply.error,
+        {},
+        reply.error === 'place_has_no_map' ? MAP_ASKED_FOR : undefined,
+      );
+    }
     return succeed(call, {
       boardId: reply.boardId,
       created: reply.created,

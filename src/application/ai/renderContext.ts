@@ -300,7 +300,7 @@ export function renderDossier(dossier: Dossier): string {
             ['Name', p.name],
             ['Description', p.description],
             ['Secret', p.secret],
-          ]) + (p.mapId === null ? '; has no map' : ''),
+          ]) + (p.mapId === null ? '; has no map yet' : ''),
       ),
     ),
     ...section(

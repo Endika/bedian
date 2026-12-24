@@ -101,6 +101,7 @@ function sentence(
     case 'session':
     case 'gm_mode':
     case 'combat_area':
+    case 'map_wanted':
       return null;
     case 'award':
       return awardText(content);

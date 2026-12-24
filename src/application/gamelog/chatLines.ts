@@ -198,6 +198,7 @@ export function toChatLines(
       case 'gm_mode':
         return [{ ...base, kind: 'gm_mode', mode: content.mode }];
       case 'combat_area':
+      case 'map_wanted':
         return [];
       case 'award':
         return [{ ...base, kind: 'award', text: awardText(content) }];

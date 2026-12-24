@@ -20,6 +20,7 @@ import { createGoToMapHandler } from '../server/board/goToMapHandler.ts';
 import { createPlaceManyHandler } from '../server/board/placeManyHandler.ts';
 import { createPlacePreparer } from '../server/board/preparePlace.ts';
 import { createTransferHandler } from '../server/board/transferHandler.ts';
+import type { GameEventStore } from '../server/gamelog/ports.ts';
 import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 import { visionFor } from './ruleProfiles.ts';
 
@@ -27,12 +28,13 @@ type Shared = {
   boards: ReturnType<typeof createServerBoardStore>;
   roles: ReturnType<typeof createServerRoles>;
   newId(): string;
+  gameEvents: GameEventStore;
 };
 
 /** How an AI takes the party to a place: its board is made and prepared the first time, and the party goes there. */
 export function composeTravel(
   { admin, profiles }: Pick<GmCompositionDeps, 'admin' | 'profiles'>,
-  { boards, roles, newId }: Shared,
+  { boards, roles, newId, gameEvents }: Shared,
 ) {
   const placeMany = createPlaceManyHandler({
     store: boards,
@@ -48,6 +50,17 @@ export function composeTravel(
   return createPlaceTravel({
     places: createServerPlaceSource(admin),
     boards,
+    async askForMap(campaignId, placeId) {
+      await gameEvents.append({
+        campaignId,
+        kind: 'map_wanted',
+        body: { place_id: placeId },
+        actor: { kind: 'ai_gm' },
+        visibility: 'gm',
+        audienceUserId: null,
+        requestKey: null,
+      });
+    },
     prepare: createPlacePreparer({
       boards,
       // Stryker disable next-line ArrayDeclaration: equivalent, a board whose rules are unknown takes no tokens at all

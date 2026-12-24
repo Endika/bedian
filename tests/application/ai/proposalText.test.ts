@@ -278,7 +278,7 @@ describe('describeReport', () => {
     const refused = (code: string) =>
       describeReport({ id: 'c', name: 'go_to_place', ok: false, code, data: {} });
     expect(refused('place_has_no_map')).toBe(
-      'No se pudo llevar al grupo: ese lugar no tiene mapa.',
+      'No se pudo llevar al grupo: ese lugar no tiene mapa todavía: elígelo arriba, en el aviso de la mesa.',
     );
     expect(refused('place_not_found')).toBe(
       'No se pudo llevar al grupo: ese lugar ya no está en la campaña.',

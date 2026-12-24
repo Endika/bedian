@@ -22,6 +22,7 @@ import { TurnBar } from '../../combat/TurnBar';
 import { useCombat } from '../../combat/useCombat';
 import { CopilotPanel } from '../../copilot/CopilotPanel';
 import { useTableRolls } from '../../dice/useTableRolls';
+import { MapWanted } from '../MapWanted';
 import { QuickStart } from '../QuickStart';
 import { SheetPanel } from '../SheetPanel';
 import { StartAdventure } from '../StartAdventure';
@@ -154,6 +155,14 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
       {header}
       {isGm && !quick && gmMode === 'ia' ? (
         <StartAdventure campaignId={campaignId} log={record} onArrived={arrive} />
+      ) : null}
+      {isGm && !quick ? (
+        <MapWanted
+          campaignId={campaignId}
+          gmMode={gmMode}
+          events={record.events}
+          onArrived={arrive}
+        />
       ) : null}
       {quick && arrival ? <QuickHint /> : null}
       <div class="table-stage">
