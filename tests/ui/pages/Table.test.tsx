@@ -118,6 +118,33 @@ describe('the layout of the table', () => {
     expect(rolling.closest('#table-panel-chat')).toBeTruthy();
   });
 
+  test('the chat spreads over the map to read, with the map out of reach, until told or Escape', async () => {
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    const stage = document.querySelector('.table-stage') as HTMLElement;
+    const board = document.getElementById('table-panel-board') as HTMLElement;
+    const spread = () => [stage.dataset.reading, board.hasAttribute('inert')];
+    expect(spread()).toStrictEqual(['false', false]);
+    fireEvent.click(screen.getByRole('button', { name: 'Leer' }));
+    expect(spread()).toStrictEqual(['true', true]);
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al mapa' }));
+    expect(spread()).toStrictEqual(['false', false]);
+    fireEvent.click(screen.getByRole('button', { name: 'Leer' }));
+    fireEvent.keyDown(document.body, { key: 'a' });
+    expect(spread()).toStrictEqual(['true', true]);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(spread()).toStrictEqual(['false', false]);
+  });
+
+  test('narrow, there is no spreading the chat', async () => {
+    narrowScreen();
+    const { auth, campaigns } = await seat();
+    renderApp('/bedian/mesa', { auth, campaigns });
+    await screen.findByRole('heading', { level: 2, name: 'Bandeja de dados' });
+    expect(screen.queryByRole('button', { name: 'Leer' })).toBeNull();
+  });
+
   test('narrow, the board is a tab too, and it opens first', async () => {
     narrowScreen();
     const { auth, campaigns } = await seat();
