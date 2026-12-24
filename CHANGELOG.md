@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.311.1](https://github.com/Endika/bedian/compare/v0.311.0...v0.311.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* stop offering to start an adventure that is under way at a place no scene holds ([65581b7](https://github.com/Endika/bedian/commit/65581b76f1c2d4736859f21b19b69efbf087368c))
+
 ## [0.311.0](https://github.com/Endika/bedian/compare/v0.310.2...v0.311.0) (2026-12-24)
 
 
