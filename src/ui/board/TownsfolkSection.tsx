@@ -10,7 +10,7 @@ type Props = { campaignId: string; tokens: readonly BoardToken[]; handlers: Piec
 
 /** The people of the places of the campaign who are not on the board: a board that was made before them has nobody. */
 export function TownsfolkSection({ campaignId, tokens, handlers }: Props) {
-  const { towns } = useServices();
+  const { towns, illustrations } = useServices();
   const [people, setPeople] = useState<readonly Townsperson[]>([]);
   useEffect(() => {
     let current = true;
@@ -32,6 +32,7 @@ export function TownsfolkSection({ campaignId, tokens, handlers }: Props) {
           piece={{ ...ambientPiece(scriptOf(person)), label: person.name }}
           caption={person.name}
           note={person.role || undefined}
+          face={person.portrait === null ? null : illustrations.portrait(person.portrait)}
           props={handlers}
         />
       ))}

@@ -6,6 +6,7 @@
 
 .search-combobox-list {
   display: grid;
+  grid-auto-rows: max-content;
   max-height: 13rem;
   margin: 0;
   padding: 0;

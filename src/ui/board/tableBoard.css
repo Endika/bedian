@@ -672,6 +672,12 @@
   cursor: grab;
 }
 
+.piece-face {
+  margin-right: var(--space-2);
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
 .piece-chip[data-side='party'] {
   --piece-side: light-dark(#4fae57, #73d27b);
 }

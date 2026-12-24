@@ -143,3 +143,9 @@ describe('the portrait of a token made from a monster', () => {
     );
   });
 });
+
+test('a background character wears the portrait of its script, if there is one', () => {
+  const wears = (ambient_script: string) => toToken(row({ side: 'ambient', ambient_script }));
+  expect(wears('cantante-de-taberna').defaultPortrait).toBe('gente-juglar');
+  expect(wears('zorro-curioso').defaultPortrait).toBeNull();
+});

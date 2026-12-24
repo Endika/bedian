@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import { loadAmbientScripts } from '../../../src/content/ambient';
+import { AMBIENT_PORTRAITS } from '../../../src/content/ambient/portraits';
+import { COVER_PORTRAITS } from '../../../src/content/people/coverPortraits';
 import {
   AMBIENT_CATEGORIES,
   isValidAmbientScript,
@@ -31,4 +33,12 @@ test('no description or name uses a generic masculine for people', async () => {
   for (const { id, name, description } of scripts) {
     expect(`${name} ${description}`, id).not.toMatch(/\b(un hombre|el hombre|los hombres)\b/i);
   }
+});
+
+test('the portraits are of scripts of the library and are pictures there are', async () => {
+  const ids = new Set((await loadAmbientScripts()).map(({ id }) => id));
+  const wrong = [...AMBIENT_PORTRAITS].filter(
+    ([id, portrait]) => !ids.has(id) || !COVER_PORTRAITS.has(portrait),
+  );
+  expect(wrong).toStrictEqual([]);
 });

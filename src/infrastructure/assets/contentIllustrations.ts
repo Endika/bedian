@@ -1,5 +1,6 @@
 import type { Illustrations } from '../../application/assets/Illustrations';
 import { withBase } from '../../application/navigation/paths';
+import { AMBIENT_PORTRAITS } from '../../content/ambient/portraits';
 import { ILLUSTRATED_CREATURES } from '../../content/creatures/images';
 import { ILLUSTRATED_EQUIPMENT } from '../../content/equipment/images';
 import { PEOPLE_PORTRAITS } from '../../content/people/portraits';
@@ -15,6 +16,11 @@ export function createContentIllustrations(): Illustrations {
   const creature = (monsterId: string) =>
     creatures.has(monsterId) ? withBase(`/creatures/${monsterId}.webp`) : null;
 
+  const portrait = (name: string) =>
+    name.startsWith(CREATURE_STOCK)
+      ? creature(name.slice(CREATURE_STOCK.length))
+      : withBase(`/portraits/${name}.webp`);
+
   return {
     creature,
     spell(spellId) {
@@ -23,10 +29,11 @@ export function createContentIllustrations(): Illustrations {
       return kind ? withBase(`/spells/${kind}.webp`) : null;
     },
     equipment: (itemId) => (equipment.has(itemId) ? withBase(`/equipment/${itemId}.webp`) : null),
-    portrait: (name) =>
-      name.startsWith(CREATURE_STOCK)
-        ? creature(name.slice(CREATURE_STOCK.length))
-        : withBase(`/portraits/${name}.webp`),
+    portrait,
+    ambient(scriptId) {
+      const name = AMBIENT_PORTRAITS.get(scriptId);
+      return name === undefined ? null : portrait(name);
+    },
     people: PEOPLE_PORTRAITS,
   };
 }

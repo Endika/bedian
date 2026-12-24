@@ -29,6 +29,7 @@ const countText = (count: number): string => counted(count, 'personaje', 'person
 
 /** The background characters of the library, to filter by category and search by name, and to put on the board as any other piece. */
 export function AmbientSection({ handlers }: { handlers: PieceHandlers }) {
+  const { illustrations } = useServices();
   const library = useAmbientScripts();
   const [category, setCategory] = useState<AmbientScript['category'] | null>(null);
   const [query, setQuery] = useState('');
@@ -78,7 +79,13 @@ export function AmbientSection({ handlers }: { handlers: PieceHandlers }) {
           {found.map((script) => {
             const piece = ambientPiece(script);
             return (
-              <Draggable key={script.id} piece={piece} caption={piece.label} props={handlers} />
+              <Draggable
+                key={script.id}
+                piece={piece}
+                caption={piece.label}
+                face={illustrations.ambient(script.id)}
+                props={handlers}
+              />
             );
           })}
         </>
