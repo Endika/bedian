@@ -9,6 +9,7 @@ import { createContentIllustrations } from '../../../src/infrastructure/assets/c
 import {
   createUnconfiguredCompanions,
   createUnconfiguredDossiers,
+  createUnconfiguredEnding,
   createUnconfiguredHomebrew,
   createUnconfiguredSeats,
   createUnconfiguredWriter,
@@ -101,6 +102,7 @@ test('a profile answer that arrives after unmounting is ignored', async () => {
     turn: createFakeTurn(),
     combat: createFakeCombat(),
     sessions: createFakeSessions(),
+    ending: createUnconfiguredEnding(),
     rest: createFakeRest(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,
@@ -154,6 +156,7 @@ test('the profile is cleared when the session ends', async () => {
     turn: createFakeTurn(),
     combat: createFakeCombat(),
     sessions: createFakeSessions(),
+    ending: createUnconfiguredEnding(),
     rest: createFakeRest(),
     ambient: createContentAmbientLibrary(),
     movement: srdMovement,

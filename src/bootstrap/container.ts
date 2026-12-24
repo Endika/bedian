@@ -33,6 +33,7 @@ import { createSupabaseCompanionWriter } from '../infrastructure/supabase/supaba
 import { createSupabaseCopilot } from '../infrastructure/supabase/supabaseCopilot';
 import { createSupabaseDice } from '../infrastructure/supabase/supabaseDice';
 import { createSupabaseDossiers } from '../infrastructure/supabase/supabaseDossiers';
+import { createSupabaseEnding } from '../infrastructure/supabase/supabaseEnding';
 import { createSupabaseGameLog } from '../infrastructure/supabase/supabaseGameLog';
 import { createSupabaseGm, type SupabaseGmApi } from '../infrastructure/supabase/supabaseGm';
 import { createSupabaseHomebrew } from '../infrastructure/supabase/supabaseHomebrew';
@@ -54,6 +55,7 @@ import {
   createUnconfiguredCopilot,
   createUnconfiguredDice,
   createUnconfiguredDossiers,
+  createUnconfiguredEnding,
   createUnconfiguredGameLog,
   createUnconfiguredGm,
   createUnconfiguredHomebrew,
@@ -111,6 +113,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       turn: createUnconfiguredTurn(),
       combat: createUnconfiguredCombat(),
       sessions: createUnconfiguredSessions(),
+      ending: createUnconfiguredEnding(),
       rest: createUnconfiguredRest(),
       ambient,
       movement,
@@ -160,6 +163,7 @@ export function createServices(env: ServiceEnv, origin: string, bridge?: BridgeO
       ...apis.sessions,
       functions: local?.functions ?? apis.sessions.functions,
     }),
+    ending: createSupabaseEnding(apis.ending),
     rest: createSupabaseRest(apis.rest),
     ambient,
     movement,

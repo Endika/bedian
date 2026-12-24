@@ -10,6 +10,7 @@ import type { SupabaseCompanionApi } from './supabaseCompanionWriter';
 import type { SupabaseCopilotApi } from './supabaseCopilot';
 import type { SupabaseDiceApi } from './supabaseDice';
 import type { SupabaseDossiersApi } from './supabaseDossiers';
+import type { SupabaseEndingApi } from './supabaseEnding';
 import type { SupabaseGameLogApi } from './supabaseGameLog';
 import type { SupabaseGmApi } from './supabaseGm';
 import type { SupabaseHomebrewApi } from './supabaseHomebrew';
@@ -43,6 +44,7 @@ export function createSupabaseApis(
   combat: SupabaseCombatApi;
   homebrew: SupabaseHomebrewApi;
   sessions: SupabaseSessionsApi;
+  ending: SupabaseEndingApi;
   rest: SupabaseRestApi;
   /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
@@ -126,6 +128,7 @@ export function createSupabaseApis(
       rpc: client.rpc.bind(client) as unknown as SupabaseSessionsApi['rpc'],
       from: client.from.bind(client) as unknown as SupabaseSessionsApi['from'],
     },
+    ending: { rpc: client.rpc.bind(client) as unknown as SupabaseEndingApi['rpc'] },
     tableEvents: {
       channel: (topic, options) =>
         client.channel(topic, options) as unknown as ReturnType<SupabaseTableApi['channel']>,

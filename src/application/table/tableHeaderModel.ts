@@ -1,7 +1,7 @@
 import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { CampaignRole } from '../campaign/CampaignAccess';
 
-export type HeaderItem = 'scenes' | 'day' | 'session' | 'sound' | 'manage';
+export type HeaderItem = 'scenes' | 'day' | 'session' | 'ending' | 'sound' | 'manage';
 
 export type HeaderModel = {
   /** The name of the menu, or null while the person's role is not known. */
@@ -32,14 +32,14 @@ export function tableHeaderModel({ role, gmMode, quick }: Seating): HeaderModel 
       menu: 'Máster',
       scenes: false,
       help: true,
-      items: ['day', 'session', 'sound', 'manage'],
+      items: ['day', 'session', 'ending', 'sound', 'manage'],
     };
   }
   return {
     menu: 'Máster',
     scenes: true,
     help: false,
-    items: ['scenes', 'day', 'session', 'sound', 'manage'],
+    items: ['scenes', 'day', 'session', 'ending', 'sound', 'manage'],
   };
 }
 

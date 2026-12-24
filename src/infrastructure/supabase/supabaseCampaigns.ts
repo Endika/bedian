@@ -52,6 +52,8 @@ export type ExportedCampaignRow = TableSettingsColumns & {
 };
 
 export type CampaignSummaryRow = {
+  /** Missing while its migration is not live. */
+  ended?: boolean;
   id: string;
   title: string;
   kind: CampaignKind;
@@ -150,7 +152,7 @@ function toSummary(row: CampaignSummaryRow): CampaignSummary | null {
   ) {
     return null;
   }
-  return { id, title, kind, role, memberCount, createdAt };
+  return { id, title, kind, role, memberCount, createdAt, ended: row.ended === true };
 }
 
 export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAccess {
