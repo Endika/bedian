@@ -55,6 +55,12 @@ describe('the catalogue of a companion', () => {
       'search',
       'request_roll',
     ]);
+    expect(Object.keys(COMPANION_TOOLS[0]?.args ?? {})).toStrictEqual([
+      'tokenId',
+      'x',
+      'y',
+      'near',
+    ]);
     expect(COMPANION_TOOLS[1]).toBe(GM_TOOLS[1]);
     expect(COMPANION_TOOLS[2]).toBe(GM_TOOLS[2]);
   });

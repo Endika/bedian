@@ -35,6 +35,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
@@ -178,6 +179,7 @@ function setup(options: Options = {}) {
     move: createMoveHandler({
       store: boards,
       roles: boards,
+      ...noDoors,
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
@@ -201,6 +203,7 @@ function setup(options: Options = {}) {
     combat,
     sha256: webCryptoSha256,
     combatTools: GM_COMBAT_TOOLS,
+    ...noDoors,
     movementFor: () => srdMovement,
     newId: (() => {
       let n = 0;
@@ -279,6 +282,7 @@ describe('a turn with the scripted game master', () => {
       move: createMoveHandler({
         store: boards,
         roles: boards,
+        ...noDoors,
         movementFor: () => srdMovement,
         visionFor: () => srdVision,
       }),
@@ -299,6 +303,7 @@ describe('a turn with the scripted game master', () => {
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
+      ...noDoors,
       movementFor: () => srdMovement,
       newId: () => 'e0000000-0000-4000-8000-000000000001',
     });
@@ -621,6 +626,7 @@ describe('the spend', () => {
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
       combatTools: GM_COMBAT_TOOLS,
+      ...noDoors,
       movementFor: () => srdMovement,
       newId: () => 'x',
     });

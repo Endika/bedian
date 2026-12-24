@@ -17,6 +17,7 @@ import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -61,6 +62,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
     move: createMoveHandler({
       store: boards,
       roles: boards,
+      ...noDoors,
       movementFor: () => srdMovement,
       visionFor: () => srdVision,
     }),
@@ -83,6 +85,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
     },
     combat,
     sha256: webCryptoSha256,
+    ...noDoors,
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   });

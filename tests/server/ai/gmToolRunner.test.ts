@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
-import type { GridMap } from '../../../src/domain/board/GridMap';
+import type { DoorState, GridMap } from '../../../src/domain/board/GridMap';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
@@ -10,13 +10,14 @@ import type { Walked } from '../../../src/server/ai/moveTool';
 import type { TravelReply } from '../../../src/server/ai/placeTravel';
 import { succeed } from '../../../src/server/ai/toolResult';
 import { createMoveHandler, type Stopped } from '../../../src/server/board/moveHandler';
+import { createOpenDoors, type OpenDoors } from '../../../src/server/board/openDoors';
 import { createPatchHandler, type PatchReply } from '../../../src/server/board/patchHandler';
 import type { SearchReply } from '../../../src/server/board/searchHandler';
 import { uuidFromKey } from '../../../src/server/combat/uuidFromKey';
 import type { RollReply } from '../../../src/server/dice/rollHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import type { ApplyReply } from '../../../src/server/rest/restApply';
-import { openMap, withTerrain, withWall } from '../../domain/board/moveFixtures';
+import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/moveFixtures';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
@@ -71,6 +72,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const keys: (string | undefined)[] = [];
   const stub: {
     move?: Walked;
+    doors?: Awaited<ReturnType<OpenDoors>>;
+    fighting?: boolean;
     roll?: RollReply;
     patch?: PatchReply;
     travel?: TravelReply;
@@ -95,6 +98,9 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     },
     sha256: webCryptoSha256,
     movementFor,
+    openDoors: (loaded, doors) =>
+      stub.doors ? Promise.resolve(stub.doors) : createOpenDoors(boards, visionFor)(loaded, doors),
+    inCombat: async (campaignId) => campaignId === BOARD_CAMPAIGN && stub.fighting === true,
     newId: () => KEY,
     rest: async (userId, body) => {
       rested.push({ userId, body });
@@ -124,6 +130,80 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   });
   return { boards, rolls, bodies, gifts, awards, stub, run, rng, combat, keys, searching, rested };
 }
+
+describe('move_token and the doors on the way', () => {
+  /** A corridor with Ana on its first cell and two doors: from the second cell to the third and from the fourth to the fifth. */
+  function corridor(first: DoorState, second: DoorState = 'open', speedFeet = 30) {
+    const door = (map: GridMap, x: number, state: DoorState) =>
+      withEdge(map, { x, y: 0 }, { x: x + 1, y: 0 }, { kind: 'door', state });
+    const map = door(door(openMap(6, 1), 1, first), 3, second);
+    const made = setup({ tokens: [boardToken({ id: T1, x: 0, y: 0, speedFeet })] }, map);
+    const go = (args: ToolCall['args'] = {}, x = 5) =>
+      made.run(context(), call('move_token', { tokenId: T1, x, y: 0, ...args }));
+    const states = () =>
+      made.boards.board.map.edges.vertical.flatMap((e) => ('state' in e ? [e.state] : []));
+    return { ...made, go, states };
+  }
+
+  test('opens the closed ones it goes through, says how many and leaves the rest', async () => {
+    const { go, states, boards } = corridor('closed', 'closed');
+    expect(await go({}, 2)).toMatchObject({
+      ok: true,
+      data: { cost: 10, openedDoors: 1, version: 9 },
+    });
+    expect(states()).toStrictEqual(['open', 'closed']);
+    expect(boards.board.tokens[0]).toMatchObject({ x: 2, y: 0 });
+  });
+
+  test('writes no door when none is shut on the way', async () => {
+    const { go, boards } = corridor('open', 'closed');
+    const result = await go({}, 3);
+    expect(result).toMatchObject({ ok: true });
+    expect(result.data).not.toHaveProperty('openedDoors');
+    expect(boards.saves).toBe(0);
+  });
+
+  test('is stopped by a locked one, until it is said to be open', async () => {
+    const { go, states } = corridor('closed', 'locked');
+    const refused = await go();
+    expect(refused).toMatchObject({ ok: false, code: 'door_locked', data: {} });
+    expect(refused).toHaveProperty('detail', expect.stringContaining('"unlock": true'));
+    expect(states()).toStrictEqual(['closed', 'locked']);
+    expect(await go({ unlock: true })).toMatchObject({ ok: true, data: { openedDoors: 2 } });
+    expect(states()).toStrictEqual(['open', 'open']);
+  });
+
+  test('says there is no route when no door would give one', async () => {
+    const { go } = corridor('closed', 'locked');
+    expect(await go({}, 9)).toMatchObject({ ok: false, code: 'no_route' });
+  });
+
+  test('in a combat opens only what leads where it gets this turn', async () => {
+    const far = corridor('closed', 'open', 20);
+    far.stub.fighting = true;
+    const refused = await far.go();
+    expect(refused).toMatchObject({ ok: false, code: 'door_too_far', data: {} });
+    expect(refused).toHaveProperty('detail', expect.stringContaining('nearer to the door'));
+    expect(far.states()).toStrictEqual(['closed', 'open']);
+    const near = corridor('closed', 'open', 25);
+    near.stub.fighting = true;
+    expect(await near.go()).toMatchObject({ ok: true, data: { openedDoors: 1 } });
+  });
+
+  test('goes on as far as it is told out of a combat', async () => {
+    const { go, stub, bodies } = corridor('closed', 'open', 5);
+    stub.move = { ok: true, version: 9, cost: 25 };
+    expect(await go()).toMatchObject({ ok: true, data: { openedDoors: 1 } });
+    expect(bodies.move).toMatchObject([{ version: 8 }]);
+  });
+
+  test('does not walk when the doors could not be opened', async () => {
+    const { go, stub, bodies } = corridor('closed');
+    stub.doors = { ok: false, error: 'stale_version' };
+    expect(await go()).toMatchObject({ ok: false, code: 'stale_version' });
+    expect(bodies.move).toStrictEqual([]);
+  });
+});
 
 describe('move_token that ends short', () => {
   const walked = (stopped: Stopped | null): Walked => ({
