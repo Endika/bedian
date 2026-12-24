@@ -9,6 +9,13 @@ test('each picture has its address under the base path', () => {
   expect(illustrations.portrait('creature:owlbear')).toBe('/bedian/creatures/owlbear.webp');
 });
 
+test('a background character shows the portrait of its script, or none', () => {
+  const illustrations = createContentIllustrations();
+  expect(illustrations.ambient('cantante-de-taberna')).toBe('/bedian/portraits/gente-juglar.webp');
+  expect(illustrations.ambient('guardia-de-ronda')).toBe('/bedian/creatures/guard.webp');
+  expect(illustrations.ambient('zorro-curioso')).toBeNull();
+});
+
 test('a spell shows its own picture, or that of its kind', () => {
   const illustrations = createContentIllustrations();
   expect(illustrations.spell('fireball')).toBe('/bedian/spells/own/fireball.webp');

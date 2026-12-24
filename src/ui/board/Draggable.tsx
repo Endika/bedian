@@ -12,11 +12,14 @@ export function Draggable({
   piece,
   caption,
   note,
+  face,
   props,
 }: {
   piece: NewPiece;
   caption: string;
   note?: string | undefined;
+  /** The address of the picture its token will wear, or null for the initial. */
+  face?: string | null | undefined;
   props: PieceHandlers;
 }) {
   return (
@@ -32,6 +35,9 @@ export function Draggable({
         }}
         onDragEnd={props.onDragEnd}
       >
+        {face ? (
+          <img class="piece-face" src={face} alt="" width={28} height={28} loading="lazy" />
+        ) : null}
         {caption}
       </span>
       {note && <span class="form-note">{note}</span>}

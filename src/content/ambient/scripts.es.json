@@ -1,7 +1,7 @@
 [
   {
     "id": "persona-compradora",
-    "name": "Persona compradora",
+    "name": "Gente de compras",
     "description": "Una persona que recorre los puestos del mercado regateando con desgana.",
     "category": "ciudad",
     "size": "medium",
@@ -18,7 +18,7 @@
   },
   {
     "id": "persona-vendedora-ambulante",
-    "name": "Persona vendedora ambulante",
+    "name": "Puesto ambulante",
     "description": "Una persona con una cesta colgada del cuello que ofrece su mercancía a quien pase.",
     "category": "ciudad",
     "size": "medium",
@@ -70,7 +70,7 @@
   },
   {
     "id": "persona-pregonera",
-    "name": "Persona pregonera",
+    "name": "Voz del pregón",
     "description": "Una persona subida a un cajón que anuncia las novedades de la ciudad a voz en grito.",
     "category": "ciudad",
     "size": "medium",
@@ -87,7 +87,7 @@
   },
   {
     "id": "persona-pidiendo-limosna",
-    "name": "Persona pidiendo limosna",
+    "name": "Mendicante",
     "description": "Una persona sentada junto a la fuente con las manos extendidas, que conoce todos los rumores del barrio.",
     "category": "ciudad",
     "size": "medium",
@@ -103,7 +103,7 @@
   },
   {
     "id": "servicio-de-sala",
-    "name": "Persona de servicio de sala",
+    "name": "Servicio de taberna",
     "description": "Una persona con una bandeja en alto que se desliza entre las mesas sin derramar una gota.",
     "category": "taberna",
     "size": "medium",
@@ -121,7 +121,7 @@
   },
   {
     "id": "cantante-de-taberna",
-    "name": "Persona cantante de taberna",
+    "name": "Juglar",
     "description": "Una persona con un laúd desafinado que anima la sala con canciones de todo tipo.",
     "category": "taberna",
     "size": "medium",
@@ -137,7 +137,7 @@
   },
   {
     "id": "parroquia-dormida",
-    "name": "Persona dormida sobre la mesa",
+    "name": "Siesta sobre la mesa",
     "description": "Una persona que ronca con la cara pegada a la mesa y una jarra vacía en la mano.",
     "category": "taberna",
     "size": "medium",
@@ -149,7 +149,7 @@
   },
   {
     "id": "persona-apostando-a-los-dados",
-    "name": "Persona apostando a los dados",
+    "name": "Apuestas a los dados",
     "description": "Una persona con la mirada fija en los dados, que desconfía de cualquiera que se acerque a la mesa.",
     "category": "taberna",
     "size": "medium",
@@ -166,7 +166,7 @@
   },
   {
     "id": "persona-peregrina",
-    "name": "Persona peregrina",
+    "name": "De peregrinaje",
     "description": "Una persona de capa polvorienta y bastón que avanza despacio hacia un santuario lejano.",
     "category": "camino",
     "size": "medium",
@@ -183,7 +183,7 @@
   },
   {
     "id": "persona-mercader-de-caravana",
-    "name": "Persona mercader de caravana",
+    "name": "Mercader de caravana",
     "description": "Una persona que vigila su carro cargado de sacos y barriles, siempre lista para negociar.",
     "category": "camino",
     "size": "medium",
@@ -262,7 +262,7 @@
   },
   {
     "id": "persona-prisionera",
-    "name": "Persona prisionera",
+    "name": "Rehén en la celda",
     "description": "Una persona encadenada a la pared de una celda, débil pero con la mirada despierta.",
     "category": "mazmorra",
     "size": "medium",
@@ -313,7 +313,7 @@
   },
   {
     "id": "persona-lenadora",
-    "name": "Persona leñadora",
+    "name": "Cortando leña",
     "description": "Una persona de brazos fuertes que parte troncos junto a una cabaña humeante.",
     "category": "naturaleza",
     "size": "medium",
@@ -346,7 +346,7 @@
   },
   {
     "id": "persona-acolita",
-    "name": "Persona acólita",
+    "name": "Aprendiz del templo",
     "description": "Una persona de túnica sencilla que enciende velas y barre las losas del templo.",
     "category": "templo",
     "size": "medium",
@@ -363,7 +363,7 @@
   },
   {
     "id": "persona-oficiante",
-    "name": "Persona oficiante",
+    "name": "Oficiante",
     "description": "Una persona de edad avanzada que dirige las plegarias y escucha a quien lo necesite.",
     "category": "templo",
     "size": "medium",
@@ -380,7 +380,7 @@
   },
   {
     "id": "persona-devota-rezando",
-    "name": "Persona devota rezando",
+    "name": "Rezando",
     "description": "Una persona arrodillada ante el altar, absorta en una plegaria silenciosa.",
     "category": "templo",
     "size": "medium",

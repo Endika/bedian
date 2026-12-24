@@ -79,6 +79,14 @@ describe('the ambient section of the panel of pieces', () => {
     expect(within(section()).getByRole('status').textContent).toBe('24 personajes');
   });
 
+  test('shows the face each one will wear on the board, and none where there is none', async () => {
+    await table();
+    const faceOf = async (name: string) =>
+      (await within(section()).findByText(name)).querySelector('img')?.getAttribute('src');
+    expect(await faceOf('Juglar')).toBe('/bedian/portraits/gente-juglar.webp');
+    expect(await faceOf('Zorro curioso')).toBeUndefined();
+  });
+
   test('says it is loading, and that it could not load', async () => {
     let fail: (reason: Error) => void = () => {};
     const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
