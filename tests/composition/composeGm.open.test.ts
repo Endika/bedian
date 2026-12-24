@@ -12,6 +12,8 @@ const OWNER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
 const JWT = 'aaa.bbb.ccc';
+/** The id the database takes for the first line of the opening of this campaign. */
+const OPENING_ID = '9e621d47-38fd-54ca-a3c7-8f1e1f2fac77';
 
 const narration: GameMasterResult = {
   ok: true,
@@ -135,7 +137,7 @@ describe('the open action through the composition', () => {
           p_visibility: 'all',
           p_audience: null,
           p_body: { text: 'La taberna os recibe con el fuego encendido.' },
-          p_request_key: `open:${CAMPAIGN}:0`,
+          p_request_key: OPENING_ID,
         },
       },
     ]);
