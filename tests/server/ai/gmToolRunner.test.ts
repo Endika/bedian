@@ -237,6 +237,28 @@ describe('move_token and the doors on the way', () => {
     ]);
   });
 
+  test('in a combat walks through the locked door it was told to open', async () => {
+    const { go, stub, states } = corridor('locked', 'open', 15);
+    stub.fighting = true;
+    expect(await go({ unlock: true })).toMatchObject({
+      ok: true,
+      data: { cost: 15, openedDoors: 1, stoppedAtX: 3 },
+    });
+    expect(states()).toStrictEqual(['open', 'open']);
+  });
+
+  test('gives up when the board changed while it asked for less', async () => {
+    const { go, stub, bodies } = corridor('open', 'open');
+    const answers = [
+      { ok: false, error: 'move_refused', reason: 'too_far', step: 3 },
+      { ok: false, error: 'stale_version' },
+    ] as const;
+    let asked = 0;
+    stub.moves = () => answers[asked++] as Walked;
+    expect(await go()).toMatchObject({ ok: false, code: 'stale_version' });
+    expect(bodies.move).toHaveLength(2);
+  });
+
   test('is refused with nothing left to walk, or for what is not the movement', async () => {
     for (const [reason, step] of [
       ['too_far', 0],

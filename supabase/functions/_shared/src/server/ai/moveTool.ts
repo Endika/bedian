@@ -4,7 +4,6 @@ import { asIfOpened, doorsOnTheWay } from '../../domain/board/doorsOnTheWay.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import { findPath, type Route } from '../../domain/board/findPath.ts';
 import { findPathNear } from '../../domain/board/findPathNear.ts';
-import type { MoveReason } from '../../domain/board/MoveError.ts';
 import { occupantsFor } from '../../domain/board/occupantsFor.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
@@ -77,10 +76,6 @@ const contextOf = (board: LoadedBoard, token: BoardToken) => ({
   occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
 });
 
-/** What is left of a walk refused at `step`: up to where the movement runs out, or one cell less when the token cannot stand on the last. */
-const shorter = (cells: readonly Cell[], reason: MoveReason, step: number): readonly Cell[] =>
-  cells.slice(0, reason === 'too_far' ? step : -1);
-
 /** The way of `token` to the cell or next to the token the call names, or why there is none to walk. */
 function routeFor(
   { args }: ToolCall,
@@ -148,22 +143,16 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
         ? fail(call, 'door_locked', {}, LOCKED_DOOR)
         : fail(call, planned.error);
     }
-    const { path, cost: length } = planned.route;
+    const { path } = planned.route;
     const mover = toMapToken(token);
     let cells: readonly Cell[] = path;
-    if (
-      !plain.ok &&
-      length > token.speedFeet &&
-      (await combats.current(context.campaignId)) !== null
-    ) {
+    if ((await combats.current(context.campaignId)) !== null) {
       const map = { ...asIfOpened(board.map, true), tokens: board.tokens.map(toMapToken) };
       const judge = () => validateMove(map, mover, cells, policy, contextOf(board, token));
       for (let judged = judge(); !judged.ok; judged = judge()) {
-        cells = shorter(cells, judged.error.reason, judged.error.step);
+        cells = cells.slice(0, judged.error.step);
       }
-      if (cells.length === 0) {
-        return refusal(call, { ok: false, error: 'move_refused', reason: 'too_far', step: 0 });
-      }
+      if (cells.length === 0) return fail(call, 'move_refused', { reason: 'too_far', step: 0 });
     }
     const doors = doorsOnTheWay(board.map, mover, cells).map(({ edge }) => edge);
     let { version: at } = board;
@@ -180,7 +169,7 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
       reply.error === 'move_refused' &&
       (reply.reason === 'too_far' || cells.length < path.length)
     ) {
-      cells = shorter(cells, reply.reason, reply.step);
+      cells = cells.slice(0, reply.step);
       if (cells.length === 0) break;
       reply = await walk();
     }
