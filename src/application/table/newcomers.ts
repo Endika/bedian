@@ -4,18 +4,20 @@ import { PARTY_VIEWER } from '../board/table/viewpoints';
 import type { Seat } from '../campaign/CampaignSeats';
 
 /**
- * The main characters with a seat and no token beside the party that stands on this board, which the person looking may
- * bring to it: their own, or anybody's for whoever made the table. With no party here there is nobody to join.
+ * The main characters with a seat and no token on this board, which the person looking may bring to it: their own, or
+ * anybody's for whoever made the table. With no party here they wait for the story to have `begun`, which is what takes
+ * the party to its first map.
  */
 export function newcomersOf(
   seats: readonly Pick<Seat, 'isMe' | 'characters'>[],
   tokens: readonly Pick<BoardToken, 'side' | 'characterId'>[],
   isGm: boolean,
+  begun: boolean,
 ): string[] {
   const here = tokens
     .filter(({ side, characterId }) => side === 'party' && characterId !== null)
     .map(({ characterId }) => characterId);
-  if (here.length === 0) return [];
+  if (here.length === 0 && !begun) return [];
   return seats
     .filter(({ isMe }) => isGm || isMe)
     .flatMap(({ characters }) => characters)

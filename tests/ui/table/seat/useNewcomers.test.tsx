@@ -10,9 +10,17 @@ const seat = (id: string, isMe: boolean) =>
   ({ isMe, characters: [{ id, name: id, principal: true }] }) as unknown as Seat;
 const token = (characterId: string) => ({ side: 'party', characterId }) as unknown as BoardToken;
 
-function Table({ active, tokens }: { active: boolean; tokens: readonly BoardToken[] }) {
+function Table({
+  active,
+  tokens,
+  begun = false,
+}: {
+  active: boolean;
+  tokens: readonly BoardToken[];
+  begun?: boolean;
+}) {
   const seats = [seat('runa', false), seat('odei', true)];
-  useNewcomers({ active, boardId: 'b', seats, tokens, isGm: false });
+  useNewcomers({ active, boardId: 'b', seats, tokens, isGm: false, begun });
   return null;
 }
 
@@ -32,4 +40,18 @@ test('brings the own character once, when the table lets it and it is missing', 
   rerender(at(true, [token('runa'), token('odei')]));
   await Promise.resolve();
   expect(gather).toHaveBeenCalledTimes(1);
+});
+
+test('brings the first character of all once the story has begun', async () => {
+  const gather = vi.fn(async () => ({ ok: true, value: { placed: 1, version: 8 } }));
+  const board = { viewAs: async () => ({ ok: true, value: { version: 7 } }), gather };
+  const at = (begun: boolean) => (
+    <ServicesProvider services={{ board } as unknown as Services}>
+      <Table active tokens={[]} begun={begun} />
+    </ServicesProvider>
+  );
+  const { rerender } = render(at(false));
+  expect(gather).not.toHaveBeenCalled();
+  rerender(at(true));
+  await waitFor(() => expect(gather).toHaveBeenCalledWith('b', 7));
 });
