@@ -18,11 +18,11 @@ const asSeenByPlayers = (edge: Edge): Edge =>
 
 /**
  * The map as players may hold it, from the whole one. An undiscovered secret door is a plain wall (a
- * discovered one is stored as a door), and the zones, the tokens and every light are left out: tokens
+ * discovered one is stored as a door), and the zones, the tokens, where the party left from and every light are left out: tokens
  * are served by their own table, and lights by `lightsOfExplored`, as they depend on what the party
  * has explored, which a stored copy of the map cannot follow.
  */
-export function projectMapForPlayers(map: GridMap): GridMap {
+export function projectMapForPlayers({ leftAt: _, ...map }: GridMap): GridMap {
   return {
     ...map,
     edges: {

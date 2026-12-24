@@ -493,6 +493,22 @@ describe('the diagonal walls of the map', () => {
   });
 });
 
+describe('where the party left the map from', () => {
+  test('is written once it has left, and read back as it was', () => {
+    expect(dataOf(simpleMap())).not.toHaveProperty('leftAt');
+    const data = dataOf(simpleMap({ leftAt: { x: 2, y: 3 } }));
+    expect(migrateMapData(data, 3)?.leftAt).toStrictEqual({ x: 2, y: 3 });
+    expect(migrateMapData(dataOf(simpleMap()), 3)).not.toHaveProperty('leftAt');
+  });
+
+  test('is refused when it is not a cell', () => {
+    const data = dataOf(simpleMap());
+    for (const leftAt of [null, 'door', { x: 1 }, { x: 1.5, y: 2 }]) {
+      expect(migrateMapData({ ...data, leftAt }, 3)).toBeNull();
+    }
+  });
+});
+
 describe('the props of the map', () => {
   const furnished = (): GridMap =>
     simpleMap({

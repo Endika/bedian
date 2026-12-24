@@ -75,6 +75,8 @@ export type MapData = {
   diagonals?: string;
   /** Written only while the map has props, for the same reason as `gridShown`. */
   props?: PlacedProp[];
+  /** Written only once the party has left the map, for the same reason as `gridShown`. */
+  leftAt?: { x: number; y: number };
 };
 
 /** What version 3 stored: the map before it had a floor. */
@@ -383,20 +385,24 @@ type Optionals = {
   flags: Flags;
   diagonals: string | undefined;
   props: PlacedProp[] | undefined;
+  leftAt: { x: number; y: number } | undefined;
 };
+
+const parseCell = shape({ x: integer, y: integer });
 
 /**
  * The data without its optional fields, which any version may carry; null when the data is no record,
- * a flag is not a boolean, the diagonals are not text or the props are not a list of props.
+ * a flag is not a boolean, the diagonals are not text, the props are not a list of props or the cell the party left from is not a cell.
  */
 function splitFlags(raw: unknown): Optionals | null {
   if (!isObject(raw)) return null;
-  const { gridShown = true, wallsShown = true, diagonals, props, ...rest } = raw;
+  const { gridShown = true, wallsShown = true, diagonals, props, leftAt, ...rest } = raw;
   const grid = readOrNull(boolean, gridShown);
   const walls = readOrNull(boolean, wallsShown);
   const crossing = diagonals === undefined ? undefined : readOrNull(string, diagonals);
   const furniture = props === undefined ? undefined : readOrNull(parseProps, props);
-  if (grid === null || walls === null || furniture === null) return null;
+  const left = leftAt === undefined ? undefined : readOrNull(parseCell, leftAt);
+  if (grid === null || walls === null || furniture === null || left === null) return null;
   // Stryker disable next-line ConditionalExpression: equivalent, what is no text does not unpack to the cells either
   if (crossing === null) return null;
   return {
@@ -404,6 +410,7 @@ function splitFlags(raw: unknown): Optionals | null {
     flags: { gridShown: grid, wallsShown: walls },
     diagonals: crossing,
     props: furniture,
+    leftAt: left,
   };
 }
 
@@ -418,7 +425,7 @@ function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | 
 /**
  * The stored data of a schema version, in the shape of the current map; null when it cannot be read.
  * Data without `gridShown` or `wallsShown`, which is every map written before they could be hidden, shows them;
- * data without `diagonals` has none, and data without `props` has none.
+ * data without `diagonals` has none, and data without `props` or `leftAt` has none.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   const split = splitFlags(raw);
@@ -427,7 +434,13 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
   if (body === null) return null;
   const diagonals = unpackDiagonals(split.diagonals, body.width * body.height);
   return (
-    diagonals && { ...body, ...split.flags, diagonals, ...(split.props && { props: split.props }) }
+    diagonals && {
+      ...body,
+      ...split.flags,
+      diagonals,
+      ...(split.props && { props: split.props }),
+      ...(split.leftAt && { leftAt: split.leftAt }),
+    }
   );
 }
 
@@ -462,6 +475,7 @@ export function packMap(map: GridMap): MapData {
       ),
     }),
     ...(props.length > 0 && { props: [...props] }),
+    ...(map.leftAt && { leftAt: map.leftAt }),
     ...(!map.gridShown && { gridShown: false as const }),
     ...(!map.wallsShown && { wallsShown: false as const }),
   };

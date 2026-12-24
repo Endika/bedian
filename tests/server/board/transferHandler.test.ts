@@ -134,11 +134,31 @@ describe('taking the party to another board', () => {
     expect(written).toHaveLength(1);
     const [transfer] = written as [Transfer];
     expect(transfer.from.sight.seen).toStrictEqual([id(3)]);
-    expect(transfer.from).toMatchObject({ boardId: FROM, version: 4, whole: null });
+    expect(transfer.from).toMatchObject({ boardId: FROM, version: 4 });
     expect(transfer.to).toMatchObject({ boardId: TO, version: 4, whole: null });
     expect(transfer.moves).toStrictEqual([
       { id: id(1), x: 3, y: 4 },
       { id: id(2), x: 4, y: 4 },
+    ]);
+  });
+
+  test('remembers on the old map the cell of the first of the party, not that of a placeholder or a companion', async () => {
+    const tokens = [
+      boardToken({ id: id(8), x: 7, y: 7, ownerId: null, characterId: null }),
+      ...group,
+    ];
+    const { run, written } = setup({ boards: [origin({ tokens }), loaded(TO)] });
+    await run();
+    expect(written[0]?.from.whole?.leftAt).toStrictEqual({ x: 1, y: 1 });
+  });
+
+  test('comes back to where it left the new map from', async () => {
+    const map = { ...openMap(10, 10), fog: false, leftAt: { x: 8, y: 2 } };
+    const { run, written } = setup({ boards: [origin(), loaded(TO, { map })] });
+    await run();
+    expect(written[0]?.moves).toStrictEqual([
+      { id: id(1), x: 7, y: 1 },
+      { id: id(2), x: 8, y: 1 },
     ]);
   });
 

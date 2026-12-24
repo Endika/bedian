@@ -263,4 +263,6 @@ export type GridMap = {
   ambientLight: AmbientLight;
   /** Whether sight is computed and the unseen is hidden; without fog the whole map shows from the start. */
   fog: boolean;
+  /** The cell the party left the map from, to come back to; a map it has never left does not carry it. Never shown to players. */
+  leftAt?: { x: number; y: number };
 };

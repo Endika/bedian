@@ -9,14 +9,18 @@ import { regionsOf } from './regions.ts';
 
 type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 
-/** The numbers of the regions, nearest first by the cell of each that lies nearest to the middle of the map, then by scan order. */
-function regionsByCentre(map: GridMap, regions: readonly (readonly number[])[]): number[] {
+/** The numbers of the regions, nearest first by the cell of each that lies nearest to the point, then by scan order. */
+function regionsNearest(
+  map: GridMap,
+  regions: readonly (readonly number[])[],
+  point: Cell,
+): number[] {
   const nearest = regions.map((cells) =>
     Math.min(
       ...cells.map(
         (cell) =>
-          ((cell % map.width) + 0.5 - map.width / 2) ** 2 +
-          (Math.floor(cell / map.width) + 0.5 - map.height / 2) ** 2,
+          ((cell % map.width) + 0.5 - point.x) ** 2 +
+          (Math.floor(cell / map.width) + 0.5 - point.y) ** 2,
       ),
     ),
   );
@@ -27,7 +31,7 @@ function regionsByCentre(map: GridMap, regions: readonly (readonly number[])[]):
 /**
  * Where each token of a formation goes on a board whose party has just arrived: every token on ground a
  * creature can stand on (`openGroundOf`), and all of them in one walkable region, the first of the map,
- * counting from the one nearest to its middle, that has room for all. The tokens whose place by the
+ * counting from the one nearest to the cell `around` (the middle of the map when there is none), that has room for all. The tokens whose place by the
  * formation (its corner on `corner`) is a free cell of that region keep it, and the others take the cell
  * of the region nearest to it, in the order of the formation. The spots come in the order of the formation.
  * With no region that has room for all of them there is no plan.
@@ -37,6 +41,7 @@ export function planArrival(
   corner: Cell,
   map: GridMap,
   others: readonly Occupant[],
+  around?: Cell,
 ): PastePlan {
   const ground = openGroundOf(map);
   const regions = regionsOf(map, ground);
@@ -46,7 +51,10 @@ export function planArrival(
     size: FOOTPRINT_OF[token.category],
     wanted: { x: corner.x + token.dx, y: corner.y + token.dy },
   }));
-  for (const region of regionsByCentre(map, regions)) {
+  const point = around
+    ? { x: around.x + 0.5, y: around.y + 0.5 }
+    : { x: map.width / 2, y: map.height / 2 };
+  for (const region of regionsNearest(map, regions, point)) {
     const stands = (taken: readonly Occupant[], size: number, at: Cell): boolean =>
       refusalToPlace(map, taken, size, at) === null &&
       regionOf.get(at.y * map.width + at.x) === region &&
