@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { HpState } from '../../domain/board/hitPoints';
-import { type Badge, badgesOf } from '../board/table/conditionLabels';
+import { type Badge, badgesOfToken } from '../board/table/conditionLabels';
 import { barFill, HP_STATE_LABELS, hpMarks } from '../board/table/hitPointBars';
 import { portraitInitial } from '../gamelog/chatLines';
 import type { CombatEntry, CombatView } from './CombatGateway';
@@ -51,7 +51,7 @@ export function combatRows(
             fill: mark.numbers && barFill(mark.numbers),
           }
         : null,
-      badges: alone === undefined ? [] : badgesOf(alone),
+      badges: alone === undefined ? [] : badgesOfToken(alone),
     };
   });
 }

@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { type Badge, badgesOf } from './conditionLabels';
+import { type Badge, badgesOfToken } from './conditionLabels';
 
 /** The badges of a token that carries conditions or exhaustion, with where it stands. */
 export type ConditionMark = {
@@ -12,10 +12,10 @@ export type ConditionMark = {
   text: string;
 };
 
-/** The marks of the tokens that carry a condition or a level of exhaustion; the server sends only those the person may read. */
+/** The marks of the tokens that are dead or carry a condition or a level of exhaustion; the server sends only those the person may read. */
 export function conditionMarks(tokens: readonly BoardToken[]): ConditionMark[] {
   return tokens.flatMap((token) => {
-    const badges = badgesOf(token);
+    const badges = badgesOfToken(token);
     const { id, x, y, size } = token;
     return badges.length === 0
       ? []

@@ -32,7 +32,7 @@ const refusal = (code: ValidationIssueCode, subject: string): LevelUpResult => (
  * Takes the level, if the XP, the class and every pick allow it: the hit points rolled or fixed,
  * the subclass, what the new features ask for, the feats and their increases, the skills and tools
  * of a class joined, and the spells after the level. The character it gives has the hit points
- * the level adds on top of its current ones.
+ * the level adds on top of its current ones, unless it has none left: a level raises nobody from the ground.
  */
 export function srdApplyLevelUp(
   character: Character,
@@ -94,6 +94,7 @@ export function srdApplyLevelUp(
   if (afterIssues.some(isBlocking)) {
     return { ok: false, issues: afterIssues };
   }
+  const { current } = next.hitPoints;
   const extra =
     srdDerivation.derive(next, profile).maxHitPoints -
     srdDerivation.derive(character, profile).maxHitPoints;
@@ -102,7 +103,7 @@ export function srdApplyLevelUp(
     warnings: [...issues, ...afterIssues],
     character: {
       ...next,
-      hitPoints: { ...next.hitPoints, current: next.hitPoints.current + extra },
+      hitPoints: { ...next.hitPoints, current: current > 0 ? current + extra : current },
     },
   };
 }

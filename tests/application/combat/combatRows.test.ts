@@ -65,6 +65,17 @@ describe('the rows of the order', () => {
     });
   });
 
+  test('say that a character is dead in place of its conditions', () => {
+    const dead = {
+      ...aria,
+      characterId: 'c1',
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    };
+    expect(combatRows(view, [dead], false)[0]?.badges).toStrictEqual([
+      { name: 'Muerto', code: '†' },
+    ]);
+  });
+
   test('skip the ids the board does not show, and use the first that it does', () => {
     const one = combatView([entry({ tokenIds: ['gone', 'g1'], count: 2 })]);
     expect(combatRows(one, [goblin], false)[0]?.tokenId).toBe('g1');
