@@ -8,20 +8,10 @@ import {
 } from '../../../src/application/table/tabs';
 
 describe('the tabs on offer', () => {
-  test('a narrow screen has the board as a tab', () => {
-    expect(visibleTabs(false, false, false, false)).toEqual(['board', 'chat']);
-  });
-
-  test('the combat has a tab, after the board, only on a narrow screen and while there is one', () => {
-    expect(visibleTabs(true, false, true, true)).toEqual([
-      'board',
-      'combat',
-      'chat',
-      'sheet',
-      'copilot',
-    ]);
-    expect(visibleTabs(false, false, false, true)).toEqual(['board', 'combat', 'chat']);
-    expect(visibleTabs(false, true, true, true)).toEqual(['chat', 'sheet']);
+  test('the chat always, then the sheet when there is one to read and the copilot', () => {
+    expect(visibleTabs(false, false)).toStrictEqual(['chat']);
+    expect(visibleTabs(true, false)).toStrictEqual(['chat', 'copilot']);
+    expect(visibleTabs(true, true)).toStrictEqual(['chat', 'sheet', 'copilot']);
   });
 });
 
@@ -33,22 +23,22 @@ describe('the tab shown', () => {
   });
 
   test('is the chat when the one chosen is gone', () => {
-    expect(shownTab('board', tabs)).toBe('chat');
+    expect(shownTab('sheet', tabs)).toBe('chat');
     expect(shownTab('copilot', ['chat'])).toBe('chat');
   });
 });
 
 describe('the arrow keys', () => {
-  const tabs: readonly TableTab[] = ['board', 'chat', 'copilot'];
+  const tabs: readonly TableTab[] = ['sheet', 'chat', 'copilot'];
 
   test('go to the next tab and wrap at the end', () => {
-    expect(moveTab(tabs, 'board', 'ArrowRight')).toBe('chat');
-    expect(moveTab(tabs, 'copilot', 'ArrowRight')).toBe('board');
+    expect(moveTab(tabs, 'sheet', 'ArrowRight')).toBe('chat');
+    expect(moveTab(tabs, 'copilot', 'ArrowRight')).toBe('sheet');
   });
 
   test('go to the previous tab and wrap at the start', () => {
     expect(moveTab(tabs, 'copilot', 'ArrowLeft')).toBe('chat');
-    expect(moveTab(tabs, 'board', 'ArrowLeft')).toBe('copilot');
+    expect(moveTab(tabs, 'sheet', 'ArrowLeft')).toBe('copilot');
   });
 
   test('any other key moves nothing', () => {

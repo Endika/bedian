@@ -116,7 +116,7 @@ describe('the die on the board', () => {
     expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
   });
 
-  test('is not thrown on a narrow screen, where the board is out of sight: the roll is written at once and the tab stays', async () => {
+  test('is not thrown on a narrow screen, with the chat over the board: the roll is written at once and the board stays away', async () => {
     vi.stubGlobal(
       'matchMedia',
       vi.fn(() => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} })),
@@ -124,12 +124,12 @@ describe('the die on the board', () => {
     const { open } = await sitAtBoard('player');
     open();
     await screen.findByRole('application', { name: /^Tablero La cripta/ });
-    fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
     fireEvent.click(screen.getByLabelText('Hacer una tirada de dados'));
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
     await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
     expect(document.querySelector('.flat-die')).toBeNull();
-    expect(screen.getByRole('tab', { name: 'Chat', selected: true })).toBeTruthy();
+    expect(document.getElementById('table-panel-board')?.dataset.shown).toBe('false');
     expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
   });
 
@@ -153,7 +153,7 @@ describe('the die on the board', () => {
       await waitFor(() =>
         expect(boardStage().querySelector('.die-overlay .flat-die-value')).toBeTruthy(),
       );
-      fireEvent.click(screen.getByRole('tab', { name: 'Chat' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
       await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
       expect(isLocked(screen.getByRole('button', { name: 'Tirar un d6' }))).toBe(false);
     });

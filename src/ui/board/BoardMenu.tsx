@@ -20,7 +20,10 @@ export function BoardMenu({ choice, combatOn }: Props) {
   return (
     <details class="table-board-menu" ref={menu}>
       <summary class="button button-quiet">
-        <span class="table-board-menu-name">Mapa: {shown.name}</span>
+        <span class="table-board-menu-name">
+          <span class="narrow-hidden">Mapa: </span>
+          {shown.name}
+        </span>
       </summary>
       <div class="table-board-pick">
         {boards.length > 1 ? (

@@ -7,10 +7,10 @@ import { TableTabs } from '../../../src/ui/table/TableTabs';
 afterEach(cleanup);
 
 function Harness({ unread = 0 }: { unread?: number }) {
-  const [selected, setSelected] = useState<TableTab>('board');
+  const [selected, setSelected] = useState<TableTab>('sheet');
   return (
     <TableTabs
-      tabs={['board', 'chat', 'copilot']}
+      tabs={['sheet', 'chat', 'copilot']}
       selected={selected}
       onSelect={setSelected}
       unread={unread}
@@ -24,13 +24,13 @@ test('is a tablist of tabs with the chosen one selected and the others out of th
   render(<Harness />);
   expect(screen.getByRole('tablist').getAttribute('aria-label')).toBe('Partes de la mesa');
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-    'Tablero',
+    'Ficha',
     'Chat',
     'Copiloto',
   ]);
-  expect(selected()).toBe('Tablero');
+  expect(selected()).toBe('Ficha');
   expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('tabindex')).toBe('-1');
-  expect(screen.getByRole('tab', { name: 'Tablero' }).getAttribute('tabindex')).toBe('0');
+  expect(screen.getByRole('tab', { name: 'Ficha' }).getAttribute('tabindex')).toBe('0');
   expect(screen.getByRole('tab', { name: 'Chat' }).getAttribute('aria-controls')).toBe(
     'table-panel-chat',
   );
@@ -45,7 +45,7 @@ test('a click chooses the tab', () => {
 
 test('the arrow keys choose the next tab and move the focus to it', () => {
   render(<Harness />);
-  fireEvent.keyDown(screen.getByRole('tab', { name: 'Tablero' }), { key: 'ArrowRight' });
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Ficha' }), { key: 'ArrowRight' });
   expect(selected()).toBe('Chat');
   expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Chat' }));
   fireEvent.keyDown(screen.getByRole('tab', { name: 'Chat' }), { key: 'End' });
@@ -55,11 +55,11 @@ test('the arrow keys choose the next tab and move the focus to it', () => {
 
 test('another key leaves the tab as it is', () => {
   render(<Harness />);
-  const notPrevented = fireEvent.keyDown(screen.getByRole('tab', { name: 'Tablero' }), {
+  const notPrevented = fireEvent.keyDown(screen.getByRole('tab', { name: 'Ficha' }), {
     key: 'a',
   });
   expect(notPrevented).toBe(true);
-  expect(selected()).toBe('Tablero');
+  expect(selected()).toBe('Ficha');
 });
 
 test('the unread lines are told on the chat tab, and only there', () => {

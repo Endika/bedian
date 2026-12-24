@@ -145,7 +145,7 @@ describe('the bar of the turn', () => {
       within(group)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toStrictEqual(['Esprintar', 'Destrabarse', 'Esquivar']);
+    ).toStrictEqual(['Esprintar', 'Destrabarse', 'Esquivar', 'Más…']);
   });
 
   test('sends the act with the creature of the person, and says it is done', async () => {
@@ -211,6 +211,16 @@ describe('the bar of the turn', () => {
     expect(within(group).queryByText(/hecho con/)).toBeNull();
   });
 
+  test('keeps the less used actions behind «Más…», for a screen with little room', async () => {
+    await table(createFakeCombat(ownTurn()));
+    const actions = (await bar()).querySelector('.turn-bar-actions') as HTMLElement;
+    expect(actions.dataset.more).toBe('false');
+    fireEvent.click(within(actions).getByRole('button', { name: 'Más…', expanded: false }));
+    expect(actions.dataset.more).toBe('true');
+    fireEvent.click(within(actions).getByRole('button', { name: 'Menos', expanded: true }));
+    expect(actions.dataset.more).toBe('false');
+  });
+
   test('offers to stand up only to a prone creature', async () => {
     const combat = createFakeCombat(ownTurn());
     await table(combat, (world) => {
@@ -222,7 +232,7 @@ describe('the bar of the turn', () => {
       within(group)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toStrictEqual(['Levantarse', 'Esprintar', 'Destrabarse', 'Esquivar']);
+    ).toStrictEqual(['Levantarse', 'Esprintar', 'Destrabarse', 'Esquivar', 'Más…']);
     fireEvent.click(within(group).getByRole('button', { name: 'Levantarse' }));
     await waitFor(() =>
       expect(combat.acts[0]?.act).toStrictEqual({ kind: 'action', action: 'stand' }),
@@ -278,6 +288,27 @@ describe('«Atacar»', () => {
       act: { kind: 'attack', targetId: ORC, source: { weaponId: expect.any(String) } },
     });
     expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
+  });
+
+  test('brings the board back on a narrow screen that had it out of sight, to choose the target', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: false,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    await sheetTable(createFakeCombat(ownTurn()));
+    const board = document.getElementById('table-panel-board') as HTMLElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Agrandar el chat' }));
+    fireEvent.click(await attack());
+    expect(board.dataset.shown).toBe('false');
+    fireEvent.click(within(picker()).getAllByRole('button')[0] as HTMLElement);
+    await waitFor(() => expect(board.dataset.shown).toBe('true'));
+    fireEvent.click(within(picker()).getByRole('button', { name: 'Cancelar' }));
+    expect(board.dataset.shown).toBe('true');
   });
 
   test('goes straight to the target when the sheet has only one attack', async () => {
