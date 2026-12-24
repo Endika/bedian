@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.307.10](https://github.com/Endika/bedian/compare/v0.307.9...v0.307.10) (2026-12-24)
+
+
+### Bug Fixes
+
+* bring the party in by the entrance of a map, and back to where it left it ([76294e0](https://github.com/Endika/bedian/commit/76294e0f3eee177898f5f7403330f2c66d95decd))
+
 ## [0.307.9](https://github.com/Endika/bedian/compare/v0.307.8...v0.307.9) (2026-12-24)
 
 
