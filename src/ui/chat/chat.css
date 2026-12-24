@@ -155,6 +155,7 @@
 
 .chat-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
 }
 
@@ -309,5 +310,25 @@
   .chat-how .chat-mode,
   .chat-how .chat-speaker select {
     min-height: 2.25rem;
+  }
+}
+
+/* On a phone the kinds of message and who speaks share a row. */
+@media (max-width: 40rem) {
+  .chat-how {
+    flex-wrap: nowrap;
+  }
+
+  .chat-how > .chat-modes {
+    flex: 3 1 0;
+  }
+
+  .chat-how > .chat-speaker {
+    flex: 1 1 5rem;
+  }
+
+  .chat-how .chat-mode {
+    padding: 0 var(--space-1);
+    font-size: 0.875rem;
   }
 }

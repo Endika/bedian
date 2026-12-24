@@ -253,20 +253,20 @@ main {
     max-width: 120rem;
     padding-inline: var(--space-3);
   }
+}
 
-  .shell[data-table='true'] > main {
-    flex: none;
-    box-sizing: border-box;
-    min-height: 100dvh;
-  }
+.shell[data-table='true'] > main {
+  flex: none;
+  box-sizing: border-box;
+  min-height: 100dvh;
+}
 
-  .shell[data-table='true'] > main > .container {
-    display: flex;
-    flex-direction: column;
-    height: calc(100dvh - 2 * var(--space-2));
-  }
+.shell[data-table='true'] > main > .container {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 2 * var(--space-2));
+}
 
-  .shell[data-table='true'] > main > .container > :not(.table-stage) {
-    flex: none;
-  }
+.shell[data-table='true'] > main > .container > :not(.table-stage) {
+  flex: none;
 }

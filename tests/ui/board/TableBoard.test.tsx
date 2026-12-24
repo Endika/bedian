@@ -959,7 +959,7 @@ describe('what the table is told as it happens', () => {
 });
 
 describe('deleting a board', () => {
-  const MENU = 'Mapa: La cripta';
+  const menuName = () => document.querySelector('.table-board-menu-name');
   const askToDelete = () => {
     fireEvent.click(screen.getByRole('button', { name: 'Borrar este tablero' }));
     return screen.getByRole('alertdialog');
@@ -971,7 +971,8 @@ describe('deleting a board', () => {
     const gm = await tableWorld('gm', [cripta]);
     open(gm);
     await screen.findByRole('application');
-    expect(screen.getByText(MENU).closest('summary')?.closest('.table-header')).toBeTruthy();
+    expect(menuName()?.textContent).toBe('Mapa: La cripta');
+    expect(menuName()?.closest('summary')?.closest('.table-header')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Borrar este tablero' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Tablero' })).toBeNull();
     cleanup();
@@ -979,7 +980,7 @@ describe('deleting a board', () => {
     open(player);
     await screen.findByRole('application');
     expect(screen.queryByRole('button', { name: 'Borrar este tablero' })).toBeNull();
-    expect(screen.queryByText(MENU)).toBeNull();
+    expect(menuName()).toBeNull();
   });
 
   test('asks first, by name, with what is lost and what stays, and the safe answer has the focus', async () => {

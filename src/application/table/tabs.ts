@@ -1,26 +1,14 @@
-export type TableTab = 'board' | 'combat' | 'chat' | 'sheet' | 'copilot';
+export type TableTab = 'chat' | 'sheet' | 'copilot';
 
 export const TAB_LABELS: Readonly<Record<TableTab, string>> = {
-  board: 'Tablero',
-  combat: 'Combate',
   chat: 'Chat',
   sheet: 'Ficha',
   copilot: 'Copiloto',
 };
 
-/**
- * The tabs to offer, in order; with room the board is the left column and has no tab, and the combat sits over
- * the chat. The sheet has a tab when there is a sheet to read, and the combat while there is one.
- */
-export function visibleTabs(
-  withCopilot: boolean,
-  wide: boolean,
-  withSheet: boolean,
-  withCombat: boolean,
-): readonly TableTab[] {
+/** The tabs to offer, in order; the sheet has one when there is a sheet to read. */
+export function visibleTabs(withCopilot: boolean, withSheet: boolean): readonly TableTab[] {
   return [
-    ...(wide ? [] : (['board'] as const)),
-    ...(wide || !withCombat ? [] : (['combat'] as const)),
     'chat',
     ...(withSheet ? (['sheet'] as const) : []),
     ...(withCopilot ? (['copilot'] as const) : []),

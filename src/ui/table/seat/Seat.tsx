@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useCallback, useMemo, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../../application/board/BoardGateway';
 import {
   GM_VIEWER,
   openingViewer,
   PARTY_VIEWER,
 } from '../../../application/board/table/viewpoints';
-import type { CombatView } from '../../../application/combat/CombatGateway';
 import { fightOn } from '../../../application/effects/combatDice';
 import { withBase } from '../../../application/navigation/paths';
 import { mayAskForRest } from '../../../application/rest/askForRest';
+import type { Split } from '../../../application/table/split';
 import { shownTab, type TableTab, visibleTabs } from '../../../application/table/tabs';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { type BoardChoice, BoardMenu } from '../../board/BoardMenu';
@@ -28,7 +28,7 @@ import { QuickStart } from '../QuickStart';
 import { SheetPanel } from '../SheetPanel';
 import { StartAdventure } from '../StartAdventure';
 import { TableHeader } from '../TableHeader';
-import { panelId, TableTabs, tabId } from '../TableTabs';
+import { TableTabs } from '../TableTabs';
 import { TurnBanner } from '../TurnBanner';
 import { useChatUnread } from '../useChatUnread';
 import { useReading } from '../useReading';
@@ -42,6 +42,7 @@ import '../layout.css';
 import { Panel } from './Panel';
 import { QuickHint } from './QuickHint';
 import { Rolling } from './Rolling';
+import { SplitHandle } from './SplitHandle';
 import { ThrownDie } from './ThrownDie';
 import { useNames } from './useNames';
 import { useNewcomers } from './useNewcomers';
@@ -84,15 +85,19 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const viewerOfTable = role === null ? null : isGm ? (lookingFrom ?? opening) : PARTY_VIEWER;
   const combat = useCombat(campaignId, viewerOfTable, turn.pushOn);
   const wide = useWide();
-  const [selectedTab, setSelectedTab] = useState<TableTab>('board');
+  const [selectedTab, setSelectedTab] = useState<TableTab>('chat');
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
   const [cellFeet, setCellFeet] = useState<number | null>(null);
   const sheet = useSheetShown(boardTokens, { userId, isGm }, seats);
   const withCopilot = isGm && gmMode === 'copiloto';
-  const tabs = visibleTabs(withCopilot, wide, sheet.target !== null, combat.view !== null);
+  const tabs = visibleTabs(withCopilot, sheet.target !== null);
   const alone = tabs.length < 2;
   const tab = shownTab(selectedTab, tabs);
-  const boardVisible = wide || tab === 'board';
+  const [asked, setSplit] = useState<Split>('half');
+  const split = wide ? 'half' : asked;
+  const boardVisible = split !== 'panel';
+  const panelVisible = split !== 'board';
+  const chatVisible = panelVisible && tab === 'chat';
   const [reading, setReading] = useReading(wide);
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
@@ -122,7 +127,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         : { ...record, events: record.events.filter(({ seq }) => !hold.withheld.has(seq)) },
     [record, hold.withheld],
   );
-  const unread = useChatUnread(told.events, told.loaded, tab === 'chat');
+  const unread = useChatUnread(told.events, told.loaded, chatVisible);
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const [aim, setAim] = useState<Aim | null>(null);
   const [sheetSaved, setSheetSaved] = useState<string | null>(null);
@@ -135,9 +140,15 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   });
   const names = useNames(userId, seats, boardTokens);
 
-  const combatPanel = (shown: CombatView) => (
-    <CombatPanel combat={shown} tokens={boardTokens} whole={asGm} speakers={names.speakers} />
-  );
+  const openTab = (chosen: TableTab) => {
+    setSelectedTab(chosen);
+    setSplit((now) => (now === 'board' ? 'half' : now));
+  };
+  // A target is chosen on the board, so it has to be in sight.
+  const aimAt = useCallback((next: Aim | null) => {
+    setAim(next);
+    if (next !== null) setSplit((now) => (now === 'panel' ? 'half' : now));
+  }, []);
 
   const arrive = (boardId: string) =>
     setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
@@ -179,8 +190,15 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         />
       ) : null}
       {quick && arrival ? <QuickHint /> : null}
-      <div class="table-stage" data-reading={reading}>
-        {combat.view !== null && wide ? combatPanel(combat.view) : null}
+      <div class="table-stage" data-reading={reading} data-split={split}>
+        {combat.view === null ? null : (
+          <CombatPanel
+            combat={combat.view}
+            tokens={boardTokens}
+            whole={asGm}
+            speakers={names.speakers}
+          />
+        )}
         <TurnBanner turn={turn} isGm={isGm} seats={seats} combat={combat}>
           <TurnBar
             campaignId={campaignId}
@@ -192,12 +210,12 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             unit={distanceUnit}
             cellFeet={cellFeet}
             sheetSaved={sheetSaved}
-            onAim={setAim}
+            onAim={aimAt}
           />
         </TurnBanner>
         <div class="table-choose">
           {alone ? null : (
-            <TableTabs tabs={tabs} selected={tab} onSelect={setSelectedTab} unread={unread} />
+            <TableTabs tabs={tabs} selected={tab} onSelect={openTab} unread={unread} />
           )}
           {wide ? (
             <button
@@ -211,10 +229,8 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
         </div>
         <section
           class="table-panel table-board-area"
-          role={wide ? undefined : 'tabpanel'}
-          id={panelId('board')}
-          aria-label={wide ? 'Tablero' : undefined}
-          aria-labelledby={wide ? undefined : tabId('board')}
+          id="table-panel-board"
+          aria-label="Tablero"
           data-shown={boardVisible}
           inert={reading}
         >
@@ -227,7 +243,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             opening={opening}
             onSheet={(token) => {
               sheet.view(token.id);
-              setSelectedTab('sheet');
+              openTab('sheet');
             }}
             campaignId={campaignId}
             role={role}
@@ -266,12 +282,8 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />
         </section>
-        {combat.view !== null && !wide ? (
-          <Panel of="combat" shown={tab === 'combat'} alone={alone}>
-            {combatPanel(combat.view)}
-          </Panel>
-        ) : null}
-        <Panel of="chat" shown={tab === 'chat'} alone={alone}>
+        {wide ? null : <SplitHandle split={split} unread={unread} onSplit={setSplit} />}
+        <Panel of="chat" shown={chatVisible} alone={alone}>
           <ChatPanel
             campaignId={campaignId}
             log={told}
@@ -284,7 +296,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
             queued={turn.state.phase !== 'players'}
-            active={tab === 'chat'}
+            active={chatVisible}
             rolling={
               <Rolling
                 campaignId={campaignId}
@@ -297,7 +309,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           />
         </Panel>
         {sheet.target ? (
-          <Panel of="sheet" shown={tab === 'sheet'} alone={alone}>
+          <Panel of="sheet" shown={panelVisible && tab === 'sheet'} alone={alone}>
             <SheetPanel
               target={sheet.target}
               campaignId={campaignId}
@@ -309,7 +321,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
           </Panel>
         ) : null}
         {withCopilot ? (
-          <Panel of="copilot" shown={tab === 'copilot'} alone={alone}>
+          <Panel of="copilot" shown={panelVisible && tab === 'copilot'} alone={alone}>
             <CopilotPanel campaignId={campaignId} onApproved={turn.pushOn} />
           </Panel>
         ) : null}

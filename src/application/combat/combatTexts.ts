@@ -52,7 +52,6 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
 export const combatErrorText = (error: CombatError): string => ERROR_TEXTS[error];
 
 export const START_COMBAT = '¡Combate!';
-export const END_COMBAT = 'Fin del combate';
 export const START_TITLE = 'Empezar un combate';
 export const START_SUBMIT = 'Empezar el combate';
 export const END_TITLE = '¿Terminar el combate?';
