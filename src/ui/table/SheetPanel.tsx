@@ -23,6 +23,8 @@ type Props = {
   rests: boolean;
   /** Whether an AI runs or advises the table, so that its people may ask it for a rest. */
   asksRests?: boolean;
+  /** Told when a sheet is saved from here. */
+  onSaved?: ((updatedAt: string) => void) | undefined;
 };
 
 const RESTED_NOTE =
@@ -42,11 +44,13 @@ function RestedSheet({
   rests,
   asksRests,
   target,
+  onSaved,
 }: {
   campaignId: string;
   rests: boolean;
   asksRests: boolean;
   target: Extract<SheetTarget, { kind: 'character' }>;
+  onSaved: ((updatedAt: string) => void) | undefined;
 }) {
   const services = useServices();
   const [revision, setRevision] = useState(0);
@@ -138,7 +142,10 @@ function RestedSheet({
                 origin={origin}
                 table={table.status === 'ready' ? table.data : null}
                 mode={target.own ? 'table' : 'viewing'}
-                onSaved={knows}
+                onSaved={(updatedAt) => {
+                  knows(updatedAt);
+                  onSaved?.(updatedAt);
+                }}
                 onDirty={(now) => {
                   dirty.current = now;
                   if (!now) setBehind(false);
@@ -176,7 +183,7 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
 }
 
 /** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
-export function SheetPanel({ target, back, campaignId, rests, asksRests = false }: Props) {
+export function SheetPanel({ target, back, campaignId, rests, asksRests = false, onSaved }: Props) {
   return (
     <div class="table-sheet-body">
       {back ? (
@@ -190,6 +197,7 @@ export function SheetPanel({ target, back, campaignId, rests, asksRests = false 
           campaignId={campaignId}
           rests={rests}
           asksRests={asksRests}
+          onSaved={onSaved}
           target={target}
         />
       ) : null}

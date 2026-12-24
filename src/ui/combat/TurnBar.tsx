@@ -30,6 +30,8 @@ type Props = {
   unit: DistanceUnit;
   /** The feet of a cell of the map, or null while no board is shown (the chat tab of a narrow screen): the distances are not known, so «Atacar» is left out and the rest of the bar works. */
   cellFeet: number | null;
+  /** When a sheet was last saved from this table: the attacks are read again. */
+  sheetSaved: string | null;
   /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
   onAim(aim: Aim | null): void;
 };
@@ -47,6 +49,7 @@ export function TurnBar({
   isGm,
   unit,
   cellFeet,
+  sheetSaved,
   onAim,
 }: Props) {
   const [chosenId, setChosenId] = useState<string | null>(null);
@@ -65,6 +68,7 @@ export function TurnBar({
     bar?.actor.characterId ?? null,
     bar?.actor.ownerId === userId,
     turn,
+    sheetSaved,
   );
   const aiming = flow?.step === 'target';
   const choose = useRef<((tokenId: string) => void) | null>(null);

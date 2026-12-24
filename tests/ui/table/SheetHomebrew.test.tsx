@@ -67,6 +67,7 @@ async function open({
           }
         : { ok: false, error: 'network' },
   };
+  const onSaved = vi.fn();
   render(
     <ServicesProvider
       services={
@@ -86,11 +87,12 @@ async function open({
         back={null}
         campaignId="t1"
         rests={false}
+        onSaved={onSaved}
       />
     </ServicesProvider>,
   );
   await screen.findByRole('heading', { name: 'Kaela' });
-  return { decisions, stored: () => characters.get(KAELA) };
+  return { decisions, onSaved, stored: () => characters.get(KAELA) };
 }
 
 const make = async (opener = 'Crear algo nuevo') => {
@@ -299,7 +301,7 @@ describe('what the game master gives', () => {
   });
 
   test('is taken, and stops waiting only once the sheet that has it is saved', async () => {
-    const { decisions, stored } = await open({ given: [gift] });
+    const { decisions, onSaved, stored } = await open({ given: [gift] });
     const close = vi.spyOn(decisions, 'close');
     const list = within(await screen.findByRole('list', { name: 'Te entregan' }));
     expect(list.getByRole('heading', { name: 'Nora te entrega: Botas del cobarde' })).toBeTruthy();
@@ -313,6 +315,7 @@ describe('what the game master gives', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Guardar/ }));
     await waitFor(() => expect(decisions.given).toHaveLength(0));
     const saved = await stored();
+    expect(onSaved.mock.calls).toStrictEqual([[saved.ok && saved.value?.updatedAt]]);
     expect(saved.ok && saved.value?.character.homebrew?.map(({ id }) => id)).toContain('boots');
     fireEvent.click(screen.getByRole('button', { name: 'Gastar un uso de Botas del cobarde' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Guardar/ }));

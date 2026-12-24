@@ -133,7 +133,7 @@ function HeaderView({ campaignId, campaignRole, gmMode, director, children }: Vi
     ),
     ending: (
       <li key="ending">
-        <EndAdventure campaignId={id} actions={menu.open} />
+        <EndAdventure campaignId={id} actions={menu.open} onEnded={() => menu.close()} />
       </li>
     ),
     sound: menu.open ? (

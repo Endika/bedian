@@ -120,6 +120,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const unread = useChatUnread(told.events, told.loaded, tab === 'chat');
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const [aim, setAim] = useState<Aim | null>(null);
+  const [sheetSaved, setSheetSaved] = useState<string | null>(null);
   const names = useNames(userId, seats, boardTokens);
 
   const combatPanel = (shown: CombatView) => (
@@ -176,6 +177,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             isGm={isGm}
             unit={distanceUnit}
             cellFeet={cellFeet}
+            sheetSaved={sheetSaved}
             onAim={setAim}
           />
         </TurnBanner>
@@ -275,6 +277,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
               rests={!quick}
               asksRests={mayAskForRest({ quick, gmMode })}
               back={sheet.back}
+              onSaved={setSheetSaved}
             />
           </Panel>
         ) : null}
