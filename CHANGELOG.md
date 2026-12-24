@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.293.3](https://github.com/Endika/bedian/compare/v0.293.2...v0.293.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **character:** start with the weapons at hand ([85046fb](https://github.com/Endika/bedian/commit/85046fba865151c4226c3153451200337b13cb47))
+
 ## [0.293.2](https://github.com/Endika/bedian/compare/v0.293.1...v0.293.2) (2026-12-24)
 
 
