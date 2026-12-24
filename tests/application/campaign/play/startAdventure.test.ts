@@ -137,21 +137,23 @@ describe('starting the adventure', () => {
     },
   );
 
-  test('says there is no first place when its map is not in the library', async () => {
+  test('names the first place when its map is not in the library', async () => {
     const { deps } = setup();
     expect(await startAdventure(deps, 'c1', [])).toMatchObject({
       ok: false,
       message: NO_FIRST_PLACE_MESSAGE,
       boardId: null,
+      mapless: { name: 'El pozo' },
     });
   });
 
   test('says there is no first place when the story has no scenes', async () => {
     const dossier = { ...makeLinkedDossier(), scenes: [] };
     const { deps } = setup({ dossier: { ok: true, value: { dossier, version: 1 } } });
-    expect(await startAdventure(deps, 'c1', owned)).toMatchObject({
+    expect(await startAdventure(deps, 'c1', owned)).toStrictEqual({
       ok: false,
       message: NO_FIRST_PLACE_MESSAGE,
+      boardId: null,
     });
   });
 

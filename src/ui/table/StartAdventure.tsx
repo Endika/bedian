@@ -2,10 +2,12 @@ import { useState } from 'preact/hooks';
 import { startAdventure } from '../../application/campaign/play/startAdventure';
 import { monstersOrNone, travel } from '../../application/campaign/play/travel';
 import { storyBegun } from '../../application/gamelog/storyBegun';
+import type { DossierPlace } from '../../domain/campaign/dossier/Dossier';
 import { useMapShelf } from '../campaign/dossier/useMapShelf';
 import type { GameLogView } from '../chat/useGameLog';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
+import { MapChoices } from './MapWanted';
 import './quickStart.css';
 
 type Props = {
@@ -29,6 +31,7 @@ export function StartAdventure({ campaignId, log, onArrived }: Props) {
   const [failed, setFailed] = useState(false);
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [mapless, setMapless] = useState<DossierPlace | null>(null);
 
   if (state.status !== 'ready' || !state.data.ok) return null;
   const arrived = state.data.value !== null;
@@ -60,10 +63,31 @@ export function StartAdventure({ campaignId, log, onArrived }: Props) {
       setDone(true);
       return;
     }
+    if (outcome.mapless) {
+      setStatus('');
+      setMapless(outcome.mapless);
+      return;
+    }
     setFailed(true);
     setStatus(outcome.message);
   };
 
+  if (mapless)
+    return (
+      <MapChoices
+        campaignId={campaignId}
+        gmMode="ia"
+        place={mapless}
+        library={library}
+        note="La aventura empieza ahí, pero ese lugar aún no tiene mapa. Elige uno y el máster contará cómo empieza todo."
+        onArrived={(boardId) => {
+          if (boardId !== null) onArrived(boardId);
+          setMapless(null);
+          void begin();
+        }}
+        onClose={() => setMapless(null)}
+      />
+    );
   return (
     <section class="quick-start" aria-labelledby="start-adventure-title">
       <h2 id="start-adventure-title">Empezar la aventura</h2>
