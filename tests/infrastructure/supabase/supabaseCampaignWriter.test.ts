@@ -122,6 +122,14 @@ describe('draftMap', () => {
     ]);
   });
 
+  test('says so when the party is on its way there', async () => {
+    const { writer, calls } = fakeApi({ data: { map: sent() } });
+    await writer.draftMap({ ...MAP_REQUEST, arriving: true });
+    expect(calls.map((call) => call.body)).toStrictEqual([
+      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.', arriving: true },
+    ]);
+  });
+
   test('does not trust an answer that is not a map', async () => {
     const broken = { ...sent(), name: '  ' };
     for (const data of [null, {}, { map: null }, { map: broken }, sent()]) {

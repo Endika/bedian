@@ -145,7 +145,7 @@ export function PlayCampaign({
     if (problem !== null) return;
     drawing.current = card.id;
     setDrawingScene(card.id);
-    void generation.ask(placeId, prompt, mapNameOf(card), secrets);
+    void generation.ask(placeId, prompt, mapNameOf(card), { secrets });
   };
 
   /** A blank map in the library under `name`, or null with the reason said. */

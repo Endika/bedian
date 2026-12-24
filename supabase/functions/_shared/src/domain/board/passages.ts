@@ -5,7 +5,8 @@ import type { GridMap } from './GridMap.ts';
 import { openGroundOf } from './openGround.ts';
 import { regionsOf } from './regions.ts';
 
-type Side = 'left' | 'right' | 'top' | 'bottom';
+/** A side of a map as it is drawn, with the north at the top. */
+export type Side = 'left' | 'right' | 'top' | 'bottom';
 
 const OPPOSITE: Readonly<Record<Side, Side>> = {
   left: 'right',
@@ -40,6 +41,12 @@ function sideOf({ width, height }: GridMap, { x, y }: Cell): Side | null {
   return Math.sign(down) === -1 ? 'top' : 'bottom';
 }
 
+/** The side a party comes into the next place by when it leaves `from` by `cell`: out by the east, in by the west. Null when it leaves by no side. */
+export function arrivalSide(from: GridMap, cell: Cell): Side | null {
+  const left = sideOf(from, cell);
+  return left && OPPOSITE[left];
+}
+
 /** How far towards `side` a cell is. */
 const towards = (side: Side, { x, y }: Cell): number =>
   ({ left: -x, right: x, top: -y, bottom: y })[side];
@@ -52,9 +59,8 @@ const towards = (side: Side, { x, y }: Cell): number =>
  */
 export function wayInFrom(map: GridMap, from: GridMap, cell: Cell): Cell | null {
   const entrance = entranceOf(map);
-  const left = sideOf(from, cell);
-  if (!entrance || !left) return null;
-  const side = OPPOSITE[left];
+  const side = arrivalSide(from, cell);
+  if (!entrance || !side) return null;
   const region = regionsOf(map, openGroundOf(map)).find((cells) =>
     cells.includes(entrance.y * map.width + entrance.x),
   );

@@ -104,7 +104,9 @@ describe('the notice of a place that waits for its map', () => {
     await notice();
     press('Generar con IA');
     await gone();
-    expect(writer.mapRequests).toMatchObject([{ request: { request: 'La torre: Alta.' } }]);
+    expect(writer.mapRequests).toMatchObject([
+      { request: { request: 'La torre: Alta.', arriving: true } },
+    ]);
     expect(went).toStrictEqual([await mapOfPlace()]);
   });
 

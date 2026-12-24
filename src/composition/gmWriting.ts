@@ -7,12 +7,15 @@ import { draftTown } from '../application/ai/townDraft';
 import { mapToJson } from '../application/board/generated/mapJson';
 import { companionToJson } from '../application/campaign/companion/companionJson';
 import { PEOPLE_PORTRAITS } from '../content/people/portraits';
+import { createServerBoardStore } from '../infrastructure/supabase/serverBoardStore';
 import { createServerRoles } from '../infrastructure/supabase/serverCampaignAccess';
+import { createServerPartyLocator } from '../infrastructure/supabase/serverCampaignBoards';
 import { createServerCampaignTables } from '../infrastructure/supabase/serverCampaignTable';
 import {
   createServerSessionLines,
   createServerSessionSummaries,
 } from '../infrastructure/supabase/serverSessionSummaries';
+import { createArrivals } from '../server/ai/arrivals';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler';
 import { createDossierHandler } from '../server/ai/dossierHandler';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler';
@@ -51,6 +54,7 @@ export function composeWriting(deps: GmCompositionDeps, { writing }: Spend) {
     ...writing('map'),
     roles,
     tables,
+    arrivals: createArrivals(createServerPartyLocator(admin), createServerBoardStore(admin)),
     draft: async (model, input) => {
       const drafted = await draftMap({ model, newId }, input);
       return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;

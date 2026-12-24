@@ -117,7 +117,7 @@ test('keeps the map in the library and says which one it is', async () => {
 
 const askWithSecrets = (ctl: () => Hook) =>
   act(async () => {
-    void ctl().ask('place', 'El pozo', 'El pozo', true);
+    void ctl().ask('place', 'El pozo', 'El pozo', { secrets: true });
   });
 const secretMap = () => mapOf(RAW_SECRET_PLAN, true);
 
@@ -126,7 +126,9 @@ test('asks for traps and secrets only when told to, and says how many the map ha
   const { ctl, made } = setup(createFakeMapStore().as('ana'), writer);
   await askWithSecrets(ctl);
   await settle();
-  expect(requests).toStrictEqual([{ campaignId: 'campaign', request: 'El pozo', secrets: true }]);
+  expect(requests).toStrictEqual([
+    { campaignId: 'campaign', request: 'El pozo', secrets: true, arriving: false },
+  ]);
   await act(async () => pending[0]?.({ ok: true, value: secretMap() }));
   await settle();
   expect(made).toHaveLength(1);

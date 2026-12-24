@@ -8,12 +8,15 @@ import { draftTown } from '../application/ai/townDraft.ts';
 import { mapToJson } from '../application/board/generated/mapJson.ts';
 import { companionToJson } from '../application/campaign/companion/companionJson.ts';
 import { PEOPLE_PORTRAITS } from '../content/people/portraits.ts';
+import { createServerBoardStore } from '../infrastructure/supabase/serverBoardStore.ts';
 import { createServerRoles } from '../infrastructure/supabase/serverCampaignAccess.ts';
+import { createServerPartyLocator } from '../infrastructure/supabase/serverCampaignBoards.ts';
 import { createServerCampaignTables } from '../infrastructure/supabase/serverCampaignTable.ts';
 import {
   createServerSessionLines,
   createServerSessionSummaries,
 } from '../infrastructure/supabase/serverSessionSummaries.ts';
+import { createArrivals } from '../server/ai/arrivals.ts';
 import { createCompanionDraftHandler } from '../server/ai/companionDraftHandler.ts';
 import { createDossierHandler } from '../server/ai/dossierHandler.ts';
 import { createMapDraftHandler } from '../server/ai/mapDraftHandler.ts';
@@ -52,6 +55,7 @@ export function composeWriting(deps: GmCompositionDeps, { writing }: Spend) {
     ...writing('map'),
     roles,
     tables,
+    arrivals: createArrivals(createServerPartyLocator(admin), createServerBoardStore(admin)),
     draft: async (model, input) => {
       const drafted = await draftMap({ model, newId }, input);
       return drafted.ok ? { ...drafted, map: mapToJson(drafted.map) } : drafted;

@@ -59,10 +59,16 @@ export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter
           return parsed.ok ? parsed.dossier : null;
         },
       ),
-    draftMap: ({ campaignId, request, secrets }) =>
+    draftMap: ({ campaignId, request, secrets, arriving }) =>
       ask(
         api,
-        { action: DRAFT_MAP_ACTION, campaignId, request, ...(secrets ? { secrets } : {}) },
+        {
+          action: DRAFT_MAP_ACTION,
+          campaignId,
+          request,
+          ...(secrets ? { secrets } : {}),
+          ...(arriving ? { arriving } : {}),
+        },
         (data) => mapFromJson(field(data, 'map')),
       ),
     draftTown: (request) =>

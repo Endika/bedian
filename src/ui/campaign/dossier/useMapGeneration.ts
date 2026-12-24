@@ -45,7 +45,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
   const { writer, maps } = useServices();
   const run = useMemo(
     () =>
-      createWriterRun((input: { request: string; secrets: boolean }) =>
+      createWriterRun((input: { request: string; secrets: boolean; arriving: boolean }) =>
         writer.draftMap({ campaignId, ...input }),
       ),
     [writer, campaignId],
@@ -132,7 +132,13 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     /** Whether a map was drawn that the library has not kept. */
     unsaved: unsaved !== null,
     say: (text: string) => setNotice({ kind: 'failed', text }),
-    async ask(placeId: string, request: string, placeName: string, secrets = false) {
+    /** With `arriving` the party is about to go to the place from where it stands. */
+    async ask(
+      placeId: string,
+      request: string,
+      placeName: string,
+      { secrets = false, arriving = false } = {},
+    ) {
       if (current.current !== null || unsaved !== null) return;
       const mine = begin(placeId);
       await guarded(mine, async () => {
@@ -142,7 +148,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
           end(mine, full);
           return;
         }
-        const outcome = await run.start({ request, secrets });
+        const outcome = await run.start({ request, secrets, arriving });
         if (outcome === null || outcome.kind === 'ignored') return;
         if (outcome.kind === 'failed') {
           end(mine, mapWriterErrorMessage(outcome.failure));
