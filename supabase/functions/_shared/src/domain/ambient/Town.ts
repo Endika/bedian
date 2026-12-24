@@ -132,5 +132,13 @@ export const withoutPerson = ({ people, talks }: Town, id: string): Town => {
 /** What the `gm` function is told in `action` when it is asked for the people of a place instead of a turn. */
 export const DRAFT_TOWN_ACTION = 'draft-town';
 
+const MAX_CAST = 40;
+
+/** The names of the people of the story, for the writer to give nobody else the same: a list too long is cut, never refused. */
+export const castNames: Parser<string[]> = (value) =>
+  list(line(MAX_LABEL_LENGTH))(value)
+    .filter((name) => name !== '')
+    .slice(0, MAX_CAST);
+
 /** The longest description of a place the writer of its people is given, in characters; the screen and the server check the same limit. */
 export const MAX_TOWN_REQUEST_LENGTH = 400;
