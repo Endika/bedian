@@ -24,6 +24,9 @@ export const MISSING_INVITE_MESSAGE =
 
 export const FULL_TABLE_MESSAGE = `La mesa está llena: ${SEAT_LIMIT} plazas es el máximo. Quita una para añadir otra.`;
 
+export const fallenMessage = (name: string) => `${name} llega con 0 puntos de golpe.`;
+export const healedMessage = (name: string) => `${name} recupera todos sus puntos de golpe.`;
+
 export const PICK_TITLE = 'Elige tu personaje';
 export const PICK_LEAD =
   'Tu plaza aún no tiene personaje. Elige una de tus fichas o crea una nueva; quien dirige la mesa podrá cambiarla después.';

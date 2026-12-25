@@ -478,6 +478,20 @@ describe('the gm casts the seats', () => {
     expect(await within(seatItem(2)).findByText('Principal')).toBeTruthy();
   });
 
+  test('is told of a character that comes with no hit points, and heals it', async () => {
+    const { world, table } = await gmPage(['ai']);
+    const eco = await world.character(ME, 'Eco');
+    world.characters.setHitPoints(eco, 0);
+    value(await world.store.as(ME).assignCharacter(table.seats[0] as string, eco));
+    cleanup();
+    renderApp(open(table.id), world.props);
+    expect(await screen.findByText('Eco llega con 0 puntos de golpe.')).toBeTruthy();
+    fireEvent.click(button('Curar del todo a Eco'));
+    expect(await screen.findByText('Eco recupera todos sus puntos de golpe.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/llega con 0 puntos/)).toBeNull());
+    expect(world.characters.hitPointsOf(eco)).toBeGreaterThan(0);
+  });
+
   test('a free seat has nobody to cast', async () => {
     await cast();
     const free = seatItem(3);

@@ -54,6 +54,10 @@ export type SupabaseSeatsApi = {
     args: { p_seat: string; p_character: string },
   ): Reply<unknown>;
   rpc(
+    fn: 'heal_seat_character',
+    args: { p_seat: string; p_character: string; p_hit_points: number },
+  ): Reply<unknown>;
+  rpc(
     fn: 'remove_seat' | 'leave_seat' | 'release_seat' | 'take_seat',
     args: { p_seat: string },
   ): Reply<unknown>;
@@ -81,9 +85,19 @@ function toCast<Out>(value: unknown, convert: (item: Record<string, unknown>) =>
   return cast;
 }
 
-const toSeatCharacter = ({ id, name, principal }: Record<string, unknown>): SeatCharacter | null =>
+const toSeatCharacter = ({
+  id,
+  name,
+  principal,
+  fallen,
+}: Record<string, unknown>): SeatCharacter | null =>
   isText(id) && isTextOrNull(name) && typeof principal === 'boolean'
-    ? { id, name: name ?? UNNAMED_CHARACTER, principal }
+    ? {
+        id,
+        name: name ?? UNNAMED_CHARACTER,
+        principal,
+        ...(fallen === true && { fallen }),
+      }
     : null;
 
 const toExportedCharacter = ({ id, principal }: Record<string, unknown>) =>
@@ -193,6 +207,15 @@ export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
 
     setPrincipal: (seatId, characterId) =>
       done(() => api.rpc('set_principal_character', { p_seat: seatId, p_character: characterId })),
+
+    healArrival: (seatId, characterId, hitPoints) =>
+      done(() =>
+        api.rpc('heal_seat_character', {
+          p_seat: seatId,
+          p_character: characterId,
+          p_hit_points: hitPoints,
+        }),
+      ),
 
     listCastable: (campaignId) =>
       attempt(async () => {

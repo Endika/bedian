@@ -33,6 +33,9 @@ export type FakeCharacterStore = {
   profileOf(id: string): string | undefined;
   /** The name on a sheet, whoever owns it: what the database function that lists casts reads. */
   nameOf(id: string): string;
+  /** The hit points left on a sheet, whoever owns it, and the database function that sets them. */
+  hitPointsOf(id: string): number | undefined;
+  setHitPoints(id: string, current: number): void;
   /** The ids of the sheets a person owns, oldest first. */
   idsOf(userId: string): string[];
   calls: string[];
@@ -68,6 +71,15 @@ export function createFakeCharacterStore(options: FakeCharactersOptions = {}): F
     nameOf(id) {
       const row = rows.get(id);
       return (row && fromRecord({ id, ...row })?.character.name) || '';
+    },
+    hitPointsOf(id) {
+      const row = rows.get(id);
+      return row && fromRecord({ id, ...row })?.character.hitPoints.current;
+    },
+    setHitPoints(id, current) {
+      const row = rows.get(id) as Row;
+      const data = row.data as { hitPoints: object };
+      rows.set(id, { ...row, data: { ...data, hitPoints: { ...data.hitPoints, current } } });
     },
     idsOf: (userId) => [...rows].filter(([, row]) => row.ownerId === userId).map(([id]) => id),
 

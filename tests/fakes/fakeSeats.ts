@@ -91,13 +91,14 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
 
   const nameOfCharacter = (characterId: string): string => characters.nameOf(characterId);
 
-  const castOf = (seat: SeatRow): SeatCharacter[] =>
+  const castOf = (seat: SeatRow, toGm = false): SeatCharacter[] =>
     [...seat.cast]
       .sort((a, b) => Number(b.principal) - Number(a.principal))
       .map(({ characterId, principal }) => ({
         id: characterId,
         name: nameOfCharacter(characterId),
         principal,
+        ...(toGm && characters.hitPointsOf(characterId) === 0 && { fallen: true as const }),
       }));
 
   const cast = (seat: SeatRow, player: string | null, characterId: string): SeatResult<null> => {
@@ -139,7 +140,7 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
                 position: seat.position,
                 userId: seat.userId,
                 displayName: await nameOf(seat.userId),
-                characters: castOf(seat),
+                characters: castOf(seat, gmOf(campaignId)),
                 isMe: seat.userId === userId,
               });
             }
@@ -247,6 +248,16 @@ export function createFakeSeatStore(options: FakeSeatsOptions): FakeSeatStore {
             if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
             if (!seat.cast.some((one) => one.characterId === characterId)) return INVALID;
             for (const one of seat.cast) one.principal = one.characterId === characterId;
+            return NOTHING;
+          }),
+
+        healArrival: (seatId, characterId, hitPoints) =>
+          call('healArrival', () => {
+            const seat = seats.get(seatId);
+            if (!seat || !gmOf(seat.campaignId)) return NOT_ALLOWED;
+            const fallen = castOf(seat, true).some((one) => one.id === characterId && one.fallen);
+            if (!fallen || hitPoints < 1) return INVALID;
+            characters.setHitPoints(characterId, hitPoints);
             return NOTHING;
           }),
 

@@ -25,7 +25,7 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
           error: result.error === 'network' ? unreachable : { code: CODES[result.error] },
         };
 
-  const rpc = async (fn: string, args: Record<string, string | null> = {}) => {
+  const rpc = async (fn: string, args: Record<string, string | number | null> = {}) => {
     switch (fn) {
       case 'list_seats': {
         const listed = await seats.list(args.p_campaign as string);
@@ -98,6 +98,15 @@ export function seatsApiOverStore(store: FakeSeatStore, userId: string): Supabas
       case 'set_principal_character':
         return reply(
           await seats.setPrincipal(args.p_seat as string, args.p_character as string),
+          {},
+        );
+      case 'heal_seat_character':
+        return reply(
+          await seats.healArrival(
+            args.p_seat as string,
+            args.p_character as string,
+            args.p_hit_points as number,
+          ),
           {},
         );
       case 'remove_seat':

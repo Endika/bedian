@@ -13,6 +13,8 @@ export type SeatFixture = {
   campaign(ownerId: string): string;
   /** A character of `ownerId` under the given ruleset. */
   character(ownerId: string, profileId: string): Promise<string>;
+  /** Leaves a character with no hit points, as another campaign would. */
+  knockOut(characterId: string): void;
   roleOf(campaignId: string, userId: string): CampaignRole | undefined;
   advance(milliseconds: number): void;
 };
@@ -437,6 +439,41 @@ export function describeCampaignSeats(name: string, makeFixture: () => SeatFixtu
         expect(castable).toHaveLength(3);
         expect(await fixture.as(BEN).listCastable(campaignId)).toStrictEqual(fail('forbidden'));
         expect(await fixture.as('zoe').listCastable(campaignId)).toStrictEqual(fail('forbidden'));
+      });
+    });
+
+    describe('a character that comes with no hit points', () => {
+      async function arrival() {
+        const { fixture, campaignId, ids, gm } = await table(['player', 'player']);
+        const [seat, other] = ids as [string, string];
+        await sit(fixture, campaignId, seat, BEN);
+        await sit(fixture, campaignId, other, CAI);
+        const own = await fixture.character(BEN, 'srd-5.2');
+        fixture.knockOut(own);
+        value(await gm.assignCharacter(seat, own));
+        const castSeenBy = async (who: string) =>
+          value(await fixture.as(who).list(campaignId))[0]?.characters;
+        return { fixture, gm, seat, other, own, castSeenBy };
+      }
+
+      test('is told to the gm and to nobody else, and healing it ends that', async () => {
+        const { gm, seat, own, castSeenBy } = await arrival();
+        const plain = { id: own, name: 'Aldara', principal: true };
+        expect(await castSeenBy(GM)).toStrictEqual([{ ...plain, fallen: true }]);
+        expect(await castSeenBy(BEN)).toStrictEqual([plain]);
+        expect(await gm.healArrival(seat, own, 12)).toStrictEqual({ ok: true, value: null });
+        expect(await castSeenBy(GM)).toStrictEqual([plain]);
+        expect(await gm.healArrival(seat, own, 12)).toStrictEqual(fail('invalid'));
+      });
+
+      test('is healed by the gm alone, in its own seat and with some hit points', async () => {
+        const { fixture, gm, seat, other, own, castSeenBy } = await arrival();
+        for (const who of [BEN, CAI, 'dan']) {
+          expect(await fixture.as(who).healArrival(seat, own, 12)).toStrictEqual(fail('forbidden'));
+        }
+        expect(await gm.healArrival(other, own, 12)).toStrictEqual(fail('invalid'));
+        expect(await gm.healArrival(seat, own, 0)).toStrictEqual(fail('invalid'));
+        expect((await castSeenBy(GM))?.[0]?.fallen).toBe(true);
       });
     });
 
