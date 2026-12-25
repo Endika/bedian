@@ -5,7 +5,7 @@ import type { ClassFeatureId } from '../../domain/character/ClassFeatures.ts';
 import type { ActContext, ActError, Plan, PlanReply } from './actContext.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
-import type { SpentChange, TokenChange } from './ports.ts';
+import type { CombatantRow, SpentChange, TokenChange } from './ports.ts';
 import { vitalOf } from './standing.ts';
 
 /** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */
@@ -15,6 +15,7 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'bonus-disengage': { disengaged: true },
   'patient-defense': { disengaged: true, dodging: true },
   'step-of-the-wind': { disengaged: true, dashes: 1 },
+  'reckless-attack': { marks: ['reckless'] },
 };
 
 /** What a feature does besides spending: the change of the token, the hit points it is left with and its lines. */
@@ -57,10 +58,14 @@ async function rage(ctx: ActContext): Promise<DoneReply> {
   };
 }
 
+/** Whether a creature may still choose to attack recklessly: before the first attack of its turn, and once. */
+export const mayGoReckless = ({ attacksMade, surged, marks }: CombatantRow): boolean =>
+  attacksMade === 0 && !surged && !marks.includes('reckless');
+
 /**
  * A feature of the class of a character: it takes the action or the bonus action, spends one of its counter if it has
  * one, and does what the rules of the table can do of it. Action Surge takes neither, but gives the action of the turn
- * back once it is spent, once a turn at most.
+ * back once it is spent, once a turn at most; a Reckless Attack is chosen before the first attack of the turn.
  */
 export async function planFeature(
   ctx: ActContext,
@@ -81,7 +86,10 @@ export async function planFeature(
     { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
   );
   const left = leftOf(economy === 'none' ? 'action' : economy, row, allowance);
-  if (economy === 'none') {
+  if (featureId === 'reckless-attack') {
+    if (left !== 'ok') return { ok: false, error: left };
+    if (!mayGoReckless(row)) return { ok: false, error: 'nothing_left' };
+  } else if (economy === 'none') {
     if (left === 'cannot_act') return { ok: false, error: left };
     if (row.surged) return { ok: false, error: 'nothing_left' };
     if (left === 'ok') return { ok: false, error: 'action_left' };

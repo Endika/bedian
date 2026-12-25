@@ -22,6 +22,8 @@ export interface CombatState {
   /** Levels of exhaustion, 0 to 6. */
   readonly exhaustion: number;
   readonly dodging: boolean;
+  /** Whether it attacks recklessly until its next turn: better with its Strength, and easier to hit. */
+  readonly reckless?: boolean;
   /** The abilities whose saving throws it makes with advantage, by something that it wears. */
   readonly saveAdvantages?: readonly string[] | undefined;
 }
@@ -46,6 +48,8 @@ export interface TurnAllowance {
 export interface AttackSituation {
   readonly distanceFeet: number;
   readonly ranged: boolean;
+  /** Whether the attack uses the Strength of the attacker. */
+  readonly byStrength?: boolean | undefined;
   readonly longRange: boolean;
   /** Whether the attacker has a hostile creature within 5 feet that can act. */
   readonly hostileAdjacent: boolean;

@@ -258,6 +258,12 @@ describe('the features of its class', () => {
     expect([why(surge, spent), why(channel), why(rage)]).toStrictEqual([null, null, null]);
   });
 
+  test('offer a Reckless Attack while there is an action to attack with', () => {
+    const reckless = { id: 'reckless-attack', economy: 'none', uses: null } as const;
+    expect(why(reckless)).toBeNull();
+    expect(why(reckless, spent)).toBe('La acción ya está gastada.');
+  });
+
   test('say why they cannot be used now', () => {
     const none = 'No quedan usos: vuelven al descansar.';
     const early = 'Todavía te queda la acción: gástala antes.';
