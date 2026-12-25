@@ -32,7 +32,7 @@ import { AI_GM_SEARCH, createSearchCore } from '../../../src/server/board/search
 import type { CombatRoller } from '../../../src/server/combat/combatRoller';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { MAREA, TOWN } from '../../domain/ambient/townFixtures';
-import { openMap, withTerrain } from '../../domain/board/moveFixtures';
+import { openMap, withEdge, withTerrain } from '../../domain/board/moveFixtures';
 import { asJson, makeDossier } from '../../domain/campaign/dossier/dossierFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
@@ -1035,6 +1035,21 @@ describe('the props of the scene', () => {
     for (const fog of [ok(null), ok({ explored: 'no es base64' }), exploredAt()]) {
       expect(await objects(worldWith({ boards: ok(furnished(true)), fog }))).toStrictEqual([]);
     }
+  });
+
+  test('tells of the doors the party has explored, and of no other', async () => {
+    const door = (map: GridMap, x: number) =>
+      withEdge(map, { x, y: 0 }, { x: x + 1, y: 0 }, { kind: 'door', state: 'closed' });
+    const boards = boardRow({
+      map_snapshot: JSON.parse(
+        JSON.stringify(packMap({ ...door(door(openMap(8, 5), 1), 5), fog: true })),
+      ),
+    });
+    const scene = sceneOf(
+      await setup(worldWith({ boards: ok(boards), fog: exploredAt(1) })).load(),
+    );
+    expect(scene).toContain('- closed between 1,0 and 2,0');
+    expect(scene).not.toContain('between 5,0');
   });
 
   test('fails the turn when the memory cannot be read from the database', async () => {

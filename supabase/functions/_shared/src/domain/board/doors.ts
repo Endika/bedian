@@ -41,7 +41,10 @@ export function withEdgeAt(map: GridMap, address: EdgeAddress, edge: Edge): Grid
  * The two cells that an edge divides, in reading order; one of them is outside the map for an edge
  * on the border. The address must be on the map.
  */
-export function cellsBesideEdge(map: GridMap, { axis, index }: EdgeAddress): [Cell, Cell] {
+export function cellsBesideEdge(
+  map: Pick<GridMap, 'width'>,
+  { axis, index }: EdgeAddress,
+): [Cell, Cell] {
   if (axis === 'horizontal') {
     const x = index % map.width;
     const y = Math.floor(index / map.width);

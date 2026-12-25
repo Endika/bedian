@@ -58,6 +58,7 @@ export const SHARED_SOURCES = [
   'src/application/ai/renderAmbient.ts',
   'src/application/ai/renderCombat.ts',
   'src/application/ai/renderContext.ts',
+  'src/application/ai/renderDoors.ts',
   'src/application/ai/renderGround.ts',
   'src/application/ai/sceneTools.ts',
   'src/application/ai/sessionSummary.ts',
