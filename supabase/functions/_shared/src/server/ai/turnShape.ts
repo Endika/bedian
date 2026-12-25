@@ -61,13 +61,10 @@ export type ShapedBlocks = {
   surplus: number;
 };
 
-const lastOf = (blocks: readonly NarrationBlock[], kind: NarrationBlock['kind']): number =>
-  blocks.map((block) => block.kind).lastIndexOf(kind);
-
 /** The one block a companion's turn keeps: the last thing it says, or else the last thing it does. */
-const companionKeeps = (blocks: readonly NarrationBlock[]): number => {
-  const spoken = lastOf(blocks, 'speech');
-  return spoken === -1 ? lastOf(blocks, 'narration') : spoken;
+const companionKeeps = (blocks: readonly NarrationBlock[]): NarrationBlock[] => {
+  const said = blocks.filter(({ kind }) => kind === 'speech');
+  return (said.length > 0 ? said : blocks).slice(-1);
 };
 
 /**
@@ -87,7 +84,7 @@ export function shapeBlocks(
     seen.push(block.text);
     return true;
   });
-  const kept = role === 'gm' ? fresh : fresh.slice(companionKeeps(fresh)).slice(0, 1);
+  const kept = role === 'gm' ? fresh : companionKeeps(fresh);
   return {
     blocks: kept,
     repeated: blocks.length - fresh.length,

@@ -138,14 +138,14 @@ describe('what a companion turn keeps', () => {
   test('its last speech and nothing else', () => {
     const shaped = shapeBlocks(
       'companion',
-      [speak('Uno.', 'a'), say('Suspira.'), speak('Dos.', 'a')],
+      [speak('Uno.', 'a'), say('Suspira.'), speak('Dos.', 'a'), say('Calla.')],
       [],
     );
-    expect(shaped).toStrictEqual({ blocks: [speak('Dos.', 'a')], repeated: 0, surplus: 2 });
+    expect(shaped).toStrictEqual({ blocks: [speak('Dos.', 'a')], repeated: 0, surplus: 3 });
   });
 
   test('its last narration when it says nothing', () => {
-    const shaped = shapeBlocks('companion', [say('Mira.'), say('Se agacha.')], []);
-    expect(shaped).toStrictEqual({ blocks: [say('Se agacha.')], repeated: 0, surplus: 1 });
+    const shaped = shapeBlocks('companion', [say('Mira.'), say('Duda.'), say('Se agacha.')], []);
+    expect(shaped).toStrictEqual({ blocks: [say('Se agacha.')], repeated: 0, surplus: 2 });
   });
 });
