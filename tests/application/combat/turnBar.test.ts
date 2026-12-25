@@ -268,6 +268,16 @@ describe('the features of its class', () => {
     expect(offered({ features: [wind] })?.[0]).not.toHaveProperty('touch');
   });
 
+  test('strike a creature, and what is left of a flurry needs neither action', () => {
+    const flurry = { id: 'flurry-of-blows', economy: 'bonus', uses: { left: 2, max: 2 } } as const;
+    const blow = { id: 'flurry-strike', economy: 'none', uses: { left: 1, max: 2 } } as const;
+    expect(offered({ features: [flurry, blow], bonus: false })).toMatchObject([
+      { why: 'La acción adicional ya está gastada.', touch: { needs: 'strike', pool: null } },
+      { label: 'Otro golpe (1)', why: null, touch: { needs: 'strike' } },
+    ]);
+    expect(why(blow, { action: true, attacksLeft: 1 })).toBeNull();
+  });
+
   test('offer a Reckless Attack while there is an action to attack with', () => {
     const reckless = { id: 'reckless-attack', economy: 'none', uses: null } as const;
     expect(why(reckless)).toBeNull();

@@ -449,7 +449,9 @@ describe('a barbarian, a monk and a rogue', () => {
     const wearReply = { data: [{ character_id: HERO, spent_features: { focus: 1 } }], error: null };
     const { fighters } = setup({ rows: [sheet(HERO, monk.data)], wearReply });
     const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
-    expect(found.get('t1')?.features?.map(({ spent }) => spent)).toStrictEqual([0, 0, 1, 1]);
+    expect(found.get('t1')?.features?.map(({ spent }) => spent)).toStrictEqual([
+      0, 1, 0, 0, 0, 1, 1,
+    ]);
   });
 
   test('is not asked what it has spent when it counts nothing', async () => {

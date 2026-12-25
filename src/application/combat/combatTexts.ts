@@ -114,6 +114,9 @@ export const ACTION_LABELS = {
   'reckless-attack': 'Ataque temerario',
   'lay-on-hands': 'Imponer las manos',
   'cure-poison': 'Quitar veneno',
+  'bonus-strike': 'Golpe adicional',
+  'flurry-of-blows': 'Ráfaga de golpes',
+  'flurry-strike': 'Otro golpe',
 } as const;
 
 export const usesText = (label: string, left: number): string => `${label} (${left})`;
