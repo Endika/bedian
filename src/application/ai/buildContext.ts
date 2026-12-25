@@ -1,3 +1,5 @@
+import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken';
+import { canFight } from '../../domain/board/vitalStatus';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
 import type { CombatBrief } from '../../domain/combat/CombatBrief';
@@ -60,10 +62,27 @@ const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean):
   cacheable,
 });
 
+/** What tells the game master that a fight its own words began, or carried on, is not there. */
+const noCombat = (foes: readonly BoardToken[]): string =>
+  [
+    '# No combat is running',
+    `Foes on their feet that the party sees now, even if the recent turns told otherwise: ${foes.map((foe) => `${JSON.stringify(shownFace(foe).label)} (${foe.id})`).join(', ')}.`,
+    'Nobody has a turn and there is no initiative, whatever the recent turns told. Before anybody strikes a blow, call start_combat; never play an attack with request_roll, creature_roll or apply_damage.',
+  ].join('\n');
+
+const isFoeInSight = (token: BoardToken): boolean =>
+  token.side === 'foe' && isShownToPlayers(token) && canFight(token);
+
+/** Read after the turns: a game master that has denied a foe goes on denying it when its own words come last. */
+const peaceOf = ({ combat, scene }: ContextInput): string[] => {
+  const foes = combat ? [] : scene.tokens.filter(isFoeInSight);
+  return foes.length > 0 ? [noCombat(foes)] : [];
+};
+
 /**
  * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
  * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
- * what changes every turn (scene, turns). The prefix depends only on the profile, the table settings, the dossier
+ * what changes every turn (scene, turns, and the foes in sight while no combat runs). The prefix depends only on the profile, the table settings, the dossier
  * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
  * point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
@@ -88,6 +107,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const combat = input.combat
     ? [block('scene', renderCombat(input.combat, input.table.distanceUnit), false)]
     : [];
+  const peace = peaceOf(input).map((content) => block('scene', content, false));
   const sceneOf = (view: SceneView) =>
     block(
       'scene',
@@ -99,7 +119,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const costOf = (blocks: readonly ContextBlock[]) =>
     blocks.reduce((sum, b) => sum + estimateTokens(b.content), 0);
   const fixedWith = (scene: ContextBlock) =>
-    costOf([...prefix, party, scene, ...ambient, ...combat]);
+    costOf([...prefix, party, scene, ...ambient, ...combat, ...peace]);
 
   // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
   let scene = sceneOf(input.scene);
@@ -132,5 +152,6 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...ambient,
     ...combat,
     ...(turns.length === 0 ? [] : [block('turns', renderTurns(turns), false)]),
+    ...peace,
   ];
 }
