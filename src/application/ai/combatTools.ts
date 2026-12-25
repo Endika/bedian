@@ -104,7 +104,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'end_turn',
     description:
-      'End the turn of a player character of the turn, only when its player has said that the turn is over ("termino mi turno", "paso"). The turn passes once you have narrated, so end with what is coming, not with a question for that player.',
+      'End the turn of a player character of the turn, only when its player has said that the turn is over ("termino mi turno", "paso"). Telling what the character does is not saying so: an attack, a bonus action or movement may be left, so do not call it then, and ask that player what else the character does. The turn passes once you have narrated, so end with what is coming, not with a question for that player.',
     args: { tokenId: id('The character, which must be of the turn') },
   },
 ];
