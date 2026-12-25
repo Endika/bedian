@@ -12,7 +12,8 @@ export type Cast =
   | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
   | { readonly ok: false; readonly code: CastRefusal };
 
-const factsOf = (character: Character, profile: RuleProfile): SheetFacts =>
+/** What the rules say of a character for its sheet. */
+export const factsOf = (character: Character, profile: RuleProfile): SheetFacts =>
   standardMechanics
     .forProfile(profile)
     .sheet.facts(character, profile, deriveStats(character, profile));

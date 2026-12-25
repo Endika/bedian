@@ -60,6 +60,24 @@ export const PARTY_TOOLS: readonly GmTool[] = [
     },
   },
   {
+    name: 'recover_magic',
+    description:
+      'Have a wizard use Arcane Recovery or a sorcerer Sorcerous Restoration when a short rest is over, or a warlock Magical Cunning with a rite of a minute: its sheet says when it can. The server gives back the slots or the points.',
+    args: { characterId: id('The character who recovers it') },
+  },
+  {
+    name: 'use_sorcery_points',
+    description:
+      'Have a sorcerer spend sorcery points on a metamagic that its sheet lists, right after the cast_spell it changes, or turn points into a slot it has spent ("makeSlot") or a slot into points ("burnSlot"). What the metamagic changes of the spell is yours to apply.',
+    args: {
+      characterId: id('The sorcerer'),
+      metamagic: id('The id of the metamagic, as its sheet lists it', false),
+      makeSlot: integer('The level of the slot it makes', 1, 5, false),
+      burnSlot: integer('The level of the slot it turns into points', 1, 9, false),
+    },
+    exactlyOne: [['metamagic'], ['makeSlot'], ['burnSlot']],
+  },
+  {
     name: 'give_item',
     description:
       'Put something in the bag of a character, in the same turn you tell that they get it: what they find, are given, buy or make. Send "itemId" for an item of the rules, or "name" for a thing of the story, such as a key, a letter or a watch. It is a plain thing with no powers: for a special one use give_homebrew. When it is bought, call change_coins first.',

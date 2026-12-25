@@ -433,15 +433,30 @@ describe('what goes in or out of a bag', () => {
           : { id: 'c', name, ok: false, code, data: {} },
       );
     expect(
-      ['give_item', 'take_item', 'change_coins', 'cast_spell'].map((name) => report(name)),
+      [
+        'give_item',
+        'take_item',
+        'change_coins',
+        'cast_spell',
+        'recover_magic',
+        'use_sorcery_points',
+      ].map((name) => report(name)),
     ).toStrictEqual([
       'Entregado: ya está en su ficha.',
       'Quitado de su ficha.',
       'Monedas cambiadas en su ficha.',
-      'Espacio de conjuro gastado.',
+      'Conjuro lanzado.',
+      'Magia recuperada en su ficha.',
+      'Puntos de hechicería usados.',
     ]);
-    expect(says('cast_spell', { spellId: 'fireball' })).toBe(
-      'Kaela lanza «fireball» y gasta un espacio de conjuro',
+    expect(says('cast_spell', { spellId: 'fireball' })).toBe('Kaela lanza «fireball»');
+    expect(says('recover_magic', {})).toBe('Kaela recupera parte de su magia');
+    expect(says('use_sorcery_points', {})).toBe('Kaela usa sus puntos de hechicería');
+    expect(report('recover_magic', 'no_recovery')).toBe(
+      'No se pudo recuperar la magia: no puede hasta un descanso largo.',
+    );
+    expect(report('use_sorcery_points', 'not_enough_points')).toBe(
+      'No se pudieron usar los puntos de hechicería: no le quedan puntos de hechicería.',
     );
     expect(report('give_item', 'bag_full')).toBe('No se pudo entregar: no puede llevar más.');
     expect(report('take_item', 'not_carried')).toBe('No se pudo quitar: no lleva tantos.');

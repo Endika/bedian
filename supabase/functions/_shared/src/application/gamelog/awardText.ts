@@ -15,6 +15,10 @@ export function awardText({ who, of, what, amount }: AwardContent): string {
   if (of === 'xp') return `${say('gana', 'ganan')} ${many} PX.`;
   if (of === 'spell') return `${names} lanza ${what} con un espacio de nivel ${many}.`;
   if (of === 'free-spell') return `${names} lanza ${what} sin gastar un espacio.`;
+  if (of === 'slots') return `${names} recupera parte de su magia con ${what}.`;
+  if (of === 'sorcery') {
+    return `${names} ${gets ? 'gana' : 'gasta'} ${many} ${plural(many, 'punto', 'puntos')} de hechicería: ${what}.`;
+  }
   if (of === 'coins') {
     return `${gets ? say('recibe', 'reciben') : say('paga', 'pagan')} ${many} ${what}.`;
   }

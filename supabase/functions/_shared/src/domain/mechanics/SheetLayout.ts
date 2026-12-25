@@ -57,6 +57,27 @@ export interface FreeSpell {
   readonly self: boolean;
 }
 
+/** A feature that gives back some of the magic spent, once between long rests. */
+export interface MagicRecovery {
+  readonly id: string;
+  readonly name: string;
+  readonly gives:
+    | { readonly kind: 'slots'; readonly levels: number }
+    | { readonly kind: 'pact'; readonly whole: boolean }
+    | { readonly kind: 'points'; readonly points: number };
+}
+
+/** The points of a sorcerer, what it picked to spend them on, and what a slot of each level costs, from level 1. */
+export interface Sorcery {
+  readonly points: number;
+  readonly options: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly cost: number;
+  }[];
+  readonly slotCosts: readonly number[];
+}
+
 /** What a profile's rules decide about the lists of a sheet, by id: the interface names and formats them. */
 export interface SheetFacts {
   readonly hitDice: readonly { readonly level: number; readonly die: number }[];
@@ -70,6 +91,8 @@ export interface SheetFacts {
   };
   readonly spellSources: readonly SheetSpellSource[];
   readonly freeSpells: readonly FreeSpell[];
+  readonly recoveries: readonly MagicRecovery[];
+  readonly sorcery: Sorcery | null;
   /** Whether the armor worn puts the wearer at a disadvantage on Stealth. */
   readonly stealthDisadvantage: boolean;
 }

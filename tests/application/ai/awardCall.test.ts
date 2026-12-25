@@ -73,3 +73,30 @@ test('says why it cannot be, for the model to tell it', () => {
     { code: 'bag_full', detail: expect.stringContaining('cannot carry any more') },
   ]);
 });
+
+test('a sorcerer uses its points for the one thing the call names, and magic comes back to it', () => {
+  const sorcerer = makeCharacter({
+    classes: [classLevels('sorcerer', 5)],
+    classFeatureChoices: {
+      'sorcerer-metamagic': { metamagic: ['subtle-spell', 'quickened-spell'] },
+    },
+    spentSlots: { '1': 1, 'sorcery-points': 3 },
+  });
+  const use = (name: string, args: ToolCall['args'] = {}) =>
+    awardOfCall({ name, args: { characterId: 'k1', ...args } }, sorcerer, profile);
+  expect(use('use_sorcery_points', { metamagic: 'subtle-spell' })).toMatchObject({
+    line: { of: 'sorcery', amount: -1 },
+  });
+  expect(use('use_sorcery_points', { makeSlot: 1 })).toMatchObject({ line: { amount: -2 } });
+  expect(use('use_sorcery_points', { burnSlot: 2 })).toMatchObject({ line: { amount: 2 } });
+  expect(use('recover_magic')).toMatchObject({ line: { of: 'slots', amount: 2 } });
+  expect(use('use_sorcery_points', { metamagic: 'careful-spell' })).toStrictEqual({
+    ok: false,
+    code: 'unknown_option',
+    detail: expect.stringContaining('metamagic its sheet lists'),
+  });
+  expect(read('recover_magic', {})).toMatchObject({
+    code: 'no_recovery',
+    detail: expect.stringContaining('gives no magic back'),
+  });
+});
