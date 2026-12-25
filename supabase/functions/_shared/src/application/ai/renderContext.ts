@@ -5,6 +5,7 @@ import type { ClueSense, PlacedProp, ZoneKind } from '../../domain/board/GridMap
 import type { Cover, PropDefinition } from '../../domain/board/propCatalog.ts';
 import { propById } from '../../domain/board/propCatalog.ts';
 import { propBox } from '../../domain/board/props.ts';
+import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit.ts';
 import type { Dossier } from '../../domain/campaign/dossier/Dossier.ts';
 import type { ReplyLength } from '../../domain/campaign/replyLength.ts';
@@ -620,7 +621,9 @@ export function renderScene(
     const t = shownToPlayers(token, null);
     const what = token.cover === null ? creatureNote(token, monsters) : '';
     const voice = mayBeVoiced(token, speaksOf(token, monsters)) ? ', may speak' : '';
-    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${what}${voice}`;
+    const status = statusOf(token);
+    const fallen = status === 'up' ? '' : `, ${status}`;
+    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${fallen}${what}${voice}`;
   });
   const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls

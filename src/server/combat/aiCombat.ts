@@ -1,3 +1,4 @@
+import { canFight } from '../../domain/board/vitalStatus';
 import { parseActBody } from './actBody';
 import { type ActCoreDeps, type ActReply, type ActSeat, createActCore } from './actHandler';
 import { parseStartBody } from './combatBody';
@@ -15,10 +16,10 @@ export type AiCombatDeps = ActCoreDeps & BeginDeps & EffectDeps;
 
 /**
  * `joined` is how many creatures were added to a combat that was on; it is absent when the call began one. `alsoIn` are the
- * foes in sight that the call left out and that fight too.
+ * foes in sight that the call left out and that fight too, and `fallen` those it named that cannot fight, which stay out.
  */
 export type AiStartReply =
-  | { ok: true; combatId: string; joined?: number; alsoIn?: string[] }
+  | { ok: true; combatId: string; joined?: number; alsoIn?: string[]; fallen?: string[] }
   | { ok: false; error: StartError | JoinError | 'invalid_request' | 'campaign_not_found' };
 
 /** Where a combat stands: the turn, and the creatures that are on the board of the slot whose turn it is. */
@@ -140,10 +141,22 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
       const board = campaign.activeBoardId ? await store.load(campaign.activeBoardId) : null;
       if (!board) return { ok: false, error: 'board_not_found' };
       const alsoIn = foesInSight(board.tokens, request.tokenIds);
-      const everybody = { ...request, tokenIds: [...request.tokenIds, ...alsoIn] };
+      const down = new Set(board.tokens.filter((token) => !canFight(token)).map(({ id }) => id));
+      const fallen = request.tokenIds.filter((id) => down.has(id));
+      const standing = (ids: readonly string[]) => ids.filter((id) => !down.has(id));
+      const everybody = {
+        ...request,
+        tokenIds: [...standing(request.tokenIds), ...alsoIn],
+        surprised: standing(request.surprised),
+      };
       const begun = await begin({ actor: seat.actor, startedBy: null }, campaign, everybody);
       if (!begun.ok) return begun;
-      return { ok: true, combatId: begun.combatId, ...(alsoIn.length > 0 ? { alsoIn } : {}) };
+      return {
+        ok: true,
+        combatId: begun.combatId,
+        ...(alsoIn.length > 0 ? { alsoIn } : {}),
+        ...(fallen.length > 0 ? { fallen } : {}),
+      };
     },
 
     async end(campaignId) {
