@@ -69,3 +69,19 @@ test('a combat of the AI needs a board that is still there', async () => {
   const reply = await w.ai.start(CAMPAIGN, 'step-1:1:0', { tokenIds: [ARIA, GOB1] });
   expect(reply).toStrictEqual({ ok: false, error: 'board_not_found' });
 });
+
+test('a combat of the AI leaves out whoever it names that has fallen, and says which', async () => {
+  const w = world({ naturals: [5, 18, 10] });
+  w.token(GOB1).hpCurrent = 0;
+  const named = { tokenIds: [ARIA, GOB1, ORC], surprised: [GOB1, ORC] };
+  const reply = await w.ai.start(CAMPAIGN, 'step-1:1:0', named);
+  expect(reply).toMatchObject({ ok: true, alsoIn: [GOB2], fallen: [GOB1] });
+  const fighting = w.combats.combat?.combatants.map(({ tokenId }) => tokenId);
+  expect(fighting?.sort()).toStrictEqual([ARIA, GOB2, ORC].sort());
+});
+
+test('a combat of the AI with nobody fallen says nothing of it', async () => {
+  const w = world({ naturals: [5, 18, 10] });
+  const reply = await w.ai.start(CAMPAIGN, 'step-1:1:0', { tokenIds: [ARIA, GOB1] });
+  expect(reply).not.toHaveProperty('fallen');
+});

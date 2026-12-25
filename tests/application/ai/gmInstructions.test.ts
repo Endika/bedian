@@ -66,6 +66,12 @@ test("the homebrew items are data: the numbers are the server's and the words ar
   ]);
 });
 
+test('the board is what there is, and an attack on whoever stands there begins the fight', () => {
+  expect(GM_INSTRUCTIONS.split('\n')).toContain(
+    '- The tokens in sight are there now, whatever the recent turns told of them: never answer a player that one of them is not. What a character tries is for its player to choose, and you tell what comes of it: when a character attacks a creature that stands, call start_combat in that same turn, even if the creature was quiet, had made peace or was held by something, and never talk them out of it.',
+  );
+});
+
 describe('the instructions of the game master in a combat', () => {
   const rules = GM_INSTRUCTIONS.split('\n').filter(
     (line) =>
@@ -93,7 +99,7 @@ describe('the instructions of the game master in a combat', () => {
 
   test('say how to begin a fight, with the party in it, and leave the blows to the turns', () => {
     expect(rules[3]).toBe(
-      '- To begin a fight call start_combat with every token that takes part, the party\'s included (the foes in sight that you leave out join it too, and come back in "alsoIn"), and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.',
+      '- To begin a fight call start_combat with every token that takes part, the party\'s included (the foes in sight that you leave out join it too, and come back in "alsoIn"; those that have fallen stay out, and come back in "fallen"), and narrate only how it starts: the server rolls the initiative and the turns follow one by one, so narrate no blow before its turn. While a combat runs the same call adds creatures to it.',
     );
   });
 });
