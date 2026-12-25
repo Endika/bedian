@@ -147,6 +147,14 @@ describe('the spell sources', () => {
     expect(source?.grantedIds).toStrictEqual([]);
   });
 
+  it('gives each class the spells that it casts free, and none of the others', () => {
+    const both = makeCharacter({ classes: [classLevels('paladin', 2), classLevels('ranger', 1)] });
+    expect(factsOf(both).spellSources.map(({ id, grantedIds }) => [id, grantedIds])).toStrictEqual([
+      ['class-paladin', ['divine-smite']],
+      ['class-ranger', ['hunters-mark']],
+    ]);
+  });
+
   it('gives a feat the spells it picked, and no spellbook and nothing always ready', () => {
     expect(
       factsOf(

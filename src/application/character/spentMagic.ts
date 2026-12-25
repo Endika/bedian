@@ -105,6 +105,8 @@ export type SorceryAsk =
 
 const slotName = (level: number): string => `espacio de nivel ${level}`;
 
+const told = (what: string, amount: number): AwardLine => ({ of: 'sorcery', what, amount });
+
 /** The character after it uses its sorcery points; a slot it makes takes the place of one it has spent. */
 export function useSorcery(character: Character, profile: RuleProfile, ask: SorceryAsk): MagicUse {
   const sorcery = sorceryLeft(character, profile);
@@ -125,7 +127,7 @@ export function useSorcery(character: Character, profile: RuleProfile, ask: Sorc
         withSpentSlots(character, slot.key, slot.total - slot.left + 1),
         gained,
       ),
-      line: { of: 'sorcery', what: slotName(slot.level), amount: gained },
+      line: told(slotName(slot.level), gained),
     };
   }
   if ('makeSlot' in ask) {
@@ -137,7 +139,7 @@ export function useSorcery(character: Character, profile: RuleProfile, ask: Sorc
     return {
       ok: true,
       character: withPoints(withSpentSlots(character, slot.key, slot.total - slot.left - 1), -cost),
-      line: { of: 'sorcery', what: slotName(slot.level), amount: -cost },
+      line: told(slotName(slot.level), -cost),
     };
   }
   const option = options.find(({ id }) => id === ask.option);
@@ -146,6 +148,6 @@ export function useSorcery(character: Character, profile: RuleProfile, ask: Sorc
   return {
     ok: true,
     character: withPoints(character, -option.cost),
-    line: { of: 'sorcery', what: option.name, amount: -option.cost },
+    line: told(option.name, -option.cost),
   };
 }
