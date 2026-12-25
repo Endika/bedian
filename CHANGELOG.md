@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.315.1](https://github.com/Endika/bedian/compare/v0.315.0...v0.315.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* ask once more for the turn of a creature on its feet that did nothing ([c4d5045](https://github.com/Endika/bedian/commit/c4d5045ff1a9f7d9318cb9c589f90c4ea8842e88))
+* let no foe strike the fallen at a table whose mode spares them ([7cabc8a](https://github.com/Endika/bedian/commit/7cabc8a5c2b495c222bc6cd007cc3cf2fe7e8f75))
+* read who lies fallen from the board of the combat, which has the hit points of the sheets ([b3ed9c5](https://github.com/Endika/bedian/commit/b3ed9c558c87f4c49d4dfc4a953f8ec874fe9c6c))
+* take the damage of a blow only once, and tell the hit points are as of now ([ae3c4b3](https://github.com/Endika/bedian/commit/ae3c4b36b9d4467fc1260919ebfe34b830b0b903))
+* tell no fall of a foe still on its feet, nor end the fight while one stands ([0601aab](https://github.com/Endika/bedian/commit/0601aabf78137c1a83b325547bdbb468998f0065))
+
 ## [0.315.0](https://github.com/Endika/bedian/compare/v0.314.3...v0.315.0) (2026-12-25)
 
 
