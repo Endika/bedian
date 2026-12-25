@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.319.0](https://github.com/Endika/bedian/compare/v0.318.0...v0.319.0) (2026-12-25)
+
+
+### Features
+
+* cast without a slot the spells that a class gives free ([116a888](https://github.com/Endika/bedian/commit/116a8882e27bafd0db471cbeab6eabe9269fab34))
+* give a monk its martial arts die, its bonus strike and its Flurry of Blows ([77b25f9](https://github.com/Endika/bedian/commit/77b25f9c36d5573fe8372029cff3677d4345a250))
+* let a paladin heal and cure a poison by laying on hands ([59f1725](https://github.com/Endika/bedian/commit/59f17251b8f7806fb4020eda49aedf9b21789428))
+* recover magic and spend sorcery points with the game master ([7d75bc5](https://github.com/Endika/bedian/commit/7d75bc57dabcd562e2140ac15968ecc8723f4b88))
+
+
+### Bug Fixes
+
+* resolve a spell in one reply and never end a turn its player has not ended ([ba61a68](https://github.com/Endika/bedian/commit/ba61a68bf84b074a48bd087ed0dfc9cbc43f56ea))
+* tell the game master how each spell is resolved and that casting takes an action ([a50cd67](https://github.com/Endika/bedian/commit/a50cd67699877d84573ff6b65597fc45c5708f77))
+
 ## [0.318.0](https://github.com/Endika/bedian/compare/v0.317.0...v0.318.0) (2026-12-25)
 
 
