@@ -18,8 +18,18 @@ export type NarrationVerdict =
 const TOOL_NAME = /[a-z]_[a-z]/;
 const NAMES_A_TOOL =
   'it names a tool: tell only what happens in the story, and call the tool instead of telling of it';
+/** A cell of the board by its numbers, which mean nothing to a player. */
+const CELL = /\b(?:columna|fila|casilla) \d/i;
+const NAMES_A_CELL =
+  'it names a cell of the board by its numbers: say instead how far something is or what it is next to';
 const NOT_IN_SCENE =
   'speaker is not in the scene: leave this block out, or tell as narration what is heard';
+
+/** Why no player is to read a text, or null. */
+const backstage = (text: string): string | null => {
+  if (TOOL_NAME.test(text)) return NAMES_A_TOOL;
+  return CELL.test(text) ? NAMES_A_CELL : null;
+};
 
 const refuse = (index: number, reason: string): NarrationVerdict => ({
   ok: false,
@@ -35,7 +45,7 @@ function cleanText(value: unknown, max: number): string | null {
 
 /**
  * Checks the blocks a model sent. Text is trimmed, its line breaks are `\n` and a tab is a space and a soft hyphen is dropped; unknown kinds, unknown extra fields, speakers that
- * are not in the scene and texts that are empty, too long, not clean or that name a tool are refused. The error is short
+ * are not in the scene and texts that are empty, too long, not clean or that name a tool or a cell are refused. The error is short
  * enough to be sent back to the model.
  */
 export function validateNarration(
@@ -55,7 +65,8 @@ export function validateNarration(
       if (text === null) {
         return refuse(index, `text must be 1 to ${MAX_NARRATION_LENGTH} clean characters`);
       }
-      if (TOOL_NAME.test(text)) return refuse(index, NAMES_A_TOOL);
+      const slip = backstage(text);
+      if (slip !== null) return refuse(index, slip);
       blocks.push({ kind: 'narration', text });
     } else if (block.kind === 'speech') {
       if (Object.keys(block).some((key) => !['kind', 'speakerId', 'text'].includes(key))) {
@@ -69,7 +80,8 @@ export function validateNarration(
       if (text === null) {
         return refuse(index, `text must be 1 to ${MAX_SPEECH_LENGTH} clean characters`);
       }
-      if (TOOL_NAME.test(text)) return refuse(index, NAMES_A_TOOL);
+      const slip = backstage(text);
+      if (slip !== null) return refuse(index, slip);
       blocks.push({ kind: 'speech', speakerId, text });
     } else {
       return refuse(index, 'unknown kind');

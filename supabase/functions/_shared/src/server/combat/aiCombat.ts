@@ -9,6 +9,7 @@ import type { EffectRequest } from './effectPlan.ts';
 import { endCombatAs } from './endHandler.ts';
 import { foesInSight } from './foesInSight.ts';
 import { createCombatJoin, type JoinError } from './joinCombat.ts';
+import type { CombatCampaign } from './ports.ts';
 import { type BeginDeps, createCombatBegin, type StartError } from './startHandler.ts';
 import { type FlowReply, type State, turnOf } from './turnFlow.ts';
 import { currentSlot, hasNothingToPlay, playersAreDown } from './turnOrder.ts';
@@ -66,7 +67,7 @@ export type AiCombat = {
   /** Settles the turn the combat is on, as the first turn of a combat is when it begins: a character that is dying rolls, and a slot that cannot act is passed. */
   settle(campaignId: string, key: string): Promise<AiSettleReply>;
   /**
-   * Passes the turn `turn` on, when the combat is still on it: a turn that has moved since, or a combat that is not that
+   * Passes the turn `turn` on, once the foes that have come into sight are in the order when the AI runs the table, when the combat is still on it: a turn that has moved since, or a combat that is not that
    * one, is left as it is and the answer says where the combat stands. The same turn passed twice passes once.
    */
   endTurn(campaignId: string, key: string, turn: CombatTurnRef): Promise<AiSettleReply>;
@@ -92,6 +93,17 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
   const begin = createCombatBegin(deps);
   const join = createCombatJoin(deps);
 
+  /** The combat with the foes that have come into sight since it began, which fight from now on as those in sight at its start do. */
+  async function withLateFoes(campaign: CombatCampaign, state: State, key: string): Promise<State> {
+    const inOrder = state.combat.combatants.flatMap(({ tokenId }) => tokenId ?? []);
+    const tokenIds = foesInSight(state.board.tokens, inOrder);
+    if (tokenIds.length === 0) return state;
+    const requestKey = await uuidFromKey(sha256, `${key}:late`, 0);
+    const { campaignId } = state.board;
+    const joined = await join(seat, campaign, { campaignId, requestKey, tokenIds, surprised: [] });
+    return (joined.ok && (await flow.stateOf(campaignId))) || state;
+  }
+
   /** Settles the turn the combat is on, or, given `turn`, passes it if the combat is still on it. */
   async function pass(
     campaignId: string,
@@ -104,9 +116,10 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
     const state = await flow.stateOf(campaignId);
     if (!state) return { ok: true, ended: true };
     if (turn && !isTurn(state, turn)) return turnOf(state);
+    const now = campaign.gmMode === 'ia' ? await withLateFoes(campaign, state, key) : state;
     return flow.run(
       { actor: seat.actor, campaign, policy, nextId: idsFromKey(sha256, key) },
-      state,
+      now,
       turn !== undefined,
     );
   }
