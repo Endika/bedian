@@ -52,6 +52,18 @@ const goesWithParty = (
   return tokens.filter((token) => party.has(token.id) || party.has(token.copyOf));
 };
 
+/** Those of `companionIds` that `there` has nobody of the same name of: whoever is there already need not come too. */
+function absentFrom(
+  there: readonly BoardToken[],
+  from: readonly BoardToken[],
+  companionIds: readonly string[],
+): string[] {
+  const people = new Set(there.filter(({ side }) => side === 'neutral').map(({ label }) => label));
+  return from
+    .filter(({ id, label }) => companionIds.includes(id) && !people.has(label))
+    .map(({ id }) => id);
+}
+
 /** A token of someone's: the party of a table, as opposed to the unowned placeholders a library map may bring. */
 export const isRealParty = (token: BoardToken): boolean =>
   looksForParty(token) && (token.ownerId !== null || token.characterId !== null);
@@ -68,7 +80,7 @@ const comingFrom = (to: LoadedBoard, from: LoadedBoard, leftAt: Cell): Cell | un
 /**
  * Takes the party to the board the request names, for the game master of their campaign, in one step: the
  * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The people of the story the request names go along. The party keeps its formation, closed up if it was scattered, by the way that joins the two boards (`comingFrom`) and else at the entrance (`planArrivalOn`),
+ * and only their cells change. The people of the story the request names go along, but for those the new board has already. The party keeps its formation, closed up if it was scattered, by the way that joins the two boards (`comingFrom`) and else at the entrance (`planArrivalOn`),
  * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
  * nearest to there that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
  * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
@@ -103,7 +115,10 @@ export function createTransferHandler({
     const [first] = holders;
     const from = claimed ? named : first === undefined ? null : await store.load(first);
     if (!from) return { ok: false, error: 'no_party' };
-    const going = goesWithParty(from.tokens, request.companionIds);
+    const going = goesWithParty(
+      from.tokens,
+      absentFrom(to.tokens, from.tokens, request.companionIds),
+    );
     if (going.length === 0) return { ok: false, error: 'no_party' };
     const remaining = to.tokens;
     if (remaining.length + going.length > MAX_BOARD_TOKENS) {
