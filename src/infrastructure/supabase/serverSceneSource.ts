@@ -7,7 +7,9 @@ import {
   speaksOf,
   type Turn,
 } from '../../application/ai/renderContext';
+import { describeDoors } from '../../application/ai/renderDoors';
 import { describeGround } from '../../application/ai/renderGround';
+import { describeRooms } from '../../application/ai/renderRooms';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import {
   type BoardToken,
@@ -20,6 +22,7 @@ import {
 import type { CompanionSceneSource } from '../../server/ai/companionPorts';
 import type { SceneSource } from '../../server/ai/gmPorts';
 import type { FoundReader } from '../../server/board/aiFound';
+import type { RoomsReader } from '../../server/board/aiRooms';
 import { scriptsOn } from '../../server/board/localScripts';
 import type { CombatReader } from '../../server/combat/sceneReader';
 import { readScene, type SceneReaders, type Seated, soleCharacterOf } from './readScene';
@@ -89,15 +92,16 @@ const turnsOf = (author: string, input: string | null): Turn[] =>
  * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
  * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
  * which only the game master is, and the background characters in sight with the script each plays. The
- * location is the name of the board. The summaries of the sessions before are the ones for the game master,
+ * location is the name of the board. The names of the rooms come from the whole map, and only the game master is told them. The summaries of the sessions before are the ones for the game master,
  * read only when the table has sessions.
  */
 export function createServerSceneSource({
   ambientScripts,
   combat,
   found,
+  rooms: roomsAt,
   ...readers
-}: SceneDeps & { ambientScripts: readonly AmbientScript[] }): SceneSource {
+}: SceneDeps & { rooms: RoomsReader; ambientScripts: readonly AmbientScript[] }): SceneSource {
   const memory = createSessionMemory(readers.api);
   const townsfolk = createServerTownsfolk(readers.api);
   return {
@@ -106,6 +110,9 @@ export function createServerSceneSource({
       if (!data) return null;
       const { profile, table, dossier, scene, tokens, seated, map } = data;
       const turns = given ?? turnsOf(authorOf(seated, userId), input);
+      const rooms = await roomsAt(boardId);
+      const walking = tokens.filter(looksForParty);
+      const knows = rooms.length > 0 ? await data.known() : () => false;
       return {
         blocks: buildContext(
           {
@@ -119,7 +126,11 @@ export function createServerSceneSource({
               away: tokens.filter(
                 (token) => token.side === 'neutral' && !token.hidden && !token.visibleToParty,
               ),
-              found: await foundBy(found, boardId, tokens.filter(looksForParty)),
+              found: await foundBy(found, boardId, walking),
+              ...(rooms.length > 0 && {
+                rooms: describeRooms(map, rooms, walking, knows),
+                doors: describeDoors(map, walking, knows, rooms),
+              }),
               ground: describeGround(map, shownAnchors(tokens), () => true),
             },
             ambient: renderAmbient(

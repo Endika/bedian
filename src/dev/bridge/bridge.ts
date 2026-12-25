@@ -1,7 +1,7 @@
 import { parseEnv } from 'node:util';
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
 import type { TextModel } from '../../application/ai/TextModel';
-import { composeFoundReader } from '../../composition/boardTraps';
+import { composeFoundReader, composeRoomsReader } from '../../composition/boardTraps';
 import { composeCombatReader } from '../../composition/combatReader';
 import { composeGm } from '../../composition/composeGm';
 import type { GmCompositionDeps } from '../../composition/GmCompositionDeps';
@@ -141,7 +141,11 @@ export async function startBridge(deps: BridgeDeps): Promise<{
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource({ ...sceneReaders, ambientScripts }),
+    scenes: createServerSceneSource({
+      ...sceneReaders,
+      rooms: composeRoomsReader(admin),
+      ambientScripts,
+    }),
     companionScenes: createServerCompanionSceneSource(sceneReaders),
     reserver: createFreeReserver(),
     prices: freePrices([env.model]),

@@ -28,6 +28,7 @@ import {
 } from '../../../src/infrastructure/supabase/serverSceneSource';
 import type { StoredTokenRow } from '../../../src/infrastructure/supabase/tokenRow';
 import { createFoundReader, type FoundReader } from '../../../src/server/board/aiFound';
+import type { RoomsReader } from '../../../src/server/board/aiRooms';
 import { AI_GM_SEARCH, createSearchCore } from '../../../src/server/board/searchHandler';
 import type { CombatRoller } from '../../../src/server/combat/combatRoller';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
@@ -222,6 +223,7 @@ function setup(
   combat = createFakeCombatReader(),
   found: FoundReader = createFakeFoundReader(),
   rests = createFakeRests(),
+  rooms: RoomsReader = async () => [],
 ) {
   const { api, queries } = fakeClient(world);
   const loaded: string[] = [];
@@ -231,7 +233,15 @@ function setup(
       return profile === 'srd' ? full : null;
     },
   };
-  const source = createServerSceneSource({ api, profiles, ambientScripts, combat, found, rests });
+  const source = createServerSceneSource({
+    api,
+    profiles,
+    ambientScripts,
+    combat,
+    found,
+    rests,
+    rooms,
+  });
   const load = (
     input: string | null = null,
     userId = USER,
@@ -1065,6 +1075,32 @@ describe('the props of the scene', () => {
     });
     const doors = (sceneOf(await setup(both).load()) as string).match(/- closed between .*/g);
     expect(doors).toStrictEqual(['- closed between 1,0 and 2,0', '- closed between 5,0 and 6,0']);
+  });
+
+  test('names to the game master the rooms seen and those a known door leads to', async () => {
+    const door = { kind: 'door', state: 'closed' } as const;
+    const map = withEdge(openMap(8, 5), { x: 1, y: 0 }, { x: 2, y: 0 }, door);
+    const boards = boardRow({
+      map_snapshot: JSON.parse(JSON.stringify(packMap({ ...map, fog: true }))),
+    });
+    const asked: string[] = [];
+    const rooms: RoomsReader = async (boardId) => {
+      asked.push(boardId);
+      return [
+        { name: 'Nave', cells: [0, 1] },
+        { name: 'Cripta', cells: [2, 3] },
+        { name: 'Pozo', cells: [39] },
+      ];
+    };
+    const world = worldWith({ boards: ok(boards), fog: exploredAt(1) });
+    const { load } = setup(world, 'srd', undefined, undefined, undefined, rooms);
+    const scene = sceneOf(await load()) as string;
+    expect(asked).toStrictEqual([BOARD]);
+    expect(scene).toContain('- "Nave" columns 0-1, rows 0-0');
+    expect(scene).toContain('- closed between 1,0 and 2,0, from "Nave" to "Cripta" (unseen)');
+    expect(scene).not.toContain('- "Cripta"');
+    expect(scene).not.toContain('Pozo');
+    expect(scene.match(/Doors in sight/g)).toHaveLength(1);
   });
 
   test('fails the turn when the memory cannot be read from the database', async () => {

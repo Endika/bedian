@@ -79,6 +79,21 @@ describe('describing the doors', () => {
     }
   });
 
+  test('says the rooms at its two sides to a reader that is given them', () => {
+    const map = withEdge(doored([[4, 1]]), { x: 19, y: 2 }, { x: 20, y: 2 }, door('open'));
+    const rooms = [
+      { name: 'Nave', cells: [23, 24] },
+      { name: 'Cripta', cells: [25, 26] },
+    ];
+    const known = (index: number) => index === 24 || index === 59;
+    const lines = describeDoors(map, [{ x: 0, y: 0 }], known, rooms).split('\n');
+    expect(lines[0]).toMatch(/^Doors in sight .*never say its name.*before they go in\):$/);
+    expect(lines.slice(1)).toStrictEqual([
+      '- closed between 4,1 and 5,1, from "Nave" to "Cripta" (unseen)',
+      '- open between 19,2 and 20,2, from no named room to off the map',
+    ]);
+  });
+
   test('puts the nearest to anyone of the party first, across or down, and keeps to the most', () => {
     const map = doored([
       [1, 0],
