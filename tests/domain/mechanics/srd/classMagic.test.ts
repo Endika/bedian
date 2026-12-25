@@ -17,6 +17,18 @@ const free = (classId: string, level: number, over: Partial<Character> = {}, pro
     resolveCharacter(makeCharacter({ classes: [classLevels(classId, level)], ...over }), profile),
   ).map(({ classId: of, spellId, uses, self }) => [of, spellId, uses, self]);
 
+/** The rules with one more column before the others in the table of every class. */
+const padded = {
+  ...full,
+  classes: full.classes.map((one) => ({
+    ...one,
+    progression: [
+      { id: 'other', name: 'Otra', unit: 'count' as const, values: Array(20).fill(99) },
+      ...one.progression,
+    ],
+  })),
+};
+
 describe('the spells a class casts without a slot', () => {
   test('are the Divine Smite of a paladin, once, from level 2', () => {
     expect(free('paladin', 1)).toStrictEqual([]);
@@ -25,7 +37,9 @@ describe('the spells a class casts without a slot', () => {
 
   test("are the Hunter's Mark of a ranger, as many times as its table says", () => {
     expect(free('ranger', 1)).toStrictEqual([['ranger', 'hunters-mark', 2, false]]);
+    expect(free('ranger', 4)).toStrictEqual([['ranger', 'hunters-mark', 2, false]]);
     expect(free('ranger', 5)).toStrictEqual([['ranger', 'hunters-mark', 3, false]]);
+    expect(free('ranger', 5, {}, padded)).toStrictEqual([['ranger', 'hunters-mark', 3, false]]);
     const bare = full.classes.map((one) => ({ ...one, progression: [] }));
     expect(free('ranger', 5, {}, { ...full, classes: bare })).toStrictEqual([]);
   });
@@ -44,7 +58,11 @@ describe('the spells a class casts without a slot', () => {
 
   test('are of no other class, and never one that the profile does not have', () => {
     expect(free('wizard', 9)).toStrictEqual([]);
-    expect(free('paladin', 2, {}, { ...full, spells: [] })).toStrictEqual([]);
+    const isSmite = ({ id }: { id: string }) => id === 'divine-smite';
+    const without = full.spells.filter((spell) => !isSmite(spell));
+    expect(free('paladin', 2, {}, { ...full, spells: without })).toStrictEqual([]);
+    const alone = { ...full, spells: full.spells.filter(isSmite) };
+    expect(free('paladin', 2, {}, alone)).toHaveLength(1);
   });
 
   test('are all spells of the rules', () => {
@@ -87,5 +105,20 @@ describe('what a class recovers and spends of its magic', () => {
     expect(sorceryOf(resolved('sorcerer', 9))?.slotCosts).toStrictEqual([2, 3, 5, 6, 7]);
     expect(sorceryOf(resolved('sorcerer', 1))).toBeNull();
     expect(sorceryOf(resolved('wizard', 5))).toBeNull();
+    const sorcerer = makeCharacter({ classes: [classLevels('sorcerer', 5)] });
+    expect(sorceryOf(resolveCharacter(sorcerer, padded))?.points).toBe(5);
+  });
+
+  test('leaves out of the metamagic what another class picked', () => {
+    const both = makeCharacter({
+      classes: [classLevels('sorcerer', 2), classLevels('warlock', 2)],
+      classFeatureChoices: {
+        'sorcerer-metamagic': { metamagic: ['subtle-spell'] },
+        ...invoking('armor-of-shadows').classFeatureChoices,
+      },
+    });
+    const resolvedBoth = resolveCharacter(both, full);
+    expect(resolvedBoth.featureOptions).toHaveLength(2);
+    expect(sorceryOf(resolvedBoth)?.options.map(({ id }) => id)).toStrictEqual(['subtle-spell']);
   });
 });

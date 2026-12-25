@@ -54,6 +54,17 @@ describe('recovering magic', () => {
     expect(back(caster('warlock', 1, { pact: 1 }))).toBe('no_recovery');
   });
 
+  test('counts only the pact slots of a warlock that has others', () => {
+    const both = makeCharacter({
+      classes: [classLevels('wizard', 5), classLevels('warlock', 2)],
+      spentSlots: { pact: 2, 'wizard-arcane-recovery': 1 },
+    });
+    expect(back(both)).toStrictEqual([
+      { pact: 1, 'wizard-arcane-recovery': 1, 'warlock-magical-cunning': 1 },
+      1,
+    ]);
+  });
+
   test('gives a sorcerer half its level in points, rounded down, and no more than it spent', () => {
     expect(back(caster('sorcerer', 5, { 'sorcery-points': 4 }))).toStrictEqual([
       { 'sorcery-points': 2, 'sorcerer-sorcerous-restoration': 1 },
@@ -96,7 +107,9 @@ describe('sorcery points', () => {
   });
   const use = (character: Character, ask: SorceryAsk) => {
     const done = useSorcery(character, profile, ask);
-    return done.ok ? [done.character.spentSlots, done.line.what, done.line.amount] : done.code;
+    if (!done.ok) return done.code;
+    expect(done.line.of).toBe('sorcery');
+    return [done.character.spentSlots, done.line.what, done.line.amount];
   };
 
   test('are left as many as were not spent, for a sorcerer from level 2', () => {
@@ -131,6 +144,11 @@ describe('sorcery points', () => {
       { '3': 1, 'sorcery-points': 5 },
       'espacio de nivel 3',
       -5,
+    ]);
+    expect(use(sorcerer(5, { '1': 2 }), { makeSlot: 1 })).toStrictEqual([
+      { '1': 1, 'sorcery-points': 2 },
+      'espacio de nivel 1',
+      -2,
     ]);
     expect(use(sorcerer(5, { '3': 1, 'sorcery-points': 1 }), { makeSlot: 3 })).toBe(
       'not_enough_points',

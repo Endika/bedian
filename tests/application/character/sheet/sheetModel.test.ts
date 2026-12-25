@@ -318,6 +318,32 @@ describe('other characters', () => {
     expect(sheet.spellcasting.slots).toStrictEqual([{ key: 'pact', level: 1, total: 1, left: 1 }]);
   });
 
+  test('what a class casts free, recovers and spends of its magic is counted apart', () => {
+    const character = makeCharacter({
+      classes: [classLevels('sorcerer', 5), classLevels('ranger', 1), classLevels('warlock', 2)],
+      classFeatureChoices: {
+        'warlock-eldritch-invocations': { invocations: ['armor-of-shadows'] },
+      },
+    });
+    const { spentSlots: _, ...unspent } = character;
+    const whole = buildSheet(unspent, profile).spellcasting;
+    expect(whole.counters).toStrictEqual([
+      { key: 'sorcery-points', title: 'Puntos de hechicería', total: 5, left: 5 },
+      { key: 'free-hunters-mark', title: 'Marca del cazador sin espacio', total: 2, left: 2 },
+      { key: 'sorcerer-sorcerous-restoration', title: expect.any(String), total: 1, left: 1 },
+      { key: 'warlock-magical-cunning', title: 'Astucia mágica', total: 1, left: 1 },
+    ]);
+    expect(whole.atWill).toStrictEqual(['Armadura de mago']);
+    const spentSlots = { 'sorcery-points': 2, 'free-hunters-mark': 9 };
+    const spent = buildSheet({ ...character, spentSlots }, profile).spellcasting;
+    expect(spent.counters.map(({ left }) => left)).toStrictEqual([3, 0, 1, 1]);
+  });
+
+  test('a sheet with no such magic counts none', () => {
+    const { counters, atWill } = buildSheet(clericCharacter(), profile).spellcasting;
+    expect([counters, atWill]).toStrictEqual([[], []]);
+  });
+
   test('a tiefling who has not chosen an ability still lists its spells, without the figures', () => {
     const sheet = buildSheet(
       makeCharacter({

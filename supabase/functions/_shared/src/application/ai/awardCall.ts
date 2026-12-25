@@ -70,8 +70,8 @@ export function awardOfCall(
   if (call.name === 'recover_magic') return told(recoverMagic(character, profile));
   if (call.name === 'use_sorcery_points') {
     const { metamagic, makeSlot, burnSlot } = call.args as Record<string, unknown>;
-    const ask = [{ option: metamagic }, { makeSlot }, { burnSlot }].find((one) =>
-      Object.values(one).every((value) => value !== undefined),
+    const ask = [{ option: metamagic }, { makeSlot }, { burnSlot }].find(
+      (one) => Object.values(one)[0] !== undefined,
     );
     return told(useSorcery(character, profile, ask as SorceryAsk));
   }

@@ -113,11 +113,11 @@ export function useSorcery(character: Character, profile: RuleProfile, ask: Sorc
   const { left, points, options, slotCosts } = sorcery;
   const withPoints = (after: Character, gained: number) =>
     withSpentSlots(after, SORCERY_POINTS, points - left - gained);
-  const slotAt = (wanted: number) =>
-    poolsOf(character, profile).find(({ key }) => key === String(wanted));
+  const slotAt = (wanted: number, able: (pool: SlotPool) => boolean) =>
+    poolsOf(character, profile).find((pool) => pool.key === String(wanted) && able(pool));
   if ('burnSlot' in ask) {
-    const slot = slotAt(ask.burnSlot);
-    if (slot === undefined || slot.left === 0) return refused('no_slots_left');
+    const slot = slotAt(ask.burnSlot, (pool) => pool.left > 0);
+    if (slot === undefined) return refused('no_slots_left');
     const gained = Math.min(slot.level, points - left);
     if (gained === 0) return refused('points_full');
     return {
@@ -133,8 +133,8 @@ export function useSorcery(character: Character, profile: RuleProfile, ask: Sorc
     const cost = slotCosts[ask.makeSlot - 1];
     if (cost === undefined) return refused('unknown_option');
     if (cost > left) return refused('not_enough_points');
-    const slot = slotAt(ask.makeSlot);
-    if (slot === undefined || slot.left === slot.total) return refused('slot_not_spent');
+    const slot = slotAt(ask.makeSlot, (pool) => pool.left < pool.total);
+    if (slot === undefined) return refused('slot_not_spent');
     return {
       ok: true,
       character: withPoints(withSpentSlots(character, slot.key, slot.total - slot.left - 1), -cost),
