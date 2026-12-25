@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.315.3](https://github.com/Endika/bedian/compare/v0.315.2...v0.315.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* give the game master the dice of the Divine Spark with its modifier ([8191c8b](https://github.com/Endika/bedian/commit/8191c8b1ca94bf7580fea423640557b4089c407c))
+
 ## [0.315.2](https://github.com/Endika/bedian/compare/v0.315.1...v0.315.2) (2026-12-25)
 
 
