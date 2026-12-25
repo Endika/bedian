@@ -279,7 +279,7 @@ describe('rendering the context', () => {
         'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
         'Cantrips (attack or save, dice): acid-splash (save, 1d6), fire-bolt (attack, 1d10), light, mage-hand, prestidigitation',
-        'Spells ready (level, attack or save, dice): detect-magic (1), magic-missile (1, no roll, 1d4), shield (1), sleep (1, save)',
+        'Spells ready (level, attack or save, dice): detect-magic (1), magic-missile (1, no roll to hit: apply its dice, never attack, 1d4), shield (1), sleep (1, save)',
         'Spell slots left: level 1: 2 of 2',
         'Can recover magic: when a short rest is over',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
@@ -342,7 +342,7 @@ describe('rendering the context', () => {
     );
     const wizard = [{ character: wizardCharacter(), tokenId: null }];
     expect(renderParty(wizard, { ...full, spells }, 'm')).toContain(
-      'shield (1, no roll, 10d6, 2d12)',
+      'shield (1, no roll to hit: apply its dice, never attack, 10d6, 2d12)',
     );
   });
 
