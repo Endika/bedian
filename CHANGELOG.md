@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.320.2](https://github.com/Endika/bedian/compare/v0.320.1...v0.320.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **chat:** never propose to speak as a companion the AI plays ([3099a44](https://github.com/Endika/bedian/commit/3099a443c62f1d2d5aa2bd4db0749b66d01145e8))
+* **gm:** roll the checks of a character with the bonus of its sheet ([9fe1a25](https://github.com/Endika/bedian/commit/9fe1a2573a424a54147ee371db1902c7a581a57d))
+* **gm:** show all that the last answer narrates, and hear who has just come into sight ([7a30253](https://github.com/Endika/bedian/commit/7a30253f08ef3085c85155efd8797540af3b7dc7))
+* keep a foe on its feet in the story of a combat, and let no spell be spent for nothing ([645d104](https://github.com/Endika/bedian/commit/645d104805a84991aa3f96c58d9157e99e2505a0))
+* refuse a narration that names a tool ([1e3a6ad](https://github.com/Endika/bedian/commit/1e3a6ad3b25c5f1959cefda022dec39724da57a5))
+* say that a spell with no roll to hit is no attack ([6b708e9](https://github.com/Endika/bedian/commit/6b708e966e488e2ee9351e9b0b09beeb79648c15))
+* say who still stands after a save, and speak as whoever has the turn ([6d6afe6](https://github.com/Endika/bedian/commit/6d6afe6107876fbb7140c6f1c27232abbb5c27fa))
+* tell the game master what ails each creature, and end no turn whose act was refused ([f47ac5f](https://github.com/Endika/bedian/commit/f47ac5fb3adb394152ff37c8607b08d3a3cfa4bc))
+
 ## [0.320.1](https://github.com/Endika/bedian/compare/v0.320.0...v0.320.1) (2026-12-25)
 
 
