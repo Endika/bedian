@@ -63,6 +63,18 @@ describe('attack', () => {
     });
   });
 
+  test('says that a blow that hurt felled nobody', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = {
+      ok: true,
+      round: 1,
+      position: 1,
+      attack: { total: 24, natural: 20, outcome: 'crit', damage: 12 },
+    };
+    const args = { tokenId: T1, targetId: T2, entry: 'Garras' };
+    expect(await run(context('k'), call('attack', args))).toHaveProperty('data.targetFell', false);
+  });
+
   test('leaves out what the reply has nothing to say about, and keeps a null result', async () => {
     const { combat, run } = setup();
     combat.answers.act = {

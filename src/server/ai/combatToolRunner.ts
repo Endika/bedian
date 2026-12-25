@@ -1,5 +1,6 @@
 import type { ActReply } from '../combat/actHandler';
 import type { AiCombat } from '../combat/aiCombat';
+import type { AttackResult } from '../combat/attackPlan';
 import type { EffectReply } from '../combat/effectHandler';
 import type { EffectRequest } from '../combat/effectPlan';
 import type { ToolCall } from './gmPorts';
@@ -92,6 +93,10 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
 
+/** A blow that hurt and felled nobody: said out loud, for a model tells a critical hit as a fall. */
+const hurtOnly = (attack: AttackResult | undefined): boolean =>
+  typeof attack?.damage === 'number' && attack.fell === undefined;
+
 function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
     return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
@@ -102,6 +107,7 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
     present({
       ...turn,
       ...attack,
+      targetFell: hurtOnly(attack) ? false : undefined,
       saves: JSON.stringify(saves),
       note: turn.replayed ? REPLAYED_NOTE : undefined,
     }),
