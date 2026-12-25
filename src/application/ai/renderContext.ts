@@ -14,7 +14,13 @@ import type { DerivedStats } from '../../domain/character/DerivedStats';
 import { deriveStats } from '../../domain/character/deriveStats';
 import { isThere } from '../../domain/character/Homebrew';
 import { slotsOf } from '../../domain/character/spellSlots';
-import type { CharacterClass, Monster, RuleProfile, Species } from '../../domain/rules/RuleProfile';
+import type {
+  CharacterClass,
+  Monster,
+  RuleProfile,
+  Species,
+  Spell,
+} from '../../domain/rules/RuleProfile';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units';
 import { readySpells } from '../character/castSpell';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
@@ -371,6 +377,24 @@ export function renderCurrentPlace(
     : 'Place of the dossier the party is in: none, this board is not the map of any of them';
 }
 
+/**
+ * The places of the dossier that are not this board, for a game master that would tell the party walking into one and
+ * go on playing it here; null when there is no other.
+ */
+export function renderElsewhere(
+  dossier: Dossier | 'unreadable' | null,
+  mapId: string | null | undefined,
+): string | null {
+  if (dossier === null || dossier === 'unreadable') return null;
+  const others = dossier.places.filter((place) => !mapId || place.mapId !== mapId);
+  if (others.length === 0) return null;
+  return [
+    '# The other places',
+    `Not on this board: ${others.map(({ id, name }) => `${quote(name)} (${id})`).join(', ')}.`,
+    'When the party goes to one of them, even back to one it knows, call go_to_place first and nothing else in that answer: who was there is there still. Never play it on this board, nor spawn here who is there.',
+  ].join('\n');
+}
+
 /** A homebrew item as the game master reads it. Everything in it was written by a person, so it goes quoted. */
 function renderHomebrew(card: HomebrewCard): string {
   const { id, name, baseName, casting, equipped, effects, cost, uses } = card;
@@ -407,15 +431,25 @@ function renderBelongings({ equipment, keepsakes = [], coins }: Character): stri
   ];
 }
 
-/** The spells a character can cast now, by id, and the slots it has left for them. */
+/** The dice the text of a spell names, for a model that remembers those of another edition. */
+const diceOf = ({ description }: Spell): string[] => [
+  ...new Set(description.match(/\d+d\d+/g) ?? []),
+];
+
+const spellText = (spell: Spell): string => {
+  const facts = [...(spell.level > 0 ? [`${spell.level}`] : []), ...diceOf(spell)];
+  return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
+};
+
+/** The spells a character can cast now, by id with their level and their dice, and the slots it has left for them. */
 function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
   const ready = readySpells(character, profile);
-  const cantrips = ready.filter(({ level }) => level === 0).map(({ id }) => id);
-  const leveled = ready.filter(({ level }) => level > 0).map(({ id, level }) => `${id} (${level})`);
+  const cantrips = ready.filter(({ level }) => level === 0).map(spellText);
+  const leveled = ready.filter(({ level }) => level > 0).map(spellText);
   const slots = slotsOf(stats, character.spentSlots);
   return [
-    ...(cantrips.length > 0 ? [list('Cantrips', cantrips)] : []),
-    ...(leveled.length > 0 ? [list('Spells ready', leveled)] : []),
+    ...(cantrips.length > 0 ? [list('Cantrips (dice)', cantrips)] : []),
+    ...(leveled.length > 0 ? [list('Spells ready (level, dice)', leveled)] : []),
     ...(slots.length > 0
       ? [
           list(

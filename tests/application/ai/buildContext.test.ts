@@ -5,6 +5,7 @@ import { renderCombat } from '../../../src/application/ai/renderCombat';
 import {
   renderCurrentPlace,
   renderDossier,
+  renderElsewhere,
   renderParty,
   renderReplyLength,
   renderRules,
@@ -21,7 +22,7 @@ import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
 describe('the order of the blocks', () => {
-  test('puts the stable prefix first with the summaries last in it, then the sheets, then the scene and turns', () => {
+  test('puts the stable prefix first with the summaries last in it, then the sheets, the scene, the turns and the other places', () => {
     const blocks = buildContext(baseInput(), HUGE);
     expect(blocks.map((b) => [b.kind, b.cacheable, b.content.split('\n')[0]])).toStrictEqual([
       ['rules', true, GM_INSTRUCTIONS.split('\n')[0]],
@@ -32,6 +33,7 @@ describe('the order of the blocks', () => {
       ['scene', false, '# Party'],
       ['scene', false, '# Current scene, as the party sees it'],
       ['turns', false, '# Recent turns, oldest first'],
+      ['scene', false, '# The other places'],
     ]);
   });
 
@@ -167,7 +169,8 @@ describe('the budget', () => {
   test('counts the combat among what is always sent whole', () => {
     const withCombat = { ...input(), combat: combatBrief() };
     const cost = estimateTokens(renderCombat(combatBrief(), DEFAULT_TABLE_SETTINGS.distanceUnit));
-    const all = fixedCost() + cost + summariesCost(2) + turnsCost(3);
+    const elsewhere = estimateTokens(renderElsewhere(input().dossier, undefined) as string);
+    const all = fixedCost() - elsewhere + cost + summariesCost(2) + turnsCost(3);
     expect(turnsOf(buildContext(withCombat, { ...HUGE, total: all }))).toBe(
       renderTurns(input().turns),
     );
@@ -216,6 +219,7 @@ describe('the budget', () => {
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full, 'm'),
       `${renderScene(input().scene, full.monsters, 'm')}\n${renderCurrentPlace(input().dossier, undefined)}`,
+      renderElsewhere(input().dossier, undefined),
     ]);
   });
 });

@@ -437,6 +437,7 @@ describe('move_token', () => {
     const { run } = setup();
     const taken = await run(context(), call('move_token', { tokenId: T1, x: 4, y: 4 }));
     expect(taken).toMatchObject({ ok: false, code: 'no_route', data: {} });
+    expect(taken).not.toHaveProperty('detail');
     const outside = await run(context(), call('move_token', { tokenId: T1, x: 9, y: 9 }));
     expect(outside).toMatchObject({ ok: false, code: 'no_route' });
   });
