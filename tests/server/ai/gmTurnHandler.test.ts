@@ -1058,6 +1058,29 @@ describe('the turns without the check of the request', () => {
     });
   });
 
+  test('are said to be done, when the narration is refused, only if one of them was', async () => {
+    const give = (id: string, name: string) => ({
+      id,
+      name: 'give_item',
+      arguments: { characterId: 'c1', name },
+    });
+    const feedbackOf = async (...names: string[]) => {
+      const { deps, requests } = setup({
+        steps: [
+          { narration: 'x', toolCalls: names.map((name, index) => give(`g${index}`, name)) },
+          { narration: say('Fin.') },
+        ],
+      });
+      const award: GiveAward = async (_context, call) =>
+        call.args.name === 'Llave' ? succeed(call, {}) : fail(call, 'unavailable');
+      await playGmTurn({ ...deps, award }, context(), scene);
+      return requests[1]?.context.at(-1)?.content ?? '';
+    };
+    const done = 'the calls of this step that went well are done';
+    expect(await feedbackOf('Cuerda', 'Llave')).toContain(done);
+    expect(await feedbackOf('Cuerda')).not.toContain(done);
+  });
+
   test('hand over the same thing once, however many times they ask for it', async () => {
     const give = (id: string, name: string) => ({
       id,
