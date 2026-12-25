@@ -38,3 +38,11 @@
   min-height: 2.25rem;
   padding: 0 var(--space-3);
 }
+
+.turn-bar-amount {
+  flex: 1 1 100%;
+}
+
+.turn-bar-amount .control {
+  width: 9rem;
+}

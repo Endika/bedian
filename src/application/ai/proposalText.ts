@@ -30,6 +30,8 @@ const ACTIONS: Readonly<Record<string, string>> = {
   'wild-shape': 'usar Forma salvaje',
   'innate-sorcery': 'desatar su Hechicería innata',
   'reckless-attack': 'atacar de forma temeraria',
+  'lay-on-hands': 'imponer las manos',
+  'cure-poison': 'quitar un veneno con sus manos',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;

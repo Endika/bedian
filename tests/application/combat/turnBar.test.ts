@@ -258,6 +258,16 @@ describe('the features of its class', () => {
     expect([why(surge, spent), why(channel), why(rage)]).toStrictEqual([null, null, null]);
   });
 
+  test('say whom they touch, and how much they may give', () => {
+    const hands = { id: 'lay-on-hands', economy: 'bonus', uses: { left: 7, max: 15 } } as const;
+    const cure = { id: 'cure-poison', economy: 'bonus', uses: { left: 1, max: 3 } } as const;
+    expect(offered({ features: [hands, cure] })).toMatchObject([
+      { label: 'Imponer las manos (7)', touch: { needs: 'hurt', pool: 7 } },
+      { label: 'Quitar veneno (1)', touch: { needs: 'poisoned', pool: null } },
+    ]);
+    expect(offered({ features: [wind] })?.[0]).not.toHaveProperty('touch');
+  });
+
   test('offer a Reckless Attack while there is an action to attack with', () => {
     const reckless = { id: 'reckless-attack', economy: 'none', uses: null } as const;
     expect(why(reckless)).toBeNull();
