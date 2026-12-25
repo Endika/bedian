@@ -88,10 +88,31 @@ const foesNow = ({ combat, scene }: ContextInput): string[] => {
   return [combat ? stillFighting(foes) : noCombat(foes)];
 };
 
+const A_FALL = /inconscient/i;
+
+/** Read after the turns too: whoever has got up since a fall they tell goes on lying there for the game master. In a combat its own block says who stands. */
+const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
+  if (combat || !turns.some(({ text }) => A_FALL.test(text))) return [];
+  const lying = scene.tokens
+    .filter(({ conditions }) => conditions.includes('unconscious'))
+    .map(({ id }) => id);
+  const awake = party
+    .filter(
+      ({ character, tokenId }) =>
+        character.hitPoints.current > 0 && !lying.includes(tokenId as string),
+    )
+    .map(({ character }) => JSON.stringify(character.name));
+  return awake.length === 0
+    ? []
+    : [
+        `# The party now\n${awake.join(', ')}: awake, on their feet and with hit points left. If the recent turns told one of them unconscious, dying or bleeding, that is over: they need no help, no stabilizing and no death saving throw, and they do what their players say.`,
+      ];
+};
+
 /**
  * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
  * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
- * what changes every turn (scene, turns, and out of a combat the other places and the foes in sight). The prefix depends only on the profile, the table settings, the dossier
+ * what changes every turn (scene, turns, and out of a combat the other places, who of the party has got up from a fall and the foes in sight). The prefix depends only on the profile, the table settings, the dossier
  * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
  * point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
@@ -117,9 +138,11 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ? [block('scene', renderCombat(input.combat, input.table.distanceUnit), false)]
     : [];
   const elsewhere = input.combat ? null : renderElsewhere(input.dossier, input.scene.mapId);
-  const last = [...(elsewhere === null ? [] : [elsewhere]), ...foesNow(input)].map((content) =>
-    block('scene', content, false),
-  );
+  const last = [
+    ...(elsewhere === null ? [] : [elsewhere]),
+    ...foesNow(input),
+    ...partyNow(input),
+  ].map((content) => block('scene', content, false));
   const sceneOf = (view: SceneView) =>
     block(
       'scene',
