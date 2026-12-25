@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CombatError } from '../../../src/application/combat/CombatGateway';
 import {
+  ACTION_LABELS,
   allyAsk,
   combatErrorText,
   currentEntry,
@@ -61,6 +62,7 @@ describe('the text of an error', () => {
     unknown_feature: 'Esta criatura no tiene ese rasgo.',
     no_uses_left: 'No quedan usos: vuelven al descansar.',
     action_left: 'Todavía te queda la acción: gástala antes.',
+    already_active: 'Ya está en furia.',
     at_full_health: 'No le falta ningún punto de golpe.',
     turn_moved:
       'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
@@ -75,5 +77,21 @@ describe('the text of an error', () => {
 
   test.each(Object.entries(ALL))('%s is said in Spanish', (code, text) => {
     expect(combatErrorText(code as CombatError)).toBe(text);
+  });
+});
+
+test('the features of the classes have the name of their button', () => {
+  expect(ACTION_LABELS).toMatchObject({
+    'second-wind': 'Tomar aliento',
+    'action-surge': 'Acción súbita',
+    rage: 'Furia',
+    'bonus-dash': 'Esprintar (adicional)',
+    'bonus-disengage': 'Destrabarse (adicional)',
+    'patient-defense': 'Defensa paciente',
+    'step-of-the-wind': 'Paso del viento',
+    'bardic-inspiration': 'Inspiración bárdica',
+    'channel-divinity': 'Canalizar divinidad',
+    'wild-shape': 'Forma salvaje',
+    'innate-sorcery': 'Hechicería innata',
   });
 });

@@ -218,6 +218,20 @@ describe('describeCall', () => {
       'Mara usa su turno para tomar aliento',
       'Mara usa su turno para usar Acción súbita',
     ]);
+    const features = {
+      rage: 'entrar en furia',
+      'bonus-dash': 'esprintar con la acción adicional',
+      'bonus-disengage': 'destrabarse con la acción adicional',
+      'patient-defense': 'usar Defensa paciente',
+      'step-of-the-wind': 'usar Paso del viento',
+      'bardic-inspiration': 'dar Inspiración bárdica',
+      'channel-divinity': 'canalizar divinidad',
+      'wild-shape': 'usar Forma salvaje',
+      'innate-sorcery': 'desatar su Hechicería innata',
+    };
+    for (const [action, text] of Object.entries(features)) {
+      expect(say('take_action', { tokenId: 't1', action })).toBe(`Mara usa su turno para ${text}`);
+    }
     expect(say('take_action', { tokenId: 't1', action: 'other' })).toBe(
       'Mara usa su turno para gastar la acción',
     );

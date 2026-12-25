@@ -1,10 +1,10 @@
 import type { Character } from '../../character/Character';
-import type { FeatureUses } from '../../character/ClassFeatures';
-import type { WeaponAttackStats } from '../../character/DerivedStats';
+import type { ClassFeature } from '../../character/ClassFeatures';
+import type { AbilityStats, WeaponAttackStats } from '../../character/DerivedStats';
 import { homebrewEffects } from '../../character/Homebrew';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable';
-import { fighterFeatures } from './fighterFeatures';
+import { classFeatures, rageDamage } from './classFeatures';
 import { srdDerivation } from './srdDerivation';
 import { srdHomebrew } from './srdHomebrew';
 
@@ -23,9 +23,14 @@ export type CharacterCombatStats = {
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
-  /** What it can do a number of times between rests. */
-  features: readonly FeatureUses[];
+  /** What its classes let it do in its turn. */
+  features: readonly ClassFeature[];
+  /** What its rage adds to the damage of an attack made with Strength. */
+  rageDamage: number;
 };
+
+const charismaOf = (abilities: readonly AbilityStats[]): number =>
+  (abilities.find(({ id }) => id === 'cha') as AbilityStats).modifier;
 
 /** Every species a character can be of is one. */
 const CHARACTER_TYPE = 'humanoid';
@@ -37,7 +42,7 @@ export function srdCombatStats(
   table: HomebrewTable,
 ): CharacterCombatStats {
   const character = characterAtTable(sheet, table, srdHomebrew, profile);
-  const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows } =
+  const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows, abilities } =
     srdDerivation.derive(character, profile);
   const effects = homebrewEffects(character.homebrew);
   return {
@@ -53,6 +58,7 @@ export function srdCombatStats(
       effect.kind === 'resistance' ? [effect.damageTypeId] : [],
     ),
     creatureTypeId: CHARACTER_TYPE,
-    features: fighterFeatures(character, profile),
+    features: classFeatures(character, profile, charismaOf(abilities)),
+    rageDamage: rageDamage(character, profile),
   };
 }

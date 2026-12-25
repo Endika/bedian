@@ -1,5 +1,6 @@
 // Generated from src/server/rest/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { FeatureCounter } from '../../domain/character/ClassFeatures.ts';
 import type { Share } from '../../domain/mechanics/NeedsPolicy.ts';
 import type { ClassHitDie } from '../../domain/mechanics/RestPolicy.ts';
 import type { TokenChange } from '../combat/ports.ts';
@@ -32,6 +33,8 @@ export type RestSheet = {
   classDice: readonly ClassHitDie[];
   /** What its sheet adds to the saving throw of each ability. */
   saveBonuses: Readonly<Record<string, number>>;
+  /** What it counts between rests, with what a short one gives back. */
+  counters: readonly FeatureCounter[];
   /** How many of each item it carries, whatever the stack it is in. */
   items: Readonly<Record<string, number>>;
 };
@@ -134,6 +137,8 @@ export type ShortRestWrite = {
   day: number;
   /** The characters that may spend hit dice and get back the slots of Pact Magic: none when the rest was interrupted. */
   window: readonly string[];
+  /** How many uses of each counter each of them gets back. */
+  recovers: Readonly<Record<string, Readonly<Record<string, number>>>>;
   event: RestEvent;
 };
 

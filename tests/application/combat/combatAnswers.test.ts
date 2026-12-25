@@ -16,7 +16,10 @@ const resources = {
   holdReaction: true,
   threats: [{ tokenId: 'g', reachFeet: 5 }],
   attacksLeft: 2,
-  features: [{ id: 'second-wind', left: 1, max: 2 }],
+  features: [
+    { id: 'second-wind', economy: 'bonus', uses: { left: 1, max: 2 } },
+    { id: 'bonus-dash', economy: 'bonus', uses: null },
+  ],
 };
 const slot = {
   position: 1,

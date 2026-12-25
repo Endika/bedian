@@ -12,6 +12,7 @@ const sword: WeaponAttackStats = {
   damage: '1d8+3',
   damageTypeId: 'slashing',
   ranged: false,
+  byStrength: true,
   reachFeet: 5,
   normalFeet: null,
   longFeet: null,

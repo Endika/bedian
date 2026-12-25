@@ -156,7 +156,7 @@ describe('the creatures in turn', () => {
     ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, action; sees no foe');
   });
 
-  test('tell the features with uses left, which is no matter of the turn', () => {
+  test('tell the features of the class that it may use, with the uses left', () => {
     const resources = {
       movementFeet: 30,
       movementLeftFeet: 0,
@@ -165,12 +165,13 @@ describe('the creatures in turn', () => {
       reaction: false,
       attacksLeft: 0,
       features: [
-        { id: 'second-wind', left: 2, max: 3 },
-        { id: 'action-surge', left: 0, max: 1 },
+        { id: 'second-wind', economy: 'bonus', uses: { left: 2, max: 3 } },
+        { id: 'action-surge', economy: 'none', uses: { left: 0, max: 1 } },
+        { id: 'bonus-dash', economy: 'bonus', uses: null },
       ],
     } as const;
     expect(lines([creature({ resources })])[1]).toBe(
-      '- g1 "Goblin": left move 0 ft of 30 ft, action, bonus action, 2 second-wind; sees no foe',
+      '- g1 "Goblin": left move 0 ft of 30 ft, action, bonus action; class second-wind x2, bonus-dash; sees no foe',
     );
   });
 

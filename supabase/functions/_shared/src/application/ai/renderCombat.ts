@@ -70,9 +70,12 @@ function leftText(
     free.bonus ? 'bonus action' : null,
     free.reaction ? 'reaction' : null,
     free.attacksLeft > 0 ? `${free.attacksLeft} attack${free.attacksLeft > 1 ? 's' : ''}` : null,
-    ...(free.features ?? []).flatMap(({ id, left: uses }) => (uses > 0 ? [`${uses} ${id}`] : [])),
   ].filter((part) => part !== null);
-  return `left ${left.join(', ')}`;
+  const features = (free.features ?? []).flatMap(({ id, uses }) => {
+    if (uses === null) return [id];
+    return uses.left > 0 ? [`${id} x${uses.left}`] : [];
+  });
+  return `left ${left.join(', ')}${features.length === 0 ? '' : `; class ${features.join(', ')}`}`;
 }
 
 function creatureText(creature: BriefCreature, unit: DistanceUnit): string {

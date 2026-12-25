@@ -9,6 +9,7 @@ import {
   blockers,
   namedLines,
   type Readable,
+  recoveredBy,
   restedLines,
   restersOf,
   startsShort,
@@ -158,11 +159,13 @@ export function createApplyHandler(deps: ApplyDeps) {
     lineKey: string,
   ): Promise<Made> => {
     const nothing = request.kind === 'short' && request.interrupted;
+    const resting = nothing ? [] : chosen;
     const opened = await store.openShort({
       campaignId: request.campaignId,
       requestKey: lineKey,
       day: table.day,
-      window: nothing ? [] : chosen.map(({ characterId }) => characterId),
+      window: resting.map(({ characterId }) => characterId),
+      recovers: recoveredBy(resting),
       event: eventOf(userId, {
         what: request.kind === 'short' ? 'short' : 'long',
         day: table.day,

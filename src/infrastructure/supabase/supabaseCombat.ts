@@ -43,6 +43,7 @@ const CODES = codesOf<CombatError>({
   unknown_feature: true,
   no_uses_left: true,
   action_left: true,
+  already_active: true,
   at_full_health: true,
   turn_moved: true,
   token_down: true,

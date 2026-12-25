@@ -37,9 +37,9 @@ $$;
 
 select ok(
   not has_function_privilege('authenticated', 'public.rest_long(uuid, uuid, int, jsonb, jsonb, jsonb, jsonb, uuid[])', 'execute')
-  and not has_function_privilege('authenticated', 'public.rest_break(uuid, uuid, int, jsonb, jsonb)', 'execute')
+  and not has_function_privilege('authenticated', 'public.rest_break(uuid, uuid, int, jsonb, jsonb, jsonb)', 'execute')
   and has_function_privilege('service_role', 'public.rest_long(uuid, uuid, int, jsonb, jsonb, jsonb, jsonb, uuid[])', 'execute')
-  and has_function_privilege('service_role', 'public.rest_break(uuid, uuid, int, jsonb, jsonb)', 'execute'),
+  and has_function_privilege('service_role', 'public.rest_break(uuid, uuid, int, jsonb, jsonb, jsonb)', 'execute'),
   'only the server makes a rest'
 );
 select is(pg_temp.pause(1, '["c9c00000-0000-0000-0000-000000000001"]'), 'true', 'a short rest is made');

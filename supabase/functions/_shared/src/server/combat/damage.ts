@@ -1,6 +1,6 @@
 // Generated from src/server/combat/damage.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
-import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions.ts';
+import { DEATH_SAVE_LIMIT, RAGING } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { CombatPolicy, Defences, VitalStatus } from '../../domain/mechanics/CombatPolicy.ts';
 import type { Fighter, SheetChange, TokenChange } from './ports.ts';
@@ -61,7 +61,9 @@ export function hurt(
             deathFailures: after.status === 'dead' ? DEATH_SAVE_LIMIT : after.deathFailures,
             stable: after.status === 'stable',
           }),
-      ...(fainted ? { conditions: [...token.conditions, 'unconscious'] } : {}),
+      ...(fainted
+        ? { conditions: [...token.conditions.filter((id) => id !== RAGING), 'unconscious'] }
+        : {}),
     },
     sheet: {
       characterId: token.characterId as string,

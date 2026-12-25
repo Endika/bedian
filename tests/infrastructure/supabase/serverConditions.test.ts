@@ -12,8 +12,8 @@ const srd = createSrdRuleProfiles(createSrdProfileSource());
 describe('the conditions of the server', () => {
   test('are those of the SRD profile but exhaustion, which a token counts in levels, and the surrender', async () => {
     const ids = await createServerConditions(srd).idsOf('srd-5.2');
-    expect(ids).toHaveLength(15);
-    expect(ids?.at(-1)).toBe('surrendered');
+    expect(ids).toHaveLength(16);
+    expect(ids?.slice(-2)).toStrictEqual(['surrendered', 'raging']);
     expect(ids).not.toContain('exhaustion');
   });
 
@@ -23,7 +23,7 @@ describe('the conditions of the server', () => {
     expect(TOKEN_CONDITIONS.map(({ id }) => id)).toStrictEqual(ids);
     expect(CONDITION_IDS.map(({ name }) => name)).toStrictEqual(
       ids
-        ?.slice(0, -1)
+        ?.slice(0, -2)
         .map((id) => profile.conditions.find((condition) => condition.id === id)?.name),
     );
   });

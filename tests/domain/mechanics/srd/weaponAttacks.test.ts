@@ -38,12 +38,24 @@ describe('weapon attacks', () => {
         damage: '4',
         damageTypeId: 'bludgeoning',
         ranged: false,
+        byStrength: true,
         reachFeet: 5,
         normalFeet: null,
         longFeet: null,
         light: false,
       },
     ]);
+  });
+
+  it('says whether it is Strength that it hits with', () => {
+    const equipment = [worn('rapier'), worn('longbow'), worn('longsword')];
+    const by = (baseAbilityScores: Character['baseAbilityScores']) =>
+      ['rapier', 'longbow', 'longsword', 'unarmed-strike'].map(
+        (id) => attackWith(fighter({ baseAbilityScores, equipment }), id)?.byStrength,
+      );
+    expect(by(strong)).toStrictEqual([true, false, true, true]);
+    expect(by(nimble)).toStrictEqual([false, false, true, true]);
+    expect(by(abilityScores(14, 14, 10, 10, 10, 10))[0]).toBe(true);
   });
 
   it('counts the weapons a class names one by one, and what the character was given', () => {
@@ -69,6 +81,7 @@ describe('weapon attacks', () => {
       damage: '1d4+4',
       damageTypeId: 'piercing',
       ranged: false,
+      byStrength: false,
       reachFeet: 5,
       normalFeet: 20,
       longFeet: 60,

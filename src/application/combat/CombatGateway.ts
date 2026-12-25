@@ -1,6 +1,6 @@
 import type { AreaTemplate } from '../../domain/board/areaCells';
 import type { TokenSide } from '../../domain/board/GridMap';
-import type { CountedFeatureId, FeatureLeft } from '../../domain/character/ClassFeatures';
+import type { ClassFeatureId, FeatureLeft } from '../../domain/character/ClassFeatures';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 
 export type CombatError =
@@ -26,6 +26,7 @@ export type CombatError =
   | 'unknown_feature'
   | 'no_uses_left'
   | 'action_left'
+  | 'already_active'
   | 'at_full_health'
   | 'turn_moved'
   | 'token_down'
@@ -53,7 +54,7 @@ export type Resources = {
   /** Who would attack it if it walked out of their reach, among the creatures the viewer sees. */
   threats: readonly Threat[];
   attacksLeft: number;
-  /** The features it counts between rests, with the uses it has left. */
+  /** What its classes let it do in its turn, with the uses it has left. */
   features: readonly FeatureLeft[];
 };
 
@@ -104,7 +105,7 @@ export type EndTurnRequest = {
 export type HoldRequest = { campaignId: string; tokenId: string; hold: boolean };
 
 /** What a creature does in its turn that is not an attack. */
-export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand' | CountedFeatureId;
+export type ActionId = 'dash' | 'disengage' | 'dodge' | 'stand' | ClassFeatureId;
 
 export type Economy = 'action' | 'bonus' | 'reaction';
 

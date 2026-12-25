@@ -1,7 +1,7 @@
 // Generated from src/application/ai/combatTools.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells.ts';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap.ts';
-import { COUNTED_FEATURES } from '../../domain/character/ClassFeatures.ts';
+import { CLASS_FEATURES } from '../../domain/character/ClassFeatures.ts';
 import {
   ABILITIES,
   coordinate,
@@ -86,11 +86,11 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'take_action',
     description:
-      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", "stand" to get up from prone, or "other" for anything else that takes the action (binding a wound, using an object, helping, a check that is the whole turn): call it together with the roll, which spends nothing by itself. A character with uses left of them also has "second-wind" (a bonus action that rolls and heals by itself) and "action-surge" (gives the action back once it is spent).',
+      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", "stand" to get up from prone, or "other" for anything else that takes the action (binding a wound, using an object, helping, a check that is the whole turn): call it together with the roll, which spends nothing by itself. A character also has the features of its class that its turn lists after "class": "second-wind" rolls and heals, "action-surge" gives the action back once it is spent, "rage" gives its resistances and its damage by itself, and "patient-defense", "step-of-the-wind", "bonus-dash" and "bonus-disengage" do what they say with the bonus action; "bardic-inspiration", "channel-divinity", "wild-shape" and "innate-sorcery" only count the use, and what they do is yours to apply.',
     args: {
       tokenId: id('The creature, which must be of the turn'),
       action: oneOf(
-        ['dash', 'disengage', 'dodge', 'stand', 'other', ...COUNTED_FEATURES],
+        ['dash', 'disengage', 'dodge', 'stand', 'other', ...CLASS_FEATURES],
         'What it does',
         true,
       ),

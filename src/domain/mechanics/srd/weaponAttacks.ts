@@ -44,10 +44,11 @@ function feetOrNull(metres: number | null): number | null {
   return metres === null ? null : metersToFeet(metres);
 }
 
-function modifierFor(weapon: Weapon, modifiers: AbilityModifiers): number {
-  if (weapon.properties.includes('finesse')) return Math.max(modifiers.str, modifiers.dex);
-  return weapon.ranged ? modifiers.dex : modifiers.str;
-}
+const byStrength = (weapon: Weapon, modifiers: AbilityModifiers): boolean =>
+  weapon.properties.includes('finesse') ? modifiers.str >= modifiers.dex : !weapon.ranged;
+
+const modifierFor = (weapon: Weapon, modifiers: AbilityModifiers): number =>
+  byStrength(weapon, modifiers) ? modifiers.str : modifiers.dex;
 
 function weaponAttack(
   weapon: Weapon,
@@ -64,6 +65,7 @@ function weaponAttack(
     damage: withModifier(weapon.damage, modifier),
     damageTypeId: weapon.damageType,
     ranged: weapon.ranged,
+    byStrength: byStrength(weapon, modifiers),
     reachFeet: weapon.ranged
       ? null
       : MELEE_REACH_FEET + (weapon.properties.includes('reach') ? REACH_PROPERTY_FEET : 0),
@@ -115,6 +117,7 @@ function unarmedStrike(modifiers: AbilityModifiers, proficiencyBonus: number): W
     damage: String(Math.max(0, 1 + modifiers.str)),
     damageTypeId: 'bludgeoning',
     ranged: false,
+    byStrength: true,
     reachFeet: MELEE_REACH_FEET,
     normalFeet: null,
     longFeet: null,

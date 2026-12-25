@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { ClassFeature, ClassFeatureId } from '../../../src/domain/character/ClassFeatures';
 import { goblin } from './fight';
 import {
   ANA,
@@ -47,6 +48,12 @@ const entry = (reply: Awaited<ReturnType<ReturnType<typeof world>['view']>>, pos
   if (!reply.ok || !reply.combat) throw new Error('no view');
   return reply.combat.entries.find((one) => one.position === position);
 };
+
+const counted = (id: ClassFeatureId, economy: ClassFeature['economy'], max: number) => ({
+  id,
+  economy,
+  counter: { id, max, onShortRest: 1 },
+});
 
 describe('the view of a combat', () => {
   test('refuses what is not a request, a stranger and a player who asks as someone else', async () => {
@@ -134,8 +141,9 @@ describe('the view of a combat', () => {
       initiativeModifier: 0,
       attacksPerAction: 2,
       features: [
-        { id: 'second-wind', max: 3, spent: 1 },
-        { id: 'action-surge', max: 1, spent: 2 },
+        { ...counted('second-wind', 'bonus', 3), spent: 1 },
+        { ...counted('action-surge', 'none', 1), spent: 2 },
+        { id: 'bonus-dash', economy: 'bonus', counter: null, spent: 0 },
       ],
     });
     const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA) as NonNullable<
@@ -154,8 +162,9 @@ describe('the view of a combat', () => {
         holdReaction: false,
         attacksLeft: 1,
         features: [
-          { id: 'second-wind', max: 3, left: 2 },
-          { id: 'action-surge', max: 1, left: 0 },
+          { id: 'second-wind', economy: 'bonus', uses: { left: 2, max: 3 } },
+          { id: 'action-surge', economy: 'none', uses: { left: 0, max: 1 } },
+          { id: 'bonus-dash', economy: 'bonus', uses: null },
         ],
       },
     });

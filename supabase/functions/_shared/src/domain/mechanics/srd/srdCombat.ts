@@ -1,4 +1,5 @@
 // Generated from src/domain/mechanics/srd/srdCombat.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { RAGING } from '../../board/tokenConditions.ts';
 import type { AbilityId } from '../../rules/RuleProfile.ts';
 import type {
   AttackMode,
@@ -36,6 +37,7 @@ const AUTO_FAILED_SAVES = ['paralyzed', 'stunned', 'unconscious', 'petrified'];
  * unconsciousness and invisibility outlast the last blow.
  */
 const FIGHT_CONDITIONS = [
+  RAGING,
   'blinded',
   'charmed',
   'deafened',

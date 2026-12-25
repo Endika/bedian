@@ -1,8 +1,10 @@
 // Generated from src/infrastructure/supabase/serverFighters.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { RAGING } from '../../domain/board/tokenConditions.ts';
 import type { Character } from '../../domain/character/Character.ts';
 import type { SpentFeatures } from '../../domain/character/ClassFeatures.ts';
 import type { ExtraDamageStats } from '../../domain/character/DerivedStats.ts';
+import { plusDamage } from '../../domain/dice/plainDamage.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { HomebrewTable } from '../../domain/mechanics/homebrewAtTable.ts';
 import type { CharacterCombatStats } from '../../domain/mechanics/srd/combatStats.ts';
@@ -123,19 +125,30 @@ const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackD
   return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
 };
 
+/** What a barbarian takes half of in its rage. */
+const RAGE_RESISTANCES = ['bludgeoning', 'piercing', 'slashing'];
+
 const characterOf = (
   character: Character,
   stats: CharacterCombatStats,
   spent: SpentFeatures,
+  raging: boolean,
 ): Fighter => ({
-  features: stats.features.map((feature) => ({ ...feature, spent: spent[feature.id] ?? 0 })),
+  features: stats.features.map((feature) => ({
+    ...feature,
+    spent: feature.counter === null ? 0 : (spent[feature.counter.id] ?? 0),
+  })),
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
   creatureTypeId: stats.creatureTypeId,
-  saveAdvantages: stats.saveAdvantages,
-  defences: { immunities: [], resistances: stats.resistances, vulnerabilities: [] },
+  saveAdvantages: raging ? [...stats.saveAdvantages, 'str'] : stats.saveAdvantages,
+  defences: {
+    immunities: [],
+    resistances: raging ? [...stats.resistances, ...RAGE_RESISTANCES] : stats.resistances,
+    vulnerabilities: [],
+  },
   saveBonuses: Object.fromEntries(
     stats.savingThrows.map(({ abilityId, bonus }) => [abilityId, bonus]),
   ),
@@ -149,7 +162,13 @@ const characterOf = (
       normalFeet: weapon.normalFeet,
       longFeet: weapon.longFeet,
       damage: [
-        { dice: weapon.damage, damageTypeId: weapon.damageTypeId },
+        {
+          dice:
+            raging && weapon.byStrength
+              ? plusDamage(weapon.damage, stats.rageDamage)
+              : weapon.damage,
+          damageTypeId: weapon.damageTypeId,
+        },
         ...(weapon.extraDamage ?? []).flatMap(extraDamage),
       ],
     }),
@@ -210,12 +229,19 @@ export function createServerFighters(
       stats: stats(character, profile, tableOf(id)),
     }));
     const spent = await spentFeatures(
-      fighting.filter(({ stats: { features } }) => features.length > 0).map(({ id }) => id),
+      fighting
+        .filter(({ stats: { features } }) => features.some(({ counter }) => counter !== null))
+        .map(({ id }) => id),
+    );
+    const raging = new Set(
+      tokens.flatMap(({ characterId, conditions }) =>
+        conditions.includes(RAGING) ? [characterId] : [],
+      ),
     );
     return new Map(
       fighting.map(({ id, character, stats: known }): [string, Fighter] => [
         id,
-        characterOf(character, known, spent.get(id) ?? {}),
+        characterOf(character, known, spent.get(id) ?? {}, raging.has(id)),
       ]),
     );
   }

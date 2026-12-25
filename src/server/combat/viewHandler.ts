@@ -179,7 +179,11 @@ export function resourcesOf(
     holdReaction: row.holdReaction,
     ...(threats && { threats }),
     ...(features && {
-      features: features.map(({ id, max, spent }) => ({ id, max, left: Math.max(0, max - spent) })),
+      features: features.map(({ id, economy, counter, spent }) => ({
+        id,
+        economy,
+        uses: counter && { left: Math.max(0, counter.max - spent), max: counter.max },
+      })),
     }),
     attacksLeft: started
       ? Math.max(0, allowance.attacksPerAction - row.attacksMade)

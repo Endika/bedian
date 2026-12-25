@@ -1,5 +1,5 @@
 import { TOKEN_SIDES } from '../../domain/board/GridMap';
-import { COUNTED_FEATURES } from '../../domain/character/ClassFeatures';
+import { CLASS_FEATURES } from '../../domain/character/ClassFeatures';
 import {
   boolean,
   fields,
@@ -41,7 +41,13 @@ const resources: Parser<Resources> = fields({
   threats: optional(list(fields({ tokenId: string, reachFeet: integer })), []),
   attacksLeft: integer,
   features: optional(
-    list(fields({ id: literal(...COUNTED_FEATURES), left: integer, max: integer })),
+    list(
+      fields({
+        id: literal(...CLASS_FEATURES),
+        economy: literal('action', 'bonus', 'none'),
+        uses: nullable(fields({ left: integer, max: integer })),
+      }),
+    ),
     [],
   ),
 });

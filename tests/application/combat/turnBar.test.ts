@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CombatEntry, Resources } from '../../../src/application/combat/CombatGateway';
 import { type BarInputs, turnBar } from '../../../src/application/combat/turnBar';
+import type { FeatureLeft } from '../../../src/domain/character/ClassFeatures';
 import { combatView, entry } from '../../fakes/fakeCombatGateway';
 import { boardToken } from '../../server/board/boardFixtures';
 
@@ -218,44 +219,60 @@ describe('a slot in which the first creature has spent its turn', () => {
   });
 });
 
-describe('the features it counts between rests', () => {
-  const wind = { id: 'second-wind', left: 2, max: 2 } as const;
-  const surge = { id: 'action-surge', left: 1, max: 1 } as const;
+describe('the features of its class', () => {
+  const counted = (id: FeatureLeft['id'], economy: FeatureLeft['economy'], left: number) => ({
+    id,
+    economy,
+    uses: { left, max: 2 },
+  });
+  const wind = counted('second-wind', 'bonus', 2);
+  const surge = counted('action-surge', 'none', 1);
+  const channel = counted('channel-divinity', 'action', 1);
+  const rage = counted('rage', 'bonus', 1);
+  const dash = { id: 'bonus-dash', economy: 'bonus', uses: null } as const;
   const hurt = { ...aria, hpCurrent: 4, hpMax: 12 };
   const offered = (changes: Partial<Resources>, token = hurt) =>
     turnBar(own({ resources: resources(changes) }), inputs({ tokens: [token] }))?.actions.filter(
-      ({ id }) => id === 'second-wind' || id === 'action-surge',
+      ({ id }) => !['dash', 'disengage', 'dodge'].includes(id),
     );
+  const why = (feature: FeatureLeft, changes: Partial<Resources> = {}, token = hurt) =>
+    offered({ features: [feature], ...changes }, token)?.[0]?.why;
+  const spent = { action: false, attacksLeft: 0 };
 
-  test('are offered with the uses left', () => {
-    expect(offered({ features: [wind] })).toStrictEqual([
+  test('are offered with the uses left, when they are counted', () => {
+    expect(offered({ features: [wind, dash] })).toStrictEqual([
       {
         id: 'second-wind',
         label: 'Tomar aliento (2)',
         act: { kind: 'action', action: 'second-wind' },
         why: null,
       },
-    ]);
-    expect(offered({ features: [surge], action: false, attacksLeft: 0 })).toStrictEqual([
       {
-        id: 'action-surge',
-        label: 'Acción súbita (1)',
-        act: { kind: 'action', action: 'action-surge' },
+        id: 'bonus-dash',
+        label: 'Esprintar (adicional)',
+        act: { kind: 'action', action: 'bonus-dash' },
         why: null,
       },
     ]);
     expect(offered({})).toStrictEqual([]);
+    expect([why(surge, spent), why(channel), why(rage)]).toStrictEqual([null, null, null]);
   });
 
   test('say why they cannot be used now', () => {
-    const why = (changes: Partial<Resources>, token = hurt) => offered(changes, token)?.[0]?.why;
-    expect(why({ features: [{ ...wind, left: 0 }] })).toBe('No quedan usos: vuelven al descansar.');
-    expect(why({ features: [wind], bonus: false })).toBe('La acción adicional ya está gastada.');
-    expect(why({ features: [wind] }, { ...hurt, hpCurrent: 12 })).toBe(
-      'No le falta ningún punto de golpe.',
-    );
+    const none = 'No quedan usos: vuelven al descansar.';
     const early = 'Todavía te queda la acción: gástala antes.';
-    expect(why({ features: [surge], action: true, attacksLeft: 0 })).toBe(early);
-    expect(why({ features: [surge], action: false, attacksLeft: 1 })).toBe(early);
+    const noBonus = 'La acción adicional ya está gastada.';
+    const whole = { ...hurt, hpCurrent: 12 };
+    expect(why({ ...wind, uses: { left: 0, max: 2 } })).toBe(none);
+    expect(why(wind, { bonus: false })).toBe(noBonus);
+    expect(why(dash, { bonus: false })).toBe(noBonus);
+    expect(why(wind, {}, whole)).toBe('No le falta ningún punto de golpe.');
+    expect(why(dash, {}, whole)).toBeNull();
+    expect(why(surge, { action: true, attacksLeft: 0 })).toBe(early);
+    expect(why(surge, { action: false, attacksLeft: 1 })).toBe(early);
+    expect(why(channel, spent)).toBe('La acción ya está gastada.');
+    expect(why(channel, { bonus: false })).toBeNull();
+    expect(why(rage, {}, { ...hurt, conditions: ['raging'] })).toBe('Ya está en furia.');
+    expect(why(dash, {}, { ...hurt, conditions: ['raging'] })).toBeNull();
   });
 });

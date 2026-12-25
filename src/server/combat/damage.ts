@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import { DEATH_SAVE_LIMIT } from '../../domain/board/tokenConditions';
+import { DEATH_SAVE_LIMIT, RAGING } from '../../domain/board/tokenConditions';
 import { statusOf } from '../../domain/board/vitalStatus';
 import type { CombatPolicy, Defences, VitalStatus } from '../../domain/mechanics/CombatPolicy';
 import type { Fighter, SheetChange, TokenChange } from './ports';
@@ -60,7 +60,9 @@ export function hurt(
             deathFailures: after.status === 'dead' ? DEATH_SAVE_LIMIT : after.deathFailures,
             stable: after.status === 'stable',
           }),
-      ...(fainted ? { conditions: [...token.conditions, 'unconscious'] } : {}),
+      ...(fainted
+        ? { conditions: [...token.conditions.filter((id) => id !== RAGING), 'unconscious'] }
+        : {}),
     },
     sheet: {
       characterId: token.characterId as string,

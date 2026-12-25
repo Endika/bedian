@@ -44,7 +44,7 @@ export const toSheetChange = ({ characterId, current, temporary, use }: SheetCha
   character_id: characterId,
   ...(current === undefined ? {} : { current }),
   ...(temporary === undefined ? {} : { temporary }),
-  ...(use === undefined ? {} : { use: { feature: use.featureId, max: use.max } }),
+  ...(use === undefined ? {} : { use: { feature: use.counterId, max: use.max } }),
 });
 
 export const toSpentChange = ({
