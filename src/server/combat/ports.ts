@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import type { ClassFeature } from '../../domain/character/ClassFeatures';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
@@ -12,6 +13,7 @@ export type CombatCampaign = {
   /** The owner rolls every die of a combat, so retrying an action meets the same rolls. */
   ownerId: string;
   profileId: string;
+  gmMode: GmMode;
   activeBoardId: string | null;
 };
 

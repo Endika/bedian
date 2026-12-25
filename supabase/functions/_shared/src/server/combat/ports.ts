@@ -1,5 +1,6 @@
 // Generated from src/server/combat/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { GmMode } from '../../domain/campaign/tableSettings.ts';
 import type { ClassFeature } from '../../domain/character/ClassFeatures.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
@@ -13,6 +14,7 @@ export type CombatCampaign = {
   /** The owner rolls every die of a combat, so retrying an action meets the same rolls. */
   ownerId: string;
   profileId: string;
+  gmMode: GmMode;
   activeBoardId: string | null;
 };
 

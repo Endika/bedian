@@ -24,6 +24,7 @@ export function createFakeAiCombat(): AiCombat & {
     start: answer('start', { ok: false, error: 'invalid_request' }),
     end: answer('end', { ok: true, ended: false }),
     turn: answer('turn', null),
+    playsAlone: async () => answers.playsAlone ?? false,
     nothingToPlay: async () => answers.nothingToPlay ?? false,
     tokens: async () => answers.tokens ?? [],
     settle: answer('settle', { ok: true, ended: true }),

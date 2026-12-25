@@ -51,6 +51,20 @@ export const hasNothingToPlay = ({ members }: Slot): boolean =>
       token.hpCurrent === null,
   );
 
+/**
+ * Whether the fight goes on without anybody who plays it: characters of players fight in it, none of them is on its
+ * feet, and the turn is not one of theirs.
+ */
+export function playersAreDown(combat: StoredCombat, board: LoadedBoard): boolean {
+  const theirs = combat.combatants.filter(({ controller }) => controller === 'player');
+  const standing = theirs.some(({ tokenId }) =>
+    board.tokens.some((token) => token.id === tokenId && isUp(token)),
+  );
+  return (
+    theirs.length > 0 && !standing && !theirs.some(({ position }) => position === combat.position)
+  );
+}
+
 /** Whether a foe is still on its feet, which is what keeps a combat going. */
 export const hasStandingFoe = (slots: readonly Slot[]): boolean =>
   slots.some(({ tokens }) => tokens.some((token) => token.side === 'foe' && isUp(token)));

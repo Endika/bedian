@@ -36,7 +36,7 @@ const isMissing = (error: unknown): boolean =>
   isObject(error) && MISSING.includes(String(error.code));
 
 const ran = literal<Advanced['ran']>('gm', 'proposal', 'companion', 'none');
-const next = literal<Advanced['next']>('run', 'wait', 'idle');
+const next = literal<Advanced['next']>('run', 'wait', 'idle', 'ask');
 
 /** Only the two fields are read: the server may say more in a later version. */
 const advanced: Parser<Advanced> = (value) => {
@@ -81,10 +81,10 @@ export function createSupabaseTurn(api: SupabaseTurnApi): TurnGateway {
         return state ? { ok: true, value: state } : UNKNOWN;
       }),
 
-    advance: (campaignId) =>
+    advance: (campaignId, goOn = false) =>
       guarded(async () => {
         const { data, error } = await api.functions.invoke('gm', {
-          body: { action: ADVANCE_ACTION, campaignId },
+          body: { action: ADVANCE_ACTION, campaignId, ...(goOn ? { goOn } : {}) },
         });
         if (error) return failed(error);
         const answer = readOrNull(advanced, data);

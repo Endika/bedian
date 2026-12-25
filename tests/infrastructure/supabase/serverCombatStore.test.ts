@@ -88,16 +88,17 @@ const EVENT_ROWS = [
 describe('the campaign of a combat', () => {
   test('is its owner, its profile and its active board', async () => {
     const { store, calls } = setup(
-      ok({ owner_id: 'u1', profile_id: 'srd-5.2', active_board_id: BOARD }),
+      ok({ owner_id: 'u1', profile_id: 'srd-5.2', gm_mode: 'ia', active_board_id: BOARD }),
     );
     expect(await store.campaignOf(CAMPAIGN)).toStrictEqual({
       ownerId: 'u1',
       profileId: 'srd-5.2',
+      gmMode: 'ia',
       activeBoardId: BOARD,
     });
     expect(calls).toStrictEqual([
       ['from', 'campaigns'],
-      ['select', 'campaigns', 'owner_id, profile_id, active_board_id'],
+      ['select', 'campaigns', 'owner_id, profile_id, gm_mode, active_board_id'],
       ['eq', 'id', CAMPAIGN],
     ]);
   });

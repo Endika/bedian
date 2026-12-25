@@ -172,3 +172,39 @@ describe('the banner above the chat', () => {
     });
   });
 });
+
+describe('when no player is on its feet', () => {
+  const QUESTION = /No queda en pie ningún personaje jugador/;
+  const asked = async (isGm: boolean, combat = createFakeCombat()) => {
+    const turn = createFakeTurn(turnState({ phase: 'gm', gmStep: 'ai', openedBy: 'viewer' }));
+    turn.answers = [{ ran: 'none', next: 'ask' }];
+    mount(turn, isGm, combat);
+    await waitFor(() => expect(status().textContent).toMatch(QUESTION));
+    return turn;
+  };
+
+  test('lets anybody see the combat go on', async () => {
+    const turn = await asked(false);
+    expect(status().textContent).toContain('Terminarlo le toca a quien creó la mesa');
+    expect(screen.queryByRole('button', { name: 'Terminar el combate' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir viendo' }));
+    await waitFor(() => expect(turn.calls).toContain('advance:on'));
+    expect(status().textContent).not.toMatch(QUESTION);
+  });
+
+  test('lets the game master end it, and says what went wrong', async () => {
+    const combat = createFakeCombat();
+    const ended: string[] = [];
+    combat.end = async (campaignId) => {
+      ended.push(campaignId);
+      return { ok: false, error: 'unavailable' };
+    };
+    await asked(true, combat);
+    expect(status().textContent).not.toContain('Terminarlo le toca');
+    const button = screen.getByRole('button', { name: 'Terminar el combate' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(ended).toStrictEqual([CAMPAIGN]);
+  });
+});
