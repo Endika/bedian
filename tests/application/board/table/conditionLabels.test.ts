@@ -19,6 +19,13 @@ describe('the badges of a token', () => {
     ]);
   });
 
+  test('the surrender and the rage come after them', () => {
+    expect(badgesOf({ conditions: ['raging', 'surrendered'], exhaustion: 0 })).toStrictEqual([
+      { id: 'surrendered', name: 'Rendido', code: 'Re' },
+      { id: 'raging', name: 'En furia', code: 'Fu' },
+    ]);
+  });
+
   test('come in the order of the rules, whatever the order they are carried in', () => {
     expect(
       conditionNamesOf({ conditions: ['prone', 'grappled', 'blinded'], exhaustion: 0 }),

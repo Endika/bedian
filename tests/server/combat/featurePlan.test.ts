@@ -53,6 +53,32 @@ describe('second wind', () => {
     expect(await breathe(w)).toStrictEqual(refused('nothing_left'));
   });
 
+  test('writes the hit points on the token too, and nothing on it when nothing changes there', async () => {
+    const w = await hurtFighter();
+    const written: unknown[] = [];
+    const real = w.combats.apply;
+    w.combats.apply = async (input) => {
+      written.push(input.tokens);
+      return real(input);
+    };
+    w.roll(6);
+    ok(await breathe(w));
+    Object.assign(w.row(ARIA), { actionUsed: true, attacksUsed: 1 });
+    ok(await surge(w));
+    expect(written).toStrictEqual([[{ id: ARIA, hpCurrent: 14 }], []]);
+  });
+
+  test('is of nobody whose sheet cannot be read, nor of a creature with no character', async () => {
+    const unread = await hurtFighter();
+    unread.fighters.fighters.delete(ARIA);
+    expect(await breathe(unread)).toStrictEqual(refused('unknown_feature'));
+    const creature = await hurtFighter();
+    creature.token(ARIA).characterId = null;
+    expect(await creature.act(GM, { kind: 'action', action: 'second-wind' })).toStrictEqual(
+      refused('unknown_feature'),
+    );
+  });
+
   test('never heals past the maximum, and is not spent with nothing to heal', async () => {
     const w = await hurtFighter();
     w.token(ARIA).hpCurrent = 27;
