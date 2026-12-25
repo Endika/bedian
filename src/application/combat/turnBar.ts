@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { RAGING } from '../../domain/board/tokenConditions';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import type { FeatureLeft } from '../../domain/character/ClassFeatures';
+import type { Touch } from './attackTargets';
 import type { Act, ActionId, CombatEntry, CombatView, Resources } from './CombatGateway';
 import {
   ACTION_FIRST,
@@ -29,6 +30,8 @@ export type BarAction = {
   act: Act;
   /** Why it cannot be done now, or null when it can. */
   why: string | null;
+  /** Whom it is for, when it is for somebody who is chosen. */
+  touch?: { needs: Touch; pool: number | null };
 };
 
 export type SpentChip = { id: keyof typeof ECONOMY_LABELS; text: string };
@@ -90,11 +93,20 @@ const featureWhy = (
   return id === 'second-wind' && actor.hpCurrent === actor.hpMax ? AT_FULL_HEALTH : null;
 };
 
+/** The features that touch a creature, and which it is for. */
+const TOUCHES: Partial<Record<ActionId, Touch>> = {
+  'lay-on-hands': 'hurt',
+  'cure-poison': 'poisoned',
+};
+
 const featureAction = (feature: FeatureLeft, actor: BoardToken, left: Resources): BarAction => {
   const label = ACTION_LABELS[feature.id];
+  const needs = TOUCHES[feature.id];
+  const pool = needs === 'hurt' && feature.uses ? feature.uses.left : null;
   return {
     ...action(feature.id, featureWhy(feature, actor, left)),
     label: feature.uses === null ? label : usesText(label, feature.uses.left),
+    ...(needs && { touch: { needs, pool } }),
   };
 };
 

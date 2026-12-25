@@ -52,6 +52,8 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   'channel-divinity': 'canaliza divinidad',
   'wild-shape': 'usa Forma salvaje',
   'innate-sorcery': 'desata su Hechicería innata',
+  'lay-on-hands': 'impone las manos',
+  'cure-poison': 'impone las manos para quitar un veneno',
   'reckless-attack':
     'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
 };

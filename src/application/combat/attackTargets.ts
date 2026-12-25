@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { statusOf } from '../../domain/board/vitalStatus';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import { ALLY_WORD, SIDE_WORDS } from './combatTexts';
 
@@ -17,6 +18,46 @@ export type TargetChoice = {
   /** Of the side of the actor: hitting it takes a second choice. */
   allied: boolean;
 };
+
+/** What a creature must be for a feature that touches it. */
+export type Touch = 'hurt' | 'poisoned';
+
+const TOUCH_FEET = 5;
+
+const FITS: Readonly<Record<Touch, (token: BoardToken) => boolean>> = {
+  hurt: ({ hpCurrent, hpMax }) => hpMax === null || Number(hpCurrent) < hpMax,
+  poisoned: ({ conditions }) => conditions.includes('poisoned'),
+};
+
+/** Those that are no foe that it can touch and that need it, itself the first and then the nearest. */
+export function touchChoices(
+  actor: BoardToken,
+  tokens: readonly BoardToken[],
+  cellFeet: number,
+  touch: Touch,
+): TargetChoice[] {
+  return tokens
+    .filter(
+      (token) =>
+        (token.side === 'party' || token.side === 'neutral') &&
+        statusOf(token) !== 'dead' &&
+        FITS[touch](token),
+    )
+    .map((token) => ({ token, feet: distanceFeet(actor, token, cellFeet) }))
+    .filter(({ feet }) => feet <= TOUCH_FEET)
+    .sort(
+      (a, b) =>
+        Number(b.token.id === actor.id) - Number(a.token.id === actor.id) ||
+        a.token.label.localeCompare(b.token.label, 'es'),
+    )
+    .map(({ token: { id, label, hpCurrent, hpMax }, feet }) => ({
+      id,
+      name: label,
+      label: hpCurrent === null || hpMax === null ? label : `${label} (${hpCurrent}/${hpMax} PG)`,
+      feet,
+      allied: true,
+    }));
+}
 
 const isDown = (token: BoardToken): boolean =>
   token.hpState === 'down' || (token.hpCurrent !== null && token.hpCurrent <= 0);

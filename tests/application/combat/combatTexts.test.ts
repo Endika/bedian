@@ -63,6 +63,7 @@ describe('the text of an error', () => {
     no_uses_left: 'No quedan usos: vuelven al descansar.',
     action_left: 'Todavía te queda la acción: gástala antes.',
     already_active: 'Ya está en furia.',
+    not_poisoned: 'Esa criatura no está envenenada.',
     at_full_health: 'No le falta ningún punto de golpe.',
     turn_moved:
       'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
@@ -93,5 +94,8 @@ test('the features of the classes have the name of their button', () => {
     'channel-divinity': 'Canalizar divinidad',
     'wild-shape': 'Forma salvaje',
     'innate-sorcery': 'Hechicería innata',
+    'reckless-attack': 'Ataque temerario',
+    'lay-on-hands': 'Imponer las manos',
+    'cure-poison': 'Quitar veneno',
   });
 });
