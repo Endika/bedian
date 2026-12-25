@@ -53,19 +53,25 @@ describe('second wind', () => {
     expect(await breathe(w)).toStrictEqual(refused('nothing_left'));
   });
 
-  test('writes the hit points on the token too, and nothing on it when nothing changes there', async () => {
+  test('writes the hit points on the token and on the sheet, and only the use when nothing else changes', async () => {
     const w = await hurtFighter();
     const written: unknown[] = [];
     const real = w.combats.apply;
     w.combats.apply = async (input) => {
-      written.push(input.tokens);
+      written.push(input.tokens, input.sheets);
       return real(input);
     };
     w.roll(6);
     ok(await breathe(w));
     Object.assign(w.row(ARIA), { actionUsed: true, attacksUsed: 1 });
     ok(await surge(w));
-    expect(written).toStrictEqual([[{ id: ARIA, hpCurrent: 14 }], []]);
+    const { characterId } = w.token(ARIA);
+    expect(written).toStrictEqual([
+      [{ id: ARIA, hpCurrent: 14 }],
+      [{ characterId, current: 14, use: { counterId: 'second-wind-uses', max: 2 } }],
+      [],
+      [{ characterId, use: { counterId: 'action-surge-uses', max: 1 } }],
+    ]);
   });
 
   test('is of nobody whose sheet cannot be read, nor of a creature with no character', async () => {
