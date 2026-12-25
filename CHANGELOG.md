@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.323.0](https://github.com/Endika/bedian/compare/v0.322.0...v0.323.0) (2026-12-25)
+
+
+### Features
+
+* give every magic item its own picture ([7114b6c](https://github.com/Endika/bedian/commit/7114b6c7cd504f22b2a6608c5618392c6d691086))
+
 ## [0.322.0](https://github.com/Endika/bedian/compare/v0.321.0...v0.322.0) (2026-12-25)
 
 
