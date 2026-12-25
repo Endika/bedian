@@ -163,6 +163,7 @@ const characterOf = (
       reachFeet: weapon.reachFeet,
       normalFeet: weapon.normalFeet,
       longFeet: weapon.longFeet,
+      byStrength: weapon.byStrength,
       sneaky: weapon.sneaky,
       damage: [
         {
