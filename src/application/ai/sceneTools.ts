@@ -1,6 +1,7 @@
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import {
   coordinate,
+  DAMAGE_TYPES,
   DICE,
   flag,
   type GmTool,
@@ -76,11 +77,7 @@ export const SCENE_TOOLS: readonly GmTool[] = [
       tokenId: id('The token that is hurt'),
       dice: { ...DICE, required: false },
       amount: integer('Hit points lost, when they are fixed', 1, MAX_AMOUNT, false),
-      damageType: text(
-        'The kind of damage as one lowercase word, for example "fire"',
-        MAX_LABEL_LENGTH,
-        false,
-      ),
+      damageType: oneOf(DAMAGE_TYPES, 'The damage type'),
     },
     exactlyOne: [['dice'], ['amount']],
   },

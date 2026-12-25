@@ -85,7 +85,10 @@ const actionAct = (args: Args): unknown => ({
 });
 
 const WHY_REFUSED: Partial<Record<string, string>> = {
-  invalid_request: 'the target, the attack or its dice do not make a valid act',
+  invalid_request:
+    'the target, the attack, its dice or its condition do not make a valid act: a condition is sent by the id the rules list',
+  nothing_left:
+    'the action, bonus action or reaction it takes is spent already in this turn: this says nothing of the spell slots',
   out_of_range:
     'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
   unknown_condition:

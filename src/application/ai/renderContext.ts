@@ -112,11 +112,11 @@ export function renderRules(profile: RuleProfile): string {
     ),
     list(
       'Conditions',
-      profile.conditions.map((c) => c.name),
+      profile.conditions.map((c) => `${c.id} ${c.name}`),
     ),
     list(
       'Damage types',
-      profile.damageTypes.map((d) => d.name),
+      profile.damageTypes.map((d) => `${d.id} ${d.name}`),
     ),
   ].join('\n');
 }

@@ -8,12 +8,14 @@ import {
   GM_TOOLS_IN_PLAY,
 } from '../../../src/application/ai/gmTools';
 import {
+  DAMAGE_TYPES,
   MAX_AMOUNT,
   MAX_LIST_ITEMS,
   MAX_QUANTITY,
   MAX_TEXT_LENGTH,
 } from '../../../src/application/ai/toolSpec';
 import { validateToolCall } from '../../../src/application/ai/validateToolCall';
+import { full } from './contextFixtures';
 
 const call = (name: string, args: unknown) =>
   validateToolCall({ id: 'c1', name, arguments: args }, GM_TOOLS);
@@ -450,5 +452,14 @@ describe('a tool whose arguments come in groups', () => {
     expect(error('move_token', { tokenId: 't', near: 4 })).toBe(
       'move_token: "near" must be a non-empty id of at most 64 characters',
     );
+  });
+});
+
+describe('the damage type of a call', () => {
+  test('is one of the rules by its id, for its name in another language meets no defence', () => {
+    expect([...DAMAGE_TYPES].sort()).toStrictEqual(full.damageTypes.map(({ id }) => id).sort());
+    const hurt = (damageType: string) => ({ tokenId: 't', amount: 3, damageType });
+    expect(error('apply_damage', hurt('fuego'))).toContain('"damageType"');
+    expect(args('apply_damage', hurt('fire'))).toStrictEqual(hurt('fire'));
   });
 });

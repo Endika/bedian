@@ -1,9 +1,9 @@
 import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells';
-import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import { CLASS_FEATURES } from '../../domain/character/ClassFeatures';
 import {
   ABILITIES,
   coordinate,
+  DAMAGE_TYPES,
   flag,
   type GmTool,
   id,
@@ -36,11 +36,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
         false,
       ),
       damage: text('The damage dice, such as 2d6+3, or a number', MAX_DICE_TEXT, false),
-      damageType: text(
-        'The damage type as one lowercase word, such as "fire"',
-        MAX_LABEL_LENGTH,
-        false,
-      ),
+      damageType: oneOf(DAMAGE_TYPES, 'The damage type'),
       range: oneOf(['melee', 'ranged'], 'Whether it reaches 5 feet or as far as the map'),
       economy: ECONOMY,
     },
@@ -58,13 +54,12 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
       abilityId: oneOf(ABILITIES, 'The ability of the save'),
       dc: integer('The difficulty class', 0, 100, false),
       damage: text('The damage dice on a failure, such as 8d6, or a number', MAX_DICE_TEXT, false),
-      damageType: text(
-        'The damage type as one lowercase word, such as "fire"',
-        MAX_LABEL_LENGTH,
+      damageType: oneOf(DAMAGE_TYPES, 'The damage type'),
+      halfOnSuccess: flag('True if a success takes half of the damage'),
+      conditionId: id(
+        'The id of the condition a failure gives, such as "restrained"; leave it out when the effect gives none of those the rules list, as a change of shape does',
         false,
       ),
-      halfOnSuccess: flag('True if a success takes half of the damage'),
-      conditionId: id('The condition a failure gives', false),
       areaShape: oneOf(
         AREA_SHAPES,
         'The shape of the area, which a sphere and a cube are centred on its cell',

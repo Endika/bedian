@@ -87,4 +87,20 @@ export const DICE: ArgSpec = {
   required: true,
 };
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
+/** The damage types of the rules by their ids, which is how the defences of a creature name them. */
+export const DAMAGE_TYPES = [
+  'acid',
+  'bludgeoning',
+  'cold',
+  'fire',
+  'force',
+  'lightning',
+  'necrotic',
+  'piercing',
+  'poison',
+  'psychic',
+  'radiant',
+  'slashing',
+  'thunder',
+] as const;
 export const MAX_DICE_TEXT = 40;
