@@ -239,7 +239,10 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     const inSight = result.data.nowInSight;
     if (typeof inSight === 'string') {
-      for (const id of scene.unseenSpeakerIds ?? []) if (inSight.includes(id)) speakers.add(id);
+      const seen = scene.unseenSpeakerIds?.filter((id) => inSight.includes(id));
+      seen?.forEach((id) => {
+        speakers.add(id);
+      });
     }
     if (result.data.maySpeak === true) {
       speakers.add(result.data.tokenId as string);

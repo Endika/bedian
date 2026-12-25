@@ -44,7 +44,7 @@ import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
-import { board, boardToken, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
+import { board, boardToken, FOE, HIDDEN_FOE, T1, T2, table } from '../board/boardFixtures';
 
 const CAMPAIGN = board().campaignId;
 const BOARD = board().id;
@@ -1058,7 +1058,7 @@ describe('the turns without the check of the request', () => {
   });
 
   describe('that bring somebody into sight and speak for them', () => {
-    const spoken = async (unseenSpeakerIds: string[] | undefined, appears = true) => {
+    const spoken = async (unseenSpeakerIds: string[] | undefined, appears?: string) => {
       const { deps, boards } = setup({
         steps: [
           { toolCalls: [{ id: 'm1', name: 'move_token', arguments: { tokenId: T1, x: 2, y: 1 } }] },
@@ -1071,9 +1071,13 @@ describe('the turns without the check of the request', () => {
       boards.load = async (id) => {
         const loaded = await load(id);
         const shown = (token: BoardToken) =>
-          token.id === T2
-            ? { ...token, side: 'neutral' as const, visibleToParty: walked && appears }
-            : token;
+          token.id === T1
+            ? token
+            : {
+                ...token,
+                side: 'neutral' as const,
+                visibleToParty: walked && token.id === appears,
+              };
         return loaded && { ...loaded, tokens: loaded.tokens.map(shown) };
       };
       const move: typeof deps.move = async (...asked) => {
@@ -1088,13 +1092,14 @@ describe('the turns without the check of the request', () => {
     };
 
     test('are heard when the one who appears may speak', async () => {
-      expect(await spoken(['npc-9', T2])).toBe(true);
+      expect(await spoken(['npc-9', T2], T2)).toBe(true);
     });
 
     test('are not when it cannot speak, or is not in sight yet', async () => {
-      expect(await spoken(['npc-9'])).toBe(false);
-      expect(await spoken(undefined)).toBe(false);
-      expect(await spoken([T2], false)).toBe(false);
+      expect(await spoken(['npc-9'], T2)).toBe(false);
+      expect(await spoken(undefined, T2)).toBe(false);
+      expect(await spoken([T2])).toBe(false);
+      expect(await spoken([T2], FOE)).toBe(false);
     });
   });
 
