@@ -57,7 +57,7 @@ const FULL = {
     amount: 6,
     damage_type_id: 'slashing',
     condition_id: 'prone',
-    action_id: 'dodge',
+    action_id: 'second-wind',
     twin: TWIN,
   },
   combat_area: {

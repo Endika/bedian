@@ -13,6 +13,7 @@ const resources = (changes: Partial<Resources> = {}): Resources => ({
   holdReaction: false,
   threats: [],
   attacksLeft: 1,
+  features: [],
   ...changes,
 });
 
@@ -101,8 +102,8 @@ describe('what is left of the turn', () => {
       'Aún puedes moverte.',
     );
     expect(note({ action: false, attacksLeft: 0, movementLeftFeet: 0 })).toBeNull();
-    expect(note({ action: false, attacksLeft: 1 })).toBeNull();
-    expect(note({ action: true, attacksLeft: 0 })).toBeNull();
+    expect(note({ action: false, attacksLeft: 1, features: [] })).toBeNull();
+    expect(note({ action: true, attacksLeft: 0, features: [] })).toBeNull();
   });
 
   test('tells only what is spent of the action, the bonus action and the reaction', () => {
@@ -173,14 +174,14 @@ describe('the attacks of the turn', () => {
     const attack = (changes: Partial<Resources>) =>
       turnBar(own({ resources: resources(changes) }), sheet())?.attack;
     expect(turnBar(own(), inputs())?.attack).toBe(false);
-    expect(attack({ action: true, attacksLeft: 0 })).toBe(true);
-    expect(attack({ action: false, attacksLeft: 1 })).toBe(true);
-    expect(attack({ action: false, attacksLeft: 0 })).toBe(false);
+    expect(attack({ action: true, attacksLeft: 0, features: [] })).toBe(true);
+    expect(attack({ action: false, attacksLeft: 1, features: [] })).toBe(true);
+    expect(attack({ action: false, attacksLeft: 0, features: [] })).toBe(false);
   });
 });
 
 describe('a slot in which the first creature has spent its turn', () => {
-  const spent = resources({ action: false, movementLeftFeet: 0, attacksLeft: 0 });
+  const spent = resources({ action: false, movementLeftFeet: 0, attacksLeft: 0, features: [] });
   const pack = combatView([
     entry({
       current: true,
@@ -214,5 +215,47 @@ describe('a slot in which the first creature has spent its turn', () => {
       }),
     ]);
     expect(turnBar(unlisted, inputs())).toBeNull();
+  });
+});
+
+describe('the features it counts between rests', () => {
+  const wind = { id: 'second-wind', left: 2, max: 2 } as const;
+  const surge = { id: 'action-surge', left: 1, max: 1 } as const;
+  const hurt = { ...aria, hpCurrent: 4, hpMax: 12 };
+  const offered = (changes: Partial<Resources>, token = hurt) =>
+    turnBar(own({ resources: resources(changes) }), inputs({ tokens: [token] }))?.actions.filter(
+      ({ id }) => id === 'second-wind' || id === 'action-surge',
+    );
+
+  test('are offered with the uses left', () => {
+    expect(offered({ features: [wind] })).toStrictEqual([
+      {
+        id: 'second-wind',
+        label: 'Tomar aliento (2)',
+        act: { kind: 'action', action: 'second-wind' },
+        why: null,
+      },
+    ]);
+    expect(offered({ features: [surge], action: false, attacksLeft: 0 })).toStrictEqual([
+      {
+        id: 'action-surge',
+        label: 'Acción súbita (1)',
+        act: { kind: 'action', action: 'action-surge' },
+        why: null,
+      },
+    ]);
+    expect(offered({})).toStrictEqual([]);
+  });
+
+  test('say why they cannot be used now', () => {
+    const why = (changes: Partial<Resources>, token = hurt) => offered(changes, token)?.[0]?.why;
+    expect(why({ features: [{ ...wind, left: 0 }] })).toBe('No quedan usos: vuelven al descansar.');
+    expect(why({ features: [wind], bonus: false })).toBe('La acción adicional ya está gastada.');
+    expect(why({ features: [wind] }, { ...hurt, hpCurrent: 12 })).toBe(
+      'No le falta ningún punto de golpe.',
+    );
+    const early = 'Todavía te queda la acción: gástala antes.';
+    expect(why({ features: [surge], action: true, attacksLeft: 0 })).toBe(early);
+    expect(why({ features: [surge], action: false, attacksLeft: 1 })).toBe(early);
   });
 });

@@ -1,5 +1,6 @@
 import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
+import { COUNTED_FEATURES } from '../../domain/character/ClassFeatures';
 import {
   ABILITIES,
   coordinate,
@@ -84,10 +85,14 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'take_action',
     description:
-      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", "stand" to get up from prone, or "other" for anything else that takes the action (binding a wound, using an object, helping, a check that is the whole turn): call it together with the roll, which spends nothing by itself.',
+      'A creature of the turn takes an action that is not an attack: "dash" (more movement), "disengage", "dodge", "stand" to get up from prone, or "other" for anything else that takes the action (binding a wound, using an object, helping, a check that is the whole turn): call it together with the roll, which spends nothing by itself. A character with uses left of them also has "second-wind" (a bonus action that rolls and heals by itself) and "action-surge" (gives the action back once it is spent).',
     args: {
       tokenId: id('The creature, which must be of the turn'),
-      action: oneOf(['dash', 'disengage', 'dodge', 'stand', 'other'], 'What it does', true),
+      action: oneOf(
+        ['dash', 'disengage', 'dodge', 'stand', 'other', ...COUNTED_FEATURES],
+        'What it does',
+        true,
+      ),
       economy: oneOf(['action', 'bonus'], 'What it spends; the action when omitted'),
     },
   },

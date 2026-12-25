@@ -1,4 +1,5 @@
 import { AREA_SHAPES, type AreaShape } from '../../domain/board/areaCells';
+import { COUNTED_FEATURES, type CountedFeatureId } from '../../domain/character/ClassFeatures';
 import {
   boolean,
   integer,
@@ -29,7 +30,7 @@ export type CombatEffectKind =
   | 'condition_on'
   | 'condition_off'
   | 'action';
-export type CombatActionId = 'dash' | 'disengage' | 'dodge';
+export type CombatActionId = 'dash' | 'disengage' | 'dodge' | CountedFeatureId;
 
 /** Set when the server wrote two versions of one line, one for the game master and one for the party. */
 type Twinned = { twin?: string };
@@ -179,7 +180,7 @@ const effect = record(
     amount: integer,
     damageTypeId: string,
     conditionId: string,
-    actionId: literal<CombatActionId>('dash', 'disengage', 'dodge'),
+    actionId: literal<CombatActionId>('dash', 'disengage', 'dodge', ...COUNTED_FEATURES),
     ...twin,
   },
 );

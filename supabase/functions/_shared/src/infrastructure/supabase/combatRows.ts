@@ -41,10 +41,11 @@ export const toTokenChange = ({
   ...(stable === undefined ? {} : { stable }),
 });
 
-export const toSheetChange = ({ characterId, current, temporary }: SheetChange): Json => ({
+export const toSheetChange = ({ characterId, current, temporary, use }: SheetChange): Json => ({
   character_id: characterId,
   ...(current === undefined ? {} : { current }),
   ...(temporary === undefined ? {} : { temporary }),
+  ...(use === undefined ? {} : { use: { feature: use.featureId, max: use.max } }),
 });
 
 export const toSpentChange = ({
@@ -57,6 +58,7 @@ export const toSpentChange = ({
   disengaged,
   dodging,
   reactionUsed,
+  surged,
 }: SpentChange): Json => ({
   token_id: tokenId,
   ...(movedFeet === undefined ? {} : { moved_feet: movedFeet }),
@@ -67,4 +69,5 @@ export const toSpentChange = ({
   ...(disengaged === undefined ? {} : { disengaged }),
   ...(dodging === undefined ? {} : { dodging }),
   ...(reactionUsed === undefined ? {} : { reaction_used: reactionUsed }),
+  ...(surged === undefined ? {} : { surged }),
 });

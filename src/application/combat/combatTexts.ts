@@ -18,6 +18,11 @@ export const entryName = ({ label, count }: Pick<CombatEntry, 'label' | 'count'>
 export const currentEntry = (combat: CombatView): CombatEntry | null =>
   combat.entries.find(({ current }) => current) ?? null;
 
+export const NO_USES_LEFT = 'No quedan usos: vuelven al descansar.';
+export const ACTION_FIRST = 'Todavía te queda la acción: gástala antes.';
+export const AT_FULL_HEALTH = 'No le falta ningún punto de golpe.';
+export const NO_BONUS_LEFT = 'La acción adicional ya está gastada.';
+
 const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   invalid_request: 'No se ha entendido la petición. Recarga la página e inténtalo otra vez.',
   campaign_not_found: 'No se encuentra esta partida.',
@@ -38,6 +43,10 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   no_line_of_sight: 'Algo se interpone entre las dos criaturas: no hay línea de visión.',
   nothing_left: 'Ya no te queda eso en este turno.',
   not_prone: 'Esta criatura ya está de pie.',
+  unknown_feature: 'Esta criatura no tiene ese rasgo.',
+  no_uses_left: NO_USES_LEFT,
+  action_left: ACTION_FIRST,
+  at_full_health: AT_FULL_HEALTH,
   turn_moved:
     'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
   token_down: 'Alguna de las fichas está caída y no puede combatir.',
@@ -87,7 +96,11 @@ export const ACTION_LABELS = {
   disengage: 'Destrabarse',
   dodge: 'Esquivar',
   stand: 'Levantarse',
+  'second-wind': 'Tomar aliento',
+  'action-surge': 'Acción súbita',
 } as const;
+
+export const usesText = (label: string, left: number): string => `${label} (${left})`;
 
 export const ECONOMY_LABELS = {
   action: 'Acción',

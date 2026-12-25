@@ -11,6 +11,7 @@ const resources = {
   holdReaction: false,
   threats: [],
   attacksLeft: 1,
+  features: [],
 };
 
 const fight = combatView([

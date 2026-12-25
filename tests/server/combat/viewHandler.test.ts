@@ -130,7 +130,14 @@ describe('the view of a combat', () => {
 
   test('gives what is left of a turn only to its owner and to the game master', async () => {
     const w = await fight();
-    w.fighters.fighters.set(ARIA, { initiativeModifier: 0, attacksPerAction: 2 });
+    w.fighters.fighters.set(ARIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 2,
+      features: [
+        { id: 'second-wind', max: 3, spent: 1 },
+        { id: 'action-surge', max: 1, spent: 2 },
+      ],
+    });
     const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA) as NonNullable<
       typeof w.combats.combat
     >['combatants'][number];
@@ -146,6 +153,10 @@ describe('the view of a combat', () => {
         reaction: true,
         holdReaction: false,
         attacksLeft: 1,
+        features: [
+          { id: 'second-wind', max: 3, left: 2 },
+          { id: 'action-surge', max: 1, left: 0 },
+        ],
       },
     });
     expect(entry(await w.look(BEN), 1)).toMatchObject({ mine: false });

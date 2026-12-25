@@ -75,6 +75,7 @@ const resources: Resources = {
   holdReaction: false,
   threats: [],
   attacksLeft: 1,
+  features: [],
 };
 
 const breath = {
