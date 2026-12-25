@@ -25,8 +25,8 @@ export type GmTool = {
   args: Readonly<Record<string, ArgSpec>>;
   /** Groups of optional arguments of which a call sends exactly one, whole. */
   exactlyOne?: readonly (readonly string[])[];
-  /** An argument that only repeats another: it is left out of a call that sends both. */
-  repeats?: { readonly name: string; readonly of: string };
+  /** By argument, the ones it already settles: they are left out of a call that sends it. */
+  settles?: Readonly<Record<string, readonly string[]>>;
 };
 
 export type ArgValue = string | number | boolean | string[];

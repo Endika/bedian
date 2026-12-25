@@ -86,6 +86,18 @@ const END_TURN = 'end_turn';
 
 /** What a character does in its turn: refused, it is put right before the turn ends. */
 const ACTS: ReadonlySet<string> = new Set(['move_token', 'attack', 'force_save', 'take_action']);
+
+/** What makes a spell happen, once its slot is spent. */
+const RESOLVES: ReadonlySet<string> = new Set([
+  'attack',
+  'force_save',
+  'apply_damage',
+  'heal',
+  'set_condition',
+]);
+const RESOLVE_IT =
+  'the slot is spent and nothing of the spell has happened yet. If it hurts, heals or puts a condition on somebody, call now the tool that does it (attack, force_save, apply_damage with its dice, heal or set_condition) and then end the turn; if it does none of that, end it now';
+
 const PUT_IT_RIGHT =
   'what the character tried just before was refused, so its turn is not over: put it right as the refusal says and then end the turn, or end it now if it cannot be done';
 
@@ -153,6 +165,7 @@ export function playGmTurn<Tool extends { name: string }>(
   const speakers = new Set(scene.speakerIds);
   const play = createToolRunner(deps);
   let refused = false;
+  let cast = false;
   const endTurn = async (call: ToolCall) => {
     const turn = await deps.combat.turn(context.campaignId);
     if (!context.endTurn || !turn?.tokenIds.includes(call.args.tokenId as string)) {
@@ -161,6 +174,10 @@ export function playGmTurn<Tool extends { name: string }>(
     if (refused) {
       refused = false;
       return fail(call, 'act_refused', {}, PUT_IT_RIGHT);
+    }
+    if (cast) {
+      cast = false;
+      return fail(call, 'spell_undone', {}, RESOLVE_IT);
     }
     context.endTurn();
     return succeed(call, { ends: true });
@@ -213,6 +230,8 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     const result = await play(table, call);
     if (ACTS.has(call.name)) refused = !result.ok;
+    if (result.ok && call.name === 'cast_spell') cast = true;
+    if (result.ok && RESOLVES.has(call.name)) cast = false;
     if (result.ok && call.name === 'start_combat') began = true;
     if (result.ok && ROLLS.has(call.name)) rolled = true;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
