@@ -1,6 +1,11 @@
 import type { Character, GrammaticalGender } from '../../../domain/character/Character';
 import type { DerivedStats } from '../../../domain/character/DerivedStats';
-import { freeKey, type SlotPool, slotsOf } from '../../../domain/character/spellSlots';
+import {
+  freeKey,
+  type SlotPool,
+  SORCERY_POINTS,
+  slotsOf,
+} from '../../../domain/character/spellSlots';
 import type { SheetFacts, SheetSpellSource } from '../../../domain/mechanics/SheetLayout';
 import type { RuleProfile, Spell } from '../../../domain/rules/RuleProfile';
 import { formatSigned, nameOf, spellSubtitle } from '../../compendium/format';
@@ -88,7 +93,12 @@ function groupOf(
 
 /** The spells of the character by source, the slots it has and whether its armor lets it cast. */
 export function spellcastingOf(
-  { spellSources, freeSpells }: Pick<SheetFacts, 'spellSources' | 'freeSpells'>,
+  {
+    spellSources,
+    freeSpells,
+    recoveries,
+    sorcery,
+  }: Pick<SheetFacts, 'spellSources' | 'freeSpells' | 'recoveries' | 'sorcery'>,
   stats: DerivedStats,
   profile: RuleProfile,
   { grammaticalGender: gender, spentSlots }: Pick<Character, 'grammaticalGender' | 'spentSlots'>,
@@ -102,11 +112,15 @@ export function spellcastingOf(
   return {
     groups: spellSources.map((source) => groupOf(source, profile, gender)),
     slots: slotsOf(stats, spentSlots),
-    counters: freeSpells.flatMap(({ spellId, uses }) =>
-      uses === null
-        ? []
-        : [counter(freeKey(spellId), `${nameOf(profile.spells, spellId)} sin espacio`, uses)],
-    ),
+    counters: [
+      ...(sorcery ? [counter(SORCERY_POINTS, 'Puntos de hechicería', sorcery.points)] : []),
+      ...freeSpells.flatMap(({ spellId, uses }) =>
+        uses === null
+          ? []
+          : [counter(freeKey(spellId), `${nameOf(profile.spells, spellId)} sin espacio`, uses)],
+      ),
+      ...recoveries.map(({ id, name }) => counter(id, name, 1)),
+    ],
     atWill: freeSpells
       .filter(({ uses }) => uses === null)
       .map(({ spellId }) => nameOf(profile.spells, spellId)),

@@ -81,6 +81,7 @@ export const SHARED_SOURCES = [
   'src/application/character/CharacterRepository.ts',
   'src/application/character/award.ts',
   'src/application/character/castSpell.ts',
+  'src/application/character/spentMagic.ts',
   'src/application/character/characterDto.ts',
   'src/application/character/companion',
   'src/application/character/homebrewDto.ts',

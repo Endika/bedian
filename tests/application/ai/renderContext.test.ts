@@ -281,11 +281,35 @@ describe('rendering the context', () => {
         'Cantrips (dice): acid-splash (1d6), fire-bolt (1d10), light, mage-hand, prestidigitation',
         'Spells ready (level, dice): detect-magic (1), magic-missile (1, 1d4), shield (1), sleep (1)',
         'Spell slots left: level 1: 2 of 2',
+        'Can recover magic: when a short rest is over',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
         'Things of the story: none',
         'Coins: 13 gp',
       ].join('\n'),
     );
+  });
+
+  test('says the sorcery points left with the metamagic they pay, and what magic can come back', () => {
+    const linesOf = (over: object) =>
+      renderParty([{ character: makeCharacter(over), tokenId: null }], full, 'm')
+        .split('\n')
+        .filter((line) => /^(Sorcery|Can recover)/.test(line));
+    const sorcerer = {
+      classes: [classLevels('sorcerer', 5)],
+      classFeatureChoices: {
+        'sorcerer-metamagic': { metamagic: ['subtle-spell', 'quickened-spell'] },
+      },
+    };
+    expect(linesOf({ ...sorcerer, spentSlots: { 'sorcery-points': 2 } })).toStrictEqual([
+      'Sorcery points left 3 of 5; metamagic (cost): subtle-spell (1), quickened-spell (2)',
+      'Can recover magic: when a short rest is over',
+    ]);
+    expect(
+      linesOf({ ...sorcerer, spentSlots: { 'sorcerer-sorcerous-restoration': 1 } }),
+    ).toHaveLength(1);
+    expect(linesOf({ classes: [classLevels('warlock', 2)] })).toStrictEqual([
+      'Can recover magic: with a rite of a minute',
+    ]);
   });
 
   test('says which spells it casts without a slot, and how many times are left', () => {

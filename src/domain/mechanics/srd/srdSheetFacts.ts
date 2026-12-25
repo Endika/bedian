@@ -4,7 +4,7 @@ import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../rules
 import type { RuleProfile, Spell, Trait } from '../../rules/RuleProfile';
 import type { SheetFacts, SheetFeatureGroup, SheetSpellSource } from '../SheetLayout';
 import { trainedCategories } from './armorClass';
-import { freeSpells } from './classMagic';
+import { freeSpells, magicRecoveries, sorceryOf } from './classMagic';
 import { featProficiencies, featSpells } from './featChoices';
 import { multiclassEntry } from './multiclass';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter';
@@ -201,6 +201,8 @@ export function srdSheetFacts(
       ...featSources(resolved, stats),
     ],
     freeSpells: freeSpells(resolved),
+    recoveries: magicRecoveries(resolved),
+    sorcery: sorceryOf(resolved),
     stealthDisadvantage: resolved.bodyArmor?.stealthDisadvantage === true,
   };
 }
