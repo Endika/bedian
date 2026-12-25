@@ -88,7 +88,7 @@ export function ChatPanel({
     return key ? portraits.get(key) : undefined;
   };
 
-  const { fresh, onScroll } = useReadingPlace(logBox, {
+  const { fresh, behind, onScroll, toEnd } = useReadingPlace(logBox, {
     timeline,
     loaded: log.loaded,
     active,
@@ -166,6 +166,20 @@ export function ChatPanel({
           ))}
         </ol>
       </div>
+      {behind ? (
+        <div class="chat-latest">
+          <button
+            class="button button-quiet"
+            type="button"
+            onClick={() => {
+              toEnd();
+              logBox.current?.focus();
+            }}
+          >
+            Ir a lo último
+          </button>
+        </div>
+      ) : null}
       <Composer
         campaignId={campaignId}
         log={log}

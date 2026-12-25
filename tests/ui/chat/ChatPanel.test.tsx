@@ -761,6 +761,23 @@ describe('where the chat stands when something new comes', () => {
     expect(mark()?.closest('li')?.nextElementSibling?.textContent).toMatch(/dos/);
   });
 
+  test('offers to go to the end while it is out of sight, and then follows what comes', async () => {
+    const { log, tell, arrives } = await chat();
+    const toEnd = () => screen.queryByRole('button', { name: 'Ir a lo último' });
+    await tell('dos');
+    await arrives('dos');
+    fireEvent.scroll(log);
+    fireEvent.click(toEnd() as HTMLElement);
+    expect(log.scrollTop).toBe(600);
+    expect(document.activeElement).toBe(log);
+    expect(mark()).toBeNull();
+    await waitFor(() => expect(toEnd()).toBeNull());
+    await tell('tres');
+    await arrives('tres');
+    expect(log.scrollTop).toBe(592);
+    expect(toEnd()).not.toBeNull();
+  });
+
   test('is the next text once the one before has been read to its end', async () => {
     const { log, tell, arrives, go } = await chat();
     await tell('dos');

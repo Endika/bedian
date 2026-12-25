@@ -17,6 +17,9 @@ type Inputs = {
   own(entry: TimelineEntry): boolean;
 };
 
+const isNear = (box: HTMLElement): boolean =>
+  box.scrollHeight - box.scrollTop - box.clientHeight < NEAR;
+
 const startOf = (box: HTMLElement, seq: number): number => {
   const line = box.querySelector<HTMLElement>(`[data-seq="${seq}"]`);
   const shown = line?.closest<HTMLElement>('.chat-run') ?? line;
@@ -26,13 +29,15 @@ const startOf = (box: HTMLElement, seq: number): number => {
 /**
  * Where the chat stands as lines come in: at its end while they fit, and at the start of what is new when they do not,
  * so that a long narration is read from its first word. Whoever has gone up to read stays where they are. The number
- * returned is of the first line not read yet, when there is one out of the ordinary to point at.
+ * returned is of the first line not read yet, when there is one out of the ordinary to point at; `behind` is whether
+ * the end is out of sight, and `toEnd` goes to it.
  */
 export function useReadingPlace(
   log: RefObject<HTMLDivElement | null>,
   { timeline, loaded, active, pictures, own }: Inputs,
-): { fresh: number | null; onScroll(): void } {
+): { fresh: number | null; behind: boolean; onScroll(): void; toEnd(): void } {
   const [fresh, setFresh] = useState<number | null>(null);
+  const [behind, setBehind] = useState(false);
   const atEnd = useRef(true);
   const lastTop = useRef(0);
   const known = useRef<number | null>(null);
@@ -74,6 +79,7 @@ export function useReadingPlace(
       }
     }
     if (active && atEnd.current) stand(box);
+    setBehind(!isNear(box));
   }, [timeline, loaded, active, pictures]);
 
   // Older lines come in over the ones being read, which stay where they were.
@@ -99,9 +105,19 @@ export function useReadingPlace(
 
   return {
     fresh,
+    behind,
+    toEnd() {
+      const box = log.current as HTMLDivElement;
+      atEnd.current = true;
+      unread.current = null;
+      setFresh(null);
+      setBehind(false);
+      box.scrollTop = box.scrollHeight;
+    },
     onScroll() {
       const box = log.current as HTMLDivElement;
-      const near = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR;
+      const near = isNear(box);
+      setBehind(!near);
       // Lines that come in while the log is still going down leave it far from the end: only going up is the reader's doing.
       if (near || box.scrollTop < lastTop.current) atEnd.current = near;
       if (near) unread.current = null;
