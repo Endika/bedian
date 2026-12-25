@@ -11,7 +11,7 @@ import { foesInSight } from './foesInSight.ts';
 import { createCombatJoin, type JoinError } from './joinCombat.ts';
 import { type BeginDeps, createCombatBegin, type StartError } from './startHandler.ts';
 import { type FlowReply, type State, turnOf } from './turnFlow.ts';
-import { currentSlot, hasNothingToPlay } from './turnOrder.ts';
+import { currentSlot, hasNothingToPlay, playersAreDown } from './turnOrder.ts';
 import { idsFromKey, uuidFromKey } from './uuidFromKey.ts';
 
 export type AiCombatDeps = ActCoreDeps & BeginDeps & EffectDeps;
@@ -57,6 +57,8 @@ export type AiCombat = {
   end(campaignId: string): Promise<AiEndReply>;
   /** The turn the combat is on and the creatures of its slot, or null when there is no combat. */
   turn(campaignId: string): Promise<AiTurn | null>;
+  /** Whether the AI would play on by itself, as the game master of a table whose players have all fallen (`playersAreDown`). */
+  playsAlone(campaignId: string): Promise<boolean>;
   /** Whether the turn is of allies with nothing to play, which is passed on with no model. */
   nothingToPlay(campaignId: string): Promise<boolean>;
   /** The tokens of the board of the combat, with the hit points of the sheets, which the board of the game master leaves out; none when there is no combat. */
@@ -179,6 +181,12 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
         position: combat.position,
         tokenIds: currentSlot(combat, board).tokens.map(({ id }) => id),
       };
+    },
+
+    async playsAlone(campaignId) {
+      const state = await flow.stateOf(campaignId);
+      if (state === null || !playersAreDown(state.combat, state.board)) return false;
+      return (await combats.campaignOf(campaignId))?.gmMode === 'ia';
     },
 
     async nothingToPlay(campaignId) {

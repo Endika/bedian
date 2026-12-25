@@ -110,6 +110,17 @@ describe('read', () => {
 });
 
 describe('advance', () => {
+  test('tells the server to go on, and reads that it asks the people of the table', async () => {
+    const { api, calls } = fakeApi({ invoke: { data: { ran: 'none', next: 'ask' } } });
+    expect(await createSupabaseTurn(api).advance(CAMPAIGN, true)).toStrictEqual({
+      ok: true,
+      value: { ran: 'none', next: 'ask' },
+    });
+    expect(calls).toStrictEqual([
+      { name: 'gm', options: { body: { action: 'advance', campaignId: CAMPAIGN, goOn: true } } },
+    ]);
+  });
+
   test('asks the gm function to go the round one step on, and reads only what it needs', async () => {
     const { api, calls } = fakeApi({ invoke: { data: { ran: 'gm', next: 'run', more: 1 } } });
     expect(await createSupabaseTurn(api).advance(CAMPAIGN)).toStrictEqual({

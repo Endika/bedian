@@ -222,6 +222,18 @@ describe('where the combat stands', () => {
     expect(await w.ai.nothingToPlay(CAMPAIGN)).toBe(true);
   });
 
+  test('says the AI plays alone once the players have fallen, if it is the game master', async () => {
+    const w = await begun();
+    expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
+    for (const tokenId of [ARIA, BRAN]) Object.assign(w.token(tokenId), { hpCurrent: 0 });
+    expect(await w.ai.playsAlone(CAMPAIGN)).toBe(true);
+    w.combats.campaign.gmMode = 'copiloto';
+    expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
+    w.combats.campaign.gmMode = 'ia';
+    w.combats.combat = null;
+    expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
+  });
+
   test('settles nothing when the combat is over, or the campaign is not known', async () => {
     const w = world();
     expect(await w.ai.settle(CAMPAIGN, 'k')).toStrictEqual({ ok: true, ended: true });

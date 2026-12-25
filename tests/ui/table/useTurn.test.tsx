@@ -224,3 +224,56 @@ describe('the buttons of the banner', () => {
     expect(seen.view?.error).toBeNull();
   });
 });
+
+describe('a combat with no player on its feet', () => {
+  const ask = { ran: 'none', next: 'ask' } as const;
+  const asked = async () => {
+    const turn = createFakeTurn(turnState(mine));
+    turn.answers = [ask];
+    const mounted = mount(turn);
+    await waitFor(() => expect(mounted.seen.view?.asking).toBe(true));
+    return { turn, ...mounted };
+  };
+
+  test('waits for the person, and asks the server no more meanwhile', async () => {
+    const { turn, tableEvents } = await asked();
+    const before = reads(turn);
+    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
+    await waitFor(() => expect(reads(turn)).toBeGreaterThan(before));
+    await settle();
+    expect(advances(turn)).toBe(1);
+  });
+
+  test('goes on, step after step, until the table is with the players again', async () => {
+    const { turn, seen, tableEvents } = await asked();
+    turn.answers = [
+      { ran: 'gm', next: 'run' },
+      { ran: 'gm', next: 'idle' },
+    ];
+    turn.onAdvance = () => {
+      const steps = turn.calls.filter((call) => call === 'advance:on').length;
+      turn.state = steps < 2 ? turnState({ ...mine, round: 1 }) : turnState({ round: 2 });
+    };
+    await act(async () => {
+      await seen.view?.goOn();
+    });
+    expect(turn.calls.filter((call) => call.startsWith('advance'))).toStrictEqual([
+      'advance',
+      'advance:on',
+      'advance:on',
+    ]);
+    expect(seen.view?.asking).toBe(false);
+    turn.onAdvance = null;
+    turn.answers = [ask];
+    turn.state = turnState({ ...mine, round: 3 });
+    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
+    await waitFor(() => expect(seen.view?.asking).toBe(true));
+  });
+
+  test('has nothing to ask once the combat is over', async () => {
+    const { turn, seen, tableEvents } = await asked();
+    turn.state = turnState();
+    tableEvents.emit(CAMPAIGN, { kind: 'turn' });
+    await waitFor(() => expect(seen.view?.asking).toBe(false));
+  });
+});

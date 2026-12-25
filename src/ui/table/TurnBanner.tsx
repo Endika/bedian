@@ -3,6 +3,7 @@ import type { Seat } from '../../application/campaign/CampaignSeats';
 import { END_TURN } from '../../application/combat/combatTexts';
 import { type Banner, turnBanner } from '../../application/table/turnBanner';
 import type { CombatState } from '../combat/useCombat';
+import { NobodyStanding } from './NobodyStanding';
 import type { TurnView } from './useTurn';
 import './turn.css';
 
@@ -35,11 +36,15 @@ export function TurnBanner({ turn, isGm, seats, combat, closed = false, children
   };
   return (
     <section class="turn-banner" aria-label="Turno de la mesa">
-      <p class="turn-banner-text" role="status">
-        {banner.text}
-        {banner.detail === null ? null : <span class="form-note"> {banner.detail}</span>}
-      </p>
-      {banner.action === null ? null : (
+      {turn.asking ? (
+        <NobodyStanding isGm={isGm} onGoOn={turn.goOn} onEnd={combat.end} />
+      ) : (
+        <p class="turn-banner-text" role="status">
+          {banner.text}
+          {banner.detail === null ? null : <span class="form-note"> {banner.detail}</span>}
+        </p>
+      )}
+      {turn.asking || banner.action === null ? null : (
         <button
           type="button"
           class="button button-quiet"
