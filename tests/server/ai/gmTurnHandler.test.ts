@@ -1411,7 +1411,7 @@ describe('the turns of a combat', () => {
     });
 
     test('go on with what is no blow after a fall that no blow made', async () => {
-      const hurt = { id: 'd1', name: 'apply_damage', arguments: { tokenId: T2, amount: 5 } };
+      const hurt = { id: 'd1', name: 'apply_damage', arguments: { tokenId: T2, dice: '1d6' } };
       const { deps, combat } = setup({ steps: [{ toolCalls: [hurt, heal] }, {}] });
       combat.answers.effect = { ok: true, result: { fell: 'down' } } as never;
       await playGmTurn(deps, fighting(), scene);
@@ -1423,6 +1423,57 @@ describe('the turns of a combat', () => {
       combat.answers.act = landed();
       await playGmTurn(deps, fighting(), scene);
       expect(combat.calls).toHaveLength(2);
+    });
+  });
+
+  describe('damage that nobody rolled', () => {
+    const hurt = (tokenId: string, more = {}) => ({
+      id: `d${tokenId}`,
+      name: 'apply_damage',
+      arguments: { tokenId, amount: 13, ...more },
+    });
+    const inCombat = () =>
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } });
+    const applied = async (steps: Parameters<typeof setup>[0], table = inCombat()) => {
+      const played = setup(steps);
+      await playGmTurn(played.deps, table, scene);
+      return {
+        amounts: played.combat.calls.map(({ args }) => (args[2] as { kind: string }).kind),
+        read: JSON.stringify(played.requests[1]),
+      };
+    };
+
+    test('is stopped once for each token, for it may be a blow already taken', async () => {
+      const once = await applied({ steps: [{ toolCalls: [hurt(T1), hurt(T2)] }, {}] });
+      expect(once.amounts).toStrictEqual([]);
+      expect(once.read).toContain(
+        'nobody rolled this damage in this turn. If a blow or a saving throw already told dealt it, it is off the hit points: do not apply it.',
+      );
+      const again = await applied({
+        steps: [{ toolCalls: [hurt(T1)] }, { toolCalls: [hurt(T1)] }, {}],
+      });
+      expect(again.amounts).toStrictEqual(['damage']);
+    });
+
+    test('is taken at once out of a combat', async () => {
+      const { amounts } = await applied({ steps: [{ toolCalls: [hurt(T1)] }, {}] }, context());
+      expect(amounts).toStrictEqual(['damage']);
+    });
+
+    test('is not what follows a roll of this turn, but is what follows one that failed', async () => {
+      const roll = {
+        id: 'r1',
+        name: 'creature_roll',
+        arguments: { tokenId: T2, dice: '2d6', reason: 'Fuego' },
+      };
+      const played = setup({ steps: [{ toolCalls: [roll, hurt(T1)] }, {}] });
+      played.combat.answers.effect = { ok: true, result: {} };
+      await playGmTurn(played.deps, inCombat(), scene);
+      expect(played.combat.calls).toHaveLength(2);
+      const failed = setup({ steps: [{ toolCalls: [roll, hurt(T1)] }, {}] });
+      failed.combat.answers.effect = { ok: false, error: 'invalid_target' };
+      await playGmTurn(failed.deps, inCombat(), scene);
+      expect(failed.combat.calls).toHaveLength(1);
     });
   });
 

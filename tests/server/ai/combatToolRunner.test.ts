@@ -392,6 +392,12 @@ describe('what happens to creatures', () => {
       code: 'not_dying',
       data: {},
     });
+    combat.answers.effect = { ok: false, error: 'unknown_condition' };
+    const put = call('set_condition', { tokenId: T1, conditionId: 'Inconsciente', on: true });
+    expect(await run(context('k'), put)).toHaveProperty(
+      'detail',
+      'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
+    );
   });
 });
 
