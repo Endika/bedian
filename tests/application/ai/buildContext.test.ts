@@ -117,6 +117,55 @@ describe('the combat', () => {
   });
 });
 
+describe('who has got up since a fall the turns tell', () => {
+  const standing = makeCharacter({ name: 'Milo' });
+  const told = (over: Partial<ContextInput> = {}) =>
+    buildContext(
+      {
+        ...baseInput(),
+        turns: [{ author: 'Máster', text: 'Milo cae desplomado, inconsciente.' }],
+        party: [
+          { character: standing, tokenId: 't-1' },
+          { character: { ...standing, name: 'Mokka' }, tokenId: null },
+          { character: { ...standing, name: 'Runa' }, tokenId: 't-2' },
+          {
+            character: { ...standing, name: 'Palmira', hitPoints: { current: 0, temporary: 0 } },
+            tokenId: 't-3',
+          },
+        ],
+        scene: {
+          ...baseInput().scene,
+          tokens: [
+            token({ conditions: ['poisoned'] }),
+            token({ id: 't-2', conditions: ['prone', 'unconscious'] }),
+          ],
+        },
+        ...over,
+      },
+      HUGE,
+    ).at(-1);
+
+  test('is told last, and neither who has no hit points left nor who lies unconscious is', () => {
+    expect(told()).toStrictEqual({
+      kind: 'scene',
+      content:
+        '# The party now\n"Milo", "Mokka": awake, on their feet and with hit points left. If the recent turns told one of them unconscious, dying or bleeding, that is over: they need no help, no stabilizing and no death saving throw, and they do what their players say.',
+      cacheable: false,
+    });
+  });
+
+  test('is not told in a combat, when the turns tell no fall nor when nobody has', () => {
+    const fallen = { ...standing, hitPoints: { current: 0, temporary: 0 } };
+    for (const over of [
+      { combat: combatBrief() },
+      { turns: [{ author: 'Máster', text: 'Milo sonríe.' }] },
+      { party: [{ character: fallen, tokenId: 't-1' }] },
+    ]) {
+      expect(told(over)?.content).not.toContain('# The party now');
+    }
+  });
+});
+
 describe('the budget', () => {
   const turnsOf = (blocks: ReturnType<typeof buildContext>): string | undefined =>
     blocks.find((b) => b.content.startsWith('# Recent turns'))?.content;
