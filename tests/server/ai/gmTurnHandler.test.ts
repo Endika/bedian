@@ -1545,6 +1545,44 @@ describe('the turns of a combat', () => {
     });
     const heal: RawToolCall = { id: 'h1', name: 'heal', arguments: { tokenId: T2, amount: 5 } };
 
+    describe('sent with a spell', () => {
+      const cast = (id: string): RawToolCall => ({
+        id,
+        name: 'cast_spell',
+        arguments: { characterId: 'c1', spellId: 'cure-wounds' },
+      });
+      const effects = async (toolCalls: RawToolCall[], codes: (string | undefined)[]) => {
+        const { deps, combat } = setup({ steps: [{ toolCalls }, {}] });
+        const award: GiveAward = async (_context, call) => {
+          const code = codes.shift();
+          return code === undefined ? succeed(call, {}) : fail(call, code);
+        };
+        await playGmTurn({ ...deps, award }, fighting(), scene);
+        return combat.calls.map(({ method }) => method);
+      };
+
+      test('do nothing when it was refused, but a blow with a weapon still lands', async () => {
+        const { deps, combat, requests } = setup({
+          steps: [{ toolCalls: [cast('s1'), heal, at('a1', T2)] }, {}],
+        });
+        combat.answers.act = landed();
+        const award: GiveAward = async (_context, call) => fail(call, 'spell_not_ready');
+        await playGmTurn({ ...deps, award }, fighting(), scene);
+        expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act']);
+        expect(requests[1]?.context.at(-1)?.content).toContain(
+          'h1 unknown tool: error spell_refused {} (the spell sent before it in this answer was refused, so it does nothing: send it again only if it comes from something else)',
+        );
+      });
+
+      test('go on when it was cast, when a cantrip needed no call and when a later one is cast', async () => {
+        expect(await effects([cast('s1'), heal], [undefined])).toStrictEqual(['effect']);
+        expect(await effects([cast('s1'), heal], ['no_slot_needed'])).toStrictEqual(['effect']);
+        expect(
+          await effects([cast('s1'), cast('s2'), heal], ['no_slots_left', undefined]),
+        ).toStrictEqual(['effect']);
+      });
+    });
+
     test('do not strike again whoever fell to the one before, and choose again', async () => {
       const { deps, combat, requests } = setup({
         steps: [{ toolCalls: [at('a1', T2), at('a2', T2), at('a3', T1), heal] }, {}],
