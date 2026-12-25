@@ -54,6 +54,7 @@ export function makeServerCompanionFixture(
         roles: { roleOf: async (campaignId, user) => campaigns.roleOf(campaignId, user) ?? null },
         tables: { load: async () => TABLE },
         profiles: { load: async () => profile },
+        cast: { names: async () => [] },
         model,
         draft: async (metered, input) => {
           const drafted = await draftCompanion(

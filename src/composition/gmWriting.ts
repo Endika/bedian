@@ -11,6 +11,7 @@ import { createServerBoardStore } from '../infrastructure/supabase/serverBoardSt
 import { createServerRoles } from '../infrastructure/supabase/serverCampaignAccess';
 import { createServerPartyLocator } from '../infrastructure/supabase/serverCampaignBoards';
 import { createServerCampaignTables } from '../infrastructure/supabase/serverCampaignTable';
+import { createServerStoryCast } from '../infrastructure/supabase/serverPlaceSource';
 import {
   createServerSessionLines,
   createServerSessionSummaries,
@@ -45,6 +46,7 @@ export function composeWriting(deps: GmCompositionDeps, { writing }: Spend) {
     roles,
     tables,
     profiles: deps.profiles,
+    cast: createServerStoryCast(admin),
     draft: async (model, input) => {
       const drafted = await draftCompanion({ model, newId }, input);
       return drafted.ok ? { ...drafted, companion: companionToJson(drafted.companion) } : drafted;

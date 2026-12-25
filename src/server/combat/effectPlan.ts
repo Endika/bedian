@@ -108,6 +108,7 @@ async function damage(
     sheets: harm.sheet ? [harm.sheet] : [],
     events,
     result: {
+      damage: amount,
       hitPoints: harm.token.hpCurrent as number,
       ...(harm.fell ? { fell: harm.fell } : {}),
     },

@@ -12,6 +12,8 @@ export type CompanionPromptInput = {
   level: number;
   tableSettings: TableSettings;
   profile: RuleProfile;
+  /** The names of the people of the story. */
+  taken: readonly string[];
 };
 
 /** What the model is told about its job; fixed text, so it never varies by concept. */
@@ -67,6 +69,11 @@ export function buildCompanionPrompt(input: CompanionPromptInput): TextRequest {
     user: [
       renderTableSettings(input.tableSettings),
       renderOptions(input.profile),
+      ...(input.taken.length === 0
+        ? []
+        : [
+            `# Names taken\nThe people of the story. Share no name nor surname with any of them:\n${input.taken.map((name) => JSON.stringify(name)).join(', ')}`,
+          ]),
       ['# Level', `The companion is level ${input.level}.`].join('\n'),
       [
         '# Concept',

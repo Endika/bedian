@@ -12,6 +12,7 @@ const INPUT = {
   level: 3,
   tableSettings: DEFAULT_TABLE_SETTINGS,
   profile,
+  taken: [],
 };
 
 function setup(script: readonly TextStep[], input = INPUT) {

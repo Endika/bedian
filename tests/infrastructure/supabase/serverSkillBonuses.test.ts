@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { toColumns } from '../../../src/application/character/characterDto';
 import type { ServerVitalsApi } from '../../../src/infrastructure/supabase/serverPartyVitals';
-import { createServerSkillBonuses } from '../../../src/infrastructure/supabase/serverSkillBonuses';
+import {
+  createServerCheckBonuses,
+  createServerSkillBonuses,
+} from '../../../src/infrastructure/supabase/serverSkillBonuses';
 import {
   abilityScores,
   classLevels,
@@ -52,13 +55,18 @@ function setup(answer: { data: Row[] | null; error: { code: string } | null }) {
     }),
   };
   const loaded: string[] = [];
-  const skills = createServerSkillBonuses(api, {
-    load: async (id) => {
+  const profiles = {
+    load: async (id: string) => {
       loaded.push(id);
       return id === 'srd-5.2' ? profile : null;
     },
-  });
-  return { skills, asked, loaded };
+  };
+  return {
+    skills: createServerSkillBonuses(api, profiles),
+    checks: createServerCheckBonuses(api, profiles),
+    asked,
+    loaded,
+  };
 }
 
 describe('the skill bonuses of a token', () => {
@@ -105,5 +113,25 @@ describe('the skill bonuses of a token', () => {
     );
     expect(loaded).toStrictEqual(['house']);
     expect(asked).toStrictEqual([]);
+  });
+});
+
+describe('the bonus of each check of a character', () => {
+  test('are those of the skills, the abilities and the saving throws of its sheet', async () => {
+    const { checks, asked } = setup({ data: [sheet()], error: null });
+    const bonuses = await checks.of('srd-5.2', ALDARA);
+    expect(bonuses.get('perception')).toBe(1 + 2);
+    expect(bonuses.get('dex')).toBe(3);
+    expect(bonuses.get('save-dex')).toBe(3 + 2);
+    expect(bonuses.get('save-wis')).toBe(1);
+    expect(asked).toMatchObject([
+      ['characters', expect.anything(), 'id', [ALDARA], 'profile_id', 'srd-5.2'],
+    ]);
+  });
+
+  test('fail when the sheet or the profile cannot be read', async () => {
+    const lost = setup({ data: [], error: null }).checks;
+    await expect(lost.of('srd-5.2', ALDARA)).rejects.toThrow('sheet unreadable');
+    await expect(lost.of('house', ALDARA)).rejects.toThrow('profile unknown');
   });
 });

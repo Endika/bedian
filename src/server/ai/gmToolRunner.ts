@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers, shownToPlayers } from '../../domain/board/BoardToken';
+import { isBareCheck, withCheckBonus } from '../../domain/dice/checkSpec';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { PatchReply } from '../board/patchHandler';
 import type { BoardStore, LoadedBoard } from '../board/ports';
@@ -21,6 +22,11 @@ export type { ToolContext, ToolResult } from './toolResult';
 
 export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
 
+export type CheckBonusSource = {
+  /** What a character adds to each check it can make: a skill, an ability or, as `save-` and the ability, a saving throw. Throws when its sheet cannot be read. */
+  of(profileId: string, characterId: string): Promise<ReadonlyMap<string, number>>;
+};
+
 export type ToolRunnerDeps = MoveToolDeps &
   SpawnToolDeps & {
     boards: BoardStore;
@@ -30,6 +36,7 @@ export type ToolRunnerDeps = MoveToolDeps &
     search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
     /** The roll use case. */
     roll(userId: string, body: unknown): Promise<RollReply>;
+    checks: CheckBonusSource;
     /** Takes the table to a place of the dossier and brings the party along, as the game master. */
     travel(
       userId: string,
@@ -57,6 +64,9 @@ const MAP_ASKED_FOR =
 
 /** What the table reads the dice of an effect were for. */
 const ROLLED_FOR: Readonly<Record<string, string>> = { heal: 'Curación', apply_damage: 'Daño' };
+
+const CHECK_MISSING =
+  'a check or a saving throw is rolled with the bonus of the sheet: send in "check" what it is of and the server adds it';
 
 const FIXED_IN_SECRET =
   'the group does not see it, and dice are rolled in sight: send the average of the dice as "amount"';
@@ -165,14 +175,34 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
         `reason must be at most ${MAX_PURPOSE_LENGTH} characters`,
       );
     }
-    const roller = (await boardOf(context))?.tokens.find(
+    const board = await boardOf(context);
+    const roller = board?.tokens.find(
       ({ id, characterId, side }) =>
         side === 'party' && [id, characterId].includes(call.args.characterId as string),
     );
+    let spec = call.args.dice as string;
+    const { check } = call.args;
+    if (board && roller?.characterId) {
+      if (check !== undefined) {
+        const bonuses = await deps.checks.of(board.profileId, roller.characterId);
+        const bonus = bonuses.get(check as string);
+        if (bonus === undefined) {
+          return fail(
+            call,
+            'unknown_check',
+            {},
+            `"check" is one of ${[...bonuses.keys()].join(', ')}`,
+          );
+        }
+        spec = withCheckBonus(spec, bonus);
+      } else if (isBareCheck(spec)) {
+        return fail(call, 'check_missing', {}, CHECK_MISSING);
+      }
+    }
     const named = roller ? `${roller.label}: ${reason}` : reason;
     const reply = await deps.roll(context.userId, {
       campaignId: context.campaignId,
-      spec: call.args.dice,
+      spec,
       purpose: [...named].length > MAX_PURPOSE_LENGTH ? reason : named,
       requestKey: await keyOf(context),
       ...(call.args.visibility === undefined ? {} : { visibility: call.args.visibility }),

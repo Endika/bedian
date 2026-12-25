@@ -9,11 +9,17 @@ export type CompanionProfiles = {
   load(profileId: string): Promise<RuleProfile | null>;
 };
 
+export type StoryCast = {
+  /** The names of the people of the story, whom nobody new may be mistaken for. */
+  names(campaignId: string): Promise<readonly string[]>;
+};
+
 export type CompanionDraftInput = {
   concept: string;
   level: number;
   tableSettings: TableSettings;
   profile: RuleProfile;
+  taken: readonly string[];
 };
 
 export type CompanionDraftAnswer =

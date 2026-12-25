@@ -49,10 +49,15 @@ export const SCENE_TOOLS: readonly GmTool[] = [
   {
     name: 'request_roll',
     description:
-      'Ask a character to roll dice, for example a check or a saving throw, and wait for the result.',
+      'Ask a character to roll dice, for example a check or a saving throw, and wait for the result. For a check or a saving throw send "check" and the server adds the bonus of the sheet.',
     args: {
       characterId: id('The character who rolls'),
       dice: DICE,
+      check: text(
+        'What a check or a saving throw is of: the id of a skill ("athletics"), of an ability with no skill ("str"), or "save-" and an ability ("save-dex"). The server adds the bonus of the sheet to "dice", which is then "1d20", or "2d20kh1" with advantage and "2d20kl1" with disadvantage',
+        MAX_LABEL_LENGTH,
+        false,
+      ),
       reason: text('What the roll is for, for example "Stealth check"', MAX_TEXT_LENGTH),
       visibility: VISIBILITY,
     },

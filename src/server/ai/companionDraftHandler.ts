@@ -4,6 +4,7 @@ import type {
   CompanionDraftAnswer,
   CompanionDraftInput,
   CompanionProfiles,
+  StoryCast,
 } from './companionDraftPorts';
 import type { CampaignTables, TextModelPort } from './dossierPorts';
 import { createMeteredModel, type MeteredModelDeps } from './meteredModel';
@@ -22,6 +23,7 @@ export type CompanionDraftHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd
   roles: CampaignRoles;
   tables: CampaignTables;
   profiles: CompanionProfiles;
+  cast: StoryCast;
   /** Writes and checks the companion with the model it is given; the application layer's `draftCompanion`. */
   draft(model: TextModelPort, input: CompanionDraftInput): Promise<CompanionDraftAnswer>;
 };
@@ -50,6 +52,7 @@ export function createCompanionDraftHandler(deps: CompanionDraftHandlerDeps) {
       level: request.level,
       tableSettings: table.tableSettings,
       profile,
+      taken: await deps.cast.names(request.campaignId),
     });
   };
 }
