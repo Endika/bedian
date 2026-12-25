@@ -195,6 +195,26 @@ describe('the view of a combat', () => {
     expect(await offered()).toMatchObject({ resources: { features: [] } });
   });
 
+  test('offers the strikes of a flurry only once it has begun, with how many are left', async () => {
+    const w = await fight();
+    const strike = { weaponId: 'unarmed-strike', times: 3 };
+    w.fighters.fighters.set(ARIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 1,
+      features: [{ id: 'flurry-strike', economy: 'none', counter: null, strike, spent: 0 }],
+    });
+    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA);
+    const havingMade = async (made: number) => {
+      Object.assign(row as object, { marks: Array.from({ length: made }, () => 'flurry') });
+      const own = entry(await w.look(ANA), 1) as { resources: { features: unknown } };
+      return own.resources.features;
+    };
+    expect(await havingMade(0)).toStrictEqual([]);
+    const left = { id: 'flurry-strike', economy: 'none', uses: { left: 2, max: 3 } };
+    expect(await havingMade(1)).toStrictEqual([left]);
+    expect(await havingMade(3)).toStrictEqual([]);
+  });
+
   test('says what each creature of a slot has left, and only those the viewer sees', async () => {
     const w = await fight();
     const rows = w.combats.combat?.combatants ?? [];
