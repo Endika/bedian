@@ -29,6 +29,9 @@ export function slotsOf(
   ].filter(({ total }) => total > 0);
 }
 
+/** The key of what is spent of a spell that is cast without a slot some times between long rests; it is kept with the slots. */
+export const freeKey = (spellId: string): string => `free-${spellId}`;
+
 /** The slot a spell takes: the lowest left that serves, one of Pact Magic before another of its level, as it comes back sooner. */
 export function slotFor(pools: readonly SlotPool[], level: number): SlotPool | undefined {
   const able = pools.filter((pool) => pool.left > 0 && pool.level >= level);

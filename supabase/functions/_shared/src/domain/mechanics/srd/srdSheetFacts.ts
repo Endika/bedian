@@ -5,6 +5,7 @@ import { backgroundToolIds, classToolIds, featureLanguageIds } from '../../rules
 import type { RuleProfile, Spell, Trait } from '../../rules/RuleProfile.ts';
 import type { SheetFacts, SheetFeatureGroup, SheetSpellSource } from '../SheetLayout.ts';
 import { trainedCategories } from './armorClass.ts';
+import { freeSpells } from './classMagic.ts';
 import { featProficiencies, featSpells } from './featChoices.ts';
 import { multiclassEntry } from './multiclass.ts';
 import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveCharacter.ts';
@@ -107,6 +108,7 @@ function classSources(resolved: ResolvedCharacter, stats: DerivedStats): SheetSp
   const picked = Object.values(character.classFeatureChoices).flatMap((byChoice) =>
     Object.values(byChoice).flat(),
   );
+  const free = freeSpells(resolved);
   return stats.spellcasting.flatMap((casting) =>
     resolved.classes
       .filter(({ definition }) => definition.id === casting.classId)
@@ -124,7 +126,12 @@ function classSources(resolved: ResolvedCharacter, stats: DerivedStats): SheetSp
           ],
           preparedIds: own.preparedIds,
           spellbookIds: own.spellbookIds,
-          grantedIds: alwaysPreparedSpellIds(definition, levels.subclassId, levels.level, picked),
+          grantedIds: unique([
+            ...alwaysPreparedSpellIds(definition, levels.subclassId, levels.level, picked),
+            ...free
+              .filter(({ classId }) => classId === definition.id)
+              .map(({ spellId }) => spellId),
+          ]),
         };
       }),
   );
@@ -194,6 +201,7 @@ export function srdSheetFacts(
       ...speciesSources(resolved, stats),
       ...featSources(resolved, stats),
     ],
+    freeSpells: freeSpells(resolved),
     stealthDisadvantage: resolved.bodyArmor?.stealthDisadvantage === true,
   };
 }
