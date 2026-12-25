@@ -46,6 +46,7 @@ const STATUS_OF = {
   not_prone: 409,
   unknown_feature: 409,
   no_uses_left: 409,
+  not_poisoned: 409,
   action_left: 409,
   at_full_health: 409,
   already_active: 409,
