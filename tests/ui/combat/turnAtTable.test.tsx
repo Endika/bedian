@@ -613,3 +613,63 @@ describe('the board in a combat', () => {
     expect(still).toMatchObject({ x: 1, y: 1 });
   });
 });
+
+describe('a feature that touches somebody', () => {
+  const hands = { id: 'lay-on-hands', economy: 'bonus', uses: { left: 10, max: 10 } } as const;
+  const hurt = { hpCurrent: 3, hpMax: 10 };
+  const wounded = (world: TableWorld) => {
+    const tokens = world.fakes.get(A)?.store.board.tokens ?? [];
+    const aria = { id: FRIEND, label: 'Aria', side: 'party', x: 0, y: 2 } as const;
+    tokens.push(boardToken({ ...aria, visibleToParty: true, ...hurt }));
+  };
+  const open = async (combat: FakeCombat, tweak = wounded) => {
+    await table(combat, tweak);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Imponer las manos (10)' }));
+    return screen.findByRole('group', { name: 'Elige el objetivo de «Imponer las manos (10)»' });
+  };
+
+  test('asks whom, and how many hit points if it is not all that is lacking', async () => {
+    const combat = createFakeCombat(ownTurn({ features: [hands] }));
+    const group = await open(combat);
+    expect(combat.acts).toStrictEqual([]);
+    fireEvent.input(within(group).getByLabelText('Puntos de golpe'), { target: { value: '4' } });
+    fireEvent.click(within(group).getByRole('button', { name: 'Aria (3/10 PG)' }));
+    await waitFor(() =>
+      expect(combat.acts[0]?.act).toStrictEqual({
+        kind: 'action',
+        action: 'lay-on-hands',
+        targetId: FRIEND,
+        amount: 4,
+      }),
+    );
+    expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
+  });
+
+  test('takes a tap on the board, and leaves the amount to the server when none is written', async () => {
+    const combat = createFakeCombat(ownTurn({ features: [hands] }));
+    await open(combat);
+    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(4, 4) });
+    expect(combat.acts).toStrictEqual([]);
+    expect(screen.getByText('Nadie a tu alcance lo necesita.')).toBeTruthy();
+    fireEvent.pointerDown(canvas(), { ...mouse, ...cell(0, 2) });
+    await waitFor(() =>
+      expect(combat.acts[0]?.act).toStrictEqual({
+        kind: 'action',
+        action: 'lay-on-hands',
+        targetId: FRIEND,
+      }),
+    );
+  });
+
+  test('says when nobody needs it, and is left with Escape', async () => {
+    const combat = createFakeCombat(ownTurn({ features: [hands] }));
+    const group = await open(combat, (world) => {
+      const own = (world.fakes.get(A)?.store.board.tokens ?? []).find(({ id }) => id === ALDARA);
+      Object.assign(own as object, { hpCurrent: 10, hpMax: 10 });
+    });
+    expect(within(group).getByText('Nadie a tu alcance lo necesita.')).toBeTruthy();
+    expect(within(group).queryByLabelText('Puntos de golpe')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull());
+  });
+});

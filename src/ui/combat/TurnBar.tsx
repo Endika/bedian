@@ -1,21 +1,28 @@
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { type AttackChoice, attackWhy } from '../../application/combat/attackChoices';
 import { attackResultText } from '../../application/combat/attackResult';
-import { type TargetChoice, targetChoices } from '../../application/combat/attackTargets';
+import {
+  type TargetChoice,
+  targetChoices,
+  touchChoices,
+} from '../../application/combat/attackTargets';
+import type { Act } from '../../application/combat/CombatGateway';
 import {
   ACTING_WITH,
   ATTACK_LABEL,
   allyAsk,
+  NOBODY_TO_TOUCH,
   NOT_A_TARGET,
   TURN_BAR_LABEL,
 } from '../../application/combat/combatTexts';
 import { reactionSwitches, switchFor } from '../../application/combat/reactionSwitch';
-import { turnBar } from '../../application/combat/turnBar';
+import { type BarAction, turnBar } from '../../application/combat/turnBar';
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { Aim } from '../board/useTableControl';
 import { AttackPicker } from './AttackPicker';
 import { ReactionSwitch } from './ReactionSwitch';
+import { TouchPicker } from './TouchPicker';
 import type { CombatState } from './useCombat';
 import { useWeaponAttacks } from './useWeaponAttacks';
 
@@ -36,8 +43,12 @@ type Props = {
   onAim(aim: Aim | null): void;
 };
 
-/** Where the person is in making an attack: none, choosing the attack, or choosing the target of the one chosen. */
-type Flow = { step: 'attack' } | { step: 'target'; attack: AttackChoice } | null;
+/** Where the person is: none, choosing the attack, choosing the target of the one chosen, or whom a feature touches. */
+type Flow =
+  | { step: 'attack' }
+  | { step: 'target'; attack: AttackChoice }
+  | { step: 'touch'; action: BarAction; touch: NonNullable<BarAction['touch']> }
+  | null;
 
 /** Over the chat, when the creature of the person has the turn: what it has left, and what it may do about it. */
 export function TurnBar({
@@ -56,6 +67,7 @@ export function TurnBar({
   const [said, setSaid] = useState('');
   const [flow, setFlow] = useState<Flow>(null);
   const [sure, setSure] = useState<string | null>(null);
+  const [amount, setAmount] = useState('');
   const [more, setMore] = useState(false);
   const id = useId();
   // The last choice wins: a token selected on the board takes over from the one chosen in the list.
@@ -71,7 +83,7 @@ export function TurnBar({
     turn,
     sheetSaved,
   );
-  const aiming = flow?.step === 'target';
+  const aiming = flow?.step === 'target' || flow?.step === 'touch';
   const choose = useRef<((tokenId: string) => void) | null>(null);
 
   const leave = () => {
@@ -148,6 +160,29 @@ export function TurnBar({
     };
   }
 
+  const touched: readonly TargetChoice[] =
+    flow?.step === 'touch' && cellFeet !== null
+      ? touchChoices(actor, tokens, cellFeet, flow.touch.needs)
+      : [];
+  const doIt = async ({ act, label }: BarAction, aim?: { targetId: string; amount?: number }) => {
+    const done = await combat.act(actor.id, { ...act, ...aim } as Act);
+    setSaid(done === null ? '' : `${label}: hecho con ${actor.label}.`);
+  };
+  const touch = async (action: BarAction, target: TargetChoice) => {
+    const points = Number.parseInt(amount, 10);
+    setFlow(null);
+    await doIt(action, { targetId: target.id, ...(points > 0 && { amount: points }) });
+    attackButton.current?.focus();
+  };
+  if (flow?.step === 'touch') {
+    const { action } = flow;
+    choose.current = (tokenId) => {
+      const target = touched.find(({ id: known }) => known === tokenId);
+      if (target === undefined) setSaid(NOBODY_TO_TOUCH);
+      else touch(action, target);
+    };
+  }
+
   const startAttack = () => {
     const [only] = sheet.choices;
     setFlow(
@@ -204,7 +239,8 @@ export function TurnBar({
             )}
           </button>
         )}
-        {bar.actions.map(({ id: what, label, act, why }) => {
+        {bar.actions.map((action) => {
+          const { id: what, label, why } = action;
           const blocked = why !== null || combat.busy;
           const reason = `${id}-${what}`;
           return (
@@ -215,10 +251,11 @@ export function TurnBar({
               aria-disabled={blocked ? 'true' : undefined}
               aria-describedby={why === null ? undefined : reason}
               title={why ?? undefined}
-              onClick={async () => {
+              onClick={() => {
                 if (blocked) return;
-                const done = await combat.act(actor.id, act);
-                setSaid(done === null ? '' : `${label}: hecho con ${actor.label}.`);
+                if (action.touch === undefined) return doIt(action);
+                setAmount('');
+                setFlow({ step: 'touch', action, touch: action.touch });
               }}
             >
               {label}
@@ -252,7 +289,18 @@ export function TurnBar({
       )}
       {bar.note === null ? null : <p class="turn-bar-note">{bar.note}</p>}
       {holdSwitch}
-      {flow === null ? null : (
+      {flow?.step === 'touch' ? (
+        <TouchPicker
+          name={flow.action.label}
+          targets={touched}
+          pool={flow.touch.pool}
+          amount={amount}
+          onAmount={setAmount}
+          onTarget={(target) => touch(flow.action, target)}
+          onLeave={leave}
+        />
+      ) : null}
+      {flow === null || flow.step === 'touch' ? null : (
         <AttackPicker
           attack={flow.step === 'target' ? flow.attack : null}
           attacks={sheet.choices}

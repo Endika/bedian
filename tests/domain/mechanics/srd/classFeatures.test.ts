@@ -74,8 +74,12 @@ describe('the features of a class', () => {
     const channel = (max: number) => [['channel-divinity', 'action', 'channel-divinity', max, 1]];
     expect(has('cleric', 1)).toStrictEqual([]);
     expect(has('cleric', 2)).toStrictEqual(channel(2));
-    expect(has('paladin', 2)).toStrictEqual([]);
-    expect(has('paladin', 3)).toStrictEqual(channel(2));
+    const hands = (max: number) => [
+      ['lay-on-hands', 'bonus', 'lay-on-hands', max, 0],
+      ['cure-poison', 'bonus', 'lay-on-hands', max, 0],
+    ];
+    expect(has('paladin', 2)).toStrictEqual(hands(10));
+    expect(has('paladin', 3)).toStrictEqual([...hands(15), ...channel(2)]);
     expect(has('druid', 1)).toStrictEqual([]);
     expect(has('druid', 2)).toStrictEqual([['wild-shape', 'bonus', 'wild-shape', 2, 1]]);
     expect(has('sorcerer', 1)).toStrictEqual([['innate-sorcery', 'bonus', 'innate-sorcery', 2, 0]]);
@@ -91,7 +95,9 @@ describe('the features of a class', () => {
 
   test('that two classes give are there once, with the most uses', () => {
     const both = (...classes: [string, number][]) =>
-      features(makeCharacter({ classes: classes.map(([id, level]) => classLevels(id, level)) }));
+      features(
+        makeCharacter({ classes: classes.map(([id, level]) => classLevels(id, level)) }),
+      ).filter(([, , counter]) => counter !== 'lay-on-hands');
     const channel = (max: number) => ['channel-divinity', 'action', 'channel-divinity', max, 1];
     expect(both(['paladin', 3], ['cleric', 6])).toStrictEqual([channel(3)]);
     expect(both(['cleric', 6], ['paladin', 3])).toStrictEqual([channel(3)]);

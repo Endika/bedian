@@ -11,9 +11,10 @@ import type { Plan } from './actContext.ts';
 import { checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { hurt } from './damage.ts';
-import type { Fighters, TokenChange } from './ports.ts';
+import { healed } from './healing.ts';
+import type { Fighters } from './ports.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
-import { isDying, vitalOf } from './standing.ts';
+import { isDying } from './standing.ts';
 
 /** What the game master does to a creature, in a combat or out of one. */
 export type EffectRequest =
@@ -119,31 +120,13 @@ async function heal(
   token: BoardToken,
   amount: number,
 ): Promise<EffectPlanReply> {
-  const before = vitalOf(token);
-  const after = ctx.policy.onHeal(before, amount, token.hpMax as number);
-  const gained = after.hitPoints - before.hitPoints;
+  const { change, sheet, gained } = healed(ctx.policy, token, amount);
   if (gained <= 0) return refuse('at_full_health');
-  const revived = before.status !== 'up' && token.characterId !== null;
-  const change: TokenChange = {
-    id: token.id,
-    hpCurrent: after.hitPoints,
-    ...(revived
-      ? {
-          deathSuccesses: 0,
-          deathFailures: 0,
-          stable: false,
-          conditions: token.conditions.filter((id) => id !== 'unconscious'),
-        }
-      : {}),
-  };
   return done({
     tokens: [change],
-    sheets:
-      token.characterId === null
-        ? []
-        : [{ characterId: token.characterId, current: after.hitPoints }],
+    sheets: sheet ? [sheet] : [],
     events: await effectLines(ctx.actor, { what: 'heal', amount: gained }, token, null, ctx.nextId),
-    result: { hitPoints: after.hitPoints },
+    result: { hitPoints: change.hpCurrent as number },
   });
 }
 
