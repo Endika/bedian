@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.314.3](https://github.com/Endika/bedian/compare/v0.314.2...v0.314.3) (2026-12-25)
+
+
+### Bug Fixes
+
+* roll the dice of every cure and of the damage of the story on the server ([fe56fc3](https://github.com/Endika/bedian/commit/fe56fc34e931e6366523120aeb30a5dfbc955d92))
+
 ## [0.314.2](https://github.com/Endika/bedian/compare/v0.314.1...v0.314.2) (2026-12-25)
 
 
