@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.315.0](https://github.com/Endika/bedian/compare/v0.314.3...v0.315.0) (2026-12-25)
+
+
+### Features
+
+* let a fighter use Second Wind and Action Surge at the table, counted by the server ([1fe7af4](https://github.com/Endika/bedian/commit/1fe7af499b541e4e3e9370c8a6b1a2bfa50e33c5))
+* let every class use its features at the table, with rage applied by the server ([2097f92](https://github.com/Endika/bedian/commit/2097f927dc8bbbf79dd94bdbb5de65afd588b164))
+* offer to go to the end of the chat when what is new is out of sight ([42c6095](https://github.com/Endika/bedian/commit/42c6095e03b2d92418dd4c176750f7cf8091c41e))
+
+
+### Bug Fixes
+
+* answer a feature with nothing to heal as any other refusal ([4d73518](https://github.com/Endika/bedian/commit/4d73518b33c427374ab3d205ece210b94acb38d0))
+* have the game master believe the board and let the players attack whoever stands on it ([f5d1f32](https://github.com/Endika/bedian/commit/f5d1f325d18c86a6e4c34b40bd5d25fa2349e08b))
+* let coins change hands in a fight, and end it when it is settled by words ([128b8d5](https://github.com/Endika/bedian/commit/128b8d5fd14efc603b2e414459f6a232417d0d44))
+* start the combat with the foes in sight, answer every turn and spare the fallen a blind blow ([14cfd6f](https://github.com/Endika/bedian/commit/14cfd6fc768ced209871b3ac09c8c2de5329e012))
+* take the party to the place it goes to instead of playing it on the board it left ([28bb269](https://github.com/Endika/bedian/commit/28bb269fc2b1fba02e4420629108225b8a34423d))
+* tell only the blows that came, and say why the others could not ([a016531](https://github.com/Endika/bedian/commit/a016531e3c5aef3e51d95d164aee2875b1081060))
+
 ## [0.314.3](https://github.com/Endika/bedian/compare/v0.314.2...v0.314.3) (2026-12-25)
 
 
