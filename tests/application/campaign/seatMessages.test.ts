@@ -3,6 +3,8 @@ import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../../../src/application/auth/
 import type { SeatError } from '../../../src/application/campaign/CampaignSeats';
 import {
   FULL_TABLE_MESSAGE,
+  fallenMessage,
+  healedMessage,
   MISSING_INVITE_MESSAGE,
   pickedMessage,
   seatErrorMessage,
@@ -40,4 +42,9 @@ test('the other messages say what is wrong and what to do', () => {
 
 test('says which character now plays the seat', () => {
   expect(pickedMessage('Aldara')).toBe('Aldara ya juega en tu plaza.');
+});
+
+test('who arrives with no hit points, and who gets them back, is told by name', () => {
+  expect(fallenMessage('Palmira')).toBe('Palmira llega con 0 puntos de golpe.');
+  expect(healedMessage('Palmira')).toBe('Palmira recupera todos sus puntos de golpe.');
 });
