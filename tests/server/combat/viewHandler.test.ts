@@ -144,6 +144,7 @@ describe('the view of a combat', () => {
         { ...counted('second-wind', 'bonus', 3), spent: 1 },
         { ...counted('action-surge', 'none', 1), spent: 2 },
         { id: 'bonus-dash', economy: 'bonus', counter: null, spent: 0 },
+        { ...counted('cure-poison', 'bonus', 15), cost: 5, spent: 7 },
       ],
     });
     const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA) as NonNullable<
@@ -165,6 +166,7 @@ describe('the view of a combat', () => {
           { id: 'second-wind', economy: 'bonus', uses: { left: 2, max: 3 } },
           { id: 'action-surge', economy: 'none', uses: { left: 0, max: 1 } },
           { id: 'bonus-dash', economy: 'bonus', uses: null },
+          { id: 'cure-poison', economy: 'bonus', uses: { left: 1, max: 3 } },
         ],
       },
     });

@@ -25,7 +25,7 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
  */
 export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
   const { action } = act;
-  if (isClassFeature(action)) return planFeature(ctx, action);
+  if (isClassFeature(action)) return planFeature(ctx, action, act);
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const allowance = policy.allowance(

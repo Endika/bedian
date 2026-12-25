@@ -16,6 +16,9 @@ const FONT_LEVEL = 5;
 const INNATE_SORCERIES = 2;
 /** The levels of a cleric that give a die to its Divine Spark: the first one gives the feature. */
 const SPARK_LEVELS = [2, 7, 13, 18];
+/** The hit points that Lay on Hands holds for each level of paladin, and the ones that curing a poison takes. */
+const HANDS_PER_LEVEL = 5;
+const CURE_COST = 5;
 
 const FREE_MOVES = ['bonus-dash', 'bonus-disengage'] as const;
 
@@ -42,6 +45,11 @@ export function classFeatures(
       id,
       max,
       onShortRest,
+    });
+    const channelDivinity = (): ClassFeature => ({
+      id: 'channel-divinity',
+      economy: 'action',
+      counter: counted('channel-divinity', inTable('channel-divinity'), 1),
     });
     switch (classId) {
       case 'fighter':
@@ -92,14 +100,15 @@ export function classFeatures(
         ];
       }
       case 'cleric':
-      case 'paladin':
+        return [channelDivinity()];
+      case 'paladin': {
+        const hands = counted('lay-on-hands', HANDS_PER_LEVEL * level, 0);
         return [
-          {
-            id: 'channel-divinity',
-            economy: 'action',
-            counter: counted('channel-divinity', inTable('channel-divinity'), 1),
-          },
+          bonus('lay-on-hands', hands),
+          { ...bonus('cure-poison', hands), cost: CURE_COST },
+          channelDivinity(),
         ];
+      }
       case 'druid':
         return [bonus('wild-shape', counted('wild-shape', inTable('wild-shape'), 1))];
       case 'sorcerer':

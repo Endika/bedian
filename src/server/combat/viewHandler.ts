@@ -182,10 +182,13 @@ export function resourcesOf(
     ...(features && {
       features: features
         .filter(({ id }) => id !== 'reckless-attack' || mayGoReckless(row))
-        .map(({ id, economy, counter, spent }) => ({
+        .map(({ id, economy, counter, cost = 1, spent }) => ({
           id,
           economy,
-          uses: counter && { left: Math.max(0, counter.max - spent), max: counter.max },
+          uses: counter && {
+            left: Math.max(0, Math.floor((counter.max - spent) / cost)),
+            max: Math.floor(counter.max / cost),
+          },
         })),
     }),
     attacksLeft: started

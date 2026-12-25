@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(20);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -50,7 +50,7 @@ select pg_temp.use('second-wind', 2);
 select pg_temp.use('second-wind', 2);
 select is(pg_temp.spent(), '{"second-wind":2}'::jsonb, 'each use is counted');
 select throws_ok($$select pg_temp.use('second-wind', 2)$$, '22023', 'no uses left of that feature', 'and none past the last');
-select throws_ok($$select pg_temp.use('Wish!', 2)$$, '22023', 'a use is {feature, max}', 'only of what may be a feature');
+select throws_ok($$select pg_temp.use('Wish!', 2)$$, '22023', 'a use is {feature, max, uses}', 'only of what may be a feature');
 select pg_temp.use('action-surge', 1);
 select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(1), 1, '[]', pg_temp.line('short'), '{"c9c00000-0000-0000-0000-000000000001":{"second-wind":1,"action-surge":2,"rage":1}}');
 select is(pg_temp.spent(), '{"second-wind":2,"action-surge":1}'::jsonb, 'a short rest gives nothing to who is not in it');
@@ -95,6 +95,16 @@ select throws_ok($$
 $$, '22023', 'what is spent is {token_id, moved_feet, dashes, ...}', 'and only a name that may be one');
 select public.combat_advance('d0000000-0000-0000-0000-000000000001', 1, 1, 2, 1, '[]');
 select is((select row(surged, marks)::text from public.combatants), '(f,{})', 'the next turn may do it all again');
+
+select public.combat_write_sheets('b0000000-0000-0000-0000-000000000001',
+  '[{"character_id":"c9c00000-0000-0000-0000-000000000001","use":{"feature":"lay-on-hands","max":100,"uses":60}}]');
+select is(pg_temp.spent() -> 'lay-on-hands', '60'::jsonb, 'a pool is spent by as many as are asked for');
+select throws_ok($$select public.combat_write_sheets('b0000000-0000-0000-0000-000000000001',
+  '[{"character_id":"c9c00000-0000-0000-0000-000000000001","use":{"feature":"lay-on-hands","max":100,"uses":41}}]')$$,
+  '22023', 'no uses left of that feature', 'and never past what it holds');
+select throws_ok($$select public.combat_write_sheets('b0000000-0000-0000-0000-000000000001',
+  '[{"character_id":"c9c00000-0000-0000-0000-000000000001","use":{"feature":"lay-on-hands","max":100,"uses":0}}]')$$,
+  '22023', 'a use is {feature, max, uses}', 'nor by none');
 
 select * from finish();
 rollback;

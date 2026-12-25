@@ -50,6 +50,7 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   action_left: ACTION_FIRST,
   already_active: ALREADY_RAGING,
   at_full_health: AT_FULL_HEALTH,
+  not_poisoned: 'Esa criatura no está envenenada.',
   turn_moved:
     'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
   token_down: 'Alguna de las fichas está caída y no puede combatir.',
@@ -111,6 +112,8 @@ export const ACTION_LABELS = {
   'wild-shape': 'Forma salvaje',
   'innate-sorcery': 'Hechicería innata',
   'reckless-attack': 'Ataque temerario',
+  'lay-on-hands': 'Imponer las manos',
+  'cure-poison': 'Quitar veneno',
 } as const;
 
 export const usesText = (label: string, left: number): string => `${label} (${left})`;
@@ -141,6 +144,9 @@ export const SHEET_LOADING = 'Leyendo tu hoja de personaje…';
 export const SHEET_FAILED = 'No se ha podido leer tu hoja de personaje.';
 export const PICK_ATTACK = 'Elige el ataque';
 export const pickTarget = (attack: string): string => `Elige el objetivo de «${attack}»`;
+export const NOBODY_TO_TOUCH = 'Nadie a tu alcance lo necesita.';
+export const AMOUNT_LABEL = 'Puntos de golpe';
+export const AMOUNT_HINT = 'Los que falten';
 export const NO_TARGETS = 'No hay criaturas a la vista a las que atacar.';
 export const AIM_HINT = 'Elige el objetivo: toca una criatura del tablero o usa la lista.';
 export const BACK = 'Volver';
