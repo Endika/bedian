@@ -1432,10 +1432,8 @@ describe('the turns of a combat', () => {
     const fallen = boardToken({ id: T2, characterId: 'ch2', hpCurrent: 0, hpMax: 9 });
     const strike = async (tokens: BoardToken[], sparesFallen = true) => {
       const spared = { ...scene, sparesFallen };
-      const played = setup({
-        steps: [{ toolCalls: [attack('a1')] }, {}],
-        boardOverrides: { tokens },
-      });
+      const played = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
+      played.combat.answers.tokens = tokens;
       await playGmTurn(
         played.deps,
         context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
@@ -1447,6 +1445,7 @@ describe('the turns of a combat', () => {
     test('is struck by no foe where the table spares them, and the model is told whom to turn to', async () => {
       const { blows, read } = await strike([foe, fallen]);
       expect(blows).toBe(0);
+      expect(read).toContain('error target_fell');
       expect(read).toContain(
         'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen',
       );
@@ -1468,12 +1467,11 @@ describe('the turns of a combat', () => {
 
     test('may still be healed', async () => {
       const heal = { id: 'h1', name: 'heal', arguments: { tokenId: T2, amount: 5 } };
-      const played = setup({
-        steps: [{ toolCalls: [heal] }, {}],
-        boardOverrides: { tokens: [foe, fallen] },
-      });
+      const played = setup({ steps: [{ toolCalls: [heal] }, {}] });
+      const reads = vi.spyOn(played.combat, 'tokens');
       await playGmTurn(played.deps, context(), { ...scene, sparesFallen: true });
       expect(played.combat.calls).toHaveLength(1);
+      expect(reads).not.toHaveBeenCalled();
     });
   });
 
@@ -1487,7 +1485,8 @@ describe('the turns of a combat', () => {
       earlier: readonly string[] = [],
     ) => {
       const other = boardToken({ ...captain, id: T2, label: 'Goblin' });
-      const played = setup({ steps, boardOverrides: { tokens: [token, other] } });
+      const played = setup({ steps });
+      played.combat.answers.tokens = [token, other];
       played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
       const reply = await playGmTurn(
         played.deps,
@@ -1516,6 +1515,26 @@ describe('the turns of a combat', () => {
       expect(JSON.stringify(requests[1])).toContain('Capitán has 27 hit points left');
     });
 
+    test('is let be when the combat is over', async () => {
+      const played = setup({ steps: [idle, idle] });
+      played.combat.answers.tokens = [captain];
+      const combat = { combatId: 'k1', round: 1, position: 1, plays: true };
+      expect(await playGmTurn(played.deps, context({ combat }), scene)).toMatchObject({ ok: true });
+      expect(played.requests).toHaveLength(1);
+    });
+
+    test('names every creature that shares the turn', async () => {
+      const goblin = boardToken({ ...captain, id: T2, label: 'Goblin', hpCurrent: 3 });
+      const played = setup({ steps: [idle, idle] });
+      played.combat.answers.tokens = [captain, goblin];
+      played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1, T2] };
+      const combat = { combatId: 'k1', round: 1, position: 1, plays: true };
+      await playGmTurn(played.deps, context({ combat }), scene);
+      expect(JSON.stringify(played.requests[1])).toContain(
+        'Capitán has 27 hit points left, Goblin has 3 hit points left, on their feet',
+      );
+    });
+
     test('ends when it does nothing again, and is not asked for of a player', async () => {
       expect((await passing([idle, idle, idle])).requests).toHaveLength(2);
       expect((await passing([idle, idle], false)).requests).toHaveLength(1);
@@ -1540,7 +1559,8 @@ describe('the turns of a combat', () => {
     const foe = boardToken({ side: 'foe', visibleToParty: true, label: 'Capitán' });
     const second = boardToken({ ...foe, id: T2, label: 'Goblin' });
     const ending = async (tokens: BoardToken[], ...calls: RawToolCall[]) => {
-      const played = setup({ steps: [{ toolCalls: calls }, {}], boardOverrides: { tokens } });
+      const played = setup({ steps: [{ toolCalls: calls }, {}] });
+      played.combat.answers.tokens = tokens;
       played.combat.answers.end = { ok: true, ended: true };
       await playGmTurn(
         played.deps,
@@ -1553,6 +1573,7 @@ describe('the turns of a combat', () => {
     test('is stopped once with foes on their feet, naming them, and goes on when asked again', async () => {
       const { ends, read } = await ending([foe, second, boardToken({ id: HIDDEN_FOE })], end('e1'));
       expect(ends).toBe(0);
+      expect(read).toContain('error foes_standing');
       expect(read).toContain(
         'Capitán, Goblin still on their feet, not fallen nor surrendered, whatever was told: go on with the fight. Only if it is over by words, or because one side leaves, call it again',
       );
@@ -1586,6 +1607,7 @@ describe('the turns of a combat', () => {
     test('is stopped once for each token, for it may be a blow already taken', async () => {
       const once = await applied({ steps: [{ toolCalls: [hurt(T1), hurt(T2)] }, {}] });
       expect(once.amounts).toStrictEqual([]);
+      expect(once.read).toContain('error maybe_taken');
       expect(once.read).toContain(
         'nobody rolled this damage in this turn. If a blow or a saving throw already told dealt it, it is off the hit points: do not apply it.',
       );

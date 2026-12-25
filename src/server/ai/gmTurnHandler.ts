@@ -1,5 +1,5 @@
 import { statusOf } from '../../domain/board/vitalStatus';
-import { foesInSight } from '../combat/foesInSight';
+import { isFoeInSight } from '../combat/foesInSight';
 import { isUp } from '../combat/standing';
 import { restrictToCombatant } from './combatantToolRunner';
 import { isGameMasterOfBoard } from './gmAccess';
@@ -157,7 +157,7 @@ export function playGmTurn<Tool extends { name: string }>(
   };
   const strikesFallen = async ({ name, args }: ToolCall): Promise<boolean> => {
     if (!scene.sparesFallen || name !== 'attack') return false;
-    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
+    const tokens = await deps.combat.tokens(context.campaignId);
     const byId = (id: unknown) => tokens.find((token) => token.id === id);
     const target = byId(args.targetId);
     return (
@@ -168,17 +168,14 @@ export function playGmTurn<Tool extends { name: string }>(
     );
   };
   let endDoubted = false;
-  const foesLeft = async (): Promise<string> => {
-    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
-    const left = new Set(foesInSight(tokens, []));
-    return tokens
-      .filter(({ id }) => left.has(id))
+  const foesLeft = async (): Promise<string> =>
+    (await deps.combat.tokens(context.campaignId))
+      .filter(isFoeInSight)
       .map(({ label }) => label)
       .join(', ');
-  };
   const upInTurn = async (): Promise<string | undefined> => {
     const turn = await deps.combat.turn(context.campaignId);
-    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
+    const tokens = await deps.combat.tokens(context.campaignId);
     const up = tokens
       .filter(
         (token) => turn?.tokenIds.includes(token.id) && token.hpCurrent !== null && isUp(token),

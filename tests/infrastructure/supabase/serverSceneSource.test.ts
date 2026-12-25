@@ -924,6 +924,7 @@ describe('the dossier of the campaign', () => {
         ['scene', false, '# The other places'],
       ],
     );
+    expect(scene?.sparesFallen).toBe(true);
     expect(dossierBlock(scene)?.content).toBe(renderDossier(makeDossier()));
   });
 

@@ -202,6 +202,15 @@ describe('where the combat stands', () => {
     });
   });
 
+  test('reads the tokens of its board as the combat does, or none when there is no combat', async () => {
+    const w = world({ naturals: [...GOBLINS_FIRST] });
+    expect(await w.ai.tokens(CAMPAIGN)).toStrictEqual([]);
+    await w.ai.start(CAMPAIGN, 'k', { tokenIds: FOES });
+    Object.assign(w.token(ARIA), { hpCurrent: 3 });
+    const aria = (await w.ai.tokens(CAMPAIGN)).find(({ id }) => id === ARIA);
+    expect(aria?.hpCurrent).toBe(3);
+  });
+
   test('settles nothing when the combat is over, or the campaign is not known', async () => {
     const w = world();
     expect(await w.ai.settle(CAMPAIGN, 'k')).toStrictEqual({ ok: true, ended: true });

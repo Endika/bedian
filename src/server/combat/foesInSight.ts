@@ -12,17 +12,15 @@ const OUT_OF_THE_FIGHT: readonly string[] = [
   'unconscious',
 ];
 
-/** The foes on their feet that the party sees and that are not among `named`: nobody watches a fight from three steps away. */
+/** Whether a token is a foe on its feet, free to fight, that the party sees. */
+export const isFoeInSight = (token: BoardToken): boolean =>
+  token.side === 'foe' &&
+  token.copyOf === null &&
+  token.visibleToParty &&
+  !token.hidden &&
+  isUp(token) &&
+  !token.conditions.some((id) => OUT_OF_THE_FIGHT.includes(id));
+
+/** The foes in sight that are not among `named`: nobody watches a fight from three steps away. */
 export const foesInSight = (tokens: readonly BoardToken[], named: readonly string[]): string[] =>
-  tokens
-    .filter(
-      (token) =>
-        token.side === 'foe' &&
-        token.copyOf === null &&
-        token.visibleToParty &&
-        !token.hidden &&
-        isUp(token) &&
-        !token.conditions.some((id) => OUT_OF_THE_FIGHT.includes(id)) &&
-        !named.includes(token.id),
-    )
-    .map(({ id }) => id);
+  tokens.filter((token) => isFoeInSight(token) && !named.includes(token.id)).map(({ id }) => id);
