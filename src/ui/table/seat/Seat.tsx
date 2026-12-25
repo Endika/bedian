@@ -148,6 +148,9 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     begun: boardShown && storyBegun(record.events),
   });
   const turnTokens = (combat.view && currentEntry(combat.view)?.tokenIds) ?? [];
+  const companions = seats
+    .filter(({ controller }) => controller === 'ai')
+    .flatMap(({ characters }) => characters.map(({ id }) => id));
   const names = useNames(userId, seats, boardTokens, settings.gmId);
 
   const openTab = (chosen: TableTab) => {
@@ -333,6 +336,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
             turnOf={turnTokens}
+            companions={companions}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             thinking={thinking}
             onReading={() => setAbsorbed(true)}

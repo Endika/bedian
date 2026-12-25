@@ -875,6 +875,7 @@ describe('the speaker picker', () => {
   const token = (id: string, ownerId: string | null, label: string, side: TokenSide = 'party') => ({
     id,
     ownerId,
+    characterId: `sheet-${id}`,
     label,
     side,
   });
@@ -1237,11 +1238,12 @@ describe('the portrait of who speaks', () => {
           {
             id: T1,
             ownerId: 'ana',
+            characterId: null,
             label: 'Mara',
             side: 'party',
             defaultPortrait: 'elfo-f-magico',
           },
-          { id: T2, ownerId: 'ana', label: 'Zeta', side: 'party' },
+          { id: T2, ownerId: 'ana', characterId: null, label: 'Zeta', side: 'party' },
         ],
       });
       write('Hola');

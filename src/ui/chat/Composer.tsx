@@ -30,10 +30,12 @@ type Props = {
   queued: boolean;
   /** What the table waits for, and nobody writes meanwhile, or null. */
   thinking: string | null;
-  tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
+  tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'>[];
   selectedId: string | null;
   /** The tokens of the turn of a combat, or none out of one. */
   turnOf: readonly string[];
+  /** The characters the AI plays. */
+  companions: readonly string[];
   /** Whether the dice are out in place of the box. */
   rolling: boolean;
   onRolling(rolling: boolean): void;
@@ -58,6 +60,7 @@ export function Composer({
   tokens,
   selectedId,
   turnOf,
+  companions,
   rolling,
   onRolling,
   newKey,
@@ -89,7 +92,7 @@ export function Composer({
   const choice =
     style === 'ooc'
       ? null
-      : speakerChoice(tokens, { userId, isGm, aiRuns, turnOf }, picked, selectedId);
+      : speakerChoice(tokens, { userId, isGm, aiRuns, turnOf, companions }, picked, selectedId);
   const directing = isGm && !aiRuns && !choice?.current;
   const clean = cleanMessageText(text);
 

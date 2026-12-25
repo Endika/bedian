@@ -37,7 +37,8 @@ type Props = {
   /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
   /** The tokens of the board on screen: who the viewer may speak as, and what a line said through one is called. */
-  tokens?: readonly (Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'> & PortraitFace)[];
+  tokens?: readonly (Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'> &
+    PortraitFace)[];
   /** Whether the viewer is the game master, who may speak through any party token. */
   isGm?: boolean;
   /** The AI is the game master of the table. */
@@ -46,6 +47,8 @@ type Props = {
   selectedId?: string | null;
   /** The tokens of the turn of a combat, or none out of one. */
   turnOf?: readonly string[];
+  /** The characters the AI plays. */
+  companions?: readonly string[];
   /** The colour of each speaker, and which lines are the viewer's own. */
   speakers: Speakers;
   /** Whether the viewer is the game master looking from the master's place, who then reads the true combat lines. */
@@ -74,6 +77,7 @@ export function ChatPanel({
   aiRuns = false,
   selectedId = null,
   turnOf = [],
+  companions = [],
   speakers,
   asGm = false,
   now = currentTime,
@@ -194,6 +198,7 @@ export function ChatPanel({
         tokens={tokens}
         selectedId={selectedId}
         turnOf={turnOf}
+        companions={companions}
         rolling={rollMode}
         onRolling={setRollMode}
         newKey={newKey}
