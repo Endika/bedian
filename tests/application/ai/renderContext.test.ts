@@ -439,6 +439,30 @@ describe('rendering the context', () => {
     expect(scene).toContain('- t-2 "Goblin" (foe) at 3,4, size 1, may speak');
   });
 
+  test('says what ails those in sight, and nothing of what a disguise hides', () => {
+    const ailing = { characterId: null, side: 'foe', conditions: ['poisoned', 'prone'] } as const;
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [
+          token({ ...ailing, id: 't-1', label: 'Goblin', exhaustion: 2 }),
+          token({
+            ...ailing,
+            id: 't-2',
+            label: 'Goblin',
+            cover: { label: 'Tendero', side: 'neutral', portrait: null },
+          }),
+        ],
+      },
+      full.monsters,
+      'm',
+    );
+    expect(scene).toContain(
+      '- t-1 "Goblin" (foe) at 3,4, size 1, conditions poisoned and prone and exhaustion 2, may speak\n',
+    );
+    expect(scene).toContain('- t-2 "Tendero" (neutral) at 3,4, size 1, may speak');
+  });
+
   test('writes the scene as the party sees it, and apart the people out of sight and the hidden tokens', () => {
     const scene = renderScene(
       {

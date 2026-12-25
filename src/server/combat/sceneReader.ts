@@ -4,6 +4,7 @@ import {
   isShownToPlayers,
   shownFace,
 } from '../../domain/board/BoardToken';
+import { ailmentsOf } from '../../domain/board/tokenConditions';
 import type {
   BriefCreature,
   BriefSight,
@@ -91,10 +92,7 @@ function creatureOf(token: BoardToken, reading: Reading): BriefCreature {
         ? null
         : { current: token.hpCurrent, max: token.hpMax },
     armorClass: fighter.armorClass ?? null,
-    conditions:
-      token.exhaustion > 0
-        ? [...token.conditions, `exhaustion ${token.exhaustion}`]
-        : token.conditions,
+    conditions: ailmentsOf(token),
     resources: resourcesOf(reading.policy, token, row, fighter),
     ...(fighter.divineSpark === undefined ? {} : { divineSpark: fighter.divineSpark }),
     attacks: fighter.attacks ?? [],

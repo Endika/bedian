@@ -146,7 +146,7 @@ describe('attack', () => {
       code: 'out_of_range',
       data: {},
       detail:
-        'the target is further than this attack reaches: use one with enough range, or move next to it first',
+        'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
     });
     combat.answers.act = { ok: false, error: 'no_combat' };
     expect(

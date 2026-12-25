@@ -45,6 +45,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
       range: oneOf(['melee', 'ranged'], 'Whether it reaches 5 feet or as far as the map'),
       economy: ECONOMY,
     },
+    repeats: { name: 'entry', of: 'weaponId' },
     exactlyOne: [['entry'], ['weaponId'], ['bonus', 'damage', 'damageType', 'range']],
   },
   {
@@ -105,7 +106,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'end_turn',
     description:
-      'End the turn of a player character of the turn, only when its player has said that the turn is over ("termino mi turno", "paso"). Telling what the character does is not saying so: an attack, a bonus action or movement may be left, so do not call it then, and ask that player what else the character does. The turn passes once you have narrated, so end with what is coming, not with a question for that player.',
+      'End the turn of a player character of the turn, only when its player has said that the turn is over ("termino mi turno", "paso"). Telling what the character does is not saying so: an attack, a bonus action or movement may be left, so do not call it then, and ask that player what else the character does. The turn passes once you have narrated, so end with what happened, with no question and without naming who goes next.',
     args: { tokenId: id('The character, which must be of the turn') },
   },
 ];
