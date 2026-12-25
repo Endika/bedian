@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.318.0](https://github.com/Endika/bedian/compare/v0.317.0...v0.318.0) (2026-12-25)
+
+
+### Features
+
+* let a barbarian attack recklessly before its first attack of the turn ([c1ef844](https://github.com/Endika/bedian/commit/c1ef84494d251a5f4eb37eb59373777a65ea1e22))
+
 ## [0.317.0](https://github.com/Endika/bedian/compare/v0.316.1...v0.317.0) (2026-12-25)
 
 
