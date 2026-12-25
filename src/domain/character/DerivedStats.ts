@@ -77,6 +77,8 @@ export interface WeaponAttackStats {
   readonly ranged: boolean;
   /** Whether it is Strength that it hits with. */
   readonly byStrength: boolean;
+  /** Whether a Sneak Attack is made with it: a finesse or a ranged weapon. */
+  readonly sneaky: boolean;
   /** The reach of a melee attack; null for a ranged weapon. */
   readonly reachFeet: number | null;
   /** The range at which the weapon is shot or thrown; null when it is neither. */

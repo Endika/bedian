@@ -130,6 +130,7 @@ describe('the fighters of a board', () => {
         reachFeet: weapon.reachFeet,
         normalFeet: weapon.normalFeet,
         longFeet: weapon.longFeet,
+        sneaky: weapon.sneaky,
         damage: [{ dice: weapon.damage, damageTypeId: weapon.damageTypeId }],
       })),
     );
