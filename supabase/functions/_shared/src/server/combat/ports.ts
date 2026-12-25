@@ -17,7 +17,7 @@ export type CombatCampaign = {
 };
 
 /** What is remembered of a creature until its next turn begins. */
-export type TurnMark = 'sneak-attack';
+export type TurnMark = 'sneak-attack' | 'reckless';
 
 /** One creature of the order, with what it has spent of its turn. */
 export type CombatantRow = {
@@ -220,6 +220,8 @@ export type FighterAttack = {
   longFeet: number | null;
   /** What a hit deals, one roll for each. */
   damage: readonly AttackDamage[];
+  /** Whether it is the Strength of a character that it hits with. */
+  byStrength?: boolean;
   /** Whether the weapon is one a Sneak Attack is made with. */
   sneaky?: boolean;
 };

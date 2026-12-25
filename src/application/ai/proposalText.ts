@@ -29,6 +29,7 @@ const ACTIONS: Readonly<Record<string, string>> = {
   'channel-divinity': 'canalizar divinidad',
   'wild-shape': 'usar Forma salvaje',
   'innate-sorcery': 'desatar su Hechicería innata',
+  'reckless-attack': 'atacar de forma temeraria',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;
