@@ -120,6 +120,7 @@ describe('the bonus of each check of a character', () => {
   test('are those of the skills, the abilities and the saving throws of its sheet', async () => {
     const { checks, asked } = setup({ data: [sheet()], error: null });
     const bonuses = await checks.of('srd-5.2', ALDARA);
+    expect(bonuses.get('death')).toBe(0);
     expect(bonuses.get('perception')).toBe(1 + 2);
     expect(bonuses.get('dex')).toBe(3);
     expect(bonuses.get('save-dex')).toBe(3 + 2);
