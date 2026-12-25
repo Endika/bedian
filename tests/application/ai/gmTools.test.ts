@@ -39,6 +39,8 @@ describe('the catalogue of a companion in a combat', () => {
       'move_token',
       'search',
       'request_roll',
+      'heal',
+      'cast_spell',
       'take_action',
       'attack',
     ]);
@@ -48,12 +50,18 @@ describe('the catalogue of a companion in a combat', () => {
 });
 
 describe('the catalogue of a companion', () => {
-  test('is the game master’s own move_token, search and request_roll, and nothing else', () => {
+  test('is the game master’s own move_token, search, request_roll, heal and cast_spell, and nothing else', () => {
     expect(COMPANION_TOOLS.map((tool) => tool.name)).toStrictEqual([
       'move_token',
       'search',
       'request_roll',
+      'heal',
+      'cast_spell',
     ]);
+    const heal = COMPANION_TOOLS[3];
+    expect(heal?.args).toMatchObject({ tokenId: { required: true }, dice: { required: true } });
+    expect(heal?.args).not.toHaveProperty('amount');
+    expect(heal).not.toHaveProperty('exactlyOne');
     expect(Object.keys(COMPANION_TOOLS[0]?.args ?? {})).toStrictEqual([
       'tokenId',
       'x',

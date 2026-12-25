@@ -28,7 +28,7 @@ import {
   proposeGmTurn,
 } from '../../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
-import { succeed } from '../../../src/server/ai/toolResult';
+import { fail, succeed } from '../../../src/server/ai/toolResult';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
 import type { EffectReply } from '../../../src/server/combat/effectHandler';
@@ -402,6 +402,7 @@ describe('what the model is given', () => {
           ...first,
           'Step 2:',
           '- narration refused: narration must be a list of blocks',
+          '- the calls of this step that went well are done: send the narration again, and none of those calls',
           '- c move_token: ok {"version":8,"cost":5}',
           '- d request_roll: ok {"rollId":"00000000-0000-4000-8000-000000000001","visibility":"public","total":19,"success":true}',
         ].join('\n'),
@@ -1055,6 +1056,43 @@ describe('the turns without the check of the request', () => {
       };
       expect(await spoken(turn([HIDDEN_FOE], [moved as never]))).toBe(false);
     });
+  });
+
+  test('hand over the same thing once, however many times they ask for it', async () => {
+    const give = (id: string, name: string) => ({
+      id,
+      name: 'give_item',
+      arguments: { characterId: 'c1', name },
+    });
+    const { deps, requests } = setup({
+      steps: [
+        { narration: 'x', toolCalls: [give('g1', 'Llave'), give('g2', 'Cuerda')] },
+        { toolCalls: [give('g3', 'Llave')] },
+        { narration: say('Fin.') },
+      ],
+    });
+    const given: unknown[] = [];
+    const award: GiveAward = async (_context, call) => {
+      given.push(call.args.name);
+      return succeed(call, {});
+    };
+    await playGmTurn({ ...deps, award }, context(), scene);
+    expect(given).toStrictEqual(['Llave', 'Cuerda']);
+    expect(requests[2]?.context.at(-1)?.content).toContain(
+      '- g3 give_item: error already_done {} (this same call went well before in this turn: never send it again)',
+    );
+  });
+
+  test('may ask again for what was refused', async () => {
+    const give = { id: 'g1', name: 'give_item', arguments: { characterId: 'c1', name: 'Llave' } };
+    const { deps } = setup({ steps: [{ toolCalls: [give] }, { toolCalls: [give] }] });
+    let asked = 0;
+    const award: GiveAward = async (_context, call) => {
+      asked += 1;
+      return fail(call, 'unavailable');
+    };
+    await playGmTurn({ ...deps, award }, context(), scene);
+    expect(asked).toBe(2);
   });
 
   describe('that bring somebody into sight and speak for them', () => {

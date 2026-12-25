@@ -278,7 +278,7 @@ describe('what a companion may not do', () => {
     const reply = ok(await handler());
     expect(reply.blocks).toStrictEqual([{ kind: 'speech', speakerId: T1, text: 'Fine.' }]);
     expect(requests[1]?.context.at(-1)?.content).toContain(
-      '- narration refused: block 0: speaker is not in the scene',
+      '- narration refused: block 0: speaker is not in the scene: leave this block out, or tell as narration what is heard',
     );
   });
 
@@ -290,8 +290,8 @@ describe('what a companion may not do', () => {
     const reply = ok(await handler());
     expect(reply).toMatchObject({ blocks: [], refused: true, steps: 2 });
     expect(logs).toStrictEqual([
-      'narration_refused: block 0: speaker is not in the scene',
-      'narration_refused: block 0: speaker is not in the scene',
+      'narration_refused: block 0: speaker is not in the scene: leave this block out, or tell as narration what is heard',
+      'narration_refused: block 0: speaker is not in the scene: leave this block out, or tell as narration what is heard',
     ]);
   });
 
@@ -392,10 +392,10 @@ describe('a companion answering through Bedrock', () => {
 });
 
 describe('the limits of a companion', () => {
-  test('by default two steps, two calls an answer, half a minute and a fortieth of a dollar', () => {
+  test('by default two steps, three calls an answer, half a minute and a fortieth of a dollar', () => {
     expect(DEFAULT_COMPANION_LIMITS).toStrictEqual({
       maxSteps: 2,
-      maxCallsPerStep: 2,
+      maxCallsPerStep: 3,
       timeBudgetMs: 30_000,
       estimateMicrousd: 25_000,
     });

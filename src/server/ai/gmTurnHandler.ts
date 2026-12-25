@@ -119,6 +119,10 @@ const stillStanding = (names: string): string =>
 const UP_AND_FIGHTING =
   ', on their feet and able to fight. If the recent turns told a fall, they were wrong: tell how they get up or show they were never beaten, and call attack, force_save or move_token now';
 
+/** What is handed over: the same call twice in a turn is the model sending it again, never a second one. */
+const HANDS_OVER = new Set(['give_item', 'take_item', 'change_coins', 'give_homebrew']);
+const ALREADY_DONE = 'this same call went well before in this turn: never send it again';
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -213,6 +217,7 @@ export function playGmTurn<Tool extends { name: string }>(
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
+  const handed = new Set<string>();
   const run: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
     if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
@@ -221,6 +226,8 @@ export function playGmTurn<Tool extends { name: string }>(
       const left = await foesLeft();
       if (left !== '') return fail(call, 'foes_standing', {}, stillStanding(left));
     }
+    const sent = JSON.stringify([call.name, call.args]);
+    if (handed.has(sent)) return fail(call, 'already_done', {}, ALREADY_DONE);
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
     const tokenId = call.args.tokenId as string;
     const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
@@ -230,6 +237,7 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     const result = await play(table, call);
     if (ACTS.has(call.name)) refused = !result.ok;
+    if (result.ok && HANDS_OVER.has(call.name)) handed.add(sent);
     if (result.ok && call.name === 'cast_spell') cast = true;
     if (result.ok && RESOLVES.has(call.name)) cast = false;
     if (result.ok && call.name === 'start_combat') began = true;

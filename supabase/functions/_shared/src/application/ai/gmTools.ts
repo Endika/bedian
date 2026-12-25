@@ -4,6 +4,7 @@ import { PARTY_TOOLS } from './partyTools.ts';
 import { SCENE_TOOLS, WALKING } from './sceneTools.ts';
 import { TABLE_TOOLS } from './tableTools.ts';
 import type { GmTool } from './toolSpec.ts';
+import { DICE } from './toolSpec.ts';
 
 /** The tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
@@ -57,12 +58,26 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   ({ name }) => IN_PLAY.has(name) || COMBAT_ONLY.has(name) || name === 'end_turn',
 );
 
-/** What a companion of the party may do: move itself, look around and roll for itself, nothing of the game master's. */
-export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
-  (tool) => tool.name === 'move_token' || tool.name === 'search' || tool.name === 'request_roll',
+const CASTING =
+  'Cast a spell of level 1 or more that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "take_action" with "other" and its economy. A cantrip needs no call.';
+const HEALING =
+  'Give back the hit points of the healing spell you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
+
+/** What a companion of the party may do: move itself, look around, roll for itself, cast its own spells and heal with them, nothing of the game master's. */
+export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
+  ['move_token', 'search', 'request_roll', 'heal', 'cast_spell'].includes(tool.name),
 ).map((tool) => {
-  const { free: _repositioning, unlock: _unlocking, ...args } = tool.args;
-  return tool.name === 'move_token' ? { ...tool, description: WALKING, args } : tool;
+  const { free: _repositioning, unlock: _unlocking, amount: _fixed, ...args } = tool.args;
+  if (tool.name === 'move_token') return { ...tool, description: WALKING, args };
+  if (tool.name === 'cast_spell') return { ...tool, description: CASTING };
+  if (tool.name === 'heal') {
+    return {
+      name: tool.name,
+      description: HEALING,
+      args: { ...args, dice: { ...DICE, required: true } },
+    };
+  }
+  return tool;
 });
 
 /** What a companion is offered in a combat: its own walk and roll, an attack with a weapon of its sheet and the plain actions. */

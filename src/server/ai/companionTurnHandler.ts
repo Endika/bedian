@@ -6,10 +6,10 @@ import type { GmTurnDeps, TurnLimits } from './gmPorts';
 import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner';
 import { playTurn, type TurnReply } from './turnLoop';
 
-/** A companion does one thing, speaks or moves: it needs a step to act and one to see the result. */
+/** A companion does one thing: it needs a step to act and one to see the result. A spell in a combat is three calls: the slot, what it does and the action. */
 export const DEFAULT_COMPANION_LIMITS: TurnLimits = {
   maxSteps: 2,
-  maxCallsPerStep: 2,
+  maxCallsPerStep: 3,
   timeBudgetMs: 30_000,
   estimateMicrousd: 25_000,
 };

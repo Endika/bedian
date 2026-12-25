@@ -259,6 +259,7 @@ export function createRenderer(make: MakeSurface): Renderer {
       ctx.translate(view.x, view.y);
       ctx.lineCap = 'round';
       drawLightRings(ctx, map, frame, palette, input.overlay.selection);
+      drawLightGlyphs(ctx, markedLights(map, input.fog), frame, palette, edgeFocus);
       drawTokens(
         ctx,
         map,
@@ -267,7 +268,6 @@ export function createRenderer(make: MakeSurface): Renderer {
         edgeFocus,
         input.portraits && portraitsFrom(input.portraits),
       );
-      drawLightGlyphs(ctx, markedLights(map, input.fog), frame, palette, edgeFocus);
       drawOverlay(ctx, map, frame, palette, input.overlay);
       ctx.restore();
     },

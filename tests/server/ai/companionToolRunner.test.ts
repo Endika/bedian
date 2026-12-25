@@ -157,14 +157,14 @@ describe('what a companion may call', () => {
 
   test('any other tool is refused and not run, even if the turn was given a wider catalogue', async () => {
     const { run, ran } = setup();
-    const heal: ToolCall = { id: 'h', name: 'heal', args: { tokenId: 'token-own' } };
-    expect(await run(context, heal)).toStrictEqual({
+    const harm: ToolCall = { id: 'h', name: 'apply_damage', args: { tokenId: 'token-own' } };
+    expect(await run(context, harm)).toStrictEqual({
       id: 'h',
-      name: 'heal',
+      name: 'apply_damage',
       ok: false,
       code: 'not_a_companion_tool',
       data: {},
-      detail: 'you may only move your token, look around and roll for yourself',
+      detail: 'you may only move your token, look around, roll for yourself and cast your spells',
     });
     expect(ran).toStrictEqual([]);
   });
@@ -236,7 +236,11 @@ describe('a companion in a combat', () => {
     expect(await run(context, roll('char-own'))).toMatchObject({ ok: true });
     expect(await run(context, roll('char-other'))).toMatchObject({ code: 'not_own_character' });
     expect(
-      await run(context, { id: 'h', name: 'heal', args: { tokenId: 'token-own', amount: 3 } }),
+      await run(context, {
+        id: 'h',
+        name: 'apply_damage',
+        args: { tokenId: 'token-own', amount: 3 },
+      }),
     ).toMatchObject({ code: 'not_a_companion_tool' });
     expect(ran).toHaveLength(2);
   });
@@ -246,5 +250,56 @@ describe('a companion in a combat', () => {
     expect(await run(context, attack('token-own'))).toMatchObject({ code: 'not_a_companion_tool' });
     expect(await run(context, action('token-own'))).toMatchObject({ code: 'not_a_companion_tool' });
     expect(ran).toStrictEqual([]);
+  });
+});
+
+describe('the spells of a companion', () => {
+  const cast = (characterId: string): ToolCall => ({
+    id: 'c',
+    name: 'cast_spell',
+    args: { characterId, spellId: 'cure-wounds' },
+  });
+  const heal: ToolCall = { id: 'h', name: 'heal', args: { tokenId: 'token-other', dice: '2d8+3' } };
+
+  test('are those of its own character', async () => {
+    const { run, ran } = setup();
+    expect(await run(context, cast('char-other'))).toMatchObject({
+      ok: false,
+      code: 'not_own_character',
+      detail: 'you may only cast the spells of your own character',
+    });
+    expect(ran).toStrictEqual([]);
+    expect(await run(context, cast('char-own'))).toMatchObject({ ok: true });
+  });
+
+  test('heal anybody once each, and nothing heals without one', async () => {
+    const { run, ran } = setup();
+    const refused = {
+      ok: false,
+      code: 'no_spell_cast',
+      detail: 'cast the spell that heals first, with cast_spell',
+    };
+    expect(await run(context, search('token-own'))).toMatchObject({ ok: true });
+    expect(await run(context, heal)).toMatchObject(refused);
+    await run(context, cast('char-own'));
+    await run(context, search('token-own'));
+    expect(await run(context, heal)).toMatchObject({ ok: true });
+    expect(await run(context, heal)).toMatchObject(refused);
+    expect(ran.filter(({ name }) => name === 'heal')).toStrictEqual([heal]);
+  });
+
+  test('do nothing when they are refused, and a healing that is may be sent again', async () => {
+    const answers = [false, true, false, true];
+    const run = restrictToCompanion(async (_context, call): Promise<ToolResult> => {
+      const ok = answers.shift() as boolean;
+      return ok
+        ? { id: call.id, name: call.name, ok, data: {} }
+        : { id: call.id, name: call.name, ok, code: 'no', data: {} };
+    }, SELF);
+    await run(context, cast('char-own'));
+    expect(await run(context, heal)).toMatchObject({ code: 'no_spell_cast' });
+    await run(context, cast('char-own'));
+    expect(await run(context, heal)).toMatchObject({ code: 'no' });
+    expect(await run(context, heal)).toMatchObject({ ok: true });
   });
 });
