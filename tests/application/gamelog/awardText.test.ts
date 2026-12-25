@@ -13,6 +13,9 @@ test('tells what one character gets or gives up', () => {
   expect(told({ of: 'spell', what: 'Escudo', amount: 2 })).toBe(
     'Dorna lanza Escudo con un espacio de nivel 2.',
   );
+  expect(told({ of: 'free-spell', what: 'Escudo', amount: 1 })).toBe(
+    'Dorna lanza Escudo sin gastar un espacio.',
+  );
   expect(told({ of: 'xp', what: '', amount: 300 })).toBe('Dorna gana 300 PX.');
 });
 

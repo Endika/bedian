@@ -69,8 +69,11 @@ select throws_ok($$ select pg_temp.award(5, 9, '[]', '{"name":"Otra"}') $$, '220
 
 select ok(
   public.game_event_body_ok('award', '{"who":["A"],"of":"item","what":"Llave","amount":-1}')
-  and public.game_event_body_ok('award', '{"who":["A"],"of":"spell","what":"Escudo","amount":1}'),
-  'a thing given up is a line, and so is a spell cast'
+  and public.game_event_body_ok('award', '{"who":["A"],"of":"spell","what":"Escudo","amount":1}')
+  and public.game_event_body_ok('award', '{"who":["A"],"of":"free-spell","what":"Escudo","amount":1}')
+  and public.game_event_body_ok('award', '{"who":["A"],"of":"slots","what":"Recuperación arcana","amount":2}')
+  and public.game_event_body_ok('award', '{"who":["A"],"of":"sorcery","what":"Conjuro sutil","amount":-1}'),
+  'a thing given up is a line, and so is what is done with magic'
 );
 select ok(
   not public.game_event_body_ok('award', '{"who":["A"],"of":"item","what":"","amount":1}')

@@ -288,6 +288,30 @@ describe('rendering the context', () => {
     );
   });
 
+  test('says which spells it casts without a slot, and how many times are left', () => {
+    const free = (classId: string, over: object) =>
+      /^Cast without a slot: .*$/m.exec(
+        renderParty(
+          [
+            {
+              character: makeCharacter({ classes: [classLevels(classId, 2)], ...over }),
+              tokenId: null,
+            },
+          ],
+          full,
+          'm',
+        ),
+      )?.[0];
+    expect(free('ranger', { spentSlots: { 'free-hunters-mark': 1 } })).toBe(
+      'Cast without a slot: hunters-mark (1 of 2)',
+    );
+    expect(free('ranger', { spentSlots: { 'free-hunters-mark': 2 } })).toBeUndefined();
+    const picked = { 'warlock-eldritch-invocations': { invocations: ['armor-of-shadows'] } };
+    expect(free('warlock', { classFeatureChoices: picked })).toBe(
+      'Cast without a slot: mage-armor (any time, only on itself)',
+    );
+  });
+
   test('writes every dice the text of a spell names, once each', () => {
     const spells = full.spells.map((spell) =>
       spell.id === 'shield' ? { ...spell, description: 'Sufre 10d6, 10d6 más o 2d12.' } : spell,

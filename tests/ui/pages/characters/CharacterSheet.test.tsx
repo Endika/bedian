@@ -189,6 +189,40 @@ describe('the spells of other sources', () => {
   });
 });
 
+describe('the spells cast without a slot', () => {
+  test('are counted apart from the slots, and are always prepared', async () => {
+    await openSheet(
+      makeCharacter({ id: OTHER_ID, name: 'Brisa', classes: [classLevels('ranger', 1)] }),
+    );
+    const uses = within(screen.getByRole('list', { name: 'Otros usos' }));
+    const item = uses.getByRole('listitem');
+    expect(item.textContent).toContain('Marca del cazador sin espacio2 de 2');
+    fireEvent.click(
+      uses.getByRole('button', { name: 'Gastar un uso: Marca del cazador sin espacio' }),
+    );
+    expect(item.textContent).toContain('1 de 2');
+    expect(screen.getByRole('heading', { name: 'Siempre preparados' })).toBeTruthy();
+    expect(screen.queryByText(/siempre que quieras/)).toBeNull();
+  });
+
+  test('are only named when they are cast at will', async () => {
+    await openSheet(
+      makeCharacter({
+        id: OTHER_ID,
+        name: 'Brisa',
+        classes: [classLevels('warlock', 1)],
+        classFeatureChoices: {
+          'warlock-eldritch-invocations': { invocations: ['armor-of-shadows'] },
+        },
+      }),
+    );
+    expect(
+      screen.getByText('Sin gastar espacio, siempre que quieras: Armadura de mago.'),
+    ).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Otros usos' })).toBeNull();
+  });
+});
+
 describe('editing the hit points', () => {
   test('the buttons change them at once, and the live region says so', async () => {
     await openSheet(fighter(0, { hitPoints: { current: 7, temporary: 3 } }));

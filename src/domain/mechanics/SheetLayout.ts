@@ -46,6 +46,16 @@ export interface SheetSpellSource {
   readonly grantedIds: readonly string[];
 }
 
+/** A spell that a class always has ready and casts without a slot. */
+export interface FreeSpell {
+  readonly classId: string;
+  readonly spellId: string;
+  /** How many times between long rests, or null for as many as it wants. */
+  readonly uses: number | null;
+  /** Whether it is cast only on whoever casts it. */
+  readonly self: boolean;
+}
+
 /** What a profile's rules decide about the lists of a sheet, by id: the interface names and formats them. */
 export interface SheetFacts {
   readonly hitDice: readonly { readonly level: number; readonly die: number }[];
@@ -58,6 +68,7 @@ export interface SheetFacts {
     readonly languageIds: readonly string[];
   };
   readonly spellSources: readonly SheetSpellSource[];
+  readonly freeSpells: readonly FreeSpell[];
   /** Whether the armor worn puts the wearer at a disadvantage on Stealth. */
   readonly stealthDisadvantage: boolean;
 }
