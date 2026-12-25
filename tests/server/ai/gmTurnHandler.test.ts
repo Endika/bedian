@@ -1477,6 +1477,37 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('the end of a combat', () => {
+    const end = (id: string): RawToolCall => ({ id, name: 'end_combat', arguments: {} });
+    const foe = boardToken({ side: 'foe', visibleToParty: true, label: 'Capitán' });
+    const second = boardToken({ ...foe, id: T2, label: 'Goblin' });
+    const ending = async (tokens: BoardToken[], ...calls: RawToolCall[]) => {
+      const played = setup({ steps: [{ toolCalls: calls }, {}], boardOverrides: { tokens } });
+      played.combat.answers.end = { ok: true, ended: true };
+      await playGmTurn(
+        played.deps,
+        context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
+        scene,
+      );
+      return { ends: played.combat.calls.length, read: JSON.stringify(played.requests[1]) };
+    };
+
+    test('is stopped once with foes on their feet, naming them, and goes on when asked again', async () => {
+      const { ends, read } = await ending([foe, second, boardToken({ id: HIDDEN_FOE })], end('e1'));
+      expect(ends).toBe(0);
+      expect(read).toContain(
+        'Capitán, Goblin still on their feet, not fallen nor surrendered, whatever was told: go on with the fight. Only if it is over by words, or because one side leaves, call it again',
+      );
+      expect((await ending([foe], end('e1'), end('e2'))).ends).toBe(1);
+    });
+
+    test('is not stopped when no foe is left standing', async () => {
+      const surrendered = { ...foe, conditions: ['surrendered'] };
+      expect((await ending([surrendered], end('e1'))).ends).toBe(1);
+      expect((await ending([], end('e1'))).ends).toBe(1);
+    });
+  });
+
   describe('damage that nobody rolled', () => {
     const hurt = (tokenId: string, more = {}) => ({
       id: `d${tokenId}`,

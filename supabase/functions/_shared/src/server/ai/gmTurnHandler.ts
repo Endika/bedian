@@ -1,5 +1,6 @@
 // Generated from src/server/ai/gmTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { statusOf } from '../../domain/board/vitalStatus.ts';
+import { foesInSight } from '../combat/foesInSight.ts';
 import { restrictToCombatant } from './combatantToolRunner.ts';
 import { isGameMasterOfBoard } from './gmAccess.ts';
 import { parseGmBody } from './gmBody.ts';
@@ -95,6 +96,9 @@ const MAYBE_TAKEN =
 const SPARED =
   'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen';
 
+const stillStanding = (names: string): string =>
+  `${names} still on their feet, not fallen nor surrendered, whatever was told: go on with the fight. Only if it is over by words, or because one side leaves, call it again`;
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -160,12 +164,26 @@ export function playGmTurn<Tool extends { name: string }>(
       statusOf(target) !== 'up'
     );
   };
+  let endDoubted = false;
+  const foesLeft = async (): Promise<string> => {
+    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
+    const left = new Set(foesInSight(tokens, []));
+    return tokens
+      .filter(({ id }) => left.has(id))
+      .map(({ label }) => label)
+      .join(', ');
+  };
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
   const run: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
     if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
+    if (call.name === 'end_combat' && !endDoubted) {
+      endDoubted = true;
+      const left = await foesLeft();
+      if (left !== '') return fail(call, 'foes_standing', {}, stillStanding(left));
+    }
     if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
     const tokenId = call.args.tokenId as string;
     const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
