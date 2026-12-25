@@ -4,7 +4,7 @@ import { companionSeat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import { MAX_COMBATANTS } from '../../../src/server/combat/combatBody';
 import { createCombatJoin } from '../../../src/server/combat/joinCombat';
 import type { FighterAttack } from '../../../src/server/combat/ports';
-import { ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, KEY, LIA, ORC, SHADE, world } from './world';
+import { ARIA, BRAN, CAMPAIGN, cast, GM, GOB1, GOB2, KEY, LIA, ORC, SHADE, world } from './world';
 
 const FOES = [ARIA, BRAN, GOB1, GOB2, ORC];
 const claws: FighterAttack = {
@@ -209,6 +209,17 @@ describe('where the combat stands', () => {
     Object.assign(w.token(ARIA), { hpCurrent: 3 });
     const aria = (await w.ai.tokens(CAMPAIGN)).find(({ id }) => id === ARIA);
     expect(aria?.hpCurrent).toBe(3);
+  });
+
+  test('says whether the turn is of an ally with nothing to play', async () => {
+    const plain = { characterId: null, ownerId: null, hpCurrent: null, hpMax: null };
+    const w = world({
+      tokens: cast().map((token) => (token.id === ARIA ? { ...token, ...plain } : token)),
+      naturals: [20, 5, 3],
+    });
+    expect(await w.ai.nothingToPlay(CAMPAIGN)).toBe(false);
+    await w.ai.start(CAMPAIGN, 'k', { tokenIds: [ARIA, GOB1, GOB2, ORC] });
+    expect(await w.ai.nothingToPlay(CAMPAIGN)).toBe(true);
   });
 
   test('settles nothing when the combat is over, or the campaign is not known', async () => {

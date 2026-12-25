@@ -249,13 +249,24 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
+  /** Whether the step is the turn of an ally that has nothing to play; a turn that cannot be looked at is played. */
+  async function isIdle(campaignId: string, { combat, gmMode }: TurnClaim): Promise<boolean> {
+    if (combat?.kind !== 'foe' || gmMode !== 'ia') return false;
+    try {
+      return await deps.combat.nothingToPlay(campaignId);
+    } catch {
+      deps.log('advance_idle_threw');
+      return false;
+    }
+  }
+
   const answer = async (ran: AdvanceRan, position: TurnPosition | null, campaignId: string) => {
     const where = position ?? (await deps.turns.position(campaignId));
     return { ok: true, ran, next: nextOf(where, deps.clock.now().getTime()) } as const;
   };
 
   /**
-   * The turn is over and only has to be passed on, with no model. Whatever goes wrong, the lease is let go before the
+   * The turn is over, or has nothing to play, and only has to be passed on, with no model. Whatever goes wrong, the lease is let go before the
    * turn is passed, so another request finds the same `close`; and a pass that did not move the turn answers `wait`,
    * so that nobody asks again at once.
    */
@@ -277,7 +288,9 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     const claim = await deps.turns.claim(campaignId, deps.leaseSeconds);
     if (claim === null) return answer('none', null, campaignId);
     const { combat } = claim;
-    if (combat?.kind === 'close') return close(campaignId, claim, combat);
+    if (combat && (combat.kind === 'close' || (await isIdle(campaignId, claim)))) {
+      return close(campaignId, claim, combat);
+    }
     let ended = false;
     const outcome = await attempt(campaignId, claim, () => {
       ended = true;
