@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.313.0](https://github.com/Endika/bedian/compare/v0.312.3...v0.313.0) (2026-12-25)
+
+
+### Features
+
+* give the background characters a face and a better name ([4eec4f8](https://github.com/Endika/bedian/commit/4eec4f870d015c09a2cc6edb401edc801f551866))
+* give the people of the story a face on the board ([4eec1b1](https://github.com/Endika/bedian/commit/4eec1b18e0e0d3cddb8d572def732d5370f9e2e3))
+* put people with a face on the map, by hand or by the AI ([977ada6](https://github.com/Endika/bedian/commit/977ada689d25d150cf5a62b73cbb45e209187ce7))
+
 ## [0.312.3](https://github.com/Endika/bedian/compare/v0.312.2...v0.312.3) (2026-12-24)
 
 
