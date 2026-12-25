@@ -230,6 +230,10 @@ describe('where the combat stands', () => {
     w.combats.campaign.gmMode = 'copiloto';
     expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
     w.combats.campaign.gmMode = 'ia';
+    const { campaignOf } = w.combats;
+    w.combats.campaignOf = async () => null;
+    expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
+    w.combats.campaignOf = campaignOf;
     w.combats.combat = null;
     expect(await w.ai.playsAlone(CAMPAIGN)).toBe(false);
   });
