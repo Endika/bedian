@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.322.0](https://github.com/Endika/bedian/compare/v0.321.0...v0.322.0) (2026-12-25)
+
+
+### Features
+
+* tell the game master who arrives with no hit points, and heal them ([115a24d](https://github.com/Endika/bedian/commit/115a24da2e4bdeb9ae22802100f682fe013168e1))
+
 ## [0.321.0](https://github.com/Endika/bedian/compare/v0.320.2...v0.321.0) (2026-12-25)
 
 
