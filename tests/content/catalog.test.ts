@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { catalog } from '../../src/content/catalog';
 import { loadMonsterIndex } from '../../src/content/srd-5.2';
 import type { Dossier } from '../../src/domain/campaign/dossier/Dossier';
+import { parseFoePart } from '../../src/domain/campaign/dossier/foeText';
 import { parseDossier } from '../../src/domain/campaign/dossier/parseDossier';
 import { isValidCatalogEntry } from '../../src/domain/catalog/CatalogEntry';
 
@@ -15,7 +16,6 @@ test('adventures have unique slugs', () => {
 });
 
 const MAX_DOSSIER_BYTES = 24 * 1024;
-const FOE = /^([1-9]\d?) × (\S.*)$/;
 
 async function monsterNames(): Promise<Set<string>> {
   const index = await loadMonsterIndex();
@@ -92,9 +92,20 @@ describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier'
     const names = await monsterNames();
     for (const encounter of dossier.encounters) {
       for (const part of encounter.foes.split('; ')) {
-        const match = FOE.exec(part);
-        expect(match, `${encounter.title}: ${part}`).not.toBeNull();
-        expect(names.has(match?.[2] ?? ''), `${encounter.title}: ${part}`).toBe(true);
+        const foe = parseFoePart(part);
+        expect(foe, `${encounter.title}: ${part}`).not.toBeNull();
+        expect(names.has(foe?.name ?? ''), `${encounter.title}: ${part}`).toBe(true);
+      }
+    }
+  });
+
+  test('makes one of a person of the story and the foe they are', async () => {
+    const index = await loadMonsterIndex();
+    for (const encounter of dossier.encounters) {
+      for (const { monsterId, name } of encounter.foeList) {
+        const creature = index.find(({ id }) => id === monsterId)?.name as string;
+        const person = dossier.npcs.find(({ role }) => role.startsWith(creature));
+        expect(name, `${encounter.title}: ${creature}`).toBe(person?.name);
       }
     }
   });
@@ -106,13 +117,6 @@ describe.each(catalog.map((entry) => [entry.slug, entry] as const))('%s dossier'
       );
     }
   });
-});
-
-test('the foes format check rejects what is not a count and a name', () => {
-  expect(FOE.test('2 × Esqueleto')).toBe(true);
-  for (const bad of ['Esqueleto', '0 × Esqueleto', '2 x Esqueleto', '2 × ', '123 × Esqueleto']) {
-    expect(FOE.test(bad), bad).toBe(false);
-  }
 });
 
 test('the monster names come from the Spanish index', async () => {

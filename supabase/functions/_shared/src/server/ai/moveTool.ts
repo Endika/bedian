@@ -10,6 +10,7 @@ import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { MoveReply, Stopped } from '../board/moveHandler.ts';
 import type { OpenDoors } from '../board/openDoors.ts';
 import type { LoadedBoard, MoveAttack } from '../board/ports.ts';
+import type { Fall } from '../combat/damage.ts';
 import type { ToolCall } from './gmPorts.ts';
 import { fail, type ResultData, succeed, type ToolContext, type ToolResult } from './toolResult.ts';
 
@@ -53,6 +54,11 @@ type AttackLine = {
   damage?: { total: number };
 };
 
+const FALLS = new Set<unknown>(['down', 'dying', 'dead'] satisfies Fall[]);
+const ATTACKS_TOO = 'narrate these attacks too';
+const FELL_ON_THE_WAY =
+  'narrate these attacks too, and that they bring down whoever walked: it lies at 0 hit points where it stopped and does nothing more in this turn';
+
 /** The attacks the walk provoked, as the table reads them, so that they are told: they have happened already. */
 function provokedData(events: MoveAttack['events'] | undefined): ResultData {
   const attacks = events
@@ -61,9 +67,14 @@ function provokedData(events: MoveAttack['events'] | undefined): ResultData {
       const { who, outcome, damage } = body as AttackLine;
       return { by: who?.name ?? 'a creature not seen', outcome, damage: damage?.total ?? 0 };
     });
-  return attacks?.length
-    ? { attackedOnTheWay: JSON.stringify(attacks), note: 'narrate these attacks too' }
-    : {};
+  if (!attacks?.length) return {};
+  const fell = events
+    ?.map(({ body }) => (body as { what?: unknown }).what)
+    .find((what) => FALLS.has(what)) as string | undefined;
+  return {
+    attackedOnTheWay: JSON.stringify(attacks),
+    ...(fell === undefined ? { note: ATTACKS_TOO } : { fell, note: FELL_ON_THE_WAY }),
+  };
 }
 
 const cellOf = ({ x, y }: ToolCall['args']) => ({ x: x as number, y: y as number });
