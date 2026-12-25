@@ -109,9 +109,9 @@ describe('what a class recovers and spends of its magic', () => {
     expect(sorceryOf(resolveCharacter(sorcerer, padded))?.points).toBe(5);
   });
 
-  test('leaves out of the metamagic what another class picked', () => {
+  test('is told apart from what another class has, whichever comes first', () => {
     const both = makeCharacter({
-      classes: [classLevels('sorcerer', 2), classLevels('warlock', 2)],
+      classes: [classLevels('warlock', 2), classLevels('sorcerer', 2)],
       classFeatureChoices: {
         'sorcerer-metamagic': { metamagic: ['subtle-spell'] },
         ...invoking('armor-of-shadows').classFeatureChoices,
