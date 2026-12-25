@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.323.2](https://github.com/Endika/bedian/compare/v0.323.1...v0.323.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* remind the game master that a walk it tells needs the move ([811958c](https://github.com/Endika/bedian/commit/811958c3c0f04704a74f73da3f9eae9908d1f100))
+* take the party as far as the story says it walks ([5483754](https://github.com/Endika/bedian/commit/548375466dffe48880d833c52878900428b6ce7a))
+* tell the game master where the known doors are ([e0f6525](https://github.com/Endika/bedian/commit/e0f65256eb9f26423b3e0c318fb4f01ba007a2ee))
+
 ## [0.323.1](https://github.com/Endika/bedian/compare/v0.323.0...v0.323.1) (2026-12-25)
 
 
