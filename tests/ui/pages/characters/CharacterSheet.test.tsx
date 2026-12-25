@@ -136,6 +136,7 @@ describe('the sheet of a wizard', () => {
     ]);
     expect(spells.getAllByRole('listitem').map((item) => item.textContent)).toStrictEqual([
       'Nivel 12 de 2−+',
+      'Recuperación arcana1 de 1−+',
     ]);
     expect(
       spells.getAllByText('Aptitud mágica').map((term) => term.nextElementSibling?.textContent),
@@ -203,6 +204,17 @@ describe('the spells cast without a slot', () => {
     expect(item.textContent).toContain('1 de 2');
     expect(screen.getByRole('heading', { name: 'Siempre preparados' })).toBeTruthy();
     expect(screen.queryByText(/siempre que quieras/)).toBeNull();
+  });
+
+  test('are counted with the sorcery points and what gives magic back', async () => {
+    await openSheet(
+      makeCharacter({ id: OTHER_ID, name: 'Brisa', classes: [classLevels('sorcerer', 5)] }),
+    );
+    const uses = within(screen.getByRole('list', { name: 'Otros usos' }));
+    expect(uses.getAllByRole('listitem').map(({ textContent }) => textContent)).toStrictEqual([
+      expect.stringContaining('Puntos de hechicería5 de 5'),
+      expect.stringContaining('Recuperación mágica1 de 1'),
+    ]);
   });
 
   test('are only named when they are cast at will', async () => {

@@ -1,7 +1,19 @@
-import type { FreeSpell } from '../SheetLayout';
+import type { FreeSpell, MagicRecovery, Sorcery } from '../SheetLayout';
 import type { ResolvedCharacter, ResolvedClass } from './resolveCharacter';
 
 const SMITE_LEVEL = 2;
+/** The level of a warlock from which Magical Cunning gives back all the slots. */
+const ELDRITCH_MASTER_LEVEL = 20;
+/** The options of Metamagic that cost two points; the others cost one. */
+const DEAR_OPTIONS: readonly string[] = ['quickened-spell', 'heightened-spell'];
+/** The points that a slot of each level costs, the first being of level 1, and the level of sorcerer it asks for. */
+const SLOT_COSTS = [
+  { cost: 2, from: 2 },
+  { cost: 3, from: 3 },
+  { cost: 5, from: 5 },
+  { cost: 6, from: 7 },
+  { cost: 7, from: 9 },
+];
 
 /** The invocations of a warlock that cast a spell as often as it wants, and whether only on itself. */
 const INVOKED: Readonly<Record<string, { spellId: string; self: boolean }>> = {
@@ -61,4 +73,37 @@ export function freeSpells({ classes, featureOptions, profile }: ResolvedCharact
       ),
     )
     .filter(({ spellId, uses }) => uses !== 0 && profile.spells.some(({ id }) => id === spellId));
+}
+
+/** What a class gives back of the magic it has spent, once between long rests. */
+function recoveryOf({ levels: { level }, definition }: ResolvedClass): MagicRecovery[] {
+  const half = Math.ceil(level / 2);
+  const gives: Readonly<Record<string, MagicRecovery['gives']>> = {
+    'wizard-arcane-recovery': { kind: 'slots', levels: half },
+    'warlock-magical-cunning': { kind: 'pact', whole: level >= ELDRITCH_MASTER_LEVEL },
+    'sorcerer-sorcerous-restoration': { kind: 'points', points: Math.floor(level / 2) },
+  };
+  return definition.features.flatMap(({ id, name, level: from }) => {
+    const given = gives[id];
+    return given === undefined || from > level ? [] : [{ id, name, gives: given }];
+  });
+}
+
+export const magicRecoveries = ({ classes }: ResolvedCharacter): MagicRecovery[] =>
+  classes.flatMap(recoveryOf);
+
+/** The sorcery points of a sorcerer and the options of Metamagic it picked; null for whoever has none. */
+export function sorceryOf({ classes, featureOptions }: ResolvedCharacter): Sorcery | null {
+  const own = classes.find(({ levels }) => levels.classId === 'sorcerer');
+  const table = own?.definition.progression.find(({ id }) => id === 'sorcery-points');
+  const level = own?.levels.level ?? 0;
+  const points = table?.values[level - 1] ?? 0;
+  if (points === 0) return null;
+  return {
+    points,
+    options: featureOptions
+      .filter(({ classId }) => classId === 'sorcerer')
+      .map(({ option: { id, name } }) => ({ id, name, cost: DEAR_OPTIONS.includes(id) ? 2 : 1 })),
+    slotCosts: SLOT_COSTS.filter(({ from }) => level >= from).map(({ cost }) => cost),
+  };
 }
