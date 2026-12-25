@@ -28,6 +28,7 @@ const FACTS: RestFacts = {
   constitutionModifier: 2,
   saveBonuses: { con: 4, wis: 1 },
   classDice: [{ level: 3, die: 10 }],
+  counters: [{ id: 'rage', max: 2, onShortRest: 1 }],
 };
 
 const sheetRow = (
@@ -140,6 +141,7 @@ const SHORT: ShortRestWrite = {
   requestKey: KEY,
   day: 4,
   window: [ALDARA, MULA],
+  recovers: { [ALDARA]: { rage: 1 } },
   event: {
     actor: { kind: 'person', userId: 'u1' },
     visibility: 'all',
@@ -325,6 +327,7 @@ describe('the sheets of a table', () => {
             temporaryHitPoints: 3,
             constitutionModifier: 2,
             classDice: [{ level: 3, die: 10 }],
+            counters: [{ id: 'rage', max: 2, onShortRest: 1 }],
             saveBonuses: { con: 4, wis: 1 },
             items: {},
           },
@@ -338,6 +341,7 @@ describe('the sheets of a table', () => {
             temporaryHitPoints: 0,
             constitutionModifier: 2,
             classDice: [{ level: 3, die: 10 }],
+            counters: [{ id: 'rage', max: 2, onShortRest: 1 }],
             saveBonuses: { con: 4, wis: 1 },
             items: {},
           },
@@ -702,6 +706,7 @@ describe('opening a short rest', () => {
         visibility: 'all',
         body: { what: 'short', day: 4, who: [{ name: 'Aldara' }], interrupted: true },
       },
+      p_recovers: { [ALDARA]: { rage: 1 } },
     });
   });
 

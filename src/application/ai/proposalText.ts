@@ -20,6 +20,15 @@ const ACTIONS: Readonly<Record<string, string>> = {
   other: 'gastar la acción',
   'second-wind': 'tomar aliento',
   'action-surge': 'usar Acción súbita',
+  rage: 'entrar en furia',
+  'bonus-dash': 'esprintar con la acción adicional',
+  'bonus-disengage': 'destrabarse con la acción adicional',
+  'patient-defense': 'usar Defensa paciente',
+  'step-of-the-wind': 'usar Paso del viento',
+  'bardic-inspiration': 'dar Inspiración bárdica',
+  'channel-divinity': 'canalizar divinidad',
+  'wild-shape': 'usar Forma salvaje',
+  'innate-sorcery': 'desatar su Hechicería innata',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;

@@ -1,11 +1,23 @@
 import { describe, expect, test } from 'vitest';
-import type { FeatureUses } from '../../../src/domain/character/ClassFeatures';
+import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
 import { aria, bodyOf, fight, ok, refused } from './fight';
 import { ANA, ARIA, BEN, BRAN, GM } from './world';
 
-const features = (spent = 0, surges = 0): (FeatureUses & { spent: number })[] => [
-  { id: 'second-wind', max: 2, healing: '1d10+3', spent },
-  { id: 'action-surge', max: 1, spent: surges },
+type Own = ClassFeature & { spent: number };
+const feature = (
+  id: ClassFeature['id'],
+  economy: ClassFeature['economy'],
+  max: number | null,
+  spent = 0,
+): Own => ({
+  id,
+  economy,
+  counter: max === null ? null : { id: `${id}-uses`, max, onShortRest: 1 },
+  spent,
+});
+const features = (spent = 0, surges = 0): Own[] => [
+  { ...feature('second-wind', 'bonus', 2, spent), healing: '1d10+3' },
+  feature('action-surge', 'none', 1, surges),
 ];
 
 async function hurtFighter(spent = 0, surges = 0) {
@@ -32,7 +44,7 @@ describe('second wind', () => {
     expect(w.token(ARIA).hpCurrent).toBe(14);
     expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false });
     expect(w.combats.uses).toStrictEqual([
-      { characterId: w.token(ARIA).characterId, featureId: 'second-wind', max: 2 },
+      { characterId: w.token(ARIA).characterId, counterId: 'second-wind-uses', max: 2 },
     ]);
     expect(w.lines().map((line) => bodyOf(line))).toMatchObject([
       { what: 'action', action_id: 'second-wind', who: { token_id: ARIA } },
@@ -78,7 +90,7 @@ describe('action surge', () => {
     ok(await surge(w));
     expect(w.row(ARIA)).toMatchObject({ actionUsed: false, attacksMade: 0, bonusUsed: false });
     expect(w.token(ARIA).hpCurrent).toBe(5);
-    expect(w.combats.uses).toMatchObject([{ featureId: 'action-surge', max: 1 }]);
+    expect(w.combats.uses).toMatchObject([{ counterId: 'action-surge-uses', max: 1 }]);
     expect(w.lines().map((line) => bodyOf(line))).toMatchObject([{ action_id: 'action-surge' }]);
     expect(w.lines()).toHaveLength(1);
     ok(await w.act(ANA, { kind: 'action', action: 'dodge' }));
@@ -118,5 +130,65 @@ describe('who may use a feature', () => {
       await w.act(BEN, { kind: 'action', action: 'second-wind' }, { tokenId: BRAN }),
     ).toStrictEqual(refused('not_your_turn'));
     expect(w.combats.uses).toStrictEqual([]);
+  });
+});
+
+describe('a feature of another class', () => {
+  async function withFeature(own: Own) {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { ...aria, features: [own] });
+    return w;
+  }
+  const use = (w: World, action: string) => w.act(ANA, { kind: 'action', action });
+
+  test('gives what it says and takes the bonus action, counting its use if it has any', async () => {
+    const plain = { dashes: 0, disengaged: false, dodging: false, bonusUsed: true };
+    for (const [id, max, gives] of [
+      ['bonus-dash', null, { dashes: 1 }],
+      ['bonus-disengage', null, { disengaged: true }],
+      ['patient-defense', 3, { disengaged: true, dodging: true }],
+      ['step-of-the-wind', 3, { disengaged: true, dashes: 1 }],
+      ['wild-shape', 2, {}],
+    ] as const) {
+      const w = await withFeature(feature(id, 'bonus', max));
+      ok(await use(w, id));
+      expect(w.row(ARIA)).toMatchObject({ ...plain, ...gives, actionUsed: false });
+      expect(w.combats.uses.map((one) => one.max)).toStrictEqual(max === null ? [] : [max]);
+      expect(w.lines().map((line) => bodyOf(line))).toMatchObject([
+        { what: 'action', action_id: id },
+      ]);
+    }
+  });
+
+  test('takes the action when that is what it costs', async () => {
+    const w = await withFeature(feature('channel-divinity', 'action', 2));
+    ok(await use(w, 'channel-divinity'));
+    expect(w.row(ARIA)).toMatchObject({ actionUsed: true, bonusUsed: false });
+    expect(await use(w, 'channel-divinity')).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('changes no sheet when it counts nothing', async () => {
+    const w = await withFeature(feature('bonus-dash', 'bonus', null));
+    const real = w.combats.apply;
+    const sheets: unknown[] = [];
+    w.combats.apply = async (input) => {
+      sheets.push(input.sheets);
+      return real(input);
+    };
+    ok(await use(w, 'bonus-dash'));
+    expect(sheets).toStrictEqual([[]]);
+  });
+
+  test('puts a barbarian in its rage, once, until it falls', async () => {
+    const w = await withFeature(feature('rage', 'bonus', 2));
+    w.token(ARIA).conditions = ['poisoned'];
+    ok(await use(w, 'rage'));
+    expect(w.token(ARIA).conditions).toStrictEqual(['poisoned', 'raging']);
+    expect(w.lines().map((line) => bodyOf(line))).toMatchObject([
+      { what: 'condition_on', condition_id: 'raging', who: { token_id: ARIA } },
+    ]);
+    expect(w.combats.uses).toHaveLength(1);
+    w.row(ARIA).bonusUsed = false;
+    expect(await use(w, 'rage')).toStrictEqual(refused('already_active'));
   });
 });

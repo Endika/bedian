@@ -445,6 +445,8 @@ describe('the combat lines', () => {
     ['condition_off', {}, 'se libra de una condición'],
     ['condition_on', { conditionId: 'surrendered' }, 'se rinde'],
     ['condition_off', { conditionId: 'surrendered' }, 'vuelve a la lucha'],
+    ['condition_on', { conditionId: 'raging' }, 'entra en furia'],
+    ['condition_off', { conditionId: 'raging' }, 'sale de su furia'],
     ['action', {}, 'actúa'],
   ])('says a %s effect with %j as: %s', (what, rest, text) => {
     expect(textOf(effect({ what, ...rest }))).toBe(text);
@@ -464,6 +466,15 @@ describe('the combat lines', () => {
     ['dash', 'esprinta'],
     ['second-wind', 'toma aliento'],
     ['action-surge', 'usa Acción súbita y recupera su acción'],
+    ['rage', 'entra en furia'],
+    ['bonus-dash', 'esprinta con su acción adicional'],
+    ['bonus-disengage', 'se destraba con su acción adicional'],
+    ['patient-defense', 'usa Defensa paciente: esquiva y se destraba'],
+    ['step-of-the-wind', 'usa Paso del viento: esprinta y se destraba'],
+    ['bardic-inspiration', 'da un dado de Inspiración bárdica'],
+    ['channel-divinity', 'canaliza divinidad'],
+    ['wild-shape', 'usa Forma salvaje'],
+    ['innate-sorcery', 'desata su Hechicería innata'],
   ])('names the action %s as %s', (id, phrase) => {
     expect(textOf(effect({ what: 'action', actionId: id }))).toBe(phrase);
   });

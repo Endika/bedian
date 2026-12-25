@@ -25,6 +25,7 @@ export type ActError =
   | 'unknown_feature'
   | 'no_uses_left'
   | 'action_left'
+  | 'already_active'
   | 'at_full_health'
   | CombatRollFailure;
 

@@ -276,7 +276,7 @@ describe('applying what happens in a turn', () => {
     ],
     sheets: [
       { characterId: 'ch1', current: 1, temporary: 0 },
-      { characterId: 'ch2', use: { featureId: 'second-wind' as const, max: 3 } },
+      { characterId: 'ch2', use: { counterId: 'second-wind', max: 3 } },
     ],
     spent: [
       {

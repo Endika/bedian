@@ -329,6 +329,7 @@ describe('a short rest', () => {
         requestKey: await lineKey(),
         day: 4,
         window: [ALDARA, BRUNO],
+        recovers: { [ALDARA]: {}, [BRUNO]: {} },
         event: {
           actor: { kind: 'person', userId: GM },
           visibility: 'all',
@@ -338,6 +339,21 @@ describe('a short rest', () => {
     ]);
     expect(w.state.writes).toStrictEqual([]);
     expect(w.state.rolls).toStrictEqual([]);
+  });
+
+  test('gives back the uses that a short rest does, unless it is interrupted', async () => {
+    const counters = [
+      { id: 'rage', max: 3, onShortRest: 1 },
+      { id: 'innate-sorcery', max: 2, onShortRest: 0 },
+    ];
+    const w = world();
+    w.state.sheets.set(ALDARA, sheet({ counters, updatedAt: 'stamp-a' }));
+    await w.apply(GM, short());
+    await w.apply(GM, short({ interrupted: true }));
+    expect(w.state.shorts.map(({ recovers }) => recovers)).toStrictEqual([
+      { [ALDARA]: { rage: 1 }, [BRUNO]: {} },
+      {},
+    ]);
   });
 
   test('is not made for nobody', async () => {

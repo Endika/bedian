@@ -75,6 +75,8 @@ export interface WeaponAttackStats {
   readonly damage: string;
   readonly damageTypeId: string;
   readonly ranged: boolean;
+  /** Whether it is Strength that it hits with. */
+  readonly byStrength: boolean;
   /** The reach of a melee attack; null for a ranged weapon. */
   readonly reachFeet: number | null;
   /** The range at which the weapon is shot or thrown; null when it is neither. */

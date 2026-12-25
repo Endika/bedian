@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -50,17 +50,21 @@ select pg_temp.use('second-wind', 2);
 select pg_temp.use('second-wind', 2);
 select is(pg_temp.spent(), '{"second-wind":2}'::jsonb, 'each use is counted');
 select throws_ok($$select pg_temp.use('second-wind', 2)$$, '22023', 'no uses left of that feature', 'and none past the last');
-select throws_ok($$select pg_temp.use('wish', 2)$$, '22023', 'a use is {feature, max}', 'only of the features there are');
+select throws_ok($$select pg_temp.use('Wish!', 2)$$, '22023', 'a use is {feature, max}', 'only of what may be a feature');
 select pg_temp.use('action-surge', 1);
-select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(1), 1, '[]', pg_temp.line('short'));
+select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(1), 1, '[]', pg_temp.line('short'), '{"c9c00000-0000-0000-0000-000000000001":{"second-wind":1,"action-surge":2,"rage":1}}');
 select is(pg_temp.spent(), '{"second-wind":2,"action-surge":1}'::jsonb, 'a short rest gives nothing to who is not in it');
-select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(2), 1, '["c9c00000-0000-0000-0000-000000000001"]', pg_temp.line('short'));
+select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(2), 1, '["c9c00000-0000-0000-0000-000000000001"]', pg_temp.line('short'), '{"c9c00000-0000-0000-0000-000000000001":{"second-wind":1,"action-surge":2,"rage":1}}');
 select is(pg_temp.spent(), '{"second-wind":1}'::jsonb, 'it gives back the surge and one Second Wind');
-select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(3), 1, '["c9c00000-0000-0000-0000-000000000001"]', pg_temp.line('short'));
+select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(3), 1, '["c9c00000-0000-0000-0000-000000000001"]', pg_temp.line('short'), '{"c9c00000-0000-0000-0000-000000000001":{"second-wind":1,"action-surge":2,"rage":1}}');
 select is(pg_temp.spent(), '{}'::jsonb, 'and the last one in another');
+select pg_temp.use('bardic-inspiration', 2);
+select public.rest_break('c9000000-0000-0000-0000-000000000001', pg_temp.key(7), 1, '["c9c00000-0000-0000-0000-000000000001"]', pg_temp.line('short'));
+select is(pg_temp.spent(), '{"bardic-inspiration":1}'::jsonb, 'a short rest gives back only what it is told');
+select pg_temp.night(8, 1, array['c9c00000-0000-0000-0000-000000000001'::uuid]);
 select pg_temp.use('second-wind', 2);
-select is(pg_temp.night(4, 1, '{}') || pg_temp.spent()::text, 'true{"second-wind": 1}', 'a night without sleep gives nothing back');
-select is(pg_temp.night(5, 2, array['c9c00000-0000-0000-0000-000000000001'::uuid]) || pg_temp.spent()::text, 'true{}', 'a long rest, every use');
+select is(pg_temp.night(4, 2, '{}') || pg_temp.spent()::text, 'true{"second-wind": 1}', 'a night without sleep gives nothing back');
+select is(pg_temp.night(5, 3, array['c9c00000-0000-0000-0000-000000000001'::uuid]) || pg_temp.spent()::text, 'true{}', 'a long rest, every use');
 
 insert into public.combats (id, campaign_id, board_id, round, turn_position) values
   ('d0000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', 1, 1);

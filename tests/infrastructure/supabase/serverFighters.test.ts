@@ -12,7 +12,12 @@ import {
   type ServerFightersApi,
 } from '../../../src/infrastructure/supabase/serverFighters';
 import { full } from '../../application/ai/contextFixtures';
-import { makeCharacter } from '../../domain/character/characterFixtures';
+import {
+  abilityScores,
+  classLevels,
+  makeCharacter,
+  worn,
+} from '../../domain/character/characterFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 import { homebrewApi } from './homebrewApi';
@@ -393,5 +398,55 @@ describe('the features a fighter counts between rests', () => {
     const row = { character_id: HERO, spent_features: {} };
     await expect(featuresOf({ wearReply: { data: null, error: null } })).rejects.toThrow(failed);
     await expect(featuresOf({ wearReply: { data: [row], error: {} } })).rejects.toThrow(failed);
+  });
+});
+
+describe('a barbarian, a monk and a rogue', () => {
+  const columns = toColumns(
+    makeCharacter({
+      id: HERO,
+      classes: [classLevels('barbarian', 1)],
+      baseAbilityScores: abilityScores(16, 14, 10, 10, 10, 10),
+      equipment: [worn('greataxe'), worn('longbow')],
+    }),
+  );
+  const fighting = async (conditions: string[]) => {
+    const { fighters } = setup({ rows: [sheet(HERO, columns.data)] });
+    const found = await fighters.of(TABLE, [
+      at({ id: 't1', characterId: HERO, conditions }),
+      at({ id: 't2', characterId: null, conditions: ['raging'] }),
+    ]);
+    const fighter = found.get('t1');
+    return {
+      resistances: fighter?.defences?.resistances,
+      saves: fighter?.saveAdvantages,
+      dice: fighter?.attacks?.map(({ damage }) => damage[0]?.dice),
+    };
+  };
+
+  test('in its rage resists blows, saves better with Strength and hits harder with it', async () => {
+    const calm = await fighting(['prone']);
+    expect(calm).toMatchObject({ resistances: [], saves: [] });
+    expect(await fighting(['raging'])).toStrictEqual({
+      resistances: ['bludgeoning', 'piercing', 'slashing'],
+      saves: ['str'],
+      dice: ['1d12+5', '1d8+2', '6'],
+    });
+    expect(calm.dice).toStrictEqual(['1d12+3', '1d8+2', '4']);
+  });
+
+  test('spends of the counter that its features share', async () => {
+    const monk = toColumns(makeCharacter({ id: HERO, classes: [classLevels('monk', 2)] }));
+    const wearReply = { data: [{ character_id: HERO, spent_features: { focus: 1 } }], error: null };
+    const { fighters } = setup({ rows: [sheet(HERO, monk.data)], wearReply });
+    const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
+    expect(found.get('t1')?.features?.map(({ spent }) => spent)).toStrictEqual([0, 0, 1, 1]);
+  });
+
+  test('is not asked what it has spent when it counts nothing', async () => {
+    const rogue = toColumns(makeCharacter({ id: HERO, classes: [classLevels('rogue', 2)] }));
+    const { fighters, worn: asked } = setup({ rows: [sheet(HERO, rogue.data)] });
+    await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
+    expect(asked).toStrictEqual([]);
   });
 });

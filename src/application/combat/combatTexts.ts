@@ -21,6 +21,8 @@ export const currentEntry = (combat: CombatView): CombatEntry | null =>
 export const NO_USES_LEFT = 'No quedan usos: vuelven al descansar.';
 export const ACTION_FIRST = 'Todavía te queda la acción: gástala antes.';
 export const AT_FULL_HEALTH = 'No le falta ningún punto de golpe.';
+export const ALREADY_RAGING = 'Ya está en furia.';
+export const NO_ACTION_LEFT = 'La acción ya está gastada.';
 export const NO_BONUS_LEFT = 'La acción adicional ya está gastada.';
 
 const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
@@ -46,6 +48,7 @@ const ERROR_TEXTS: Readonly<Record<CombatError, string>> = {
   unknown_feature: 'Esta criatura no tiene ese rasgo.',
   no_uses_left: NO_USES_LEFT,
   action_left: ACTION_FIRST,
+  already_active: ALREADY_RAGING,
   at_full_health: AT_FULL_HEALTH,
   turn_moved:
     'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
@@ -98,6 +101,15 @@ export const ACTION_LABELS = {
   stand: 'Levantarse',
   'second-wind': 'Tomar aliento',
   'action-surge': 'Acción súbita',
+  rage: 'Furia',
+  'bonus-dash': 'Esprintar (adicional)',
+  'bonus-disengage': 'Destrabarse (adicional)',
+  'patient-defense': 'Defensa paciente',
+  'step-of-the-wind': 'Paso del viento',
+  'bardic-inspiration': 'Inspiración bárdica',
+  'channel-divinity': 'Canalizar divinidad',
+  'wild-shape': 'Forma salvaje',
+  'innate-sorcery': 'Hechicería innata',
 } as const;
 
 export const usesText = (label: string, left: number): string => `${label} (${left})`;

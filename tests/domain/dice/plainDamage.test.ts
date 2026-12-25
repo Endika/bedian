@@ -3,6 +3,7 @@ import {
   isFixedDamage,
   isPlainDamage,
   MAX_DAMAGE_LENGTH,
+  plusDamage,
 } from '../../../src/domain/dice/plainDamage';
 
 describe('a fixed damage', () => {
@@ -27,4 +28,12 @@ describe('a plain damage', () => {
       expect(isPlainDamage(text)).toBe(false);
     }
   });
+});
+
+test('a damage with points added is the same dice with a bigger constant', () => {
+  const plus = (damage: string, added = 2) => plusDamage(damage, added);
+  expect(
+    ['1d8+3', '1d8', '1d8-1', '2d6-2', '1d12-3', '4', '-1'].map((one) => plus(one)),
+  ).toStrictEqual(['1d8+5', '1d8+2', '1d8+1', '2d6', '1d12-1', '6', '1']);
+  expect(plus('10d10+12', 4)).toBe('10d10+16');
 });

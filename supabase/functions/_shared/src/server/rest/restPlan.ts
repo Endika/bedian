@@ -13,6 +13,7 @@ import type {
   RestSheet,
   RestWrite,
   SheetWrite,
+  ShortRestWrite,
   SpentHitDice,
 } from './ports.ts';
 
@@ -241,6 +242,19 @@ export function spentLine(
     who: [{ name: clip(shown ? shownFace(shown.token).label : member.name), die: sides }],
   };
 }
+
+/** What a short rest gives back of the counters of each member, by character; one it gives nothing of is left out. */
+export const recoveredBy = (members: readonly Readable[]): ShortRestWrite['recovers'] =>
+  Object.fromEntries(
+    members.map(({ characterId, sheet: { counters } }) => [
+      characterId,
+      Object.fromEntries(
+        counters
+          .filter(({ onShortRest }) => onShortRest > 0)
+          .map(({ id, onShortRest }) => [id, onShortRest]),
+      ),
+    ]),
+  );
 
 /** Whether a person plays a character: one of the tokens of it that the players are shown is theirs. */
 export const playedBy = (member: Member, userId: string): boolean =>

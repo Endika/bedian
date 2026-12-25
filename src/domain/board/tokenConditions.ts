@@ -1,8 +1,11 @@
-/** The most conditions a token carries at once, as the database allows: the 14 of the SRD and `SURRENDERED`. */
+/** The most conditions a token carries at once, as the database allows: the 14 of the SRD and one of the two below, which no creature has at once. */
 export const MAX_CONDITIONS = 15;
 
 /** What a foe that lays down its arms carries: no condition of the rules, it takes it out of the fight as a fall does. */
 export const SURRENDERED = 'surrendered';
+
+/** What a barbarian in its rage carries, which no condition of the rules is either. */
+export const RAGING = 'raging';
 
 /** The longest id of a condition, as the database allows. */
 export const MAX_CONDITION_ID = 40;

@@ -36,6 +36,7 @@ export const sheet = (overrides: Partial<RestSheet> = {}): RestSheet => ({
   temporaryHitPoints: 3,
   constitutionModifier: 2,
   classDice: [{ level: 3, die: 10 }],
+  counters: [],
   saveBonuses: { con: 2 },
   items: {},
   ...overrides,

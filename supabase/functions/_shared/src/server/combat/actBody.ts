@@ -1,7 +1,7 @@
 // Generated from src/server/combat/actBody.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { AREA_SHAPES, type AreaTemplate, MAX_AREA_FEET } from '../../domain/board/areaCells.ts';
 import { MAX_SIDE } from '../../domain/board/GridMap.ts';
-import { COUNTED_FEATURES } from '../../domain/character/ClassFeatures.ts';
+import { CLASS_FEATURES } from '../../domain/character/ClassFeatures.ts';
 import { isPlainDamage } from '../../domain/dice/plainDamage.ts';
 import {
   between,
@@ -33,7 +33,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export const isSlug = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 60 && SLUG.test(value);
 
-const ACTION_IDS = ['dash', 'disengage', 'dodge', 'stand', 'other', ...COUNTED_FEATURES] as const;
+const ACTION_IDS = ['dash', 'disengage', 'dodge', 'stand', 'other', ...CLASS_FEATURES] as const;
 
 const slug = that(isSlug);
 const damage = where(string, isPlainDamage);

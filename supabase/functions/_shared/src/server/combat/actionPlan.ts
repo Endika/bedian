@@ -1,10 +1,14 @@
 // Generated from src/server/combat/actionPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { CLASS_FEATURES, type ClassFeatureId } from '../../domain/character/ClassFeatures.ts';
 import type { ActionAct } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { planFeature } from './featurePlan.ts';
 import type { SpentChange, TokenChange } from './ports.ts';
+
+const isClassFeature = (action: ActionAct['action']): action is ClassFeatureId =>
+  (CLASS_FEATURES as readonly string[]).includes(action);
 
 const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChange, 'tokenId'>> = {
   dash: { dashes: 1 },
@@ -16,12 +20,12 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
 /**
  * An action of the turn that is not an attack: dash, disengage, dodge or one the rules of the table do not name (binding a wound,
  * using an object), which only says that the creature acts; they all take the action (or the bonus action),
- * or standing up from prone, which takes no action and costs a part of the movement of the turn. A feature the character
- * counts between rests is asked for in the same way: see `planFeature`.
+ * or standing up from prone, which takes no action and costs a part of the movement of the turn. A feature of the class
+ * of the character is asked for in the same way: see `planFeature`.
  */
 export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
   const { action } = act;
-  if (action === 'second-wind' || action === 'action-surge') return planFeature(ctx, action);
+  if (isClassFeature(action)) return planFeature(ctx, action);
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const allowance = policy.allowance(

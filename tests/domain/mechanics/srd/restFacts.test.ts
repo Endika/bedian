@@ -18,6 +18,24 @@ describe('srdRestFacts', () => {
         { level: 3, die: 10 },
         { level: 2, die: 8 },
       ],
+      counters: [
+        { id: 'second-wind', max: 2, onShortRest: 1 },
+        { id: 'action-surge', max: 1, onShortRest: 2 },
+        { id: 'channel-divinity', max: 2, onShortRest: 1 },
+      ],
     });
+  });
+
+  test('counts nothing for what is used as often as the turn allows, and goes by the Charisma', () => {
+    const counters = (classId: string) =>
+      srdRestFacts(
+        makeCharacter({
+          classes: [classLevels(classId, 2)],
+          baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 18),
+        }),
+        full,
+      ).counters;
+    expect(counters('rogue')).toStrictEqual([]);
+    expect(counters('bard')).toStrictEqual([{ id: 'bardic-inspiration', max: 4, onShortRest: 0 }]);
   });
 });

@@ -158,8 +158,8 @@ select ok(public.game_event_body_ok('combat_effect', '{"what":"condition_on","wh
   'an effect names what happened and to whom');
 select ok(not public.game_event_body_ok('combat_effect', '{"what":"explode","who":null}'),
   'an effect that is not one is refused');
-select ok(not public.game_event_body_ok('combat_effect', '{"what":"action","who":null,"action_id":"fly"}'),
-  'and an action that is not a dash, a disengage or a dodge');
+select ok(not public.game_event_body_ok('combat_effect', '{"what":"action","who":null,"action_id":"Fly!"}'),
+  'and an action whose name is no slug');
 
 -- Starting a combat.
 select is(pg_temp.note('combat'), null::bigint, 'a table with no combat has no notice of one');

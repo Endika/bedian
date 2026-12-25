@@ -43,6 +43,15 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   dodge: 'esquiva',
   'second-wind': 'toma aliento',
   'action-surge': 'usa Acción súbita y recupera su acción',
+  rage: 'entra en furia',
+  'bonus-dash': 'esprinta con su acción adicional',
+  'bonus-disengage': 'se destraba con su acción adicional',
+  'patient-defense': 'usa Defensa paciente: esquiva y se destraba',
+  'step-of-the-wind': 'usa Paso del viento: esprinta y se destraba',
+  'bardic-inspiration': 'da un dado de Inspiración bárdica',
+  'channel-divinity': 'canaliza divinidad',
+  'wild-shape': 'usa Forma salvaje',
+  'innate-sorcery': 'desata su Hechicería innata',
 };
 
 /** What the result of an attack is called in words. */

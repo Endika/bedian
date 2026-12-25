@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
-import type { CountedFeatureId, FeatureUses } from '../../domain/character/ClassFeatures';
+import type { ClassFeature } from '../../domain/character/ClassFeatures';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
 import type { AbilityId } from '../../domain/rules/RuleProfile';
 import type { EventActor } from '../gamelog/ports';
@@ -101,8 +101,8 @@ export type SheetChange = {
   characterId: string;
   current?: number;
   temporary?: number;
-  /** A feature it uses once, of those it may use `max` times between rests. */
-  use?: { featureId: CountedFeatureId; max: number };
+  /** The counter it spends one of, which goes up to `max` between rests. */
+  use?: { counterId: string; max: number };
 };
 
 export type BeginResult =
@@ -232,8 +232,8 @@ export type FighterSave = {
 };
 
 export type Fighter = {
-  /** What it can do a number of times between rests, and how many it has spent. */
-  features?: readonly (FeatureUses & { spent: number })[];
+  /** What its classes let it do in its turn, and what it has spent of the counter of each. */
+  features?: readonly (ClassFeature & { spent: number })[];
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;

@@ -14,7 +14,7 @@ export type TurnResources = {
   /** The creatures the person sees that would attack this one if it walked out of their reach, and how far each reaches. */
   threats?: { tokenId: string; reachFeet: number }[];
   attacksLeft: number;
-  /** The features it counts between rests, with the uses it has left. */
+  /** What its classes let it do in its turn, with the uses it has left. */
   features?: readonly FeatureLeft[];
 };
 

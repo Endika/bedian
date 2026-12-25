@@ -1,3 +1,4 @@
+import { RAGING } from '../../board/tokenConditions';
 import type { AbilityId } from '../../rules/RuleProfile';
 import type {
   AttackMode,
@@ -35,6 +36,7 @@ const AUTO_FAILED_SAVES = ['paralyzed', 'stunned', 'unconscious', 'petrified'];
  * unconsciousness and invisibility outlast the last blow.
  */
 const FIGHT_CONDITIONS = [
+  RAGING,
   'blinded',
   'charmed',
   'deafened',

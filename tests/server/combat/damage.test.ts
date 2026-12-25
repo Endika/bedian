@@ -53,6 +53,15 @@ describe('damage to a character', () => {
     expect(already.token.conditions).toBeUndefined();
   });
 
+  test('ends its rage when it faints, and not before', () => {
+    const raging = { conditions: ['raging', 'prone'] };
+    expect(hurt(srdCombat, hero(3, raging), 2, NO_TEMP).token.conditions).toBeUndefined();
+    expect(hurt(srdCombat, hero(3, raging), 3, NO_TEMP).token.conditions).toStrictEqual([
+      'prone',
+      'unconscious',
+    ]);
+  });
+
   test('kills it outright at 3 failed death saves, which the token must say', () => {
     const killed = hurt(srdCombat, hero(2), 12, NO_TEMP);
     expect(killed).toMatchObject({

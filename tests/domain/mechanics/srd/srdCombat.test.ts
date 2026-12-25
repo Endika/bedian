@@ -53,7 +53,7 @@ const entry = (
 });
 
 describe('srdCombat: what ends with the fight', () => {
-  it('is every condition but poison, stone, unconsciousness and invisibility', () => {
+  it('is every condition but poison, stone, unconsciousness and invisibility, and the rage', () => {
     const all =
       'blinded charmed deafened frightened grappled incapacitated invisible paralyzed petrified poisoned prone restrained stunned unconscious';
     expect(all.split(' ').filter((id) => !srdCombat.fightConditions.includes(id))).toStrictEqual([
@@ -62,7 +62,8 @@ describe('srdCombat: what ends with the fight', () => {
       'poisoned',
       'unconscious',
     ]);
-    expect(srdCombat.fightConditions).toHaveLength(10);
+    expect(srdCombat.fightConditions).toHaveLength(11);
+    expect(srdCombat.fightConditions).toContain('raging');
   });
 });
 

@@ -1,5 +1,5 @@
 // Generated from src/application/gamelog/combatLines.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { SURRENDERED } from '../../domain/board/tokenConditions.ts';
+import { RAGING, SURRENDERED } from '../../domain/board/tokenConditions.ts';
 import type { CombatEffect, CombatMarker, CombatRoll, Who } from './combatEvents.ts';
 import { actionPhrase, conditionPhrase, damagePhrase, OUTCOME_WORDS } from './combatLabels.ts';
 
@@ -81,11 +81,13 @@ function effectText(effect: CombatEffect): string {
       return 'ha muerto';
     case 'condition_on':
       if (effect.conditionId === SURRENDERED) return 'se rinde';
+      if (effect.conditionId === RAGING) return 'entra en furia';
       return effect.conditionId === undefined
         ? 'tiene una condición'
         : `tiene la condición «${conditionPhrase(effect.conditionId)}»`;
     case 'condition_off':
       if (effect.conditionId === SURRENDERED) return 'vuelve a la lucha';
+      if (effect.conditionId === RAGING) return 'sale de su furia';
       return effect.conditionId === undefined
         ? 'se libra de una condición'
         : `se libra de la condición «${conditionPhrase(effect.conditionId)}»`;

@@ -1,13 +1,44 @@
-/** The features of a class that are used at the table a number of times between rests. */
-export const COUNTED_FEATURES = ['second-wind', 'action-surge'] as const;
+/** What a class lets a character do in its turn besides what everybody may. */
+export const CLASS_FEATURES = [
+  'second-wind',
+  'action-surge',
+  'rage',
+  'bonus-dash',
+  'bonus-disengage',
+  'patient-defense',
+  'step-of-the-wind',
+  'bardic-inspiration',
+  'channel-divinity',
+  'wild-shape',
+  'innate-sorcery',
+] as const;
 
-export type CountedFeatureId = (typeof COUNTED_FEATURES)[number];
+export type ClassFeatureId = (typeof CLASS_FEATURES)[number];
 
-/** How many times a character may use a feature between rests, and what it rolls to heal if it heals. */
-export type FeatureUses = { id: CountedFeatureId; max: number; healing?: string };
+/** What is spent to use some features, a number of times between rests; two features may spend of the same. */
+export type FeatureCounter = {
+  id: string;
+  max: number;
+  /** How many uses a short rest gives back; a long one gives them all. */
+  onShortRest: number;
+};
 
-/** What a character has spent of each feature since it last rested; one it has not used is left out. */
-export type SpentFeatures = Readonly<Partial<Record<CountedFeatureId, number>>>;
+export type ClassFeature = {
+  id: ClassFeatureId;
+  /** What it takes from the turn; `none` for the one that takes nothing. */
+  economy: 'action' | 'bonus' | 'none';
+  /** Null for a feature that is used as often as the turn allows. */
+  counter: FeatureCounter | null;
+  /** What it rolls to heal, if it heals. */
+  healing?: string;
+};
 
-/** How many uses of a feature are left. */
-export type FeatureLeft = { id: CountedFeatureId; left: number; max: number };
+/** What a character has spent of each counter since it last rested; one it has not used is left out. */
+export type SpentFeatures = Readonly<Record<string, number>>;
+
+/** A feature as whoever plays the character is told it; `uses` is null for one that is not counted. */
+export type FeatureLeft = {
+  id: ClassFeatureId;
+  economy: ClassFeature['economy'];
+  uses: { left: number; max: number } | null;
+};

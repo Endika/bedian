@@ -158,6 +158,7 @@ export type ServerRestApi = {
       p_day: number;
       p_window: readonly string[];
       p_event: EventRow;
+      p_recovers: ShortRestWrite['recovers'];
     },
   ): Reply<{ applied: boolean; reason?: string }>;
   rpc(
@@ -289,7 +290,7 @@ export function createServerRestStore(
         rows.flatMap((row): [string, RestSheet][] => {
           const character = sheetCharacter(row);
           if (!character) return [];
-          const { maxHitPoints, constitutionModifier, classDice, saveBonuses } = factsFor(
+          const { maxHitPoints, constitutionModifier, classDice, saveBonuses, counters } = factsFor(
             character,
             profile,
           );
@@ -304,6 +305,7 @@ export function createServerRestStore(
                 constitutionModifier,
                 classDice,
                 saveBonuses,
+                counters,
                 items: carriedItems(character),
               },
             ],
@@ -465,6 +467,7 @@ export function createServerRestStore(
         p_day: write.day,
         p_window: write.window,
         p_event: toEventRow(write.event),
+        p_recovers: write.recovers,
       });
       if (error || data === null) throw new Error('short rest failed');
       if (data.applied) return { applied: true };
