@@ -716,7 +716,7 @@ export function renderScene(
     ...renderDay(scene),
     `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
     'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
-    'Tokens in sight (id, label, side, column and row of the top left cell):',
+    'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
     ...tokens,
     ...renderObjects(scene),
     ...renderFound(scene),

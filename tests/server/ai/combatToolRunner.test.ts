@@ -182,7 +182,11 @@ describe('force_save', () => {
       ok: true,
       round: 1,
       position: 1,
-      saves: [{ tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14 }],
+      saves: [
+        { tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14 },
+        { tokenId: T1, total: 3, natural: 2, outcome: 'failure', damage: 14, fell: 'down' },
+        { tokenId: T1, total: 19, natural: 18, outcome: 'success' },
+      ],
     };
     const result = await run(
       context('k'),
@@ -197,7 +201,11 @@ describe('force_save', () => {
     expect(result).toMatchObject({ ok: true, data: { round: 1, position: 1 } });
     expect(
       JSON.parse(String((result as unknown as { data: { saves: string } }).data.saves)),
-    ).toStrictEqual([{ tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14 }]);
+    ).toStrictEqual([
+      { tokenId: T2, total: 9, natural: 4, outcome: 'failure', damage: 14, targetFell: false },
+      { tokenId: T1, total: 3, natural: 2, outcome: 'failure', damage: 14, fell: 'down' },
+      { tokenId: T1, total: 19, natural: 18, outcome: 'success' },
+    ]);
   });
 
   test('makes up an effect, with what a failure brings', async () => {

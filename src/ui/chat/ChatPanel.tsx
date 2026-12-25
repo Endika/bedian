@@ -44,6 +44,8 @@ type Props = {
   aiRuns?: boolean;
   /** The token the viewer has selected on the board, which speaks unless another is picked. */
   selectedId?: string | null;
+  /** The tokens of the turn of a combat, or none out of one. */
+  turnOf?: readonly string[];
   /** The colour of each speaker, and which lines are the viewer's own. */
   speakers: Speakers;
   /** Whether the viewer is the game master looking from the master's place, who then reads the true combat lines. */
@@ -71,6 +73,7 @@ export function ChatPanel({
   isGm = false,
   aiRuns = false,
   selectedId = null,
+  turnOf = [],
   speakers,
   asGm = false,
   now = currentTime,
@@ -190,6 +193,7 @@ export function ChatPanel({
         thinking={thinking}
         tokens={tokens}
         selectedId={selectedId}
+        turnOf={turnOf}
         rolling={rollMode}
         onRolling={setRollMode}
         newKey={newKey}

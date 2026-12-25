@@ -166,7 +166,7 @@ export function memberText(member: RestMember): string {
       if (exhaustion !== null && exhaustion.from !== exhaustion.to) {
         parts.push(`cansancio ${exhaustion.from} → ${exhaustion.to}`);
       }
-      return parts.length === 0 ? 'no necesita nada' : parts.join(', ');
+      return parts.length === 0 ? 'no ha perdido PG' : parts.join(', ');
     }
   }
 }

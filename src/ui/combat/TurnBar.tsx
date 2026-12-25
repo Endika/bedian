@@ -9,6 +9,7 @@ import {
 import type { Act } from '../../application/combat/CombatGateway';
 import {
   ACTING_WITH,
+  ACTION_LABELS,
   ATTACK_LABEL,
   allyAsk,
   NO_TARGETS,
@@ -167,11 +168,15 @@ export function TurnBar({
       : touchChoices(actor, tokens, cellFeet, needs);
   const doIt = async (action: BarAction, aim?: { targetId: string; amount?: number }) => {
     const done = await combat.act(actor.id, { ...action.act, ...aim } as Act);
-    setSaid(done === null ? '' : `${action.label}: hecho con ${actor.label}.`);
+    setSaid(done === null ? '' : `${ACTION_LABELS[action.id]}: hecho con ${actor.label}.`);
   };
   const touch = async (action: BarAction, target: TargetChoice) => {
     if (needs === 'strike') {
-      await strikeAt(target, { ...action.act, targetId: target.id } as Act, action.label);
+      await strikeAt(
+        target,
+        { ...action.act, targetId: target.id } as Act,
+        ACTION_LABELS[action.id],
+      );
       return;
     }
     const points = Number.parseInt(amount, 10);
@@ -297,7 +302,7 @@ export function TurnBar({
       {holdSwitch}
       {flow?.step === 'touch' ? (
         <TouchPicker
-          name={flow.action.label}
+          name={ACTION_LABELS[flow.action.id]}
           targets={touched}
           pool={flow.touch.pool}
           nobody={needs === 'strike' ? NO_TARGETS : NOBODY_TO_TOUCH}

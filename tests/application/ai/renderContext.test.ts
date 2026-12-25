@@ -489,7 +489,7 @@ describe('rendering the context', () => {
         'Location: Nave',
         'Map: 20 by 15 cells, 1.5 metres each.',
         'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
-        'Tokens in sight (id, label, side, column and row of the top left cell):',
+        'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
         '- t-1 "Aldara" (party) at 3,4, size 1',
         '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
         'People of the story on the map but out of the sight of the party now (tell nothing they do without being seen; one who travels with the party goes along if you name it):',
@@ -521,7 +521,7 @@ describe('rendering the context', () => {
       'm',
     );
     expect(scene).not.toContain(
-      'Tokens in sight (id, label, side, column and row of the top left cell):\n- t-7',
+      'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:\n- t-7',
     );
     expect(scene.split('\n').at(-1)).toBe(
       '- token t-7 "Huesos \\"1\\"" (foe) at 8,9, size 2, is hidden from the players until you reveal it, Esqueleto, CR 1/4, languages: understands common, cannot speak',

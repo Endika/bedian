@@ -636,7 +636,7 @@ describe('a feature that touches somebody', () => {
   const open = async (combat: FakeCombat, tweak = wounded) => {
     await table(combat, tweak);
     fireEvent.click(within(await bar()).getByRole('button', { name: 'Imponer las manos (10)' }));
-    return screen.findByRole('group', { name: 'Elige el objetivo de «Imponer las manos (10)»' });
+    return screen.findByRole('group', { name: 'Elige el objetivo de «Imponer las manos»' });
   };
 
   test('asks whom, and how many hit points if it is not all that is lacking', async () => {
@@ -653,6 +653,7 @@ describe('a feature that touches somebody', () => {
         amount: 4,
       }),
     );
+    expect(await screen.findByText('Imponer las manos: hecho con Aldara.')).toBeTruthy();
     expect(screen.queryByRole('group', { name: /^Elige el/ })).toBeNull();
   });
 
