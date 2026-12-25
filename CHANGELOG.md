@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.320.0](https://github.com/Endika/bedian/compare/v0.319.0...v0.320.0) (2026-12-25)
+
+
+### Features
+
+* give every monster of the bestiary its own picture ([d649066](https://github.com/Endika/bedian/commit/d649066700e46837e69c56cec1130edf1eaf2484))
+
 ## [0.319.0](https://github.com/Endika/bedian/compare/v0.318.0...v0.319.0) (2026-12-25)
 
 
