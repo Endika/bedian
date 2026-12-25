@@ -14,6 +14,11 @@ export type SpokeEvent = { type: 'Spoke'; speakerId: string; text: string };
 export type NarrationVerdict =
   { ok: true; blocks: NarrationBlock[] } | { ok: false; error: string };
 
+/** The name of a tool, such as `cast_spell`, which no player is to read. */
+const TOOL_NAME = /[a-z]_[a-z]/;
+const NAMES_A_TOOL =
+  'it names a tool: tell only what happens in the story, and call the tool instead of telling of it';
+
 const refuse = (index: number, reason: string): NarrationVerdict => ({
   ok: false,
   error: `block ${index}: ${reason}`,
@@ -28,7 +33,7 @@ function cleanText(value: unknown, max: number): string | null {
 
 /**
  * Checks the blocks a model sent. Text is trimmed, its line breaks are `\n` and a tab is a space; unknown kinds, unknown extra fields, speakers that
- * are not in the scene and texts that are empty, too long or not clean are refused. The error is short
+ * are not in the scene and texts that are empty, too long, not clean or that name a tool are refused. The error is short
  * enough to be sent back to the model.
  */
 export function validateNarration(
@@ -48,6 +53,7 @@ export function validateNarration(
       if (text === null) {
         return refuse(index, `text must be 1 to ${MAX_NARRATION_LENGTH} clean characters`);
       }
+      if (TOOL_NAME.test(text)) return refuse(index, NAMES_A_TOOL);
       blocks.push({ kind: 'narration', text });
     } else if (block.kind === 'speech') {
       if (Object.keys(block).some((key) => !['kind', 'speakerId', 'text'].includes(key))) {
@@ -61,6 +67,7 @@ export function validateNarration(
       if (text === null) {
         return refuse(index, `text must be 1 to ${MAX_SPEECH_LENGTH} clean characters`);
       }
+      if (TOOL_NAME.test(text)) return refuse(index, NAMES_A_TOOL);
       blocks.push({ kind: 'speech', speakerId, text });
     } else {
       return refuse(index, 'unknown kind');
