@@ -507,6 +507,44 @@ describe('passing the turn', () => {
     expect(w.combats.combat).toMatchObject({ round: 1, position: 2 });
   });
 
+  describe('with a foe that has come into sight', () => {
+    const inSight = async (gmMode: 'ia' | 'copiloto' = 'ia') => {
+      const w = await begun();
+      w.combats.campaign.gmMode = gmMode;
+      Object.assign(w.token(SHADE), { visibleToParty: true, hidden: false });
+      return w;
+    };
+    const order = (w: Awaited<ReturnType<typeof begun>>) =>
+      w.combats.combat?.combatants.map(({ tokenId }) => tokenId);
+
+    test('gives it its place in the order before the turn passes', async () => {
+      const w = await inSight();
+      w.dice.naturals.push(18);
+      expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w))).toMatchObject({
+        ok: true,
+        round: 1,
+        position: 2,
+      });
+      expect(order(w)).toStrictEqual([GOB1, GOB2, SHADE, ORC, ARIA, BRAN]);
+    });
+
+    test('leaves the order as it is when a person runs the table, or the turn has moved', async () => {
+      const copilot = await inSight('copiloto');
+      await copilot.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(copilot));
+      expect(order(copilot)).not.toContain(SHADE);
+      const moved = await inSight();
+      await moved.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(moved, { round: 2 }));
+      expect(order(moved)).not.toContain(SHADE);
+    });
+
+    test('passes the turn all the same when it cannot join', async () => {
+      const w = await inSight();
+      w.dice.failNext('rate_limited');
+      expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w))).toMatchObject({ position: 2 });
+      expect(order(w)).not.toContain(SHADE);
+    });
+  });
+
   test('passes it once whoever asks twice', async () => {
     const w = await begun();
     const turn = turnOfWorld(w);
