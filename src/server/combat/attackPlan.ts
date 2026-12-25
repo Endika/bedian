@@ -158,6 +158,26 @@ function aim(
   return { ok: true, reach, mode };
 }
 
+/**
+ * The Sneak Attack of a rogue, once in its turn and once more in the turn of another: with advantage, or with an ally
+ * that can act beside the target and no disadvantage.
+ */
+function sneakOf(
+  { state, member, policy }: ActContext,
+  { actor, target, mine }: Duel,
+  attack: Attack,
+  mode: AttackMode['mode'],
+  economy: AttackAct['economy'],
+): Attack['damage'] {
+  const [first] = attack.damage;
+  const spent = economy !== 'reaction' && member.row.marks.includes('sneak-attack');
+  if (!mine.sneakAttack || !attack.sneaky || !first || spent || mode === 'disadvantage') return [];
+  const others = state.board.tokens.filter(({ id }) => id !== actor.id);
+  return mode === 'advantage' || hostileNearby(state.board.map, target, others, policy)
+    ? [{ dice: mine.sneakAttack, damageTypeId: first.damageTypeId }]
+    : [];
+}
+
 type Dealt = { roll: AttackFacts['roll']; damageTypeId: string; amount: number };
 
 /** The damage of a hit, each part of it with its own roll and after the defences of the target. */
@@ -291,10 +311,11 @@ export async function planAttack(
       ? null
       : OUTCOMES[policy.attackOutcome(toHit.natural, toHit.total, armorClass, mode.autoCrit)];
   const crit = outcome === 'crit';
-  const damage =
-    (outcome === 'hit' || crit) && !duel.isCopy
-      ? await rollDamage(ctx, duel, attack.damage, crit)
-      : NO_DAMAGE;
+  const lands = (outcome === 'hit' || crit) && !duel.isCopy;
+  const sneak = lands ? sneakOf(ctx, duel, attack, mode.mode, act.economy) : [];
+  const damage = lands
+    ? await rollDamage(ctx, duel, [...attack.damage, ...sneak], crit)
+    : NO_DAMAGE;
   if (!damage.ok) return damage;
 
   const { dealt } = damage;
@@ -305,7 +326,12 @@ export async function planAttack(
     plan: {
       tokens: harm ? [harm.token] : [],
       sheets: harm?.sheet ? [harm.sheet] : [],
-      spent: [spentOn(act.economy, actor.id)],
+      spent: [
+        {
+          ...spentOn(act.economy, actor.id),
+          ...(sneak.length > 0 && act.economy !== 'reaction' ? { marks: ['sneak-attack'] } : {}),
+        },
+      ],
       events: await strikeLines(ctx, duel, attack, reach, strike),
       result: toldOf(ctx, duel, strike),
     },

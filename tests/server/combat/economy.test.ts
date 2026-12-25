@@ -20,6 +20,7 @@ const row = (over: Partial<CombatantRow> = {}): CombatantRow => ({
   dodging: false,
   reactionUsed: false,
   surged: false,
+  marks: [],
   holdReaction: false,
   fellRound: null,
   ...over,

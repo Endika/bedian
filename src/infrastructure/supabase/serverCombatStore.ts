@@ -11,6 +11,7 @@ import type {
   JoinResult,
   NewCombatant,
   StoredCombat,
+  TurnMark,
 } from '../../server/combat/ports';
 import {
   type EventRow,
@@ -25,7 +26,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 
 const COMBAT_COLUMNS = 'id, campaign_id, board_id, round, turn_position, version';
 const COMBATANT_COLUMNS =
-  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, surged, hold_reaction, fell_round';
+  'token_id, position, initiative, initiative_bonus, surprised, controller, seat_id, moved_feet, dashes, action_used, bonus_used, attacks_made, disengaged, dodging, reaction_used, surged, marks, hold_reaction, fell_round';
 const CAST_COLUMNS = 'character_id, seat_id, campaign_seats!inner(campaign_id, controller)';
 
 type CombatRow = {
@@ -54,6 +55,7 @@ type CombatantColumns = {
   dodging: boolean;
   reaction_used: boolean;
   surged: boolean;
+  marks: TurnMark[];
   hold_reaction: boolean;
   fell_round: number | null;
 };
@@ -212,6 +214,7 @@ const toCombatant = (row: CombatantColumns): CombatantRow => ({
   dodging: row.dodging,
   reactionUsed: row.reaction_used,
   surged: row.surged,
+  marks: row.marks,
   holdReaction: row.hold_reaction,
   fellRound: row.fell_round,
 });

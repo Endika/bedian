@@ -125,12 +125,22 @@ export function divineSpark(
   return dice === 0 ? undefined : plusDamage(`${dice}d8`, wisdomModifier);
 }
 
-/** What the rage of a barbarian adds to the damage of an attack made with Strength; 0 for whoever is none. */
-export const rageDamage = (character: Character, profile: RuleProfile): number =>
+/** What the tables of the classes of a character say in a column, added up; 0 when none of them has it. */
+const inTables = (character: Character, profile: RuleProfile, columnId: string): number =>
   resolveCharacter(character, profile)
     .classes.flatMap(({ levels, definition }) =>
       definition.progression
-        .filter(({ id }) => id === 'rage-damage')
+        .filter(({ id }) => id === columnId)
         .map(({ values }) => values[levels.level - 1] as number),
     )
     .reduce((sum, value) => sum + value, 0);
+
+/** What the rage of a barbarian adds to the damage of an attack made with Strength; 0 for whoever is none. */
+export const rageDamage = (character: Character, profile: RuleProfile): number =>
+  inTables(character, profile, 'rage-damage');
+
+/** The dice the Sneak Attack of a rogue adds, or none for whoever is none. */
+export function sneakAttack(character: Character, profile: RuleProfile): string | undefined {
+  const dice = inTables(character, profile, 'sneak-attack');
+  return dice === 0 ? undefined : `${dice}d6`;
+}

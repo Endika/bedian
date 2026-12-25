@@ -5,7 +5,7 @@ import type { AbilityStats, WeaponAttackStats } from '../../character/DerivedSta
 import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable.ts';
-import { classFeatures, divineSpark, rageDamage } from './classFeatures.ts';
+import { classFeatures, divineSpark, rageDamage, sneakAttack } from './classFeatures.ts';
 import { srdDerivation } from './srdDerivation.ts';
 import { srdHomebrew } from './srdHomebrew.ts';
 
@@ -30,6 +30,8 @@ export type CharacterCombatStats = {
   rageDamage: number;
   /** What its Divine Spark rolls, for a cleric that has it. */
   divineSpark: string | undefined;
+  /** The dice its Sneak Attack adds, for a rogue. */
+  sneakAttack: string | undefined;
 };
 
 const modifierOf = (abilities: readonly AbilityStats[], ability: AbilityStats['id']): number =>
@@ -64,5 +66,6 @@ export function srdCombatStats(
     features: classFeatures(character, profile, modifierOf(abilities, 'cha')),
     rageDamage: rageDamage(character, profile),
     divineSpark: divineSpark(character, profile, modifierOf(abilities, 'wis')),
+    sneakAttack: sneakAttack(character, profile),
   };
 }
