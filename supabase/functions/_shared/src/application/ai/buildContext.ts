@@ -65,20 +65,27 @@ const block = (kind: ContextBlock['kind'], content: string, cacheable: boolean):
 });
 
 /** What tells the game master that a fight its own words began, or carried on, is not there. */
+const namesOf = (foes: readonly BoardToken[]): string =>
+  foes.map((foe) => `${JSON.stringify(shownFace(foe).label)} (${foe.id})`).join(', ');
+
 const noCombat = (foes: readonly BoardToken[]): string =>
   [
     '# No combat is running',
-    `Foes on their feet that the party sees now, even if the recent turns told otherwise: ${foes.map((foe) => `${JSON.stringify(shownFace(foe).label)} (${foe.id})`).join(', ')}.`,
+    `Foes on their feet that the party sees now, even if the recent turns told otherwise: ${namesOf(foes)}.`,
     'Nobody has a turn and there is no initiative, whatever the recent turns told. Before anybody strikes a blow, call start_combat; never play an attack with request_roll, creature_roll or apply_damage.',
   ].join('\n');
+
+const stillFighting = (foes: readonly BoardToken[]): string =>
+  `# The combat goes on\nFoes on their feet now, whatever the recent turns told of a fall: ${namesOf(foes)}. Whoever strikes at one of them strikes at it, not at another.`;
 
 const isFoeInSight = (token: BoardToken): boolean =>
   token.side === 'foe' && isShownToPlayers(token) && canFight(token);
 
 /** Read after the turns: a game master that has denied a foe goes on denying it when its own words come last. */
-const peaceOf = ({ combat, scene }: ContextInput): string[] => {
-  const foes = combat ? [] : scene.tokens.filter(isFoeInSight);
-  return foes.length > 0 ? [noCombat(foes)] : [];
+const foesNow = ({ combat, scene }: ContextInput): string[] => {
+  const foes = scene.tokens.filter(isFoeInSight);
+  if (foes.length === 0) return [];
+  return [combat ? stillFighting(foes) : noCombat(foes)];
 };
 
 /**
@@ -110,7 +117,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ? [block('scene', renderCombat(input.combat, input.table.distanceUnit), false)]
     : [];
   const elsewhere = input.combat ? null : renderElsewhere(input.dossier, input.scene.mapId);
-  const last = [...(elsewhere === null ? [] : [elsewhere]), ...peaceOf(input)].map((content) =>
+  const last = [...(elsewhere === null ? [] : [elsewhere]), ...foesNow(input)].map((content) =>
     block('scene', content, false),
   );
   const sceneOf = (view: SceneView) =>

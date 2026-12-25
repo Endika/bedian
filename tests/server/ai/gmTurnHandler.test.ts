@@ -8,6 +8,7 @@ import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { createScriptedGameMaster } from '../../../src/infrastructure/ai/scriptedGameMaster';
+import type { GiveAward } from '../../../src/server/ai/award';
 import type { BudgetLimits } from '../../../src/server/ai/budget';
 import type {
   ContextBlock,
@@ -27,8 +28,10 @@ import {
   proposeGmTurn,
 } from '../../../src/server/ai/gmTurnHandler';
 import type { NewAiCall, SpendReserver } from '../../../src/server/ai/ports';
+import { succeed } from '../../../src/server/ai/toolResult';
 import { createMoveHandler } from '../../../src/server/board/moveHandler';
 import { createPatchHandler } from '../../../src/server/board/patchHandler';
+import type { EffectReply } from '../../../src/server/combat/effectHandler';
 import { createRollHandler } from '../../../src/server/dice/rollHandler';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
@@ -1326,6 +1329,40 @@ describe('the turns of a combat', () => {
       const endTurn = vi.fn();
       await playGmTurn(deps, answering(endTurn), scene);
       expect(JSON.stringify(requests[1])).toContain('act_refused {} (what the character tried');
+      expect(endTurn).toHaveBeenCalledOnce();
+    });
+
+    const missile: RawToolCall = {
+      id: 'c1',
+      name: 'cast_spell',
+      arguments: { characterId: 'c1', spellId: 'magic-missile' },
+    };
+    const harm: RawToolCall = {
+      id: 'g1',
+      name: 'apply_damage',
+      arguments: { tokenId: T2, dice: '3d4+3', damageType: 'force' },
+    };
+
+    const cast: GiveAward = async (_context, call) => succeed(call, { what: 'Proyectil mágico' });
+    const hurt: EffectReply = { ok: true, result: { hitPoints: 5 } };
+    const unhurt: EffectReply = { ok: false, error: 'already_dead' };
+
+    test.each([
+      ['wait for a spell that nothing has come of, once', cast, hurt, [missile, over], true],
+      ['wait for a spell whose damage was refused', cast, unhurt, [missile, harm, over], true],
+      ['do not wait for a spell that was dealt', cast, hurt, [missile, harm, over], false],
+      ['do not wait for a spell that was not cast', noGift, hurt, [missile, over], false],
+    ])('%s', async (_what, award, effect, toolCalls, waits) => {
+      const { deps, combat, requests } = setup({
+        steps: [{ toolCalls }, { toolCalls: waits ? [over] : [] }, {}],
+      });
+      combat.answers.effect = effect;
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const endTurn = vi.fn();
+      await playGmTurn({ ...deps, award }, answering(endTurn), scene);
+      expect(JSON.stringify(requests[1]).includes('spell_undone {} (the slot is spent')).toBe(
+        waits,
+      );
       expect(endTurn).toHaveBeenCalledOnce();
     });
 

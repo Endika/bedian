@@ -45,7 +45,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
       range: oneOf(['melee', 'ranged'], 'Whether it reaches 5 feet or as far as the map'),
       economy: ECONOMY,
     },
-    repeats: { name: 'entry', of: 'weaponId' },
+    settles: { weaponId: ['entry', 'range'], entry: ['range'] },
     exactlyOne: [['entry'], ['weaponId'], ['bonus', 'damage', 'damageType', 'range']],
   },
   {

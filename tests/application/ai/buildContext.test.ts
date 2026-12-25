@@ -18,6 +18,7 @@ import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
+import type { CombatBrief } from '../../../src/domain/combat/CombatBrief';
 import { makeCharacter } from '../../domain/character/characterFixtures';
 import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
@@ -72,11 +73,12 @@ describe('the combat', () => {
     });
   });
 
-  test('that is not on is told, last of all, when a foe that could fight is in sight, and only then', () => {
-    const told = (over: Partial<BoardToken>) =>
+  test('that is not on, or who still fights in it, is told last of all when a foe that could fight is in sight, and only then', () => {
+    const told = (over: Partial<BoardToken>, combat?: CombatBrief) =>
       buildContext(
         {
           ...baseInput(),
+          ...(combat && { combat }),
           scene: {
             ...baseInput().scene,
             tokens: [
@@ -102,7 +104,16 @@ describe('the combat', () => {
     ]);
     for (const over of [{ side: 'neutral' }, { hidden: true }, { hpCurrent: 0 }] as const) {
       expect(told(over)[0]?.content).not.toContain('No combat is running');
+      expect(told(over, combatBrief())[0]?.kind).toBe('turns');
     }
+    expect(told({}, combatBrief())).toStrictEqual([
+      {
+        kind: 'scene',
+        content:
+          '# The combat goes on\nFoes on their feet now, whatever the recent turns told of a fall: "Orco" (t-2), "Lobo" (t-3). Whoever strikes at one of them strikes at it, not at another.',
+        cacheable: false,
+      },
+    ]);
   });
 });
 
