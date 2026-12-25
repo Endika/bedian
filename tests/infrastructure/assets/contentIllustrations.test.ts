@@ -5,6 +5,8 @@ test('each picture has its address under the base path', () => {
   const illustrations = createContentIllustrations();
   expect(illustrations.creature('goblin-warrior')).toBe('/bedian/creatures/goblin-warrior.webp');
   expect(illustrations.equipment('longsword')).toBe('/bedian/equipment/longsword.webp');
+  expect(illustrations.magicItem('bag-of-holding')).toBe('/bedian/magic-items/bag-of-holding.webp');
+  expect(illustrations.magicItem('longsword')).toBeNull();
   expect(illustrations.portrait('elfo-f-magico')).toBe('/bedian/portraits/elfo-f-magico.webp');
   expect(illustrations.portrait('creature:owlbear')).toBe('/bedian/creatures/owlbear.webp');
 });

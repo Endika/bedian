@@ -520,3 +520,19 @@ test('an illustrated monster shows its picture, and one without it shows none', 
   await h(1, 'unknown');
   expect(document.querySelector('img.item-image-large')).toBeNull();
 });
+
+test('a magic item shows its picture in its page and in the list', async () => {
+  const { view } = await open('objetos-magicos/bag-of-holding');
+  await waitFor(() =>
+    expect(document.querySelector('img.item-image-large')?.getAttribute('src')).toBe(
+      '/bedian/magic-items/bag-of-holding.webp',
+    ),
+  );
+  view.unmount();
+  await open('objetos-magicos');
+  await waitFor(() =>
+    expect(
+      document.querySelector('img[src="/bedian/magic-items/bag-of-holding.webp"]'),
+    ).toBeTruthy(),
+  );
+});
