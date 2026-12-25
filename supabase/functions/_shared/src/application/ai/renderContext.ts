@@ -439,8 +439,21 @@ const diceOf = ({ description }: Spell): string[] => [
   ...new Set(description.match(/\d+d\d+/g) ?? []),
 ];
 
+/** What is rolled for a spell to take effect, by its text; one with dice and neither roll always does. */
+function rollsOf(spell: Spell): string[] {
+  const rolls = [
+    ...(/ataques? de conjuro/.test(spell.description) ? ['attack'] : []),
+    ...(/tiradas? de salvación/.test(spell.description) ? ['save'] : []),
+  ];
+  return rolls.length === 0 && diceOf(spell).length > 0 ? ['no roll'] : rolls;
+}
+
 const spellText = (spell: Spell): string => {
-  const facts = [...(spell.level > 0 ? [`${spell.level}`] : []), ...diceOf(spell)];
+  const facts = [
+    ...(spell.level > 0 ? [`${spell.level}`] : []),
+    ...rollsOf(spell),
+    ...diceOf(spell),
+  ];
   return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
 };
 
@@ -463,8 +476,8 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   const recoveries = recoveriesLeft(character, profile);
   const free = freeSpellsLeft(character, profile).filter(({ left }) => left !== 0);
   return [
-    ...(cantrips.length > 0 ? [list('Cantrips (dice)', cantrips)] : []),
-    ...(leveled.length > 0 ? [list('Spells ready (level, dice)', leveled)] : []),
+    ...(cantrips.length > 0 ? [list('Cantrips (attack or save, dice)', cantrips)] : []),
+    ...(leveled.length > 0 ? [list('Spells ready (level, attack or save, dice)', leveled)] : []),
     ...(free.length > 0 ? [list('Cast without a slot', free.map(freeText))] : []),
     ...(slots.length > 0
       ? [

@@ -172,6 +172,17 @@ describe('the bar of the turn', () => {
     );
   });
 
+  test('says no more in the next turn what was done in the last one', async () => {
+    const combat = createFakeCombat(ownTurn());
+    const world = await table(combat);
+    fireEvent.click(within(await bar()).getByRole('button', { name: 'Esquivar' }));
+    await waitFor(() => expect(screen.getByText('Esquivar: hecho con Aldara.')).toBeTruthy());
+    const next = ownTurn();
+    for (const viewer of combat.views.keys()) combat.views.set(viewer, { ...next, round: 4 });
+    world.tableEvents.emit(world.campaignId, { kind: 'combat' });
+    await waitFor(() => expect(screen.queryByText('Esquivar: hecho con Aldara.')).toBeNull());
+  });
+
   test('puts away what the spent action paid for, and says one may still move', async () => {
     await table(createFakeCombat(ownTurn({ action: false, attacksLeft: 0, features: [] })));
     const group = await bar();
