@@ -445,7 +445,9 @@ function rollsOf(spell: Spell): string[] {
     ...(/ataques? de conjuro/.test(spell.description) ? ['attack'] : []),
     ...(/tiradas? de salvación/.test(spell.description) ? ['save'] : []),
   ];
-  return rolls.length === 0 && diceOf(spell).length > 0 ? ['no roll'] : rolls;
+  return rolls.length === 0 && diceOf(spell).length > 0
+    ? ['no roll to hit: apply its dice, never attack']
+    : rolls;
 }
 
 const spellText = (spell: Spell): string => {
