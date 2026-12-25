@@ -159,6 +159,7 @@ export function playGmTurn<Tool extends { name: string }>(
       names: scene.names,
       earlier: context.earlier,
       stepKey: context.stepKey,
+      maySayNothing: combat?.plays === true,
       closes,
     },
   );

@@ -1328,6 +1328,49 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('whose calls were all refused', () => {
+    const fighting = (plays: boolean) =>
+      context({
+        combat: { combatId: 'k1', round: 1, position: 1, plays },
+        limits: { ...DEFAULT_TURN_LIMITS, maxSteps: 2 },
+      });
+    const swing = (id: string, text: string) => ({ narration: say(text), toolCalls: [attack(id)] });
+    const playing = async (plays: boolean, steps: ReturnType<typeof swing>[]) => {
+      const { deps, combat } = setup({ steps });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      return ok(await playGmTurn(deps, fighting(plays), scene)).blocks;
+    };
+
+    test('do not tell a blow of a creature that never came', async () => {
+      expect(
+        await playing(true, [swing('a1', 'El goblin ataca.'), swing('a2', 'El goblin insiste.')]),
+      ).toStrictEqual([]);
+    });
+
+    test('keep what was told before of what did happen', async () => {
+      const { deps, combat } = setup({
+        steps: [
+          { narration: say('El goblin acierta.'), toolCalls: [attack('a1')] },
+          {
+            narration: say('El goblin te alcanza de nuevo.'),
+            toolCalls: [{ id: 'z', name: 'dance', arguments: {} }],
+          },
+        ],
+      });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      combat.answers.act = { ok: true, round: 1, position: 1 };
+      expect(ok(await playGmTurn(deps, fighting(true), scene)).blocks).toStrictEqual(
+        say('El goblin acierta.'),
+      );
+    });
+
+    test('still answer a player, who waits for one', async () => {
+      expect(
+        await playing(false, [swing('a1', 'Atacas al goblin.'), swing('a2', 'Vuelves a atacar.')]),
+      ).toStrictEqual(say('Vuelves a atacar.'));
+    });
+  });
+
   describe('with several blows in one answer', () => {
     const fighting = () =>
       context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } });

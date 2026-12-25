@@ -594,6 +594,18 @@ describe('a turn of a companion in a combat', () => {
     expect(combat.calls.map(({ method }) => method)).not.toContain('act');
   });
 
+  test('tells nothing when all it tried was refused, but answers whoever talks to it outside of one', async () => {
+    const steps = [
+      {
+        narration: [{ kind: 'narration', text: 'Thora strikes.' }],
+        toolCalls: [{ id: 'z', name: 'dance', arguments: {} }],
+      },
+      { narration: [] },
+    ];
+    expect(ok(await setup({ steps }).handler({ combat: IN_TURN })).blocks).toStrictEqual([]);
+    expect(ok(await setup({ steps }).handler()).blocks).toStrictEqual(steps[0]?.narration);
+  });
+
   test('may not attack when there is no combat, even if the catalogue offered it', async () => {
     const { handler, deps, combat } = setup({
       steps: [{ toolCalls: [attack('a1')] }, { narration: [] }],

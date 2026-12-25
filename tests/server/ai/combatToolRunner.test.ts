@@ -133,7 +133,13 @@ describe('attack', () => {
       ok: false,
       code: 'out_of_range',
       data: {},
+      detail:
+        'the target is further than this attack reaches: use one with enough range, or move next to it first',
     });
+    combat.answers.act = { ok: false, error: 'no_combat' };
+    expect(
+      await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
+    ).not.toHaveProperty('detail');
   });
 
   test('explains a request that is not valid to the model', async () => {

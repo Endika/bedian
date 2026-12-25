@@ -76,6 +76,8 @@ export type TurnPlay = ToolContext & {
    * nothing of it is validated, run or kept.
    */
   endsAtAcceptedNarration?: boolean;
+  /** Whether nobody waits for an answer, as in the turn of a creature: then what did not happen is never told. */
+  maySayNothing?: boolean;
   /** Whether what came of the calls of a step leaves nothing to tell that its narration did not know: the step ends the turn. */
   closes?(results: readonly ToolResult[]): boolean;
   /** Names the step: the keys of what its calls roll and write come from it and from the place of each call. */
@@ -205,6 +207,8 @@ export async function playTurn<Tool extends { name: string }>(
   const feedback: string[] = [];
   let refused = false;
   let askedAgain = false;
+  /** What was told of calls that were all refused: it did not happen, so it is only better than leaving a player without an answer. */
+  let undone: readonly NarrationBlock[] = [];
   const startedAt = now();
   let steps = 0;
 
@@ -214,9 +218,10 @@ export async function playTurn<Tool extends { name: string }>(
 
   const finish = (stop: TurnStop): TurnReply => {
     // Stryker disable next-line ArrayDeclaration: equivalent, a one-word line is never judged a repeat, so what the default holds changes nothing
-    const shaped = shapeBlocks(play.role, blocks, play.earlier ?? []);
+    const told = blocks.length > 0 || play.maySayNothing ? blocks : undone;
+    const shaped = shapeBlocks(play.role, told, play.earlier ?? []);
     // A table that is answered with an old line is better off than one that is not answered.
-    const heard = isSilent(shaped) ? blocks.slice(-1) : shaped.blocks;
+    const heard = isSilent(shaped) ? told.slice(-1) : shaped.blocks;
     if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
     if (shaped.surplus > 0) deps.log('narration_surplus_dropped');
     return {
@@ -270,7 +275,11 @@ export async function playTurn<Tool extends { name: string }>(
     // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
     const narration = proposed ?? play.validateNarration(turn.narration);
     if (narration.ok) {
-      blocks = supersede(blocks, narration.blocks);
+      if (results.length === 0 || results.some(({ ok }) => ok)) {
+        blocks = supersede(blocks, narration.blocks);
+      } else {
+        undone = narration.blocks;
+      }
     } else {
       refused = true;
       deps.log(`narration_refused: ${narration.error}`);

@@ -608,6 +608,8 @@ describe('move_token beside another token', () => {
       ok: false,
       code: 'no_route_near',
       data: {},
+      detail:
+        'every cell beside it is taken or closed off: use an attack that reaches it from here, go for somebody else, or stay put',
     });
     expect(bodies.move).toStrictEqual([]);
   });

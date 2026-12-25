@@ -85,11 +85,15 @@ const actionAct = (args: Args): unknown => ({
   ...given(args, 'economy'),
 });
 
+const WHY_REFUSED: Partial<Record<string, string>> = {
+  invalid_request: 'the target, the attack or its dice do not make a valid act',
+  out_of_range:
+    'the target is further than this attack reaches: use one with enough range, or move next to it first',
+};
+
 function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
-    return reply.error === 'invalid_request'
-      ? fail(call, reply.error, {}, 'the target, the attack or its dice do not make a valid act')
-      : fail(call, reply.error);
+    return fail(call, reply.error, {}, WHY_REFUSED[reply.error]);
   }
   const { ok: _ok, attack, saves, ...turn } = reply;
   return succeed(
