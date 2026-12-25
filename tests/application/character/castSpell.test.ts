@@ -55,6 +55,44 @@ describe('casting a spell', () => {
     expect(cast(blur, 'blur', 1)).toMatchObject({ line: { amount: 2 } });
   });
 
+  test('takes no slot while the class gives it free, and then one', () => {
+    const paladin = (spentSlots = {}) =>
+      makeCharacter({ classes: [classLevels('paladin', 2)], spentSlots });
+    const free = { of: 'free-spell', what: 'Castigo divino', amount: 1 };
+    expect(cast(paladin({ '1': 2 }), 'divine-smite')).toMatchObject({
+      ok: true,
+      character: { spentSlots: { '1': 2, 'free-divine-smite': 1 } },
+      line: free,
+    });
+    expect(cast(paladin({ 'free-divine-smite': 1 }), 'divine-smite')).toMatchObject({
+      character: { spentSlots: { '1': 1, 'free-divine-smite': 1 } },
+      line: { of: 'spell', amount: 1 },
+    });
+  });
+
+  test('takes a slot for a free spell that is asked for at a higher level', () => {
+    const paladin = makeCharacter({ classes: [classLevels('paladin', 5)] });
+    expect(cast(paladin, 'divine-smite', 2)).toMatchObject({
+      character: { spentSlots: { '2': 1 } },
+      line: { of: 'spell', amount: 2 },
+    });
+  });
+
+  test('spends nothing of one that an invocation casts at will', () => {
+    const warlock = makeCharacter({
+      classes: [classLevels('warlock', 1)],
+      classFeatureChoices: {
+        'warlock-eldritch-invocations': { invocations: ['armor-of-shadows'] },
+      },
+    });
+    const done = cast(warlock, 'mage-armor');
+    expect(done).toStrictEqual({
+      ok: true,
+      character: warlock,
+      line: { of: 'free-spell', what: 'Armadura de mago', amount: 1 },
+    });
+  });
+
   test('is refused without the spell, without a slot, in armor that stops it, and needs none for a cantrip', () => {
     const code = (...of: Parameters<typeof cast>) => {
       const done = cast(...of);
