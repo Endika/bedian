@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.317.0](https://github.com/Endika/bedian/compare/v0.316.1...v0.317.0) (2026-12-25)
+
+
+### Features
+
+* ask whether to go on with a combat that has no player character standing ([f6dca4f](https://github.com/Endika/bedian/commit/f6dca4f15b8969843aef996e75fcc589889bc50e))
+
 ## [0.316.1](https://github.com/Endika/bedian/compare/v0.316.0...v0.316.1) (2026-12-25)
 
 
