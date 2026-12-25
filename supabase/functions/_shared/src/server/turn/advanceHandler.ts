@@ -112,7 +112,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     const boards = await Promise.all(
       [...ids].map((id) => (id === null ? null : deps.boards.load(id))),
     );
-    return boards.flatMap((board) => board?.tokens ?? []);
+    return boards.filter((board) => board !== null).flatMap(({ tokens }) => tokens);
   }
 
   const turnOf = async (
