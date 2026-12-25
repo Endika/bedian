@@ -98,6 +98,26 @@ describe('validating narration', () => {
     );
   });
 
+  test.each(['Llega hasta la columna 4.', 'Fila 13: nadie.', 'Se para en la casilla 4,13.'])(
+    'refuses a text that names a cell by its numbers: %s',
+    (text) => {
+      const refused = {
+        ok: false,
+        error:
+          'block 0: it names a cell of the board by its numbers: say instead how far something is or what it is next to',
+      };
+      expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual(refused);
+      expect(
+        validateNarration([{ kind: 'speech', speakerId: SCENE[0], text }], SCENE),
+      ).toStrictEqual(refused);
+    },
+  );
+
+  test('takes a column that is one of the story', () => {
+    const text = 'Se esconde tras la columna de mármol, en la fila de los 12 bancos.';
+    expect(validateNarration([{ kind: 'narration', text }], SCENE)).toMatchObject({ ok: true });
+  });
+
   test('refuses empty, blank, non-string and unclean text', () => {
     for (const text of ['', '   \n ', 4, undefined, 'a\u0000b', 'a\nb\u0000', 'a‮b', '\ud800']) {
       expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual({
