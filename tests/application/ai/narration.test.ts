@@ -85,6 +85,19 @@ describe('validating narration', () => {
     });
   });
 
+  test('refuses a text that names a tool', () => {
+    const text = 'Sorne necesita lanzarlo con cast_spell.';
+    const refused = {
+      ok: false,
+      error:
+        'block 0: it names a tool: tell only what happens in the story, and call the tool instead of telling of it',
+    };
+    expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual(refused);
+    expect(validateNarration([{ kind: 'speech', speakerId: SCENE[0], text }], SCENE)).toStrictEqual(
+      refused,
+    );
+  });
+
   test('refuses empty, blank, non-string and unclean text', () => {
     for (const text of ['', '   \n ', 4, undefined, 'a\u0000b', 'a\nb\u0000', 'a‮b', '\ud800']) {
       expect(validateNarration([{ kind: 'narration', text }], SCENE)).toStrictEqual({
