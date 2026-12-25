@@ -120,6 +120,26 @@ describe('taking the party to another board', () => {
     expect(written[0]?.moves.map((move) => move.id)).toStrictEqual([id(1), id(2), id(4), id(5)]);
   });
 
+  test('leaves behind whoever is on the new board already, and only them', async () => {
+    const mara = { side: 'neutral', ownerId: null, label: 'Mara' } as const;
+    const board = origin();
+    const from = {
+      ...board,
+      tokens: [
+        ...board.tokens,
+        boardToken({ ...mara, id: id(4), x: 3, y: 3 }),
+        boardToken({ ...mara, id: id(5), x: 4, y: 3, label: 'Tomás' }),
+      ],
+    };
+    const others = [
+      boardToken({ ...mara, id: id(8), x: 1, y: 1 }),
+      boardToken({ ...mara, id: id(9), x: 2, y: 1, side: 'foe', label: 'Tomás' }),
+    ];
+    const { run, written } = setup({ boards: [from, loaded(TO, { tokens: others })] });
+    await run({ boardId: TO, version: 4, companionIds: [id(4), id(5)] });
+    expect(written[0]?.moves.map((move) => move.id)).toStrictEqual([id(1), id(2), id(5)]);
+  });
+
   test('moves every token of the party, keeping them whole, around the centre of the new map', async () => {
     const { run, written, asked, loads } = setup({ boards: [origin(), loaded(TO)] });
     expect(await run()).toStrictEqual({

@@ -1,3 +1,4 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
 import type { CompanionSceneSource } from '../ai/companionPorts';
 import { type CompanionTurnPlayDeps, playCompanionTurn } from '../ai/companionTurnHandler';
 import type { SceneSource } from '../ai/gmPorts';
@@ -104,11 +105,23 @@ const ranOf = (claim: TurnClaim): AdvanceRan => {
  * when it did not, and either way the answer says what the caller does next.
  */
 export function createAdvanceHandler<Tool extends { name: string }>(deps: AdvanceDeps<Tool>) {
-  const turnOf = async (reply: TurnReply, actor: StepActor, boardId: string): Promise<Outcome> => {
+  /** The tokens of the board the step was played on and, when it took the table to another, of that one too. */
+  async function tokensAround(campaignId: string, boardId: string): Promise<BoardToken[]> {
+    const ids = new Set([boardId, await deps.turns.activeBoard(campaignId)]);
+    const boards = await Promise.all(
+      [...ids].map((id) => (id === null ? null : deps.boards.load(id))),
+    );
+    return boards.flatMap((board) => board?.tokens ?? []);
+  }
+
+  const turnOf = async (
+    reply: TurnReply,
+    actor: StepActor,
+    { campaignId, boardId }: { campaignId: string; boardId: string },
+  ): Promise<Outcome> => {
     if (!reply.ok) return { ok: false, error: FAILURES[reply.error] };
     if (reply.blocks.length === 0 && reply.refused) return { ok: false, error: 'invalid_reply' };
-    const board = await deps.boards.load(boardId);
-    const names = board ? namesOf(board.tokens, reply.blocks, []) : {};
+    const names = namesOf(await tokensAround(campaignId, boardId), reply.blocks, []);
     return { ok: true, events: eventsOf(reply.blocks, actor, names), proposalId: null };
   };
 
@@ -163,7 +176,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
         },
         scene,
       );
-      return turnOf(reply, actor, boardId);
+      return turnOf(reply, actor, base);
     }
 
     const scene = await deps.scenes.load({ ...base, input: null, turns });
@@ -186,7 +199,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
         : { ok: false, error: FAILURES[proposed.error] };
     }
     const reply = await playGmTurn(gmDeps, context, scene);
-    return turnOf(reply, actor, boardId);
+    return turnOf(reply, actor, base);
   }
 
   async function attempt(

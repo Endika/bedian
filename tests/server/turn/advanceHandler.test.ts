@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { nextOf } from '../../../src/server/turn/advanceHandler';
-import { T1 } from '../board/boardFixtures';
+import { T1, T2 } from '../board/boardFixtures';
 import {
   body,
   CAMPAIGN,
@@ -56,6 +56,47 @@ describe('when there is no step', () => {
 });
 
 describe('the game master of the AI', () => {
+  test('names who speaks on the board it took the table to, and on the one it left', async () => {
+    const { deps, handler, turns } = setup({
+      steps: [{ narration: [...voice(T1, 'Vamos.'), ...voice(T2, 'Ya estamos.')] }],
+    });
+    const NEW = 'b0000000-0000-4000-8000-000000000002';
+    const old = await deps.boards.load('b0000000-0000-4000-8000-000000000001');
+    if (!old) throw new Error('no board');
+    const active = [old.id, NEW];
+    turns.activeBoard = async () => active.shift() ?? null;
+    const only = (id: string) => ({ ...old, tokens: old.tokens.filter((one) => one.id === id) });
+    const load = async (boardId: string) => only(boardId === NEW ? T2 : T1);
+    deps.boards = { ...deps.boards, load };
+    await handler('u1', body);
+    expect(
+      turns.finished[0]?.events.map(({ kind, body: said }) => [
+        kind,
+        'name' in said ? said.name : null,
+      ]),
+    ).toStrictEqual(
+      old.tokens.filter(({ id }) => [T1, T2].includes(id)).map(({ label }) => ['speech', label]),
+    );
+  });
+
+  test('still names them on the board it was played on when none is active any more', async () => {
+    const { deps, handler, turns } = setup({ steps: [{ narration: voice(T1, 'Vamos.') }] });
+    const active = ['b0000000-0000-4000-8000-000000000001'];
+    turns.activeBoard = async () => active.shift() ?? null;
+    const loads: string[] = [];
+    const { load } = deps.boards;
+    deps.boards = {
+      ...deps.boards,
+      load: async (id) => {
+        loads.push(id);
+        return load(id);
+      },
+    };
+    await handler('u1', body);
+    expect(turns.finished[0]?.events[0]?.kind).toBe('speech');
+    expect(loads).toStrictEqual(['b0000000-0000-4000-8000-000000000001']);
+  });
+
   test('plays the turn as the owner and writes its lines as the AI game master', async () => {
     const { handler, turns, reserved, actors, gmLoads, roundLog } = setup({
       steps: [{ narration: [...say('La puerta cruje.'), ...voice(T1, 'Quién va.')] }],
