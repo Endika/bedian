@@ -30,7 +30,7 @@ else {
   process.stdin.on('data', (chunk) => (input += chunk));
   process.stdin.on('end', () => {
     console.error('this must be dropped');
-    process.stdout.write(JSON.stringify({ args, input, cwd: process.cwd() }));
+    process.stdout.write(JSON.stringify({ args, input, cwd: process.cwd(), thinking: process.env.MAX_THINKING_TOKENS, home: process.env.HOME }));
   });
 }
 `,
@@ -53,6 +53,13 @@ describe('the process runner', () => {
     const seen = JSON.parse(result.stdout) as { args: string[]; input: string; cwd: string };
     expect(seen.args).toStrictEqual(['-p', '', 'a b']);
     expect(seen.input).toBe('the prompt é');
+  });
+
+  test('keeps the environment, but for letting the model think first', async () => {
+    vi.stubEnv('MAX_THINKING_TOKENS', '9000');
+    vi.stubEnv('HOME', '/home/somebody');
+    const { stdout } = await createProcessRunner(script, 10_000)([], '');
+    expect(JSON.parse(stdout)).toMatchObject({ thinking: '0', home: '/home/somebody' });
   });
 
   test('runs in a fresh empty folder of its own, which is gone afterwards', async () => {
