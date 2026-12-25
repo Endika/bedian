@@ -60,25 +60,29 @@ export const SCENE_TOOLS: readonly GmTool[] = [
   {
     name: 'apply_damage',
     description:
-      'Subtract hit points from a token, for damage that no attack or saving throw of a combat deals (a trap, a fall, fire), with the amount already worked out: resistances are not applied again. A character that drops to 0 is dying and a creature that does is down.',
+      'Subtract hit points from a token, for damage that no attack or saving throw of a combat deals (a trap, a fall, fire), with the "dice" the server rolls, or the "amount" when it is fixed (send one of the two): resistances are not applied. Never roll or make up an amount yourself. A character that drops to 0 is dying and a creature that does is down.',
     args: {
       tokenId: id('The token that is hurt'),
-      amount: integer('Hit points lost', 1, MAX_AMOUNT),
+      dice: { ...DICE, required: false },
+      amount: integer('Hit points lost, when they are fixed', 1, MAX_AMOUNT, false),
       damageType: text(
         'The kind of damage as one lowercase word, for example "fire"',
         MAX_LABEL_LENGTH,
         false,
       ),
     },
+    exactlyOne: [['dice'], ['amount']],
   },
   {
     name: 'heal',
     description:
-      'Give hit points back to a token, never beyond its maximum. A creature at 0 hit points is on its feet again.',
+      'Give hit points back to a token, never beyond its maximum, with the "dice" the server rolls, modifiers included ("2d8+3" for a spell or a potion), or the "amount" when it is fixed (send one of the two). Never roll or make up an amount yourself. A creature at 0 hit points is on its feet again.',
     args: {
       tokenId: id('The token that is healed'),
-      amount: integer('Hit points back', 1, MAX_AMOUNT),
+      dice: { ...DICE, required: false },
+      amount: integer('Hit points back, when they are fixed', 1, MAX_AMOUNT, false),
     },
+    exactlyOne: [['dice'], ['amount']],
   },
   {
     name: 'set_condition',

@@ -691,6 +691,78 @@ describe('go_to_place', () => {
   });
 });
 
+describe('an effect with dice', () => {
+  const landed = { ok: true as const, result: {} };
+
+  test.each([
+    ['heal', 'Curación: Aldara', { kind: 'heal', tokenId: T1, amount: 19 }],
+    [
+      'apply_damage',
+      'Daño: Aldara',
+      { kind: 'damage', tokenId: T1, amount: 19, damageTypeId: null },
+    ],
+  ])(
+    '%s is rolled by the server, before the table, and lands with what came out',
+    async (name, purpose, effect) => {
+      const { run, bodies, combat } = setup();
+      combat.answers.effect = landed as never;
+      const args = { tokenId: T1, dice: '1d20+5' };
+      expect(await run(context({ callKey: 'k' }), call(name, args))).toMatchObject({ ok: true });
+      await run(
+        context({ callKey: 'k' }),
+        call('request_roll', { characterId: 'x', dice: '1d20', reason: 'x' }),
+      );
+      expect(bodies.roll[0]).toStrictEqual({
+        campaignId: BOARD_CAMPAIGN,
+        spec: '1d20+5',
+        purpose,
+        requestKey: await uuidFromKey(webCryptoSha256, 'k:dice', 0),
+      });
+      expect(bodies.roll[1]).toMatchObject({
+        requestKey: await uuidFromKey(webCryptoSha256, 'k', 0),
+      });
+      expect(combat.calls).toStrictEqual([
+        { method: 'effect', args: [BOARD_CAMPAIGN, 'k', effect] },
+      ]);
+    },
+  );
+
+  test('gives at least one, and a fixed amount rolls nothing', async () => {
+    const { run, bodies, combat } = setup();
+    combat.answers.effect = landed as never;
+    await run(context(), call('heal', { tokenId: T1, dice: '1d20-30' }));
+    await run(context(), call('heal', { tokenId: T1, amount: 4 }));
+    expect(combat.calls.map(({ args }) => args[2])).toMatchObject([{ amount: 1 }, { amount: 4 }]);
+    expect(bodies.roll).toHaveLength(1);
+  });
+
+  test('is not rolled in sight for a token the group does not see, nor lands when the dice are wrong', async () => {
+    const { run, bodies, combat } = setup({
+      tokens: [boardToken({ id: T1, side: 'foe', ownerId: null, hidden: true })],
+    });
+    expect(await run(context(), call('heal', { tokenId: T1, dice: '1d8' }))).toMatchObject({
+      ok: false,
+      code: 'token_hidden',
+      detail:
+        'the group does not see it, and dice are rolled in sight: send the average of the dice as "amount"',
+    });
+    expect(bodies.roll).toStrictEqual([]);
+    const seen = setup();
+    expect(await seen.run(context(), call('heal', { tokenId: T1, dice: 'nada' }))).toMatchObject({
+      ok: false,
+      code: 'invalid_spec',
+    });
+    expect([...combat.calls, ...seen.combat.calls]).toStrictEqual([]);
+  });
+
+  test('of a creature that rolls a check stays as it is', async () => {
+    const { run, bodies, combat } = setup();
+    await run(context(), call('creature_roll', { tokenId: T1, dice: '1d20', reason: 'Sigilo' }));
+    expect(bodies.roll).toStrictEqual([]);
+    expect(combat.calls).toMatchObject([{ method: 'effect' }]);
+  });
+});
+
 describe('request_roll', () => {
   const args = { characterId: 'ch1', dice: '1d20+5>=15', reason: 'Stealth check' };
 

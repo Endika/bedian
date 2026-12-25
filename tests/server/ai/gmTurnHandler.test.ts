@@ -1307,6 +1307,21 @@ describe('the turns of a combat', () => {
     ]);
   });
 
+  test('let no character roll in the turn of a creature', async () => {
+    const roll = { characterId: T1, dice: '1d20+4', reason: 'Ataque' };
+    const steps = [{ toolCalls: [{ id: 'r1', name: 'request_roll', arguments: roll }] }, {}];
+    const { deps, requests } = setup({ steps });
+    const reply = await playGmTurn(
+      deps,
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: true } }),
+      scene,
+    );
+    expect(reply).toMatchObject({ tools: [{ id: 'r1', ok: false, code: 'not_your_turn' }] });
+    expect(JSON.stringify(requests[1])).toContain(
+      'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save',
+    );
+  });
+
   test('let a turn that plays a creature act only with the creatures of its slot', async () => {
     const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1')] }, {}] });
     combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T2] };
