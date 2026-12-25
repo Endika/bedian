@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(34);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -101,6 +101,21 @@ select is(
   '1 2 true',
   'the patch does not touch the death saves'
 );
+select public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111',
+  'party', false, 'Aldara', null, public.tmp_version(), 'AQ==', '{}', 0, 9, array['prone'], 0);
+select is(
+  (select death_successes || ' ' || death_failures || ' ' || stable from public.tokens where id = '11111111-1111-4111-8111-111111111111'),
+  '1 2 true',
+  'nor when it leaves the token at 0 hit points'
+);
+select public.board_apply_patch((select board_id from made), '11111111-1111-4111-8111-111111111111',
+  'party', false, 'Aldara', null, public.tmp_version(), 'AQ==', '{}', 1, 9, array['prone'], 0);
+select is(
+  (select death_successes || ' ' || death_failures || ' ' || stable from public.tokens where id = '11111111-1111-4111-8111-111111111111'),
+  '0 0 false',
+  'but a token that is given hit points keeps none of them'
+);
+update public.tokens set death_successes = 1, death_failures = 2, stable = true where id = '11111111-1111-4111-8111-111111111111';
 select throws_ok(
   format($$ select public.board_apply_patch(%L, '22222222-2222-4222-8222-222222222222', 'foe', false, 'Orco', null, %s, 'AQ==', '{}', 5, 9, '{}', 0) $$,
     (select board_id from made), public.tmp_version() - 1),

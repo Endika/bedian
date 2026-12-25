@@ -1,5 +1,7 @@
 // Generated from src/server/board/patchHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { NO_DEATH_SAVES } from '../../domain/board/tokenConditions.ts';
+import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { type HitPointsChange, parsePatchBody } from './boardBody.ts';
@@ -58,7 +60,7 @@ function changedBy(
 ): BoardToken {
   const side = request.side ?? current.side;
   const ownerId = request.ownerId === undefined ? current.ownerId : request.ownerId;
-  return {
+  const changed = {
     ...current,
     side,
     hidden: request.hidden ?? current.hidden,
@@ -71,7 +73,18 @@ function changedBy(
       ? { hpCurrent: request.hp?.hpCurrent ?? current.hpCurrent }
       : request.hp),
   };
+  return isRaised(current, changed) ? onItsFeet(changed) : changed;
 }
+
+/** Whether a character at 0 hit points, dying or dead, is given some. */
+const isRaised = (current: BoardToken, changed: BoardToken): boolean =>
+  isOnSheet(current) && statusOf(current) !== 'up' && (changed.hpCurrent ?? 0) > 0;
+
+const onItsFeet = (token: BoardToken): BoardToken => ({
+  ...token,
+  deathSaves: NO_DEATH_SAVES,
+  conditions: token.conditions.filter((id) => id !== 'unconscious'),
+});
 
 const isOnSheet = ({ characterId }: BoardToken): boolean => characterId !== null;
 
@@ -104,6 +117,7 @@ const givesAway = (
  * The conditions asked for must be ones of the rule profile and are kept in its order; they are the whole list, not what is added to it.
  * The hit points of a token made from a character are the ones on its sheet: only what is left may be
  * changed, within the most the sheet allows, and it is written there once the token is saved.
+ * A character that is given hit points when it had none, dying or dead, is on its feet: with no death saves, and conscious.
  * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
  * party loses it and none can be given to another; and a token of the party is never hidden, as players
  * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
