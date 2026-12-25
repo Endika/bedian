@@ -4,7 +4,7 @@ import type { ActionAct } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
-import { planFeature } from './featurePlan.ts';
+import { type FeatureResult, planFeature } from './featurePlan.ts';
 import type { SpentChange, TokenChange } from './ports.ts';
 
 const isClassFeature = (action: ActionAct['action']): action is ClassFeatureId =>
@@ -23,7 +23,10 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
  * or standing up from prone, which takes no action and costs a part of the movement of the turn. A feature of the class
  * of the character is asked for in the same way: see `planFeature`.
  */
-export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
+export async function planAction(
+  ctx: ActContext,
+  act: ActionAct,
+): Promise<PlanReply<FeatureResult>> {
   const { action } = act;
   if (isClassFeature(action)) return planFeature(ctx, action, act);
   const { member, policy, actor } = ctx;

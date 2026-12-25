@@ -97,5 +97,8 @@ test('the features of the classes have the name of their button', () => {
     'reckless-attack': 'Ataque temerario',
     'lay-on-hands': 'Imponer las manos',
     'cure-poison': 'Quitar veneno',
+    'bonus-strike': 'Golpe adicional',
+    'flurry-of-blows': 'Ráfaga de golpes',
+    'flurry-strike': 'Otro golpe',
   });
 });

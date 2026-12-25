@@ -5,7 +5,6 @@ import {
   AMOUNT_HINT,
   AMOUNT_LABEL,
   CANCEL,
-  NOBODY_TO_TOUCH,
   pickTarget,
 } from '../../application/combat/combatTexts';
 import './attackPicker.css';
@@ -15,6 +14,8 @@ type Props = {
   targets: readonly TargetChoice[];
   /** The hit points it may give, or null for a feature that gives none. */
   pool: number | null;
+  /** What is said when there is nobody. */
+  nobody: string;
   amount: string;
   onAmount(amount: string): void;
   onTarget(target: TargetChoice): void;
@@ -22,7 +23,16 @@ type Props = {
 };
 
 /** Under the bar of the turn: whom a feature is for, and how many hit points it gives if it gives any. */
-export function TouchPicker({ name, targets, pool, amount, onAmount, onTarget, onLeave }: Props) {
+export function TouchPicker({
+  name,
+  targets,
+  pool,
+  nobody,
+  amount,
+  onAmount,
+  onTarget,
+  onLeave,
+}: Props) {
   const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -32,7 +42,7 @@ export function TouchPicker({ name, targets, pool, amount, onAmount, onTarget, o
   return (
     <fieldset class="turn-bar-picker">
       <legend>{pickTarget(name)}</legend>
-      {targets.length === 0 ? <p>{NOBODY_TO_TOUCH}</p> : <p class="form-note">{AIM_HINT}</p>}
+      {targets.length === 0 ? <p>{nobody}</p> : <p class="form-note">{AIM_HINT}</p>}
       {pool === null || targets.length === 0 ? null : (
         <label class="turn-bar-amount">
           {AMOUNT_LABEL}{' '}
