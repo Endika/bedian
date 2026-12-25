@@ -103,6 +103,9 @@ function routeFor(
 const LOCKED_DOOR =
   'a locked door is in the way: tell it, and let the players open it with a key, a check or by force; once they have, move with "unlock": true';
 
+const NO_ROOM_NEAR =
+  'every cell beside it is taken or closed off: use an attack that reaches it from here, go for somebody else, or stay put';
+
 const refusal = (call: ToolCall, reply: Extract<Walked, { ok: false }>): ToolResult =>
   reply.error === 'move_refused'
     ? fail(call, reply.error, { reason: reply.reason, step: reply.step })
@@ -140,7 +143,12 @@ export function createMoveTool({ move, movementFor, openDoors, combats }: MoveTo
     if (!planned.ok) {
       return throughDoors(true).ok
         ? fail(call, 'door_locked', {}, LOCKED_DOOR)
-        : fail(call, planned.error);
+        : fail(
+            call,
+            planned.error,
+            {},
+            planned.error === 'no_route_near' ? NO_ROOM_NEAR : undefined,
+          );
     }
     const { path } = planned.route;
     const mover = toMapToken(token);
