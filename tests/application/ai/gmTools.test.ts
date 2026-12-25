@@ -73,7 +73,7 @@ describe('the catalogue of a companion', () => {
     expect(GM_PROPOSABLE_TOOLS).toContain(rest);
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
       ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter(
-        (name) => !['cast_spell', 'take_item', 'end_turn'].includes(name),
+        (name) => !['cast_spell', 'take_item', 'change_coins', 'end_turn'].includes(name),
       ),
       'rest',
       'cast_spell',
@@ -84,9 +84,10 @@ describe('the catalogue of a companion', () => {
     ]);
   });
 
-  test('lets something be used up in a combat, such as a potion, but nothing be given', () => {
+  test('lets something be used up or paid in a combat, such as a potion or a ransom, but nothing be given', () => {
     const names = GM_COMBAT_TOOLS.map((tool) => tool.name);
     expect(names).toContain('take_item');
+    expect(names).toContain('change_coins');
     expect(names).not.toContain('give_item');
   });
 

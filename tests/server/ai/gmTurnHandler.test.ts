@@ -1407,6 +1407,14 @@ describe('the turns of a combat', () => {
       );
     });
 
+    test('go on with what is no blow after a fall that no blow made', async () => {
+      const hurt = { id: 'd1', name: 'apply_damage', arguments: { tokenId: T2, amount: 5 } };
+      const { deps, combat } = setup({ steps: [{ toolCalls: [hurt, heal] }, {}] });
+      combat.answers.effect = { ok: true, result: { fell: 'down' } } as never;
+      await playGmTurn(deps, fighting(), scene);
+      expect(combat.calls.map(({ method }) => method)).toStrictEqual(['effect', 'effect']);
+    });
+
     test('strike again whoever still stands', async () => {
       const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1'), attack('a2')] }, {}] });
       combat.answers.act = landed();

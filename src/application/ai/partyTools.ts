@@ -72,7 +72,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'take_item',
     description:
-      'Take something out of the bag of a character, in the same turn you tell that they hand it over, use it up, sell it or lose it. Send "itemId" or "name" as its sheet lists it.',
+      'Take something out of the bag of a character, in the same turn you tell that they hand it over, use it up, sell it or lose it. Send "itemId" or "name" as its sheet lists it. Coins go with change_coins, never here.',
     args: {
       characterId: id('The character who no longer has it'),
       ...CARRIED,
