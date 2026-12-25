@@ -99,6 +99,7 @@ export function validateToolCall(call: RawToolCall, catalogue: readonly GmTool[]
     if ('expected' in read) return refuse(`${tool.name}: "${name}" must be ${read.expected}`);
     args[name] = read.value;
   }
+  if (tool.repeats && Object.hasOwn(args, tool.repeats.of)) delete args[tool.repeats.name];
   if (tool.exactlyOne && !sendsOneWholeGroup(tool.exactlyOne, args)) {
     const options = tool.exactlyOne.map((group) => group.map((name) => `"${name}"`).join(' and '));
     return refuse(`${tool.name}: send ${options.join(' or ')}, not a mix`);

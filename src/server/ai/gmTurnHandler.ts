@@ -84,6 +84,11 @@ export type GmTurnContext = {
 
 const END_TURN = 'end_turn';
 
+/** What a character does in its turn: refused, it is put right before the turn ends. */
+const ACTS: ReadonlySet<string> = new Set(['move_token', 'attack', 'force_save', 'take_action']);
+const PUT_IT_RIGHT =
+  'what the character tried just before was refused, so its turn is not over: put it right as the refusal says and then end the turn, or end it now if it cannot be done';
+
 /** What a blow is played with by a model that has no attack at hand yet, in the answer that starts a combat. */
 const LOOSE_BLOWS = new Set(['request_roll', 'creature_roll', 'apply_damage']);
 const WAITS_ITS_TURN =
@@ -147,10 +152,15 @@ export function playGmTurn<Tool extends { name: string }>(
   const { combat } = context;
   const speakers = new Set(scene.speakerIds);
   const play = createToolRunner(deps);
+  let refused = false;
   const endTurn = async (call: ToolCall) => {
     const turn = await deps.combat.turn(context.campaignId);
     if (!context.endTurn || !turn?.tokenIds.includes(call.args.tokenId as string)) {
       return fail(call, 'not_your_turn');
+    }
+    if (refused) {
+      refused = false;
+      return fail(call, 'act_refused', {}, PUT_IT_RIGHT);
     }
     context.endTurn();
     return succeed(call, { ends: true });
@@ -202,6 +212,7 @@ export function playGmTurn<Tool extends { name: string }>(
       return fail(call, 'maybe_taken', {}, MAYBE_TAKEN);
     }
     const result = await play(table, call);
+    if (ACTS.has(call.name)) refused = !result.ok;
     if (result.ok && call.name === 'start_combat') began = true;
     if (result.ok && ROLLS.has(call.name)) rolled = true;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {

@@ -1316,6 +1316,30 @@ describe('the turns of a combat', () => {
       expect(reply).toMatchObject({ ok: true, stop: 'done', steps: calls });
     });
 
+    test('wait for what was refused to be put right, once', async () => {
+      const dodge = { id: 'd1', name: 'take_action', arguments: { tokenId: T1, action: 'dodge' } };
+      const { deps, combat, requests } = setup({
+        steps: [{ toolCalls: [dodge, over] }, { toolCalls: [over] }, {}],
+      });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const endTurn = vi.fn();
+      await playGmTurn(deps, answering(endTurn), scene);
+      expect(JSON.stringify(requests[1])).toContain('act_refused {} (what the character tried');
+      expect(endTurn).toHaveBeenCalledOnce();
+    });
+
+    test('do not wait once the character has managed to act', async () => {
+      const { deps, combat, requests } = setup({
+        steps: [{ toolCalls: [attack('a1'), over], narration: told }, {}],
+      });
+      combat.answers.act = { ok: true, round: 1, position: 1 };
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const endTurn = vi.fn();
+      await playGmTurn(deps, answering(endTurn), scene);
+      expect(JSON.stringify(requests[1])).not.toContain('act_refused');
+      expect(endTurn).toHaveBeenCalledOnce();
+    });
+
     test.each([
       ['of nobody', null],
       ['of another', { combatId: 'k1', round: 1, position: 1, tokenIds: [T2] }],

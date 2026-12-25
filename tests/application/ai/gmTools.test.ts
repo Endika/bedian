@@ -430,6 +430,16 @@ describe('a tool whose arguments come in groups', () => {
     expect(error('move_token', { tokenId: 't', y: 1, near: 'a' })).toBe(REFUSAL);
   });
 
+  test('leaves out the name of an attack that comes with the weapon it names', () => {
+    const swing = { tokenId: 't', targetId: 'u', weaponId: 'quarterstaff' };
+    expect(args('attack', { ...swing, entry: 'Bastón' })).toStrictEqual(swing);
+    const { weaponId: _, ...bare } = swing;
+    expect(args('attack', { ...bare, entry: 'Garras' })).toStrictEqual({
+      ...bare,
+      entry: 'Garras',
+    });
+  });
+
   test('still names a bad value before the groups', () => {
     expect(error('move_token', { tokenId: 't', near: 4 })).toBe(
       'move_token: "near" must be a non-empty id of at most 64 characters',

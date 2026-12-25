@@ -88,7 +88,7 @@ const actionAct = (args: Args): unknown => ({
 const WHY_REFUSED: Partial<Record<string, string>> = {
   invalid_request: 'the target, the attack or its dice do not make a valid act',
   out_of_range:
-    'the target is further than this attack reaches: use one with enough range, or move next to it first',
+    'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
   unknown_condition:
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };

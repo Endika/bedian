@@ -63,3 +63,13 @@ export function isDeathSaves(value: unknown): value is DeathSaves {
 /** The death saves of a token as players may read them: those of the party's own, and none of anyone else. */
 export const shownDeathSaves = (saves: DeathSaves, ofParty: boolean): DeathSaves =>
   ofParty ? saves : NO_DEATH_SAVES;
+
+/** What ails a token in words for the game master: the ids of its conditions, and its exhaustion if it has any. */
+export const ailmentsOf = ({
+  conditions,
+  exhaustion,
+}: {
+  readonly conditions: readonly string[];
+  readonly exhaustion: number;
+}): readonly string[] =>
+  exhaustion > 0 ? [...conditions, `exhaustion ${exhaustion}`] : conditions;

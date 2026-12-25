@@ -79,7 +79,7 @@ export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [
       weaponId,
       ...args
     } = tool.args;
-    const { exactlyOne: _groups, ...rest } = tool;
+    const { exactlyOne: _groups, repeats: _repeats, ...rest } = tool;
     return {
       ...rest,
       description:
