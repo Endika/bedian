@@ -49,6 +49,7 @@ const combatantRow = (token: string, position: number, controller: string) => ({
   disengaged: false,
   dodging: false,
   reaction_used: false,
+  surged: false,
 });
 
 function admin(inCombat: boolean) {

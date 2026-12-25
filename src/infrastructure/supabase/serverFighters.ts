@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Character } from '../../domain/character/Character';
+import type { SpentFeatures } from '../../domain/character/ClassFeatures';
 import type { ExtraDamageStats } from '../../domain/character/DerivedStats';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
 import type { HomebrewTable } from '../../domain/mechanics/homebrewAtTable';
@@ -26,6 +27,10 @@ import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
+const SPENT_COLUMNS = 'character_id, spent_features' as const;
+
+type SpentRow = { character_id: string; spent_features: SpentFeatures };
+
 /**
  * The slice of a service-role Supabase client that reads the sheets of the characters in a fight. It bypasses
  * row level security: only the combat function builds it.
@@ -37,6 +42,11 @@ export type ServerFightersApi = ServerHomebrewApi & {
         column: 'id',
         values: readonly string[],
       ): { eq(column: 'profile_id', value: string): Reply<SheetRow[]> };
+    };
+  };
+  from(table: 'character_wear'): {
+    select(columns: typeof SPENT_COLUMNS): {
+      in(column: 'character_id', values: readonly string[]): Reply<SpentRow[]>;
     };
   };
 };
@@ -112,7 +122,12 @@ const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackD
   return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
 };
 
-const characterOf = (character: Character, stats: CharacterCombatStats): Fighter => ({
+const characterOf = (
+  character: Character,
+  stats: CharacterCombatStats,
+  spent: SpentFeatures,
+): Fighter => ({
+  features: stats.features.map((feature) => ({ ...feature, spent: spent[feature.id] ?? 0 })),
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
@@ -149,6 +164,18 @@ export function createServerFighters(
   profiles: RuleProfiles,
   statsOf: CombatStatsOf,
 ): Fighters {
+  async function spentFeatures(
+    ids: readonly string[],
+  ): Promise<ReadonlyMap<string, SpentFeatures>> {
+    if (ids.length === 0) return new Map();
+    const { data, error } = await api
+      .from('character_wear')
+      .select(SPENT_COLUMNS)
+      .in('character_id', ids);
+    if (error || data === null) throw new Error('wear lookup failed');
+    return new Map(data.map((row) => [row.character_id, row.spent_features]));
+  }
+
   async function sheetsOf(
     { campaignId, profileId }: FightTable,
     tokens: readonly BoardToken[],
@@ -176,10 +203,18 @@ export function createServerFighters(
             campaignId,
             makers.map(({ id }) => id),
           );
+    const fighting = sheets.map(({ id, character }) => ({
+      id,
+      character,
+      stats: stats(character, profile, tableOf(id)),
+    }));
+    const spent = await spentFeatures(
+      fighting.filter(({ stats: { features } }) => features.length > 0).map(({ id }) => id),
+    );
     return new Map(
-      sheets.map(({ id, character }): [string, Fighter] => [
+      fighting.map(({ id, character, stats: known }): [string, Fighter] => [
         id,
-        characterOf(character, stats(character, profile, tableOf(id))),
+        characterOf(character, known, spent.get(id) ?? {}),
       ]),
     );
   }

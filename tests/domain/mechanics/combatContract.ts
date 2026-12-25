@@ -121,6 +121,7 @@ export function describeCombatPolicy(
           reachFeet: 5,
           allowance,
           reactionUsed: false,
+          surged: false,
           holding: false,
           seesMover: true,
         };

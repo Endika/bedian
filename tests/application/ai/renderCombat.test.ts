@@ -137,15 +137,41 @@ describe('the creatures in turn', () => {
     expect(
       lines([
         creature({
-          resources: { ...resources, action: false, bonus: true, reaction: false, attacksLeft: 1 },
+          resources: {
+            ...resources,
+            action: false,
+            bonus: true,
+            reaction: false,
+            attacksLeft: 1,
+          },
         }),
       ])[1],
     ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, bonus action, 1 attack; sees no foe');
     expect(
       lines([
-        creature({ resources: { ...resources, bonus: false, reaction: false, attacksLeft: 0 } }),
+        creature({
+          resources: { ...resources, bonus: false, reaction: false, attacksLeft: 0 },
+        }),
       ])[1],
     ).toBe('- g1 "Goblin": left move 20 ft of 30 ft, action; sees no foe');
+  });
+
+  test('tell the features with uses left, which is no matter of the turn', () => {
+    const resources = {
+      movementFeet: 30,
+      movementLeftFeet: 0,
+      action: true,
+      bonus: true,
+      reaction: false,
+      attacksLeft: 0,
+      features: [
+        { id: 'second-wind', left: 2, max: 3 },
+        { id: 'action-surge', left: 0, max: 1 },
+      ],
+    } as const;
+    expect(lines([creature({ resources })])[1]).toBe(
+      '- g1 "Goblin": left move 0 ft of 30 ft, action, bonus action, 2 second-wind; sees no foe',
+    );
   });
 
   test('speak in the unit of the table', () => {

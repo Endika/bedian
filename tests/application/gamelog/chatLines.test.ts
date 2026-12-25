@@ -460,7 +460,11 @@ describe('the combat lines', () => {
     );
   });
 
-  test.each([['dash', 'esprinta']])('names the action %s as %s', (id, phrase) => {
+  test.each([
+    ['dash', 'esprinta'],
+    ['second-wind', 'toma aliento'],
+    ['action-surge', 'usa Acción súbita y recupera su acción'],
+  ])('names the action %s as %s', (id, phrase) => {
     expect(textOf(effect({ what: 'action', actionId: id }))).toBe(phrase);
   });
 

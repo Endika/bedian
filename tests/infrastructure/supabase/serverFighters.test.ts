@@ -53,6 +53,7 @@ function setup({
   reply = null as { data: null; error: { code: string } | null } | null,
   loads = true,
   statsOf = ((id) => (id === 'srd-5.2' ? srdCombatStats : null)) as CombatStatsOf,
+  wearReply = { data: [], error: null } as { data: object[] | null; error: object | null },
   homebrewSetup = {} as Parameters<typeof homebrewApi>[0],
 } = {}) {
   const asked: { ids: readonly string[]; profile: string }[] = [];
@@ -71,12 +72,26 @@ function setup({
       }),
     }),
   };
+  const worn: (readonly string[])[] = [];
+  const wear = {
+    select: (columns: string) => ({
+      in: async (column: string, ids: readonly string[]) => {
+        expect([columns, column]).toStrictEqual(['character_id, spent_features', 'character_id']);
+        worn.push(ids);
+        return wearReply;
+      },
+    }),
+  };
   const api = {
     from: (name: string) =>
-      name === 'characters' ? sheets.from(name) : table.api.from(name as 'campaigns'),
+      name === 'character_wear'
+        ? wear
+        : name === 'characters'
+          ? sheets.from(name)
+          : table.api.from(name as 'campaigns'),
   } as unknown as ServerFightersApi;
   const fighters = createServerFighters(api, { load: async () => (loads ? full : null) }, statsOf);
-  return { fighters, asked, named, decided: table.asked };
+  return { fighters, asked, named, worn, decided: table.asked };
 }
 
 const at = (overrides: Parameters<typeof boardToken>[0]) => boardToken(overrides);
@@ -332,5 +347,51 @@ describe('the fighters of a board', () => {
         'sheet lookup failed',
       );
     }
+  });
+});
+
+describe('the features a fighter counts between rests', () => {
+  const columns = toColumns(
+    makeCharacter({
+      id: HERO,
+      classes: [{ classId: 'fighter', subclassId: null, level: 2, hitPointRolls: [] }],
+    }),
+  );
+  const rows = [sheet(HERO, columns.data)];
+  const featuresOf = async (over: Parameters<typeof setup>[0]) => {
+    const { fighters, worn } = setup({ rows, ...over });
+    const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
+    return { worn, spent: found.get('t1')?.features?.map(({ id, spent }) => [id, spent]) };
+  };
+
+  test('come with what it has spent, which is none until it uses them', async () => {
+    const wearReply = {
+      data: [{ character_id: HERO, spent_features: { 'second-wind': 1 } }],
+      error: null,
+    };
+    expect(await featuresOf({ wearReply })).toStrictEqual({
+      worn: [[HERO]],
+      spent: [
+        ['second-wind', 1],
+        ['action-surge', 0],
+      ],
+    });
+    expect((await featuresOf({})).spent).toStrictEqual([
+      ['second-wind', 0],
+      ['action-surge', 0],
+    ]);
+  });
+
+  test('are not asked for when nobody has any, and a failure to read them is told', async () => {
+    const plain = makeCharacter({
+      id: HERO,
+      classes: [{ classId: 'wizard', subclassId: null, level: 2, hitPointRolls: [] }],
+    });
+    const { worn, spent } = await featuresOf({ rows: [sheet(HERO, toColumns(plain).data)] });
+    expect([worn, spent]).toStrictEqual([[], []]);
+    const failed = 'wear lookup failed';
+    const row = { character_id: HERO, spent_features: {} };
+    await expect(featuresOf({ wearReply: { data: null, error: null } })).rejects.toThrow(failed);
+    await expect(featuresOf({ wearReply: { data: [row], error: {} } })).rejects.toThrow(failed);
   });
 });

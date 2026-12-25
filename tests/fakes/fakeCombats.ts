@@ -30,6 +30,8 @@ export type FakeCombats = CombatStore & {
   temporaries: Map<string, number>;
   /** The conditions that the last combat to end took with it, or null while none has ended. */
   ended: readonly string[] | null;
+  /** The features used, in order. */
+  uses: { characterId: string; featureId: string; max: number }[];
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */
@@ -61,6 +63,7 @@ const rested: Omit<
   disengaged: false,
   dodging: false,
   reactionUsed: false,
+  surged: false,
 };
 
 /** What a creature is born with in the order: its turn fresh, and no switch or fall. */
@@ -95,6 +98,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     ended: null,
     keys: [],
     temporaries: new Map(),
+    uses: [],
     crashOn: (call) => crashes.add(call),
     beforeApply: (run) => {
       hook = run;
@@ -164,6 +168,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         row.disengaged = row.disengaged || (change.disengaged ?? false);
         row.dodging = row.dodging || (change.dodging ?? false);
         row.reactionUsed = row.reactionUsed || (change.reactionUsed ?? false);
+        if (change.surged) Object.assign(row, { surged: true, actionUsed: false, attacksMade: 0 });
       }
       for (const sheet of input.sheets) {
         for (const token of boards.board.tokens) {
@@ -173,6 +178,9 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         }
         if (sheet.temporary !== undefined) fake.temporaries.set(sheet.characterId, sheet.temporary);
       }
+      fake.uses.push(
+        ...input.sheets.flatMap(({ characterId, use }) => (use ? [{ characterId, ...use }] : [])),
+      );
       if (input.tokens.length > 0 || input.spent.length > 0) boards.board.version += 1;
       fake.keys.push(input.requestKey);
       fake.events.push(...input.events);

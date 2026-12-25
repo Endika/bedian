@@ -1,9 +1,11 @@
 // Generated from src/domain/mechanics/srd/combatStats.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../character/Character.ts';
+import type { FeatureUses } from '../../character/ClassFeatures.ts';
 import type { WeaponAttackStats } from '../../character/DerivedStats.ts';
 import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable.ts';
+import { fighterFeatures } from './fighterFeatures.ts';
 import { srdDerivation } from './srdDerivation.ts';
 import { srdHomebrew } from './srdHomebrew.ts';
 
@@ -22,6 +24,8 @@ export type CharacterCombatStats = {
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
+  /** What it can do a number of times between rests. */
+  features: readonly FeatureUses[];
 };
 
 /** Every species a character can be of is one. */
@@ -50,5 +54,6 @@ export function srdCombatStats(
       effect.kind === 'resistance' ? [effect.damageTypeId] : [],
     ),
     creatureTypeId: CHARACTER_TYPE,
+    features: fighterFeatures(character, profile),
   };
 }

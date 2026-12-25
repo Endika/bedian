@@ -23,6 +23,10 @@ export type ActError =
   | 'no_line_of_sight'
   | 'turn_moved'
   | 'not_prone'
+  | 'unknown_feature'
+  | 'no_uses_left'
+  | 'action_left'
+  | 'at_full_health'
   | CombatRollFailure;
 
 /** Everything one act does, to be written in one step: what changes, what it spends, the lines, and what the person is told. */

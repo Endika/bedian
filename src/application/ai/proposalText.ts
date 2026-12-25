@@ -18,6 +18,8 @@ const ACTIONS: Readonly<Record<string, string>> = {
   dodge: 'esquivar',
   stand: 'levantarse',
   other: 'gastar la acción',
+  'second-wind': 'tomar aliento',
+  'action-surge': 'usar Acción súbita',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;

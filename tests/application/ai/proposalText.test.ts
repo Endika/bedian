@@ -210,6 +210,14 @@ describe('describeCall', () => {
     expect(say('take_action', { tokenId: 't1', action: 'dodge' })).toBe(
       'Mara usa su turno para esquivar',
     );
+    expect(
+      ['second-wind', 'action-surge'].map((action) =>
+        say('take_action', { tokenId: 't1', action }),
+      ),
+    ).toStrictEqual([
+      'Mara usa su turno para tomar aliento',
+      'Mara usa su turno para usar Acción súbita',
+    ]);
     expect(say('take_action', { tokenId: 't1', action: 'other' })).toBe(
       'Mara usa su turno para gastar la acción',
     );

@@ -1,5 +1,6 @@
 // Generated from src/server/combat/ports.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import type { CountedFeatureId, FeatureUses } from '../../domain/character/ClassFeatures.ts';
 import type { Defences } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AbilityId } from '../../domain/rules/RuleProfile.ts';
 import type { EventActor } from '../gamelog/ports.ts';
@@ -32,6 +33,8 @@ export type CombatantRow = {
   disengaged: boolean;
   dodging: boolean;
   reactionUsed: boolean;
+  /** Whether it has used Action Surge in this turn, which it does once a turn at most. */
+  surged: boolean;
   /** Whether its player keeps the reaction for something else, so that it makes no opportunity attack. */
   holdReaction: boolean;
   /** The round in which it fell in its own turn, whose end does not roll its first death save; null if it has not. */
@@ -90,10 +93,18 @@ export type SpentChange = {
   disengaged?: boolean;
   dodging?: boolean;
   reactionUsed?: boolean;
+  /** Gives the action back, with its attacks, and says that it has been given back. */
+  surged?: true;
 };
 
 /** What changes on the sheet of a character; a key left out stays as it is. */
-export type SheetChange = { characterId: string; current?: number; temporary?: number };
+export type SheetChange = {
+  characterId: string;
+  current?: number;
+  temporary?: number;
+  /** A feature it uses once, of those it may use `max` times between rests. */
+  use?: { featureId: CountedFeatureId; max: number };
+};
 
 export type BeginResult =
   | { ok: true; combatId: string }
@@ -222,6 +233,8 @@ export type FighterSave = {
 };
 
 export type Fighter = {
+  /** What it can do a number of times between rests, and how many it has spent. */
+  features?: readonly (FeatureUses & { spent: number })[];
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;

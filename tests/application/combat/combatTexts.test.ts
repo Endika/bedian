@@ -58,6 +58,10 @@ describe('the text of an error', () => {
     no_line_of_sight: 'Algo se interpone entre las dos criaturas: no hay línea de visión.',
     nothing_left: 'Ya no te queda eso en este turno.',
     not_prone: 'Esta criatura ya está de pie.',
+    unknown_feature: 'Esta criatura no tiene ese rasgo.',
+    no_uses_left: 'No quedan usos: vuelven al descansar.',
+    action_left: 'Todavía te queda la acción: gástala antes.',
+    at_full_health: 'No le falta ningún punto de golpe.',
     turn_moved:
       'El turno ha pasado mientras tanto: no se ha hecho nada. Mira el combate y vuelve a intentarlo.',
     token_down: 'Alguna de las fichas está caída y no puede combatir.',

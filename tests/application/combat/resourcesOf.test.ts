@@ -12,8 +12,15 @@ const fresh: Resources = {
   holdReaction: false,
   threats: [],
   attacksLeft: 1,
+  features: [],
 };
-const spent: Resources = { ...fresh, movementLeftFeet: 0, action: false, attacksLeft: 0 };
+const spent: Resources = {
+  ...fresh,
+  movementLeftFeet: 0,
+  action: false,
+  attacksLeft: 0,
+  features: [],
+};
 
 describe('what a creature of a slot has left', () => {
   test('is what the slot says when the server does not tell the creatures apart', () => {

@@ -21,6 +21,7 @@ const resources = (holdReaction: boolean): Resources => ({
   holdReaction,
   threats: [],
   attacksLeft: 1,
+  features: [],
 });
 
 const aria = boardToken({ id: 'a', label: 'Aria', side: 'party', ownerId: 'u1' });

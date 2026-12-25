@@ -1,16 +1,22 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
-import type { Act, ActionId, CombatEntry, CombatView } from './CombatGateway';
+import type { FeatureLeft } from '../../domain/character/ClassFeatures';
+import type { Act, ActionId, CombatEntry, CombatView, Resources } from './CombatGateway';
 import {
+  ACTION_FIRST,
   ACTION_LABELS,
+  AT_FULL_HEALTH,
   attacksLeftText,
   currentEntry,
   ECONOMY_LABELS,
   movementText,
+  NO_BONUS_LEFT,
   NO_MOVEMENT_LEFT,
   NO_MOVEMENT_TO_STAND,
+  NO_USES_LEFT,
   STILL_MOVES,
   spentText,
+  usesText,
 } from './combatTexts';
 import { resourcesOf } from './resourcesOf';
 
@@ -67,6 +73,20 @@ const action = (id: ActionId, why: string | null): BarAction => ({
   why,
 });
 
+const featureWhy = (feature: FeatureLeft, actor: BoardToken, left: Resources): string | null => {
+  if (feature.left === 0) return NO_USES_LEFT;
+  if (feature.id === 'action-surge') {
+    return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
+  }
+  if (!left.bonus) return NO_BONUS_LEFT;
+  return actor.hpCurrent === actor.hpMax ? AT_FULL_HEALTH : null;
+};
+
+const featureAction = (feature: FeatureLeft, actor: BoardToken, left: Resources): BarAction => ({
+  ...action(feature.id, featureWhy(feature, actor, left)),
+  label: usesText(ACTION_LABELS[feature.id], feature.left),
+});
+
 /**
  * The bar of the turn, or null when the person has none to play: the slot in turn must be theirs (or one the
  * game master plays) and the server must have told them what it has left, and the board must show a creature of it.
@@ -105,6 +125,7 @@ export function turnBar(combat: CombatView | null, inputs: BarInputs): TurnBar |
       ...(left.action
         ? [action('dash', null), action('disengage', null), action('dodge', null)]
         : []),
+      ...left.features.map((feature) => featureAction(feature, actor, left)),
     ],
   };
 }

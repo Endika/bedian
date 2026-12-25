@@ -1,4 +1,5 @@
 import { TOKEN_SIDES } from '../../domain/board/GridMap';
+import { COUNTED_FEATURES } from '../../domain/character/ClassFeatures';
 import {
   boolean,
   fields,
@@ -39,6 +40,10 @@ const resources: Parser<Resources> = fields({
   holdReaction: optional(boolean, false),
   threats: optional(list(fields({ tokenId: string, reachFeet: integer })), []),
   attacksLeft: integer,
+  features: optional(
+    list(fields({ id: literal(...COUNTED_FEATURES), left: integer, max: integer })),
+    [],
+  ),
 });
 
 const combat: Parser<CombatView> = fields({

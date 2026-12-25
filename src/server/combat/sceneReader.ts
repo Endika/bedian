@@ -95,7 +95,7 @@ function creatureOf(token: BoardToken, reading: Reading): BriefCreature {
       token.exhaustion > 0
         ? [...token.conditions, `exhaustion ${token.exhaustion}`]
         : token.conditions,
-    resources: resourcesOf(reading.policy, token, row, fighter.attacksPerAction),
+    resources: resourcesOf(reading.policy, token, row, fighter),
     attacks: fighter.attacks ?? [],
     saves: (fighter.saves ?? []).map(({ name, abilityId, dc, damage, halfOnSuccess }) => ({
       name,

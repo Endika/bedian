@@ -2,6 +2,7 @@ import type { ActionAct } from './actBody';
 import type { ActContext, PlanReply } from './actContext';
 import { effectLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
+import { planFeature } from './featurePlan';
 import type { SpentChange, TokenChange } from './ports';
 
 const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChange, 'tokenId'>> = {
@@ -14,9 +15,12 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
 /**
  * An action of the turn that is not an attack: dash, disengage, dodge or one the rules of the table do not name (binding a wound,
  * using an object), which only says that the creature acts; they all take the action (or the bonus action),
- * or standing up from prone, which takes no action and costs a part of the movement of the turn.
+ * or standing up from prone, which takes no action and costs a part of the movement of the turn. A feature the character
+ * counts between rests is asked for in the same way: see `planFeature`.
  */
 export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanReply<object>> {
+  const { action } = act;
+  if (action === 'second-wind' || action === 'action-surge') return planFeature(ctx, action);
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const allowance = policy.allowance(
@@ -24,7 +28,7 @@ export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanR
     { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
   );
 
-  if (act.action === 'stand') {
+  if (action === 'stand') {
     if (!token.conditions.includes('prone')) return { ok: false, error: 'not_prone' };
     if (!allowance.canAct) return { ok: false, error: 'cannot_act' };
     const left = allowance.movementFeet + row.dashes * allowance.dashFeet - row.movedFeet;
@@ -58,10 +62,10 @@ export async function planAction(ctx: ActContext, act: ActionAct): Promise<PlanR
     plan: {
       tokens: [],
       sheets: [],
-      spent: [{ ...spentWhole(act.economy, token.id), ...SPENT_BY[act.action] }],
+      spent: [{ ...spentWhole(act.economy, token.id), ...SPENT_BY[action] }],
       events: await effectLines(
         actor,
-        act.action === 'other' ? { what: 'action' } : { what: 'action', actionId: act.action },
+        action === 'other' ? { what: 'action' } : { what: 'action', actionId: action },
         token,
         null,
         ctx.nextId,

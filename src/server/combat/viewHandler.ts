@@ -5,7 +5,7 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports';
 import { isUuid } from '../ids';
 import { parseViewBody } from './combatBody';
-import type { CombatantRow, CombatStore, Controller, Fighters } from './ports';
+import type { CombatantRow, CombatStore, Controller, Fighter, Fighters } from './ports';
 import { type Threat, threatsTo } from './reactors';
 import { type Member, type Slot, slotsOf } from './turnOrder';
 
@@ -137,7 +137,7 @@ export function createViewHandler(deps: ViewHandlerDeps) {
           policy,
           member.token,
           member.row,
-          skills.get(member.token.id)?.attacksPerAction ?? 1,
+          skills.get(member.token.id) ?? PLAIN_SKILL,
           threatsTo(member.token, member.row, everyone, policy),
         );
       return {
@@ -153,11 +153,15 @@ export function createViewHandler(deps: ViewHandlerDeps) {
   };
 }
 
+type Skill = Pick<Fighter, 'attacksPerAction' | 'features'>;
+
+const PLAIN_SKILL: Skill = { attacksPerAction: 1 };
+
 export function resourcesOf(
   policy: CombatPolicy,
   token: BoardToken,
   row: CombatantRow,
-  attacksPerAction: number,
+  { attacksPerAction, features }: Skill,
   threats?: Threat[],
 ): Resources {
   const allowance = policy.allowance(
@@ -174,6 +178,9 @@ export function resourcesOf(
     reaction: allowance.canReact && !row.reactionUsed,
     holdReaction: row.holdReaction,
     ...(threats && { threats }),
+    ...(features && {
+      features: features.map(({ id, max, spent }) => ({ id, max, left: Math.max(0, max - spent) })),
+    }),
     attacksLeft: started
       ? Math.max(0, allowance.attacksPerAction - row.attacksMade)
       : row.actionUsed

@@ -41,6 +41,8 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   dash: 'esprinta',
   disengage: 'se destraba',
   dodge: 'esquiva',
+  'second-wind': 'toma aliento',
+  'action-surge': 'usa Acción súbita y recupera su acción',
 };
 
 /** What the result of an attack is called in words. */

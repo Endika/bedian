@@ -57,6 +57,7 @@ const resources = (changes: Partial<Resources> = {}): Resources => ({
   holdReaction: false,
   threats: [],
   attacksLeft: 1,
+  features: [],
   ...changes,
 });
 
@@ -172,7 +173,7 @@ describe('the bar of the turn', () => {
   });
 
   test('puts away what the spent action paid for, and says one may still move', async () => {
-    await table(createFakeCombat(ownTurn({ action: false, attacksLeft: 0 })));
+    await table(createFakeCombat(ownTurn({ action: false, attacksLeft: 0, features: [] })));
     const group = await bar();
     expect(within(group).queryAllByRole('button')).toHaveLength(0);
     expect(within(group).getByText('Acción gastada')).toBeTruthy();
@@ -455,7 +456,7 @@ describe('«Atacar»', () => {
   });
 
   test('is put away when the turn has no attack left', async () => {
-    await sheetTable(createFakeCombat(ownTurn({ action: false, attacksLeft: 0 })));
+    await sheetTable(createFakeCombat(ownTurn({ action: false, attacksLeft: 0, features: [] })));
     await bar();
     expect(screen.queryByRole('button', { name: /^Atacar/ })).toBeNull();
   });

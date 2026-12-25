@@ -1,5 +1,6 @@
 // Generated from src/domain/combat/CombatBrief.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { TokenSide } from '../board/GridMap.ts';
+import type { FeatureLeft } from '../character/ClassFeatures.ts';
 
 /** What a creature has left of its turn, in feet. */
 export type TurnResources = {
@@ -14,6 +15,8 @@ export type TurnResources = {
   /** The creatures the person sees that would attack this one if it walked out of their reach, and how far each reaches. */
   threats?: { tokenId: string; reachFeet: number }[];
   attacksLeft: number;
+  /** The features it counts between rests, with the uses it has left. */
+  features?: readonly FeatureLeft[];
 };
 
 /** One slot of the order as a reader is told it: `name` is null for a slot it does not see. */

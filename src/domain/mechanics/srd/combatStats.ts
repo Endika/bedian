@@ -1,8 +1,10 @@
 import type { Character } from '../../character/Character';
+import type { FeatureUses } from '../../character/ClassFeatures';
 import type { WeaponAttackStats } from '../../character/DerivedStats';
 import { homebrewEffects } from '../../character/Homebrew';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable';
+import { fighterFeatures } from './fighterFeatures';
 import { srdDerivation } from './srdDerivation';
 import { srdHomebrew } from './srdHomebrew';
 
@@ -21,6 +23,8 @@ export type CharacterCombatStats = {
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
+  /** What it can do a number of times between rests. */
+  features: readonly FeatureUses[];
 };
 
 /** Every species a character can be of is one. */
@@ -49,5 +53,6 @@ export function srdCombatStats(
       effect.kind === 'resistance' ? [effect.damageTypeId] : [],
     ),
     creatureTypeId: CHARACTER_TYPE,
+    features: fighterFeatures(character, profile),
   };
 }

@@ -135,6 +135,7 @@ describe('the combat of a campaign', () => {
     disengaged: true,
     dodging: true,
     reaction_used: true,
+    surged: true,
     hold_reaction: true,
     fell_round: 2,
   };
@@ -165,6 +166,7 @@ describe('the combat of a campaign', () => {
           disengaged: true,
           dodging: true,
           reactionUsed: true,
+          surged: true,
           holdReaction: true,
           fellRound: 2,
         },
@@ -272,7 +274,10 @@ describe('applying what happens in a turn', () => {
       },
       { id: 't2' },
     ],
-    sheets: [{ characterId: 'ch1', current: 1, temporary: 0 }, { characterId: 'ch2' }],
+    sheets: [
+      { characterId: 'ch1', current: 1, temporary: 0 },
+      { characterId: 'ch2', use: { featureId: 'second-wind' as const, max: 3 } },
+    ],
     spent: [
       {
         tokenId: 't1',
@@ -285,7 +290,7 @@ describe('applying what happens in a turn', () => {
         dodging: false,
         reactionUsed: true,
       },
-      { tokenId: 't2' },
+      { tokenId: 't2', surged: true as const },
     ],
     events: [LINE],
   };
@@ -312,7 +317,10 @@ describe('applying what happens in a turn', () => {
         },
         { id: 't2' },
       ],
-      p_sheets: [{ character_id: 'ch1', current: 1, temporary: 0 }, { character_id: 'ch2' }],
+      p_sheets: [
+        { character_id: 'ch1', current: 1, temporary: 0 },
+        { character_id: 'ch2', use: { feature: 'second-wind', max: 3 } },
+      ],
       p_spent: [
         {
           token_id: 't1',
@@ -325,7 +333,7 @@ describe('applying what happens in a turn', () => {
           dodging: false,
           reaction_used: true,
         },
-        { token_id: 't2' },
+        { token_id: 't2', surged: true },
       ],
       p_events: [EVENT_ROWS[0]],
     });

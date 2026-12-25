@@ -190,6 +190,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
                 disengaged: false,
                 dodging: false,
                 reaction_used: false,
+                surged: false,
               },
             ]),
         };
