@@ -130,5 +130,6 @@ export function renderCombat(brief: CombatBrief, unit: DistanceUnit): string {
           ),
           ...shared('Saves they ask for', creatures, (c) => c.saves.map(saveText).join(' | ')),
         ]),
+    'Hit points are as of now: every blow the recent turns tell is off them already. Never apply it again, nor ask a player how many are left.',
   ].join('\n');
 }

@@ -41,6 +41,9 @@ const creature = (overrides: Partial<BriefCreature> = {}): BriefCreature => ({
   ...overrides,
 });
 
+const AS_OF_NOW =
+  'Hit points are as of now: every blow the recent turns tell is off them already. Never apply it again, nor ask a player how many are left.';
+
 const brief = (overrides: Partial<CombatBrief> = {}): CombatBrief => ({
   round: 2,
   slots: [],
@@ -58,7 +61,7 @@ describe('the order of a combat', () => {
         'ft',
       ),
     ).toBe(
-      '# Combat\nRound 2. Order, the turn now marked with >: 1 "Aria" (party); > 2 "Goblin" (foe)',
+      `# Combat\nRound 2. Order, the turn now marked with >: 1 "Aria" (party); > 2 "Goblin" (foe)\n${AS_OF_NOW}`,
     );
   });
 
@@ -75,7 +78,7 @@ describe('the order of a combat', () => {
         'ft',
       ),
     ).toBe(
-      '# Combat\nRound 1. Order, the turn now marked with >: 1 Desconocido; 2 "Rata" x3 (foe)',
+      `# Combat\nRound 1. Order, the turn now marked with >: 1 Desconocido; 2 "Rata" x3 (foe)\n${AS_OF_NOW}`,
     );
   });
 });
@@ -101,7 +104,7 @@ describe('the creatures in turn', () => {
   });
 
   const lines = (creatures: BriefCreature[], unit: 'ft' | 'm' = 'ft') =>
-    renderCombat(brief({ creatures }), unit).split('\n').slice(2);
+    renderCombat(brief({ creatures }), unit).split('\n').slice(2, -1);
 
   test('write what a creature has: hit points, armour class, conditions and sight', () => {
     expect(

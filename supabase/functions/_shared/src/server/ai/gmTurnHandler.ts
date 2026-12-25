@@ -87,6 +87,10 @@ const LOOSE_BLOWS = new Set(['request_roll', 'creature_roll', 'apply_damage']);
 const WAITS_ITS_TURN =
   'the combat has just begun and initiative says who acts first: the blow that started it is made in the turn of who strikes it. Roll nothing now: tell how the fight breaks out, and no result of any blow';
 
+const ROLLS = new Set(['request_roll', 'creature_roll']);
+const MAYBE_TAKEN =
+  'nobody rolled this damage in this turn. If a blow or a saving throw already told dealt it, it is off the hit points: do not apply it. Only if it is damage nobody has taken yet, send its "dice", or this same call again when it is fixed';
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -138,12 +142,20 @@ export function playGmTurn<Tool extends { name: string }>(
     return succeed(call, { ends: true });
   };
   let began = false;
+  let rolled = false;
+  const doubted = new Set<string>();
   const run: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
     if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
+    const tokenId = call.args.tokenId as string;
+    const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
+    if (context.combat && unrolled && !doubted.has(tokenId)) {
+      doubted.add(tokenId);
+      return fail(call, 'maybe_taken', {}, MAYBE_TAKEN);
+    }
     const result = await play(table, call);
     if (result.ok && call.name === 'start_combat') began = true;
-    const tokenId = call.args.tokenId as string;
+    if (result.ok && ROLLS.has(call.name)) rolled = true;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
       speakers.add(tokenId);
     }
