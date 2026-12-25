@@ -47,6 +47,7 @@ const STATUS_OF = {
   unknown_feature: 409,
   no_uses_left: 409,
   action_left: 409,
+  at_full_health: 409,
   not_uploaded: 409,
   nothing_left: 409,
   quota_exceeded: 409,
