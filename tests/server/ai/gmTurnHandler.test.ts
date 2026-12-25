@@ -1477,6 +1477,64 @@ describe('the turns of a combat', () => {
     });
   });
 
+  describe('the turn of a creature that does nothing', () => {
+    const idle = { narration: say('El capitán agoniza y no actúa.') };
+    const captain = boardToken({ side: 'foe', label: 'Capitán', hpCurrent: 27, hpMax: 58 });
+    const passing = async (
+      steps: readonly Step[],
+      plays = true,
+      token = captain,
+      earlier: readonly string[] = [],
+    ) => {
+      const other = boardToken({ ...captain, id: T2, label: 'Goblin' });
+      const played = setup({ steps, boardOverrides: { tokens: [token, other] } });
+      played.combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const reply = await playGmTurn(
+        played.deps,
+        context({ combat: { combatId: 'k1', round: 1, position: 1, plays }, earlier }),
+        scene,
+      );
+      return { reply: ok(reply), requests: played.requests, calls: played.combat.calls };
+    };
+
+    test('is asked for once more, and what it does then is what is told', async () => {
+      const { reply, requests, calls } = await passing([
+        idle,
+        { narration: say('El capitán ruge y golpea.'), toolCalls: [attack('a1')] },
+        { narration: say('El capitán ruge y golpea.') },
+      ]);
+      expect(JSON.stringify(requests[1])).toContain(
+        '- nothing was done: Capitán has 27 hit points left, on their feet and able to fight. If the recent turns told a fall, they were wrong: tell how they get up or show they were never beaten, and call attack, force_save or move_token now',
+      );
+      expect(calls.filter(({ method }) => method === 'act')).toHaveLength(1);
+      expect(reply.blocks).toStrictEqual(say('El capitán ruge y golpea.'));
+    });
+
+    test('is told that it is on its feet even when what it said was told already', async () => {
+      const told = ['El capitán agoniza y no actúa.'];
+      const { requests } = await passing([idle, idle], true, captain, told);
+      expect(JSON.stringify(requests[1])).toContain('Capitán has 27 hit points left');
+    });
+
+    test('ends when it does nothing again, and is not asked for of a player', async () => {
+      expect((await passing([idle, idle, idle])).requests).toHaveLength(2);
+      expect((await passing([idle, idle], false)).requests).toHaveLength(1);
+    });
+
+    test.each([
+      ['is down', { hpCurrent: 0 }],
+      ['has surrendered', { conditions: ['surrendered'] }],
+      ['counts no hit points', { hpCurrent: null }],
+    ])('is not asked for of who %s', async (_, more) => {
+      expect((await passing([idle, idle], true, { ...captain, ...more })).requests).toHaveLength(1);
+    });
+
+    test('is not asked for of who has acted already', async () => {
+      const acted = { narration: say('Golpea.'), toolCalls: [attack('a1')] };
+      expect((await passing([acted, idle, idle])).requests).toHaveLength(2);
+    });
+  });
+
   describe('the end of a combat', () => {
     const end = (id: string): RawToolCall => ({ id, name: 'end_combat', arguments: {} });
     const foe = boardToken({ side: 'foe', visibleToParty: true, label: 'Capitán' });

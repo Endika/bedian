@@ -42,7 +42,7 @@ const creature = (overrides: Partial<BriefCreature> = {}): BriefCreature => ({
 });
 
 const AS_OF_NOW =
-  'Hit points are as of now: every blow the recent turns tell is off them already. Never apply it again, nor ask a player how many are left.';
+  'Hit points are as of now: every blow the recent turns tell is off them already. Never apply it again, nor ask a player how many are left. Whoever has any left is on their feet and acts in their turn, even if they were told fallen.';
 
 const brief = (overrides: Partial<CombatBrief> = {}): CombatBrief => ({
   round: 2,

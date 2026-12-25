@@ -1,6 +1,7 @@
 // Generated from src/server/ai/gmTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import { foesInSight } from '../combat/foesInSight.ts';
+import { isUp } from '../combat/standing.ts';
 import { restrictToCombatant } from './combatantToolRunner.ts';
 import { isGameMasterOfBoard } from './gmAccess.ts';
 import { parseGmBody } from './gmBody.ts';
@@ -99,6 +100,9 @@ const SPARED =
 const stillStanding = (names: string): string =>
   `${names} still on their feet, not fallen nor surrendered, whatever was told: go on with the fight. Only if it is over by words, or because one side leaves, call it again`;
 
+const UP_AND_FIGHTING =
+  ', on their feet and able to fight. If the recent turns told a fall, they were wrong: tell how they get up or show they were never beaten, and call attack, force_save or move_token now';
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -173,6 +177,16 @@ export function playGmTurn<Tool extends { name: string }>(
       .map(({ label }) => label)
       .join(', ');
   };
+  const upInTurn = async (): Promise<string | undefined> => {
+    const turn = await deps.combat.turn(context.campaignId);
+    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
+    const up = tokens
+      .filter(
+        (token) => turn?.tokenIds.includes(token.id) && token.hpCurrent !== null && isUp(token),
+      )
+      .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
+    return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
+  };
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
@@ -218,6 +232,7 @@ export function playGmTurn<Tool extends { name: string }>(
       earlier: context.earlier,
       stepKey: context.stepKey,
       maySayNothing: combat?.plays === true,
+      ...(combat?.plays ? { ifIdle: upInTurn } : {}),
       closes,
     },
   );
