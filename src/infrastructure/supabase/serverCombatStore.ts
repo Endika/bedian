@@ -1,3 +1,4 @@
+import type { GmMode } from '../../domain/campaign/tableSettings';
 import type {
   AdvanceResult,
   ApplyOutsideResult,
@@ -70,7 +71,7 @@ type CastRow = {
  */
 export type ServerCombatApi = {
   from(table: 'campaigns'): {
-    select(columns: 'owner_id, profile_id, active_board_id'): {
+    select(columns: 'owner_id, profile_id, gm_mode, active_board_id'): {
       eq(
         column: 'id',
         value: string,
@@ -78,6 +79,7 @@ export type ServerCombatApi = {
         maybeSingle(): Reply<{
           owner_id: string;
           profile_id: string;
+          gm_mode: GmMode;
           active_board_id: string | null;
         }>;
       };
@@ -221,7 +223,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
     async campaignOf(campaignId): Promise<CombatCampaign | null> {
       const { data, error } = await api
         .from('campaigns')
-        .select('owner_id, profile_id, active_board_id')
+        .select('owner_id, profile_id, gm_mode, active_board_id')
         .eq('id', campaignId)
         .maybeSingle();
       if (error) throw new Error('campaign lookup failed');
@@ -229,6 +231,7 @@ export function createServerCombatStore(api: ServerCombatApi): CombatStore {
         ? {
             ownerId: data.owner_id,
             profileId: data.profile_id,
+            gmMode: data.gm_mode,
             activeBoardId: data.active_board_id,
           }
         : null;

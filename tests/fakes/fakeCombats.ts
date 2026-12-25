@@ -92,7 +92,12 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
     if (crashes.delete(call)) throw new Error(`${call} crashed`);
   };
   const fake: FakeCombats = {
-    campaign: { ownerId: 'owner', profileId: 'srd-5.2', activeBoardId: boards.board.id },
+    campaign: {
+      ownerId: 'owner',
+      profileId: 'srd-5.2',
+      gmMode: 'ia',
+      activeBoardId: boards.board.id,
+    },
     events: [],
     combat: null,
     ended: null,

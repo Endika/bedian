@@ -8,6 +8,7 @@ import {
   hasNothingToPlay,
   hasStandingFoe,
   nextStop,
+  playersAreDown,
   slotsOf,
 } from '../../../src/server/combat/turnOrder';
 import { board, boardToken } from '../board/boardFixtures';
@@ -174,5 +175,26 @@ describe('a slot with nothing to play', () => {
   test('has only such allies in it', () => {
     const slot = currentSlot(combat([row(1, 1), row(2, 1)]), board({ tokens: [ally(), hero(2)] }));
     expect(hasNothingToPlay(slot)).toBe(false);
+  });
+});
+
+describe('the players are down', () => {
+  const player = (n: number, position: number) => ({
+    ...row(n, position),
+    controller: 'player' as const,
+  });
+  const down = (rows: CombatantRow[], tokens: BoardToken[], position = 3) =>
+    playersAreDown(combat(rows, 1, position), board({ tokens }));
+  const rows = [player(1, 1), player(2, 2), row(3, 3)];
+
+  test('when none of their characters is on its feet, or on the board', () => {
+    expect(down(rows, [hero(1, 0), hero(2, 0), foe(3)])).toBe(true);
+    expect(down(rows, [hero(1, 0), foe(3)])).toBe(true);
+  });
+
+  test('and not while one stands, in the turn of one of them, or where no player fights', () => {
+    expect(down(rows, [hero(1, 0), hero(2), foe(3)])).toBe(false);
+    expect(down(rows, [hero(1, 0), hero(2, 0), foe(3)], 2)).toBe(false);
+    expect(down([row(3, 3)], [foe(3)])).toBe(false);
   });
 });

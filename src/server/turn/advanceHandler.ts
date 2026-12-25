@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { boolean, fields, optional, reader } from '../../domain/shared/schema';
 import type { CompanionSceneSource } from '../ai/companionPorts';
 import { type CompanionTurnPlayDeps, playCompanionTurn } from '../ai/companionTurnHandler';
 import type { SceneSource } from '../ai/gmPorts';
@@ -7,7 +8,7 @@ import type { Clock } from '../ai/ports';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError, TurnReply } from '../ai/turnLoop';
 import type { BoardStore, CampaignRoles } from '../board/ports';
-import { parseCampaignBody } from '../body';
+import { uuid } from '../body';
 import type { AiCombat } from '../combat/aiCombat';
 import { eventsOf } from './stepEvents';
 import type {
@@ -24,8 +25,11 @@ import type {
 /** What was done: the game master's turn (a turn passed on with no model counts), the proposal of the copilot, a companion's turn, or nothing. */
 export type AdvanceRan = 'gm' | 'proposal' | 'companion' | 'none';
 
-/** What the caller does next: ask again at once, wait for a retry or for a person, or leave it. */
-export type AdvanceNext = 'run' | 'wait' | 'idle';
+/**
+ * What the caller does next: ask again at once, wait for a retry or for a person, leave it, or `ask` the people of the
+ * table whether the combat goes on with none of their characters on its feet.
+ */
+export type AdvanceNext = 'run' | 'wait' | 'idle' | 'ask';
 
 export type AdvanceReply =
   | { ok: true; ran: AdvanceRan; next: AdvanceNext }
@@ -53,6 +57,9 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   /** Called with a short fixed code, never with text from a person or a model. */
   log(code: string): void;
 };
+
+/** `goOn` is a person who wants to see the combat go on although no character of a player is on its feet. */
+const parseAdvanceBody = reader(fields({ campaignId: uuid, goOn: optional(boolean, false) }));
 
 type Outcome =
   { ok: true; events: StepEvent[]; proposalId: string | null } | { ok: false; error: StepFailure };
@@ -248,6 +255,12 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     }
   }
 
+  /** Whether the next step is for the people of the table to ask for: not while a step they asked for is under way. */
+  async function waitsForPeople(campaignId: string): Promise<boolean> {
+    if (!deps.modelConfigured || !(await deps.combat.playsAlone(campaignId))) return false;
+    return (await deps.turns.position(campaignId))?.busy !== true;
+  }
+
   /** Whether the step is the turn of an ally that has nothing to play; a turn that cannot be looked at is played. */
   async function isIdle(campaignId: string, { combat, gmMode }: TurnClaim): Promise<boolean> {
     if (combat?.kind !== 'foe' || gmMode !== 'ia') return false;
@@ -278,11 +291,14 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
   }
 
   return async (userId: string, body: unknown): Promise<AdvanceReply> => {
-    const request = parseCampaignBody(body);
+    const request = parseAdvanceBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
     const { campaignId } = request;
     if ((await deps.roles.roleOf(campaignId, userId)) === null) {
       return { ok: false, error: 'not_found' };
+    }
+    if (!request.goOn && (await waitsForPeople(campaignId))) {
+      return { ok: true, ran: 'none', next: 'ask' };
     }
     const claim = await deps.turns.claim(campaignId, deps.leaseSeconds);
     if (claim === null) return answer('none', null, campaignId);
