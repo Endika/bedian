@@ -109,8 +109,8 @@ export type SheetChange = {
   characterId: string;
   current?: number;
   temporary?: number;
-  /** The counter it spends one of, which goes up to `max` between rests. */
-  use?: { counterId: string; max: number };
+  /** The counter it spends of, one unless `uses` says how many, which goes up to `max` between rests. */
+  use?: { counterId: string; max: number; uses?: number };
 };
 
 export type BeginResult =

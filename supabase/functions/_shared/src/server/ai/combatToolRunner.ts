@@ -83,7 +83,7 @@ function saveAct(args: Args): unknown {
 const actionAct = (args: Args): unknown => ({
   kind: 'action',
   action: args.action,
-  ...given(args, 'economy'),
+  ...given(args, 'economy', 'targetId', 'amount'),
 });
 
 const WHY_REFUSED: Partial<Record<string, string>> = {

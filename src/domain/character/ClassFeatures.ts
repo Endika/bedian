@@ -12,6 +12,8 @@ export const CLASS_FEATURES = [
   'wild-shape',
   'innate-sorcery',
   'reckless-attack',
+  'lay-on-hands',
+  'cure-poison',
 ] as const;
 
 export type ClassFeatureId = (typeof CLASS_FEATURES)[number];
@@ -30,6 +32,8 @@ export type ClassFeature = {
   economy: 'action' | 'bonus' | 'none';
   /** Null for a feature that is used as often as the turn allows. */
   counter: FeatureCounter | null;
+  /** How many of its counter each use spends, when it is not one. */
+  cost?: number;
   /** What it rolls to heal, if it heals. */
   healing?: string;
 };

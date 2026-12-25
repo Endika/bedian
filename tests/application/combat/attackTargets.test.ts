@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { distanceFeet, targetChoices } from '../../../src/application/combat/attackTargets';
+import {
+  distanceFeet,
+  targetChoices,
+  touchChoices,
+} from '../../../src/application/combat/attackTargets';
 import { boardToken } from '../../server/board/boardFixtures';
 
 const at = (id: string, x: number, y: number, extra = {}) =>
@@ -62,5 +66,41 @@ describe('the creatures that may be attacked', () => {
     expect(
       targetChoices(me, [byState, byPoints, below, standing], 'm', 5).map(({ id }) => id),
     ).toStrictEqual(['ok']);
+  });
+});
+
+describe('those a feature may touch', () => {
+  const hurt = { side: 'party', hpCurrent: 3, hpMax: 10 } as const;
+  const me = at('me', 1, 1, hurt);
+  const near = at('near', 2, 1, { ...hurt, label: 'Bran' });
+  const ids = (tokens: Parameters<typeof touchChoices>[1], needs: 'hurt' | 'poisoned' = 'hurt') =>
+    touchChoices(me, tokens, 5, needs).map(({ id }) => id);
+
+  test('are itself first and then who is beside it, with the hit points when they are known', () => {
+    const unknown = at('who', 0, 0, { side: 'neutral', label: 'Zoe', hpCurrent: null });
+    expect(touchChoices(me, [unknown, near, me], 5, 'hurt')).toStrictEqual([
+      { id: 'me', name: 'me', label: 'me (3/10 PG)', feet: 0, allied: true },
+      { id: 'near', name: 'Bran', label: 'Bran (3/10 PG)', feet: 5, allied: true },
+      { id: 'who', name: 'Zoe', label: 'Zoe', feet: 5, allied: true },
+    ]);
+  });
+
+  test('are no foe, nor scenery, nor the dead, nor who is far or whole', () => {
+    const foe = at('foe', 2, 2, { ...hurt, side: 'foe' });
+    const statue = at('statue', 2, 0, { ...hurt, side: 'ambient' });
+    const dead = at('dead', 0, 1, {
+      ...hurt,
+      hpCurrent: 0,
+      characterId: 'ch',
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    const far = at('far', 3, 1, hurt);
+    const whole = at('whole', 1, 2, { ...hurt, hpCurrent: 10 });
+    expect(ids([foe, statue, dead, far, whole, near])).toStrictEqual(['near']);
+  });
+
+  test('are the poisoned ones, for what cures a poison', () => {
+    const sick = at('sick', 1, 2, { side: 'party', conditions: ['poisoned'] });
+    expect(ids([me, near, sick], 'poisoned')).toStrictEqual(['sick']);
   });
 });

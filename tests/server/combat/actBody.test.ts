@@ -146,4 +146,7 @@ test('an action is one of the list, never as a reaction', () => {
   const dash = { kind: 'action', action: 'dash', economy: 'bonus' };
   expect(act(dash)).toStrictEqual(dash);
   expect(slipsThrough(act, dash, { action: ['hide'], economy: ['reaction'] })).toStrictEqual([]);
+  const hands = { ...dash, action: 'lay-on-hands', targetId: id(4), amount: 5 };
+  expect(act(hands)).toStrictEqual(hands);
+  expect(slipsThrough(act, hands, { targetId: ['bran'], amount: [0, 101, 2.5] })).toStrictEqual([]);
 });

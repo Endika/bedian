@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
 import type { FighterAttack } from '../../../src/server/combat/ports';
 import { aria, bodyOf, fight, ok, refused } from './fight';
-import { ANA, ARIA, BEN, BRAN, GM, GOB1, ORC } from './world';
+import { ANA, ARIA, BEN, BRAN, GM, GOB1, ORC, SHADE } from './world';
 
 type Own = ClassFeature & { spent: number };
 const feature = (
@@ -275,5 +275,127 @@ describe('reckless attack', () => {
     const stunned = await barbarian();
     stunned.token(ARIA).conditions = ['stunned'];
     expect(await dare(stunned)).toStrictEqual(refused('cannot_act'));
+  });
+});
+
+describe('laying on hands', () => {
+  const hands = (spent: number) => ({
+    counter: { id: 'lay-on-hands', max: 15, onShortRest: 0 },
+    economy: 'bonus' as const,
+    spent,
+  });
+  const paladin = async (spent = 0) => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, {
+      ...aria,
+      features: [
+        { id: 'lay-on-hands', ...hands(spent) },
+        { id: 'cure-poison', cost: 5, ...hands(spent) },
+      ],
+    });
+    Object.assign(w.token(ARIA), { hpCurrent: 20, hpMax: 28 });
+    Object.assign(w.token(BRAN), { hpCurrent: 4, hpMax: 12 });
+    return w;
+  };
+  type Paladin = Awaited<ReturnType<typeof paladin>>;
+  const lay = (w: Paladin, over: object = {}) =>
+    w.act(ANA, { kind: 'action', action: 'lay-on-hands', ...over });
+  const cure = (w: Paladin, over: object = {}) =>
+    w.act(ANA, { kind: 'action', action: 'cure-poison', ...over });
+  const used = (w: Paladin) => w.combats.uses.map(({ uses = 1 }) => uses);
+
+  test('heals the one it touches as much as it lacks, and takes that from the pool', async () => {
+    const w = await paladin();
+    ok(await lay(w, { targetId: BRAN }));
+    expect(w.token(BRAN).hpCurrent).toBe(12);
+    expect(w.combats.uses).toStrictEqual([
+      { characterId: w.token(ARIA).characterId, counterId: 'lay-on-hands', max: 15, uses: 8 },
+    ]);
+    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false });
+    expect(w.requests()).toHaveLength(0);
+    expect(w.lines().map((line) => bodyOf(line))).toMatchObject([
+      { what: 'action', action_id: 'lay-on-hands', who: { token_id: ARIA } },
+      { what: 'heal', amount: 8, who: { token_id: BRAN } },
+    ]);
+  });
+
+  test('heals its own creature when nobody is named, with a single change of its sheet', async () => {
+    const w = await paladin();
+    const sheets: unknown[] = [];
+    const real = w.combats.apply;
+    w.combats.apply = async (input) => {
+      sheets.push(...input.sheets);
+      return real(input);
+    };
+    ok(await lay(w));
+    expect(w.token(ARIA).hpCurrent).toBe(28);
+    expect(sheets).toStrictEqual([
+      {
+        characterId: w.token(ARIA).characterId,
+        current: 28,
+        use: { counterId: 'lay-on-hands', max: 15, uses: 8 },
+      },
+    ]);
+  });
+
+  test('gives no more than it is asked, than the target lacks, nor than is left', async () => {
+    const asked = await paladin();
+    ok(await lay(asked, { targetId: BRAN, amount: 3 }));
+    expect([asked.token(BRAN).hpCurrent, ...used(asked)]).toStrictEqual([7, 3]);
+    const plenty = await paladin();
+    ok(await lay(plenty, { targetId: BRAN, amount: 14 }));
+    expect([plenty.token(BRAN).hpCurrent, ...used(plenty)]).toStrictEqual([12, 8]);
+    const poor = await paladin(13);
+    ok(await lay(poor, { targetId: BRAN, amount: 8 }));
+    expect([poor.token(BRAN).hpCurrent, ...used(poor)]).toStrictEqual([6, 2]);
+    expect(await lay(await paladin(15))).toStrictEqual(refused('no_uses_left'));
+  });
+
+  test('wakes who was dying', async () => {
+    const w = await paladin();
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      conditions: ['unconscious', 'prone'],
+      deathSaves: { successes: 1, failures: 2, stable: false },
+    });
+    ok(await lay(w, { targetId: BRAN, amount: 1 }));
+    expect(w.token(BRAN)).toMatchObject({
+      hpCurrent: 1,
+      conditions: ['prone'],
+      deathSaves: { successes: 0, failures: 0, stable: false },
+    });
+  });
+
+  test('touches only a living creature beside it, with no wall between, that lacks something', async () => {
+    const w = await paladin();
+    expect(await lay(w, { targetId: SHADE })).toStrictEqual(refused('target_not_found'));
+    w.token(BRAN).x = 1;
+    w.token(BRAN).y = 3;
+    expect(await lay(w, { targetId: BRAN })).toStrictEqual(refused('out_of_range'));
+    Object.assign(w.token(BRAN), { x: 0, y: 1, hpCurrent: 12 });
+    expect(await lay(w, { targetId: BRAN })).toStrictEqual(refused('at_full_health'));
+    w.token(BRAN).hpCurrent = null;
+    expect(await lay(w, { targetId: BRAN })).toStrictEqual(refused('invalid_target'));
+    Object.assign(w.token(BRAN), {
+      hpCurrent: 0,
+      deathSaves: { successes: 0, failures: 3, stable: false },
+    });
+    expect(await lay(w, { targetId: BRAN })).toStrictEqual(refused('invalid_target'));
+    expect(w.combats.uses).toStrictEqual([]);
+  });
+
+  test('ends a poisoning for five of its points', async () => {
+    const w = await paladin();
+    expect(await cure(w, { targetId: BRAN })).toStrictEqual(refused('not_poisoned'));
+    w.token(BRAN).conditions = ['prone', 'poisoned'];
+    ok(await cure(w, { targetId: BRAN }));
+    expect(w.token(BRAN)).toMatchObject({ conditions: ['prone'], hpCurrent: 4 });
+    expect(used(w)).toStrictEqual([5]);
+    expect(bodyOf(w.lines().at(-1) as never)).toMatchObject({
+      what: 'condition_off',
+      condition_id: 'poisoned',
+      who: { token_id: BRAN },
+    });
+    expect(await cure(await paladin(11))).toStrictEqual(refused('no_uses_left'));
   });
 });

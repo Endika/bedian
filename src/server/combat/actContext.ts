@@ -27,6 +27,7 @@ export type ActError =
   | 'action_left'
   | 'already_active'
   | 'at_full_health'
+  | 'not_poisoned'
   | CombatRollFailure;
 
 /** Everything one act does, to be written in one step: what changes, what it spends, the lines, and what the person is told. */
