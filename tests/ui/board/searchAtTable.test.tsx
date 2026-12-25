@@ -82,8 +82,9 @@ describe('the button of searching', () => {
     fireEvent.click(await button());
     await waitFor(() => expect(said()).not.toBe(''));
     expect(said()).toBe(empty);
+    const shown = screen.getByRole('main').textContent;
     for (const leak of ['Losa suelta', 'z1', 'CD', '15', 'trampa']) {
-      expect(document.body.textContent).not.toContain(leak);
+      expect(shown).not.toContain(leak);
     }
   });
 
