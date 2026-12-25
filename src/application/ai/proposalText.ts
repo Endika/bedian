@@ -32,6 +32,9 @@ const ACTIONS: Readonly<Record<string, string>> = {
   'reckless-attack': 'atacar de forma temeraria',
   'lay-on-hands': 'imponer las manos',
   'cure-poison': 'quitar un veneno con sus manos',
+  'bonus-strike': 'dar un golpe adicional',
+  'flurry-of-blows': 'lanzar una Ráfaga de golpes',
+  'flurry-strike': 'dar otro golpe de la ráfaga',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;

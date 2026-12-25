@@ -14,6 +14,9 @@ export const CLASS_FEATURES = [
   'reckless-attack',
   'lay-on-hands',
   'cure-poison',
+  'bonus-strike',
+  'flurry-of-blows',
+  'flurry-strike',
 ] as const;
 
 export type ClassFeatureId = (typeof CLASS_FEATURES)[number];
@@ -36,6 +39,8 @@ export type ClassFeature = {
   cost?: number;
   /** What it rolls to heal, if it heals. */
   healing?: string;
+  /** The attack it makes, and how many times it may in the turn it is used. */
+  strike?: { weaponId: string; times: number };
 };
 
 /** What a character has spent of each counter since it last rested; one it has not used is left out. */

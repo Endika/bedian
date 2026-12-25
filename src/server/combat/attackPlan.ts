@@ -2,7 +2,7 @@ import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken
 import { canFight } from '../../domain/board/vitalStatus';
 import { isFixedDamage } from '../../domain/dice/plainDamage';
 import type { AttackMode } from '../../domain/mechanics/CombatPolicy';
-import type { AttackAct, CustomAttack } from './actBody';
+import type { AttackAct, CustomAttack, Economy } from './actBody';
 import type { ActContext, PlanReply } from './actContext';
 import { attackSpec, criticalDamage } from './attackDice';
 import {
@@ -35,6 +35,9 @@ export type AttackResult = {
 /** A custom ranged attack reaches as far as the map does, which is less than this. */
 const CUSTOM_RANGE_FEET = 1000;
 const CUSTOM_REACH_FEET = 5;
+
+/** An attack as it is asked for; one that a feature has paid for already spends nothing of the turn. */
+export type AskedAttack = Omit<AttackAct, 'kind' | 'economy'> & { economy: Economy | 'none' };
 
 type Attack = Omit<FighterAttack, 'source' | 'id'>;
 
@@ -115,7 +118,7 @@ function aim(
   { state, member, policy }: ActContext,
   { actor, target, mine }: Duel,
   attack: Attack,
-  economy: AttackAct['economy'],
+  economy: AskedAttack['economy'],
 ):
   | { ok: true; reach: Reach; mode: AttackMode }
   | {
@@ -170,7 +173,7 @@ function sneakOf(
   { actor, target, mine }: Duel,
   attack: Attack,
   mode: AttackMode['mode'],
-  economy: AttackAct['economy'],
+  economy: AskedAttack['economy'],
 ): Attack['damage'] {
   const [first] = attack.damage;
   const spent = economy !== 'reaction' && member.row.marks.includes('sneak-attack');
@@ -287,7 +290,7 @@ const OUTCOMES = { critical: 'crit', hit: 'hit', miss: 'miss' } as const;
  */
 export async function planAttack(
   ctx: ActContext,
-  act: Omit<AttackAct, 'kind'>,
+  act: AskedAttack,
 ): Promise<PlanReply<AttackResult>> {
   const { policy, role } = ctx;
   if ('custom' in act.source && role !== 'gm') return { ok: false, error: 'forbidden' };

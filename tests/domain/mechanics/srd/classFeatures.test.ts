@@ -44,12 +44,35 @@ describe('the features of a class', () => {
   });
 
   test('of a monk spend the same points, from level 2, and any rest gives them all back', () => {
-    expect(has('monk', 1)).toStrictEqual([]);
+    expect(has('monk', 1)).toStrictEqual([['bonus-strike', 'bonus']]);
     expect(has('monk', 5)).toStrictEqual([
+      ['bonus-strike', 'bonus'],
+      ['flurry-of-blows', 'bonus', 'focus', 5, 5],
+      ['flurry-strike', 'none'],
       ['bonus-dash', 'bonus'],
       ['bonus-disengage', 'bonus'],
       ['patient-defense', 'bonus', 'focus', 5, 5],
       ['step-of-the-wind', 'bonus', 'focus', 5, 5],
+    ]);
+  });
+
+  test('of a monk strike with its body, twice in a flurry and thrice from level 10', () => {
+    const strikes = (level: number, over: Partial<Character> = {}) =>
+      classFeatures(of('monk', level, over), full, 0).flatMap(({ id, strike }) =>
+        strike ? [[id, strike.weaponId, strike.times]] : [],
+      );
+    const body = 'unarmed-strike';
+    expect(strikes(9)).toStrictEqual([
+      ['bonus-strike', body, 1],
+      ['flurry-of-blows', body, 2],
+      ['flurry-strike', body, 2],
+    ]);
+    expect(strikes(10).map(([, , times]) => times)).toStrictEqual([1, 3, 3]);
+    const armoured = { equipment: [worn('leather-armor')] };
+    expect(strikes(1, armoured)).toStrictEqual([]);
+    expect(strikes(2, armoured).map(([id]) => id)).toStrictEqual([
+      'flurry-of-blows',
+      'flurry-strike',
     ]);
   });
 
@@ -105,6 +128,9 @@ describe('the features of a class', () => {
     expect(both(['rogue', 2], ['monk', 2]).map(([id]) => id)).toStrictEqual([
       'bonus-dash',
       'bonus-disengage',
+      'bonus-strike',
+      'flurry-of-blows',
+      'flurry-strike',
       'patient-defense',
       'step-of-the-wind',
     ]);

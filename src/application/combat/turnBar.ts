@@ -30,8 +30,8 @@ export type BarAction = {
   act: Act;
   /** Why it cannot be done now, or null when it can. */
   why: string | null;
-  /** Whom it is for, when it is for somebody who is chosen. */
-  touch?: { needs: Touch; pool: number | null };
+  /** Whom it is for, when it is for somebody who is chosen: a creature to strike, or one that needs it. */
+  touch?: { needs: Touch | 'strike'; pool: number | null };
 };
 
 export type SpentChip = { id: keyof typeof ECONOMY_LABELS; text: string };
@@ -86,17 +86,20 @@ const featureWhy = (
 ): string | null => {
   if (uses?.left === 0) return NO_USES_LEFT;
   if (id === 'reckless-attack') return left.action ? null : NO_ACTION_LEFT;
-  if (economy === 'none') return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
+  if (id === 'action-surge') return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
   if (id === 'rage' && actor.conditions.includes(RAGING)) return ALREADY_RAGING;
   if (economy === 'action') return left.action ? null : NO_ACTION_LEFT;
-  if (!left.bonus) return NO_BONUS_LEFT;
+  if (economy === 'bonus' && !left.bonus) return NO_BONUS_LEFT;
   return id === 'second-wind' && actor.hpCurrent === actor.hpMax ? AT_FULL_HEALTH : null;
 };
 
 /** The features that touch a creature, and which it is for. */
-const TOUCHES: Partial<Record<ActionId, Touch>> = {
+const TOUCHES: Partial<Record<ActionId, Touch | 'strike'>> = {
   'lay-on-hands': 'hurt',
   'cure-poison': 'poisoned',
+  'bonus-strike': 'strike',
+  'flurry-of-blows': 'strike',
+  'flurry-strike': 'strike',
 };
 
 const featureAction = (feature: FeatureLeft, actor: BoardToken, left: Resources): BarAction => {
