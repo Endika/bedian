@@ -54,6 +54,23 @@ test('a spell of the sheet spends a slot, of the level asked for', () => {
   });
 });
 
+test('a spell that harms is not cast before the combat, and the model is told to open it', () => {
+  const wizard = makeCharacter({
+    classes: [classLevels('wizard', 3)],
+    spells: {
+      byClass: { wizard: { cantripIds: [], preparedIds: ['magic-missile'], spellbookIds: [] } },
+      bonusCantripIds: {},
+    },
+  });
+  const cast = { name: 'cast_spell', args: { spellId: 'magic-missile' } };
+  expect(awardOfCall(cast, wizard, profile, true)).toStrictEqual({
+    ok: false,
+    code: 'combat_first',
+    detail: expect.stringContaining('start_combat'),
+  });
+  expect(awardOfCall(cast, wizard, profile)).toMatchObject({ ok: true });
+});
+
 test('says why it cannot be, for the model to tell it', () => {
   expect(read('change_coins', { currency: 'gp', amount: 0 })).toStrictEqual({
     ok: false,

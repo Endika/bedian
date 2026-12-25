@@ -6,7 +6,8 @@ import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry';
 import type { FreeSpell, SheetFacts } from '../../domain/mechanics/SheetLayout';
 import type { RuleProfile, Spell } from '../../domain/rules/RuleProfile';
 
-export type CastRefusal = 'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks';
+export type CastRefusal =
+  'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks' | 'combat_first';
 
 export type Cast =
   | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
@@ -31,6 +32,27 @@ export function readySpells(character: Character, profile: RuleProfile): Spell[]
   return profile.spells.filter(({ id }) => ids.has(id));
 }
 
+/** The dice the text of a spell names. */
+export const diceOf = ({ description }: Pick<Spell, 'description'>): string[] => [
+  ...new Set(description.match(/\d+d\d+/g) ?? []),
+];
+
+/** What is rolled for a spell to take effect, by its text. */
+export const rollsOf = ({ description }: Pick<Spell, 'description'>): ('attack' | 'save')[] => [
+  ...(/ataques? de conjuro/.test(description) ? (['attack'] as const) : []),
+  ...(/tiradas? de salvación/.test(description) ? (['save'] as const) : []),
+];
+
+/**
+ * Whether a spell is cast in a moment to hurt somebody, by its text: its dice of damage are for a target or for whoever
+ * fails. One that only says what goes wrong with it, such as a teleport, is not.
+ */
+export const isHarmful = (spell: Pick<Spell, 'castingTime' | 'description'>): boolean =>
+  spell.castingTime.startsWith('Acción') &&
+  (rollsOf(spell).length > 0
+    ? diceOf(spell).length > 0 && spell.description.includes('daño')
+    : /\d+d\d+[^.]* de daño[^.]* al objetivo/.test(spell.description));
+
 export type FreeSpellLeft = FreeSpell & { readonly left: number | null };
 
 /** The spells a character casts without a slot, with how many times are left of those that are counted. */
@@ -47,12 +69,22 @@ export const freeSpellsLeft = (character: Character, profile: RuleProfile): Free
 export function castSpell(
   character: Character,
   profile: RuleProfile,
-  { spellId, level = 1 }: { readonly spellId: string; readonly level?: number | undefined },
+  {
+    spellId,
+    level = 1,
+    beforeCombat = false,
+  }: {
+    readonly spellId: string;
+    readonly level?: number | undefined;
+    /** Whether foes stand in sight and no combat runs yet, when a harmful spell would come to nothing. */
+    readonly beforeCombat?: boolean;
+  },
 ): Cast {
   const refused = (code: CastRefusal): Cast => ({ ok: false, code });
   const spell = readySpells(character, profile).find(({ id }) => id === spellId);
   if (spell === undefined) return refused('spell_not_ready');
   if (spell.level === 0) return refused('no_slot_needed');
+  if (beforeCombat && isHarmful(spell)) return refused('combat_first');
   const stats = deriveStats(character, profile);
   if (stats.spellcastingBlocked) return refused('armor_blocks');
   const free = freeSpellsLeft(character, profile).find((one) => one.spellId === spellId);

@@ -57,6 +57,24 @@ test('writes what the character carries over the sheet it read, and says what it
   ]);
 });
 
+test('tells the reading of the call whether the combat has yet to begin', async () => {
+  const asked: unknown[] = [];
+  const run = createAward({
+    readCall: (...args) => {
+      asked.push(args[3]);
+      return { ok: false, code: 'combat_first', detail: 'open the fight' };
+    },
+    profiles: { load: async () => srdProfile },
+    awards: {
+      sheet: async () => ({ character: makeCharacter({}), profileId: 'srd-5.2', updatedAt: 't' }),
+      done: async () => false,
+      write: async () => 'written',
+    },
+  });
+  expect(await run(context, CALL, 'key', true)).toMatchObject({ ok: false, code: 'combat_first' });
+  expect(asked).toStrictEqual([true]);
+});
+
 test('works it out again over a sheet that changed meanwhile, and gives up after three times', async () => {
   const twice = setup({ stale: 2 });
   expect(await twice.give()).toMatchObject({ ok: true });
