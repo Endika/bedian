@@ -113,7 +113,7 @@ export function createServerSceneSource({
       const turns = given ?? turnsOf(authorOf(seated, userId), input);
       const rooms = await roomsAt(boardId);
       const walking = tokens.filter(looksForParty);
-      const knows = rooms.length > 0 ? await data.known() : () => false;
+      const knows = rooms.length > 0 && (await data.known());
       return {
         blocks: buildContext(
           {
@@ -128,7 +128,7 @@ export function createServerSceneSource({
                 (token) => token.side === 'neutral' && !token.hidden && !token.visibleToParty,
               ),
               found: await foundBy(found, boardId, walking),
-              ...(rooms.length > 0 && {
+              ...(knows && {
                 rooms: describeRooms(map, rooms, walking, knows),
                 doors: describeDoors(map, walking, knows, rooms),
               }),

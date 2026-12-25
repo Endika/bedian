@@ -14,7 +14,7 @@ describe('describing the rooms', () => {
   test('tells where each seen room lies and where the party is', () => {
     const party = [
       { x: 9, y: 9 },
-      { x: 5, y: 2 },
+      { x: 5, y: 1 },
     ];
     expect(describeRooms(map, [nave, crypt], party, () => true).split('\n')).toStrictEqual([
       'Rooms the party has seen (name, columns and rows it spans):',
