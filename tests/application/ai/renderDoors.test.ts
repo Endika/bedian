@@ -87,13 +87,20 @@ describe('describing the doors', () => {
     ]);
     const party = [
       { x: 15, y: 0 },
-      { x: 10, y: 1 },
+      { x: 3, y: 3 },
     ];
     expect(linesOf(describeDoors(map, party, all))).toStrictEqual([
       '- closed between 14,0 and 15,0',
-      '- closed between 9,3 and 10,3',
       '- closed between 1,0 and 2,0',
+      '- closed between 9,3 and 10,3',
     ]);
+    const rows = doored([
+      [0, 0],
+      [1, 3],
+    ]);
+    expect(linesOf(describeDoors(rows, [{ x: 0, y: 3 }], all))[0]).toBe(
+      '- closed between 1,3 and 2,3',
+    );
     const many = doored(Array.from({ length: MAX_SCENE_DOORS + 3 }, (_, x) => [x, 0] as const));
     const told = linesOf(describeDoors(many, [{ x: 15, y: 0 }], all));
     expect(told).toHaveLength(MAX_SCENE_DOORS);

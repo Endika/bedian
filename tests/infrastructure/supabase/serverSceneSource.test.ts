@@ -1050,6 +1050,21 @@ describe('the props of the scene', () => {
     );
     expect(scene).toContain('- closed between 1,0 and 2,0');
     expect(scene).not.toContain('between 5,0');
+    const foe = tokenRow({
+      id: 't-foe',
+      side: 'foe',
+      character_id: null,
+      x: 6,
+      y: 0,
+      label: 'Gul',
+    });
+    const both = worldWith({
+      boards: ok(boards),
+      fog: exploredAt(1, 5),
+      tokens: ok([tokenRow({}), foe]),
+    });
+    const doors = (sceneOf(await setup(both).load()) as string).match(/- closed between .*/g);
+    expect(doors).toStrictEqual(['- closed between 1,0 and 2,0', '- closed between 5,0 and 6,0']);
   });
 
   test('fails the turn when the memory cannot be read from the database', async () => {
