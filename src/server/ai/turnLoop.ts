@@ -78,6 +78,8 @@ export type TurnPlay = ToolContext & {
   endsAtAcceptedNarration?: boolean;
   /** Whether nobody waits for an answer, as in the turn of a creature: then what did not happen is never told. */
   maySayNothing?: boolean;
+  /** What to say, once, to a turn that did nothing at all; nothing to let it be. */
+  ifIdle?(): Promise<string | undefined>;
   /** Whether what came of the calls of a step leaves nothing to tell that its narration did not know: the step ends the turn. */
   closes?(results: readonly ToolResult[]): boolean;
   /** Names the step: the keys of what its calls roll and write come from it and from the place of each call. */
@@ -296,6 +298,12 @@ export async function playTurn<Tool extends { name: string }>(
         describe(result, whoOf(turn.toolCalls[index] as RawToolCall, play.names ?? {})),
       ),
     );
+    const idle = !askedAgain && tools.length === 0 ? await play.ifIdle?.() : undefined;
+    if (idle) {
+      askedAgain = true;
+      feedback.push(`- nothing was done: ${idle}`);
+      continue;
+    }
     if (!askedAgain && isSilent(shapeBlocks(play.role, blocks, earlier))) {
       askedAgain = true;
       feedback.push(TOLD_ALREADY);
