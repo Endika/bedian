@@ -135,7 +135,7 @@ describe('the portrait of a token made from a monster', () => {
   });
 
   test('is none for a monster without illustration, and a character keeps its own stock portrait', () => {
-    expect(toToken(row({ monster_id: 'aboleth' })).defaultPortrait).toBeNull();
+    expect(toToken(row({ monster_id: 'unknown' })).defaultPortrait).toBeNull();
     const character = {
       portrait_asset_id: null,
       species_id: 'elf',

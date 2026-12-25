@@ -516,7 +516,7 @@ test('an illustrated monster shows its picture, and one without it shows none', 
     '/bedian/creatures/owlbear.webp',
   );
   view.unmount();
-  await open('bestiario/aboleth', { compendium });
-  await h(1, 'aboleth');
+  await open('bestiario/unknown', { compendium });
+  await h(1, 'unknown');
   expect(document.querySelector('img.item-image-large')).toBeNull();
 });
