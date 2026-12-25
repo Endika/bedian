@@ -123,7 +123,10 @@ describe('who has got up since a fall the turns tell', () => {
     buildContext(
       {
         ...baseInput(),
-        turns: [{ author: 'Máster', text: 'Milo cae desplomado, inconsciente.' }],
+        turns: [
+          { author: 'Máster', text: 'Milo cae desplomado, inconsciente.' },
+          { author: 'Runa', text: 'Le doy agua.' },
+        ],
         party: [
           { character: standing, tokenId: 't-1' },
           { character: { ...standing, name: 'Mokka' }, tokenId: null },
@@ -156,12 +159,13 @@ describe('who has got up since a fall the turns tell', () => {
 
   test('is not told in a combat, when the turns tell no fall nor when nobody has', () => {
     const fallen = { ...standing, hitPoints: { current: 0, temporary: 0 } };
+    const { dossier, scene } = baseInput();
+    expect(told({ combat: combatBrief() })?.kind).toBe('turns');
     for (const over of [
-      { combat: combatBrief() },
       { turns: [{ author: 'Máster', text: 'Milo sonríe.' }] },
       { party: [{ character: fallen, tokenId: 't-1' }] },
     ]) {
-      expect(told(over)?.content).not.toContain('# The party now');
+      expect(told(over)?.content).toBe(renderElsewhere(dossier, scene.mapId));
     }
   });
 });
