@@ -280,6 +280,7 @@ describe('applying what happens in a turn', () => {
     sheets: [
       { characterId: 'ch1', current: 1, temporary: 0 },
       { characterId: 'ch2', use: { counterId: 'second-wind', max: 3 } },
+      { characterId: 'ch3', use: { counterId: 'lay-on-hands', max: 15, uses: 4 } },
     ],
     spent: [
       {
@@ -323,6 +324,7 @@ describe('applying what happens in a turn', () => {
       p_sheets: [
         { character_id: 'ch1', current: 1, temporary: 0 },
         { character_id: 'ch2', use: { feature: 'second-wind', max: 3 } },
+        { character_id: 'ch3', use: { feature: 'lay-on-hands', max: 15, uses: 4 } },
       ],
       p_spent: [
         {

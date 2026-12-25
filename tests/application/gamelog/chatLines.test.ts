@@ -475,6 +475,12 @@ describe('the combat lines', () => {
     ['channel-divinity', 'canaliza divinidad'],
     ['wild-shape', 'usa Forma salvaje'],
     ['innate-sorcery', 'desata su Hechicería innata'],
+    ['lay-on-hands', 'impone las manos'],
+    ['cure-poison', 'impone las manos para quitar un veneno'],
+    [
+      'reckless-attack',
+      'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
+    ],
   ])('names the action %s as %s', (id, phrase) => {
     expect(textOf(effect({ what: 'action', actionId: id }))).toBe(phrase);
   });
