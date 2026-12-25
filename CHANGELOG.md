@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.316.0](https://github.com/Endika/bedian/compare/v0.315.3...v0.316.0) (2026-12-25)
+
+
+### Features
+
+* add the Sneak Attack of a rogue to its attack by itself, once a turn ([7407021](https://github.com/Endika/bedian/commit/74070213abbf5240f1f0b4accd7f0fcb418f9c75))
+
 ## [0.315.3](https://github.com/Endika/bedian/compare/v0.315.2...v0.315.3) (2026-12-25)
 
 
