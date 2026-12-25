@@ -4,6 +4,7 @@ import {
   MAX_SCENE_PROPS,
   renderCurrentPlace,
   renderDossier,
+  renderElsewhere,
   renderParty,
   renderReplyLength,
   renderRules,
@@ -159,6 +160,40 @@ describe('rendering the context', () => {
     expect(renderDossier(makeDossier())).not.toContain(id(1));
   });
 
+  describe('the places the party is not in', () => {
+    const two = makeDossier({
+      places: [
+        { ...makeLinkedDossier().places[0], id: id(2), name: 'El pozo', mapId: id(90) },
+        { ...makeLinkedDossier().places[0], id: id(3), name: 'La "ermita"', mapId: null },
+        { ...makeLinkedDossier().places[0], id: id(4), name: 'La plaza', mapId: id(92) },
+      ] as never,
+    });
+
+    test('are all but the one whose map this is, and are reached with a call', () => {
+      expect(renderElsewhere(two, id(90))).toBe(
+        [
+          '# The other places',
+          `Not on this board: "La \\"ermita\\"" (${id(3)}), "La plaza" (${id(4)}).`,
+          'When the party goes to one of them, even back to one it knows, call go_to_place first and nothing else in that answer: who was there is there still. Never play it on this board, nor spawn here who is there.',
+        ].join('\n'),
+      );
+    });
+
+    test('are all of them on a board that is the map of none', () => {
+      for (const nowhere of [null, undefined, id(99)]) {
+        expect(renderElsewhere(two, nowhere)?.split('\n')[1]).toBe(
+          `Not on this board: "El pozo" (${id(2)}), "La \\"ermita\\"" (${id(3)}), "La plaza" (${id(4)}).`,
+        );
+      }
+    });
+
+    test('are not told when there is no other, or no dossier to read', () => {
+      expect(renderElsewhere(makeLinkedDossier(), id(90))).toBeNull();
+      expect(renderElsewhere(null, id(90))).toBeNull();
+      expect(renderElsewhere('unreadable', id(90))).toBeNull();
+    });
+  });
+
   describe('the place of the dossier the party is in', () => {
     const linked = makeLinkedDossier();
 
@@ -243,14 +278,22 @@ describe('rendering the context', () => {
         'Abilities: str 8 (-1), dex 12 (+1), con 14 (+2), int 17 (+3), wis 14 (+2), cha 10 (+0)',
         'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
-        'Cantrips: acid-splash, fire-bolt, light, mage-hand, prestidigitation',
-        'Spells ready: detect-magic (1), magic-missile (1), shield (1), sleep (1)',
+        'Cantrips (dice): acid-splash (1d6), fire-bolt (1d10), light, mage-hand, prestidigitation',
+        'Spells ready (level, dice): detect-magic (1), magic-missile (1, 1d4), shield (1), sleep (1)',
         'Spell slots left: level 1: 2 of 2',
         'Equipment: dagger x2, quarterstaff x2, robe x2, spellbook, scholars-pack, calligraphers-supplies, book, parchment x8',
         'Things of the story: none',
         'Coins: 13 gp',
       ].join('\n'),
     );
+  });
+
+  test('writes every dice the text of a spell names, once each', () => {
+    const spells = full.spells.map((spell) =>
+      spell.id === 'shield' ? { ...spell, description: 'Sufre 10d6, 10d6 más o 2d12.' } : spell,
+    );
+    const wizard = [{ character: wizardCharacter(), tokenId: null }];
+    expect(renderParty(wizard, { ...full, spells }, 'm')).toContain('shield (1, 10d6, 2d12)');
   });
 
   test('says that a character carries nothing', () => {

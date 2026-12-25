@@ -12,6 +12,7 @@ import {
   type PartyMember,
   renderCurrentPlace,
   renderDossier,
+  renderElsewhere,
   renderParty,
   renderReplyLength,
   renderRules,
@@ -82,7 +83,7 @@ const peaceOf = ({ combat, scene }: ContextInput): string[] => {
 /**
  * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
  * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
- * what changes every turn (scene, turns, and the foes in sight while no combat runs). The prefix depends only on the profile, the table settings, the dossier
+ * what changes every turn (scene, turns, and out of a combat the other places and the foes in sight). The prefix depends only on the profile, the table settings, the dossier
  * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
  * point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
@@ -107,7 +108,10 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const combat = input.combat
     ? [block('scene', renderCombat(input.combat, input.table.distanceUnit), false)]
     : [];
-  const peace = peaceOf(input).map((content) => block('scene', content, false));
+  const elsewhere = input.combat ? null : renderElsewhere(input.dossier, input.scene.mapId);
+  const last = [...(elsewhere === null ? [] : [elsewhere]), ...peaceOf(input)].map((content) =>
+    block('scene', content, false),
+  );
   const sceneOf = (view: SceneView) =>
     block(
       'scene',
@@ -119,7 +123,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const costOf = (blocks: readonly ContextBlock[]) =>
     blocks.reduce((sum, b) => sum + estimateTokens(b.content), 0);
   const fixedWith = (scene: ContextBlock) =>
-    costOf([...prefix, party, scene, ...ambient, ...combat, ...peace]);
+    costOf([...prefix, party, scene, ...ambient, ...combat, ...last]);
 
   // The objects of the scene are the first thing to go when the blocks that are always sent already fill the context.
   let scene = sceneOf(input.scene);
@@ -152,6 +156,6 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...ambient,
     ...combat,
     ...(turns.length === 0 ? [] : [block('turns', renderTurns(turns), false)]),
-    ...peace,
+    ...last,
   ];
 }

@@ -1350,7 +1350,10 @@ describe('the turns of a combat', () => {
     test('keep what was told before of what did happen', async () => {
       const { deps, combat } = setup({
         steps: [
-          { narration: say('El goblin acierta.'), toolCalls: [attack('a1')] },
+          {
+            narration: say('El goblin acierta.'),
+            toolCalls: [attack('a1'), { id: 'y', name: 'dance', arguments: {} }],
+          },
           {
             narration: say('El goblin te alcanza de nuevo.'),
             toolCalls: [{ id: 'z', name: 'dance', arguments: {} }],
@@ -1433,6 +1436,34 @@ describe('the turns of a combat', () => {
     expect(combat.calls.map(({ args }) => args[1])).toStrictEqual([
       'e0000000-0000-4000-8000-000000000001',
     ]);
+  });
+
+  test('leave the blow that starts a combat for the turn of who strikes it', async () => {
+    const roll = { characterId: T1, dice: '1d20+4', reason: 'Ataque' };
+    const rolls = { id: 'r1', name: 'request_roll', arguments: roll };
+    const start = { id: 's1', name: 'start_combat', arguments: { tokenIds: [T1, T2] } };
+    const hurt = { id: 'd1', name: 'apply_damage', arguments: { tokenId: T2, amount: 5 } };
+    const heal = { id: 'h1', name: 'heal', arguments: { tokenId: T2, amount: 5 } };
+    const begun = setup({
+      steps: [{ toolCalls: [rolls, start] }, { toolCalls: [rolls, hurt, heal] }, {}],
+    });
+    begun.combat.answers.start = { ok: true, combatId: 'k1' };
+    const reply = await playGmTurn(begun.deps, context(), scene);
+    expect(
+      ok(reply).tools.map((tool) => [tool.id, 'code' in tool ? tool.code : undefined]),
+    ).toStrictEqual([
+      ['r1', undefined],
+      ['s1', undefined],
+      ['r1', 'combat_began'],
+      ['d1', 'combat_began'],
+      ['h1', 'unavailable'],
+    ]);
+    expect(JSON.stringify(begun.requests[2])).toContain(
+      'the combat has just begun and initiative says who acts first: the blow that started it is made in the turn of who strikes it. Roll nothing now: tell how the fight breaks out, and no result of any blow',
+    );
+    const refused = setup({ steps: [{ toolCalls: [start, hurt] }, {}] });
+    await playGmTurn(refused.deps, context(), scene);
+    expect(refused.combat.calls.map(({ method }) => method)).toStrictEqual(['start', 'effect']);
   });
 
   test('let no character roll in the turn of a creature', async () => {

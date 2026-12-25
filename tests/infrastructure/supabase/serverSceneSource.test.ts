@@ -920,6 +920,7 @@ describe('the dossier of the campaign', () => {
         ['rules', true, '# Campaign dossier'],
         ['scene', false, '# Party'],
         ['scene', false, '# Current scene, as the party sees it'],
+        ['scene', false, '# The other places'],
       ],
     );
     expect(dossierBlock(scene)?.content).toBe(renderDossier(makeDossier()));
@@ -940,7 +941,7 @@ describe('the dossier of the campaign', () => {
     );
     const tokens = (scene?.blocks ?? []).reduce((sum, b) => sum + estimateTokens(b.content), 0);
     expect(dossierBlock(scene)?.content.length).toBeGreaterThan(21_000);
-    expect(scene?.blocks.at(-1)?.content).toBe(
+    expect(scene?.blocks.map((b) => b.content)).toContain(
       '# Recent turns, oldest first\n[Aldara] Abro la puerta.',
     );
     expect(tokens).toBeLessThanOrEqual(SCENE_BUDGET.total);

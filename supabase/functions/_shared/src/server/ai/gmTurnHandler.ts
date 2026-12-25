@@ -82,6 +82,11 @@ export type GmTurnContext = {
 
 const END_TURN = 'end_turn';
 
+/** What a blow is played with by a model that has no attack at hand yet, in the answer that starts a combat. */
+const LOOSE_BLOWS = new Set(['request_roll', 'creature_roll', 'apply_damage']);
+const WAITS_ITS_TURN =
+  'the combat has just begun and initiative says who acts first: the blow that started it is made in the turn of who strikes it. Roll nothing now: tell how the fight breaks out, and no result of any blow';
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -132,9 +137,12 @@ export function playGmTurn<Tool extends { name: string }>(
     context.endTurn();
     return succeed(call, { ends: true });
   };
+  let began = false;
   const run: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
+    if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
     const result = await play(table, call);
+    if (result.ok && call.name === 'start_combat') began = true;
     const tokenId = call.args.tokenId as string;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
       speakers.add(tokenId);
