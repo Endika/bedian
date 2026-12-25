@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.320.1](https://github.com/Endika/bedian/compare/v0.320.0...v0.320.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* leave to the table to say whose turn comes next ([e233d7d](https://github.com/Endika/bedian/commit/e233d7de677b36cc8e7de33fa5b7e33faecae63e))
+
 ## [0.320.0](https://github.com/Endika/bedian/compare/v0.319.0...v0.320.0) (2026-12-25)
 
 
