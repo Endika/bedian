@@ -231,6 +231,9 @@ describe('describeCall', () => {
       'reckless-attack': 'atacar de forma temeraria',
       'lay-on-hands': 'imponer las manos',
       'cure-poison': 'quitar un veneno con sus manos',
+      'bonus-strike': 'dar un golpe adicional',
+      'flurry-of-blows': 'lanzar una Ráfaga de golpes',
+      'flurry-strike': 'dar otro golpe de la ráfaga',
     };
     for (const [action, text] of Object.entries(features)) {
       expect(say('take_action', { tokenId: 't1', action })).toBe(`Mara usa su turno para ${text}`);

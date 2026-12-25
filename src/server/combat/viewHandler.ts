@@ -5,7 +5,7 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports';
 import { isUuid } from '../ids';
 import { parseViewBody } from './combatBody';
-import { mayGoReckless } from './featurePlan';
+import { featuresLeft } from './featurePlan';
 import type { CombatantRow, CombatStore, Controller, Fighter, Fighters } from './ports';
 import { type Threat, threatsTo } from './reactors';
 import { type Member, type Slot, slotsOf } from './turnOrder';
@@ -179,18 +179,7 @@ export function resourcesOf(
     reaction: allowance.canReact && !row.reactionUsed,
     holdReaction: row.holdReaction,
     ...(threats && { threats }),
-    ...(features && {
-      features: features
-        .filter(({ id }) => id !== 'reckless-attack' || mayGoReckless(row))
-        .map(({ id, economy, counter, cost = 1, spent }) => ({
-          id,
-          economy,
-          uses: counter && {
-            left: Math.max(0, Math.floor((counter.max - spent) / cost)),
-            max: Math.floor(counter.max / cost),
-          },
-        })),
-    }),
+    ...(features && { features: featuresLeft(features, row) }),
     attacksLeft: started
       ? Math.max(0, allowance.attacksPerAction - row.attacksMade)
       : row.actionUsed

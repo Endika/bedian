@@ -661,6 +661,37 @@ describe('a feature that touches somebody', () => {
     );
   });
 
+  test('strikes a foe from the list, asks again before one of its side, and tells what came of it', async () => {
+    const blow = { id: 'bonus-strike', economy: 'bonus', uses: null } as const;
+    const combat = createFakeCombat(ownTurn({ features: [blow] }));
+    combat.acted = {
+      round: 3,
+      position: 1,
+      attack: { total: 17, natural: 12, outcome: 'hit', against: null, damage: 6, fell: null },
+      saves: [],
+    };
+    await table(combat, wounded);
+    const start = () => screen.getByRole('button', { name: 'Golpe adicional' });
+    await bar();
+    fireEvent.click(start());
+    const group = () =>
+      screen.getByRole('group', { name: 'Elige el objetivo de «Golpe adicional»' });
+    expect(within(group()).queryByLabelText('Puntos de golpe')).toBeNull();
+    fireEvent.click(within(group()).getByRole('button', { name: /^Aria/ }));
+    expect(combat.acts).toStrictEqual([]);
+    fireEvent.click(within(group()).getByRole('button', { name: /^Orco/ }));
+    await waitFor(() =>
+      expect(combat.acts[0]?.act).toStrictEqual({
+        kind: 'action',
+        action: 'bonus-strike',
+        targetId: ORC,
+      }),
+    );
+    expect(
+      await screen.findByText('Golpe adicional contra Orco: 17. Impacta. 6 de daño.'),
+    ).toBeTruthy();
+  });
+
   test('says when nobody needs it, and is left with Escape', async () => {
     const combat = createFakeCombat(ownTurn({ features: [hands] }));
     const group = await open(combat, (world) => {

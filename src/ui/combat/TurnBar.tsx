@@ -11,6 +11,7 @@ import {
   ACTING_WITH,
   ATTACK_LABEL,
   allyAsk,
+  NO_TARGETS,
   NOBODY_TO_TOUCH,
   NOT_A_TARGET,
   TURN_BAR_LABEL,
@@ -131,7 +132,8 @@ export function TurnBar({
   const targets: readonly TargetChoice[] =
     cellFeet === null ? [] : targetChoices(actor, tokens, unit, cellFeet);
 
-  const aimAt = async (attack: AttackChoice, target: TargetChoice) => {
+  /** Sends a blow at a creature, once the person is sure when it is of their own side, and says what came of it. */
+  const strikeAt = async (target: TargetChoice, act: Act, name: string) => {
     if (target.allied && sure !== target.id) {
       setSure(target.id);
       setSaid(allyAsk(target.name));
@@ -139,18 +141,14 @@ export function TurnBar({
     }
     setSure(null);
     setFlow(null);
-    const done = await combat.act(actor.id, {
-      kind: 'attack',
-      targetId: target.id,
-      source: attack.source,
-    });
+    const done = await combat.act(actor.id, act);
     setSaid(
-      done === null
-        ? ''
-        : attackResultText(done.attack, { attack: attack.name, target: target.name }),
+      done === null ? '' : attackResultText(done.attack, { attack: name, target: target.name }),
     );
     attackButton.current?.focus();
   };
+  const aimAt = ({ source, name }: AttackChoice, target: TargetChoice) =>
+    strikeAt(target, { kind: 'attack', targetId: target.id, source }, name);
   if (flow?.step === 'target') {
     const { attack } = flow;
     choose.current = (tokenId) => {
@@ -160,15 +158,20 @@ export function TurnBar({
     };
   }
 
+  const needs = flow?.step === 'touch' ? flow.touch.needs : null;
   const touched: readonly TargetChoice[] =
-    flow?.step === 'touch' && cellFeet !== null
-      ? touchChoices(actor, tokens, cellFeet, flow.touch.needs)
-      : [];
-  const doIt = async ({ act, label }: BarAction, aim?: { targetId: string; amount?: number }) => {
-    const done = await combat.act(actor.id, { ...act, ...aim } as Act);
-    setSaid(done === null ? '' : `${label}: hecho con ${actor.label}.`);
+    needs === null || cellFeet === null || needs === 'strike'
+      ? targets
+      : touchChoices(actor, tokens, cellFeet, needs);
+  const doIt = async (action: BarAction, aim?: { targetId: string; amount?: number }) => {
+    const done = await combat.act(actor.id, { ...action.act, ...aim } as Act);
+    setSaid(done === null ? '' : `${action.label}: hecho con ${actor.label}.`);
   };
   const touch = async (action: BarAction, target: TargetChoice) => {
+    if (needs === 'strike') {
+      await strikeAt(target, { ...action.act, targetId: target.id } as Act, action.label);
+      return;
+    }
     const points = Number.parseInt(amount, 10);
     setFlow(null);
     await doIt(action, { targetId: target.id, ...(points > 0 && { amount: points }) });
@@ -178,7 +181,7 @@ export function TurnBar({
     const { action } = flow;
     choose.current = (tokenId) => {
       const target = touched.find(({ id: known }) => known === tokenId);
-      if (target === undefined) setSaid(NOBODY_TO_TOUCH);
+      if (target === undefined) setSaid(needs === 'strike' ? NOT_A_TARGET : NOBODY_TO_TOUCH);
       else touch(action, target);
     };
   }
@@ -255,6 +258,7 @@ export function TurnBar({
                 if (blocked) return;
                 if (action.touch === undefined) return doIt(action);
                 setAmount('');
+                setSure(null);
                 setFlow({ step: 'touch', action, touch: action.touch });
               }}
             >
@@ -294,6 +298,7 @@ export function TurnBar({
           name={flow.action.label}
           targets={touched}
           pool={flow.touch.pool}
+          nobody={needs === 'strike' ? NO_TARGETS : NOBODY_TO_TOUCH}
           amount={amount}
           onAmount={setAmount}
           onTarget={(target) => touch(flow.action, target)}
