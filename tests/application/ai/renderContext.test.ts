@@ -88,8 +88,8 @@ describe('rendering the context', () => {
         'Skills: acrobatics Acrobacias (dex), animal-handling Trato con animales (wis)',
         'Classes: fighter Guerrero',
         'Species: human Humano',
-        'Conditions: Agarrado, Apresado',
-        'Damage types: Ácido, Contundente',
+        'Conditions: grappled Agarrado, restrained Apresado',
+        'Damage types: acid Ácido, bludgeoning Contundente',
       ].join('\n'),
     );
   });

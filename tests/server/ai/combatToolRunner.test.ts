@@ -154,6 +154,18 @@ describe('attack', () => {
     ).not.toHaveProperty('detail');
   });
 
+  test('says a spent action is not a spent slot', async () => {
+    const { combat, run } = setup();
+    combat.answers.act = { ok: false, error: 'nothing_left' };
+    expect(
+      await run(context('k'), call('attack', { tokenId: T1, targetId: T2, entry: 'x' })),
+    ).toMatchObject({
+      code: 'nothing_left',
+      detail:
+        'the action, bonus action or reaction it takes is spent already in this turn: this says nothing of the spell slots',
+    });
+  });
+
   test('explains a request that is not valid to the model', async () => {
     const { combat, run } = setup();
     combat.answers.act = { ok: false, error: 'invalid_request' };
@@ -164,7 +176,8 @@ describe('attack', () => {
     expect(result).toMatchObject({
       ok: false,
       code: 'invalid_request',
-      detail: 'the target, the attack or its dice do not make a valid act',
+      detail:
+        'the target, the attack, its dice or its condition do not make a valid act: a condition is sent by the id the rules list',
     });
   });
 
