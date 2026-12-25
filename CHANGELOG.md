@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.315.2](https://github.com/Endika/bedian/compare/v0.315.1...v0.315.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* raise the character that is given hit points by hand after falling or dying ([b27f8bb](https://github.com/Endika/bedian/commit/b27f8bb0241e1dc300554422689712a9def92257))
+
 ## [0.315.1](https://github.com/Endika/bedian/compare/v0.315.0...v0.315.1) (2026-12-25)
 
 
