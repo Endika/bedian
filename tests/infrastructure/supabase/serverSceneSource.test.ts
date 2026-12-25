@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { WALKS_ARE_MOVES } from '../../../src/application/ai/buildContext';
 import { validateNarration } from '../../../src/application/ai/narration';
 import { renderDossier } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
@@ -479,6 +480,7 @@ describe('the scene of a board', () => {
         'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
         'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
         '- t-aldara "Aldara" (party) at 1,2, size 1',
+        WALKS_ARE_MOVES,
       ].join('\n'),
     );
     expect(scene?.blocks.at(-1)?.content).toBe(
@@ -710,7 +712,7 @@ describe('who sees what', () => {
   test('lists the public rolls oldest first', async () => {
     const { load } = setup(worldWith({ rolls: ok([rollRow('new'), rollRow('old')]) }));
     expect(sceneOf(await load())).toMatch(
-      /Recent public rolls\..*\n- .* for "prueba old": 15, success .*\n- .* for "prueba new": 15, success \(not asked for by you\)$/,
+      /Recent public rolls\..*\n- .* for "prueba old": 15, success .*\n- .* for "prueba new": 15, success \(not asked for by you\)$/m,
     );
   });
 
@@ -1163,7 +1165,7 @@ describe('the ground the game master is told of', () => {
         tokens: ok([tokenRow({}), { ...foe, hidden }]),
       });
     expect(await groundOf(world(true))).toBeNull();
-    expect((await groundOf(world(false)))?.[0]).toBe('0: 0-25,28-52,54-59');
+    expect((await groundOf(world(false)))?.[0]).toBe('0: 0-52,54-59');
   });
 });
 

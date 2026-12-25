@@ -27,6 +27,10 @@ import {
 } from './renderContext.ts';
 import { estimateTokens, newestThatFit } from './tokenEstimate.ts';
 
+/** Said again at the end of the scene, for the model tends to tell a walk without the call when it is only in the instructions. */
+export const WALKS_ARE_MOVES =
+  'The tokens stand where this scene says until move_token moves them. If your reply tells that somebody walks, goes back or arrives, it must carry the move_token that takes them there.';
+
 export type ContextInput = {
   profile: RuleProfile;
   table: TableSettings;
@@ -146,7 +150,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
   const sceneOf = (view: SceneView) =>
     block(
       'scene',
-      [renderScene(view, profile.monsters, input.table.distanceUnit), where]
+      [renderScene(view, profile.monsters, input.table.distanceUnit), where, WALKS_ARE_MOVES]
         .filter((part) => part !== null)
         .join('\n'),
       false,

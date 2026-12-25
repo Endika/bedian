@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { buildContext, type ContextInput } from '../../../src/application/ai/buildContext';
+import {
+  buildContext,
+  type ContextInput,
+  WALKS_ARE_MOVES,
+} from '../../../src/application/ai/buildContext';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
 import { renderCombat } from '../../../src/application/ai/renderCombat';
 import {
@@ -282,7 +286,7 @@ describe('the budget', () => {
       renderRules(full),
       renderDossier(input().dossier as Dossier),
       renderParty(input().party, full, 'm'),
-      `${renderScene(input().scene, full.monsters, 'm')}\n${renderCurrentPlace(input().dossier, undefined)}`,
+      `${renderScene(input().scene, full.monsters, 'm')}\n${renderCurrentPlace(input().dossier, undefined)}\n${WALKS_ARE_MOVES}`,
       renderElsewhere(input().dossier, undefined),
     ]);
   });
@@ -351,7 +355,7 @@ describe('the objects of the scene', () => {
     const blocks = buildContext(input, { ...HUGE, total: total(input) - 1 });
     expect(sceneOf(blocks)).not.toContain('Objects in sight');
     expect(sceneOf(blocks)).toBe(
-      `${renderScene({ ...input.scene, props: [] }, full.monsters, 'm')}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}`,
+      `${renderScene({ ...input.scene, props: [] }, full.monsters, 'm')}\n${renderCurrentPlace(input.dossier, input.scene.mapId)}\n${WALKS_ARE_MOVES}`,
     );
   });
 
