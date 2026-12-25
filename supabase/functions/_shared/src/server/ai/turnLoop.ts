@@ -11,7 +11,7 @@ import type {
   TurnRole,
 } from './gmPorts.ts';
 import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner.ts';
-import { shapeBlocks, supersede } from './turnShape.ts';
+import { type ShapedBlocks, shapeBlocks, supersede } from './turnShape.ts';
 
 type BudgetScope = 'daily' | 'monthly';
 
@@ -86,6 +86,10 @@ export type TurnPlay = ToolContext & {
 const FEEDBACK_HEADER =
   'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
 
+const TARGET_FELL =
+  'your target fell to the blow before this one: choose again, as the mode of the table says';
+const TOLD_ALREADY =
+  '- narration refused: the table has read that already. Look at the scene again and tell what comes of what the player has just said, with the calls it needs.';
 const DISCARDED_CALLS =
   '- the tool calls of this step were not taken: send them again if you still want them';
 
@@ -157,6 +161,7 @@ async function runCalls<Tool extends { name: string }>(
     detail,
   });
   const results: ToolResult[] = [];
+  const felled = new Set<unknown>();
   for (const [index, raw] of calls.entries()) {
     if (index >= limits.maxCallsPerStep) {
       const detail = `at most ${limits.maxCallsPerStep} tool calls per answer`;
@@ -165,11 +170,19 @@ async function runCalls<Tool extends { name: string }>(
     }
     const verdict = validateToolCall(raw, tools);
     const callKey = stepKey === undefined ? undefined : `${stepKey}:${step}:${index}`;
-    results.push(
-      verdict.ok
-        ? await run({ userId, campaignId, boardId, callKey }, verdict.call)
-        : refused(verdict.callId, 'invalid_call', verdict.error),
-    );
+    if (!verdict.ok) {
+      results.push(refused(verdict.callId, 'invalid_call', verdict.error));
+      continue;
+    }
+    const { name, args } = verdict.call;
+    // These blows were chosen together, before anybody knew that the first would be enough.
+    if (name === 'attack' && felled.has(args.targetId)) {
+      results.push(refused(raw.id, 'target_fell', TARGET_FELL));
+      continue;
+    }
+    const result = await run({ userId, campaignId, boardId, callKey }, verdict.call);
+    if (result.data.fell !== undefined) felled.add(args.targetId);
+    results.push(result);
   }
   return results;
 }
@@ -192,12 +205,19 @@ export async function playTurn<Tool extends { name: string }>(
   const tools: ToolResult[] = [];
   const feedback: string[] = [];
   let refused = false;
+  let askedAgain = false;
   const startedAt = now();
   let steps = 0;
+
+  /** Whether all that a game master has to say was told already, in a turn that did nothing either. */
+  const isSilent = (shaped: ShapedBlocks): boolean =>
+    play.role === 'gm' && tools.length === 0 && shaped.repeated > 0 && shaped.blocks.length === 0;
 
   const finish = (stop: TurnStop): TurnReply => {
     // Stryker disable next-line ArrayDeclaration: equivalent, a one-word line is never judged a repeat, so what the default holds changes nothing
     const shaped = shapeBlocks(play.role, blocks, play.earlier ?? []);
+    // A table that is answered with an old line is better off than one that is not answered.
+    const heard = isSilent(shaped) ? blocks.slice(-1) : shaped.blocks;
     if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
     if (shaped.surplus > 0) deps.log('narration_surplus_dropped');
     return {
@@ -205,9 +225,9 @@ export async function playTurn<Tool extends { name: string }>(
       actor: 'ia',
       steps,
       stop,
-      blocks: shaped.blocks,
+      blocks: heard,
       ...(refused ? { refused: true } : {}),
-      spoke: deps.spokeEvents(shaped.blocks),
+      spoke: deps.spokeEvents(heard),
       tools: tools.map(toolReport),
     };
   };
@@ -267,6 +287,11 @@ export async function playTurn<Tool extends { name: string }>(
         describe(result, whoOf(turn.toolCalls[index] as RawToolCall, play.names ?? {})),
       ),
     );
+    if (!askedAgain && isSilent(shapeBlocks(play.role, blocks, play.earlier ?? []))) {
+      askedAgain = true;
+      feedback.push(TOLD_ALREADY);
+      continue;
+    }
     if (narration.ok && (results.length === 0 || play.endsAtAcceptedNarration)) {
       return finish('done');
     }
