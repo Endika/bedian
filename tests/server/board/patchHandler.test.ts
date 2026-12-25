@@ -345,6 +345,33 @@ describe('changing the hit points of a character', () => {
     expect(store.sheets.get(CHARACTER)).toStrictEqual({ current: 8, max: 30 });
   });
 
+  test.each([
+    ['dying', { successes: 1, failures: 2, stable: false }],
+    ['stable', { successes: 3, failures: 0, stable: true }],
+    ['dead', { successes: 0, failures: 3, stable: false }],
+  ])('puts on its feet who was %s', async (_, deathSaves) => {
+    const { store, change } = world();
+    const fallen = { deathSaves, conditions: ['prone', 'unconscious'] };
+    Object.assign(store.board.tokens[0] as BoardToken, fallen);
+    store.sheets.set(CHARACTER, { current: 0, max: 30 });
+    const raised = await change({ current: 1, max: 30 });
+    expect(raised.ok && raised.tokens.find((token) => token.id === T1)).toMatchObject({
+      hpCurrent: 1,
+      deathSaves: { successes: 0, failures: 0, stable: false },
+      conditions: ['prone'],
+    });
+  });
+
+  test('leaves who was up with the conditions they had', async () => {
+    const { store, change } = world();
+    const token = store.board.tokens[0] as BoardToken;
+    Object.assign(token, { conditions: ['unconscious'] });
+    const up = await change({ current: 8, max: 30 });
+    expect(up.ok && up.tokens.find(({ id }) => id === T1)?.conditions).toStrictEqual([
+      'unconscious',
+    ]);
+  });
+
   test('may leave it at 0 and fill it to the maximum', async () => {
     const { store, change } = world();
     expect(await change({ current: 0, max: 30 })).toMatchObject({ ok: true });
