@@ -406,11 +406,13 @@ describe('start_combat and end_combat', () => {
     ]);
   });
 
-  test('says which foes in sight joined it without being named', async () => {
+  test('says which foes in sight joined it without being named, and who stayed out', async () => {
     const { combat, run } = setup();
-    combat.answers.start = { ok: true, combatId: 'cb1', alsoIn: [T1, T2] };
+    combat.answers.start = { ok: true, combatId: 'cb1', alsoIn: [T1, T2], fallen: [T2, T1] };
     const result = await run(context('k'), call('start_combat', { tokenIds: [T1] }));
-    expect(result).toMatchObject({ data: { combatId: 'cb1', alsoIn: `${T1}, ${T2}` } });
+    expect(result).toMatchObject({
+      data: { combatId: 'cb1', alsoIn: `${T1}, ${T2}`, fallen: `${T2}, ${T1}` },
+    });
   });
 
   test('ends the combat', async () => {

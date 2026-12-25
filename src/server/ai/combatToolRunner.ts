@@ -196,6 +196,7 @@ export function createCombatTools(combat: AiCombat, newKey: () => string) {
                 combatId: reply.combatId,
                 joined: reply.joined,
                 alsoIn: reply.alsoIn?.join(', '),
+                fallen: reply.fallen?.join(', '),
               }),
             )
           : fail(call, reply.error);

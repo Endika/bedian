@@ -330,6 +330,22 @@ describe('rendering the context', () => {
     ).toThrow();
   });
 
+  test('says who has fallen of those in sight', () => {
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [
+          token({ id: 't-1', characterId: null, label: 'Huesos', side: 'foe', hpCurrent: 0 }),
+          token({ id: 't-2', characterId: null, label: 'Goblin', side: 'foe', hpCurrent: 1 }),
+        ],
+      },
+      full.monsters,
+      'm',
+    );
+    expect(scene).toContain('- t-1 "Huesos" (foe) at 3,4, size 1, down, may speak\n');
+    expect(scene).toContain('- t-2 "Goblin" (foe) at 3,4, size 1, may speak');
+  });
+
   test('writes the scene as the party sees it, and apart the people out of sight and the hidden tokens', () => {
     const scene = renderScene(
       {
