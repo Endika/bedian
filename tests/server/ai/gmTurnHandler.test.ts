@@ -1145,6 +1145,39 @@ describe('the turns without the check of the request', () => {
     expect(logs).toStrictEqual(['narration_repeat_dropped']);
   });
 
+  test('an answer that only repeats the table is asked for again, once', async () => {
+    const { deps, requests } = setup({
+      steps: [{ narration: say(GALLERY) }, { narration: say('El goblin levanta el escudo.') }],
+    });
+    const reply = ok(await playGmTurn(deps, context({ earlier: [GALLERY] }), scene));
+    expect(reply).toMatchObject({ steps: 2, stop: 'done' });
+    expect(reply.blocks).toStrictEqual(say('El goblin levanta el escudo.'));
+    expect(JSON.stringify(requests[1])).toContain(
+      'Step 1:\\n- narration refused: the table has read that already. Look at the scene again and tell what comes of what the player has just said, with the calls it needs.',
+    );
+  });
+
+  test('a table is never left without an answer: said twice again, the last one stays', async () => {
+    const { deps, requests } = setup({
+      steps: [{ narration: say(GALLERY) }, { narration: [...say(GALLERY), ...say(GALLERY)] }],
+    });
+    const reply = ok(await playGmTurn(deps, context({ earlier: [GALLERY] }), scene));
+    expect(requests).toHaveLength(2);
+    expect(reply.blocks).toStrictEqual(say(GALLERY));
+    expect(reply.spoke).toStrictEqual([]);
+  });
+
+  test('an answer that repeats the table but does something, or speaks, is not asked for again', async () => {
+    const acts = setup({
+      steps: [{ narration: say(GALLERY), toolCalls: [move('m1', T1, 3, 1)] }, { narration: [] }],
+    });
+    const acted = ok(await playGmTurn(acts.deps, context({ earlier: [GALLERY] }), scene));
+    expect(acted.blocks).toStrictEqual([]);
+    expect(JSON.stringify(acts.requests[1])).not.toContain('the table has read that already');
+    const silent = setup({ steps: [{ narration: [] }] });
+    expect(ok(await playGmTurn(silent.deps, context(), scene)).steps).toBe(1);
+  });
+
   test('propose keeps the narration shaped the same way', async () => {
     const { deps, proposals } = setup({
       steps: [{ narration: [...say(GALLERY), ...say('¿Qué hacéis?')] }],
@@ -1292,6 +1325,50 @@ describe('the turns of a combat', () => {
       await playGmTurn(deps, answering(endTurn), scene);
       expect(endTurn).not.toHaveBeenCalled();
       expect(JSON.stringify(requests[1])).toContain('not_your_turn');
+    });
+  });
+
+  describe('with several blows in one answer', () => {
+    const fighting = () =>
+      context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } });
+    const landed = (fell?: 'down') => ({
+      ok: true as const,
+      round: 1,
+      position: 1,
+      attack: { total: 17, natural: 12, outcome: 'hit' as const, damage: 7, ...(fell && { fell }) },
+    });
+    const at = (id: string, targetId: string): RawToolCall => ({
+      id,
+      name: 'attack',
+      arguments: { tokenId: T1, targetId, entry: 'Garras' },
+    });
+    const heal: RawToolCall = { id: 'h1', name: 'heal', arguments: { tokenId: T2, amount: 5 } };
+
+    test('do not strike again whoever fell to the one before, and choose again', async () => {
+      const { deps, combat, requests } = setup({
+        steps: [{ toolCalls: [at('a1', T2), at('a2', T2), at('a3', T1), heal] }, {}],
+      });
+      combat.answers.act = landed('down');
+      const reply = await playGmTurn(deps, fighting(), scene);
+      expect(combat.calls.map(({ method }) => method)).toStrictEqual(['act', 'act', 'effect']);
+      expect(reply).toMatchObject({
+        tools: [
+          { id: 'a1', ok: true },
+          { id: 'a2', ok: false, code: 'target_fell' },
+          { id: 'a3', ok: true },
+          { id: 'h1' },
+        ],
+      });
+      expect(JSON.stringify(requests[1])).toContain(
+        'your target fell to the blow before this one: choose again, as the mode of the table says',
+      );
+    });
+
+    test('strike again whoever still stands', async () => {
+      const { deps, combat } = setup({ steps: [{ toolCalls: [attack('a1'), attack('a2')] }, {}] });
+      combat.answers.act = landed();
+      await playGmTurn(deps, fighting(), scene);
+      expect(combat.calls).toHaveLength(2);
     });
   });
 

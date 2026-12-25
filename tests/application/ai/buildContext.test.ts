@@ -14,6 +14,7 @@ import {
   renderTurns,
 } from '../../../src/application/ai/renderContext';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { makeCharacter } from '../../domain/character/characterFixtures';
@@ -67,6 +68,39 @@ describe('the combat', () => {
       content: renderCombat(combatBrief(), DEFAULT_TABLE_SETTINGS.distanceUnit),
       cacheable: false,
     });
+  });
+
+  test('that is not on is told, last of all, when a foe that could fight is in sight, and only then', () => {
+    const told = (over: Partial<BoardToken>) =>
+      buildContext(
+        {
+          ...baseInput(),
+          scene: {
+            ...baseInput().scene,
+            tokens: [
+              token({}),
+              ...[
+                { id: 't-2', label: 'Orco' },
+                { id: 't-3', label: 'Lobo' },
+              ].map((one) =>
+                token({ ...one, characterId: null, side: 'foe', hpCurrent: 5, ...over }),
+              ),
+            ],
+          },
+        },
+        HUGE,
+      ).slice(-1);
+    expect(told({})).toStrictEqual([
+      {
+        kind: 'scene',
+        content:
+          '# No combat is running\nFoes on their feet that the party sees now, even if the recent turns told otherwise: "Orco" (t-2), "Lobo" (t-3).\nNobody has a turn and there is no initiative, whatever the recent turns told. Before anybody strikes a blow, call start_combat; never play an attack with request_roll, creature_roll or apply_damage.',
+        cacheable: false,
+      },
+    ]);
+    for (const over of [{ side: 'neutral' }, { hidden: true }, { hpCurrent: 0 }] as const) {
+      expect(told(over)[0]?.content).not.toContain('No combat is running');
+    }
   });
 });
 
