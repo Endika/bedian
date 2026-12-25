@@ -249,8 +249,12 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
   }
 
   /** Whether the step is the turn of an ally that has nothing to play; a turn that cannot be looked at is played. */
-  async function isIdle(campaignId: string, { combat, gmMode }: TurnClaim): Promise<boolean> {
-    if (combat?.kind !== 'foe' || gmMode !== 'ia') return false;
+  async function isIdle(
+    campaignId: string,
+    { kind }: ClaimedCombat,
+    gmMode: TurnClaim['gmMode'],
+  ): Promise<boolean> {
+    if (kind !== 'foe' || gmMode !== 'ia') return false;
     try {
       return await deps.combat.nothingToPlay(campaignId);
     } catch {
@@ -287,7 +291,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
     const claim = await deps.turns.claim(campaignId, deps.leaseSeconds);
     if (claim === null) return answer('none', null, campaignId);
     const { combat } = claim;
-    if (combat && (combat.kind === 'close' || (await isIdle(campaignId, claim)))) {
+    if (combat && (combat.kind === 'close' || (await isIdle(campaignId, combat, claim.gmMode)))) {
       return close(campaignId, claim, combat);
     }
     let ended = false;
