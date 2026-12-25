@@ -18,7 +18,7 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
 };
 
 /** What a feature does besides spending: the change of the token, the hit points it is left with and its lines. */
-type Done = Pick<Plan<object>, 'events'> & { change?: TokenChange; current?: number };
+type Done = Pick<Plan<object>, 'events'> & { change?: TokenChange; sheet?: { current: number } };
 type DoneReply = { ok: true; done: Done } | { ok: false; error: ActError };
 
 async function heal(ctx: ActContext, spec: string): Promise<DoneReply> {
@@ -38,7 +38,7 @@ async function heal(ctx: ActContext, spec: string): Promise<DoneReply> {
     ok: true,
     done: {
       change: { id: token.id, hpCurrent: hitPoints },
-      current: hitPoints,
+      sheet: { current: hitPoints },
       events: await effectLines(ctx.actor, effect, token, null, ctx.nextId),
     },
   };
@@ -70,8 +70,9 @@ export async function planFeature(
   const { token, row } = member;
   const { characterId } = token;
   const fighter = (await ctx.fighters.of(ctx.state.board, [token])).get(token.id);
-  const feature = fighter?.features?.find(({ id }) => id === featureId);
-  if (!fighter || !feature || characterId === null) return { ok: false, error: 'unknown_feature' };
+  if (!fighter || characterId === null) return { ok: false, error: 'unknown_feature' };
+  const feature = fighter.features?.find(({ id }) => id === featureId);
+  if (!feature) return { ok: false, error: 'unknown_feature' };
   const { counter, economy, healing } = feature;
   if (counter !== null && feature.spent >= counter.max) return { ok: false, error: 'no_uses_left' };
 
@@ -95,8 +96,7 @@ export async function planFeature(
     done = reply.done;
   }
   const use = counter === null ? {} : { use: { counterId: counter.id, max: counter.max } };
-  const current = done.current === undefined ? {} : { current: done.current };
-  const sheet = { ...current, ...use };
+  const sheet = { ...done.sheet, ...use };
   return {
     ok: true,
     plan: {
