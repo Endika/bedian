@@ -63,6 +63,13 @@ export type ToolRunnerDeps = MoveToolDeps &
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again';
 
+/** Whether a walk left the token where it was sent. */
+const isThere = (walked: ToolResult): boolean =>
+  walked.ok ? walked.data.stopped !== true : walked.code === 'already_there';
+
+const ONE_BY_ONE =
+  'in a combat each one walks in its own turn: send the call again with no "withIds"';
+
 /** What the table reads the dice of an effect were for. */
 const ROLLED_FOR: Readonly<Record<string, string>> = { heal: 'Curación', apply_damage: 'Daño' };
 
@@ -111,10 +118,56 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
       return token ? tool(context, call, board, token) : fail(call, 'token_not_found');
     };
 
+  /**
+   * Walks the token of the call and then, one after another, those of `withIds` to its side, or behind one that has
+   * come when there is no room left there. Nobody follows one that was stopped on the way.
+   */
+  async function walkTogether(
+    context: ToolContext,
+    call: ToolCall,
+    board: LoadedBoard,
+    token: BoardToken,
+  ): Promise<ToolResult> {
+    const others = new Set(call.args.withIds as string[] | undefined);
+    others.delete(token.id);
+    if (others.size === 0) return walk(context, call, board, token);
+    if ((await deps.combats.current(context.campaignId)) !== null) {
+      return fail(call, 'one_by_one', {}, ONE_BY_ONE);
+    }
+    const led = await walk(context, call, board, token);
+    if (!isThere(led)) return led;
+    const there = [token.id];
+    const came: string[] = [];
+    const leftBehind: string[] = [];
+    for (const id of others) {
+      const now = await boardOf(context);
+      const other = now?.tokens.find((one) => one.id === id);
+      if (!now || !other) {
+        leftBehind.push(id);
+        continue;
+      }
+      let arrived = false;
+      for (const near of there) {
+        const key = context.callKey && `${context.callKey}:${id}:${near}`;
+        const follow = { ...call, args: { tokenId: id, near } };
+        const walked = await walk({ ...context, callKey: key }, follow, now, other);
+        arrived = isThere(walked);
+        if (walked.ok || walked.code !== 'no_route_near') break;
+      }
+      (arrived ? came : leftBehind).push(other.label);
+      if (arrived) there.push(id);
+    }
+    return succeed(call, {
+      ...led.data,
+      ...(came.length > 0 && { came: came.join(', ') }),
+      ...(leftBehind.length > 0 && { leftBehind: leftBehind.join(', ') }),
+    });
+  }
+
   /** Moves a token and tells whom the party sees because of it, whom the scene the model read does not list. */
   const moveToken = onToken(async (context, call, board, token) => {
     const before = new Set(board.tokens.filter(isShownToPlayers).map(({ id }) => id));
-    const moved = await walk(context, call, board, token);
+    const moved = await walkTogether(context, call, board, token);
     if (!moved.ok) return moved;
     const after = await boardOf(context);
     const found = after?.tokens.filter((other) => isShownToPlayers(other) && !before.has(other.id));

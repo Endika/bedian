@@ -3,16 +3,25 @@ import { cellsBeside, findPathNear } from '../../../src/domain/board/findPathNea
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { context, mover, openMap, pawn } from './moveFixtures';
 
+const boxOf = ({ x, y, size }: ReturnType<typeof pawn>) => ({ x, y, width: size, height: size });
+
 const flat = (cells: readonly { x: number; y: number }[]): string =>
   cells.map(({ x, y }) => `${x},${y}`).join(' ');
 
 describe('cellsBeside', () => {
   it('lists the eight cells around a single cell for a token of one cell, row by row', () => {
-    expect(flat(cellsBeside(mover(0, 0), pawn('a', 3, 3)))).toBe('2,2 3,2 4,2 2,3 4,3 2,4 3,4 4,4');
+    expect(flat(cellsBeside(mover(0, 0), boxOf(pawn('a', 3, 3))))).toBe(
+      '2,2 3,2 4,2 2,3 4,3 2,4 3,4 4,4',
+    );
+  });
+
+  it('goes around an object that is wider than it is high', () => {
+    const cells = cellsBeside(mover(0, 0), { x: 3, y: 3, width: 2, height: 1 });
+    expect(flat(cells)).toBe('2,2 3,2 4,2 5,2 2,3 5,3 2,4 3,4 4,4 5,4');
   });
 
   it('keeps a large token clear of a target it would otherwise cover', () => {
-    const cells = cellsBeside(mover(0, 0, 2), pawn('a', 4, 4));
+    const cells = cellsBeside(mover(0, 0, 2), boxOf(pawn('a', 4, 4)));
     expect(cells).toHaveLength(12);
     expect(cells).toContainEqual({ x: 2, y: 2 });
     expect(cells).toContainEqual({ x: 3, y: 2 });
@@ -31,7 +40,7 @@ describe('cellsBeside', () => {
 
 describe('findPathNear', () => {
   const near = (map: ReturnType<typeof openMap>, token = mover(0, 0), target = pawn('a', 5, 0)) =>
-    findPathNear(map, token, target, srdMovement, context());
+    findPathNear(map, token, boxOf(target), srdMovement, context());
 
   it('ends on the cheapest cell beside the target', () => {
     const target = pawn('a', 5, 0);

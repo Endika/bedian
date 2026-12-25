@@ -1153,17 +1153,17 @@ describe('the ground the game master is told of', () => {
       id: 't-foe',
       side: 'foe',
       character_id: null,
-      x: 20,
+      x: 52,
       y: 0,
       label: 'Gul 1',
     });
     const world = (hidden: boolean) =>
       worldWith({
-        boards: ok(rocky(true, 30, [[21, 0]])),
+        boards: ok(rocky(true, 60, [[53, 0]])),
         tokens: ok([tokenRow({}), { ...foe, hidden }]),
       });
     expect(await groundOf(world(true))).toBeNull();
-    expect((await groundOf(world(false)))?.[0]).toBe('0: 0-7,14-20,22-26');
+    expect((await groundOf(world(false)))?.[0]).toBe('0: 0-25,28-52,54-59');
   });
 });
 

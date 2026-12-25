@@ -548,13 +548,13 @@ describe('the ground a companion is told of', () => {
       ...tokenRow('t-lurker', ALDARA, 'Gul 1'),
       side: 'foe',
       character_id: null,
-      x: 20,
+      x: 52,
       y: 0,
       hidden: true,
       monster_id: 'skeleton',
     } as TokenRow;
     const map = {
-      ...rock(false, 30, [[21, 0]]),
+      ...rock(false, 60, [[53, 0]]),
     };
     const tokens = [tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara')];
     const hidden = await groundOf(withMap(map, { tokens: ok([...tokens, lurker]) }));
@@ -562,7 +562,7 @@ describe('the ground a companion is told of', () => {
     const seen = await groundOf(
       withMap(map, { tokens: ok([...tokens, { ...lurker, hidden: false }]) }),
     );
-    expect(seen?.[0]).toBe('0: 0-7,14-20,22-26');
+    expect(seen?.[0]).toBe('0: 0-25,28-52,54-59');
   });
 });
 

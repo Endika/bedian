@@ -25,7 +25,10 @@ describe('the instructions of the game master about the board', () => {
 
   test('move the token of a player who says in character that it moves', () => {
     expect(rule('- When a player says in character')).toStrictEqual([
-      '- When a player says in character that their character moves somewhere ("me acerco al sarcófago"), move that token for them with move_token before you narrate it.',
+      '- When a player says in character that their character moves somewhere ("me acerco al sarcófago"), move that token for them with move_token before you narrate it. When the party goes together, send one call with the others in "withIds".',
+    ]);
+    expect(rule('- Take whoever walks')).toStrictEqual([
+      '- Take whoever walks to where the player says and no further, however far it is, in one call: to that cell or beside that object. Narrate them only as far as their tokens got: never at the end of a corridor or before an altar they have not reached.',
     ]);
   });
 

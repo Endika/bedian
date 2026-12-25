@@ -158,12 +158,13 @@ export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
   if (call.name === 'move_token') {
     const who = names[text(args.tokenId)] ?? SOMETHING;
+    const others = args.withIds === undefined ? '' : `, con ${namesList(args.withIds, names)}`;
     if (args.near !== undefined)
-      return `Mover a ${who} junto a ${names[text(args.near)] ?? SOMETHING}`;
+      return `Mover a ${who} junto a ${names[text(args.near)] ?? SOMETHING}${others}`;
     const cell = `(${text(args.x)}, ${text(args.y)})`;
     return args.free === true
       ? `Recolocar a ${who} en la casilla ${cell}, sin tener en cuenta muros ni distancia`
-      : `Mover a ${who} a la casilla ${cell}`;
+      : `Mover a ${who} a la casilla ${cell}${others}`;
   }
   if (call.name === 'search') return `Buscar con ${nameOf(args.tokenId, names)}`;
   if (call.name === 'reveal') return `Mostrar al grupo a ${nameOf(args.tokenId, names)}`;

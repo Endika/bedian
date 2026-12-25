@@ -5,8 +5,10 @@ import {
   flag,
   type GmTool,
   id,
+  ids,
   integer,
   MAX_AMOUNT,
+  MAX_LIST_ITEMS,
   MAX_TEXT_LENGTH,
   oneOf,
   text,
@@ -16,7 +18,7 @@ const MAX_ROLL_REASON = 80;
 const VISIBILITY = oneOf(['public', 'gm', 'self'], 'Who sees the result; defaults to public');
 
 export const WALKING =
-  'Move a token, to a cell with "x" and "y" or beside another token with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. It opens the closed doors on its way; a locked one stops it. The move follows the movement rules and is refused if it is not allowed. In a combat a token whose movement does not reach walks as far as it gets, and the answer says where it stopped. Walking, in a combat, out of the reach of a hostile creature that can still react provokes its opportunity attack unless the token has disengaged: the attack is made on the way, and a token that drops stops where it was hit.';
+  'Move a token, to a cell with "x" and "y" or beside another token or an object of the scene with "near" (send one of the two). The server finds the nearest free cell beside "near" and the way there. It opens the closed doors on its way; a locked one stops it. The move follows the movement rules and is refused if it is not allowed. In a combat a token whose movement does not reach walks as far as it gets, and the answer says where it stopped. Walking, in a combat, out of the reach of a hostile creature that can still react provokes its opportunity attack unless the token has disengaged: the attack is made on the way, and a token that drops stops where it was hit.';
 const REPOSITIONING =
   ' With no combat on, a token walks as far as the story takes it, in one call. Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
 
@@ -29,7 +31,12 @@ export const SCENE_TOOLS: readonly GmTool[] = [
       tokenId: id('The token to move'),
       x: coordinate('column', false),
       y: coordinate('row', false),
-      near: id('The token to stand beside, instead of "x" and "y"', false),
+      near: id('The token or the object to stand beside, instead of "x" and "y"', false),
+      withIds: ids(
+        'The other tokens that walk along, each to a free cell beside the first: send one call for a group that goes together, never one for each. Not in a combat',
+        MAX_LIST_ITEMS,
+        false,
+      ),
       free: flag(
         'True to reposition the token on "x" and "y" ignoring walls and distance; needs "x" and "y"',
       ),

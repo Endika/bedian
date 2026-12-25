@@ -67,7 +67,13 @@ const HEALING =
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   ['move_token', 'search', 'request_roll', 'heal', 'cast_spell'].includes(tool.name),
 ).map((tool) => {
-  const { free: _repositioning, unlock: _unlocking, amount: _fixed, ...args } = tool.args;
+  const {
+    free: _repositioning,
+    unlock: _unlocking,
+    withIds: _group,
+    amount: _fixed,
+    ...args
+  } = tool.args;
   if (tool.name === 'move_token') return { ...tool, description: WALKING, args };
   if (tool.name === 'cast_spell') return { ...tool, description: CASTING };
   if (tool.name === 'heal') {

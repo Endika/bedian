@@ -5,6 +5,7 @@ import type { Cell } from '../../domain/board/edges.ts';
 import { findPath, type Route } from '../../domain/board/findPath.ts';
 import { findPathNear } from '../../domain/board/findPathNear.ts';
 import { occupantsFor } from '../../domain/board/occupantsFor.ts';
+import { type Box, propBox } from '../../domain/board/props.ts';
 import { validateMove } from '../../domain/board/validateMove.ts';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { MoveReply, Stopped } from '../board/moveHandler.ts';
@@ -87,7 +88,15 @@ const contextOf = (board: LoadedBoard, token: BoardToken) => ({
   occupants: occupantsFor(board.tokens, allegianceOf(token.side)),
 });
 
-/** The way of `token` to the cell or next to the token the call names, or why there is none to walk. */
+/** The cells taken by the token or the object of the board that has the id. */
+function boxOf({ tokens, map }: LoadedBoard, id: unknown): Box | null {
+  const token = tokens.find((one) => one.id === id);
+  if (token) return { x: token.x, y: token.y, width: token.size, height: token.size };
+  const prop = map.props?.find((one) => one.id === id);
+  return prop ? propBox(prop) : null;
+}
+
+/** The way of `token` to the cell or next to the token or the object the call names, or why there is none to walk. */
 function routeFor(
   { args }: ToolCall,
   board: LoadedBoard,
@@ -107,9 +116,9 @@ function routeFor(
     return found(findPath(map, mover, cellOf(args), policy, rules), 'no_route');
   }
   if (args.near === token.id) return { ok: false, error: 'near_itself' };
-  const target = board.tokens.find(({ id }) => id === args.near);
+  const target = boxOf(board, args.near);
   if (!target) return { ok: false, error: 'near_not_found' };
-  return found(findPathNear(map, mover, toMapToken(target), policy, rules), 'no_route_near');
+  return found(findPathNear(map, mover, target, policy, rules), 'no_route_near');
 }
 
 const LOCKED_DOOR =
