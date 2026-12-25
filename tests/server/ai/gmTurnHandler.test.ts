@@ -1057,6 +1057,47 @@ describe('the turns without the check of the request', () => {
     });
   });
 
+  describe('that bring somebody into sight and speak for them', () => {
+    const spoken = async (unseenSpeakerIds: string[] | undefined, appears = true) => {
+      const { deps, boards } = setup({
+        steps: [
+          { toolCalls: [{ id: 'm1', name: 'move_token', arguments: { tokenId: T1, x: 2, y: 1 } }] },
+          { narration: [{ kind: 'speech', speakerId: T2, text: 'Buenas tardes.' }] },
+          { narration: say('Fin.') },
+        ],
+      });
+      let walked = false;
+      const load = boards.load.bind(boards);
+      boards.load = async (id) => {
+        const loaded = await load(id);
+        const shown = (token: BoardToken) =>
+          token.id === T2
+            ? { ...token, side: 'neutral' as const, visibleToParty: walked && appears }
+            : token;
+        return loaded && { ...loaded, tokens: loaded.tokens.map(shown) };
+      };
+      const move: typeof deps.move = async (...asked) => {
+        walked = true;
+        return deps.move(...asked);
+      };
+      const reply = await playGmTurn({ ...deps, move }, context({ userId: GM }), {
+        ...scene,
+        ...(unseenSpeakerIds && { unseenSpeakerIds }),
+      });
+      return ok(reply).blocks.some(({ kind }) => kind === 'speech');
+    };
+
+    test('are heard when the one who appears may speak', async () => {
+      expect(await spoken(['npc-9', T2])).toBe(true);
+    });
+
+    test('are not when it cannot speak, or is not in sight yet', async () => {
+      expect(await spoken(['npc-9'])).toBe(false);
+      expect(await spoken(undefined)).toBe(false);
+      expect(await spoken([T2], false)).toBe(false);
+    });
+  });
+
   describe('that bring somebody in and speak for them', () => {
     const NEW = 'a9000000-0000-4000-8000-000000000001';
     const spoken = async (speaks: boolean, name = 'spawn_token') => {
@@ -1119,7 +1160,7 @@ describe('the turns without the check of the request', () => {
   const GALLERY =
     'El pasaje desemboca en una galería larga y estrecha con doce hornacinas talladas, cada una con su vela.';
 
-  test('play keeps one narration block, the last, and logs the rest', async () => {
+  test('play keeps every narration block of the last answer, in order', async () => {
     const { deps, logs } = setup({
       steps: [
         {
@@ -1133,11 +1174,12 @@ describe('the turns without the check of the request', () => {
     });
     const reply = ok(await playGmTurn(deps, context(), scene));
     expect(reply.blocks).toStrictEqual([
+      { kind: 'narration', text: 'Primera.' },
       { kind: 'speech', speakerId: 'npc-1', text: 'Alto.' },
       { kind: 'narration', text: '¿Qué hacéis?' },
     ]);
     expect(reply.spoke).toStrictEqual([{ type: 'Spoke', speakerId: 'npc-1', text: 'Alto.' }]);
-    expect(logs).toStrictEqual(['narration_surplus_dropped']);
+    expect(logs).toStrictEqual([]);
   });
 
   test('play drops a narration that repeats the lines the table read, and logs it', async () => {
@@ -1343,6 +1385,12 @@ describe('the turns of a combat', () => {
       arguments: { tokenId: T2, dice: '3d4+3', damageType: 'force' },
     };
 
+    const coins: RawToolCall = {
+      id: 'o1',
+      name: 'change_coins',
+      arguments: { characterId: 'c1', amount: -1, currency: 'gp' },
+    };
+
     const cast: GiveAward = async (_context, call) => succeed(call, { what: 'Proyectil mágico' });
     const hurt: EffectReply = { ok: true, result: { hitPoints: 5 } };
     const unhurt: EffectReply = { ok: false, error: 'already_dead' };
@@ -1352,6 +1400,7 @@ describe('the turns of a combat', () => {
       ['wait for a spell whose damage was refused', cast, unhurt, [missile, harm, over], true],
       ['do not wait for a spell that was dealt', cast, hurt, [missile, harm, over], false],
       ['do not wait for a spell that was not cast', noGift, hurt, [missile, over], false],
+      ['do not wait for a turn with no spell in it', cast, hurt, [coins, over], false],
     ])('%s', async (_what, award, effect, toolCalls, waits) => {
       const { deps, combat, requests } = setup({
         steps: [{ toolCalls }, { toolCalls: waits ? [over] : [] }, {}],

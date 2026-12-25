@@ -280,7 +280,7 @@ export async function playTurn<Tool extends { name: string }>(
     const narration = proposed ?? play.validateNarration(turn.narration);
     if (narration.ok) {
       if (results.length === 0 || results.some(({ ok }) => ok)) {
-        blocks = supersede(blocks, narration.blocks);
+        blocks = supersede(blocks, narration.blocks, earlier);
       } else {
         undone = narration.blocks;
       }

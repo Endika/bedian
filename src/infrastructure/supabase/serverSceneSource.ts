@@ -143,6 +143,13 @@ export function createServerSceneSource({
             (t) => t.hidden && mayBeVoiced({ ...t, hidden: false }, speaksOf(t, profile.monsters)),
           )
           .map((t) => t.id),
+        unseenSpeakerIds: tokens
+          .filter(
+            (t) =>
+              !t.visibleToParty &&
+              mayBeVoiced({ ...t, visibleToParty: true }, speaksOf(t, profile.monsters)),
+          )
+          .map((t) => t.id),
       };
     },
   };

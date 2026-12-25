@@ -55,16 +55,16 @@ describe('what counts as saying it again', () => {
 });
 
 describe('what a game master turn keeps', () => {
-  test('one narration block, the last, and every speech block in its place', () => {
+  test('every block, in its place', () => {
     const shaped = shapeBlocks(
       'gm',
       [say('Primera.'), speak('Alto.'), say('Segunda.'), speak('Quietos.')],
       [],
     );
     expect(shaped).toStrictEqual({
-      blocks: [speak('Alto.'), say('Segunda.'), speak('Quietos.')],
+      blocks: [say('Primera.'), speak('Alto.'), say('Segunda.'), speak('Quietos.')],
       repeated: 0,
-      surplus: 1,
+      surplus: 0,
     });
   });
 
@@ -100,9 +100,9 @@ describe('one more answer in a turn', () => {
           speak('¡Alto!', 'guard'),
         ],
         [speak('Son ruedas gastadas.', 'maelis'), speak('Váyanse.', 'maelis'), say('Sonríe.')],
+        [],
       ),
     ).toStrictEqual([
-      say('Suena un golpe.'),
       speak('¡Alto!', 'guard'),
       speak('Son ruedas gastadas.', 'maelis'),
       speak('Váyanse.', 'maelis'),
@@ -111,7 +111,30 @@ describe('one more answer in a turn', () => {
   });
 });
 
+describe('what one more answer narrates', () => {
+  const before = [say('Suena un golpe.'), speak('¡Alto!', 'guard')];
+
+  test('takes the place of what was narrated before, all of it', () => {
+    const answer = [say('La puerta cede.'), say('¿Qué hacéis?')];
+    expect(supersede(before, answer, [GALLERY])).toStrictEqual([
+      speak('¡Alto!', 'guard'),
+      ...answer,
+    ]);
+  });
+
+  test('takes nobody’s place when it only speaks, or says again what the table read', () => {
+    const speech = [speak(GALLERY, 'maelis')];
+    expect(supersede(before, speech, [])).toStrictEqual([...before, ...speech]);
+    const again = [say(GALLERY)];
+    expect(supersede(before, again, ['Otra cosa.', GALLERY])).toStrictEqual([...before, ...again]);
+  });
+});
+
 describe('what a companion turn keeps', () => {
+  test('nothing when it sends nothing', () => {
+    expect(shapeBlocks('companion', [], [])).toStrictEqual({ blocks: [], repeated: 0, surplus: 0 });
+  });
+
   test('its last speech and nothing else', () => {
     const shaped = shapeBlocks(
       'companion',
