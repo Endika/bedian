@@ -233,9 +233,9 @@ export function createServerFighters(
         .map(({ id }) => id),
     );
     const raging = new Set(
-      tokens.flatMap(({ characterId, conditions }) =>
-        conditions.includes(RAGING) ? [characterId] : [],
-      ),
+      tokens
+        .filter(({ conditions }) => conditions.includes(RAGING))
+        .map(({ characterId }) => characterId),
     );
     return new Map(
       fighting.map(({ id, character, stats: known }): [string, Fighter] => [

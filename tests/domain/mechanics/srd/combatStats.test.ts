@@ -2,10 +2,18 @@ import { expect, test } from 'vitest';
 import type { HomebrewTable } from '../../../../src/domain/mechanics/homebrewAtTable';
 import { srdCombatStats } from '../../../../src/domain/mechanics/srd/combatStats';
 import { full } from '../../../application/ai/contextFixtures';
-import { classLevels, makeCharacter } from '../../character/characterFixtures';
+import { abilityScores, classLevels, makeCharacter } from '../../character/characterFixtures';
 import { homebrew } from '../../character/homebrewFixtures';
 
 const table: HomebrewTable = { campaignId: 'c1', humanGm: true, rulings: [] };
+
+test('counts the features by the Charisma it has', () => {
+  const bard = makeCharacter({
+    classes: [classLevels('bard', 1)],
+    baseAbilityScores: abilityScores(10, 10, 10, 10, 10, 18),
+  });
+  expect(srdCombatStats(bard, full, table).features[0]?.counter?.max).toBe(4);
+});
 
 test('what its homebrew items give counts while they are worn', () => {
   const cloak = homebrew({

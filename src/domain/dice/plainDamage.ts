@@ -11,7 +11,7 @@ export function plusDamage(damage: string, added: number): string {
   const [, dice, constant] = /(.*d\d+)?([+-]?\d+)?/.exec(damage) as RegExpExecArray;
   const total = Number(constant ?? 0) + added;
   if (dice === undefined) return String(total);
-  return total === 0 ? dice : `${dice}${total > 0 ? '+' : ''}${total}`;
+  return total === 0 ? dice : `${dice}+${total}`.replace('+-', '-');
 }
 
 /** Plain damage: a number, or dice and constants such as `2d6+3`, with nothing to compare, keep or hit on. */

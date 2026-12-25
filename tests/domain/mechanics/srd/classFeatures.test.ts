@@ -74,6 +74,13 @@ describe('the features of a class', () => {
     expect(has('wizard', 9)).toStrictEqual([]);
   });
 
+  test('are none that a table does not count', () => {
+    const bare = { ...full, classes: full.classes.map((one) => ({ ...one, progression: [] })) };
+    const ids = (classId: string) => classFeatures(of(classId, 5), bare, 0).map(({ id }) => id);
+    expect(ids('fighter')).toStrictEqual(['action-surge']);
+    expect(ids('druid')).toStrictEqual([]);
+  });
+
   test('that two classes give are there once, with the most uses', () => {
     const both = (...classes: [string, number][]) =>
       features(makeCharacter({ classes: classes.map(([id, level]) => classLevels(id, level)) }));
