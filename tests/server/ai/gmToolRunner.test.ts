@@ -660,6 +660,142 @@ describe('move_token beside another token', () => {
   });
 });
 
+describe('move_token beside an object', () => {
+  const ALTAR = 'b0000000-0000-4000-8000-0000000000a1';
+  const altar = (propId = 'altar') => ({
+    ...openMap(12, 5),
+    props: [{ id: ALTAR, propId, x: 8, y: 2, rotation: 0 as const }],
+  });
+
+  test('walks to the nearest free cell beside it', async () => {
+    const { run, boards } = setup({ tokens: [boardToken({ id: T1, x: 1, y: 2 })] }, altar());
+    expect(await run(context(), call('move_token', { tokenId: T1, near: ALTAR }))).toMatchObject({
+      ok: true,
+      data: { cost: 30 },
+    });
+    expect(boards.board.tokens[0]).toMatchObject({ x: 7, y: 1 });
+  });
+
+  test('refuses one that is not in the map or that nobody knows the size of', async () => {
+    const tokens = [boardToken({ id: T1, x: 1, y: 2 })];
+    for (const map of [openMap(12, 5), altar('gone')]) {
+      const { run } = setup({ tokens }, map);
+      expect(await run(context(), call('move_token', { tokenId: T1, near: ALTAR }))).toMatchObject({
+        ok: false,
+        code: 'near_not_found',
+      });
+    }
+  });
+});
+
+describe('move_token with others along', () => {
+  const T3 = 'a0000000-0000-4000-8000-000000000033';
+  const T4 = 'a0000000-0000-4000-8000-000000000034';
+  const group = () => [
+    boardToken({ id: T1, label: 'Mara', x: 1, y: 0 }),
+    boardToken({ id: T2, label: 'Bruno', x: 0, y: 0 }),
+    boardToken({ id: T3, label: 'Runa', x: 2, y: 0 }),
+  ];
+  const go = (args: ToolCall['args'] = {}) =>
+    call('move_token', { tokenId: T1, x: 9, y: 0, withIds: [T2, T3], ...args });
+  const cells = (boards: ReturnType<typeof setup>['boards']) =>
+    boards.board.tokens.map(({ x, y }) => `${x},${y}`);
+
+  test('takes each to the side of the first, and tells who came', async () => {
+    const { run, boards, keys } = setup({ tokens: group() }, openMap(12, 2));
+    const result = await run(context({ callKey: 'step:1:0' }), go());
+    expect(result).toMatchObject({ ok: true, data: { cost: 40, came: 'Bruno, Runa' } });
+    expect(result.data).not.toHaveProperty('leftBehind');
+    expect(cells(boards)).toStrictEqual(['9,0', '8,0', '8,1']);
+    expect(keys).toStrictEqual(['step:1:0', `step:1:0:${T2}:${T1}`, `step:1:0:${T3}:${T1}`]);
+  });
+
+  test('leaves the walks without a key when the call has none', async () => {
+    const { run, keys } = setup({ tokens: group() }, openMap(12, 2));
+    await run(context(), go());
+    expect(keys).toStrictEqual([undefined, undefined, undefined]);
+  });
+
+  test('queues behind those who came when there is no room beside the first', async () => {
+    const { run, boards } = setup({ tokens: group() }, openMap(10, 1));
+    expect(await run(context(), go())).toMatchObject({ ok: true, data: { came: 'Bruno, Runa' } });
+    expect(cells(boards)).toStrictEqual(['9,0', '8,0', '7,0']);
+  });
+
+  test('brings the others to one that is there already', async () => {
+    const { run, boards } = setup({ tokens: group() }, openMap(12, 1));
+    const result = await run(context(), go({ x: 1 }));
+    expect(result).toMatchObject({ ok: true, data: { came: 'Bruno, Runa' } });
+    expect(cells(boards)).toStrictEqual(['1,0', '0,0', '2,0']);
+  });
+
+  test('tells who could not follow, and names the first only once', async () => {
+    const { run, boards } = setup({ tokens: group() }, openMap(12, 2));
+    const result = await run(context(), go({ withIds: [T1, T4, T2] }));
+    expect(result).toMatchObject({ ok: true, data: { came: 'Bruno', leftBehind: T4 } });
+    expect(boards.board.tokens[0]).toMatchObject({ x: 9, y: 0 });
+  });
+
+  test('nobody follows a first one that was refused or stopped on the way', async () => {
+    const refused = setup({ tokens: group() }, openMap(12, 2));
+    expect(await refused.run(context(), go({ x: 0 }))).toMatchObject({
+      ok: false,
+      code: 'no_route',
+    });
+    expect(refused.bodies.move).toStrictEqual([]);
+    const stopped = setup({ tokens: group() }, openMap(12, 2));
+    stopped.stub.move = { ok: true, version: 8, cost: 5, stopped: { x: 3, y: 0, why: null } };
+    const result = await stopped.run(context(), go());
+    expect(result).toMatchObject({ ok: true, data: { stopped: true } });
+    expect(result.data).not.toHaveProperty('came');
+    expect(stopped.bodies.move).toHaveLength(1);
+  });
+
+  test('says who was stopped on the way or refused, and tries no other place for them', async () => {
+    const unfinished: Walked[] = [
+      { ok: true, version: 10, cost: 5, stopped: { x: 6, y: 0, why: null } },
+      { ok: false, error: 'stale_version' },
+    ];
+    for (const last of unfinished) {
+      const tokens = [
+        boardToken({ id: T1, label: 'Mara', x: 1, y: 0 }),
+        boardToken({ id: T2, label: 'Bruno', x: 5, y: 0 }),
+        boardToken({ id: T3, label: 'Runa', x: 8, y: 0 }),
+      ];
+      const { run, stub, bodies } = setup({ tokens }, openMap(12, 2));
+      const replies: Walked[] = [
+        { ok: true, version: 8, cost: 40 },
+        { ok: true, version: 9, cost: 5 },
+        last,
+      ];
+      stub.moves = () => replies.shift() as Walked;
+      const result = await run(context(), go());
+      expect(result).toMatchObject({ ok: true, data: { came: 'Bruno', leftBehind: 'Runa' } });
+      expect(bodies.move).toHaveLength(3);
+    }
+  });
+
+  test('the others walk through the door the first has opened', async () => {
+    const door = { kind: 'door', state: 'locked' } as const;
+    const map = withEdge(openMap(12, 1), { x: 3, y: 0 }, { x: 4, y: 0 }, door);
+    const { run, boards } = setup({ tokens: group() }, map);
+    const result = await run(context(), go({ unlock: true }));
+    expect(result).toMatchObject({ ok: true, data: { openedDoors: 1, came: 'Bruno, Runa' } });
+    expect(cells(boards)).toStrictEqual(['9,0', '8,0', '10,0']);
+  });
+
+  test('in a combat moves nobody: each walks in its turn', async () => {
+    const { run, stub, bodies } = setup({ tokens: group() }, openMap(12, 2));
+    stub.fighting = true;
+    expect(await run(context(), go())).toMatchObject({
+      ok: false,
+      code: 'one_by_one',
+      detail: 'in a combat each one walks in its own turn: send the call again with no "withIds"',
+    });
+    expect(bodies.move).toStrictEqual([]);
+  });
+});
+
 describe('go_to_place', () => {
   const PLACE = 'f0000000-0000-4000-8000-000000000001';
   const go = () => call('go_to_place', { placeId: PLACE });

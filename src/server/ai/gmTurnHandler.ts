@@ -11,7 +11,7 @@ import {
   type ToolRunner,
   type ToolRunnerDeps,
 } from './gmToolRunner';
-import { namesOf } from './proposalNames';
+import { namedObjects, namesOf } from './proposalNames';
 import type { ProposalStore } from './proposalPorts';
 import { fail, succeed } from './toolResult';
 import { playTurn, type TurnReply, type TurnStop } from './turnLoop';
@@ -322,7 +322,7 @@ export async function proposeGmTurn<Tool extends { name: string }>(
     input: context.input,
     blocks: turn.blocks,
     calls,
-    names: board ? namesOf(board.tokens, turn.blocks, calls) : {},
+    names: board ? namesOf([...board.tokens, ...namedObjects(board.map)], turn.blocks, calls) : {},
   });
   if (!saved.ok) return { ok: false, error: 'unavailable' };
   return {

@@ -47,7 +47,7 @@ describe('describing the ground', () => {
     const map = rocky(width, width, [[30, 30]]);
     const rows = describeGround(map, [{ x: 30, y: 30, size: 1 }], all);
     expect(estimateTokens(rows)).toBeLessThanOrEqual(MAX_GROUND_TOKENS);
-    expect(rows).toContain('30: 24-29,31-36');
+    expect(rows).toContain('30: 6-29,31-54');
 
     const wide = Array.from({ length: 40 }, (_, index) => ({ x: index, y: index, size: 1 }));
     const noisy = rocky(

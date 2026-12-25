@@ -1,4 +1,14 @@
+import type { GridMap } from '../../domain/board/GridMap';
+import { propById } from '../../domain/board/propCatalog';
 import type { NarrationBlock, ToolCall } from './gmPorts';
+
+/** The objects of a map as something to name, for a proposal that sends somebody beside one. */
+export const namedObjects = ({ props = [] }: Pick<GridMap, 'props'>) =>
+  props.map(({ id, propId }) => ({
+    id,
+    label: propById(propId)?.name.toLowerCase() ?? '',
+    characterId: null,
+  }));
 
 /**
  * The names, by token id, of the tokens that a proposal has speak or move, and by character id of who it gives something to, so that the gm reads
@@ -22,6 +32,7 @@ export function namesOf(
       call.args.targetId,
       call.args.targetIds,
       call.args.tokenIds,
+      call.args.withIds,
       call.args.surprised,
     ]) {
       // Stryker disable next-line ConditionalExpression: equivalent, an argument that is no string is no token id and is never looked up

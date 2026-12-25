@@ -81,6 +81,13 @@ describe('describeCall', () => {
       );
     expect(beside('t1', 't2')).toBe('Mover a Mara junto a Sarcófago');
     expect(beside('zz', 'yy')).toBe('Mover a una ficha junto a una ficha');
+    const withOthers = (where: object) =>
+      describeCall(
+        { id: 'c1', name: 'move_token', args: { tokenId: 't1', withIds: ['t2'], ...where } },
+        { t1: 'Mara', t2: 'Orco', p1: 'altar' },
+      );
+    expect(withOthers({ near: 'p1' })).toBe('Mover a Mara junto a altar, con Orco');
+    expect(withOthers({ x: 3, y: 4 })).toBe('Mover a Mara a la casilla (3, 4), con Orco');
   });
 
   test('says all that an item the AI makes does, asks for and lasts', () => {
