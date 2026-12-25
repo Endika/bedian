@@ -1,8 +1,9 @@
 // Generated from src/infrastructure/supabase/readScene.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { SceneView } from '../../application/ai/renderContext.ts';
+import { describeDoors, hasDoors } from '../../application/ai/renderDoors.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import type { RollMessage } from '../../application/dice/RollMessage.ts';
-import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, looksForParty } from '../../domain/board/BoardToken.ts';
 import type { GridMap, PlacedProp } from '../../domain/board/GridMap.ts';
 import type { GroundMap } from '../../domain/board/groundRows.ts';
 import { isPropKnown, propsOf } from '../../domain/board/props.ts';
@@ -110,6 +111,13 @@ async function propsSeen(
   return props.filter((prop) => isPropKnown(prop, map.width, knows));
 }
 
+const doorsSeen = async (
+  map: Pick<GridMap, 'width' | 'height' | 'edges'>,
+  tokens: readonly BoardToken[],
+  known: PartyMemory,
+): Promise<string> =>
+  hasDoors(map) ? describeDoors(map, tokens.filter(looksForParty), await known()) : '';
+
 /** The name of whoever rolled, for those who play a single character. */
 const rollersOf = (rolls: readonly RollMessage[], seated: readonly Seated[]) =>
   new Map(
@@ -157,6 +165,7 @@ export async function readScene(
       cellFeet: map.cellFeet,
       tokens,
       props: await propsSeen(map, known),
+      doors: await doorsSeen(map, tokens, known),
       day: await rests.day(campaignId),
       shortRest: seated
         .filter(({ character }) => resting.includes(character.id))

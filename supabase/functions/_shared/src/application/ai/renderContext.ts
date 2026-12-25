@@ -78,6 +78,8 @@ export type SceneView = {
   shortRest?: readonly string[];
   /** The ground around the party and the creatures in sight, already written; empty when there is none to tell of. */
   ground?: string;
+  /** The doors the party knows of, already written; empty when there is none. */
+  doors?: string;
   /** Recent rolls; only the public ones that are open are written. */
   rolls: readonly RollMessage[];
   /** The name of the one character each person plays, by the id of the person, for the rolls they make with no token. */
@@ -723,6 +725,7 @@ export function renderScene(
     ...tokens,
     ...renderObjects(scene),
     ...renderFound(scene),
+    ...(scene.doors ? [scene.doors] : []),
     ...(scene.ground ? [scene.ground] : []),
     ...(rolls.length > 0 ? [ROLLS_HEADING, ...rolls] : []),
     ...renderAway(scene.away ?? []),

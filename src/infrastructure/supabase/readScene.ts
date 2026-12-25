@@ -1,7 +1,8 @@
 import type { SceneView } from '../../application/ai/renderContext';
+import { describeDoors, hasDoors } from '../../application/ai/renderDoors';
 import { migrateMapData } from '../../application/board/mapCodec';
 import type { RollMessage } from '../../application/dice/RollMessage';
-import type { BoardToken } from '../../domain/board/BoardToken';
+import { type BoardToken, looksForParty } from '../../domain/board/BoardToken';
 import type { GridMap, PlacedProp } from '../../domain/board/GridMap';
 import type { GroundMap } from '../../domain/board/groundRows';
 import { isPropKnown, propsOf } from '../../domain/board/props';
@@ -109,6 +110,13 @@ async function propsSeen(
   return props.filter((prop) => isPropKnown(prop, map.width, knows));
 }
 
+const doorsSeen = async (
+  map: Pick<GridMap, 'width' | 'height' | 'edges'>,
+  tokens: readonly BoardToken[],
+  known: PartyMemory,
+): Promise<string> =>
+  hasDoors(map) ? describeDoors(map, tokens.filter(looksForParty), await known()) : '';
+
 /** The name of whoever rolled, for those who play a single character. */
 const rollersOf = (rolls: readonly RollMessage[], seated: readonly Seated[]) =>
   new Map(
@@ -156,6 +164,7 @@ export async function readScene(
       cellFeet: map.cellFeet,
       tokens,
       props: await propsSeen(map, known),
+      doors: await doorsSeen(map, tokens, known),
       day: await rests.day(campaignId),
       shortRest: seated
         .filter(({ character }) => resting.includes(character.id))
