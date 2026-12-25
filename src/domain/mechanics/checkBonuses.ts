@@ -1,0 +1,13 @@
+import type { DerivedStats } from '../character/DerivedStats';
+
+/** What a character adds to each check it can make: by the id of a skill, by that of an ability and, as `save-` and an ability, to a saving throw. */
+export const checkBonuses = ({
+  skills,
+  abilities,
+  savingThrows,
+}: Pick<DerivedStats, 'skills' | 'abilities' | 'savingThrows'>): ReadonlyMap<string, number> =>
+  new Map([
+    ...skills.map(({ skillId, bonus }) => [skillId, bonus] as const),
+    ...abilities.map(({ id, modifier }) => [id, modifier] as const),
+    ...savingThrows.map(({ abilityId, bonus }) => [`save-${abilityId}`, bonus] as const),
+  ]);

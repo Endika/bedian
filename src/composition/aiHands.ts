@@ -18,7 +18,10 @@ import {
   createServerSettings,
 } from '../infrastructure/supabase/serverRollStore';
 import { createServerSearchStore } from '../infrastructure/supabase/serverSearchStore';
-import { createServerSkillBonuses } from '../infrastructure/supabase/serverSkillBonuses';
+import {
+  createServerCheckBonuses,
+  createServerSkillBonuses,
+} from '../infrastructure/supabase/serverSkillBonuses';
 import { createAward } from '../server/ai/award';
 import { createHomebrewGift } from '../server/ai/homebrewGift';
 import { createMoveCore } from '../server/board/moveHandler';
@@ -94,6 +97,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     perceptionFor,
     skills: createServerSkillBonuses(admin, deps.profiles),
   };
+  const checks = createServerCheckBonuses(admin, deps.profiles);
   const searchCore = createSearchCore({
     store: combatBoards,
     searches: createServerSearchStore(admin),
@@ -155,6 +159,7 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     search: searchAs(search),
     patch: turnPatch,
     roll: rollAs(actor),
+    checks,
     travel,
     placeMany,
     creatureCalled: async (profileId: string, name: string) =>

@@ -67,6 +67,7 @@ function setup(
         return options.profile === undefined ? PROFILE : options.profile;
       },
     },
+    cast: { names: async (campaignId) => [`Ismena de ${campaignId}`] },
     model: {
       complete: async () => ({
         ok: true,
@@ -154,6 +155,12 @@ describe('a game master', () => {
       error: 'out_of_budget',
       scope: 'monthly',
     });
+  });
+
+  test('is told the names of the people of the story of that campaign', async () => {
+    const { handle, drafted } = setup();
+    await handle(GM, BODY);
+    expect(drafted[0]?.input.taken).toStrictEqual([`Ismena de ${CAMPAIGN}`]);
   });
 
   test('has the calls of the draft booked as a tool of the campaign and settled with their usage', async () => {

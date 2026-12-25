@@ -88,6 +88,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
   const combat = createFakeAiCombat();
   const gifts: unknown[][] = [];
   const awards: unknown[][] = [];
+  const sheets: unknown[][] = [];
   const run = createToolRunner({
     boards,
     combat,
@@ -107,6 +108,15 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       current: async (campaignId) => (campaignId === BOARD_CAMPAIGN && stub.fighting ? {} : null),
     },
     creatureCalled: noDoors.creatureCalled,
+    checks: {
+      of: async (...asked) => {
+        sheets.push(asked);
+        return new Map([
+          ['athletics', 3],
+          ['str', 0],
+        ]);
+      },
+    },
     placeMany: noDoors.placeMany,
     newId: () => KEY,
     rest: async (userId, body) => {
@@ -135,7 +145,21 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return stub.roll ?? realRoll(userId, body);
     },
   });
-  return { boards, rolls, bodies, gifts, awards, stub, run, rng, combat, keys, searching, rested };
+  return {
+    boards,
+    rolls,
+    bodies,
+    gifts,
+    awards,
+    sheets,
+    stub,
+    run,
+    rng,
+    combat,
+    keys,
+    searching,
+    rested,
+  };
 }
 
 describe('move_token and the doors on the way', () => {
@@ -817,8 +841,56 @@ describe('request_roll', () => {
         boardToken({ id: T1, characterId: 'ch1' }),
       ],
     });
-    await run(context(), call('request_roll', { ...args, characterId }));
+    await run(context(), call('request_roll', { ...args, check: 'str', characterId }));
     expect(bodies.roll[0]).toMatchObject({ purpose: 'Aldara: Stealth check' });
+  });
+
+  describe('of a character with a sheet', () => {
+    const seated = { tokens: [boardToken({ id: T1, characterId: 'ch1' })] };
+
+    test('adds the bonus of the sheet to a check, in the place of the one the model sent', async () => {
+      const { run, bodies, sheets } = setup(seated);
+      const sent = { ...args, dice: '2d20kh1+9>=15', check: 'athletics' };
+      expect((await run(context(), call('request_roll', sent))).ok).toBe(true);
+      expect(bodies.roll).toMatchObject([{ spec: '2d20kh1+3>=15' }]);
+      expect(sheets).toStrictEqual([['srd-5.2', 'ch1']]);
+    });
+
+    test('refuses a check the sheet does not have, and names those it has', async () => {
+      const { run, bodies } = setup(seated);
+      const result = await run(context(), call('request_roll', { ...args, check: 'cooking' }));
+      expect(result).toMatchObject({
+        ok: false,
+        code: 'unknown_check',
+        detail: '"check" is one of athletics, str',
+      });
+      expect(bodies.roll).toStrictEqual([]);
+    });
+
+    test('refuses the d20 of a check that does not say of what', async () => {
+      const { run, bodies } = setup(seated);
+      const result = await run(context(), call('request_roll', args));
+      expect(result).toMatchObject({
+        ok: false,
+        code: 'check_missing',
+        detail: expect.stringContaining('send in "check" what it is of'),
+      });
+      expect(bodies.roll).toStrictEqual([]);
+    });
+
+    test('rolls any other dice as they come, without reading the sheet', async () => {
+      const { run, bodies, sheets } = setup(seated);
+      await run(context(), call('request_roll', { ...args, dice: '2d6+1' }));
+      expect(bodies.roll).toMatchObject([{ spec: '2d6+1' }]);
+      expect(sheets).toStrictEqual([]);
+    });
+  });
+
+  test('rolls as it comes the check of somebody with no sheet', async () => {
+    const { run, bodies, sheets } = setup();
+    await run(context(), call('request_roll', { ...args, check: 'athletics', characterId: T1 }));
+    expect(bodies.roll).toMatchObject([{ spec: '1d20+5>=15' }]);
+    expect(sheets).toStrictEqual([]);
   });
 
   test('rolls with the reason alone when there is no board to look for who rolls on', async () => {

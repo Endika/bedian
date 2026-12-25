@@ -35,7 +35,7 @@ describe('damage outside a combat', () => {
   test('takes hit points from a creature and writes the line as the AI, once', async () => {
     const w = world();
     const reply = await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3, 'fire'));
-    expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 4 } });
+    expect(reply).toStrictEqual({ ok: true, result: { damage: 3, hitPoints: 4 } });
     expect(w.token(GOB1).hpCurrent).toBe(4);
     expect(w.boards.board.version).toBe(8);
     expect(
@@ -69,20 +69,20 @@ describe('damage outside a combat', () => {
     const w = world();
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 8))).toStrictEqual({
       ok: true,
-      result: { hitPoints: 0, fell: 'down' },
+      result: { damage: 8, hitPoints: 0, fell: 'down' },
     });
     expect(whats(w.combats.events.filter(({ visibility }) => visibility === 'all'))).toStrictEqual([
       'damage',
       'down',
     ]);
     const dead = await w.ai.effect(CAMPAIGN, `${EFFECT}2`, damage(GOB2, 40));
-    expect(dead).toStrictEqual({ ok: true, result: { hitPoints: 0, fell: 'dead' } });
+    expect(dead).toStrictEqual({ ok: true, result: { damage: 40, hitPoints: 0, fell: 'dead' } });
   });
 
   test('puts a character that drops to 0 to dying and unconscious, on the token and on the sheet', async () => {
     const w = world();
     const reply = await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 12));
-    expect(reply).toStrictEqual({ ok: true, result: { hitPoints: 0, fell: 'dying' } });
+    expect(reply).toStrictEqual({ ok: true, result: { damage: 12, hitPoints: 0, fell: 'dying' } });
     expect(w.token(ARIA).conditions).toStrictEqual(['unconscious']);
     expect(w.token(ARIA).deathSaves).toStrictEqual({ successes: 0, failures: 0, stable: false });
     expect(whats(w.combats.events.filter(({ visibility }) => visibility === 'all'))).toStrictEqual([
@@ -101,7 +101,7 @@ describe('damage outside a combat', () => {
     });
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3))).toStrictEqual({
       ok: true,
-      result: { hitPoints: 10 },
+      result: { damage: 3, hitPoints: 10 },
     });
     expect(w.combats.temporaries.get('ch-aria')).toBe(1);
   });
@@ -601,7 +601,7 @@ describe('asking twice, and the board moving', () => {
     });
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
       ok: true,
-      result: { hitPoints: 4 },
+      result: { damage: 3, hitPoints: 4 },
     });
     expect(w.combats.keys).toHaveLength(1);
   });
@@ -625,7 +625,7 @@ describe('what happens in a combat', () => {
     const before = w.combats.keys.length;
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(ARIA, 3))).toStrictEqual({
       ok: true,
-      result: { hitPoints: 7 },
+      result: { damage: 3, hitPoints: 7 },
     });
     expect(w.combats.keys).toHaveLength(before + 1);
     expect(w.token(ARIA).hpCurrent).toBe(7);
@@ -686,7 +686,7 @@ describe('what is written besides the lines', () => {
     w.fighters.of = async () => new Map();
     expect(await w.ai.effect(CAMPAIGN, EFFECT, damage(GOB1, 3))).toStrictEqual({
       ok: true,
-      result: { hitPoints: 4 },
+      result: { damage: 3, hitPoints: 4 },
     });
   });
 
