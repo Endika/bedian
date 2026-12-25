@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import type { Castable, Seat } from '../../application/campaign/CampaignSeats';
-import { PICK_CREATE } from '../../application/campaign/seatMessages';
+import { fallenMessage, PICK_CREATE } from '../../application/campaign/seatMessages';
 import { seatName } from '../../application/campaign/seats';
 import { SearchCombobox } from '../search/SearchCombobox';
 
@@ -20,6 +20,8 @@ export type CastActions = {
   readonly onAssign: (characterId: string) => void;
   readonly onUnassign: (characterId: string, name: string) => void;
   readonly onPrincipal: (characterId: string, name: string) => void;
+  /** Heals a character that came with no hit points. */
+  readonly onHeal: (characterId: string, name: string) => void;
 };
 
 /**
@@ -41,10 +43,23 @@ export function SeatCast({
         <p class="seat-character">{NO_CHARACTERS_LABEL}</p>
       ) : (
         <ul class="cast-list">
-          {seat.characters.map(({ id, name, principal }) => (
+          {seat.characters.map(({ id, name, principal, fallen }) => (
             <li key={id} class="cast-item">
               <span class="cast-name">{name}</span>
               {principal ? <span class="cast-principal">Principal</span> : null}
+              {actions && fallen ? (
+                <p class="cast-fallen">
+                  {fallenMessage(name)}{' '}
+                  <button
+                    type="button"
+                    class="button"
+                    disabled={actions.disabled}
+                    onClick={() => actions.onHeal(id, name)}
+                  >
+                    Curar del todo <span class="visually-hidden">a {name}</span>
+                  </button>
+                </p>
+              ) : null}
               {actions ? (
                 <span class="cast-actions">
                   {principal ? null : (

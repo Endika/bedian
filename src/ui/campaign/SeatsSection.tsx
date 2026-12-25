@@ -7,10 +7,12 @@ import type {
   SeatController,
   SeatResult,
 } from '../../application/campaign/CampaignSeats';
+import { healArrival } from '../../application/campaign/healArrival';
 import { inviteUrl } from '../../application/campaign/invite';
 import { newCharacterFor, suggestedCharacter } from '../../application/campaign/pickCharacter';
 import {
   FULL_TABLE_MESSAGE,
+  healedMessage,
   pickedMessage,
   seatErrorMessage,
 } from '../../application/campaign/seatMessages';
@@ -106,7 +108,7 @@ function Seats({
   readonly changed: number;
   readonly onChanged: () => void;
 }) {
-  const { seats: api } = useServices();
+  const { seats: api, characters, profiles } = useServices();
   const { query } = useLocation();
   const { state, reload } = useSeats(api, campaign.id, changed);
   const listed = state.status === 'ready' ? state.seats : NO_SEATS;
@@ -217,6 +219,12 @@ function Seats({
         act(
           () => api.setPrincipal(seat.id, characterId),
           `${name} es ahora el personaje principal de la ${where}.`,
+          cast,
+        ),
+      onHeal: (characterId: string, name: string) =>
+        act(
+          () => healArrival({ characters, profiles, seats: api }, seat.id, characterId),
+          healedMessage(name),
           cast,
         ),
     };

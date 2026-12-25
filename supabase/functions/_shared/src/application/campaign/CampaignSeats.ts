@@ -22,7 +22,13 @@ export type SeatError =
 export type SeatResult<T> = { ok: true; value: T } | { ok: false; error: SeatError };
 
 /** A character cast in a seat; the seat's `principal` one is the main character of whoever sits there. */
-export type SeatCharacter = { id: string; name: string; principal: boolean };
+export type SeatCharacter = {
+  id: string;
+  name: string;
+  principal: boolean;
+  /** Told to the gm alone: it came to this table with no hit points left, from another campaign. */
+  fallen?: true;
+};
 
 /** A sheet the gm may cast in a seat: one of the person sitting there, or the gm's own for an AI seat. */
 export type Castable = { seatId: string; characterId: string; name: string };
@@ -91,6 +97,11 @@ export type CampaignSeats = {
   unassignCharacter(seatId: string, characterId: string): Promise<SeatResult<null>>;
   /** The gm makes a character cast in the seat its principal; one not cast there is `invalid`. */
   setPrincipal(seatId: string, characterId: string): Promise<SeatResult<null>>;
+  /**
+   * The gm gives hit points to a character of the seat that came with none left; one that has some, or that
+   * fell while playing at this table, is `invalid`.
+   */
+  healArrival(seatId: string, characterId: string, hitPoints: number): Promise<SeatResult<null>>;
   /** The gm's view of what each seat may be cast with: names only, never the sheets. */
   listCastable(campaignId: string): Promise<SeatResult<readonly Castable[]>>;
   /** The person in the seat gives it up, and with it their place at the table. */

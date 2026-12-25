@@ -33,6 +33,7 @@ export function makeSeatFixture(wrap?: 'adapter'): SeatFixture & {
       if (!created.ok) throw new Error('no character');
       return id;
     },
+    knockOut: (characterId) => characters.setHitPoints(characterId, 0),
     roleOf: (campaignId, userId) => campaigns.roleOf(campaignId, userId),
     advance: (milliseconds) => seats.advance(milliseconds),
   };
