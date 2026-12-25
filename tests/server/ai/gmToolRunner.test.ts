@@ -348,7 +348,7 @@ describe('move_token that ends short', () => {
         line('all', { who: { name: 'Rana' }, outcome: 'hit', damage: { total: 8 } }),
         line('gm', { who: { name: 'Sombra' }, outcome: 'miss' }),
         line('all', { who: null, outcome: 'miss' }),
-        line('all', { what: 'down' }, 'combat_effect'),
+        line('all', { what: 'condition_on' }, 'combat_effect'),
       ],
     };
     const go = () => run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
@@ -361,6 +361,26 @@ describe('move_token that ends short', () => {
     });
     stub.move = { ok: true, ...cost, provoked: [] };
     expect((await go()).data).toStrictEqual(cost);
+  });
+
+  test.each(['down', 'dying', 'dead'])('says who walked fell to them: %s', async (what) => {
+    const { run, stub } = setup();
+    const line = (kind: string, body: object) =>
+      ({ actor: { kind: 'ai_gm' }, kind, visibility: 'all', body }) as never;
+    stub.move = {
+      ok: true,
+      version: 9,
+      cost: 5,
+      provoked: [
+        line('combat_roll', { who: { name: 'Rana' }, outcome: 'hit', damage: { total: 8 } }),
+        line('combat_effect', { what }),
+      ],
+    };
+    const result = await run(context(), call('move_token', { tokenId: T1, x: 5, y: 1 }));
+    expect(result.data).toMatchObject({
+      fell: what,
+      note: 'narrate these attacks too, and that they bring down whoever walked: it lies at 0 hit points where it stopped and does nothing more in this turn',
+    });
   });
 
   test('says no reason when there was none to see', async () => {

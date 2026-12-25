@@ -185,11 +185,11 @@ export const criptaDeArnel: CatalogEntry = {
         id: '644143d1-8987-4f47-8ab7-95047168c479',
         placeId: 'e1816f9a-1011-43fd-97be-949093c361c4',
         foeList: [
-          { monsterId: 'ghoul', count: 1 },
+          { monsterId: 'ghoul', count: 1, name: 'Brann Aldern' },
           { monsterId: 'shadow', count: 2 },
         ],
         title: 'El hambre de Brann',
-        foes: '1 × Gul; 2 × Sombra',
+        foes: '1 × Gul (Brann Aldern); 2 × Sombra',
         notes:
           'Si Odila está presente y el grupo la ha tratado bien, Brann pierde su primer turno al oír su voz. Con la piedra de custodia colocada en el pedestal, las sombras se debilitan.',
       },

@@ -190,11 +190,11 @@ export const pantanoDeLasLuces: CatalogEntry = {
         id: 'f9b274a6-2394-41e6-a4a0-2158ebba98a1',
         placeId: '6f7169e0-96da-4804-95eb-9813b913010a',
         foeList: [
-          { monsterId: 'green-hag', count: 1 },
+          { monsterId: 'green-hag', count: 1, name: 'Abuela Junco' },
           { monsterId: 'will-o-wisp', count: 2 },
         ],
         title: 'La guardiana de la ciénaga',
-        foes: '1 × Saga cetrina; 2 × Fuego fatuo',
+        foes: '1 × Saga cetrina (Abuela Junco); 2 × Fuego fatuo',
         notes:
           'En su cabaña. Junco prefiere hablar antes que luchar. Si se pelea, los fuegos fatuos apagan sus luces y atacan por sorpresa. Si muere la saga, las personas dormidas despiertan descalzas y confusas.',
       },
