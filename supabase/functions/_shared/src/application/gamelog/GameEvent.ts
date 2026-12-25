@@ -157,7 +157,7 @@ const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
 /** A line of what somebody got or gave up, as the record holds it. */
 export const awardLine: Parser<AwardContent> = shape({
   who: list(bounded(1, 80)),
-  of: literal<AwardContent['of']>('coins', 'item', 'xp', 'spell', 'free-spell'),
+  of: literal<AwardContent['of']>('coins', 'item', 'xp', 'spell', 'free-spell', 'slots', 'sorcery'),
   what: string,
   amount: integer,
 });

@@ -15,6 +15,7 @@ import type { DerivedStats } from '../../domain/character/DerivedStats.ts';
 import { deriveStats } from '../../domain/character/deriveStats.ts';
 import { isThere } from '../../domain/character/Homebrew.ts';
 import { slotsOf } from '../../domain/character/spellSlots.ts';
+import type { MagicRecovery } from '../../domain/mechanics/SheetLayout.ts';
 import type {
   CharacterClass,
   Monster,
@@ -25,6 +26,7 @@ import type {
 import { feetToMeters, metersToFeet } from '../../domain/shared/units.ts';
 import { type FreeSpellLeft, freeSpellsLeft, readySpells } from '../character/castSpell.ts';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew.ts';
+import { recoveriesLeft, sorceryLeft } from '../character/spentMagic.ts';
 import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
 import { counted } from '../shared/plural.ts';
@@ -442,6 +444,12 @@ const spellText = (spell: Spell): string => {
   return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
 };
 
+const RECOVERED: Readonly<Record<MagicRecovery['gives']['kind'], string>> = {
+  slots: 'when a short rest is over',
+  points: 'when a short rest is over',
+  pact: 'with a rite of a minute',
+};
+
 const freeText = ({ spellId, uses, left, self }: FreeSpellLeft): string =>
   `${spellId} (${uses === null ? 'any time' : `${left} of ${uses}`}${self ? ', only on itself' : ''})`;
 
@@ -451,6 +459,8 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   const cantrips = ready.filter(({ level }) => level === 0).map(spellText);
   const leveled = ready.filter(({ level }) => level > 0).map(spellText);
   const slots = slotsOf(stats, character.spentSlots);
+  const sorcery = sorceryLeft(character, profile);
+  const recoveries = recoveriesLeft(character, profile);
   const free = freeSpellsLeft(character, profile).filter(({ left }) => left !== 0);
   return [
     ...(cantrips.length > 0 ? [list('Cantrips (dice)', cantrips)] : []),
@@ -461,6 +471,22 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
           list(
             'Spell slots left',
             slots.map(({ level, left, total }) => `level ${level}: ${left} of ${total}`),
+          ),
+        ]
+      : []),
+    ...(sorcery === null
+      ? []
+      : [
+          list(
+            `Sorcery points left ${sorcery.left} of ${sorcery.points}; metamagic (cost)`,
+            sorcery.options.map(({ id, cost }) => `${id} (${cost})`),
+          ),
+        ]),
+    ...(recoveries.length > 0
+      ? [
+          list(
+            'Can recover magic',
+            recoveries.map(({ gives }) => RECOVERED[gives.kind]),
           ),
         ]
       : []),

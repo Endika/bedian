@@ -1028,9 +1028,14 @@ describe('search', () => {
 
 test('gives and takes things and coins under a key that is the same when the step is tried again', async () => {
   const { run, awards } = setup();
-  const calls = ['give_item', 'take_item', 'change_coins', 'cast_spell'].map((name) =>
-    call(name, { characterId: 'c' }),
-  );
+  const calls = [
+    'give_item',
+    'take_item',
+    'change_coins',
+    'cast_spell',
+    'recover_magic',
+    'use_sorcery_points',
+  ].map((name) => call(name, { characterId: 'c' }));
   for (const asked of calls) {
     expect(await run(context({ callKey: 'step' }), asked)).toMatchObject({ ok: true });
   }

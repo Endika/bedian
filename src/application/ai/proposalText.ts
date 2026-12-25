@@ -143,7 +143,11 @@ function describeAward({ name, args }: ProposedCall, names: Names): string | nul
       return amount < 0 ? `Cobrar ${coins} a ${who}` : `Dar ${coins} a ${who}`;
     }
     case 'cast_spell':
-      return `${who} lanza «${text(args.spellId)}» y gasta un espacio de conjuro`;
+      return `${who} lanza «${text(args.spellId)}»`;
+    case 'recover_magic':
+      return `${who} recupera parte de su magia`;
+    case 'use_sorcery_points':
+      return `${who} usa sus puntos de hechicería`;
     default:
       return null;
   }
@@ -206,7 +210,9 @@ const DONE: Readonly<Record<string, string>> = {
   give_item: 'Entregado: ya está en su ficha.',
   take_item: 'Quitado de su ficha.',
   change_coins: 'Monedas cambiadas en su ficha.',
-  cast_spell: 'Espacio de conjuro gastado.',
+  cast_spell: 'Conjuro lanzado.',
+  recover_magic: 'Magia recuperada en su ficha.',
+  use_sorcery_points: 'Puntos de hechicería usados.',
 };
 
 const NOT_DONE: Readonly<Record<string, string>> = {
@@ -232,6 +238,8 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   take_item: 'No se pudo quitar',
   change_coins: 'No se pudieron cambiar las monedas',
   cast_spell: 'No se pudo lanzar el conjuro',
+  recover_magic: 'No se pudo recuperar la magia',
+  use_sorcery_points: 'No se pudieron usar los puntos de hechicería',
 };
 
 const REASONS: Readonly<Record<string, string>> = {
@@ -276,6 +284,14 @@ const REASONS: Readonly<Record<string, string>> = {
   breaks_the_rules: 'es demasiado para el nivel del personaje',
   too_many_gifts: 'el personaje tiene demasiadas cosas por coger',
   not_enough_coins: 'no le llega el dinero',
+  no_slots_left: 'no le quedan espacios de ese nivel',
+  no_recovery: 'no puede hasta un descanso largo',
+  nothing_to_recover: 'no ha gastado nada que pueda recuperar',
+  no_sorcery: 'no tiene puntos de hechicería',
+  unknown_option: 'no sabe hacer eso',
+  not_enough_points: 'no le quedan puntos de hechicería',
+  points_full: 'ya tiene todos sus puntos',
+  slot_not_spent: 'no ha gastado ningún espacio de ese nivel',
   not_carried: 'no lleva tantos',
   bag_full: 'no puede llevar más',
   no_foes: 'no hay nadie enfrente',

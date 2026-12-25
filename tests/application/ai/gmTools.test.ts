@@ -73,10 +73,20 @@ describe('the catalogue of a companion', () => {
     expect(GM_PROPOSABLE_TOOLS).toContain(rest);
     expect(GM_PROPOSABLE_TOOLS.map((tool) => tool.name)).toStrictEqual([
       ...GM_COMBAT_TOOLS.map((tool) => tool.name).filter(
-        (name) => !['cast_spell', 'take_item', 'change_coins', 'end_turn'].includes(name),
+        (name) =>
+          ![
+            'cast_spell',
+            'recover_magic',
+            'use_sorcery_points',
+            'take_item',
+            'change_coins',
+            'end_turn',
+          ].includes(name),
       ),
       'rest',
       'cast_spell',
+      'recover_magic',
+      'use_sorcery_points',
       'give_item',
       'take_item',
       'change_coins',
@@ -102,6 +112,18 @@ describe('the catalogue of a companion', () => {
     expect(args('cast_spell', { ...spell, level: 9 })).toMatchObject({ level: 9 });
     expect(error('cast_spell', { ...spell, level: 0 })).toContain('"level"');
     expect(error('cast_spell', { ...spell, level: 10 })).toContain('"level"');
+    const who = { characterId: 'k' };
+    expect(args('use_sorcery_points', { ...who, makeSlot: 5 })).toMatchObject({ makeSlot: 5 });
+    expect(args('use_sorcery_points', { ...who, burnSlot: 9 })).toMatchObject({ burnSlot: 9 });
+    expect(args('use_sorcery_points', { ...who, metamagic: 'a' })).toMatchObject({
+      metamagic: 'a',
+    });
+    expect(error('use_sorcery_points', who)).toContain('"metamagic"');
+    expect(error('use_sorcery_points', { ...who, makeSlot: 1, burnSlot: 1 })).toBeTruthy();
+    expect(error('use_sorcery_points', { ...who, makeSlot: 6 })).toContain('"makeSlot"');
+    expect(error('use_sorcery_points', { ...who, makeSlot: 0 })).toContain('"makeSlot"');
+    expect(error('use_sorcery_points', { ...who, burnSlot: 10 })).toContain('"burnSlot"');
+    expect(error('use_sorcery_points', { ...who, burnSlot: 0 })).toContain('"burnSlot"');
     const coins = { characterId: 'k', currency: 'gp' };
     expect(args('change_coins', { ...coins, amount: -10_000 })).toMatchObject({ amount: -10_000 });
     expect(error('change_coins', { ...coins, amount: -10_001 })).toContain('"amount"');
@@ -173,6 +195,8 @@ describe('the catalogue', () => {
       'go_to_place',
       'rest',
       'cast_spell',
+      'recover_magic',
+      'use_sorcery_points',
       'give_item',
       'take_item',
       'change_coins',

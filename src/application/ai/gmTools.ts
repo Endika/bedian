@@ -26,6 +26,8 @@ const IN_PLAY = new Set([
   'stabilize',
   'creature_roll',
   'cast_spell',
+  'recover_magic',
+  'use_sorcery_points',
   'take_item',
   'change_coins',
 ]);
