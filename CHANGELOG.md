@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.321.0](https://github.com/Endika/bedian/compare/v0.320.2...v0.321.0) (2026-12-25)
+
+
+### Features
+
+* **gm:** let an AI companion cast the spells of its sheet and heal with them ([67feaa2](https://github.com/Endika/bedian/commit/67feaa2c3b0c1e62ec2538962d5c5f3a978144dc))
+
+
+### Bug Fixes
+
+* **gm:** do nothing of a spell that was refused ([a76d923](https://github.com/Endika/bedian/commit/a76d923c2220efce1cd385fc3046f3539e9638d6))
+* **gm:** roll a saving throw against death with no bonus ([ae3986b](https://github.com/Endika/bedian/commit/ae3986b38873fc56bad6ab98b374c55f441467c5))
+* **gm:** tell when who walks falls to a blow, and put the foes with a name on the map once ([08b4a66](https://github.com/Endika/bedian/commit/08b4a66116ee3350f36afacd3d075fcf11a4576c))
+* **gm:** tell who of the party has got up since they fell ([a23019f](https://github.com/Endika/bedian/commit/a23019f24fb9839aa14ecc886a26dc2b502ad302))
+
 ## [0.320.2](https://github.com/Endika/bedian/compare/v0.320.1...v0.320.2) (2026-12-25)
 
 
