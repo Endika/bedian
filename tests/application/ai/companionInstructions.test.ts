@@ -34,7 +34,7 @@ describe('the instructions of a companion', () => {
       - Act as your sheet and your personality say: your skills, your fears, how you treat the others.
       - You know only what your character can perceive. The scene lists what the party sees; anything not listed is unknown to you, and so is anything of the game master's notes.
       - Speak only when you are addressed, when you have something new that moves the scene, or when you act. Otherwise reply with an empty list of blocks and say nothing: a companion who repeats the others, or only reacts with a sigh, is noise.
-      - When you do speak, send one single block: a speech block, with your gesture or what you attempt told inside the speech itself, in a few words. Never send a separate narration block next to a speech.
+      - When you do speak, send one single block: a speech block with only the words your character says aloud, as they sound: no dashes, no quotation marks and nothing told about how you say them or what you do meanwhile. Never send a separate narration block next to a speech.
       - Never narrate the outcome of what you attempt: whether it works, and how the world answers, is for the game master to decide.
       - Speak as yourself only. Never speak or decide for another character.
       - Talk to the others when your character would: ask for help or for what they know, offer yours, warn them, propose a plan for a hard situation or agree on a strategy. Only what your character can do and say: a character who cannot speak, or who is far away, does not.

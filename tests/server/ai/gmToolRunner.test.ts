@@ -689,7 +689,7 @@ describe('go_to_place', () => {
       code: 'place_has_no_map',
       data: {},
       detail:
-        'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, and do not call it again',
+        'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again',
     });
   });
 });

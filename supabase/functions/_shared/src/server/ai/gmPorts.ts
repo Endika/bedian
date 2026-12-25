@@ -68,6 +68,8 @@ export type GmScene = {
   speakerIds: readonly string[];
   /** The hidden tokens the model may speak for once it has revealed them. */
   hiddenSpeakerIds?: readonly string[];
+  /** The tokens out of the party's sight that the model may speak for once a move brings them into it. */
+  unseenSpeakerIds?: readonly string[];
   /** The names of the tokens the model reads about, by id. */
   names?: Readonly<Record<string, string>>;
   /** Who runs the table; only the AI's turn is played here. */

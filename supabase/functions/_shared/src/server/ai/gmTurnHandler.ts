@@ -142,7 +142,7 @@ const withoutEndTurn = <Tool extends { name: string }>(tools: readonly Tool[]): 
 
 export type GmTurnScene = Pick<
   GmScene,
-  'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'names' | 'sparesFallen'
+  'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'unseenSpeakerIds' | 'names' | 'sparesFallen'
 >;
 
 const toolsOf = <Tool extends { name: string }>(
@@ -237,6 +237,10 @@ export function playGmTurn<Tool extends { name: string }>(
     if (result.ok && ROLLS.has(call.name)) rolled = true;
     if (result.ok && call.name === 'reveal' && scene.hiddenSpeakerIds?.includes(tokenId)) {
       speakers.add(tokenId);
+    }
+    const inSight = result.data.nowInSight;
+    if (typeof inSight === 'string') {
+      for (const id of scene.unseenSpeakerIds ?? []) if (inSight.includes(id)) speakers.add(id);
     }
     if (result.data.maySpeak === true) {
       speakers.add(result.data.tokenId as string);

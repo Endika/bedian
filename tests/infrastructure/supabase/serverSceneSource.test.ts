@@ -609,16 +609,21 @@ describe('who sees what', () => {
           hidden({ id: 't-woman', side: 'neutral' }),
           hidden({ id: 't-bones', monster_id: 'skeleton' }),
           hidden({ id: 't-far', visible_to_party: false }),
+          foe({ id: 't-behind', side: 'neutral', visible_to_party: false }),
+          foe({ id: 't-tomb', monster_id: 'skeleton', visible_to_party: false }),
         ]),
       }),
     );
     const scene = await load('Miro.');
     expect(scene?.hiddenSpeakerIds).toStrictEqual(['t-woman']);
+    expect(scene?.unseenSpeakerIds).toStrictEqual(['t-behind']);
     expect(Object.keys(scene?.names ?? {})).toStrictEqual([
       't-seen',
       't-woman',
       't-bones',
       't-far',
+      't-behind',
+      't-tomb',
     ]);
   });
 

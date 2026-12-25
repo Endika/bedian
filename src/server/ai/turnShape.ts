@@ -31,17 +31,22 @@ const speakerOf = (block: NarrationBlock): string | null =>
 
 /**
  * The blocks of a turn once one more answer of the model is in. An answer that follows what the calls of the one before
- * did tells the scene again, so a creature that speaks in it is heard only there, and not twice.
+ * did tells the scene again, so a creature that speaks in it is heard only there, and not twice, and what it narrates
+ * takes the place of what was narrated before the calls, unless it only says again what the table read `earlier`.
  */
 export function supersede(
   blocks: readonly NarrationBlock[],
   answer: readonly NarrationBlock[],
+  earlier: readonly string[],
 ): NarrationBlock[] {
   const heard = new Set(answer.map(speakerOf));
+  const retold = answer.some(
+    ({ kind, text }) => kind === 'narration' && !earlier.some((line) => repeats(text, line)),
+  );
   return [
     ...blocks.filter((block) => {
       const speaker = speakerOf(block);
-      return speaker === null || !heard.has(speaker);
+      return speaker === null ? !retold : !heard.has(speaker);
     }),
     ...answer,
   ];
@@ -66,8 +71,7 @@ const companionKeeps = (blocks: readonly NarrationBlock[]): number => {
 
 /**
  * What a turn may put on the table. A narration block that repeats an earlier line of the table or
- * of the same turn is dropped. The game master keeps its speech lines and its last narration block,
- * the one that closes the turn with the question; a companion keeps one single block, its last
+ * of the same turn is dropped. The game master keeps all the rest; a companion keeps one single block, its last
  * speech with the gesture inside, or else its last narration.
  */
 export function shapeBlocks(
@@ -82,10 +86,7 @@ export function shapeBlocks(
     seen.push(block.text);
     return true;
   });
-  const keep = role === 'gm' ? lastOf(fresh, 'narration') : companionKeeps(fresh);
-  const kept = fresh.filter(
-    (block, index) => index === keep || (role === 'gm' && block.kind === 'speech'),
-  );
+  const kept = role === 'gm' ? fresh : fresh.slice(companionKeeps(fresh)).slice(0, 1);
   return {
     blocks: kept,
     repeated: blocks.length - fresh.length,
