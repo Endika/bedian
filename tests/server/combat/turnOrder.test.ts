@@ -1,9 +1,11 @@
 import { describe, expect, test } from 'vitest';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { CombatantRow, StoredCombat } from '../../../src/server/combat/ports';
 import {
   acts,
   currentSlot,
   hasDying,
+  hasNothingToPlay,
   hasStandingFoe,
   nextStop,
   slotsOf,
@@ -138,5 +140,40 @@ describe('the next turn', () => {
   test('is none when nothing can act', () => {
     expect(nextStop(slots([0, 0]), 1, 1)).toBeUndefined();
     expect(nextStop([], 1, 1)).toBeUndefined();
+  });
+});
+
+describe('a slot with nothing to play', () => {
+  const ally = (over: Partial<BoardToken> = {}) =>
+    boardToken({
+      id: T(1),
+      ownerId: null,
+      characterId: null,
+      hpCurrent: null,
+      hpMax: null,
+      ...over,
+    });
+  const idle = (token: BoardToken, over: Partial<CombatantRow> = {}) =>
+    hasNothingToPlay(currentSlot(combat([{ ...row(1, 1), ...over }]), board({ tokens: [token] })));
+
+  test('is an ally of the group with no sheet, no creature and no hit points', () => {
+    expect(idle(ally())).toBe(true);
+  });
+
+  test('is not one that a person or a companion plays, nor one the rules know something of', () => {
+    expect(idle(ally(), { controller: 'player' })).toBe(false);
+    expect(idle(ally({ side: 'neutral' }))).toBe(false);
+    expect(idle(ally({ characterId: 'c1' }))).toBe(false);
+    expect(idle(ally({ monsterId: 'guard' }))).toBe(false);
+    expect(idle(ally({ hpCurrent: 4, hpMax: 4 }))).toBe(false);
+  });
+
+  test('is not a slot that everybody has left', () => {
+    expect(hasNothingToPlay(currentSlot(combat([]), board({ tokens: [] })))).toBe(false);
+  });
+
+  test('has only such allies in it', () => {
+    const slot = currentSlot(combat([row(1, 1), row(2, 1)]), board({ tokens: [ally(), hero(2)] }));
+    expect(hasNothingToPlay(slot)).toBe(false);
   });
 });

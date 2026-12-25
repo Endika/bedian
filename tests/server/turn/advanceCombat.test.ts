@@ -135,6 +135,42 @@ describe('a foe', () => {
   });
 });
 
+describe('an ally with nothing to play', () => {
+  const idle = (claim: TurnClaim) => {
+    const harness = run({ claim, steps: [{ narration: say('Mira.') }], after: onAi });
+    harness.combat.answers.nothingToPlay = true;
+    return harness;
+  };
+
+  test('has its turn passed without a model or a budget', async () => {
+    const { call, combat, order, requests, reserved, turns } = idle(foe());
+    combat.answers.endTurn = { ok: true, ended: false, round: 2, position: 4 };
+    expect(await call()).toMatchObject({ ok: true, ran: 'gm' });
+    expect(order).toStrictEqual(['finish', 'endTurn']);
+    expect(endTurnCalls(combat.calls)).toStrictEqual([THIS_TURN]);
+    expect(turns.finished[0]?.events).toStrictEqual([]);
+    expect([requests, reserved]).toStrictEqual([[], []]);
+  });
+
+  test('is still put to whoever reviews the copilot, and never takes the turn of somebody else', async () => {
+    for (const claim of [foe('copiloto'), answer(), companion]) {
+      const { call, requests } = idle(claim);
+      await call();
+      expect(requests).not.toStrictEqual([]);
+    }
+  });
+
+  test('is played when the board cannot be looked at', async () => {
+    const { call, combat, logs, requests } = idle(foe());
+    combat.nothingToPlay = async () => {
+      throw new Error('the board is unreadable');
+    };
+    await call();
+    expect(requests).toHaveLength(1);
+    expect(logs).toContain('advance_idle_threw');
+  });
+});
+
 describe('an answer', () => {
   test('talks without the turn: it may act with anyone and the table is given back by the database', async () => {
     const { call, combat, order, requests } = run({
