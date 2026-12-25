@@ -82,6 +82,7 @@ const featureWhy = (
   left: Resources,
 ): string | null => {
   if (uses?.left === 0) return NO_USES_LEFT;
+  if (id === 'reckless-attack') return left.action ? null : NO_ACTION_LEFT;
   if (economy === 'none') return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
   if (id === 'rage' && actor.conditions.includes(RAGING)) return ALREADY_RAGING;
   if (economy === 'action') return left.action ? null : NO_ACTION_LEFT;

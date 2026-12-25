@@ -139,6 +139,15 @@ describe('srdCombat attacks', () => {
     expect(mode(clear, having('invisible'))).toBe('disadvantage');
   });
 
+  it('gives a reckless creature advantage with its Strength, and to whoever attacks it', () => {
+    const reckless = { ...clear, reckless: true };
+    const strong = { ...near, byStrength: true };
+    expect(mode(reckless, clear, strong)).toBe('advantage');
+    expect(mode(reckless, clear)).toBe('normal');
+    expect(mode(clear, clear, strong)).toBe('normal');
+    expect(mode(clear, reckless)).toBe('advantage');
+  });
+
   it('gives advantage against a prone target within 5 feet and disadvantage from afar', () => {
     expect(mode(clear, having('prone'), near)).toBe('advantage');
     expect(mode(clear, having('prone'), far)).toBe('disadvantage');

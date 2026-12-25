@@ -8,6 +8,8 @@ import { resolveCharacter } from './resolveCharacter.ts';
 const SURGE_LEVELS = [2, 17];
 /** The level of a rogue from which the bonus action dashes and disengages. */
 const CUNNING_LEVEL = 2;
+/** The level of a barbarian from which it attacks recklessly. */
+const RECKLESS_LEVEL = 2;
 /** The level of a bard from which a short rest gives Bardic Inspiration back. */
 const FONT_LEVEL = 5;
 const INNATE_SORCERIES = 2;
@@ -56,9 +58,14 @@ export function classFeatures(
           },
         ];
       case 'barbarian':
-        return bodyArmor?.category === 'heavy'
-          ? []
-          : [bonus('rage', counted('rage', inTable('rages'), 1))];
+        return [
+          ...(bodyArmor?.category === 'heavy'
+            ? []
+            : [bonus('rage', counted('rage', inTable('rages'), 1))]),
+          ...(level < RECKLESS_LEVEL
+            ? []
+            : [{ id: 'reckless-attack', economy: 'none', counter: null } as const]),
+        ];
       case 'monk': {
         const points = inTable('focus-points');
         const focus = counted('focus', points, points);

@@ -31,9 +31,12 @@ describe('the features of a class', () => {
     expect(healing(4)).toStrictEqual(['1d10+4', undefined]);
   });
 
-  test('of a barbarian are its rages, which heavy armour does not let it use', () => {
+  test('of a barbarian are its rages, which heavy armour does not let it use, and Reckless Attack from level 2', () => {
     expect(has('barbarian', 1)).toStrictEqual([['rage', 'bonus', 'rage', 2, 1]]);
-    expect(has('barbarian', 3)).toStrictEqual([['rage', 'bonus', 'rage', 3, 1]]);
+    const reckless = ['reckless-attack', 'none'];
+    expect(has('barbarian', 3)).toStrictEqual([['rage', 'bonus', 'rage', 3, 1], reckless]);
+    const armoured = of('barbarian', 2, { equipment: [worn('plate-armor')] });
+    expect(features(armoured)).toStrictEqual([reckless]);
     const wearing = (armor: string) => features(of('barbarian', 1, { equipment: [worn(armor)] }));
     expect(wearing('hide-armor')).toHaveLength(1);
     expect(wearing('plate-armor')).toStrictEqual([]);

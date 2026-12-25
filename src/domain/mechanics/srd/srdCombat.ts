@@ -112,11 +112,17 @@ export const srdCombat: CombatPolicy = {
     };
   },
 
-  attackMode(attacker, target, { distanceFeet, ranged, longRange, hostileAdjacent }): AttackMode {
+  attackMode(
+    attacker,
+    target,
+    { distanceFeet, ranged, byStrength, longRange, hostileAdjacent },
+  ): AttackMode {
     const adjacent = distanceFeet <= MELEE_FEET;
     const targetProne = target.conditions.includes('prone');
     const advantage =
       has(target, TARGET_EXPOSED) ||
+      target.reckless === true ||
+      (attacker.reckless === true && byStrength === true) ||
       attacker.conditions.includes('invisible') ||
       (targetProne && adjacent);
     const disadvantage =

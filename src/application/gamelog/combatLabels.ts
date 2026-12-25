@@ -51,6 +51,8 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   'channel-divinity': 'canaliza divinidad',
   'wild-shape': 'usa Forma salvaje',
   'innate-sorcery': 'desata su Hechicería innata',
+  'reckless-attack':
+    'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
 };
 
 /** What the result of an attack is called in words. */
