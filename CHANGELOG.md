@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.314.0](https://github.com/Endika/bedian/compare/v0.313.0...v0.314.0) (2026-12-25)
+
+
+### Features
+
+* draw another ninety monsters and the animals of the background ([6e8e092](https://github.com/Endika/bedian/commit/6e8e092ff4a5e282886619a97f8234712e84ad0b))
+
 ## [0.313.0](https://github.com/Endika/bedian/compare/v0.312.3...v0.313.0) (2026-12-25)
 
 
