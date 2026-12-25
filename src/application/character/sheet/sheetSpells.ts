@@ -1,7 +1,7 @@
 import type { Character, GrammaticalGender } from '../../../domain/character/Character';
 import type { DerivedStats } from '../../../domain/character/DerivedStats';
-import { type SlotPool, slotsOf } from '../../../domain/character/spellSlots';
-import type { SheetSpellSource } from '../../../domain/mechanics/SheetLayout';
+import { freeKey, type SlotPool, slotsOf } from '../../../domain/character/spellSlots';
+import type { SheetFacts, SheetSpellSource } from '../../../domain/mechanics/SheetLayout';
 import type { RuleProfile, Spell } from '../../../domain/rules/RuleProfile';
 import { formatSigned, nameOf, spellSubtitle } from '../../compendium/format';
 import { titleText } from './sheetFeatures';
@@ -29,9 +29,21 @@ export interface SheetSpellGroup {
   readonly granted: readonly SheetSpell[];
 }
 
+/** Something spent and given back between rests; its key says where the character keeps what it has spent. */
+export interface SheetCounter {
+  readonly key: string;
+  readonly title: string;
+  readonly total: number;
+  readonly left: number;
+}
+
 export interface SheetSpellcasting {
   readonly groups: readonly SheetSpellGroup[];
   readonly slots: readonly SlotPool[];
+  /** What is counted apart from the slots, such as a spell cast without one. */
+  readonly counters: readonly SheetCounter[];
+  /** The spells cast without a slot as often as one wants. */
+  readonly atWill: readonly string[];
   /** Armor the character is not trained with stops spellcasting. */
   readonly blocked: boolean;
 }
@@ -76,14 +88,28 @@ function groupOf(
 
 /** The spells of the character by source, the slots it has and whether its armor lets it cast. */
 export function spellcastingOf(
-  sources: readonly SheetSpellSource[],
+  { spellSources, freeSpells }: Pick<SheetFacts, 'spellSources' | 'freeSpells'>,
   stats: DerivedStats,
   profile: RuleProfile,
   { grammaticalGender: gender, spentSlots }: Pick<Character, 'grammaticalGender' | 'spentSlots'>,
 ): SheetSpellcasting {
+  const counter = (key: string, title: string, total: number): SheetCounter => ({
+    key,
+    title,
+    total,
+    left: Math.max(0, total - (spentSlots?.[key] ?? 0)),
+  });
   return {
-    groups: sources.map((source) => groupOf(source, profile, gender)),
+    groups: spellSources.map((source) => groupOf(source, profile, gender)),
     slots: slotsOf(stats, spentSlots),
+    counters: freeSpells.flatMap(({ spellId, uses }) =>
+      uses === null
+        ? []
+        : [counter(freeKey(spellId), `${nameOf(profile.spells, spellId)} sin espacio`, uses)],
+    ),
+    atWill: freeSpells
+      .filter(({ uses }) => uses === null)
+      .map(({ spellId }) => nameOf(profile.spells, spellId)),
     blocked: stats.spellcastingBlocked,
   };
 }
