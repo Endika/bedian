@@ -137,6 +137,7 @@ const characterOf = (
     ...feature,
     spent: feature.counter === null ? 0 : (spent[feature.counter.id] ?? 0),
   })),
+  sneakAttack: stats.sneakAttack,
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,
@@ -160,6 +161,7 @@ const characterOf = (
       reachFeet: weapon.reachFeet,
       normalFeet: weapon.normalFeet,
       longFeet: weapon.longFeet,
+      sneaky: weapon.sneaky,
       damage: [
         {
           dice:

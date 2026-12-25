@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(17);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -80,8 +80,21 @@ select is(
 select is((select row(action_used, attacks_made, bonus_used, surged)::text from public.combatants), '(f,0,t,t)',
   'and gives back the action with its attacks, not the bonus action');
 select is(pg_temp.spent(), '{"action-surge":1}'::jsonb, 'counted on the character');
+select is(
+  public.combat_apply('d0000000-0000-0000-0000-000000000001', 1, 1, pg_temp.key(9), 'b0000000-0000-0000-0000-000000000001',
+    (select version from public.boards where id = 'b0000000-0000-0000-0000-000000000001'), '[]', '[]',
+    '[{"token_id":"70000000-0000-0000-0000-000000000001","marks":["sneak-attack"]}]',
+    '[{"actor_kind":"ai_gm","kind":"combat_effect","visibility":"all","body":{"what":"action","who":{"token_id":"70000000-0000-0000-0000-000000000001","name":"Aldara"}}}]') ->> 'applied',
+  'true', 'a mark is written with the action that leaves it');
+select is((select marks::text from public.combatants), '{sneak-attack}', 'and remembered until the next turn');
+select throws_ok($$
+  select public.combat_apply('d0000000-0000-0000-0000-000000000001', 1, 1, pg_temp.key(10), 'b0000000-0000-0000-0000-000000000001',
+    (select version from public.boards where id = 'b0000000-0000-0000-0000-000000000001'), '[]', '[]',
+    '[{"token_id":"70000000-0000-0000-0000-000000000001","marks":["Wish!"]}]',
+    '[{"actor_kind":"ai_gm","kind":"combat_effect","visibility":"all","body":{"what":"action","who":{"token_id":"70000000-0000-0000-0000-000000000001","name":"Aldara"}}}]')
+$$, '22023', 'what is spent is {token_id, moved_feet, dashes, ...}', 'and only a name that may be one');
 select public.combat_advance('d0000000-0000-0000-0000-000000000001', 1, 1, 2, 1, '[]');
-select is((select surged from public.combatants), false, 'the next turn may surge again');
+select is((select row(surged, marks)::text from public.combatants), '(f,{})', 'the next turn may do it all again');
 
 select * from finish();
 rollback;

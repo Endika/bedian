@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Character } from '../../../../src/domain/character/Character';
-import { classFeatures, rageDamage } from '../../../../src/domain/mechanics/srd/classFeatures';
+import {
+  classFeatures,
+  rageDamage,
+  sneakAttack,
+} from '../../../../src/domain/mechanics/srd/classFeatures';
 import { full } from '../../../application/ai/contextFixtures';
 import { classLevels, makeCharacter, worn } from '../../character/characterFixtures';
 
@@ -100,4 +104,13 @@ describe('the features of a class', () => {
 test('the damage of a rage goes by the level of the barbarian, and nobody else has any', () => {
   const adds = (classId: string, level: number) => rageDamage(of(classId, level), full);
   expect([adds('barbarian', 1), adds('barbarian', 9), adds('fighter', 9)]).toStrictEqual([2, 3, 0]);
+});
+
+test('the Sneak Attack goes by the level of the rogue, and nobody else has any', () => {
+  const dice = (classId: string, level: number) => sneakAttack(of(classId, level), full);
+  expect([dice('rogue', 1), dice('rogue', 5), dice('fighter', 5)]).toStrictEqual([
+    '1d6',
+    '3d6',
+    undefined,
+  ]);
 });

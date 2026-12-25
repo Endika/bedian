@@ -64,6 +64,7 @@ const rested: Omit<
   dodging: false,
   reactionUsed: false,
   surged: false,
+  marks: [],
 };
 
 /** What a creature is born with in the order: its turn fresh, and no switch or fall. */
@@ -168,6 +169,7 @@ export function createFakeCombats(boards: FakeBoardStore): FakeCombats {
         row.disengaged = row.disengaged || (change.disengaged ?? false);
         row.dodging = row.dodging || (change.dodging ?? false);
         row.reactionUsed = row.reactionUsed || (change.reactionUsed ?? false);
+        row.marks = [...row.marks, ...(change.marks ?? [])];
         if (change.surged) Object.assign(row, { surged: true, actionUsed: false, attacksMade: 0 });
       }
       for (const sheet of input.sheets) {

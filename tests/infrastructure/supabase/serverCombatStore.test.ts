@@ -136,6 +136,7 @@ describe('the combat of a campaign', () => {
     dodging: true,
     reaction_used: true,
     surged: true,
+    marks: ['sneak-attack'],
     hold_reaction: true,
     fell_round: 2,
   };
@@ -167,6 +168,7 @@ describe('the combat of a campaign', () => {
           dodging: true,
           reactionUsed: true,
           surged: true,
+          marks: ['sneak-attack'],
           holdReaction: true,
           fellRound: 2,
         },
@@ -290,7 +292,7 @@ describe('applying what happens in a turn', () => {
         dodging: false,
         reactionUsed: true,
       },
-      { tokenId: 't2', surged: true as const },
+      { tokenId: 't2', surged: true as const, marks: ['sneak-attack'] as const },
     ],
     events: [LINE],
   };
@@ -333,7 +335,7 @@ describe('applying what happens in a turn', () => {
           dodging: false,
           reaction_used: true,
         },
-        { token_id: 't2', surged: true },
+        { token_id: 't2', surged: true, marks: ['sneak-attack'] },
       ],
       p_events: [EVENT_ROWS[0]],
     });

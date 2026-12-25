@@ -67,6 +67,7 @@ function weaponAttack(
     damageTypeId: weapon.damageType,
     ranged: weapon.ranged,
     byStrength: byStrength(weapon, modifiers),
+    sneaky: weapon.ranged || weapon.properties.includes('finesse'),
     reachFeet: weapon.ranged
       ? null
       : MELEE_REACH_FEET + (weapon.properties.includes('reach') ? REACH_PROPERTY_FEET : 0),
@@ -119,6 +120,7 @@ function unarmedStrike(modifiers: AbilityModifiers, proficiencyBonus: number): W
     damageTypeId: 'bludgeoning',
     ranged: false,
     byStrength: true,
+    sneaky: false,
     reachFeet: MELEE_REACH_FEET,
     normalFeet: null,
     longFeet: null,

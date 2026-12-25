@@ -16,6 +16,9 @@ export type CombatCampaign = {
   activeBoardId: string | null;
 };
 
+/** What is remembered of a creature until its next turn begins. */
+export type TurnMark = 'sneak-attack';
+
 /** One creature of the order, with what it has spent of its turn. */
 export type CombatantRow = {
   tokenId: string;
@@ -35,6 +38,8 @@ export type CombatantRow = {
   reactionUsed: boolean;
   /** Whether it has used Action Surge in this turn, which it does once a turn at most. */
   surged: boolean;
+  /** What it has done since its turn began that counts until the next one, such as a Sneak Attack. */
+  marks: readonly TurnMark[];
   /** Whether its player keeps the reaction for something else, so that it makes no opportunity attack. */
   holdReaction: boolean;
   /** The round in which it fell in its own turn, whose end does not roll its first death save; null if it has not. */
@@ -95,6 +100,8 @@ export type SpentChange = {
   reactionUsed?: boolean;
   /** Gives the action back, with its attacks, and says that it has been given back. */
   surged?: true;
+  /** Added to the ones it has. */
+  marks?: readonly TurnMark[];
 };
 
 /** What changes on the sheet of a character; a key left out stays as it is. */
@@ -213,6 +220,8 @@ export type FighterAttack = {
   longFeet: number | null;
   /** What a hit deals, one roll for each. */
   damage: readonly AttackDamage[];
+  /** Whether the weapon is one a Sneak Attack is made with. */
+  sneaky?: boolean;
 };
 
 /**
@@ -240,6 +249,8 @@ export type Fighter = {
   attacksPerAction: number;
   armorClass?: number;
   attacks?: readonly FighterAttack[];
+  /** The dice its Sneak Attack adds, for a rogue. */
+  sneakAttack?: string | undefined;
   /** What it adds to a saving throw, by ability; an ability it lists nothing for adds nothing. */
   saveBonuses?: Readonly<Record<string, number>>;
   /** The abilities whose saving throws it makes with advantage. */

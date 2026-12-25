@@ -5,7 +5,7 @@ import type { AbilityStats, WeaponAttackStats } from '../../character/DerivedSta
 import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable.ts';
-import { classFeatures, rageDamage } from './classFeatures.ts';
+import { classFeatures, rageDamage, sneakAttack } from './classFeatures.ts';
 import { srdDerivation } from './srdDerivation.ts';
 import { srdHomebrew } from './srdHomebrew.ts';
 
@@ -28,6 +28,8 @@ export type CharacterCombatStats = {
   features: readonly ClassFeature[];
   /** What its rage adds to the damage of an attack made with Strength. */
   rageDamage: number;
+  /** The dice its Sneak Attack adds, for a rogue. */
+  sneakAttack: string | undefined;
 };
 
 const charismaOf = (abilities: readonly AbilityStats[]): number =>
@@ -61,5 +63,6 @@ export function srdCombatStats(
     creatureTypeId: CHARACTER_TYPE,
     features: classFeatures(character, profile, charismaOf(abilities)),
     rageDamage: rageDamage(character, profile),
+    sneakAttack: sneakAttack(character, profile),
   };
 }

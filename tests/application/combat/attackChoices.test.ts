@@ -13,6 +13,7 @@ const sword: WeaponAttackStats = {
   damageTypeId: 'slashing',
   ranged: false,
   byStrength: true,
+  sneaky: false,
   reachFeet: 5,
   normalFeet: null,
   longFeet: null,

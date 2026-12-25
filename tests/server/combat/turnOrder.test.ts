@@ -29,6 +29,7 @@ const row = (n: number, position: number): CombatantRow => ({
   dodging: false,
   reactionUsed: false,
   surged: false,
+  marks: [],
   holdReaction: false,
   fellRound: null,
 });
