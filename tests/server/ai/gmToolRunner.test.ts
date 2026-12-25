@@ -664,7 +664,10 @@ describe('move_token beside an object', () => {
   const ALTAR = 'b0000000-0000-4000-8000-0000000000a1';
   const altar = (propId = 'altar') => ({
     ...openMap(12, 5),
-    props: [{ id: ALTAR, propId, x: 8, y: 2, rotation: 0 as const }],
+    props: [
+      { id: 'p-other', propId: 'altar', x: 3, y: 4, rotation: 0 as const },
+      { id: ALTAR, propId, x: 8, y: 2, rotation: 0 as const },
+    ],
   });
 
   test('walks to the nearest free cell beside it', async () => {
@@ -734,6 +737,26 @@ describe('move_token with others along', () => {
     const result = await run(context(), go({ withIds: [T1, T4, T2] }));
     expect(result).toMatchObject({ ok: true, data: { came: 'Bruno', leftBehind: T4 } });
     expect(boards.board.tokens[0]).toMatchObject({ x: 9, y: 0 });
+  });
+
+  test('does not take for come whoever only stands beside another who stayed', async () => {
+    const tokens = [
+      boardToken({ id: T1, label: 'Mara', x: 5, y: 0 }),
+      boardToken({ id: T2, label: 'Bruno', x: 0, y: 0 }),
+      boardToken({ id: T3, label: 'Runa', x: 1, y: 0 }),
+    ];
+    const { run } = setup({ tokens }, withWall(openMap(12, 1), { x: 3, y: 0 }, { x: 4, y: 0 }));
+    const result = await run(context(), go());
+    expect(result).toMatchObject({ ok: true, data: { leftBehind: 'Bruno, Runa' } });
+    expect(result.data).not.toHaveProperty('came');
+  });
+
+  test('names by their id those who follow no more when the board is gone', async () => {
+    const { run, boards } = setup({ tokens: group() }, openMap(12, 2));
+    const load = boards.load.bind(boards);
+    boards.load = async (id) => (boards.board.tokens[0]?.x === 9 ? null : load(id));
+    const result = await run(context(), go());
+    expect(result).toMatchObject({ ok: true, data: { leftBehind: `${T2}, ${T3}` } });
   });
 
   test('nobody follows a first one that was refused or stopped on the way', async () => {

@@ -136,25 +136,26 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     const led = await walk(context, call, board, token);
     if (!isThere(led)) return led;
     const there = [token.id];
+    const follows = async (now: LoadedBoard, other: BoardToken): Promise<boolean> => {
+      for (const near of there) {
+        const key = context.callKey && `${context.callKey}:${other.id}:${near}`;
+        const follow = { ...call, args: { tokenId: other.id, near } };
+        const walked = await walk({ ...context, callKey: key }, follow, now, other);
+        if (walked.ok || walked.code !== 'no_route_near') return isThere(walked);
+      }
+      return false;
+    };
     const came: string[] = [];
     const leftBehind: string[] = [];
     for (const id of others) {
       const now = await boardOf(context);
       const other = now?.tokens.find((one) => one.id === id);
-      if (!now || !other) {
-        leftBehind.push(id);
-        continue;
+      if (now && other && (await follows(now, other))) {
+        there.push(id);
+        came.push(other.label);
+      } else {
+        leftBehind.push(other?.label ?? id);
       }
-      let arrived = false;
-      for (const near of there) {
-        const key = context.callKey && `${context.callKey}:${id}:${near}`;
-        const follow = { ...call, args: { tokenId: id, near } };
-        const walked = await walk({ ...context, callKey: key }, follow, now, other);
-        arrived = isThere(walked);
-        if (walked.ok || walked.code !== 'no_route_near') break;
-      }
-      (arrived ? came : leftBehind).push(other.label);
-      if (arrived) there.push(id);
     }
     return succeed(call, {
       ...led.data,
