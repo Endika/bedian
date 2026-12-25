@@ -36,6 +36,17 @@ const RULES: ReadonlyMap<string, readonly Rule[]> = new Map([
     ],
   ],
   [
+    'cast_spell',
+    [
+      {
+        holds: ({ characterId }, self) => characterId === self.characterId,
+        code: 'not_own_character',
+        detail: 'you may only cast the spells of your own character',
+      },
+    ],
+  ],
+  ['heal', []],
+  [
     'request_roll',
     [
       {
@@ -65,9 +76,11 @@ const COMBAT_RULES: ReadonlyMap<string, readonly Rule[]> = new Map([
   ],
 ]);
 
+const NO_SPELL_CAST = 'cast the spell that heals first, with cast_spell';
+
 /**
  * Lets through only moves and searches of the companion's own token, rolls for its own character and, in a combat, its own
- * attacks with a weapon of its sheet and plain actions, whatever
+ * attacks with a weapon of its sheet and plain actions, its own spells, and one healing for each of them, whatever
  * catalogue the turn was given; the rest never reach the use cases. What
  * passes is run as it is for the game master, so the rules still decide whether a move is legal.
  */
@@ -77,6 +90,7 @@ export function restrictToCompanion(
   inCombat = false,
 ): ToolRunner {
   const allowed = inCombat ? COMBAT_RULES : RULES;
+  let cast = false;
   return async (context, call) => {
     const rules = allowed.get(call.name);
     if (!rules) {
@@ -84,10 +98,15 @@ export function restrictToCompanion(
         call,
         'not_a_companion_tool',
         {},
-        'you may only move your token, look around and roll for yourself',
+        'you may only move your token, look around, roll for yourself and cast your spells',
       );
     }
     const broken = rules.find(({ holds }) => !holds(call.args, self));
-    return broken ? fail(call, broken.code, {}, broken.detail) : run(context, call);
+    if (broken) return fail(call, broken.code, {}, broken.detail);
+    if (call.name === 'heal' && !cast) return fail(call, 'no_spell_cast', {}, NO_SPELL_CAST);
+    const result = await run(context, call);
+    if (result.ok && call.name === 'cast_spell') cast = true;
+    if (result.ok && call.name === 'heal') cast = false;
+    return result;
   };
 }

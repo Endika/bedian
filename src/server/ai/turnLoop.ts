@@ -96,6 +96,9 @@ const TOLD_ALREADY =
 const DISCARDED_CALLS =
   '- the tool calls of this step were not taken: send them again if you still want them';
 
+const CALLS_STAND =
+  '- the calls of this step that went well are done: send the narration again, and none of those calls';
+
 /** Who a call was about: the model no longer sees what it called, and what came of it says nothing of whom. */
 const whoOf = (call: RawToolCall, names: Readonly<Record<string, string>>): string => {
   const told = Object.entries(call.arguments ?? {}).flatMap(([field, value]) => {
@@ -291,6 +294,7 @@ export async function playTurn<Tool extends { name: string }>(
         feedback.push(DISCARDED_CALLS);
         continue;
       }
+      if (results.some(({ ok }) => ok)) feedback.push(CALLS_STAND);
     }
     tools.push(...results);
     feedback.push(

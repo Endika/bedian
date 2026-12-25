@@ -594,7 +594,8 @@ describe('who sees what', () => {
     const speech = (speakerId: string) => [{ kind: 'speech', speakerId, text: 'Hola' }];
     expect(validateNarration(speech('t-spider'), scene?.speakerIds ?? [])).toStrictEqual({
       ok: false,
-      error: 'block 0: speaker is not in the scene',
+      error:
+        'block 0: speaker is not in the scene: leave this block out, or tell as narration what is heard',
     });
     expect(validateNarration(speech('t-goblin'), scene?.speakerIds ?? []).ok).toBe(true);
   });

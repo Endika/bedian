@@ -18,6 +18,8 @@ export type NarrationVerdict =
 const TOOL_NAME = /[a-z]_[a-z]/;
 const NAMES_A_TOOL =
   'it names a tool: tell only what happens in the story, and call the tool instead of telling of it';
+const NOT_IN_SCENE =
+  'speaker is not in the scene: leave this block out, or tell as narration what is heard';
 
 const refuse = (index: number, reason: string): NarrationVerdict => ({
   ok: false,
@@ -61,7 +63,7 @@ export function validateNarration(
       }
       const speakerId = sceneSpeakerIds.find((id) => id === block.speakerId);
       if (speakerId === undefined) {
-        return refuse(index, 'speaker is not in the scene');
+        return refuse(index, NOT_IN_SCENE);
       }
       const text = cleanText(block.text, MAX_SPEECH_LENGTH);
       if (text === null) {
