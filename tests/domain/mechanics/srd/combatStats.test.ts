@@ -15,6 +15,14 @@ test('counts the features by the Charisma it has', () => {
   expect(srdCombatStats(bard, full, table).features[0]?.counter?.max).toBe(4);
 });
 
+test('rolls the Divine Spark with the Wisdom it has', () => {
+  const cleric = makeCharacter({
+    classes: [classLevels('cleric', 2)],
+    baseAbilityScores: abilityScores(10, 10, 10, 10, 16, 10),
+  });
+  expect(srdCombatStats(cleric, full, table).divineSpark).toBe('1d8+3');
+});
+
 test('what its homebrew items give counts while they are worn', () => {
   const cloak = homebrew({
     baseItemId: 'rope',

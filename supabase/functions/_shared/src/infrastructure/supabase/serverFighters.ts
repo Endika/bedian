@@ -138,6 +138,7 @@ const characterOf = (
     ...feature,
     spent: feature.counter === null ? 0 : (spent[feature.counter.id] ?? 0),
   })),
+  divineSpark: stats.divineSpark,
   initiativeModifier: stats.initiativeModifier,
   attacksPerAction: stats.attacksPerAction,
   armorClass: stats.armorClass,

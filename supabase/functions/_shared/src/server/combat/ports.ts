@@ -235,6 +235,8 @@ export type FighterSave = {
 export type Fighter = {
   /** What its classes let it do in its turn, and what it has spent of the counter of each. */
   features?: readonly (ClassFeature & { spent: number })[];
+  /** What its Divine Spark rolls, modifier included; the game master applies it. */
+  divineSpark?: string | undefined;
   /** What is added to its initiative roll. */
   initiativeModifier: number;
   attacksPerAction: number;

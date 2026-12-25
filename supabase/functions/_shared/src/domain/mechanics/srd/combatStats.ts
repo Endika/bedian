@@ -5,7 +5,7 @@ import type { AbilityStats, WeaponAttackStats } from '../../character/DerivedSta
 import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable.ts';
-import { classFeatures, rageDamage } from './classFeatures.ts';
+import { classFeatures, divineSpark, rageDamage } from './classFeatures.ts';
 import { srdDerivation } from './srdDerivation.ts';
 import { srdHomebrew } from './srdHomebrew.ts';
 
@@ -28,10 +28,12 @@ export type CharacterCombatStats = {
   features: readonly ClassFeature[];
   /** What its rage adds to the damage of an attack made with Strength. */
   rageDamage: number;
+  /** What its Divine Spark rolls, for a cleric that has it. */
+  divineSpark: string | undefined;
 };
 
-const charismaOf = (abilities: readonly AbilityStats[]): number =>
-  (abilities.find(({ id }) => id === 'cha') as AbilityStats).modifier;
+const modifierOf = (abilities: readonly AbilityStats[], ability: AbilityStats['id']): number =>
+  (abilities.find(({ id }) => id === ability) as AbilityStats).modifier;
 
 /** Every species a character can be of is one. */
 const CHARACTER_TYPE = 'humanoid';
@@ -59,7 +61,8 @@ export function srdCombatStats(
       effect.kind === 'resistance' ? [effect.damageTypeId] : [],
     ),
     creatureTypeId: CHARACTER_TYPE,
-    features: classFeatures(character, profile, charismaOf(abilities)),
+    features: classFeatures(character, profile, modifierOf(abilities, 'cha')),
     rageDamage: rageDamage(character, profile),
+    divineSpark: divineSpark(character, profile, modifierOf(abilities, 'wis')),
   };
 }

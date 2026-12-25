@@ -86,6 +86,7 @@ function creatureText(creature: BriefCreature, unit: DistanceUnit): string {
     creature.armorClass === null ? null : `AC ${creature.armorClass}`,
     creature.conditions.length === 0 ? null : `conditions ${creature.conditions.join(', ')}`,
     creature.resources === null ? null : leftText(creature.resources, unit),
+    creature.divineSpark === undefined ? null : `Divine Spark rolls ${creature.divineSpark}`,
     creature.sees.length === 0
       ? 'sees no foe'
       : `sees ${creature.sees.map(({ tokenId, name, feet }) => `${tokenId} ${quote(name)} ${length(feet, unit)}`).join(', ')}`,
