@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import type { FighterAttack } from '../../../src/server/combat/ports';
 import { openMap } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, goblin, ok, refused, rollLinesOf } from './fight';
 import { ANA, ARIA, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
@@ -83,6 +84,86 @@ describe('the damage of an attack', () => {
       deathSaves: { stable: true },
     });
     expect(w.combats.temporaries.get('ch-bran')).toBe(1);
+  });
+});
+
+describe('the Sneak Attack of a rogue', () => {
+  const rapier = { ...(aria.attacks?.[0] as FighterAttack), sneaky: true };
+  const rogue = { ...aria, attacks: [rapier], sneakAttack: '2d6' };
+  const hunt = async (over: object = {}) => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { ...rogue, ...over });
+    // Nobody else beside the goblin, until a test puts them there.
+    Object.assign(w.token(BRAN), { x: 20, y: 5 });
+    return w;
+  };
+  type Hunt = Awaited<ReturnType<typeof hunt>>;
+  const beside = (w: Hunt) =>
+    Object.assign(w.token(BRAN), { x: w.token(GOB1).x, y: w.token(GOB1).y + 1 });
+  const dice = (w: Hunt) => w.requests().map(({ spec }) => spec);
+
+  test('adds its dice with an ally beside the target, once in the turn', async () => {
+    const w = await hunt();
+    beside(w);
+    w.roll(12, 3, 5, 12, 3);
+    ok(await w.swing(ANA, GOB1));
+    expect(dice(w)).toStrictEqual(['1d20+5', '1d8+3', '2d6']);
+    expect(w.token(GOB1).hpCurrent).toBe(30 - 6 - 5);
+    expect(w.row(ARIA).marks).toStrictEqual(['sneak-attack']);
+    ok(await w.swing(ANA, GOB1));
+    expect(dice(w)).toHaveLength(5);
+  });
+
+  test('is doubled by a critical hit', async () => {
+    const w = await hunt();
+    beside(w);
+    w.roll(20, 3, 5);
+    ok(await w.swing(ANA, GOB1));
+    expect(dice(w)[2]).toBe('4d6');
+  });
+
+  test('needs no ally with advantage, and is not made with disadvantage whoever is there', async () => {
+    const w = await hunt();
+    w.token(GOB1).conditions = ['restrained'];
+    w.roll(12, 3, 5);
+    ok(await w.swing(ANA, GOB1));
+    expect(dice(w)).toStrictEqual(['2d20kh1+5', '1d8+3', '2d6']);
+    const other = await hunt();
+    beside(other);
+    other.token(ARIA).conditions = ['poisoned'];
+    other.roll(12, 3);
+    ok(await other.swing(ANA, GOB1));
+    expect(dice(other)).toStrictEqual(['2d20kl1+5', '1d8+3']);
+  });
+
+  test('is not made alone, by an ally who cannot act, with another weapon, nor by another class', async () => {
+    const alone = await hunt();
+    const helpless = await hunt();
+    beside(helpless);
+    helpless.token(BRAN).conditions = ['incapacitated'];
+    const clumsy = await hunt({ attacks: [{ ...rapier, sneaky: false }] });
+    beside(clumsy);
+    const fighter = await hunt({ sneakAttack: undefined });
+    beside(fighter);
+    for (const w of [alone, helpless, clumsy, fighter]) {
+      w.roll(12, 3);
+      ok(await w.swing(ANA, GOB1));
+      expect(dice(w)).toStrictEqual(['1d20+5', '1d8+3']);
+      expect(w.row(ARIA).marks).toStrictEqual([]);
+    }
+  });
+
+  test('is kept for later when the attack misses, and made again in the turn of another', async () => {
+    const w = await hunt();
+    beside(w);
+    w.roll(2);
+    ok(await w.swing(ANA, GOB1));
+    expect(w.row(ARIA).marks).toStrictEqual([]);
+    w.row(ARIA).marks = ['sneak-attack'];
+    w.roll(12, 3, 5);
+    ok(await w.swing(ANA, GOB1, { weaponId: 'longsword' }, { economy: 'reaction' }));
+    expect(dice(w)).toContain('2d6');
+    expect(w.row(ARIA).marks).toStrictEqual(['sneak-attack']);
   });
 });
 

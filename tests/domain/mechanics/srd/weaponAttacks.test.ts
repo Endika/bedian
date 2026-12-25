@@ -39,6 +39,7 @@ describe('weapon attacks', () => {
         damageTypeId: 'bludgeoning',
         ranged: false,
         byStrength: true,
+        sneaky: false,
         reachFeet: 5,
         normalFeet: null,
         longFeet: null,
@@ -56,6 +57,12 @@ describe('weapon attacks', () => {
     expect(by(strong)).toStrictEqual([true, false, true, true]);
     expect(by(nimble)).toStrictEqual([false, false, true, true]);
     expect(by(abilityScores(14, 14, 10, 10, 10, 10))[0]).toBe(true);
+  });
+
+  it('says which are fit for a Sneak Attack: the finesse and the ranged ones', () => {
+    const attacker = fighter({ equipment: [worn('rapier'), worn('longbow'), worn('longsword')] });
+    const fit = ['rapier', 'longbow', 'longsword'].map((id) => attackWith(attacker, id)?.sneaky);
+    expect(fit).toStrictEqual([true, true, false]);
   });
 
   it('counts the weapons a class names one by one, and what the character was given', () => {
@@ -82,6 +89,7 @@ describe('weapon attacks', () => {
       damageTypeId: 'piercing',
       ranged: false,
       byStrength: false,
+      sneaky: true,
       reachFeet: 5,
       normalFeet: 20,
       longFeet: 60,

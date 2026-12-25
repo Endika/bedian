@@ -122,6 +122,7 @@ export function describeCombatPolicy(
           allowance,
           reactionUsed: false,
           surged: false,
+          marks: [],
           holding: false,
           seesMover: true,
         };

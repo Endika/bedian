@@ -23,7 +23,7 @@ export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'attack',
     description:
-      'Make an attack with a creature of the turn against another token: the server rolls to hit and for damage, applies the result and spends the action of the turn. Name the attack with "entry" (an action of its stat block) or "weaponId", or give "bonus", "damage", "damageType" and "range" for one that is in no list (a spell, a trick).',
+      'Make an attack with a creature of the turn against another token: the server rolls to hit and for damage, applies the result and spends the action of the turn; the Sneak Attack of a rogue is added by itself when it is due. Name the attack with "entry" (an action of its stat block) or "weaponId", or give "bonus", "damage", "damageType" and "range" for one that is in no list (a spell, a trick).',
     args: {
       tokenId: id('The creature that attacks, which must be of the turn'),
       targetId: id('The token that is attacked'),
