@@ -9,7 +9,7 @@ import { IDLE_TURN, type TurnState } from '../../src/application/table/TurnState
 export type FakeTurn = TurnGateway & {
   /** Where the round stands, for the next `read`. */
   state: TurnState;
-  /** What each call was, in order: `read`, `advance`, `end:<round>` and `retry`. */
+  /** What each call was, in order: `read`, `advance` (`advance:on` when it is to go on), `end:<round>` and `retry`. */
   calls: string[];
   /** What the next `advance` calls answer, one each; once spent, nothing was done. */
   answers: Advanced[];
@@ -36,8 +36,8 @@ export function createFakeTurn(state: TurnState = IDLE_TURN): FakeTurn {
       fake.calls.push('read');
       return answer(fake.state);
     },
-    async advance() {
-      fake.calls.push('advance');
+    async advance(_campaignId, goOn) {
+      fake.calls.push(goOn ? 'advance:on' : 'advance');
       fake.onAdvance?.();
       return answer(fake.answers.shift() ?? { ran: 'none', next: 'idle' });
     },

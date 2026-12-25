@@ -171,6 +171,51 @@ describe('an ally with nothing to play', () => {
   });
 });
 
+describe('a combat with no player on its feet', () => {
+  const alone = (options: Options = {}) => {
+    const harness = run({
+      claim: foe(),
+      steps: [{ narration: say('Ríe.') }],
+      after: onAi,
+      ...options,
+    });
+    harness.combat.answers.playsAlone = true;
+    return harness;
+  };
+
+  test('asks the table before the AI plays on, and takes no step', async () => {
+    const { call, requests, turns } = alone();
+    expect(await call()).toStrictEqual({ ok: true, ran: 'none', next: 'ask' });
+    expect([requests, turns.finished]).toStrictEqual([[], []]);
+  });
+
+  test('asks too when the round has no position yet', async () => {
+    expect(await alone({ position: null }).call()).toMatchObject({ next: 'ask' });
+  });
+
+  test('goes on when a person says so', async () => {
+    const { handler, requests } = alone();
+    expect(await handler('u1', { ...body, goOn: true })).toMatchObject({ ran: 'gm' });
+    expect(requests).toHaveLength(1);
+  });
+
+  test('does not ask while a step is under way, nor where no model is wired', async () => {
+    expect(await alone({ claim: null, position: { ...onAi, busy: true } }).call()).toStrictEqual({
+      ok: true,
+      ran: 'none',
+      next: 'wait',
+    });
+    expect(await alone({ modelConfigured: false }).call()).not.toMatchObject({ next: 'ask' });
+  });
+
+  test('refuses an answer that is not yes or no', async () => {
+    expect(await alone().handler('u1', { ...body, goOn: 'yes' })).toStrictEqual({
+      ok: false,
+      error: 'invalid_request',
+    });
+  });
+});
+
 describe('an answer', () => {
   test('talks without the turn: it may act with anyone and the table is given back by the database', async () => {
     const { call, combat, order, requests } = run({

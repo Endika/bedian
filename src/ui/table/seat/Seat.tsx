@@ -80,7 +80,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const record = useGameLog(campaignId);
   const turn = useTurn(campaignId, userId);
   const isGm = role === 'gm';
-  const thinking = useAiThinking(turn.state, gmMode === 'ia' && turn.aiAvailable);
+  const thinking = useAiThinking(turn.state, gmMode === 'ia' && turn.aiAvailable && !turn.asking);
   const [removed, setRemoved] = useState(false);
   const seatList = useSeatList(campaignId, true, SEAT_REFRESH_MS, () => setRemoved(true));
   const { seats } = seatList;
