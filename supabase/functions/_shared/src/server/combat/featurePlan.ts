@@ -1,12 +1,14 @@
 // Generated from src/server/combat/featurePlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { RAGING } from '../../domain/board/tokenConditions.ts';
+import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { ClassFeatureId } from '../../domain/character/ClassFeatures.ts';
-import type { ActContext, ActError, Plan, PlanReply } from './actContext.ts';
+import type { ActContext, ActError, PlanReply } from './actContext.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
-import type { CombatantRow, SpentChange, TokenChange } from './ports.ts';
-import { vitalOf } from './standing.ts';
+import { healed } from './healing.ts';
+import type { CombatantRow, CombatEvent, SheetChange, SpentChange, TokenChange } from './ports.ts';
+import { clearLine, distanceFeet } from './reach.ts';
 
 /** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */
 const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
@@ -18,29 +20,83 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'reckless-attack': { marks: ['reckless'] },
 };
 
-/** What a feature does besides spending: the change of the token, the hit points it is left with and its lines. */
-type Done = Pick<Plan<object>, 'events'> & { change?: TokenChange; sheet?: { current: number } };
+/** What a feature does besides spending: what changes, its lines, and how much of its counter it takes when that depends. */
+type Done = {
+  change?: TokenChange;
+  sheet?: SheetChange | null;
+  uses?: number;
+  events: CombatEvent[];
+};
 type DoneReply = { ok: true; done: Done } | { ok: false; error: ActError };
 
-async function heal(ctx: ActContext, spec: string): Promise<DoneReply> {
+/** What a feature that is for somebody is asked with. */
+export type FeatureAim = { targetId?: string; amount?: number };
+
+const TOUCH_FEET = 5;
+const POISONED = 'poisoned';
+
+/** The creature that is touched, itself unless another is named: beside it, alive and with hit points to count. */
+function touched(
+  { state, member, role }: ActContext,
+  targetId: string,
+): { ok: true; target: BoardToken } | { ok: false; error: ActError } {
+  const { map, tokens } = state.board;
+  const target = tokens.find(({ id }) => id === targetId);
+  if (!target || (role === 'player' && !isShownToPlayers(target))) {
+    return { ok: false, error: 'target_not_found' };
+  }
+  if (target.copyOf !== null || target.hpCurrent === null || statusOf(target) === 'dead') {
+    return { ok: false, error: 'invalid_target' };
+  }
+  if (distanceFeet(map, member.token, target) > TOUCH_FEET) {
+    return { ok: false, error: 'out_of_range' };
+  }
+  return clearLine(map, member.token, target)
+    ? { ok: true, target }
+    : { ok: false, error: 'no_line_of_sight' };
+}
+
+async function mend(ctx: ActContext, target: BoardToken, amount: number): Promise<Done> {
+  const { change, sheet, gained } = healed(ctx.policy, target, amount);
+  const effect = { what: 'heal', amount: gained } as const;
+  return { change, sheet, events: await effectLines(ctx.actor, effect, target, null, ctx.nextId) };
+}
+
+const missing = ({ hpCurrent, hpMax }: BoardToken): number =>
+  (hpMax as number) - (hpCurrent as number);
+
+async function breathe(ctx: ActContext, spec: string): Promise<DoneReply> {
   const { token } = ctx.member;
-  const max = token.hpMax as number;
-  const before = vitalOf(token);
-  if (before.hitPoints >= max) return { ok: false, error: 'at_full_health' };
+  if (missing(token) <= 0) return { ok: false, error: 'at_full_health' };
   const rolled = await ctx.roll({
     spec,
     purpose: 'Tomar aliento',
     visibility: isShownToPlayers(token) ? 'public' : 'gm',
   });
   if (!rolled.ok) return rolled;
-  const { hitPoints } = ctx.policy.onHeal(before, rolled.roll.total, max);
-  const effect = { what: 'heal', amount: hitPoints - before.hitPoints } as const;
+  return { ok: true, done: await mend(ctx, token, rolled.roll.total) };
+}
+
+async function layHands(ctx: ActContext, aim: FeatureAim, pool: number): Promise<DoneReply> {
+  const found = touched(ctx, aim.targetId ?? ctx.member.token.id);
+  if (!found.ok) return found;
+  const lacks = missing(found.target);
+  if (lacks <= 0) return { ok: false, error: 'at_full_health' };
+  const points = Math.min(aim.amount ?? lacks, lacks, pool);
+  return { ok: true, done: { ...(await mend(ctx, found.target, points)), uses: points } };
+}
+
+async function curePoison(ctx: ActContext, aim: FeatureAim): Promise<DoneReply> {
+  const found = touched(ctx, aim.targetId ?? ctx.member.token.id);
+  if (!found.ok) return found;
+  const { id, conditions } = found.target;
+  if (!conditions.includes(POISONED)) return { ok: false, error: 'not_poisoned' };
+  const effect = { what: 'condition_off', conditionId: POISONED } as const;
   return {
     ok: true,
     done: {
-      change: { id: token.id, hpCurrent: hitPoints },
-      sheet: { current: hitPoints },
-      events: await effectLines(ctx.actor, effect, token, null, ctx.nextId),
+      change: { id, conditions: conditions.filter((one) => one !== POISONED) },
+      events: await effectLines(ctx.actor, effect, found.target, null, ctx.nextId),
     },
   };
 }
@@ -58,6 +114,22 @@ async function rage(ctx: ActContext): Promise<DoneReply> {
   };
 }
 
+/** What the features that do more than spend come to, each with what is left of its counter. */
+const DOES: Partial<
+  Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
+> = { rage, 'lay-on-hands': layHands, 'cure-poison': curePoison };
+
+/** The sheets that change: the one of who is healed and the one of who spends, which may be the same. */
+const sheetsOf = (
+  characterId: string,
+  healedSheet: SheetChange | null,
+  use: SheetChange['use'] | null,
+): SheetChange[] => {
+  const spender = use ? { characterId, use } : null;
+  if (healedSheet?.characterId === characterId) return [{ ...healedSheet, ...spender }];
+  return [healedSheet, spender].filter((sheet) => sheet !== null);
+};
+
 /** Whether a creature may still choose to attack recklessly: before the first attack of its turn, and once. */
 export const mayGoReckless = ({ attacksMade, surged, marks }: CombatantRow): boolean =>
   attacksMade === 0 && !surged && !marks.includes('reckless');
@@ -70,6 +142,7 @@ export const mayGoReckless = ({ attacksMade, surged, marks }: CombatantRow): boo
 export async function planFeature(
   ctx: ActContext,
   featureId: ClassFeatureId,
+  aim: FeatureAim,
 ): Promise<PlanReply<object>> {
   const { member, policy, actor } = ctx;
   const { token, row } = member;
@@ -78,8 +151,9 @@ export async function planFeature(
   if (!fighter || characterId === null) return { ok: false, error: 'unknown_feature' };
   const feature = fighter.features?.find(({ id }) => id === featureId);
   if (!feature) return { ok: false, error: 'unknown_feature' };
-  const { counter, economy, healing } = feature;
-  if (counter !== null && feature.spent >= counter.max) return { ok: false, error: 'no_uses_left' };
+  const { counter, economy, healing, cost = 1 } = feature;
+  const pool = counter === null ? 0 : counter.max - feature.spent;
+  if (counter !== null && pool < cost) return { ok: false, error: 'no_uses_left' };
 
   const allowance = policy.allowance(
     { speedFeet: token.speedFeet, attacksPerAction: fighter.attacksPerAction },
@@ -97,26 +171,23 @@ export async function planFeature(
 
   const says = { what: 'action', actionId: featureId } as const;
   const said = featureId === 'rage' ? [] : await effectLines(actor, says, token, null, ctx.nextId);
-  let done: Done = { events: [] };
-  if (healing !== undefined || featureId === 'rage') {
-    const reply = await (healing === undefined ? rage(ctx) : heal(ctx, healing));
-    if (!reply.ok) return reply;
-    done = reply.done;
-  }
-  const use = counter === null ? {} : { use: { counterId: counter.id, max: counter.max } };
-  const sheet = { ...done.sheet, ...use };
+  const doing =
+    healing === undefined ? await DOES[featureId]?.(ctx, aim, pool) : await breathe(ctx, healing);
+  if (doing?.ok === false) return doing;
+  const { change, sheet, uses = cost, events } = doing?.done ?? { events: [] };
+  const use = counter && { counterId: counter.id, max: counter.max, ...(uses > 1 && { uses }) };
   return {
     ok: true,
     plan: {
-      tokens: done.change ? [done.change] : [],
-      sheets: Object.keys(sheet).length === 0 ? [] : [{ characterId, ...sheet }],
+      tokens: change ? [change] : [],
+      sheets: sheetsOf(characterId, sheet ?? null, use),
       spent: [
         {
           ...(economy === 'none' ? { tokenId: token.id } : spentWhole(economy, token.id)),
           ...GIVES[featureId],
         },
       ],
-      events: [...said, ...done.events],
+      events: [...said, ...events],
       result: {},
     },
   };

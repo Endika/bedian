@@ -31,7 +31,7 @@ export type FakeCombats = CombatStore & {
   /** The conditions that the last combat to end took with it, or null while none has ended. */
   ended: readonly string[] | null;
   /** The features used, in order. */
-  uses: { characterId: string; counterId: string; max: number }[];
+  uses: { characterId: string; counterId: string; max: number; uses?: number }[];
   /** The keys of the actions applied. */
   keys: string[];
   /** The next call of this kind throws, as a crash would, before it writes anything. */

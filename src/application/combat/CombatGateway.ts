@@ -27,6 +27,7 @@ export type CombatError =
   | 'no_uses_left'
   | 'action_left'
   | 'already_active'
+  | 'not_poisoned'
   | 'at_full_health'
   | 'turn_moved'
   | 'token_down'
@@ -134,7 +135,7 @@ export type SaveSource = { entry: string } | { custom: CustomSave };
 
 /** What the person asks of the creature of the turn. Standing up spends no action, only movement. */
 export type Act =
-  | { kind: 'action'; action: ActionId }
+  | { kind: 'action'; action: ActionId; targetId?: string; amount?: number }
   | { kind: 'attack'; targetId: string; source: AttackSource; economy?: Economy }
   | {
       kind: 'save';

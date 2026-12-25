@@ -325,9 +325,12 @@ describe('take_action', () => {
       context('k'),
       call('take_action', { tokenId: T1, action: 'stand', economy: 'bonus' }),
     );
+    const hands = { action: 'lay-on-hands', targetId: T2, amount: 3 };
+    await run(context('k'), call('take_action', { tokenId: T1, ...hands }));
     expect(combat.calls.map(({ args }) => args[3])).toStrictEqual([
       { kind: 'action', action: 'dash' },
       { kind: 'action', action: 'stand', economy: 'bonus' },
+      { kind: 'action', ...hands },
     ]);
   });
 });

@@ -28,6 +28,7 @@ const MAX_NAME = 80;
 const MAX_BONUS = 100;
 const MAX_TARGETS = 20;
 const MAX_DC = 100;
+const MAX_HANDS = 100;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export const isSlug = (value: unknown): value is string =>
@@ -116,11 +117,22 @@ const save = mapped(
 );
 export type SaveAct = ReturnType<typeof save>;
 
-const action = fields({
-  kind: literal('action'),
-  action: literal(...ACTION_IDS),
-  economy: optional(literal('action', 'bonus'), 'action'),
-});
+const action = mapped(
+  fields({
+    kind: literal('action'),
+    action: literal(...ACTION_IDS),
+    economy: optional(literal('action', 'bonus'), 'action'),
+    /** Whom a feature that touches somebody is for: the creature itself when it is left out. */
+    targetId: optional(uuid),
+    /** The hit points Lay on Hands gives; as many as the target lacks when it is left out. */
+    amount: optional(whole(1, MAX_HANDS)),
+  }),
+  ({ targetId, amount, ...read }) => ({
+    ...read,
+    ...(targetId !== undefined && { targetId }),
+    ...(amount !== undefined && { amount }),
+  }),
+);
 export type ActionAct = ReturnType<typeof action>;
 
 export type Act = AttackAct | SaveAct | ActionAct;
