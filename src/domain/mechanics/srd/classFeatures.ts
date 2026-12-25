@@ -1,5 +1,6 @@
 import type { Character } from '../../character/Character';
 import type { ClassFeature, ClassFeatureId, FeatureCounter } from '../../character/ClassFeatures';
+import { plusDamage } from '../../dice/plainDamage';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import { resolveCharacter } from './resolveCharacter';
 
@@ -10,6 +11,8 @@ const CUNNING_LEVEL = 2;
 /** The level of a bard from which a short rest gives Bardic Inspiration back. */
 const FONT_LEVEL = 5;
 const INNATE_SORCERIES = 2;
+/** The levels of a cleric that give a die to its Divine Spark: the first one gives the feature. */
+const SPARK_LEVELS = [2, 7, 13, 18];
 
 const FREE_MOVES = ['bonus-dash', 'bonus-disengage'] as const;
 
@@ -107,6 +110,18 @@ export function classFeatures(
           (uses(other) > uses(feature) || (uses(other) === uses(feature) && at < index)),
       ),
   );
+}
+
+/** What the Divine Spark of a cleric rolls, its Wisdom included; none for whoever cannot channel it. */
+export function divineSpark(
+  character: Character,
+  profile: RuleProfile,
+  wisdomModifier: number,
+): string | undefined {
+  const { classes } = resolveCharacter(character, profile);
+  const level = classes.find(({ levels }) => levels.classId === 'cleric')?.levels.level ?? 0;
+  const dice = SPARK_LEVELS.filter((from) => level >= from).length;
+  return dice === 0 ? undefined : plusDamage(`${dice}d8`, wisdomModifier);
 }
 
 /** What the rage of a barbarian adds to the damage of an attack made with Strength; 0 for whoever is none. */

@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Character } from '../../../../src/domain/character/Character';
-import { classFeatures, rageDamage } from '../../../../src/domain/mechanics/srd/classFeatures';
+import {
+  classFeatures,
+  divineSpark,
+  rageDamage,
+} from '../../../../src/domain/mechanics/srd/classFeatures';
 import { full } from '../../../application/ai/contextFixtures';
 import { classLevels, makeCharacter, worn } from '../../character/characterFixtures';
 
@@ -95,6 +99,22 @@ describe('the features of a class', () => {
       'step-of-the-wind',
     ]);
   });
+});
+
+test('the Divine Spark of a cleric adds its Wisdom and gains dice with its level', () => {
+  const rolls = (classId: string, level: number, wisdom = 2) =>
+    divineSpark(of(classId, level), full, wisdom);
+  expect([1, 2, 6, 7, 12, 13, 17, 18].map((level) => rolls('cleric', level))).toStrictEqual([
+    undefined,
+    '1d8+2',
+    '1d8+2',
+    '2d8+2',
+    '2d8+2',
+    '3d8+2',
+    '3d8+2',
+    '4d8+2',
+  ]);
+  expect(rolls('paladin', 9)).toBeUndefined();
 });
 
 test('the damage of a rage goes by the level of the barbarian, and nobody else has any', () => {

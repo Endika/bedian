@@ -60,6 +60,8 @@ export type BriefCreature = {
   armorClass: number | null;
   conditions: readonly string[];
   resources: TurnResources | null;
+  /** What its Divine Spark rolls, for a cleric that has it. */
+  divineSpark?: string;
   attacks: readonly BriefAttack[];
   saves: readonly BriefSave[];
   sees: readonly BriefSight[];

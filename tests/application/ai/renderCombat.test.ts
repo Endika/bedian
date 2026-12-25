@@ -178,6 +178,12 @@ describe('the creatures in turn', () => {
     );
   });
 
+  test('tell what the Divine Spark rolls, even with no use left to list', () => {
+    expect(lines([creature({ divineSpark: '1d8+2' })])[1]).toBe(
+      '- g1 "Goblin": Divine Spark rolls 1d8+2; sees no foe',
+    );
+  });
+
   test('speak in the unit of the table', () => {
     const resources = {
       movementFeet: 30,

@@ -97,6 +97,7 @@ function creatureOf(token: BoardToken, reading: Reading): BriefCreature {
         ? [...token.conditions, `exhaustion ${token.exhaustion}`]
         : token.conditions,
     resources: resourcesOf(reading.policy, token, row, fighter),
+    ...(fighter.divineSpark === undefined ? {} : { divineSpark: fighter.divineSpark }),
     attacks: fighter.attacks ?? [],
     saves: (fighter.saves ?? []).map(({ name, abilityId, dc, damage, halfOnSuccess }) => ({
       name,

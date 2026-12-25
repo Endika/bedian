@@ -339,6 +339,17 @@ describe('the combat as a companion reads it', () => {
     expect(secrets(told)).not.toContain(SHADE);
   });
 
+  test('tells what the Divine Spark of a cleric rolls on its turn', async () => {
+    const w = await fight();
+    w.fighters.fighters.set(LIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 1,
+      divineSpark: '1d8+2',
+    });
+    w.turnTo(LIA);
+    expect(brief(await w.read('party')).creatures[0]?.divineSpark).toBe('1d8+2');
+  });
+
   test('does not tell of a creature that is hidden or that the party does not see, even the nearest', async () => {
     const tokens = placed({ [LIA]: [0, 0], [SHADE]: [1, 0], [GOB1]: [5, 5], [GOB2]: [2, 0] }).map(
       (token) => (token.id === GOB2 ? { ...token, hidden: false, visibleToParty: false } : token),

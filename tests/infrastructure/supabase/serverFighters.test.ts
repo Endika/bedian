@@ -435,6 +435,13 @@ describe('a barbarian, a monk and a rogue', () => {
     expect(calm.dice).toStrictEqual(['1d12+3', '1d8+2', '4']);
   });
 
+  test('of a cleric knows what its Divine Spark rolls', async () => {
+    const cleric = toColumns(makeCharacter({ id: HERO, classes: [classLevels('cleric', 7)] }));
+    const { fighters } = setup({ rows: [sheet(HERO, cleric.data)] });
+    const found = await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })]);
+    expect(found.get('t1')?.divineSpark).toMatch(/^2d8/);
+  });
+
   test('spends of the counter that its features share', async () => {
     const monk = toColumns(makeCharacter({ id: HERO, classes: [classLevels('monk', 2)] }));
     const wearReply = { data: [{ character_id: HERO, spent_features: { focus: 1 } }], error: null };
