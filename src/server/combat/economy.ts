@@ -8,7 +8,7 @@ import type { CombatantRow, SpentChange } from './ports';
  * spent on anything else leaves no attack. The bonus action and the reaction are one each.
  */
 export function leftOf(
-  economy: Economy,
+  economy: Economy | 'none',
   row: CombatantRow,
   allowance: TurnAllowance,
 ): 'ok' | 'cannot_act' | 'nothing_left' {
@@ -17,16 +17,18 @@ export function leftOf(
     action: row.attacksMade > 0 ? row.attacksMade < allowance.attacksPerAction : !row.actionUsed,
     bonus: !row.bonusUsed,
     reaction: !row.reactionUsed,
+    none: true,
   }[economy];
   return free ? 'ok' : 'nothing_left';
 }
 
 /** What an attack made with the action, the bonus action or the reaction takes from the turn. */
-export const spentOn = (economy: Economy, tokenId: string): SpentChange =>
+export const spentOn = (economy: Economy | 'none', tokenId: string): SpentChange =>
   ({
     action: { tokenId, attacksMade: 1, actionUsed: true },
     bonus: { tokenId, bonusUsed: true },
     reaction: { tokenId, reactionUsed: true },
+    none: { tokenId },
   })[economy];
 
 /** What taking the whole action, the bonus action or the reaction for something other than an attack takes from the turn. */

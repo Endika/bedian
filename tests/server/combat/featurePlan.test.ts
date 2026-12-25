@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
+import { featuresLeft } from '../../../src/server/combat/featurePlan';
 import type { FighterAttack } from '../../../src/server/combat/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, ok, refused } from './fight';
-import { ANA, ARIA, BEN, BRAN, GM, GOB1, ORC, SHADE } from './world';
+import { ANA, ARIA, BEN, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
 
 type Own = ClassFeature & { spent: number };
 const feature = (
@@ -417,5 +418,92 @@ describe('laying on hands', () => {
       who: { token_id: BRAN },
     });
     expect(await cure(await paladin(11))).toStrictEqual(refused('no_uses_left'));
+  });
+});
+
+describe('the strikes of a monk', () => {
+  const body = { ...(aria.attacks?.[0] as FighterAttack), id: 'unarmed-strike', name: 'Golpe' };
+  const strike = (times: number) => ({ weaponId: 'unarmed-strike', times });
+  const monk = async (spent = 0, times = 2) => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, {
+      ...aria,
+      attacks: [body],
+      features: [
+        { ...feature('bonus-strike', 'bonus', null), strike: strike(1) },
+        { ...feature('flurry-of-blows', 'bonus', 3, spent), strike: strike(times) },
+        { ...feature('flurry-strike', 'none', null), strike: strike(times) },
+      ],
+    });
+    return w;
+  };
+  type Monk = Awaited<ReturnType<typeof monk>>;
+  const use = (w: Monk, action: string, targetId: string | undefined = GOB1) =>
+    w.act(ANA, { kind: 'action', action, ...(targetId && { targetId }) });
+
+  test('with the bonus action alone, once', async () => {
+    const w = await monk();
+    w.roll(12, 3);
+    expect(await use(w, 'bonus-strike')).toMatchObject({
+      ok: true,
+      attack: { outcome: 'hit', damage: 6 },
+    });
+    expect(w.token(GOB1).hpCurrent).toBe(24);
+    expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false, attacksMade: 0 });
+    expect(w.combats.uses).toStrictEqual([]);
+    expect(w.lines().every(({ kind }) => kind === 'combat_roll')).toBe(true);
+    expect(await use(w, 'bonus-strike')).toStrictEqual(refused('nothing_left'));
+    expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('in a flurry are two for one point, each at whom it is told', async () => {
+    const w = await monk();
+    expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+    w.roll(12, 3, 12, 3);
+    ok(await use(w, 'flurry-of-blows'));
+    expect(w.combats.uses).toMatchObject([{ counterId: 'flurry-of-blows-uses', max: 3 }]);
+    expect(bodyOf(w.lines()[0] as never)).toMatchObject({ action_id: 'flurry-of-blows' });
+    Object.assign(w.token(GOB2), { x: 1, y: 2 });
+    ok(await use(w, 'flurry-strike', GOB2));
+    expect([w.token(GOB1).hpCurrent, w.token(GOB2).hpCurrent]).toStrictEqual([24, 24]);
+    expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+    expect(w.combats.uses).toHaveLength(1);
+    ok(await w.act(ANA, { kind: 'action', action: 'dodge' }));
+  });
+
+  test('in a flurry of three leave two for later, whether they hit or not', async () => {
+    const w = await monk(0, 3);
+    w.roll(2, 2, 2);
+    ok(await use(w, 'flurry-of-blows'));
+    ok(await use(w, 'flurry-strike'));
+    ok(await use(w, 'flurry-strike'));
+    expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('are not begun by another mark of the turn', async () => {
+    const w = await monk();
+    w.row(ARIA).marks = ['sneak-attack'];
+    expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('are shown with how many are left, the one of the bonus action with none to count', async () => {
+    const w = await monk(0, 3);
+    const own = w.fighters.fighters.get(ARIA)?.features ?? [];
+    w.row(ARIA).marks = ['flurry', 'sneak-attack'];
+    expect(featuresLeft(own, w.row(ARIA))).toStrictEqual([
+      { id: 'bonus-strike', economy: 'bonus', uses: null },
+      { id: 'flurry-of-blows', economy: 'bonus', uses: { left: 3, max: 3 } },
+      { id: 'flurry-strike', economy: 'none', uses: { left: 2, max: 3 } },
+    ]);
+  });
+
+  test('need somebody to strike within reach, and a point for the flurry', async () => {
+    const w = await monk();
+    expect(await w.act(ANA, { kind: 'action', action: 'bonus-strike' })).toStrictEqual(
+      refused('target_not_found'),
+    );
+    expect(await use(w, 'flurry-of-blows', ORC)).toStrictEqual(refused('out_of_range'));
+    expect(w.combats.uses).toStrictEqual([]);
+    expect(await use(await monk(3), 'flurry-of-blows')).toStrictEqual(refused('no_uses_left'));
   });
 });

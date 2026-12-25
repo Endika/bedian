@@ -4,10 +4,11 @@ import type { OptionGrants, Weapon, WeaponCategory } from '../../rules/RuleProfi
 import { metersToFeet } from '../../shared/units';
 import type { AbilityModifiers } from './abilityScores';
 import { type ActiveEffect, effectsOfKind } from './effects';
+import { isMonkWeapon, martialArtsDie } from './martialArts';
 import { multiclassEntry } from './multiclass';
 import type { ResolvedCharacter } from './resolveCharacter';
 
-const UNARMED_STRIKE_ID = 'unarmed-strike';
+export const UNARMED_STRIKE_ID = 'unarmed-strike';
 const UNARMED_STRIKE_NAME = 'Ataque sin armas';
 const MELEE_REACH_FEET = 5;
 const REACH_PROPERTY_FEET = 5;
@@ -47,25 +48,36 @@ function feetOrNull(metres: number | null): number | null {
 const byStrength = (weapon: Weapon, modifiers: AbilityModifiers): boolean =>
   weapon.properties.includes('finesse') ? modifiers.str >= modifiers.dex : !weapon.ranged;
 
-const modifierFor = (weapon: Weapon, modifiers: AbilityModifiers): number =>
-  byStrength(weapon, modifiers) ? modifiers.str : modifiers.dex;
+/** How a weapon is handled: the ability it uses, what that adds, and the dice of its damage. */
+type Handling = { byStrength: boolean; modifier: number; dice: string };
+
+/** Martial Arts lets a monk use the better of Strength and Dexterity, and its die in place of a smaller one (a monk weapon rolls a single die). */
+function handlingOf(weapon: Weapon, modifiers: AbilityModifiers, artsDie: number | null): Handling {
+  const artful = artsDie !== null && isMonkWeapon(weapon);
+  const strong = artful ? modifiers.str >= modifiers.dex : byStrength(weapon, modifiers);
+  return {
+    byStrength: strong,
+    modifier: strong ? modifiers.str : modifiers.dex,
+    dice: artful ? `1d${Math.max(artsDie, Number(weapon.damage.split('d')[1]))}` : weapon.damage,
+  };
+}
 
 function weaponAttack(
   weapon: Weapon,
-  modifiers: AbilityModifiers,
+  handling: Handling,
   proficiencyBonus: number,
   trained: boolean,
 ): WeaponAttackStats {
-  const modifier = modifierFor(weapon, modifiers);
+  const { modifier, dice } = handling;
   const range = weapon.range ?? weapon.thrownRange;
   return {
     weaponId: weapon.id,
     name: weapon.name,
     bonus: modifier + (trained ? proficiencyBonus : 0),
-    damage: withModifier(weapon.damage, modifier),
+    damage: withModifier(dice, modifier),
     damageTypeId: weapon.damageType,
     ranged: weapon.ranged,
-    byStrength: byStrength(weapon, modifiers),
+    byStrength: handling.byStrength,
     sneaky: weapon.ranged || weapon.properties.includes('finesse'),
     reachFeet: weapon.ranged
       ? null
@@ -80,7 +92,7 @@ function weaponAttack(
 function homebrewAttack(
   item: HomebrewItem,
   weapon: Weapon,
-  modifiers: AbilityModifiers,
+  { dice, modifier }: Handling,
   base: WeaponAttackStats,
 ): WeaponAttackStats {
   const effects = item.effects.filter(() => hasPower(item));
@@ -104,21 +116,31 @@ function homebrewAttack(
     weaponId: item.id,
     name: item.name,
     bonus: base.bonus + added,
-    damage: withModifier(weapon.damage, modifierFor(weapon, modifiers) + added),
+    damage: withModifier(dice, modifier + added),
     ...(extraDamage.length === 0 ? {} : { extraDamage }),
   };
 }
 
-/** The attack of a body: Strength plus proficiency to hit, and 1 plus Strength of bludgeoning damage. */
-function unarmedStrike(modifiers: AbilityModifiers, proficiencyBonus: number): WeaponAttackStats {
+/**
+ * The attack of a body: Strength plus proficiency to hit, and 1 plus Strength of bludgeoning damage; a monk rolls its die
+ * and may use Dexterity.
+ */
+function unarmedStrike(
+  { str, dex }: AbilityModifiers,
+  proficiencyBonus: number,
+  artsDie: number | null,
+): WeaponAttackStats {
+  const strong = artsDie === null || str >= dex;
+  const modifier = strong ? str : dex;
   return {
     weaponId: UNARMED_STRIKE_ID,
     name: UNARMED_STRIKE_NAME,
-    bonus: modifiers.str + proficiencyBonus,
-    damage: String(Math.max(0, 1 + modifiers.str)),
+    bonus: modifier + proficiencyBonus,
+    damage:
+      artsDie === null ? String(Math.max(0, 1 + modifier)) : withModifier(`1d${artsDie}`, modifier),
     damageTypeId: 'bludgeoning',
     ranged: false,
-    byStrength: true,
+    byStrength: strong,
     sneaky: false,
     reachFeet: MELEE_REACH_FEET,
     normalFeet: null,
@@ -135,10 +157,12 @@ export function weaponAttacks(
 ): WeaponAttackStats[] {
   const { character, profile } = resolved;
   const training = weaponTraining(resolved);
+  const artsDie = martialArtsDie(resolved);
+  const handled = (weapon: Weapon) => handlingOf(weapon, modifiers, artsDie);
   const attackWith = (weapon: Weapon) =>
     weaponAttack(
       weapon,
-      modifiers,
+      handled(weapon),
       proficiencyBonus,
       training.categories.includes(weapon.category) || training.weaponIds.includes(weapon.id),
     );
@@ -149,10 +173,10 @@ export function weaponAttacks(
       .flatMap(({ itemId }) => weaponsOf(itemId).map(attackWith)),
     ...wornHomebrew(character.homebrew).flatMap((item) =>
       weaponsOf(item.baseItemId).map((weapon) =>
-        homebrewAttack(item, weapon, modifiers, attackWith(weapon)),
+        homebrewAttack(item, weapon, handled(weapon), attackWith(weapon)),
       ),
     ),
-    unarmedStrike(modifiers, proficiencyBonus),
+    unarmedStrike(modifiers, proficiencyBonus, artsDie),
   ];
 }
 
