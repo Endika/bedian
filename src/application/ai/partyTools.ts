@@ -47,7 +47,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'cast_spell',
     description:
-      'Have a character of the party cast a spell of level 1 or more that its sheet lists as ready: it spends the slot and is refused when none is left, or spends none for a spell that its sheet casts without a slot, unless you ask for a higher level. In a combat it takes no action by itself: a spell that you do not resolve with attack or force_save needs take_action with "other" as well, and its economy. Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. A cantrip and a spell cast as a ritual need no call.',
+      'Have a character of the party cast a spell of level 1 or more that its sheet lists as ready: it spends the slot and is refused when none is left, or spends none for a spell that its sheet casts without a slot, unless you ask for a higher level. In a combat it takes no action by itself: a spell that you do not resolve with attack or force_save needs take_action with "other" as well, and its economy. Send together, in one reply, the cast_spell and the calls that resolve it: its attack or force_save, or its dice to apply_damage or heal when nothing is rolled for it (the extra damage of a Divine Smite, after the hit). Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. A cantrip and a spell cast as a ritual need no call.',
     args: {
       characterId: id('The character who casts it'),
       spellId: id('The id of the spell, as its sheet lists it'),
