@@ -7,6 +7,6 @@ export const isBareCheck = (notation: string): boolean => BARE_CHECK.test(notati
 /** The notation of a check with the bonus of the sheet in the place of any flat one it came with: `1d20+9+1d4>=15` with 3 is `1d20+1d4+3>=15`. */
 export function withCheckBonus(notation: string, bonus: number): string {
   const [body] = notation.split(/[<>=]/, 1) as [string];
-  const added = bonus === 0 ? '' : `${bonus > 0 ? '+' : ''}${bonus}`;
+  const added = `${bonus > 0 ? '+' : ''}${bonus || ''}`;
   return `${body.replace(FLAT, '')}${added}${notation.slice(body.length)}`;
 }
