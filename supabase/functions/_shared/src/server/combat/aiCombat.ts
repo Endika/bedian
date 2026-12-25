@@ -11,7 +11,7 @@ import { foesInSight } from './foesInSight.ts';
 import { createCombatJoin, type JoinError } from './joinCombat.ts';
 import { type BeginDeps, createCombatBegin, type StartError } from './startHandler.ts';
 import { type FlowReply, type State, turnOf } from './turnFlow.ts';
-import { currentSlot } from './turnOrder.ts';
+import { currentSlot, hasNothingToPlay } from './turnOrder.ts';
 import { idsFromKey, uuidFromKey } from './uuidFromKey.ts';
 
 export type AiCombatDeps = ActCoreDeps & BeginDeps & EffectDeps;
@@ -57,6 +57,8 @@ export type AiCombat = {
   end(campaignId: string): Promise<AiEndReply>;
   /** The turn the combat is on and the creatures of its slot, or null when there is no combat. */
   turn(campaignId: string): Promise<AiTurn | null>;
+  /** Whether the turn is of allies with nothing to play, which is passed on with no model. */
+  nothingToPlay(campaignId: string): Promise<boolean>;
   /** The tokens of the board of the combat, with the hit points of the sheets, which the board of the game master leaves out; none when there is no combat. */
   tokens(campaignId: string): Promise<readonly BoardToken[]>;
   /** Settles the turn the combat is on, as the first turn of a combat is when it begins: a character that is dying rolls, and a slot that cannot act is passed. */
@@ -177,6 +179,11 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
         position: combat.position,
         tokenIds: currentSlot(combat, board).tokens.map(({ id }) => id),
       };
+    },
+
+    async nothingToPlay(campaignId) {
+      const state = await flow.stateOf(campaignId);
+      return state !== null && hasNothingToPlay(currentSlot(state.combat, state.board));
     },
 
     async tokens(campaignId) {

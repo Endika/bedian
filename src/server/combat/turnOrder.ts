@@ -36,6 +36,21 @@ export const acts = (slot: Slot): boolean => slot.tokens.some(isUp);
 /** A slot that is not up but has a character rolling death saves still has a turn: its saving throw. */
 export const hasDying = (slot: Slot): boolean => slot.tokens.some(isDying);
 
+/**
+ * Whether a slot is only allies of the group that the rules know nothing of: no sheet, no creature and no hit points,
+ * so there is nothing they could do in their turn.
+ */
+export const hasNothingToPlay = ({ members }: Slot): boolean =>
+  members.length > 0 &&
+  members.every(
+    ({ token, row }) =>
+      row.controller === 'gm' &&
+      token.side === 'party' &&
+      token.characterId === null &&
+      token.monsterId === null &&
+      token.hpCurrent === null,
+  );
+
 /** Whether a foe is still on its feet, which is what keeps a combat going. */
 export const hasStandingFoe = (slots: readonly Slot[]): boolean =>
   slots.some(({ tokens }) => tokens.some((token) => token.side === 'foe' && isUp(token)));
