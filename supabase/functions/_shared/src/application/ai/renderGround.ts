@@ -11,7 +11,7 @@ import { estimateTokens, newestThatFit } from './tokenEstimate.ts';
 export const MAX_GROUND_TOKENS = 300;
 
 /** How far from the party and the creatures in sight the ground is told, in cells, when it fits. */
-export const GROUND_RADIUS = 24;
+export const GROUND_RADIUS = 40;
 
 const rangeText = ([from, to]: readonly [number, number]): string =>
   from === to ? `${from}` : `${from}-${to}`;

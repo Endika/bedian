@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { WALKS_ARE_MOVES } from '../../../src/application/ai/buildContext';
 import { COMPANION_INSTRUCTIONS } from '../../../src/application/ai/companionInstructions';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
@@ -528,7 +529,7 @@ describe('the ground a companion is told of', () => {
 
   test('stops at the last row the party has explored, as it does at the last column', async () => {
     const lines = await groundOf(withMap(rock(true), { fog: explored(5, 3) }));
-    expect(lines).toStrictEqual(['0: 0-4', '1: 0-4', '2: 0-2,4']);
+    expect(lines).toStrictEqual(['0: 0-4', '1: 0-4', '2: 0-2,4', WALKS_ARE_MOVES]);
   });
 
   test('is told of a rock in a room the party has not explored by nothing at all', async () => {
@@ -562,7 +563,7 @@ describe('the ground a companion is told of', () => {
     const seen = await groundOf(
       withMap(map, { tokens: ok([...tokens, { ...lurker, hidden: false }]) }),
     );
-    expect(seen?.[0]).toBe('0: 0-25,28-52,54-59');
+    expect(seen?.[0]).toBe('0: 0-52,54-59');
   });
 });
 
