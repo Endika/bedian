@@ -178,6 +178,21 @@ describe('the view of a combat', () => {
     expect(entry(await w.look(GM, 'party'), 5)).toHaveProperty('resources');
   });
 
+  test('offers a Reckless Attack only until the first attack of the turn', async () => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, {
+      initiativeModifier: 0,
+      attacksPerAction: 2,
+      features: [{ id: 'reckless-attack', economy: 'none', counter: null, spent: 0 }],
+    });
+    const offered = async () => entry(await w.look(ANA), 1);
+    const ids = [{ id: 'reckless-attack', economy: 'none', uses: null }];
+    expect(await offered()).toMatchObject({ resources: { features: ids } });
+    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === ARIA);
+    Object.assign(row as object, { attacksMade: 1 });
+    expect(await offered()).toMatchObject({ resources: { features: [] } });
+  });
+
   test('says what each creature of a slot has left, and only those the viewer sees', async () => {
     const w = await fight();
     const rows = w.combats.combat?.combatants ?? [];

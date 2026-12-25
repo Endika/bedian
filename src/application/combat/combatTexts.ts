@@ -110,6 +110,7 @@ export const ACTION_LABELS = {
   'channel-divinity': 'Canalizar divinidad',
   'wild-shape': 'Forma salvaje',
   'innate-sorcery': 'Hechicería innata',
+  'reckless-attack': 'Ataque temerario',
 } as const;
 
 export const usesText = (label: string, left: number): string => `${label} (${left})`;
