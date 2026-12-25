@@ -22,6 +22,8 @@ const DETAILS: Readonly<Record<AwardRefusal | CastRefusal | MagicRefusal, string
   no_slot_needed: 'a cantrip takes no slot: go on without this call',
   no_slots_left:
     'no slot that serves is left until a rest: narrate that. Only a spell its species or a feat gives can still be cast, once between long rests',
+  combat_first:
+    'no combat runs yet, and this spell is cast in a turn of one: nothing was spent. Open the fight with start_combat, and narrate that the spell is about to be cast, not that it goes off nor whom it hits',
   armor_blocks: 'the character cannot cast in armor it is not trained with: narrate that',
   no_recovery:
     'its class gives no magic back, or it has already done so since its last long rest: narrate that',
@@ -58,11 +60,13 @@ export function awardOfCall(
   call: Pick<ToolCall, 'name' | 'args'>,
   character: Character,
   profile: RuleProfile,
+  beforeCombat = false,
 ): AwardCallReading {
   if (call.name === 'cast_spell') {
     const cast = castSpell(character, profile, {
       spellId: call.args.spellId as string,
       level: call.args.level as number | undefined,
+      beforeCombat,
     });
     return cast.ok ? cast : { ...cast, detail: DETAILS[cast.code] };
   }

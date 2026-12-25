@@ -24,7 +24,13 @@ import type {
   Spell,
 } from '../../domain/rules/RuleProfile';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units';
-import { type FreeSpellLeft, freeSpellsLeft, readySpells } from '../character/castSpell';
+import {
+  diceOf,
+  type FreeSpellLeft,
+  freeSpellsLeft,
+  readySpells,
+  rollsOf,
+} from '../character/castSpell';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import { recoveriesLeft, sorceryLeft } from '../character/spentMagic';
 import { formatChallengeRating } from '../compendium/format';
@@ -438,26 +444,19 @@ function renderBelongings({ equipment, keepsakes = [], coins }: Character): stri
   ];
 }
 
-/** The dice the text of a spell names, for a model that remembers those of another edition. */
-const diceOf = ({ description }: Spell): string[] => [
-  ...new Set(description.match(/\d+d\d+/g) ?? []),
-];
-
-/** What is rolled for a spell to take effect, by its text; one with dice and neither roll always does. */
-function rollsOf(spell: Spell): string[] {
-  const rolls = [
-    ...(/ataques? de conjuro/.test(spell.description) ? ['attack'] : []),
-    ...(/tiradas? de salvación/.test(spell.description) ? ['save'] : []),
-  ];
+/** What the model reads of the rolls of a spell; one with dice and no roll always takes effect. */
+function rollText(spell: Spell): string[] {
+  const rolls = rollsOf(spell);
   return rolls.length === 0 && diceOf(spell).length > 0
     ? ['no roll to hit: apply its dice, never attack']
     : rolls;
 }
 
+/** The dice go with it for a model that remembers those of another edition. */
 const spellText = (spell: Spell): string => {
   const facts = [
     ...(spell.level > 0 ? [`${spell.level}`] : []),
-    ...rollsOf(spell),
+    ...rollText(spell),
     ...diceOf(spell),
   ];
   return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;

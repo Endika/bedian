@@ -1291,5 +1291,24 @@ test('gives and takes things and coins under a key that is the same when the ste
     expect(await run(context({ callKey: 'step' }), asked)).toMatchObject({ ok: true });
   }
   const key = await uuidFromKey(webCryptoSha256, 'step', 0);
-  expect(awards).toStrictEqual(calls.map((asked) => [context({ callKey: 'step' }), asked, key]));
+  expect(awards.map((asked) => asked.slice(0, 3))).toStrictEqual(
+    calls.map((asked) => [context({ callKey: 'step' }), asked, key]),
+  );
+});
+
+test('casts before the combat only while a foe stands in sight and no combat runs', async () => {
+  const foe = boardToken({ id: T2, side: 'foe', x: 3, y: 0, visibleToParty: true });
+  const beforeCombat = async (tokens: BoardToken[], fighting = false, over = {}) => {
+    const { run, awards, stub } = setup({ tokens });
+    stub.fighting = fighting;
+    await run(context(over), call('cast_spell', { characterId: 'c', spellId: 'fireball' }));
+    return awards[0]?.[3];
+  };
+  const hero = boardToken({ id: T1, x: 0, y: 0 });
+  expect(await beforeCombat([hero, foe])).toBe(true);
+  expect(await beforeCombat([hero, foe], true)).toBe(false);
+  expect(await beforeCombat([hero])).toBe(false);
+  expect(await beforeCombat([hero, { ...foe, visibleToParty: false }])).toBe(false);
+  const elsewhere = { campaignId: 'c0000000-0000-4000-8000-0000000000ff' };
+  expect(await beforeCombat([hero, foe], false, elsewhere)).toBe(false);
 });
