@@ -89,6 +89,11 @@ export type TurnPlay = ToolContext & {
 const FEEDBACK_HEADER =
   'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
 
+/** What a spell does to somebody: sent with one that was refused, it has nothing to come from. */
+const OF_A_SPELL = new Set(['heal', 'force_save', 'apply_damage', 'set_condition']);
+const SPELL_REFUSED =
+  'the spell sent before it in this answer was refused, so it does nothing: send it again only if it comes from something else';
+
 const TARGET_FELL =
   'your target fell to the blow before this one: choose again, as the mode of the table says';
 const TOLD_ALREADY =
@@ -168,6 +173,7 @@ async function runCalls<Tool extends { name: string }>(
   });
   const results: ToolResult[] = [];
   const felled = new Set<unknown>();
+  let fizzled = false;
   for (const [index, raw] of calls.entries()) {
     if (index >= limits.maxCallsPerStep) {
       const detail = `at most ${limits.maxCallsPerStep} tool calls per answer`;
@@ -186,7 +192,13 @@ async function runCalls<Tool extends { name: string }>(
       results.push(refused(raw.id, 'target_fell', TARGET_FELL));
       continue;
     }
+    if (fizzled && OF_A_SPELL.has(name)) {
+      results.push(refused(raw.id, 'spell_refused', SPELL_REFUSED));
+      continue;
+    }
     const result = await run({ userId, campaignId, boardId, callKey }, verdict.call);
+    // A cantrip is refused for needing no call, and it is cast all the same.
+    if (name === 'cast_spell') fizzled = !result.ok && result.code !== 'no_slot_needed';
     if (name === 'attack' && result.data.fell !== undefined) felled.add(args.targetId);
     results.push(result);
   }
