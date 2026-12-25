@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.314.1](https://github.com/Endika/bedian/compare/v0.314.0...v0.314.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* make the model of the bridge answer without thinking first, as in production ([ae3926d](https://github.com/Endika/bedian/commit/ae3926d8cfac03bc6069f70f594b81993a5f9209))
+
 ## [0.314.0](https://github.com/Endika/bedian/compare/v0.313.0...v0.314.0) (2026-12-25)
 
 
