@@ -55,6 +55,12 @@ export type ToolRunnerDeps = MoveToolDeps &
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, and do not call it again';
 
+/** What the table reads the dice of an effect were for. */
+const ROLLED_FOR: Readonly<Record<string, string>> = { heal: 'Curación', apply_damage: 'Daño' };
+
+const FIXED_IN_SECRET =
+  'the group does not see it, and dice are rolled in sight: send the average of the dice as "amount"';
+
 /**
  * Runs the calls of the game master through the same use cases a person goes through, as the
  * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
@@ -66,8 +72,11 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const spawn = createSpawnTool(deps);
 
   /** The key of what the call rolls or writes. */
-  const keyOf = async ({ callKey }: ToolContext): Promise<string> =>
-    callKey === undefined ? deps.newId() : uuidFromKey(deps.sha256, callKey, 0);
+  const keyOf = async ({ callKey }: ToolContext, part = ''): Promise<string> =>
+    callKey === undefined ? deps.newId() : uuidFromKey(deps.sha256, `${callKey}${part}`, 0);
+
+  const fight: ToolRunner = async (context, call) =>
+    (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
 
   async function boardOf({ boardId, campaignId }: ToolContext): Promise<LoadedBoard | null> {
     const board = await deps.boards.load(boardId);
@@ -178,6 +187,21 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     });
   }
 
+  /** An effect with its dice rolled before the table: the model never makes up what they gave. */
+  const withRolledAmount = onToken(async (context, call, _board, token) => {
+    if (!isShownToPlayers(token)) return fail(call, 'token_hidden', {}, FIXED_IN_SECRET);
+    const { dice, ...args } = call.args;
+    const reply = await deps.roll(context.userId, {
+      campaignId: context.campaignId,
+      spec: dice,
+      purpose: `${ROLLED_FOR[call.name]}: ${shownToPlayers(token, null).label}`,
+      requestKey: await keyOf(context, ':dice'),
+    });
+    if (!reply.ok) return fail(call, reply.error);
+    const amount = Math.max(1, Number(reply.roll.total));
+    return fight(context, { ...call, args: { ...args, amount } });
+  });
+
   async function search(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const board = await boardOf(context);
     if (!board) return fail(call, 'board_not_found');
@@ -225,6 +249,8 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   return async (context, call) => {
     const tool = tools.get(call.name);
     if (tool) return tool(context, call);
-    return (await combatTools(context, call)) ?? fail(call, 'not_available_yet');
+    return call.name in ROLLED_FOR && call.args.dice !== undefined
+      ? withRolledAmount(context, call)
+      : fight(context, call);
   };
 }

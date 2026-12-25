@@ -31,10 +31,10 @@ function describeFight(call: ProposedCall, names: Names): string | null {
   switch (call.name) {
     case 'apply_damage': {
       const type = text(args.damageType);
-      return `Infligir ${text(args.amount)} puntos de daño${type === '' ? '' : ` de tipo ${type}`} a ${nameOf(args.tokenId, names)}`;
+      return `Infligir ${text(args.dice ?? args.amount)} puntos de daño${type === '' ? '' : ` de tipo ${type}`} a ${nameOf(args.tokenId, names)}`;
     }
     case 'heal':
-      return `Curar ${text(args.amount)} puntos de vida a ${nameOf(args.tokenId, names)}`;
+      return `Curar ${text(args.dice ?? args.amount)} puntos de vida a ${nameOf(args.tokenId, names)}`;
     case 'set_condition':
       if (args.conditionId === SURRENDERED) {
         return `${args.on === true ? 'Dar por rendido' : 'Devolver a la lucha'} a ${nameOf(args.tokenId, names)}`;

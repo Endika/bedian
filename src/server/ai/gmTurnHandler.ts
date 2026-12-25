@@ -81,6 +81,9 @@ export type GmTurnContext = {
 
 const END_TURN = 'end_turn';
 
+const NOBODY_ROLLS =
+  'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
+
 /** The tools that do what they are asked and nothing else, so the model can narrate them before it reads the answer. */
 const FORESEEN = new Set<string | null>([
   'heal',
@@ -140,6 +143,8 @@ export function playGmTurn<Tool extends { name: string }>(
     }
     return result;
   };
+  const ofCreature: ToolRunner = async (table, call) =>
+    call.name === 'request_roll' ? fail(call, 'not_your_turn', {}, NOBODY_ROLLS) : run(table, call);
   return playTurn(
     { ...deps, limits: context.limits, tools: toolsOf(deps, context) },
     {
@@ -149,7 +154,7 @@ export function playGmTurn<Tool extends { name: string }>(
       role: 'gm',
       blocks: scene.blocks,
       validateNarration: (raw) => deps.validateNarration(raw, [...speakers]),
-      run: combat?.plays ? restrictToCombatant(run, deps.combat, combat) : run,
+      run: combat?.plays ? restrictToCombatant(ofCreature, deps.combat, combat) : run,
       names: scene.names,
       earlier: context.earlier,
       stepKey: context.stepKey,

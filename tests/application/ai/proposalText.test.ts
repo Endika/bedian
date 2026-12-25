@@ -154,6 +154,8 @@ describe('describeCall', () => {
       'Infligir 7 puntos de daño a una ficha',
     );
     expect(say('heal', { tokenId: 't1', amount: 4 })).toBe('Curar 4 puntos de vida a Mara');
+    expect(say('heal', { tokenId: 't1', dice: '2d8+3' })).toBe('Curar 2d8+3 puntos de vida a Mara');
+    expect(say('apply_damage', { tokenId: 't2', dice: '1d6' })).toContain('Infligir 1d6 puntos');
   });
 
   test('says the conditions, the stabilising and the rolls of a creature', () => {
