@@ -77,6 +77,8 @@ export function TurnBar({
   const bar = turnBar(combat.view, { tokens, chosenId, selectedId, isGm, unit });
   const entry = combat.view?.entries.find(({ current }) => current);
   const turn = `${combat.view?.round}:${entry?.position}`;
+  // What was done in a turn is not said in the next one.
+  useEffect(() => setSaid(''), [turn]);
   const sheet = useWeaponAttacks(
     campaignId,
     bar?.actor.characterId ?? null,
