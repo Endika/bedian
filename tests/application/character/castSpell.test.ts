@@ -93,6 +93,24 @@ describe('casting a spell', () => {
     });
   });
 
+  test('takes, among the ones that are free, the one that is cast', () => {
+    const { spentSlots: _, ...unspent } = makeCharacter({
+      classes: [classLevels('paladin', 5), classLevels('ranger', 1)],
+    });
+    expect(cast(unspent, 'hunters-mark')).toMatchObject({
+      ok: true,
+      character: { spentSlots: { 'free-hunters-mark': 1 } },
+    });
+    const smitten = { ...unspent, spentSlots: { 'free-divine-smite': 1 } };
+    expect(cast(smitten, 'hunters-mark')).toMatchObject({
+      character: { spentSlots: { 'free-divine-smite': 1, 'free-hunters-mark': 1 } },
+    });
+    expect(cast(unspent, 'divine-smite')).toMatchObject({
+      ok: true,
+      character: { spentSlots: { 'free-divine-smite': 1 } },
+    });
+  });
+
   test('is refused without the spell, without a slot, in armor that stops it, and needs none for a cantrip', () => {
     const code = (...of: Parameters<typeof cast>) => {
       const done = cast(...of);
