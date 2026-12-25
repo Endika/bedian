@@ -244,6 +244,8 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['take_item', award],
     ['change_coins', award],
     ['cast_spell', award],
+    ['recover_magic', award],
+    ['use_sorcery_points', award],
   ]);
 
   return async (context, call) => {

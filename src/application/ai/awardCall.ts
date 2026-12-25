@@ -3,9 +3,16 @@ import type { AwardLine } from '../../domain/gamelog/award';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import { type Award, type AwardRefusal, awarded } from '../character/award';
 import { type CastRefusal, castSpell } from '../character/castSpell';
+import {
+  type MagicRefusal,
+  type MagicUse,
+  recoverMagic,
+  type SorceryAsk,
+  useSorcery,
+} from '../character/spentMagic';
 import type { ToolCall } from './toolSpec';
 
-const DETAILS: Readonly<Record<AwardRefusal | CastRefusal, string>> = {
+const DETAILS: Readonly<Record<AwardRefusal | CastRefusal | MagicRefusal, string>> = {
   unknown_id:
     'that is no id of the rules: send the lowercase English name with hyphens, such as "rope", or "name" for a thing of the story that is in no book of rules',
   not_enough_coins: 'the character has not enough coins, counting all of them: narrate that',
@@ -16,6 +23,15 @@ const DETAILS: Readonly<Record<AwardRefusal | CastRefusal, string>> = {
   no_slots_left:
     'no slot that serves is left until a rest: narrate that. Only a spell its species or a feat gives can still be cast, once between long rests',
   armor_blocks: 'the character cannot cast in armor it is not trained with: narrate that',
+  no_recovery:
+    'its class gives no magic back, or it has already done so since its last long rest: narrate that',
+  nothing_to_recover: 'it has spent nothing that this gives back: narrate that',
+  no_sorcery: 'the character has no sorcery points: narrate that',
+  unknown_option:
+    'that is not among the metamagic its sheet lists, nor a slot it has the level to make: narrate that it cannot',
+  not_enough_points: 'it has not enough sorcery points left until a long rest: narrate that',
+  points_full: 'it has all its sorcery points: narrate that there is no room for more',
+  slot_not_spent: 'it has all its slots of that level: narrate that it needs no other',
   bag_full: 'the character cannot carry any more of it',
 };
 
@@ -34,6 +50,9 @@ export type AwardCallReading =
   | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
+const told = (use: MagicUse): AwardCallReading =>
+  use.ok ? use : { ...use, detail: DETAILS[use.code] };
+
 /** What a call of the game master that gives, takes or spends something makes of the sheet it is about. */
 export function awardOfCall(
   call: Pick<ToolCall, 'name' | 'args'>,
@@ -46,6 +65,14 @@ export function awardOfCall(
       level: call.args.level as number | undefined,
     });
     return cast.ok ? cast : { ...cast, detail: DETAILS[cast.code] };
+  }
+  if (call.name === 'recover_magic') return told(recoverMagic(character, profile));
+  if (call.name === 'use_sorcery_points') {
+    const { metamagic, makeSlot, burnSlot } = call.args as Record<string, unknown>;
+    const ask = [{ option: metamagic }, { makeSlot }, { burnSlot }].find((one) =>
+      Object.values(one).every((value) => value !== undefined),
+    );
+    return told(useSorcery(character, profile, ask as SorceryAsk));
   }
   const award = awardOf(call);
   if (award.amount === 0) {
