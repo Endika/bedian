@@ -1,3 +1,4 @@
+import type { BoardToken } from '../../domain/board/BoardToken';
 import { canFight } from '../../domain/board/vitalStatus';
 import { parseActBody } from './actBody';
 import { type ActCoreDeps, type ActReply, type ActSeat, createActCore } from './actHandler';
@@ -55,6 +56,8 @@ export type AiCombat = {
   end(campaignId: string): Promise<AiEndReply>;
   /** The turn the combat is on and the creatures of its slot, or null when there is no combat. */
   turn(campaignId: string): Promise<AiTurn | null>;
+  /** The tokens of the board of the combat, with the hit points of the sheets, which the board of the game master leaves out; none when there is no combat. */
+  tokens(campaignId: string): Promise<readonly BoardToken[]>;
   /** Settles the turn the combat is on, as the first turn of a combat is when it begins: a character that is dying rolls, and a slot that cannot act is passed. */
   settle(campaignId: string, key: string): Promise<AiSettleReply>;
   /**
@@ -173,6 +176,10 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
         position: combat.position,
         tokenIds: currentSlot(combat, board).tokens.map(({ id }) => id),
       };
+    },
+
+    async tokens(campaignId) {
+      return (await flow.stateOf(campaignId))?.board.tokens ?? [];
     },
 
     async settle(campaignId, key) {
