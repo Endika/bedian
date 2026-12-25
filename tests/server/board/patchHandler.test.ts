@@ -328,8 +328,8 @@ describe('changing the hit points of a character', () => {
       vitals: base.store,
       visionFor,
     });
-    const change = (hp: unknown, version = 7) =>
-      handle('gm', { boardId: BOARD, tokenId: T1, version, hp });
+    const change = (hp: unknown, version = 7, more = {}) =>
+      handle('gm', { boardId: BOARD, tokenId: T1, version, hp, ...more });
     return { ...base, change };
   };
 
@@ -359,6 +359,36 @@ describe('changing the hit points of a character', () => {
       hpCurrent: 1,
       deathSaves: { successes: 0, failures: 0, stable: false },
       conditions: ['prone'],
+    });
+  });
+
+  test('leaves on the ground who is changed in anything else at 0 hit points', async () => {
+    const { store, change } = world();
+    const deathSaves = { successes: 1, failures: 2, stable: false };
+    Object.assign(store.board.tokens[0] as BoardToken, {
+      deathSaves,
+      conditions: ['unconscious'],
+    });
+    store.sheets.set(CHARACTER, { current: 0, max: 30 });
+    const renamed = await change(undefined, 7, { label: 'Alda' });
+    expect(renamed.ok && renamed.tokens.find(({ id }) => id === T1)).toMatchObject({
+      label: 'Alda',
+      deathSaves,
+      conditions: ['unconscious'],
+    });
+  });
+
+  test('leaves the conditions of a creature that is no character', async () => {
+    const { store, change } = world();
+    Object.assign(store.board.tokens[0] as BoardToken, {
+      characterId: null,
+      hpCurrent: 0,
+      conditions: ['unconscious'],
+    });
+    const reply = await change({ current: 4, max: 30 });
+    expect(reply.ok && reply.tokens.find(({ id }) => id === T1)).toMatchObject({
+      hpCurrent: 4,
+      conditions: ['unconscious'],
     });
   });
 
