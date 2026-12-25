@@ -41,7 +41,15 @@ const speakers = createSpeakers({
 
 type Extras = Pick<
   ComponentProps<typeof ChatPanel>,
-  'rolling' | 'now' | 'tokens' | 'thinking' | 'onReading' | 'isGm' | 'selectedId' | 'asGm'
+  | 'rolling'
+  | 'now'
+  | 'tokens'
+  | 'thinking'
+  | 'onReading'
+  | 'isGm'
+  | 'selectedId'
+  | 'asGm'
+  | 'turnOf'
 >;
 
 function Chat({
@@ -80,7 +88,7 @@ function setup(
   fake.seat(CAMPAIGN, 'eva', 'gm');
   const gateway = gameLog ?? fake.as('ana');
   const next = [...keys];
-  const view = render(
+  const tree = (shown?: Extras) => (
     <ServicesProvider
       services={
         {
@@ -99,11 +107,12 @@ function setup(
       <Chat
         newKey={() => next.shift() ?? 'extra'}
         {...(queued === undefined ? {} : { queued })}
-        {...(extras ? { extras } : {})}
+        {...(shown ? { extras: shown } : {})}
       />
-    </ServicesProvider>,
+    </ServicesProvider>
   );
-  return { fake, view };
+  const view = render(tree(extras));
+  return { fake, view, change: (shown: Extras) => view.rerender(tree(shown)) };
 }
 
 const write = (text: string) =>
@@ -915,6 +924,17 @@ describe('the speaker picker', () => {
       T2,
       T2,
     ]);
+  });
+
+  test('speaks as the character of the turn, and drops the one picked when the turn passes', () => {
+    const { change } = setup(undefined, [K1], {}, undefined, { tokens: pipos, turnOf: [T2] });
+    expect(picker()?.value).toBe(T2);
+    fireEvent.change(picker() as HTMLElement, { target: { value: T1 } });
+    change({ tokens: pipos, turnOf: [T2] });
+    expect(picker()?.value).toBe(T1);
+    change({ tokens: pipos, turnOf: [NPC] });
+    change({ tokens: pipos, turnOf: [T2] });
+    expect(picker()?.value).toBe(T2);
   });
 
   test('lets the game master speak as themselves or through a party token', async () => {

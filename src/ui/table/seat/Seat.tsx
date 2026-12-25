@@ -5,6 +5,7 @@ import {
   openingViewer,
   PARTY_VIEWER,
 } from '../../../application/board/table/viewpoints';
+import { currentEntry } from '../../../application/combat/combatTexts';
 import { fightOn } from '../../../application/effects/combatDice';
 import { storyBegun } from '../../../application/gamelog/storyBegun';
 import { withBase } from '../../../application/navigation/paths';
@@ -146,6 +147,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     isGm,
     begun: boardShown && storyBegun(record.events),
   });
+  const turnTokens = (combat.view && currentEntry(combat.view)?.tokenIds) ?? [];
   const names = useNames(userId, seats, boardTokens, settings.gmId);
 
   const openTab = (chosen: TableTab) => {
@@ -330,6 +332,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             isGm={isGm}
             aiRuns={gmMode === 'ia'}
             selectedId={selectedToken}
+            turnOf={turnTokens}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             thinking={thinking}
             onReading={() => setAbsorbed(true)}

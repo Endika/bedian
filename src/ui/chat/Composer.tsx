@@ -32,6 +32,8 @@ type Props = {
   thinking: string | null;
   tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>[];
   selectedId: string | null;
+  /** The tokens of the turn of a combat, or none out of one. */
+  turnOf: readonly string[];
   /** Whether the dice are out in place of the box. */
   rolling: boolean;
   onRolling(rolling: boolean): void;
@@ -55,6 +57,7 @@ export function Composer({
   thinking,
   tokens,
   selectedId,
+  turnOf,
   rolling,
   onRolling,
   newKey,
@@ -71,6 +74,10 @@ export function Composer({
 
   useEffect(() => setDraft(drafts.load()), [drafts]);
 
+  // Whoever was picked speaks until the turn is another's.
+  const turnKey = turnOf.join();
+  useEffect(() => setPicked(undefined), [turnKey]);
+
   // The box is one line until the text needs more; the style caps it at about four.
   useEffect(() => {
     const box = field.current;
@@ -80,7 +87,9 @@ export function Composer({
   }, [text, rolling]);
 
   const choice =
-    style === 'ooc' ? null : speakerChoice(tokens, { userId, isGm, aiRuns }, picked, selectedId);
+    style === 'ooc'
+      ? null
+      : speakerChoice(tokens, { userId, isGm, aiRuns, turnOf }, picked, selectedId);
   const directing = isGm && !aiRuns && !choice?.current;
   const clean = cleanMessageText(text);
 

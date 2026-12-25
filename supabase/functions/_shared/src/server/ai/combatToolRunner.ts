@@ -1,7 +1,6 @@
 // Generated from src/server/ai/combatToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { ActReply } from '../combat/actHandler.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
-import type { AttackResult } from '../combat/attackPlan.ts';
 import type { EffectReply } from '../combat/effectHandler.ts';
 import type { EffectRequest } from '../combat/effectPlan.ts';
 import type { ToolCall } from './gmPorts.ts';
@@ -94,9 +93,9 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
 
-/** A blow that hurt and felled nobody: said out loud, for a model tells a critical hit as a fall. */
-const hurtOnly = (attack: AttackResult | undefined): boolean =>
-  typeof attack?.damage === 'number' && attack.fell === undefined;
+/** What hurt and felled nobody says so out loud, for a model tells a great blow as a fall. */
+const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
+  typeof harm?.damage === 'number' && harm.fell === undefined ? { targetFell: false } : {};
 
 function actResult(call: ToolCall, reply: ActReply): ToolResult {
   if (!reply.ok) {
@@ -108,8 +107,8 @@ function actResult(call: ToolCall, reply: ActReply): ToolResult {
     present({
       ...turn,
       ...attack,
-      targetFell: hurtOnly(attack) ? false : undefined,
-      saves: JSON.stringify(saves),
+      ...standing(attack),
+      saves: JSON.stringify(saves?.map((save) => ({ ...save, ...standing(save) }))),
       note: turn.replayed ? REPLAYED_NOTE : undefined,
     }),
   );
@@ -121,6 +120,7 @@ function effectResult(call: ToolCall, reply: EffectReply): ToolResult {
     call,
     present({
       ...reply.result,
+      ...standing(reply.result),
       replayed: reply.replayed,
       note: reply.replayed ? REPLAYED_NOTE : undefined,
     }),

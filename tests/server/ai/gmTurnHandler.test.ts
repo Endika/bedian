@@ -1319,8 +1319,9 @@ describe('the turns of a combat', () => {
     test('wait for what was refused to be put right, once', async () => {
       const dodge = { id: 'd1', name: 'take_action', arguments: { tokenId: T1, action: 'dodge' } };
       const { deps, combat, requests } = setup({
-        steps: [{ toolCalls: [dodge, over] }, { toolCalls: [over] }, {}],
+        steps: [{ toolCalls: [dodge, heal, over] }, { toolCalls: [over] }, {}],
       });
+      combat.answers.effect = { ok: true, result: { healed: 5 } };
       combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
       const endTurn = vi.fn();
       await playGmTurn(deps, answering(endTurn), scene);

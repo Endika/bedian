@@ -107,8 +107,8 @@ describe('what the rest does for a member', () => {
           exhaustion: { from: 0, to: 0 },
         }),
       ),
-    ).toBe('no necesita nada');
-    expect(memberText(member({ hitPoints: null }))).toBe('no necesita nada');
+    ).toBe('no ha perdido PG');
+    expect(memberText(member({ hitPoints: null }))).toBe('no ha perdido PG');
   });
 
   test.each([

@@ -9,8 +9,8 @@ const PIPO_DOS = token('a2', 'ana', 'Pipo Dos');
 const OTHER = token('b1', 'eva', 'Mara');
 const NPC = token('c1', null, 'Gul');
 const FOE = token('d1', null, 'Orco', 'foe');
-const ana = { userId: 'ana', isGm: false, aiRuns: false };
-const gm = { userId: 'eva', isGm: true, aiRuns: false };
+const ana = { userId: 'ana', isGm: false, aiRuns: false, turnOf: [] };
+const gm = { userId: 'eva', isGm: true, aiRuns: false, turnOf: [] };
 
 describe('who gets a picker', () => {
   test('a player with no token has no voice', () => {
@@ -55,6 +55,16 @@ describe('who speaks', () => {
 
   test('a player speaks through the selected token when it is theirs', () => {
     expect(speakerChoice(both, ana, undefined, 'a2')?.current).toBe('a2');
+  });
+
+  test('a player speaks as whichever of theirs has the turn, unless they pick another', () => {
+    const turn = { ...ana, turnOf: ['b1', 'a2'] };
+    expect(speakerChoice([...both, OTHER], turn, undefined, 'a1')?.current).toBe('a2');
+    expect(speakerChoice([...both, OTHER], turn, 'a1', null)?.current).toBe('a1');
+    expect(speakerChoice(both, { ...ana, turnOf: ['a1', 'a2'] }, undefined, 'a2')?.current).toBe(
+      'a2',
+    );
+    expect(speakerChoice(both, { ...ana, turnOf: ['b1'] }, undefined, 'a2')?.current).toBe('a2');
   });
 
   test('a picked token that is gone, or never was theirs, gives way to the default', () => {
