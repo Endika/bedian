@@ -1,3 +1,4 @@
+import { statusOf } from '../../domain/board/vitalStatus';
 import { restrictToCombatant } from './combatantToolRunner';
 import { isGameMasterOfBoard } from './gmAccess';
 import { parseGmBody } from './gmBody';
@@ -90,6 +91,9 @@ const ROLLS = new Set(['request_roll', 'creature_roll']);
 const MAYBE_TAKEN =
   'nobody rolled this damage in this turn. If a blow or a saving throw already told dealt it, it is off the hit points: do not apply it. Only if it is damage nobody has taken yet, send its "dice", or this same call again when it is fixed';
 
+const SPARED =
+  'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen';
+
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
@@ -110,7 +114,10 @@ const closes = (results: readonly ToolResult[]): boolean =>
 const withoutEndTurn = <Tool extends { name: string }>(tools: readonly Tool[]): readonly Tool[] =>
   tools.filter(({ name }) => name !== END_TURN);
 
-export type GmTurnScene = Pick<GmScene, 'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'names'>;
+export type GmTurnScene = Pick<
+  GmScene,
+  'blocks' | 'speakerIds' | 'hiddenSpeakerIds' | 'names' | 'sparesFallen'
+>;
 
 const toolsOf = <Tool extends { name: string }>(
   { tools, combatTools }: Pick<GmTurnHandlerDeps<Tool>, 'tools' | 'combatTools'>,
@@ -140,12 +147,25 @@ export function playGmTurn<Tool extends { name: string }>(
     context.endTurn();
     return succeed(call, { ends: true });
   };
+  const strikesFallen = async ({ name, args }: ToolCall): Promise<boolean> => {
+    if (!scene.sparesFallen || name !== 'attack') return false;
+    const tokens = (await deps.boards.load(context.boardId))?.tokens ?? [];
+    const byId = (id: unknown) => tokens.find((token) => token.id === id);
+    const target = byId(args.targetId);
+    return (
+      byId(args.tokenId)?.side === 'foe' &&
+      target !== undefined &&
+      target.characterId !== null &&
+      statusOf(target) !== 'up'
+    );
+  };
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
   const run: ToolRunner = async (table, call) => {
     if (call.name === END_TURN) return endTurn(call);
     if (began && LOOSE_BLOWS.has(call.name)) return fail(call, 'combat_began', {}, WAITS_ITS_TURN);
+    if (await strikesFallen(call)) return fail(call, 'target_fell', {}, SPARED);
     const tokenId = call.args.tokenId as string;
     const unrolled = call.name === 'apply_damage' && call.args.dice === undefined && !rolled;
     if (context.combat && unrolled && !doubted.has(tokenId)) {

@@ -134,6 +134,7 @@ export function createServerSceneSource({
         ),
         names: labelsOf(tokens),
         gmMode: table.gmMode,
+        sparesFallen: table.playMode !== 'heroe',
         // The game master gives voice to what the party sees, never to a player character, a companion or a creature that cannot speak.
         speakerIds: tokens
           .filter((t) => mayBeVoiced(t, speaksOf(t, profile.monsters)))

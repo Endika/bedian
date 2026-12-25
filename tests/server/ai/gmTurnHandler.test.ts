@@ -4,6 +4,7 @@ import { spokeEvents, validateNarration } from '../../../src/application/ai/narr
 import { validateToolCall } from '../../../src/application/ai/validateToolCall';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
 import { PRICES } from '../../../src/domain/ai/CostLedger';
+import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { srdMovement } from '../../../src/domain/mechanics/srd/srdMovement';
 import { srdVision } from '../../../src/domain/mechanics/srd/srdVision';
 import { createScriptedGameMaster } from '../../../src/infrastructure/ai/scriptedGameMaster';
@@ -1423,6 +1424,56 @@ describe('the turns of a combat', () => {
       combat.answers.act = landed();
       await playGmTurn(deps, fighting(), scene);
       expect(combat.calls).toHaveLength(2);
+    });
+  });
+
+  describe('a character who lies at 0 hit points', () => {
+    const foe = boardToken({ side: 'foe' });
+    const fallen = boardToken({ id: T2, characterId: 'ch2', hpCurrent: 0, hpMax: 9 });
+    const strike = async (tokens: BoardToken[], sparesFallen = true) => {
+      const spared = { ...scene, sparesFallen };
+      const played = setup({
+        steps: [{ toolCalls: [attack('a1')] }, {}],
+        boardOverrides: { tokens },
+      });
+      await playGmTurn(
+        played.deps,
+        context({ combat: { combatId: 'k1', round: 1, position: 1, plays: false } }),
+        spared,
+      );
+      return { blows: played.combat.calls.length, read: JSON.stringify(played.requests[1]) };
+    };
+
+    test('is struck by no foe where the table spares them, and the model is told whom to turn to', async () => {
+      const { blows, read } = await strike([foe, fallen]);
+      expect(blows).toBe(0);
+      expect(read).toContain(
+        'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen',
+      );
+    });
+
+    test('is struck where the table does not spare them', async () => {
+      expect((await strike([foe, fallen], false)).blows).toBe(1);
+    });
+
+    test.each([
+      ['a character on their feet', [foe, { ...fallen, hpCurrent: 1 }]],
+      ['a creature that is down', [foe, { ...fallen, characterId: null }]],
+      ['a blow that no foe strikes', [boardToken(), fallen]],
+      ['a target that is not on the board', [foe]],
+      ['an attacker that is not on the board', [fallen]],
+    ])('is not %s', async (_, tokens) => {
+      expect((await strike(tokens)).blows).toBe(1);
+    });
+
+    test('may still be healed', async () => {
+      const heal = { id: 'h1', name: 'heal', arguments: { tokenId: T2, amount: 5 } };
+      const played = setup({
+        steps: [{ toolCalls: [heal] }, {}],
+        boardOverrides: { tokens: [foe, fallen] },
+      });
+      await playGmTurn(played.deps, context(), { ...scene, sparesFallen: true });
+      expect(played.combat.calls).toHaveLength(1);
     });
   });
 

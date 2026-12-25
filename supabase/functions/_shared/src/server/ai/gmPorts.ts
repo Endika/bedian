@@ -72,6 +72,8 @@ export type GmScene = {
   names?: Readonly<Record<string, string>>;
   /** Who runs the table; only the AI's turn is played here. */
   gmMode: GmMode;
+  /** Set when the mode of the table lets no foe strike a character who lies at 0 hit points. */
+  sparesFallen?: boolean;
 };
 
 /**

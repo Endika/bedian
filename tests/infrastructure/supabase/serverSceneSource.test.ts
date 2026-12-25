@@ -880,6 +880,7 @@ describe('the table settings of the campaign', () => {
     expect(settings?.content).toContain('- "tortura"');
     expect(settings?.content).toContain('Romance between characters is allowed.');
     expect(scene?.gmMode).toBe('copiloto');
+    expect(scene?.sparesFallen).toBe(false);
   });
 
   test('say in which unit to count the distances, and how big a cell is in it', async () => {
