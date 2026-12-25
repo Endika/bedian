@@ -19,6 +19,7 @@ import {
   CreatureImage,
   EntryLink,
   EquipmentImage,
+  MagicItemImage,
   PageTitle,
   SpellImage,
 } from './parts';
@@ -117,6 +118,7 @@ function Results({ listing, category }: { listing: Listing<ListEntry>; category:
             <li key={`${entry.path}`}>
               <EntryLink path={entry.path}>
                 {category.id === 'equipment' ? <EquipmentImage itemId={entry.id} /> : null}
+                {category.id === 'magic-items' ? <MagicItemImage itemId={entry.id} /> : null}
                 {category.id === 'spells' ? <SpellImage spellId={entry.id} /> : null}
                 {category.id === 'monsters' ? <CreatureImage monsterId={entry.id} /> : null}
                 <span class="result-text">

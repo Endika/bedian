@@ -79,6 +79,12 @@ export function EquipmentImage({ itemId, large }: { itemId: string; large?: bool
   return <Illustration url={illustrations.equipment(itemId)} large={large} />;
 }
 
+/** The illustration of a magic item, nothing at all when it has none. */
+export function MagicItemImage({ itemId, large }: { itemId: string; large?: boolean }) {
+  const { illustrations } = useServices();
+  return <Illustration url={illustrations.magicItem(itemId)} large={large} />;
+}
+
 /** The illustration of a spell, nothing at all when it has none. */
 export function SpellImage({ spellId, large }: { spellId: string; large?: boolean }) {
   const { illustrations } = useServices();

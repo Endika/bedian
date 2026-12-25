@@ -21,7 +21,7 @@ import {
 import type { Money } from '../../../domain/rules/RuleProfile';
 import { useServices } from '../../services/ServicesProvider';
 import { LoadedItem, Sheet } from './Detail';
-import { EntryLink, EquipmentImage, Facts } from './parts';
+import { EntryLink, EquipmentImage, Facts, MagicItemImage } from './parts';
 import { RichText } from './RichText';
 import { useLoad } from './useLoad';
 
@@ -56,6 +56,7 @@ export function MagicItemDetail({ id }: { id: string }) {
           subtitle={`${nameOf(book.categories, item.category)}, ${nameOf(book.rarities, item.rarity).toLowerCase()}`}
           trail={[categoryCrumb('magic-items')]}
         >
+          <MagicItemImage itemId={item.id} large />
           <Facts
             facts={[
               ['Sintonización', attunementText(item.attunement)],
