@@ -178,12 +178,12 @@ async function runCalls<Tool extends { name: string }>(
     }
     const { name, args } = verdict.call;
     // These blows were chosen together, before anybody knew that the first would be enough.
-    if (name === 'attack' && felled.has(args.targetId)) {
+    if (felled.has(args.targetId)) {
       results.push(refused(raw.id, 'target_fell', TARGET_FELL));
       continue;
     }
     const result = await run({ userId, campaignId, boardId, callKey }, verdict.call);
-    if (result.data.fell !== undefined) felled.add(args.targetId);
+    if (name === 'attack' && result.data.fell !== undefined) felled.add(args.targetId);
     results.push(result);
   }
   return results;
@@ -202,6 +202,8 @@ export async function playTurn<Tool extends { name: string }>(
 ): Promise<TurnReply> {
   const { limits } = deps;
   const { userId, campaignId } = play;
+  // Stryker disable next-line ArrayDeclaration: equivalent, a one-word line is never judged a repeat, so what the default holds changes nothing
+  const earlier = play.earlier ?? [];
   const now = () => deps.clock.now().getTime();
   let blocks: NarrationBlock[] = [];
   const tools: ToolResult[] = [];
@@ -218,9 +220,8 @@ export async function playTurn<Tool extends { name: string }>(
     play.role === 'gm' && tools.length === 0 && shaped.repeated > 0 && shaped.blocks.length === 0;
 
   const finish = (stop: TurnStop): TurnReply => {
-    // Stryker disable next-line ArrayDeclaration: equivalent, a one-word line is never judged a repeat, so what the default holds changes nothing
     const told = blocks.length > 0 || play.maySayNothing ? blocks : undone;
-    const shaped = shapeBlocks(play.role, told, play.earlier ?? []);
+    const shaped = shapeBlocks(play.role, told, earlier);
     // A table that is answered with an old line is better off than one that is not answered.
     const heard = isSilent(shaped) ? told.slice(-1) : shaped.blocks;
     if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
@@ -296,7 +297,7 @@ export async function playTurn<Tool extends { name: string }>(
         describe(result, whoOf(turn.toolCalls[index] as RawToolCall, play.names ?? {})),
       ),
     );
-    if (!askedAgain && isSilent(shapeBlocks(play.role, blocks, play.earlier ?? []))) {
+    if (!askedAgain && isSilent(shapeBlocks(play.role, blocks, earlier))) {
       askedAgain = true;
       feedback.push(TOLD_ALREADY);
       continue;

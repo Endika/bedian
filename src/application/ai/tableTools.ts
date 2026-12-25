@@ -38,7 +38,12 @@ export const TABLE_TOOLS: readonly GmTool[] = [
       surprised: ids('Those of the fighters that are surprised', MAX_LIST_ITEMS, false),
     },
   },
-  { name: 'end_combat', description: 'End the combat that is running.', args: {} },
+  {
+    name: 'end_combat',
+    description:
+      'End the combat that is running. It ends by itself when one side has nobody standing; call it as soon as the fight is over in any other way: a truce, a ransom, a side that leaves or is let go.',
+    args: {},
+  },
   {
     name: 'go_to_place',
     description:

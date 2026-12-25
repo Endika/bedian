@@ -146,7 +146,7 @@ describe('the request', () => {
         {
           toolSpec: {
             name: 'end_combat',
-            description: 'End the combat that is running.',
+            description: GM_TOOLS.find((t) => t.name === 'end_combat')?.description,
             inputSchema: {
               json: { type: 'object', properties: {}, required: [], additionalProperties: false },
             },
