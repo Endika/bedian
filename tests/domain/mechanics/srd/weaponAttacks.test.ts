@@ -131,6 +131,39 @@ describe('weapon attacks', () => {
   });
 });
 
+describe('martial arts', () => {
+  const monk = (level: number, equipment: Character['equipment'] = [], over = {}) =>
+    fighter({
+      classes: [classLevels('monk', level)],
+      baseAbilityScores: nimble,
+      equipment,
+      ...over,
+    });
+  const unarmed = (character: Character) => attackWith(character, 'unarmed-strike');
+
+  it('gives the body of a monk its die, by level, and the better of its two abilities', () => {
+    expect(unarmed(monk(1))).toMatchObject({ bonus: 6, damage: '1d6+4', byStrength: false });
+    expect(unarmed(monk(5))?.damage).toBe('1d8+4');
+    const burly = monk(1, [], { baseAbilityScores: strong });
+    expect(unarmed(burly)).toMatchObject({ damage: '1d6+3', byStrength: true });
+  });
+
+  it('gives a monk weapon the die when it is better than its own', () => {
+    const club = attackWith(monk(1, [worn('club')]), 'club');
+    expect(club).toMatchObject({ bonus: 6, damage: '1d6+4', byStrength: false });
+    expect(attackWith(monk(1, [worn('mace')]), 'mace')?.damage).toBe('1d6+4');
+    expect(attackWith(monk(1, [worn('scimitar')]), 'scimitar')?.damage).toBe('1d6+4');
+    expect(attackWith(monk(5, [worn('mace')]), 'mace')?.damage).toBe('1d8+4');
+  });
+
+  it('is lost with armour, a shield or another weapon in hand, and is of nobody else', () => {
+    for (const item of ['leather-armor', 'shield', 'longsword', 'longbow'])
+      expect(unarmed(monk(1, [worn(item)]))?.damage, item).toBe('1');
+    expect(unarmed(monk(1, [carried('longsword')]))?.damage).toBe('1d6+4');
+    expect(unarmed(fighter({ baseAbilityScores: nimble }))?.damage).toBe('1');
+  });
+});
+
 describe('attacks per action', () => {
   const attacks = (classId: string, level: number, subclassId: string | null = null) =>
     derive(makeCharacter({ classes: [classLevels(classId, level, { subclassId })] }))

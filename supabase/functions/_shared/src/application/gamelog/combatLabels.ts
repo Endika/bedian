@@ -54,6 +54,9 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   'innate-sorcery': 'desata su Hechicería innata',
   'lay-on-hands': 'impone las manos',
   'cure-poison': 'impone las manos para quitar un veneno',
+  'bonus-strike': 'da un golpe con su acción adicional',
+  'flurry-of-blows': 'lanza una Ráfaga de golpes',
+  'flurry-strike': 'da otro golpe de la ráfaga',
   'reckless-attack':
     'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
 };

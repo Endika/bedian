@@ -2,8 +2,13 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import { RAGING } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
-import type { ClassFeatureId } from '../../domain/character/ClassFeatures.ts';
+import type {
+  ClassFeature,
+  ClassFeatureId,
+  FeatureLeft,
+} from '../../domain/character/ClassFeatures.ts';
 import type { ActContext, ActError, PlanReply } from './actContext.ts';
+import { type AttackResult, planAttack } from './attackPlan.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import { healed } from './healing.ts';
@@ -114,6 +119,9 @@ async function rage(ctx: ActContext): Promise<DoneReply> {
   };
 }
 
+/** The features that need no line of their own: what they do is one already. */
+const SAYS_ITSELF: readonly ClassFeatureId[] = ['rage', 'bonus-strike', 'flurry-strike'];
+
 /** What the features that do more than spend come to, each with what is left of its counter. */
 const DOES: Partial<
   Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
@@ -130,9 +138,81 @@ const sheetsOf = (
   return [healedSheet, spender].filter((sheet) => sheet !== null);
 };
 
-/** Whether a creature may still choose to attack recklessly: before the first attack of its turn, and once. */
-export const mayGoReckless = ({ attacksMade, surged, marks }: CombatantRow): boolean =>
-  attacksMade === 0 && !surged && !marks.includes('reckless');
+type Own = ClassFeature & { spent: number };
+
+/** How many strikes of a Flurry of Blows are still to be made: none before it is used. */
+function flurryLeft({ strike }: Pick<ClassFeature, 'strike'>, { marks }: CombatantRow): number {
+  const made = marks.filter((mark) => mark === 'flurry').length;
+  return made === 0 || !strike ? 0 : Math.max(0, strike.times - made);
+}
+
+/** Whether the turn is at a point where the feature may be used, for the ones that depend on what has been done in it. */
+function isDue(feature: Own, row: CombatantRow): boolean {
+  if (feature.id === 'flurry-strike') return flurryLeft(feature, row) > 0;
+  return (
+    feature.id !== 'reckless-attack' ||
+    (row.attacksMade === 0 && !row.surged && !row.marks.includes('reckless'))
+  );
+}
+
+/** What is left of the features of a creature, without the ones that its turn does not let it use now. */
+export const featuresLeft = (features: readonly Own[], row: CombatantRow): FeatureLeft[] =>
+  features
+    .filter((feature) => isDue(feature, row))
+    .map((feature) => {
+      const { id, economy, counter, cost = 1, spent, strike } = feature;
+      const uses = counter && {
+        left: Math.max(0, Math.floor((counter.max - spent) / cost)),
+        max: Math.floor(counter.max / cost),
+      };
+      const blows = id === 'flurry-strike' && strike;
+      return {
+        id,
+        economy,
+        uses: blows ? { left: flurryLeft(feature, row), max: blows.times } : uses,
+      };
+    });
+
+/** The strike that a feature makes, as any attack but paid for by the feature. */
+async function strikeWith(
+  ctx: ActContext,
+  { id, economy, strike, counter }: Own,
+  targetId: string,
+  said: CombatEvent[],
+): Promise<PlanReply<FeatureResult>> {
+  const { token } = ctx.member;
+  const planned = await planAttack(ctx, {
+    targetId,
+    source: { weaponId: (strike as { weaponId: string }).weaponId },
+    economy,
+  });
+  if (!planned.ok) return planned;
+  const { plan } = planned;
+  const flurry: Pick<SpentChange, 'marks'> = id === 'bonus-strike' ? {} : { marks: ['flurry'] };
+  return {
+    ok: true,
+    plan: {
+      ...plan,
+      sheets: [
+        ...plan.sheets,
+        ...(counter
+          ? [
+              {
+                characterId: token.characterId as string,
+                use: { counterId: counter.id, max: counter.max },
+              },
+            ]
+          : []),
+      ],
+      spent: plan.spent.map((spent) => ({ ...spent, ...flurry })),
+      events: [...said, ...plan.events],
+      result: { attack: plan.result },
+    },
+  };
+}
+
+/** What whoever uses a feature is told: the attack, when it makes one. */
+export type FeatureResult = { attack?: AttackResult };
 
 /**
  * A feature of the class of a character: it takes the action or the bonus action, spends one of its counter if it has
@@ -143,7 +223,7 @@ export async function planFeature(
   ctx: ActContext,
   featureId: ClassFeatureId,
   aim: FeatureAim,
-): Promise<PlanReply<object>> {
+): Promise<PlanReply<FeatureResult>> {
   const { member, policy, actor } = ctx;
   const { token, row } = member;
   const { characterId } = token;
@@ -159,18 +239,25 @@ export async function planFeature(
     { speedFeet: token.speedFeet, attacksPerAction: fighter.attacksPerAction },
     { conditions: token.conditions, exhaustion: token.exhaustion, dodging: row.dodging },
   );
-  const left = leftOf(economy === 'none' ? 'action' : economy, row, allowance);
-  if (featureId === 'reckless-attack') {
-    if (left !== 'ok') return { ok: false, error: left };
-    if (!mayGoReckless(row)) return { ok: false, error: 'nothing_left' };
-  } else if (economy === 'none') {
+  const asked =
+    featureId === 'action-surge' || featureId === 'reckless-attack' ? 'action' : economy;
+  const left = leftOf(asked, row, allowance);
+  if (!isDue(feature, row)) return { ok: false, error: 'nothing_left' };
+  if (featureId === 'action-surge') {
     if (left === 'cannot_act') return { ok: false, error: left };
     if (row.surged) return { ok: false, error: 'nothing_left' };
     if (left === 'ok') return { ok: false, error: 'action_left' };
   } else if (left !== 'ok') return { ok: false, error: left };
 
   const says = { what: 'action', actionId: featureId } as const;
-  const said = featureId === 'rage' ? [] : await effectLines(actor, says, token, null, ctx.nextId);
+  const said = SAYS_ITSELF.includes(featureId)
+    ? []
+    : await effectLines(actor, says, token, null, ctx.nextId);
+  if (feature.strike) {
+    return aim.targetId === undefined
+      ? { ok: false, error: 'target_not_found' }
+      : strikeWith(ctx, feature, aim.targetId, said);
+  }
   const doing =
     healing === undefined ? await DOES[featureId]?.(ctx, aim, pool) : await breathe(ctx, healing);
   if (doing?.ok === false) return doing;

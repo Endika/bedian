@@ -2,7 +2,9 @@ import type { Character } from '../../character/Character';
 import type { ClassFeature, ClassFeatureId, FeatureCounter } from '../../character/ClassFeatures';
 import { plusDamage } from '../../dice/plainDamage';
 import type { RuleProfile } from '../../rules/RuleProfile';
+import { martialArtsDie } from './martialArts';
 import { resolveCharacter } from './resolveCharacter';
+import { UNARMED_STRIKE_ID } from './weaponAttacks';
 
 /** The level that first gives Action Surge, and the one that gives its second use. */
 const SURGE_LEVELS = [2, 17];
@@ -13,6 +15,9 @@ const RECKLESS_LEVEL = 2;
 /** The level of a bard from which a short rest gives Bardic Inspiration back. */
 const FONT_LEVEL = 5;
 const INNATE_SORCERIES = 2;
+/** The strikes of a Flurry of Blows, and the level of a monk from which it has one more. */
+const FLURRY_BLOWS = 2;
+const HEIGHTENED_LEVEL = 10;
 /** The levels of a cleric that give a die to its Divine Spark: the first one gives the feature. */
 const SPARK_LEVELS = [2, 7, 13, 18];
 /** The hit points that Lay on Hands holds for each level of paladin, and the ones that curing a poison takes. */
@@ -36,7 +41,8 @@ export function classFeatures(
   profile: RuleProfile,
   charismaModifier: number,
 ): ClassFeature[] {
-  const { classes, bodyArmor } = resolveCharacter(character, profile);
+  const resolved = resolveCharacter(character, profile);
+  const { classes, bodyArmor } = resolved;
   const features = classes.flatMap(({ levels: { classId, level }, definition }): ClassFeature[] => {
     const inTable = (columnId: string): number =>
       definition.progression.find(({ id }) => id === columnId)?.values[level - 1] ?? 0;
@@ -79,9 +85,20 @@ export function classFeatures(
       case 'monk': {
         const points = inTable('focus-points');
         const focus = counted('focus', points, points);
+        const strike = {
+          weaponId: UNARMED_STRIKE_ID,
+          times: level < HEIGHTENED_LEVEL ? FLURRY_BLOWS : FLURRY_BLOWS + 1,
+        };
+        const artful =
+          martialArtsDie(resolved) === null
+            ? []
+            : [{ ...bonus('bonus-strike'), strike: { ...strike, times: 1 } }];
         return points === 0
-          ? []
+          ? artful
           : [
+              ...artful,
+              { ...bonus('flurry-of-blows', focus), strike },
+              { id: 'flurry-strike', economy: 'none', counter: null, strike },
               ...FREE_MOVES.map((id) => bonus(id)),
               bonus('patient-defense', focus),
               bonus('step-of-the-wind', focus),
