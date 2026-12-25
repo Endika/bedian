@@ -347,7 +347,7 @@ describe('what the menu does', () => {
       const world = await openForm();
       show('creatures');
       fireEvent.click(await form().findByRole('radio', { name: 'Bandido' }));
-      expect(form().getAllByRole('radio')).toHaveLength(2);
+      expect(form().getAllByRole('radio')).toHaveLength(4);
       show('adventurers');
       expect(form().getAllByRole('radio')).toHaveLength(109);
       expect(picture('Solo la inicial').checked).toBe(false);

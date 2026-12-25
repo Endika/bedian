@@ -13,7 +13,8 @@ test('a background character shows the portrait of its script, or none', () => {
   const illustrations = createContentIllustrations();
   expect(illustrations.ambient('cantante-de-taberna')).toBe('/bedian/portraits/gente-juglar.webp');
   expect(illustrations.ambient('guardia-de-ronda')).toBe('/bedian/creatures/guard.webp');
-  expect(illustrations.ambient('zorro-curioso')).toBeNull();
+  expect(illustrations.ambient('zorro-curioso')).toBe('/bedian/creatures/fox.webp');
+  expect(illustrations.ambient('nobody')).toBeNull();
 });
 
 test('a spell shows its own picture, or that of its kind', () => {

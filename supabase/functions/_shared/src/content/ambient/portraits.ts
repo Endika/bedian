@@ -1,5 +1,5 @@
 // Generated from src/content/ambient/portraits.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-/** The stock portrait each background character wears, by the id of its script; one that is not here shows its initial. */
+/** The stock portrait each background character wears, by the id of its script. */
 export const AMBIENT_PORTRAITS: ReadonlyMap<string | null, string> = new Map(
   Object.entries({
     'persona-compradora': 'gente-campesina',
@@ -15,6 +15,10 @@ export const AMBIENT_PORTRAITS: ReadonlyMap<string | null, string> = new Map(
     'persona-peregrina': 'gente-anciano',
     'persona-mercader-de-caravana': 'gente-mercader',
     'patrulla-de-caminos': 'creature:scout',
+    'zorro-curioso': 'creature:fox',
+    'ciervo-asustadizo': 'creature:deer',
+    'burro-de-carga': 'creature:mule',
+    'bandada-de-murcielagos': 'creature:swarm-of-bats',
     'rata-enorme': 'creature:giant-rat',
     'esqueleto-centinela': 'creature:skeleton',
     'persona-prisionera': 'gente-campesino',
