@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { castSpell, readySpells } from '../../../src/application/character/castSpell';
+import { castSpell, isHarmful, readySpells } from '../../../src/application/character/castSpell';
 import type { Character } from '../../../src/domain/character/Character';
+import type { Spell } from '../../../src/domain/rules/RuleProfile';
 import { classLevels, makeCharacter, worn } from '../../domain/character/characterFixtures';
 import { sharedProfile } from '../../fakes/fakeProfiles';
 
@@ -30,7 +31,56 @@ test('a character has ready its cantrips and what it prepared, not the rest of i
   ]);
 });
 
+describe('a spell that harms', () => {
+  const harms = (id: string) => isHarmful(profile.spells.find((one) => one.id === id) as Spell);
+
+  test.each(['fireball', 'scorching-ray', 'spirit-guardians', 'magic-missile', 'hex'])(
+    'is %s, whose dice are for a target or for whoever fails',
+    (id) => {
+      expect(harms(id)).toBe(true);
+    },
+  );
+
+  test.each(['cure-wounds', 'bless', 'shield', 'hold-person', 'polymorph'])(
+    'is not %s, with no dice of damage',
+    (id) => {
+      expect(harms(id)).toBe(false);
+    },
+  );
+
+  test.each(['teleport', 'dimension-door', 'mirror-image', 'dream', 'glyph-of-warding'])(
+    'is not %s, which takes long or only says what may go wrong',
+    (id) => {
+      expect(harms(id)).toBe(false);
+    },
+  );
+
+  test('is one with dice and a save only when they are of damage', () => {
+    const spell = (description: string, castingTime = 'Acción') => ({ description, castingTime });
+    expect(isHarmful(spell('Haz una tirada de salvación. Tira 1d6.'))).toBe(false);
+    expect(isHarmful(spell('Haz una tirada de salvación o sufre daño.'))).toBe(false);
+    expect(isHarmful(spell('Haz una tirada de salvación o sufre 1d6 de daño.'))).toBe(true);
+    expect(isHarmful(spell('Haz una tirada de salvación o sufre 1d6 de daño.', '1 hora'))).toBe(
+      false,
+    );
+  });
+});
+
 describe('casting a spell', () => {
+  test('waits for the combat when it harms and foes stand in sight, and any other does not', () => {
+    const caster = wizard({
+      spells: {
+        byClass: {
+          wizard: { cantripIds: [], preparedIds: ['magic-missile', 'shield'], spellbookIds: [] },
+        },
+        bonusCantripIds: {},
+      },
+    });
+    const early = (spellId: string) => castSpell(caster, profile, { spellId, beforeCombat: true });
+    expect(early('magic-missile')).toStrictEqual({ ok: false, code: 'combat_first' });
+    expect(early('shield')).toMatchObject({ ok: true });
+  });
+
   test('spends the lowest slot that serves and tells it', () => {
     expect(cast(wizard({ spentSlots: { '1': 1 } }))).toMatchObject({
       ok: true,

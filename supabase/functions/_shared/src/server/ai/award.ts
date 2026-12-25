@@ -33,6 +33,7 @@ export type ReadAwardCall = (
   call: Pick<ToolCall, 'name' | 'args'>,
   character: Character,
   profile: RuleProfile,
+  beforeCombat?: boolean,
 ) =>
   | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
   | { readonly ok: false; readonly code: string; readonly detail: string };
@@ -47,6 +48,8 @@ export type GiveAward = (
   context: ToolContext,
   call: ToolCall,
   requestKey: string,
+  /** Whether foes stand in sight and no combat runs yet. */
+  beforeCombat?: boolean,
 ) => Promise<ToolResult>;
 
 /** The times an award is worked out again because the sheet changed meanwhile. */
@@ -55,14 +58,14 @@ const ATTEMPTS = 3;
 /** Gives a character coins or things, or takes them away, on its sheet and with a line in the record. */
 export const createAward =
   ({ readCall, awards, profiles }: AwardDeps): GiveAward =>
-  async ({ campaignId }, call, requestKey) => {
+  async ({ campaignId }, call, requestKey, beforeCombat) => {
     if (await awards.done(campaignId, requestKey)) return succeed(call, {});
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
       const sheet = await awards.sheet(campaignId, call.args.characterId as string);
       if (sheet === null) return fail(call, 'character_not_found');
       const profile = await profiles.load(sheet.profileId);
       if (profile === null) return fail(call, 'unavailable');
-      const read = readCall(call, sheet.character, profile);
+      const read = readCall(call, sheet.character, profile, beforeCombat);
       if (!read.ok) return fail(call, read.code, {}, read.detail);
       const { character, line } = read;
       const outcome = await awards.write({

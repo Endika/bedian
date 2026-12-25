@@ -6,6 +6,7 @@ import type { PatchReply } from '../board/patchHandler.ts';
 import type { BoardStore, LoadedBoard } from '../board/ports.ts';
 import type { SearchReply } from '../board/searchHandler.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
+import { isFoeInSight } from '../combat/foesInSight.ts';
 import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import { MAX_PURPOSE_LENGTH } from '../dice/rollBody.ts';
 import type { RollReply } from '../dice/rollHandler.ts';
@@ -316,6 +317,16 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return deps.award(context, call, await keyOf(context));
   }
 
+  /** A spell that harms and opens a fight waits for the combat: out of one nobody saves nor takes its damage. */
+  async function castSpell(context: ToolContext, call: ToolCall): Promise<ToolResult> {
+    const [board, combat] = await Promise.all([
+      boardOf(context),
+      deps.combats.current(context.campaignId),
+    ]);
+    const beforeCombat = combat === null && board?.tokens.some(isFoeInSight) === true;
+    return deps.award(context, call, await keyOf(context), beforeCombat);
+  }
+
   const tools: ReadonlyMap<string, ToolRunner> = new Map([
     ['move_token', moveToken],
     ['reveal', reveal],
@@ -328,7 +339,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['give_item', award],
     ['take_item', award],
     ['change_coins', award],
-    ['cast_spell', award],
+    ['cast_spell', castSpell],
     ['recover_magic', award],
     ['use_sorcery_points', award],
   ]);
