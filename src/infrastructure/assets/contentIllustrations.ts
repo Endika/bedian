@@ -1,14 +1,14 @@
 import type { Illustrations } from '../../application/assets/Illustrations';
 import { withBase } from '../../application/navigation/paths';
 import { AMBIENT_PORTRAITS } from '../../content/ambient/portraits';
-import { ILLUSTRATED_CREATURES } from '../../content/creatures/images';
+import { ILLUSTRATED_CREATURES, OTHER_ANIMALS } from '../../content/creatures/images';
 import { ILLUSTRATED_EQUIPMENT } from '../../content/equipment/images';
 import { SPELL_IMAGES, SPELLS_WITH_OWN_IMAGE } from '../../content/spells/images';
 import { CREATURE_STOCK } from '../../domain/board/creaturePortrait';
 import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits';
 
 export function createContentIllustrations(): Illustrations {
-  const creatures = new Set(ILLUSTRATED_CREATURES);
+  const creatures = new Set([...ILLUSTRATED_CREATURES, ...OTHER_ANIMALS]);
   const equipment = new Set(ILLUSTRATED_EQUIPMENT);
   const ownSpells = new Set(SPELLS_WITH_OWN_IMAGE);
   const kindsOfSpell = new Map(Object.entries(SPELL_IMAGES));
