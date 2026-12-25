@@ -11,6 +11,7 @@ export const CLASS_FEATURES = [
   'channel-divinity',
   'wild-shape',
   'innate-sorcery',
+  'reckless-attack',
 ] as const;
 
 export type ClassFeatureId = (typeof CLASS_FEATURES)[number];

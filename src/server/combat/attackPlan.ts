@@ -127,6 +127,7 @@ function aim(
     conditions: actor.conditions,
     exhaustion: actor.exhaustion,
     dodging: member.row.dodging,
+    reckless: member.row.marks.includes('reckless'),
   };
   const allowance = policy.allowance(
     { speedFeet: actor.speedFeet, attacksPerAction: mine.attacksPerAction },
@@ -147,10 +148,12 @@ function aim(
       conditions: target.conditions,
       exhaustion: target.exhaustion,
       dodging: targetRow?.dodging ?? false,
+      reckless: targetRow?.marks.includes('reckless') ?? false,
     },
     {
       distanceFeet: feet,
       ranged: reach.ranged,
+      byStrength: attack.byStrength,
       longRange: reach.longRange,
       hostileAdjacent: hostileNearby(board.map, actor, board.tokens, policy),
     },

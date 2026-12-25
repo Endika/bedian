@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
+import type { FighterAttack } from '../../../src/server/combat/ports';
 import { aria, bodyOf, fight, ok, refused } from './fight';
-import { ANA, ARIA, BEN, BRAN, GM } from './world';
+import { ANA, ARIA, BEN, BRAN, GM, GOB1, ORC } from './world';
 
 type Own = ClassFeature & { spent: number };
 const feature = (
@@ -222,5 +223,57 @@ describe('a feature of another class', () => {
     expect(w.combats.uses).toHaveLength(1);
     w.row(ARIA).bonusUsed = false;
     expect(await use(w, 'rage')).toStrictEqual(refused('already_active'));
+  });
+});
+
+describe('reckless attack', () => {
+  const axe = { ...(aria.attacks?.[0] as FighterAttack), byStrength: true };
+  const bow = { ...(aria.attacks?.[1] as FighterAttack), byStrength: false };
+  const barbarian = async () => {
+    const w = await fight();
+    const own = [feature('reckless-attack', 'none', null)];
+    w.fighters.fighters.set(ARIA, { ...aria, attacks: [axe, bow], features: own });
+    return w;
+  };
+  const dare = (w: Awaited<ReturnType<typeof barbarian>>) =>
+    w.act(ANA, { kind: 'action', action: 'reckless-attack' });
+  const spec = (w: Awaited<ReturnType<typeof barbarian>>, at: number) => w.requests()[at]?.spec;
+
+  test('gives advantage with Strength and to whoever attacks back, and spends nothing', async () => {
+    const w = await barbarian();
+    ok(await dare(w));
+    expect(w.row(ARIA)).toMatchObject({ actionUsed: false, bonusUsed: false, marks: ['reckless'] });
+    expect(w.lines().map((line) => bodyOf(line))).toMatchObject([{ action_id: 'reckless-attack' }]);
+    w.roll(3, 3, 3);
+    ok(await w.swing(ANA, GOB1));
+    expect(spec(w, 0)).toBe('2d20kh1+5');
+    w.passTo(GOB1);
+    const claws = { kind: 'attack', targetId: ARIA, source: { entry: 'Garras' } };
+    ok(await w.act(GM, claws, { tokenId: GOB1 }));
+    expect(spec(w, 1)).toBe('2d20kh1+4');
+  });
+
+  test('does nothing for an attack that is not made with Strength', async () => {
+    const w = await barbarian();
+    Object.assign(w.token(ARIA), { x: 1, y: 6 });
+    ok(await dare(w));
+    w.roll(3);
+    ok(await w.swing(ANA, ORC, { weaponId: 'longbow' }));
+    expect(spec(w, 0)).toBe('1d20+4');
+  });
+
+  test('is chosen once, before the first attack of the turn', async () => {
+    const twice = await barbarian();
+    ok(await dare(twice));
+    expect(await dare(twice)).toStrictEqual(refused('nothing_left'));
+    const late = await barbarian();
+    late.row(ARIA).attacksMade = 1;
+    expect(await dare(late)).toStrictEqual(refused('nothing_left'));
+    const surged = await barbarian();
+    surged.row(ARIA).surged = true;
+    expect(await dare(surged)).toStrictEqual(refused('nothing_left'));
+    const stunned = await barbarian();
+    stunned.token(ARIA).conditions = ['stunned'];
+    expect(await dare(stunned)).toStrictEqual(refused('cannot_act'));
   });
 });
