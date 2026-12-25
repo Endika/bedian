@@ -1,9 +1,10 @@
 // Generated from src/application/character/castSpell.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../domain/character/Character.ts';
 import { deriveStats } from '../../domain/character/deriveStats.ts';
-import { slotFor, slotsOf, withSpentSlots } from '../../domain/character/spellSlots.ts';
+import { freeKey, slotFor, slotsOf, withSpentSlots } from '../../domain/character/spellSlots.ts';
 import type { AwardLine } from '../../domain/gamelog/award.ts';
 import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry.ts';
+import type { FreeSpell, SheetFacts } from '../../domain/mechanics/SheetLayout.ts';
 import type { RuleProfile, Spell } from '../../domain/rules/RuleProfile.ts';
 
 export type CastRefusal = 'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks';
@@ -12,12 +13,14 @@ export type Cast =
   | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
   | { readonly ok: false; readonly code: CastRefusal };
 
+const factsOf = (character: Character, profile: RuleProfile): SheetFacts =>
+  standardMechanics
+    .forProfile(profile)
+    .sheet.facts(character, profile, deriveStats(character, profile));
+
 /** The spells a character has ready, whatever gives them, each once. */
 export function readySpells(character: Character, profile: RuleProfile): Spell[] {
-  const stats = deriveStats(character, profile);
-  const { spellSources } = standardMechanics
-    .forProfile(profile)
-    .sheet.facts(character, profile, stats);
+  const { spellSources } = factsOf(character, profile);
   const ids = new Set(
     spellSources.flatMap(({ cantripIds, preparedIds, grantedIds }) => [
       ...cantripIds,
@@ -28,7 +31,19 @@ export function readySpells(character: Character, profile: RuleProfile): Spell[]
   return profile.spells.filter(({ id }) => ids.has(id));
 }
 
-/** The character after it casts a spell with a slot, and the line that tells it; or why it cannot. */
+export type FreeSpellLeft = FreeSpell & { readonly left: number | null };
+
+/** The spells a character casts without a slot, with how many times are left of those that are counted. */
+export const freeSpellsLeft = (character: Character, profile: RuleProfile): FreeSpellLeft[] =>
+  factsOf(character, profile).freeSpells.map((spell) => ({
+    ...spell,
+    left:
+      spell.uses === null
+        ? null
+        : Math.max(0, spell.uses - (character.spentSlots?.[freeKey(spell.spellId)] ?? 0)),
+  }));
+
+/** The character after it casts a spell, without a slot when its class lets it and none higher is asked for, and the line that tells it; or why it cannot. */
 export function castSpell(
   character: Character,
   profile: RuleProfile,
@@ -40,6 +55,13 @@ export function castSpell(
   if (spell.level === 0) return refused('no_slot_needed');
   const stats = deriveStats(character, profile);
   if (stats.spellcastingBlocked) return refused('armor_blocks');
+  const free = freeSpellsLeft(character, profile).find((one) => one.spellId === spellId);
+  if (free !== undefined && free.left !== 0 && level <= spell.level) {
+    const line = { of: 'free-spell', what: spell.name, amount: spell.level } as const;
+    if (free.uses === null) return { ok: true, character, line };
+    const spent = character.spentSlots?.[freeKey(spellId)] ?? 0;
+    return { ok: true, character: withSpentSlots(character, freeKey(spellId), spent + 1), line };
+  }
   const slot = slotFor(slotsOf(stats, character.spentSlots), Math.max(spell.level, level));
   if (slot === undefined) return refused('no_slots_left');
   return {

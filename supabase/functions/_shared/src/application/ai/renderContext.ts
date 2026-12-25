@@ -23,7 +23,7 @@ import type {
   Spell,
 } from '../../domain/rules/RuleProfile.ts';
 import { feetToMeters, metersToFeet } from '../../domain/shared/units.ts';
-import { readySpells } from '../character/castSpell.ts';
+import { type FreeSpellLeft, freeSpellsLeft, readySpells } from '../character/castSpell.ts';
 import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew.ts';
 import { formatChallengeRating } from '../compendium/format.ts';
 import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
@@ -442,15 +442,20 @@ const spellText = (spell: Spell): string => {
   return facts.length > 0 ? `${spell.id} (${facts.join(', ')})` : spell.id;
 };
 
+const freeText = ({ spellId, uses, left, self }: FreeSpellLeft): string =>
+  `${spellId} (${uses === null ? 'any time' : `${left} of ${uses}`}${self ? ', only on itself' : ''})`;
+
 /** The spells a character can cast now, by id with their level and their dice, and the slots it has left for them. */
 function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
   const ready = readySpells(character, profile);
   const cantrips = ready.filter(({ level }) => level === 0).map(spellText);
   const leveled = ready.filter(({ level }) => level > 0).map(spellText);
   const slots = slotsOf(stats, character.spentSlots);
+  const free = freeSpellsLeft(character, profile).filter(({ left }) => left !== 0);
   return [
     ...(cantrips.length > 0 ? [list('Cantrips (dice)', cantrips)] : []),
     ...(leveled.length > 0 ? [list('Spells ready (level, dice)', leveled)] : []),
+    ...(free.length > 0 ? [list('Cast without a slot', free.map(freeText))] : []),
     ...(slots.length > 0
       ? [
           list(
