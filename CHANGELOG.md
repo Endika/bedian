@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.314.2](https://github.com/Endika/bedian/compare/v0.314.1...v0.314.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* name who speaks after a trip, and bring nobody who is there already ([c533149](https://github.com/Endika/bedian/commit/c533149d9b4a1ff1d29f119dc412aed05e276239))
+
 ## [0.314.1](https://github.com/Endika/bedian/compare/v0.314.0...v0.314.1) (2026-12-25)
 
 
