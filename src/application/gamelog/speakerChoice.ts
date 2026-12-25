@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 
-type VoiceToken = Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'label'>;
+type VoiceToken = Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'>;
 
 /** Who may speak: a token, or `null` for the person themselves. */
 export type Voice = { id: string | null; label: string };
@@ -10,13 +10,14 @@ export type SpeakerChoice = { voices: readonly Voice[]; current: string | null }
 
 /**
  * `aiRuns`: the AI is the game master, so whoever made the table is there to play. `turnOf` are the tokens of the turn
- * of a combat, or none out of one.
+ * of a combat, or none out of one. `companions` are the characters the AI plays, whoever owns them.
  */
 export type Speaking = {
   userId: string;
   isGm: boolean;
   aiRuns: boolean;
   turnOf: readonly string[];
+  companions: readonly string[];
 };
 
 export const GAME_MASTER_VOICE: Voice = { id: null, label: 'Máster' };
@@ -29,7 +30,7 @@ export const GAME_MASTER_VOICE: Voice = { id: null, label: 'Máster' };
  */
 export function speakerChoice(
   tokens: readonly VoiceToken[],
-  { userId, isGm, aiRuns, turnOf }: Speaking,
+  { userId, isGm, aiRuns, turnOf, companions }: Speaking,
   picked: string | null | undefined,
   selectedId: string | null,
 ): SpeakerChoice | null {
@@ -39,7 +40,12 @@ export function speakerChoice(
     .map(({ id, label }): Voice => ({ id, label }));
   const voices = isGm ? [GAME_MASTER_VOICE, ...own] : own;
   if (own.length === 0) return null;
-  const theirs = tokens.filter((token) => token.ownerId === userId).map(({ id }) => id);
+  const theirs = tokens
+    .filter(
+      ({ ownerId, characterId }) =>
+        ownerId === userId && !companions.some((id) => id === characterId),
+    )
+    .map(({ id }) => id);
   const played = own.filter(({ id }) => theirs.includes(id as string));
   const inTurn = played.filter(({ id }) => turnOf.includes(id as string));
   const eligible = inTurn.length > 0 ? inTurn : played;

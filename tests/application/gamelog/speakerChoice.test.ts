@@ -2,15 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { GAME_MASTER_VOICE, speakerChoice } from '../../../src/application/gamelog/speakerChoice';
 
 const token = (id: string, ownerId: string | null, label: string, side = 'party') =>
-  ({ id, ownerId, label, side }) as never;
+  ({ id, ownerId, label, side, characterId: `sheet-${id}` }) as never;
 
 const PIPO_UNO = token('a1', 'ana', 'Pipo Uno');
 const PIPO_DOS = token('a2', 'ana', 'Pipo Dos');
 const OTHER = token('b1', 'eva', 'Mara');
 const NPC = token('c1', null, 'Gul');
 const FOE = token('d1', null, 'Orco', 'foe');
-const ana = { userId: 'ana', isGm: false, aiRuns: false, turnOf: [] };
-const gm = { userId: 'eva', isGm: true, aiRuns: false, turnOf: [] };
+const ana = { userId: 'ana', isGm: false, aiRuns: false, turnOf: [], companions: [] };
+const gm = { userId: 'eva', isGm: true, aiRuns: false, turnOf: [], companions: [] };
 
 describe('who gets a picker', () => {
   test('a player with no token has no voice', () => {
@@ -84,5 +84,13 @@ describe('who speaks', () => {
     expect(speakerChoice([...both, OTHER, wolf], maker, undefined, 'b2')?.current).toBe('b2');
     expect(speakerChoice(both, maker, undefined, 'a1')?.current).toBeNull();
     expect(speakerChoice([...both, OTHER], maker, null, null)?.current).toBeNull();
+  });
+
+  test('a companion the AI plays is a voice to pick, never the one proposed', () => {
+    const maker = { ...gm, aiRuns: true, companions: ['sheet-b0'] };
+    const marga = token('b0', 'eva', 'Marga');
+    expect(speakerChoice([marga, OTHER], maker, undefined, 'b0')?.current).toBe('b1');
+    expect(speakerChoice([marga, OTHER], maker, 'b0', null)?.current).toBe('b0');
+    expect(speakerChoice([marga], maker, undefined, 'b0')?.current).toBeNull();
   });
 });
