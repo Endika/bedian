@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.316.1](https://github.com/Endika/bedian/compare/v0.316.0...v0.316.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* pass the turn of an ally with nothing to play without asking the model ([64672e9](https://github.com/Endika/bedian/commit/64672e9edf5d0ad3d49bc184dde6fae9637f51c9))
+
 ## [0.316.0](https://github.com/Endika/bedian/compare/v0.315.3...v0.316.0) (2026-12-25)
 
 
