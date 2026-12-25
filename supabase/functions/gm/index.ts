@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
-import { composeFoundReader } from '../_shared/src/composition/boardTraps.ts';
+import { composeFoundReader, composeRoomsReader } from '../_shared/src/composition/boardTraps.ts';
 import { composeCombatReader } from '../_shared/src/composition/combatReader.ts';
 import { composeGm } from '../_shared/src/composition/composeGm.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
@@ -193,7 +193,11 @@ Deno.serve(
     creatures: createSrdCreatureSource(),
     profiles,
     ambientScripts,
-    scenes: createServerSceneSource({ ...sceneReaders, ambientScripts }),
+    scenes: createServerSceneSource({
+      ...sceneReaders,
+      rooms: composeRoomsReader(admin),
+      ambientScripts,
+    }),
     companionScenes: createServerCompanionSceneSource(sceneReaders),
     reserver: createServerSpendReserver(admin),
     prices: PRICES,
