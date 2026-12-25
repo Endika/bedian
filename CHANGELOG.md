@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.323.1](https://github.com/Endika/bedian/compare/v0.323.0...v0.323.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* draw what haste, knock, enlarge and dragon breath do ([b54bfd1](https://github.com/Endika/bedian/commit/b54bfd187afc4c7e78ebadea0ddb23d253a1ab08))
+
 ## [0.323.0](https://github.com/Endika/bedian/compare/v0.322.0...v0.323.0) (2026-12-25)
 
 
