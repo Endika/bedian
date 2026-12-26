@@ -42,10 +42,10 @@ export type MapDraftRequest = {
   campaignId: string;
   /** The place, in the game master's own words; it is data for the model, never an instruction. */
   request: string;
-  /** Whether the map may have traps, secrets and secret doors; off when it is left out. */
-  secrets?: boolean;
+  /** Whether the map may have traps, secrets and secret doors. */
+  secrets: boolean;
   /** Whether the party is about to go there from where it stands, so that the way in is on that side. */
-  arriving?: boolean;
+  arriving: boolean;
 };
 
 export type TownDraftRequest = {

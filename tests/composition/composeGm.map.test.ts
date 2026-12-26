@@ -12,7 +12,13 @@ import { createScriptedTextModel, SCRIPTED_USAGE, type TextStep } from '../fakes
 const JWT = 'aaa.bbb.ccc';
 const CAMPAIGN = '11111111-1111-4111-8111-111111111111';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const BODY = { action: 'draft-map', campaignId: CAMPAIGN, request: 'Una cripta.' };
+const BODY = {
+  action: 'draft-map',
+  campaignId: CAMPAIGN,
+  request: 'Una cripta.',
+  secrets: false,
+  arriving: false,
+};
 const PRICED = 'eu.anthropic.claude-sonnet-4-6';
 
 function setup(

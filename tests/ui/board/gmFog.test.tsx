@@ -162,18 +162,6 @@ describe('the fog brush at the table', () => {
     expect(explored(world)).toStrictEqual([45, 46]);
     expect(document.querySelectorAll('.piece-fog-marked')).toHaveLength(0);
   });
-
-  test('an old function that does not know the route says the table cannot paint fog yet', async () => {
-    const world = await table();
-    vi.spyOn(world.gateway, 'fog').mockResolvedValue({ ok: false, error: 'not_found' });
-    brush();
-    stroke([5, 5], [5, 5]);
-    await waitFor(() =>
-      expect(status()).toBe(
-        'La mesa aún no sabe pintar niebla: recarga la página dentro de unos minutos.',
-      ),
-    );
-  });
 });
 
 describe('the fog brush while a stroke is on its way', () => {

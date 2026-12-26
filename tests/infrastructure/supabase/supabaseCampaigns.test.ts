@@ -571,6 +571,7 @@ describe('listMine', () => {
     role: 'gm' as const,
     member_count: 1,
     created_at: CREATED,
+    ended: false,
     ...overrides,
   });
 
@@ -636,6 +637,7 @@ describe('listMine', () => {
       { member_count: '1' },
       { member_count: 1.5 },
       { created_at: null },
+      { ended: undefined },
     ];
     for (const overrides of bad) {
       const api = createFakeCampaignsApi({ summaries: [summary(), summary(overrides) as never] });

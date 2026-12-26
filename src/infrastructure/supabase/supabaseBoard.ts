@@ -191,10 +191,10 @@ export function createSupabaseBoard(api: SupabaseBoardApi): BoardGateway {
         },
         edgesAnswerFromJson,
       ),
-    fog: ({ boardId, version, cells, mode }) =>
+    fog: ({ boardId, cells, mode }) =>
       call(
         'board/fog',
-        { boardId, version, cells: cells.map(({ x, y }) => [x, y]), mode },
+        { boardId, cells: cells.map(({ x, y }) => [x, y]), mode },
         fogAnswerFromJson,
       ),
     ambient: ({ boardId, version }) =>

@@ -52,8 +52,7 @@ export type ExportedCampaignRow = TableSettingsColumns & {
 };
 
 export type CampaignSummaryRow = {
-  /** Missing while its migration is not live. */
-  ended?: boolean;
+  ended: boolean;
   id: string;
   title: string;
   kind: CampaignKind;
@@ -141,18 +140,19 @@ function toCreated(row: CreatedCampaignRow): CreatedCampaignRow | null {
 }
 
 function toSummary(row: CampaignSummaryRow): CampaignSummary | null {
-  const { id, title, kind, role, member_count: memberCount, created_at: createdAt } = row;
+  const { id, title, kind, role, member_count: memberCount, created_at: createdAt, ended } = row;
   if (
     !isText(id) ||
     !isText(title) ||
     !isKind(kind) ||
     !isRole(role) ||
     !Number.isInteger(memberCount) ||
-    !isText(createdAt)
+    !isText(createdAt) ||
+    typeof ended !== 'boolean'
   ) {
     return null;
   }
-  return { id, title, kind, role, memberCount, createdAt, ended: row.ended === true };
+  return { id, title, kind, role, memberCount, createdAt, ended };
 }
 
 export function createSupabaseCampaigns(api: SupabaseCampaignsApi): CampaignAccess {

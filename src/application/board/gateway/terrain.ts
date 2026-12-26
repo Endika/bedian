@@ -13,8 +13,6 @@ export type FogMode = 'cover' | 'reveal';
 
 export type FogRequest = {
   boardId: string;
-  /** The version of the board the screen is showing. */
-  version: number;
   cells: readonly Cell[];
   mode: FogMode;
 };

@@ -29,10 +29,6 @@ export const revealMessage = (opened: boolean, state: DoorState): string => {
     : 'Has descubierto la puerta secreta, pero está cerrada con llave y sigue cerrada.';
 };
 
-/** A function that does not yet know how to reveal a door refuses the request as malformed. */
-export const REVEAL_UNSUPPORTED_MESSAGE =
-  'El servidor aún no sabe descubrir puertas secretas: vuelve a intentarlo en unos minutos.';
-
 export const NO_ROUTE_MESSAGE = 'No hay camino hasta ahí.';
 export const FAR_DOOR_MESSAGE = 'Acércate a la puerta.';
 export const NO_DOOR_MESSAGE = 'No tienes ninguna puerta al lado.';
@@ -183,8 +179,6 @@ export const FOG_NONE_MESSAGE =
 export const FOG_NOTHING_MARKED_MESSAGE =
   'No hay casillas marcadas: pinta sobre el tablero o marca alguna con Espacio.';
 export const FOG_CLEARED_MESSAGE = 'Marcas quitadas.';
-export const FOG_OUTDATED_MESSAGE =
-  'La mesa aún no sabe pintar niebla: recarga la página dentro de unos minutos.';
 export const FOG_PARTIAL_MESSAGE = 'Solo se ha aplicado una parte de la niebla: repite el trazo.';
 
 const casillas = (count: number): string => counted(count, 'casilla', 'casillas');
@@ -216,8 +210,6 @@ export const EDGES_NOTHING_MESSAGE = 'Ahí no hay nada que cambiar: ya está com
 export const EDGES_NOTHING_MARKED_MESSAGE =
   'No hay tramos marcados: arrastra sobre las líneas del tablero o marca un lado con Mayús y flecha.';
 export const EDGES_CLEARED_MESSAGE = 'Marcas quitadas.';
-export const EDGES_UNSUPPORTED_MESSAGE =
-  'La mesa aún no sabe editar paredes: recarga la página dentro de unos minutos.';
 export const EDGES_OFF_MAP_MESSAGE = 'Ese tramo no está en el mapa: recarga la mesa.';
 
 export const edgesMarkedMessage = (count: number): string =>

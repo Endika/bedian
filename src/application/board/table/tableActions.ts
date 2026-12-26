@@ -19,17 +19,14 @@ import {
   doorMessage,
   EDGES_NOTHING_MESSAGE,
   EDGES_OFF_MAP_MESSAGE,
-  EDGES_UNSUPPORTED_MESSAGE,
   edgesDoneMessage,
   edgesUndoneMessage,
-  FOG_OUTDATED_MESSAGE,
   FOG_PARTIAL_MESSAGE,
   fogDoneMessage,
   movedMessage,
   NO_ROUTE_MESSAGE,
   placedFreelyMessage,
   placedMessage,
-  REVEAL_UNSUPPORTED_MESSAGE,
   revealMessage,
   UNDO_STALE_MESSAGE,
   undoneMessage,
@@ -146,11 +143,7 @@ export async function sendReveal(
       version: reply.value.version,
     };
   }
-  return {
-    message:
-      reply.error === 'invalid_request' ? REVEAL_UNSUPPORTED_MESSAGE : boardFailureMessage(reply),
-    reload: OUT_OF_DATE.has(reply.error),
-  };
+  return { message: boardFailureMessage(reply), reload: OUT_OF_DATE.has(reply.error) };
 }
 
 /** Puts a new piece on the board, judged against `version`, and says how it went. */
@@ -238,41 +231,30 @@ export async function sendUndo(
   };
 }
 
-/**
- * Covers or reveals the cells of a stroke, judged against `version` and, for what does not fit in one
- * request, the version each answer gives. It stops at the first refusal; a stroke that was only
- * applied in part says so.
- */
+/** Stops at the first refusal; a stroke that was only applied in part says so. */
 export async function sendFog(
   gateway: BoardGateway,
   boardId: string,
-  version: number,
   cells: readonly Cell[],
   mode: FogMode,
 ): Promise<Outcome> {
-  let current = version;
+  let reached: { version?: number } = {};
   let applied = 0;
   for (const batch of fogBatches(cells)) {
-    const reply = await gateway.fog({ boardId, version: current, cells: batch, mode });
+    const reply = await gateway.fog({ boardId, cells: batch, mode });
     if (!reply.ok) {
-      const message =
-        reply.error === 'not_found' ? FOG_OUTDATED_MESSAGE : boardFailureMessage(reply);
+      const message = boardFailureMessage(reply);
       return {
         message: applied > 0 ? `${message} ${FOG_PARTIAL_MESSAGE}` : message,
         reload: applied > 0 || OUT_OF_DATE.has(reply.error),
-        ...(applied > 0 ? { version: current } : {}),
+        ...reached,
       };
     }
-    current = reply.value.version;
+    reached = { version: reply.value.version };
     applied += batch.length;
   }
-  return { message: fogDoneMessage(mode, applied), reload: true, version: current };
+  return { message: fogDoneMessage(mode, applied), reload: true, ...reached };
 }
-
-const EDGES_FAILURES: Readonly<Record<string, string>> = {
-  not_found: EDGES_UNSUPPORTED_MESSAGE,
-  out_of_bounds: EDGES_OFF_MAP_MESSAGE,
-};
 
 /**
  * Sends a batch of edges, judged against `version`, or its inverse to undo it, and says how it went. An
@@ -297,7 +279,9 @@ export async function sendEdges(
   return {
     message: stale
       ? UNDO_STALE_MESSAGE
-      : (EDGES_FAILURES[reply.error] ?? boardFailureMessage(reply)),
+      : reply.error === 'out_of_bounds'
+        ? EDGES_OFF_MAP_MESSAGE
+        : boardFailureMessage(reply),
     reload: OUT_OF_DATE.has(reply.error),
   };
 }

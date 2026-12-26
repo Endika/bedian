@@ -1,5 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
-import type { BoardSummary, FogMode, ViewAnswer } from '../../application/board/BoardGateway';
+import type { BoardSummary, FogMode } from '../../application/board/BoardGateway';
 import type { Point } from '../../application/board/editor/snapToEdge';
 import type { Size, View } from '../../application/board/editor/viewport';
 import type { BoardScene } from '../../application/board/table/boardScene';
@@ -29,7 +29,6 @@ import type { TableControl } from './useTableControl';
 
 type Inputs = {
   board: BoardSummary;
-  view: ViewAnswer;
   scene: BoardScene;
   isGm: boolean;
   seen: View;
@@ -48,7 +47,7 @@ type Origin = { left: number; top: number };
  * drags, or with the keyboard (arrows move the cursor, Space marks, Enter applies), and sent in one go
  * when it ends, so the board is only asked once.
  */
-export function useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap }: Inputs) {
+export function useFogBrush({ board, scene, isGm, seen, screen, control, focusMap }: Inputs) {
   const { board: gateway } = useServices();
   const [on, setOn] = useState(false);
   const [mode, setModeState] = useState<FogMode>('cover');
@@ -81,9 +80,7 @@ export function useFogBrush({ board, view, scene, isGm, seen, screen, control, f
   async function apply(cells: readonly Cell[]) {
     if (cells.length === 0) return control.say(FOG_NOTHING_MARKED_MESSAGE);
     if (control.busy()) return;
-    const outcome = await control.act(null, () =>
-      sendFog(gateway, board.id, view.version, cells, mode),
-    );
+    const outcome = await control.act(null, () => sendFog(gateway, board.id, cells, mode));
     if (outcome.version !== undefined) setMarked([]);
   }
 

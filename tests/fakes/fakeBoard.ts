@@ -299,10 +299,9 @@ export function createFakeBoard(
           ? { ok: true, value: { version: reply.version, changed: reply.changed } }
           : failure(reply);
       },
-      async fog({ boardId, version, cells, mode }) {
+      async fog({ boardId, cells, mode }) {
         const reply = await fog(userId, {
           boardId,
-          version,
           cells: cells.map(({ x, y }) => [x, y]),
           mode,
         });
