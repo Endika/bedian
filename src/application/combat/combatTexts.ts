@@ -8,13 +8,11 @@ export const END_TURN = 'Terminar turno';
 
 export const roundText = (round: number): string => `Asalto ${round}`;
 
-/** A slot as it reads in a list: its name, or «Desconocido» for one the viewer does not see, and how many of it there are when more than one. */
 export const entryName = ({ label, count }: Pick<CombatEntry, 'label' | 'count'>): string => {
   const name = label ?? UNSEEN_NAME;
   return count > 1 ? `${name} (${count})` : name;
 };
 
-/** The slot whose turn it is. */
 export const currentEntry = (combat: CombatView): CombatEntry | null =>
   combat.entries.find(({ current }) => current) ?? null;
 
@@ -88,7 +86,7 @@ export const SIDE_WORDS = { party: 'Grupo', foe: 'Enemigo', neutral: 'Neutral' }
 
 export const TURN_BAR_LABEL = 'Tu turno';
 export const ACTING_WITH = 'Actúa con';
-/** What the label of a route says when walking it would provoke an attack of opportunity: in words, not in colour alone. */
+/** In words, not colour alone. */
 export const provokeText = (names: readonly string[]): string =>
   `provoca un ataque de oportunidad de ${names.join(', ')}`;
 
@@ -139,7 +137,6 @@ export const ECONOMY_LABELS = {
 
 export const NO_MOVEMENT_TO_STAND = 'No queda movimiento para levantarse.';
 
-/** What is left of the movement, told apart from the whole of it. */
 export const movementText = (left: string, whole: string): string =>
   left === whole ? `Mueve ${left}` : `Quedan ${left}`;
 export const NO_MOVEMENT_LEFT = 'Sin movimiento';

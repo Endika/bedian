@@ -1,10 +1,9 @@
 import type { TalkLine } from '../../domain/ambient/Town';
 import type { Utterance } from '../board/table/speechBubbles';
 
-/** What anybody at the table is told of somebody of a place: their face and what they say to the air. */
+/** All the table is told of them: face and what they say to the air. */
 export type Neighbour = { id: string; portrait: string | null; lines: readonly string[] };
 
-/** The people of the places who are in sight on a board, and the talks among them. */
 export type BoardTown = {
   people: readonly Neighbour[];
   talks: readonly (readonly TalkLine[])[];
@@ -12,12 +11,12 @@ export type BoardTown = {
 
 export const QUIET_TOWN: BoardTown = { people: [], talks: [] };
 
-/** How long after a line the next one of the same talk is said. */
+/** Between lines of one talk, in ms. */
 export const BEAT_MS = 5000;
-/** The beats of a round: a talk, which is four lines at most, and a silence. */
+/** A talk (at most four lines) and a silence. */
 const ROUND_BEATS = 5;
 
-/** What is said in each round: a talk, then somebody by themselves, and so on, each list in its order and over again. */
+/** Talks and lone lines alternate, each list cycling in order. */
 function saidIn(round: number, { people, talks }: BoardTown): readonly TalkLine[] | undefined {
   const alone = people.flatMap(({ id, lines }) => lines.map((text) => [{ who: id, text }]));
   const [first, second] = round % 2 === 0 ? [talks, alone] : [alone, talks];
@@ -25,10 +24,7 @@ function saidIn(round: number, { people, talks }: BoardTown): readonly TalkLine[
   return kind[Math.floor(round / 2) % kind.length];
 }
 
-/**
- * What the people of a place say at a moment, or null when nobody speaks. It depends only on the time, so everybody at
- * the table hears the same without anything being sent.
- */
+/** Depends only on the time, so the whole table hears the same with nothing sent. */
 export function chatterAt(
   now: number,
   town: BoardTown,
@@ -40,7 +36,6 @@ export function chatterAt(
   return token ? { key: `town:${beat}`, speaker: { token: token.id }, text: said.text } : null;
 }
 
-/** The tokens with the faces of the people they stand for. */
 export function withFaces<
   Token extends { ambientScript: string | null; defaultPortrait: string | null },
 >(tokens: readonly Token[], { people }: BoardTown): Token[] {

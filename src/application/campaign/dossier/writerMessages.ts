@@ -5,9 +5,8 @@ import type { WriterFailure } from './CampaignWriter';
 
 const FOG = 'El máster se ha perdido en la niebla: inténtalo de nuevo en un momento.';
 
-/** What changes in the messages with the job the writer was given. */
 type Job = {
-  /** What to do instead, to finish a sentence that starts "vuelve más tarde, o". */
+  /** Finishes "vuelve más tarde, o". */
   instead: string;
   invalidRequest: string;
   notFound: string;
@@ -29,7 +28,6 @@ const messages = (job: Job) => {
       : aiFailureMessage({ error, scope }, { instead: job.instead });
 };
 
-/** What to tell the game master when the AI could not draft the dossier. */
 export const writerErrorMessage = messages({
   instead: 'prepara tú el dosier, a mano o desde el catálogo',
   invalidRequest: 'El máster no ha entendido la petición: revísala y vuelve a probar.',
@@ -37,7 +35,6 @@ export const writerErrorMessage = messages({
   invalidDraft: 'La IA no ha conseguido un dosier válido; prueba con otra petición.',
 });
 
-/** What to tell the game master when the AI could not draw the map of a place. */
 export const mapWriterErrorMessage = messages({
   instead: 'dibuja el mapa a mano en el editor',
   invalidRequest:
@@ -47,7 +44,6 @@ export const mapWriterErrorMessage = messages({
     'La IA no ha conseguido un mapa válido: vuelve a probar o retoca la descripción del lugar.',
 });
 
-/** What to tell the game master when the AI could not write the people of a place. */
 export const townWriterErrorMessage = messages({
   instead: 'añade tú a los vecinos',
   invalidRequest:
@@ -56,7 +52,6 @@ export const townWriterErrorMessage = messages({
   invalidDraft: 'La IA no ha conseguido poblar el lugar: vuelve a probar o retoca su descripción.',
 });
 
-/** The line that says the writer is working, and then, every few seconds, a flourish of its own. */
 export const WORKING_MESSAGE = 'El máster está preparando la aventura…';
 
 const WORKING_FLOURISHES: readonly string[] = [
@@ -68,7 +63,7 @@ const WORKING_FLOURISHES: readonly string[] = [
 
 export const FLOURISH_SECONDS = 8;
 
-/** The flourish to show after `seconds` of work; none at first, so the screen does not chatter. */
+/** None at first, so the screen does not chatter. */
 export const flourishAt = (
   seconds: number,
   flourishes: readonly string[] = WORKING_FLOURISHES,
@@ -77,7 +72,6 @@ export const flourishAt = (
   return step < 1 ? null : (flourishes[(step - 1) % flourishes.length] as string);
 };
 
-/** What the screen says while the writer draws the map of a place. */
 export const MAP_WORKING_MESSAGE = 'El máster está dibujando el mapa…';
 
 export const MAP_FLOURISHES: readonly string[] = [

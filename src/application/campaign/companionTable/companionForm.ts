@@ -8,18 +8,15 @@ import type { CharacterSummary } from '../../character/CharacterRepository';
 import type { Seat } from '../CampaignSeats';
 import { principalOf } from '../seats';
 
-/** Ideas that fill in a concept when picked, for a game master who does not know where to start. */
 export const COMPANION_SUGGESTIONS: readonly string[] = [
   'Una clériga gruñona que odia los barcos',
   'Un pícaro mediano que cuenta chistes malos y solo roba lo imprescindible',
   'Un guerrero veterano, de pocas palabras, que teme a la oscuridad',
 ];
 
-/** The seats of an AI companion that already has its character. */
 export const companionSeats = (seats: readonly Seat[]): readonly Seat[] =>
   seats.filter((seat) => seat.controller === 'ai' && principalOf(seat) !== null);
 
-/** How many companions more the table takes. */
 export const roomForCompanions = (seats: readonly Seat[]): number =>
   Math.max(0, MAX_AI_COMPANIONS - companionSeats(seats).length);
 
@@ -27,8 +24,7 @@ const levelOf = (summary: CharacterSummary): number =>
   summary.classes.reduce((total, { level }) => total + level, 0);
 
 /**
- * The level the companions start at: the average of the characters at the table that the person can
- * read (a game master only reads their own), rounded, and level 1 when there are none.
+ * Average of the characters the person can read (a game master only their own), rounded; 1 if none.
  */
 export function partyLevel(seats: readonly Seat[], mine: readonly CharacterSummary[]): number {
   const levels = seats.flatMap((seat) => {
@@ -42,7 +38,7 @@ export function partyLevel(seats: readonly Seat[], mine: readonly CharacterSumma
 
 export type ConceptIssue = { index: number; message: string };
 
-/** The first concept that cannot be sent, or the concepts trimmed and ready. */
+/** The first concept that cannot be sent, else all trimmed. */
 export function checkConcepts(
   concepts: readonly string[],
 ): { ok: true; value: readonly string[] } | { ok: false; issue: ConceptIssue } {
@@ -77,7 +73,6 @@ export function checkConcepts(
   return { ok: true, value: concepts.map((concept) => concept.trim()) };
 }
 
-/** A count typed by the person, kept within what the table takes. */
 export function readCompanionCount(text: string, room: number): number {
   const count = /^\d{1,3}$/.test(text.trim()) ? Number(text) : 0;
   return Math.min(count, room);

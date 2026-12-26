@@ -4,7 +4,6 @@ import type { GridMap } from '../../../domain/board/GridMap';
 import type { Size, View } from '../editor/viewport';
 import { cellUnder } from './cellAt';
 
-/** A formation being pasted with the keyboard or a touch: the cell its corner would take, until it is confirmed. */
 export type Pasting = { formation: Formation; corner: Cell };
 
 export type PastingAction =
@@ -12,11 +11,7 @@ export type PastingAction =
   | { type: 'step'; step: { dx: number; dy: number }; map: GridMap }
   | { type: 'pick'; cell: Cell; map: GridMap };
 
-/**
- * Where pasting goes next. It starts in the middle of what is on screen; a step or a pick moves the corner,
- * kept where the whole formation lies on the map when the map is big enough; with nothing being pasted a
- * step or a pick change nothing.
- */
+/** Starts in the middle of the screen; the formation stays on the map when it fits. */
 export function pastingReducer(state: Pasting | null, action: PastingAction): Pasting | null {
   switch (action.type) {
     case 'start': {

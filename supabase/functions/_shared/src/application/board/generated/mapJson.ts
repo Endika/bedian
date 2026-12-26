@@ -3,7 +3,6 @@ import { isObject } from '../../../domain/shared/schema.ts';
 import type { GeneratedMap } from '../../campaign/dossier/CampaignWriter.ts';
 import { isMapName, mapOfColumns, toColumns } from '../mapCodec.ts';
 
-/** What the `gm` function answers: the name of the place and the map as the store keeps it, without its background. */
 export function mapToJson({ name, map }: GeneratedMap): {
   name: string;
   schemaVersion: number;
@@ -13,7 +12,7 @@ export function mapToJson({ name, map }: GeneratedMap): {
   return { name, schemaVersion, data };
 }
 
-/** The map an answer holds, or null when its name is not one a map may have or its data is not a map the rules accept. */
+/** Null when the name is not valid or the rules reject the map. */
 export function mapFromJson(value: unknown): GeneratedMap | null {
   if (!isObject(value) || typeof value.name !== 'string' || !isMapName(value.name)) return null;
   const map = mapOfColumns({

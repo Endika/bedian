@@ -4,17 +4,15 @@ import { packMap } from '../mapCodec';
 import { mapErrorMessage } from '../messages';
 import { type DraftStore, type MapDraftRecord, NEVER_SAVED } from './draftStore';
 
-/** What the editor opens with: the map as stored (null when it could not be reached), the map to edit, and the version it started from. */
 export type EditorStart = {
   name: string;
   saved: GridMap | null;
   map: GridMap;
   baseUpdatedAt: string;
-  /** Whether the draft started from an older version than the stored map has now. */
   stale: boolean;
 };
 
-/** `orphan` is the draft of a map that no longer exists, which must not be dropped without asking. */
+/** `orphan` is the draft of a deleted map, which must not be dropped without asking. */
 export type EditorLoad =
   { ok: true; start: EditorStart } | { ok: false; message: string; orphan: MapDraftRecord | null };
 
@@ -22,7 +20,6 @@ const sameMap = (a: GridMap, b: GridMap): boolean =>
   JSON.stringify(packMap(a)) === JSON.stringify(packMap(b)) &&
   a.background?.assetId === b.background?.assetId;
 
-/** The editor started from a draft alone: there is no stored map to compare it with. */
 const fromDraft = (draft: MapDraftRecord): EditorLoad => ({
   ok: true,
   start: {
@@ -34,11 +31,7 @@ const fromDraft = (draft: MapDraftRecord): EditorLoad => ({
   },
 });
 
-/**
- * Opens a map for editing. A local draft wins over the stored map, because it holds changes that were
- * never saved; with no connection a draft is all there is, and the map opens from it. So does the
- * draft of a map that was never stored, such as one the AI drew.
- */
+/** A local draft wins: it holds changes never saved; offline it is all there is. */
 export async function loadEditor(
   maps: MapRepository,
   drafts: DraftStore,

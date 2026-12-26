@@ -1,7 +1,7 @@
 import { assertGridMap } from '../../../../domain/board/assertGridMap';
 import type { GridMap } from '../../../../domain/board/GridMap';
 
-/** The map when it is one the rules of the board accept, and the map it came from when it is not. */
+/** `from` when the board rules reject `next`. */
 export function accepted(next: GridMap, from: GridMap): GridMap {
   try {
     assertGridMap(next);

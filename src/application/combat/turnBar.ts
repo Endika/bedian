@@ -28,39 +28,28 @@ export type BarAction = {
   id: ActionId;
   label: string;
   act: Act;
-  /** Why it cannot be done now, or null when it can. */
+  /** Null when it can. */
   why: string | null;
-  /** Whom it is for, when it is for somebody who is chosen: a creature to strike, or one that needs it. */
   touch?: { needs: Touch | 'strike'; pool: number | null };
 };
 
 export type SpentChip = { id: keyof typeof ECONOMY_LABELS; text: string };
 
-/** What the person whose creature has the turn sees and may do about it. */
 export type TurnBar = {
-  /** The creature that acts: the one chosen of the slot. */
   actor: BoardToken;
-  /** The creatures of the slot, which the person chooses among when there are several. */
   slot: readonly { id: string; name: string }[];
   movement: string;
-  /** «Queda 1 ataque», or null when none is left or there is only the one of the action. */
+  /** Null when none left or only the action's one. */
   attacks: string | null;
-  /** Whether it can attack: a character has a sheet to take its attacks from. */
   attack: boolean;
-  /** What is already spent, which is all there is to know of it. */
   spent: readonly SpentChip[];
-  /** What is still open once the action and its attacks are gone. */
   note: string | null;
-  /** What the action pays for is here only while there is an action. */
   actions: readonly BarAction[];
 };
 
 export type BarInputs = {
-  /** The tokens of the board the person looks at. */
   tokens: readonly BoardToken[];
-  /** The creature of the slot the person chose in the bar, if any. */
   chosenId: string | null;
-  /** The token selected on the board: the bar acts with it when it is of the slot. */
   selectedId: string | null;
   isGm: boolean;
   unit: DistanceUnit;
@@ -96,7 +85,6 @@ const featureWhy = (
   return id === 'second-wind' && actor.hpCurrent === actor.hpMax ? AT_FULL_HEALTH : null;
 };
 
-/** The features that touch a creature, and which it is for. */
 const TOUCHES: Partial<Record<ActionId, Touch | 'strike'>> = {
   'lay-on-hands': 'hurt',
   'cure-poison': 'poisoned',
@@ -119,8 +107,8 @@ const featureAction = (feature: FeatureLeft, actor: BoardToken, left: Resources)
 };
 
 /**
- * The bar of the turn, or null when the person has none to play: the slot in turn must be theirs (or one the
- * game master plays) and the server must have told them what it has left, and the board must show a creature of it.
+ * Null unless the slot is theirs (or game master's), its resources were told and the board shows
+ * one of its creatures.
  */
 export function turnBar(combat: CombatView | null, inputs: BarInputs): TurnBar | null {
   const entry = combat === null ? null : currentEntry(combat);

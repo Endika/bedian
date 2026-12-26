@@ -13,7 +13,7 @@ const CALM_MS = 900;
 const SHORT_CALM_MS = 500;
 const AFTER_IMPACT_MS = 250;
 
-/** Closer than this, the bursts would flash more than three times a second. */
+/** Closer than this the bursts would flash more than three times a second. */
 const MIN_GAP_MS = 340;
 const CALM_GAP_MS = 600;
 

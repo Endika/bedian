@@ -13,7 +13,7 @@ export type DossierWarning =
 
 export type SectionState = 'complete' | 'warnings' | 'missing' | 'empty';
 
-/** Where something is: `section` is null for the general data, `field` for the item as a whole. */
+/** `section` null is the general data, `field` null the whole item. */
 export type DossierTarget = {
   section: ItemSection | null;
   itemId: string | null;
@@ -40,11 +40,9 @@ export type ItemStatus = {
 
 export type SectionStatus = {
   state: SectionState;
-  /** How many items the section holds. */
   count: number;
   problems: number;
   warnings: number;
-  /** How many items carry each warning, for the one-line summary. */
   noticed: Readonly<Record<DossierWarning, number>>;
 };
 
@@ -55,7 +53,6 @@ export type DossierStatus = {
   };
   sections: Readonly<Record<ItemSection, SectionStatus>>;
   items: Readonly<Record<ItemSection, readonly ItemStatus[]>>;
-  /** Everything left to do, in the order of the page: the first entry is where «go to the next» starts. */
   pending: readonly DossierPending[];
 };
 
@@ -141,7 +138,6 @@ function sectionStatus(items: readonly ItemStatus[]): SectionStatus {
   };
 }
 
-/** The places that a scene or an encounter happens in. */
 function usedPlaces(dossier: Dossier): ReadonlySet<string | null> {
   return new Set([
     ...dossier.scenes.flatMap((scene) => scene.placeIds),
@@ -149,10 +145,7 @@ function usedPlaces(dossier: Dossier): ReadonlySet<string | null> {
   ]);
 }
 
-/**
- * What is left to do in the dossier a person is writing: what `parseDossier` would refuse, field by
- * field, and what only deserves a warning. It never blocks saving by itself.
- */
+/** What `parseDossier` would refuse, and warnings. Never blocks saving by itself. */
 export function dossierStatus(draft: Dossier): DossierStatus {
   const used = usedPlaces(draft);
   const general = problemsOf(draft, DOSSIER_TEXT_BOUNDS, null, null);

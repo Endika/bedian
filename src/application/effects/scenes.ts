@@ -4,51 +4,45 @@ import type { GameEvent } from '../gamelog/GameEvent';
 export type Verdict = 'hit' | 'crit' | 'miss';
 
 type Told = {
-  /** The id of the scene: the roll of an attack, or the kind and the number of the first line of any other. */
+  /** The attack's roll, else kind and first line number. */
   id: string;
-  /** Whether it is told from the game master's own lines, which name creatures the group does not see. */
+  /** Told from the game master's lines, which name creatures the group does not see. */
   truth: boolean;
-  /** The numbers of the lines that tell it: the chat shows each of them once the scene has landed. */
+  /** Line numbers the chat shows once the scene has landed. */
   seqs: readonly number[];
 };
 
-/** One attack as the person who looks may tell it: who strikes, whom, with what range, and how it went. */
 export type AttackScene = Told & {
   kind: 'attack';
   by: Who;
   target: Who;
   range: 'melee' | 'ranged';
-  /** The type of its damage, when the line tells it: a miss does so only when the line names the type itself. */
+  /** A miss has it only when the line names it. */
   damageTypeId: string | undefined;
-  /** Null when the line does not say: a copy or a creature that is not seen. */
+  /** Null when the line does not say: a copy or unseen creature. */
   verdict: Verdict | null;
-  /** What the blow took off, only for a hit. */
+  /** Only for a hit. */
   amount: number | null;
 };
 
-/** What one creature that is seen lost to an area, or null when the line does not say. */
+/** `amount` null when the line does not say. */
 export type Hit = { who: Signature; amount: number | null };
 
-/**
- * One blow that reaches several creatures: the lines of an area, or damage of one type by one creature to two creatures
- * or more that are seen.
- */
+/** Area lines, or one creature's damage of one type to two or more seen creatures. */
 export type AreaScene = Told & {
   kind: 'area';
   by: Who;
   damageTypeId: string | undefined;
-  /** The cells the viewer is told the area covers, by number, or null when no line says: then it is inferred from the damage. */
+  /** By number; null when no line says, so it is inferred from damage. */
   cells: readonly number[] | null;
-  /** Only the creatures the viewer is told of: a creature that is not seen is not here, nor is it counted. */
+  /** Unseen creatures are neither listed nor counted. */
   hits: readonly Hit[];
 };
 
 export type HealScene = Told & { kind: 'heal'; who: Signature; amount: number | null };
 
-/** A saving throw that was passed. */
 export type ShieldScene = Told & { kind: 'shield'; who: Signature };
 
-/** A creature that goes down, falls dying or dies. */
 export type FallScene = Told & { kind: 'fall'; who: Signature };
 
 export type Scene = AttackScene | AreaScene | HealScene | ShieldScene | FallScene;
@@ -58,9 +52,8 @@ type Twinned = { twin?: string };
 const twinOf = ({ content }: GameEvent): string | undefined => (content as Twinned).twin;
 
 /**
- * The lines this viewer may read. A line for the game master is read only looking from the master's
- * place, whether or not it has a twin: a table that looks as the party must never draw from it. Looking
- * from the master's place, the group's version of a line that has a twin is left out.
+ * Game master lines only from the master view, twin or not: a party view must never draw from them.
+ * There, the group twin is left out.
  */
 export function readable(events: readonly GameEvent[], truth: boolean): readonly GameEvent[] {
   const mastered = new Set(events.filter((event) => event.visibility === 'gm').map(twinOf));
@@ -84,7 +77,6 @@ const verdictOf = (roll: CombatRoll): Verdict | null =>
     ? roll.outcome
     : null;
 
-/** The lines that follow an attack and are aimed at the same creature by the same one. */
 function followersOf(by: Who, target: Who, following: readonly GameEvent[]): readonly GameEvent[] {
   const end = following.findIndex(({ content }) => {
     const effect = content as Partial<CombatEffect>;
@@ -93,7 +85,6 @@ function followersOf(by: Who, target: Who, following: readonly GameEvent[]): rea
   return end === -1 ? following : following.slice(0, end);
 }
 
-/** The damage that lines add up to, or null when none says any. */
 function damageOf(followers: readonly GameEvent[]): number | null {
   const amounts = followers.flatMap(({ content }) => {
     const { what, amount } = content as Partial<CombatEffect>;
@@ -117,10 +108,8 @@ const isDamage = (content: GameEvent['content']): content is CombatEffect =>
   (content as Partial<CombatEffect>).what === 'damage';
 
 /**
- * The blow of an area that starts at `start`: damage by one creature, of one type, one line for each creature,
- * with the saving throws and the falls between the lines. Another type, another creature that deals it or a
- * creature that is hit again starts another blow. It holds only the creatures the lines name, so a line that
- * names nobody adds nothing, not even to the count; with fewer than two creatures there is no area.
+ * One type, one dealer, one line per creature; another of either, or a repeat hit, starts a new
+ * blow. Unnamed creatures are not counted; fewer than two is no area.
  */
 function runFrom(lines: readonly GameEvent[], start: number): Run | null {
   const hits: Hit[] = [];
@@ -161,9 +150,8 @@ const isArea = (content: GameEvent['content']): content is CombatArea =>
   content.kind === 'combat_area';
 
 /**
- * What names a line of the blow of an area, so that the same thing told twice is told of another blow: a saving throw
- * by who rolls it and a damage by who takes it and of what type. Null for a line that is not of the blow, which is
- * one that is not a saving throw or something that the creature of the area did.
+ * Marks who saved, or who took which type, so a repeat starts a new blow. Null when not of the
+ * blow.
  */
 function markOf(content: GameEvent['content'], by: Who, at: number): string | null {
   if (isSave(content)) return content.who === null ? `line:${at}` : `save:${content.who.tokenId}`;
@@ -173,7 +161,6 @@ function markOf(content: GameEvent['content'], by: Who, at: number): string | nu
     : `line:${at}`;
 }
 
-/** The creature in the hits with what it lost added to what it had lost, which is not known if either is not. */
 function addHit(hits: Hit[], who: Signature, amount: number | undefined): void {
   const hit = hits.find((one) => one.who.tokenId === who.tokenId);
   if (hit === undefined) hits.push({ who, amount: amount ?? null });
@@ -181,9 +168,7 @@ function addHit(hits: Hit[], who: Signature, amount: number | undefined): void {
 }
 
 /**
- * The blow of the area that a line of its cells starts, with the lines that follow from the same creature: saving
- * throws and what each creature came to. Damage of several types to a creature is one hit; another saving throw of
- * the same creature, or the same type of damage to it, belongs to another blow.
+ * Several damage types on one creature are one hit; a repeated save or type starts another blow.
  */
 function runOfArea(lines: readonly GameEvent[], start: number): Run {
   const { who: by, damageTypeId, cells } = (lines[start] as GameEvent).content as CombatArea;
@@ -207,7 +192,6 @@ function runOfArea(lines: readonly GameEvent[], start: number): Run {
 
 const seqsOf = (lines: readonly GameEvent[]): number[] => lines.map(({ seq }) => seq);
 
-/** The scene of an attack and the lines that follow it, and how many follow. */
 function attackAt(lines: readonly GameEvent[], index: number, truth: boolean): AttackScene | null {
   const { content, seq } = lines[index] as GameEvent;
   if (!isAttack(content)) return null;
@@ -231,7 +215,6 @@ function attackAt(lines: readonly GameEvent[], index: number, truth: boolean): A
 
 const FALLS: ReadonlySet<string | undefined> = new Set(['down', 'dying', 'dead']);
 
-/** The scenes that one creature's own line tells: a saving throw passed, a heal, a fall. */
 function singleAt({ content, seq }: GameEvent, truth: boolean): Scene[] {
   const base = { truth, seqs: [seq] };
   if (isSave(content)) {
@@ -247,14 +230,9 @@ function singleAt({ content, seq }: GameEvent, truth: boolean): Scene[] {
   return FALLS.has(what) ? [{ ...base, kind: 'fall', id: `fall:${seq}`, who }] : [];
 }
 
-/**
- * The scenes of the fights among `events`, which are in order of number: attacks, areas, saving throws that are passed,
- * heals and falls, each one with the lines the chat must hold back until it lands. `truth` says whether the
- * viewer looks from the game master's place.
- */
+/** `events` in number order. `truth`: viewed from the game master's side. */
 export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly Scene[] {
   const lines = readable(events, truth);
-  // The first line that no attack or area has taken for its own.
   let free = 0;
   return lines.flatMap((line, index): Scene[] => {
     const attack = attackAt(lines, index, truth);
@@ -280,7 +258,6 @@ export function scenesOf(events: readonly GameEvent[], truth: boolean): readonly
   });
 }
 
-/** The creatures a scene takes hit points from, as the person who looks is told of them. */
 export function struckIn(scene: Scene): readonly string[] {
   switch (scene.kind) {
     case 'attack':

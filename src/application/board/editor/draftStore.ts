@@ -15,10 +15,8 @@ import type { MapRepository, MapStoreError } from '../MapRepository';
 import { fromRecord, isMapName, type MapRecord, toColumns } from '../mapCodec';
 import { DRAFT_KEPT_MESSAGE, mapErrorMessage } from '../messages';
 
-/** The version a draft starts from when its map was never stored, as one the AI drew: saving it creates the map. */
 export const NEVER_SAVED = '';
 
-/** What the editor keeps between visits: the map and the version of the stored map it started from. */
 export type MapDraftRecord = { name: string; map: GridMap; baseUpdatedAt: string };
 
 export type { DraftStorage };
@@ -40,13 +38,11 @@ type Envelope = {
 };
 
 /**
- * The local draft of each map of one person, in the storage of the browser, in the same data as the
- * store keeps. What cannot be read back as a map (corrupt, from another person or map, from another
- * version) is ignored as if it were not there, and a storage that refuses is not a reason to crash.
+ * What cannot be read back (corrupt, another person, map or version) is ignored, and a storage that
+ * refuses must not crash.
  */
 export type DraftStore = {
   load(mapId: string): MapDraftRecord | null;
-  /** Whether the draft was kept: false when the browser refused it or has no storage. */
   save(mapId: string, draft: MapDraftRecord): boolean;
   clear(mapId: string): void;
 };
@@ -108,7 +104,7 @@ export function createDraftStore(storage: DraftStorage | null, ownerId: string):
   };
 }
 
-/** Removes every local draft of one person, of maps and of dossiers: what must not stay on a browser they have left. */
+/** What must not stay on a browser the person has left. */
 export function clearLocalData(
   userId: string,
   storage: LocalStorageLike | null = browserStorage(),
@@ -124,11 +120,7 @@ export type SaveOutcome =
   | { ok: true; updatedAt: string }
   | { ok: false; error: MapStoreError | 'invalid'; message: string };
 
-/**
- * Saves the draft as a new version of the stored map `draft.baseUpdatedAt`, or as the map itself
- * when it was `NEVER_SAVED`. The map is checked first; with no connection the draft stays where it
- * is and the message says so.
- */
+/** With no connection the draft stays where it is. */
 export async function saveMap(
   maps: MapRepository,
   mapId: string,
@@ -150,10 +142,6 @@ export async function saveMap(
   return result.ok ? { ok: true, updatedAt: result.value.updatedAt } : failure(result.error);
 }
 
-/**
- * Saves the draft over whatever the stored map is now, after reading its current version and name:
- * for the person who chose their version over the one that changed elsewhere.
- */
 export async function overwriteMap(
   maps: MapRepository,
   mapId: string,

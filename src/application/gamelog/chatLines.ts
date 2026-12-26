@@ -12,7 +12,6 @@ export type ChatLine = {
   seq: number;
   who: string;
   createdAt: string;
-  /** Who wrote it, to give it the colour of its speaker. */
   by: Author;
 } & (
   | { kind: 'action' | 'speech' | 'ooc'; text: string }
@@ -30,29 +29,25 @@ export type ChatLine = {
       spec: string;
       purpose: string;
       sealed: false;
-      /** Who revealed it, if a gm did. */
       revealedBy: string | null;
-      /** Whether only this reader may see it: a roll that is hidden from the others. */
       private: boolean;
     } & Opened)
   | ({ kind: 'reveal' } & Opened)
   | { kind: 'session'; step: SessionStep; number: number }
   | { kind: 'gm_mode'; mode: GmMode }
-  /** A rest, a hit die spent in it, and, when the rest ends the day, the day that begins. */
+  /** `endsDay` when the rest ends the day. */
   | { kind: 'rest'; day: number; days: number; text: string; endsDay: boolean }
-  /** What somebody got or gave up. */
   | { kind: 'award'; text: string }
   | {
       kind: 'combat';
-      /** Whether the line is about someone: a seen token, a creature the viewer cannot see, or nobody. */
+      /** A seen token, an unseen creature, or nobody. */
       subject: 'seen' | 'unseen' | 'none';
       text: string;
-      /** What it comes to in a line told with others, as `CombatSpeech` says. */
       gist?: string;
     }
 );
 
-/** The events in order of number and without repeats; an event already held is replaced by the new one. */
+/** In number order; a new copy replaces the held one. */
 export function mergeEvents(
   held: readonly GameEvent[],
   incoming: readonly GameEvent[],
@@ -63,9 +58,8 @@ export function mergeEvents(
 }
 
 /**
- * Where the server wrote two versions of one combat line (they share a `twin`), the one this
- * viewer may read: the game master's looking from the master's place, the party's otherwise. A
- * combat line the party was told nothing of has only the master's version, and reads the same way.
+ * Of two `twin` versions: the master's from the master view, else the party's. A line with only the
+ * master's version reads the same way.
  */
 function oneOfEachTwin(events: readonly GameEvent[], asGm: boolean): readonly GameEvent[] {
   const twinOf = ({ content }: GameEvent): string | undefined =>
@@ -79,11 +73,8 @@ function oneOfEachTwin(events: readonly GameEvent[], asGm: boolean): readonly Ga
 }
 
 /**
- * What the chat shows. A sealed roll turns into an open one when its reveal is among the events
- * (and says who revealed it) or when this reader may read its secret; a reveal whose roll is older
- * than the page shows alone. A message said through a token carries the name of that token while it
- * is known, and the name of whoever wrote it when it is not. Of two versions of one combat line,
- * only the one for this reader is shown (`asGm`: the game master looking from the master's place).
+ * A sealed roll opens when its reveal is among the events or the reader may read its secret; an
+ * orphan reveal shows alone. `asGm`: viewed from the master's place.
  */
 export function toChatLines(
   events: readonly GameEvent[],
@@ -251,11 +242,9 @@ export function toChatLines(
   });
 }
 
-/** The letter that stands for a speaker where there is no picture of them. */
 export const portraitInitial = (name: string): string =>
   (Array.from(name.trim())[0] ?? '?').toUpperCase();
 
-/** What stands in the portrait of a line: the initial of who speaks, or a question mark for a creature not seen. */
 export const portraitOf = (line: ChatLine): string =>
   // Stryker disable next-line ConditionalExpression: only a combat line has a subject, so the kind test changes nothing
   line.kind === 'combat' && line.subject === 'unseen' ? '?' : portraitInitial(line.who);

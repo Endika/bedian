@@ -13,7 +13,6 @@ const cleanString = (value: unknown, maxLength: number): string | null =>
     ? value.trim()
     : null;
 
-/** The value if it fits the spec, otherwise a description of what was expected. */
 function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expected: string } {
   switch (spec.type) {
     case 'id': {
@@ -65,7 +64,7 @@ function readArg(value: unknown, spec: ArgSpec): { value: ArgValue } | { expecte
   }
 }
 
-/** Whether the call sends the arguments of one group, all of them, and none of any other. */
+/** All of one group and none of any other. */
 function sendsOneWholeGroup(
   groups: readonly (readonly string[])[],
   args: Readonly<Record<string, ArgValue>>,
@@ -76,10 +75,7 @@ function sendsOneWholeGroup(
   );
 }
 
-/**
- * Checks a call against the catalogue. The error names the tool and the first problem and is meant
- * to be sent back to the model so that it can try again.
- */
+/** The error is meant to be sent back to the model. */
 export function validateToolCall(call: RawToolCall, catalogue: readonly GmTool[]): ToolCallVerdict {
   const refuse = (error: string): ToolCallVerdict => ({ ok: false, callId: call.id, error });
   const tool = catalogue.find((candidate) => candidate.name === call.name);

@@ -2,19 +2,16 @@
 import type { GrammaticalGender } from '../../../domain/character/Character.ts';
 import type { GenderedName, RuleProfile } from '../../../domain/rules/RuleProfile.ts';
 
-/** The form of a name for the gender of the character; until it is picked, the official one of the SRD. */
+/** With no gender yet, the official SRD form. */
 export const genderedName = (name: GenderedName, gender: GrammaticalGender | null): string =>
   name[gender ?? 'masculine'];
 
 type Named = { readonly id: string; readonly name: string };
 
-/** What a subject reads as when it is none of the things of the profile: never the id itself. */
+/** Never the id itself. */
 const UNKNOWN_SUBJECT = 'eso';
 
-/**
- * The Spanish name of whatever an id refers to in the profile. A subject made of a feature and one
- * of its choices, such as `cleric-divine-order.order`, is named by the feature.
- */
+/** `feature.choice` subjects (`cleric-divine-order.order`) are named by the feature. */
 export function nameOfSubject(
   profile: RuleProfile,
   subject: string,

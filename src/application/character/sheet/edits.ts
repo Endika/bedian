@@ -27,7 +27,6 @@ const NO_PERSONALITY: Personality = {
   relationships: '',
 };
 
-/** The whole number a text holds, or null for anything else: the fields of the sheet never take a sign or a decimal. */
 export function parseCount(text: string): number | null {
   return /^\d{1,7}$/.test(text.trim()) ? Number.parseInt(text, 10) : null;
 }
@@ -36,7 +35,7 @@ export function renamed(character: Character, name: string): Character {
   return { ...character, name };
 }
 
-/** Healing raises the current hit points up to the maximum; damage takes the temporary ones first. */
+/** Damage takes temporary points first. */
 export function adjustHitPoints(character: Character, maximum: number, delta: number): Character {
   const { current, temporary } = character.hitPoints;
   // Nothing changes for zero either way, as long as the current points are within the maximum.
@@ -75,7 +74,7 @@ export function withTemporaryHitPoints(character: Character, value: number): Cha
   };
 }
 
-/** The size of a stack of items: at least one, since a stack of none is put down with `withoutItem`. */
+/** At least one: none is `withoutItem`. */
 export function withQuantity(character: Character, itemId: string, quantity: number): Character {
   const amount = clamp(quantity, 1, MAX_STACK);
   return {
@@ -86,13 +85,11 @@ export function withQuantity(character: Character, itemId: string, quantity: num
   };
 }
 
-/** Puts a whole stack down. */
 export const withoutItem = (character: Character, itemId: string): Character => ({
   ...character,
   equipment: character.equipment.filter((entry) => entry.itemId !== itemId),
 });
 
-/** Takes a stack that was put down back, in the place it had in the list. */
 export function withRestoredItem(
   character: Character,
   entry: EquipmentEntry,
@@ -105,7 +102,7 @@ export function withRestoredItem(
   };
 }
 
-/** Adds items to the stack the character has of them, or starts one; what is added is not worn until the person says so. */
+/** Added units are not worn until the person says so. */
 export function withItem(character: Character, itemId: string, quantity: number): Character {
   const held = character.equipment.some((entry) => entry.itemId === itemId);
   return {
@@ -123,13 +120,13 @@ export function withItem(character: Character, itemId: string, quantity: number)
   };
 }
 
-/** With no things of the story the sheet has no list of them, so that an older reader still reads it. */
+/** No list when empty, so older readers can still read the sheet. */
 function withKeepsakes(character: Character, keepsakes: readonly Keepsake[]): Character {
   const { keepsakes: _before, ...rest } = character;
   return keepsakes.length === 0 ? rest : { ...rest, keepsakes };
 }
 
-/** Adds a thing of the story to those of the same name, or as a new one; a full list takes no new ones. */
+/** A full list takes no new names. */
 export function withKeepsake(character: Character, name: string, quantity: number): Character {
   const held = character.keepsakes ?? [];
   if (held.some((one) => one.name === name)) {
@@ -146,14 +143,12 @@ export function withKeepsake(character: Character, name: string, quantity: numbe
   return withKeepsakes(character, [...held, { name, quantity: clamp(quantity, 1, MAX_STACK) }]);
 }
 
-/** Puts every thing of that name down. */
 export const withoutKeepsake = (character: Character, name: string): Character =>
   withKeepsakes(
     character,
     (character.keepsakes ?? []).filter((one) => one.name !== name),
   );
 
-/** The armors that cannot be worn at the same time as an item: a character wears one suit and one shield. */
 export const armorRivals = (profile: RuleProfile, itemId: string): readonly string[] =>
   profile.armors
     .filter(({ id }) => id === itemId)
@@ -163,7 +158,6 @@ export const armorRivals = (profile: RuleProfile, itemId: string): readonly stri
         .map(({ id }) => id),
     );
 
-/** Wearing armor takes off the armor worn before, and the same goes for a shield. */
 export function withEquipped(
   character: Character,
   profile: RuleProfile,
@@ -206,7 +200,7 @@ export const withNotes = (character: Character, notes: string): Character => ({
   notes,
 });
 
-/** Experience only grows, and never past what the last level asks for. */
+/** Only grows, capped at the last level's. */
 export function withExperience(
   character: Character,
   profile: RuleProfile,
@@ -216,7 +210,7 @@ export function withExperience(
   return { ...character, xp: clamp(character.xp + Math.max(0, amount), 0, ceiling) };
 }
 
-/** What gets written: the name and the texts without the blanks around them, and no personality at all when it is empty. */
+/** Trimmed; an empty personality is dropped. */
 export function tidied(character: Character): Character {
   const trimmed =
     character.personality === null
@@ -237,7 +231,6 @@ export function tidied(character: Character): Character {
   };
 }
 
-/** What keeps an edited character from being saved: the texts the sheet lets change. */
 export function editIssues(character: Character): WizardIssue[] {
   const name = character.name.trim();
   const personality = character.personality === null ? NO_PERSONALITY : character.personality;

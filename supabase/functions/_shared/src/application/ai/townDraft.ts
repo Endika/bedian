@@ -11,10 +11,7 @@ export type TownOutcome =
   | { ok: true; town: Town }
   | { ok: false; error: 'invalid_draft' | AiErrorCode; scope?: BudgetScope };
 
-/**
- * Asks the model for the people of a place and what they say. An answer with nobody who speaks is asked for again
- * once, with what was wrong with it; an error of the model is not asked again.
- */
+/** An answer with nobody who speaks is retried once; a model error is not. */
 export async function draftTown(
   { model, newId }: { model: TextModel; newId: () => string },
   input: TownPromptInput,

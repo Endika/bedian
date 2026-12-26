@@ -52,7 +52,6 @@ const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;
 const namesList = (ids: unknown, names: Names) =>
   Array.isArray(ids) && ids.length > 0 ? ids.map((id) => nameOf(id, names)).join(', ') : 'nadie';
 
-/** What the gm reads of a call of a fight, or null if the call is not one. */
 function describeFight(call: ProposedCall, names: Names): string | null {
   const { args } = call;
   switch (call.name) {
@@ -94,7 +93,6 @@ function describeFight(call: ProposedCall, names: Names): string | null {
 
 const NIGHTS = { long: 'con un descanso largo cada noche', sleepless: 'sin dormir' } as const;
 
-/** What the gm reads of a rest the party would take: the kind, and what the server does for it, as the dialog of the rest says it. */
 function describeRest({ args }: ProposedCall): string {
   const { kind } = args;
   const interrupted = args.interrupted === true;
@@ -108,7 +106,7 @@ function describeRest({ args }: ProposedCall): string {
   return `Dejar que el grupo haga un descanso ${rest === 'short' ? 'corto' : 'largo'}${interrupted ? ' interrumpido' : ''}. ${restIntro(rest, interrupted, 1)}`;
 }
 
-/** What the gm reads of an item the AI would make: all it does, for nobody can take it back once the player has it. */
+/** All the item does: nobody can take it back once the player has it. */
 function describeHomebrew({ args }: ProposedCall, names: Names): string {
   const damage = [
     `+${text(args.damageDice)} de daño`,
@@ -138,7 +136,6 @@ function describeHomebrew({ args }: ProposedCall, names: Names): string {
   return `Crear ${kind}«${text(args.name)}» para ${names[text(args.characterId)] ?? SOMEONE}: ${does.join('; ')}.${uses}`;
 }
 
-/** What the gm reads of something that would go into the bag of a character or out of it, or of a spell it would cast, or null if the call is not that. */
 function describeAward({ name, args }: ProposedCall, names: Names): string | null {
   const who = names[text(args.characterId)] ?? SOMEONE;
   const thing = `«${text(args.name ?? args.itemId)}»${args.quantity === undefined ? '' : ` (×${text(args.quantity)})`}`;
@@ -167,7 +164,6 @@ function describeAward({ name, args }: ProposedCall, names: Names): string | nul
   }
 }
 
-/** What the gm reads of a call that will run when the proposal is approved. */
 export function describeCall(call: ProposedCall, names: Names): string {
   const { args } = call;
   if (call.name === 'move_token') {
@@ -198,7 +194,6 @@ export function describeCall(call: ProposedCall, names: Names): string {
   return 'Una acción que todavía no se puede hacer en la mesa';
 }
 
-/** The speaker of a block as the gm and the table read it. */
 export function speakerOf(block: NarrationBlock, names: Names): string {
   return block.kind === 'speech' ? (names[block.speakerId] ?? SOMEONE) : 'Narración';
 }
@@ -322,7 +317,6 @@ const REASONS: Readonly<Record<string, string>> = {
   would_die: 'alguien podría morir de agotamiento, y eso solo se decide desde «Descansar»',
 };
 
-/** What each call of an approved proposal came to, in a line each. */
 export function describeReport(report: GmToolReport): string {
   const name = String(report.name);
   if (report.ok) return DONE[name] ?? 'Acción hecha.';

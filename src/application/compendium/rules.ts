@@ -7,7 +7,7 @@ export interface RuleLink {
   readonly path: string;
 }
 
-/** The entries a rule points to; an id that is no entry is skipped. */
+/** An unknown id is skipped. */
 export function seeAlsoLinks(book: RuleBook, ids: readonly string[]): RuleLink[] {
   return ids.flatMap((id) => {
     const entry = book.entries.find((candidate) => candidate.id === id);
@@ -19,7 +19,6 @@ export function sectionPath(id: string): string {
   return compendiumPath(SECTION_SLUG, id);
 }
 
-/** The parts a section sits in, from the chapter down to its parent. */
 export function sectionAncestors(
   sections: readonly RuleSection[],
   section: RuleSection,

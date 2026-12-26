@@ -6,11 +6,7 @@ import type { AssetGateway } from './AssetGateway';
 
 type Tidier = Pick<AssetGateway, 'tidy'>;
 
-/**
- * A map library that tells the server which background it has just dropped, because the map was deleted or got
- * another one. Best effort: whether the server forgets it never changes the answer, and the sweep that runs at
- * the next upload is the safety net.
- */
+/** Best effort: it never changes the answer, and the sweep at the next upload is the safety net. */
 export function forgettingDroppedBackgrounds(maps: MapRepository, assets: Tidier): MapRepository {
   const backgroundOf = async (id: string): Promise<string | null> => {
     const found = await maps.get(id);
@@ -35,7 +31,7 @@ export function forgettingDroppedBackgrounds(maps: MapRepository, assets: Tidier
   };
 }
 
-/** The same for portraits: the one a character had is dropped when it gets another or none, or when the character is deleted. */
+/** Dropped on change, removal or character deletion. */
 export function forgettingDroppedPortraits(
   characters: CharacterRepository,
   assets: Tidier,
@@ -58,7 +54,6 @@ export function forgettingDroppedPortraits(
   };
 }
 
-/** A campaign that, once deleted, lets the server forget the backgrounds of its boards that nothing else uses. */
 export function forgettingDeletedCampaignBackgrounds(
   campaigns: CampaignAccess,
   boards: Pick<BoardGateway, 'listBoards'>,

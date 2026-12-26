@@ -16,11 +16,10 @@ import {
 } from './sheet/edits.ts';
 import { catalogueOf } from './wizard/catalogue.ts';
 
-/** What the story gives a character, or takes from it when the amount is below zero; never zero. */
+/** Negative takes; never zero. */
 export type Award = { readonly amount: number } & (
   | { readonly of: 'coins'; readonly currencyId: string }
   | { readonly of: 'item'; readonly itemId: string }
-  /** Something of the story that is in no book of rules. */
   | { readonly of: 'keepsake'; readonly name: string }
 );
 
@@ -91,7 +90,6 @@ function awardKeepsake(character: Character, asked: string, amount: number): Awa
   };
 }
 
-/** The character with what the story gives it, or without what it takes, and the line that tells it; or why it cannot be. */
 export function awarded(character: Character, profile: RuleProfile, award: Award): Awarded {
   const { amount } = award;
   switch (award.of) {

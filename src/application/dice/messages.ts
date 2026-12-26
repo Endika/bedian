@@ -28,7 +28,6 @@ export function diceErrorMessage(error: DiceError): string {
   return MESSAGES[error];
 }
 
-/** What the tray says of a face typed for a die that does not have it. */
 export function faceOutOfRangeMessage(sides: number): string {
   return `Este dado no tiene esa cara: un d${sides} va del 1 al ${sides}.`;
 }

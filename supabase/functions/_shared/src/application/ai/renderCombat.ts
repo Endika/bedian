@@ -10,7 +10,6 @@ import type {
 } from '../../domain/combat/CombatBrief.ts';
 import { feetToMeters } from '../../domain/shared/units.ts';
 
-/** What stands for a slot that the reader does not see. */
 const UNSEEN_SLOT = 'Desconocido';
 
 const quote = (text: string): string => JSON.stringify(text);
@@ -94,7 +93,6 @@ function creatureText(creature: BriefCreature, unit: DistanceUnit): string {
   return `- ${creature.tokenId} ${quote(creature.name)}: ${facts.join('; ')}`;
 }
 
-/** What the creatures that share it can do, written once: `label (id, id): text`, or `label (all): text` when it is all of them. */
 function shared(
   label: string,
   creatures: readonly BriefCreature[],
@@ -113,10 +111,7 @@ function shared(
     });
 }
 
-/**
- * The combat as one reader is told it: the round, the order, and the creatures of the slot in turn that the reader
- * may know of. It writes only what the brief holds, so what the reader may not know is not here to leak.
- */
+/** It writes only what the brief holds, so what the reader may not know cannot leak. */
 export function renderCombat(brief: CombatBrief, unit: DistanceUnit): string {
   const { creatures } = brief;
   return [

@@ -23,10 +23,8 @@ import {
 import type { CharacterSummary, StoredCharacter } from './CharacterRepository';
 import { parseHomebrewItem } from './homebrewDto';
 
-/** What is stored in the `data` column: the character without the id and the schema version, which have columns. */
 export type CharacterData = Omit<Character, 'id' | 'schemaVersion'>;
 
-/** A row as the store keeps it, before anything is read from `data`. */
 export type CharacterRecord = {
   id: string;
   profileId: string;
@@ -141,10 +139,7 @@ const parseCharacterDataV1: Parser<CharacterData> = withOptional(
   },
 );
 
-/**
- * The stored data of a schema version, in the shape of the current one; null when it cannot be read.
- * A new version of the character adds its case here, upgrading what the older cases read.
- */
+/** Null when unreadable. A new version adds its case here, upgrading what older cases read. */
 export function migrateCharacterData(raw: unknown, schemaVersion: number): CharacterData | null {
   switch (schemaVersion) {
     case 1:
@@ -155,7 +150,6 @@ export function migrateCharacterData(raw: unknown, schemaVersion: number): Chara
   }
 }
 
-/** The columns of a character that change: the id, the schema version and the data. */
 export function toColumns(
   character: Character,
 ): Pick<CharacterRecord, 'id' | 'schemaVersion' | 'data'> {
@@ -164,9 +158,8 @@ export function toColumns(
 }
 
 /**
- * The columns to write for a character, or null when what would be stored is not a character of its
- * schema version. The data is what JSON will carry (so NaN or undefined cannot slip in) and is
- * read back with the strict parser: extra or missing fields are refused, not stored.
+ * Checked as JSON will carry it (no NaN or undefined) with the strict parser: extra or missing
+ * fields are refused, not stored.
  */
 export function toValidColumns(
   character: Character,
@@ -178,10 +171,10 @@ export function toValidColumns(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether the text can be the id of a character; anything else cannot exist, so it is never asked of the store. */
+/** Anything else cannot exist, so it is never asked of the store. */
 export const isCharacterId = (id: string): boolean => UUID.test(id);
 
-/** Whether two values read from JSON are the same, whatever the order of the keys (jsonb reorders them). */
+/** Ignores key order: jsonb reorders keys. */
 export function sameJson(a: unknown, b: unknown): boolean {
   if (Array.isArray(a)) {
     return Array.isArray(b) && a.length === b.length && a.every((item, i) => sameJson(item, b[i]));
@@ -201,7 +194,6 @@ export function sameJson(a: unknown, b: unknown): boolean {
   return a === b;
 }
 
-/** The character of a record, or null when its data does not fit its schema version. */
 export function fromRecord(record: CharacterRecord): StoredCharacter | null {
   const data = migrateCharacterData(record.data, record.schemaVersion);
   return data === null

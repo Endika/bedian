@@ -18,7 +18,6 @@ const edited = (
     (character.homebrew ?? []).map((item) => (item.id === id ? edit(item) : item)),
   );
 
-/** Wearing a homebrew armor or shield takes off the one worn before, homebrew or not. */
 export function withHomebrewEquipped(
   character: Character,
   profile: RuleProfile,
@@ -70,7 +69,6 @@ export const withoutHomebrew = (character: Character, id: string): Character =>
 export const withNewHomebrew = (character: Character, item: HomebrewItem): Character =>
   withHomebrew(character, [...(character.homebrew ?? []), item]);
 
-/** Leaves an item as it was, back in its place of the list if it was put down. */
 export function withHomebrewRestored(
   character: Character,
   item: HomebrewItem,

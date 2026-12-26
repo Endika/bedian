@@ -10,13 +10,11 @@ export interface ListRow {
   readonly level: number;
   readonly updated: string;
   readonly portraitAssetId: string | null;
-  /** The stock portrait of the character, for when it has none of its own. */
   readonly defaultPortrait: string | null;
 }
 
 export interface ListModel {
   readonly rows: readonly ListRow[];
-  /** The records that cannot be read any more, numbered so that each can be told apart. */
   readonly unreadable: readonly { readonly id: string; readonly label: string }[];
 }
 

@@ -84,7 +84,6 @@ type ReadableStorage = Pick<Storage, 'getItem'>;
 type WritableStorage = Pick<Storage, 'setItem'>;
 type RemovableStorage = Pick<Storage, 'removeItem'>;
 
-/** The draft left in the browser by this person: nothing, something that cannot be read, or the draft itself. */
 export function readDraft(storage: ReadableStorage | null, userId: string): DraftRead {
   let raw: string | null | undefined;
   try {

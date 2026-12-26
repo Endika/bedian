@@ -1,18 +1,17 @@
 import { BASE_PATH } from '../navigation/paths';
 
-/** Where an error of the web came from. Its message stays out, as it may quote what a person wrote. */
+/** The message stays out: it may quote what a person wrote. */
 export type CrashReport = {
   name: string;
-  /** The places of the code it went through, the nearest first. */
   frames: readonly string[];
-  /** The page, without the ids of its address. */
+  /** Without the ids of its address. */
   page: string;
 };
 
 const MAX_FRAMES = 5;
-/** A script of the app in a line of a stack, in the ways that the browsers write it. */
+/** An app script in a stack line, as browsers write it. */
 const FRAME = /\/([\w.-]+\.(?:js|tsx?))(?:\?[^:\s)]*)?:(\d+):(\d+)\)?$/;
-/** The part of an address that is a word of the app; anything else is an id or something typed. */
+/** A word of the app; anything else is an id or typed text. */
 const WORD = /^[a-z]+(?:-[a-z]+)*$/;
 
 function framesOf(stack: string, origin: string): string[] {
@@ -29,7 +28,7 @@ const pageOf = (path: string): string =>
     .map((part) => (part === '' || WORD.test(part) ? part : ':id'))
     .join('/');
 
-/** What is told of an error, or null for one that did not come from the code of the app. */
+/** Null for an error not from the app's code. */
 export function crashReport(
   error: unknown,
   { origin, pathname }: { origin: string; pathname: string },

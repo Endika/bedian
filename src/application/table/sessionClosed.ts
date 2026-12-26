@@ -1,6 +1,6 @@
 import type { GameEvent } from '../gamelog/GameEvent';
 
-/** Whether the table has played, its last session is over and nobody has written since, going by the lines of the chat. */
+/** By the chat lines: nothing written since the last session ended. */
 export function sessionClosed(events: readonly Pick<GameEvent, 'content'>[]): boolean {
   const last = events
     .map(({ content }) => content)

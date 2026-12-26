@@ -17,18 +17,15 @@ export const ITEM_SECTIONS = [
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 export type GeneralField = 'title' | 'premise' | 'hook';
 export type DossierItem<S extends ItemSection> = Dossier[S][number];
-/** The lists of a scene with who and what appears in it, by the section they come from. */
 export const CAST_FIELDS = { npcs: 'npcIds', treasures: 'treasureIds' } as const;
 export type CastSection = keyof typeof CAST_FIELDS;
 type LinkField =
   'portrait' | 'placeIds' | 'npcIds' | 'treasureIds' | 'mapId' | 'placeId' | 'foeList';
-/** The text fields of an item: the ones a person types. */
 export type ItemField<S extends ItemSection> = Exclude<
   Extract<keyof DossierItem<S>, string>,
   'id' | LinkField
 >;
 
-/** What the person has typed and what the database holds, side by side. */
 export type EditorState = { saved: Dossier; draft: Dossier };
 
 type ItemAction<S extends ItemSection> =
@@ -67,7 +64,6 @@ const BLANK = {
   secrets: { text: '', revealWhen: '' },
 } as const satisfies { [S in ItemSection]: Record<ItemField<S>, ''> };
 
-/** What the links of a new item hold; the editor only types text, so the links are kept as they are. */
 export const NO_LINKS = {
   scenes: { placeIds: [], npcIds: [], treasureIds: [] },
   places: { mapId: null },
@@ -77,7 +73,6 @@ export const NO_LINKS = {
   secrets: {},
 } as const;
 
-/** The names of the text fields of each section, in the order of the form. */
 export const ITEM_FIELDS: Record<ItemSection, readonly string[]> = {
   scenes: Object.keys(BLANK.scenes),
   places: Object.keys(BLANK.places),
@@ -99,7 +94,7 @@ export const emptyDossier = (): Dossier => ({
   secrets: [],
 });
 
-/** `draft` is what was written on top of `dossier`, when something was; with none, they are the same. */
+/** Without unsaved writing, `draft` equals `dossier`. */
 export const startEditing = (dossier: Dossier, draft: Dossier = dossier): EditorState => ({
   saved: dossier,
   draft,
@@ -132,7 +127,6 @@ function moved(state: EditorState, section: ItemSection, id: string, by: -1 | 1)
   };
 }
 
-/** How many encounters and scenes point at a place. */
 export function placeLinks(
   dossier: Dossier,
   placeId: string,
@@ -143,7 +137,7 @@ export function placeLinks(
   };
 }
 
-/** The dossier without the place and without any link to it; the texts that named it stay. */
+/** Texts that named it stay. */
 function withoutPlace(dossier: Dossier, placeId: string): Dossier {
   return {
     ...dossier,
@@ -199,7 +193,6 @@ function toggled(ids: readonly string[], id: string): readonly string[] {
 
 const isCast = (section: ItemSection): section is CastSection => section in CAST_FIELDS;
 
-/** The dossier without the person or treasure and without the scenes' links to it. */
 function withoutCast(dossier: Dossier, section: CastSection, id: string): Dossier {
   const field = CAST_FIELDS[section];
   return {
@@ -214,7 +207,7 @@ function withoutCast(dossier: Dossier, section: CastSection, id: string): Dossie
   };
 }
 
-/** A new place, with only its name and description, and the scene that takes it; nothing changes when either is full. */
+/** Nothing changes when places or scenes are full. */
 function withNewPlace(
   dossier: Dossier,
   action: Extract<LinkAction, { type: 'add-place-to-scene' }>,
@@ -240,7 +233,7 @@ function withNewPlace(
   };
 }
 
-/** Only places take a map, only encounters take a place and foes, and only scenes take places, people and treasures. */
+/** Only places take a map, encounters a place and foes, scenes places, people and treasures. */
 function linked(dossier: Dossier, action: LinkAction): Dossier {
   if (action.type === 'set-place-map') {
     return {
@@ -297,7 +290,7 @@ const LINK_ACTIONS: ReadonlySet<string> = new Set([
 
 const isLinkAction = (action: EditorAction): action is LinkAction => LINK_ACTIONS.has(action.type);
 
-/** Every change the editor makes to the dossier, as a pure step; the moves that cannot happen answer the same state. */
+/** A move that cannot happen returns the same state. */
 export function editorReducer(state: EditorState, action: EditorAction): EditorState {
   if (action.type === 'saved') return startEditing(action.dossier);
   if (action.type === 'restore') return { ...state, draft: action.dossier };

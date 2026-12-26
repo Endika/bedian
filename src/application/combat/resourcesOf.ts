@@ -1,9 +1,6 @@
 import type { CombatEntry, Resources } from './CombatGateway';
 
-/**
- * What one creature of the slot has left. The server may tell each creature apart; when it does not, what it
- * tells of the slot is every creature's. A creature it does not list has nothing told.
- */
+/** Without per creature data the slot's applies to each; an unlisted creature has none. */
 export function resourcesOf(entry: CombatEntry, tokenId: string): Resources | null {
   if (entry.resources === null) return null;
   if (entry.creatures === null) return entry.resources;

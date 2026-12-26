@@ -4,7 +4,6 @@ import { counted } from '../../shared/plural';
 import { describeIssue } from './dossierIssueMessages';
 import type { MergedCompletion } from './mergeCompletion';
 
-/** What the AI did to the dossier, once it is in the form. */
 export function completionMessage({ filled, added, left }: Omit<MergedCompletion, 'dossier'>) {
   const done = [
     ...(filled > 0 ? [`ha rellenado ${counted(filled, 'hueco', 'huecos')}`] : []),
@@ -19,6 +18,5 @@ export function completionMessage({ filled, added, left }: Omit<MergedCompletion
     : `La IA ${andList(done)}: revísalo y guarda cuando quieras.${full}`;
 }
 
-/** Why a dossier cannot be sent to be completed. */
 export const cannotCompleteMessage = (issue: DossierIssue): string =>
   `Corrige esto antes de pedírselo a la IA: ${describeIssue(issue)}`;

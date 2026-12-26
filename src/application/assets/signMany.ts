@@ -1,12 +1,8 @@
 import type { AssetGateway } from './AssetGateway';
 
-/** The most files the server signs in one request. */
 const SIGN_BATCH = 50;
 
-/**
- * The addresses to read these files from, asked in as many requests as it takes. A file the person may not see,
- * or one in a request that failed, has no address: the caller shows what it shows without it.
- */
+/** A file the person may not see, or in a failed request, gets no address. */
 export async function signMany(
   assets: AssetGateway,
   ids: readonly string[],

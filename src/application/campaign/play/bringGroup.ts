@@ -9,21 +9,13 @@ import {
   SCENE_NOT_NOTED_MESSAGE,
 } from './playMessages';
 
-/**
- * What to tell the game master after taking the table to a board. `ok` says the table is on it now; `arrival`
- * says which board that is and whether the trip made it, for a trip to a map.
- */
+/** `ok`: the table is on the board now; `arrival` is set for a trip to a map. */
 export type BringOutcome = {
   ok: boolean;
   message: string;
   arrival?: { boardId: string; created: boolean };
 };
 
-/**
- * Brings the party to a board the table is on already. The server moves the tokens in one step, so a failure
- * leaves the group where it was. With no party on any board the cast is put on the board instead; a table
- * with nobody to bring is told so, which is also what a group that already stands there looks like.
- */
 async function crossGroup(
   board: BoardGateway,
   boardId: string,
@@ -45,7 +37,6 @@ async function crossGroup(
   return { ok: true, message: groupStayedMessage(boardFailureMessage(moved)) };
 }
 
-/** Puts the cast of the campaign on the board when no board holds a party yet. */
 async function gatherCast(
   board: BoardGateway,
   boardId: string,
@@ -62,13 +53,11 @@ async function gatherCast(
   };
 }
 
-/** The board the group is on before the table moves: the one the campaign plays on, if it can be told. */
 async function boardOfGroup(board: BoardGateway, campaignId: string): Promise<string | undefined> {
   const listed = await board.listBoards(campaignId);
   return listed.ok ? listed.value.find(({ active }) => active)?.id : undefined;
 }
 
-/** Takes the table to the board made from a map, which is made if there is none, and brings the party along. */
 export async function bringGroupToMap(
   board: BoardGateway,
   campaignId: string,
@@ -84,7 +73,6 @@ export async function bringGroupToMap(
   };
 }
 
-/** Takes the table to a board of the campaign and brings the party along. */
 export async function bringGroupToBoard(
   board: BoardGateway,
   campaignId: string,
@@ -97,12 +85,12 @@ export async function bringGroupToBoard(
     : { ok: false, message: boardFailureMessage(activated) };
 }
 
-/** As `BringOutcome`, and whether the scene is on record as the one the group is in. */
+/** `noted`: the scene is on record as the group's. */
 export type SceneOutcome = BringOutcome & { noted: boolean };
 
 /**
- * Notes which scene of the dossier the group is in once the table has gone: `sceneId` null says it is in
- * none, as it is on a board made up at the table. A failure to note it is said and does not undo the trip.
+ * `sceneId` null is no scene, as on a board made up at the table. A failure is told and does not
+ * undo the trip.
  */
 export async function noteScene(
   dossiers: DossierRepository,

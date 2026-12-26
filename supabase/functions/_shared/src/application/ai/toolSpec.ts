@@ -20,21 +20,19 @@ export type ArgSpec = { description: string; required: boolean } & (
 
 export type GmTool = {
   name: string;
-  /** For the model: what the tool does and when to use it. */
   description: string;
   args: Readonly<Record<string, ArgSpec>>;
-  /** Groups of optional arguments of which a call sends exactly one, whole. */
+  /** A call sends exactly one group, whole. */
   exactlyOne?: readonly (readonly string[])[];
-  /** By argument, the ones it already settles: they are left out of a call that sends it. */
+  /** By argument: those it settles, left out of a call that sends it. */
   settles?: Readonly<Record<string, readonly string[]>>;
 };
 
 export type ArgValue = string | number | boolean | string[];
 
-/** A call the model asked for, as the provider hands it over. */
 export type RawToolCall = { id: string; name: string; arguments: unknown };
 
-/** A call that fits its tool's schema; optional arguments that were not sent are absent. */
+/** Optional arguments that were not sent are absent. */
 export type ToolCall = { id: string; name: string; args: Readonly<Record<string, ArgValue>> };
 
 export type ToolCallVerdict =
@@ -87,7 +85,6 @@ export const DICE: ArgSpec = {
   required: true,
 };
 export const ABILITIES = ['str', 'dex', 'con', 'int', 'wis', 'cha'] as const;
-/** The damage types of the rules by their ids, which is how the defences of a creature name them. */
 export const DAMAGE_TYPES = [
   'acid',
   'bludgeoning',

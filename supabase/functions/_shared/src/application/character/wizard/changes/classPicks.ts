@@ -19,7 +19,6 @@ import { without } from './without.ts';
 
 export type ListField = 'languageIds' | 'skillIds' | 'expertiseSkillIds' | 'toolIds' | 'masteryIds';
 
-/** What a list of the draft may hold, from the class the draft has; null while there is no class. */
 export function selectionOf(
   field: ListField,
   draft: WizardDraft,
@@ -40,7 +39,7 @@ export function selectionOf(
   }
 }
 
-/** Whether one more language fits: the standard table has no limit besides the count, other languages only as many as the class grants. */
+/** The standard table is limited only by count; others only as the class grants. */
 function languageFits(draft: WizardDraft, profile: RuleProfile, id: string): boolean {
   const { table, outsideTable } = languageSelection(classOf(profile, draft.classId), profile);
   const used = draft.languageIds.filter((language) => !table.includes(language)).length;

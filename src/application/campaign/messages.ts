@@ -29,7 +29,6 @@ export function campaignTitleMessage(issue: CampaignTitleIssue): string {
 
 const NOT_FOUND = 'Esta campaña no está en tu estantería: no existe o no te sientas a su mesa.';
 
-/** For reading a campaign, where `forbidden` only says the person has no seat at it. */
 export function campaignLoadMessage(error: CampaignStoreError): string {
   return error === 'forbidden' ? NOT_FOUND : campaignErrorMessage(error);
 }

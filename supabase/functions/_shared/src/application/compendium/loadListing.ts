@@ -15,7 +15,6 @@ import {
   spellListing,
 } from './listings.ts';
 
-/** Loads what a category list needs, and nothing else, and builds the list from it. */
 export async function loadListing(
   category: CategoryId,
   repository: CompendiumRepository,

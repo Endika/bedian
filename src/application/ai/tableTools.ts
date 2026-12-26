@@ -2,7 +2,6 @@ import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits';
 import { coordinate, type GmTool, id, ids, MAX_LIST_ITEMS, oneOf, text } from './toolSpec';
 
-/** What stands on the table: the sheets, the tokens, the combat and the place. */
 export const TABLE_TOOLS: readonly GmTool[] = [
   {
     name: 'spawn_token',

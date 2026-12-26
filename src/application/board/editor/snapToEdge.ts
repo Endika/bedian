@@ -8,20 +8,15 @@ import { clamp } from '../../../domain/shared/clamp';
 
 export type Point = { x: number; y: number };
 
-/** The map as the pointer sees it: its size in cells and the side of a cell in map pixels. */
 export type Layout = { width: number; height: number; cellPx: number };
 
-/** How far from a grid line a pointer still grabs it, as a share of a cell. */
 export const SNAP_SHARE = 0.3;
 
 export const snapTolerance = (cellPx: number): number => cellPx * SNAP_SHARE;
 
 /**
- * The edge nearest to a pointer position (in map pixels, the origin at the top left corner of the map),
- * or null when the pointer is farther than `tolerance` from every grid line, which is the middle of a cell,
- * or off the map. Near a corner, where both a horizontal and a vertical line are within reach, `prefer`
- * decides when it is given (a drag keeps to the direction it moves in); otherwise the nearer line wins
- * and the horizontal one on a tie.
+ * Null past `tolerance` from every line or off the map. Near a corner `prefer` decides (a drag
+ * keeps its axis); else the nearer line, horizontal on a tie.
  */
 export function snapToEdge(
   point: Point,
@@ -57,7 +52,6 @@ export function snapToEdge(
   };
 }
 
-/** Points on the segment from `from` to `to`, at most a quarter of a cell apart, both ends included. */
 function along(from: Point, to: Point, cellPx: number): Point[] {
   const steps = Math.max(1, Math.ceil((Math.hypot(to.x - from.x, to.y - from.y) / cellPx) * 4));
   return Array.from({ length: steps + 1 }, (_, step) => ({
@@ -66,10 +60,8 @@ function along(from: Point, to: Point, cellPx: number): Point[] {
   }));
 }
 
-/** How much longer one direction of a movement must be than the other for it to count as running along that axis. */
 export const AXIS_RATIO = 1.5;
 
-/** The axis a movement runs along, or null when it is too diagonal to say. */
 export function dominantAxis(from: Point, to: Point): EdgeAddress['axis'] | null {
   const across = Math.abs(to.x - from.x);
   const down = Math.abs(to.y - from.y);
@@ -78,10 +70,8 @@ export function dominantAxis(from: Point, to: Point): EdgeAddress['axis'] | null
 }
 
 /**
- * The edges a pointer grabs on its way from one position to the next, in order and without repeats in a
- * row: a drag along the grid lines is a run of edges. Only edges of `axis` count (by default the one the
- * movement runs along; a point alone takes the nearest edge of either), so a diagonal does not leave a
- * staircase of loose edges: a movement with no clear axis grabs none.
+ * No repeats in a row. A movement with no clear axis grabs none, so a diagonal leaves no staircase
+ * of loose edges.
  */
 export function edgesAlong(
   from: Point,
@@ -104,14 +94,12 @@ export function edgesAlong(
   return run;
 }
 
-/** The cell under a pointer position (map pixels), or null when it is off the map. */
 export function cellAt(point: Point, layout: Layout): Cell | null {
   const x = Math.floor(point.x / layout.cellPx);
   const y = Math.floor(point.y / layout.cellPx);
   return x >= 0 && y >= 0 && x < layout.width && y < layout.height ? { x, y } : null;
 }
 
-/** The cells a pointer crosses on its way from one position to the next, in order and without repeats in a row. */
 export function cellsAlong(from: Point, to: Point, layout: Layout): Cell[] {
   const run: Cell[] = [];
   for (const point of along(from, to, layout.cellPx)) {

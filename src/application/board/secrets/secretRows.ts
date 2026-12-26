@@ -5,43 +5,32 @@ import { ZONE_KIND_LABELS } from '../editor/entities';
 import { CLUE_SENSE_LABELS } from './clueWords';
 import { STIRS } from './foundNotice';
 
-/** What a creature that hides is called in the panel of secrets, for the game master. */
 const HIDING_KIND = 'Criatura oculta';
 
 export const NO_DIFFICULTY = 'Sin dificultad: nadie lo comprobará';
 export const UNKNOWN_TOKEN = 'Una ficha';
 
-/** What a token made of a zone, as the game master reads it: «Ana 12 contra 15». */
 export type MarkLine = { tokenId: string; text: string; found: boolean };
 
-/** The clue of a zone as the panel says it: the sense, the words, and how far it reaches for the game master, who is the only one told. */
 export type ClueRow = { sense: string; text: string; reach: string | null };
 
-/** What became of a trap, as the game master reads it, and what can be done to it. */
 export type TrapRow = {
   state: string;
   armed: boolean;
-  /** Whether what it did to the one who walked in is still to be written. */
   pending: boolean;
 };
 
-/** One zone of the panel of secrets. */
 export type SecretRow = {
   id: string;
   kind: string;
   title: string;
-  /** The difficulty, for the game master's own view; none for the view of someone else. */
   difficulty: string | null;
   marks: readonly MarkLine[];
-  /** The cells it covers, to show where it is. */
   cells: readonly number[];
   clue: ClueRow | null;
   trap: TrapRow | null;
-  /** Who stepped on a zone that warns: «Pisada por Ana»; null for any other zone, and for one nobody has stepped on. */
   stepped: string | null;
-  /** Whether the game master can mark it as found by the party: it has a difficulty to be found by. */
   canFind: boolean;
-  /** The token to show to the players, for a creature that hides and was noticed; null for anything else. */
   reveal: string | null;
 };
 
@@ -62,11 +51,7 @@ const clueRow = ({ sense, text }: FoundClue, reach: string | null): ClueRow => (
   reach,
 });
 
-/**
- * The panel of secrets from an answer: each zone that hides something with its difficulty and what each token
- * made of it, for the game master's own view; for any other, the zones that view found, with their kind
- * and nothing else.
- */
+/** Any view but the game master's gets the found zones and their kind, nothing else. */
 export function secretRows(
   answer: SecretsAnswer,
   tokens: readonly BoardToken[],

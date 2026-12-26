@@ -4,14 +4,13 @@ import { lightCell } from '../../../domain/board/lights';
 import { propCells, propsOf } from '../../../domain/board/props';
 import type { Size, View, Window } from './viewport';
 
-/** Backing pixels the cache of the whole map may take; past it, only what is on the screen is cached. */
+/** In backing pixels; past it only what is on screen is cached. */
 export const CACHE_BUDGET = 8_000_000;
-/** The longest side a canvas takes in every browser. */
+/** Canvas side limit of every browser. */
 export const CACHE_MAX_SIDE = 4096;
 
 /**
- * What the cache of the still layers (ground, terrain, zones, walls) holds: the whole map at the current
- * zoom, so that a pan only moves it, or, when that would be too big, the window on the screen.
+ * `map`: the whole map, so a pan only moves it; `window`: only the screen, when the map is too big.
  */
 export type CachePlan = 'map' | 'window';
 
@@ -27,18 +26,13 @@ export type LayerInputs = {
   view: View;
   screen: Size;
   pixelRatio: number;
-  /** Bumped each time the colours change. */
   theme: number;
-  /** Whether a wall tool is in hand, which brings the walls forward. */
   edgeFocus: boolean;
-  /** The picture under the grid, as the screen holds it, or null: only whether it is the same one matters. */
   background: unknown;
 };
 
-/** What the still layers were drawn from: how (the frame) and what (the map). */
 export type LayerKey = { frame: readonly unknown[]; map: GridMap; background: unknown };
 
-/** The key of a cache: how it is drawn (plan, zoom, ratio, colours, the layer in hand) and, for a cache of the window only, where the map sits. */
 export function staticLayerKey(inputs: LayerInputs, plan: CachePlan): LayerKey {
   const { map, view, screen, pixelRatio, theme, edgeFocus, background } = inputs;
   const frame = [plan, view.cellPx, pixelRatio, theme, edgeFocus];
@@ -49,7 +43,6 @@ export function staticLayerKey(inputs: LayerInputs, plan: CachePlan): LayerKey {
   };
 }
 
-/** Whether the parts of the map the still layers show are the same objects, which the editor commands keep for what they do not touch. */
 const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.width === b.width &&
   a.height === b.height &&
@@ -66,13 +59,9 @@ const sameStill = (a: GridMap, b: GridMap): boolean =>
   a.wallsShown === b.wallsShown &&
   a.background === b.background;
 
-/** Where the corner of the map sits in the key of a cache of the window. */
 const PLACE = { x: 5, y: 6 } as const;
 
-/**
- * What a cache needs: nothing, everything, the cells of a part of the map, or, for a cache of the window
- * after a pan, to move what it has by `dx`, `dy` screen pixels and draw the strips that came into view.
- */
+/** `dx`, `dy` in screen pixels. */
 export type Refresh =
   | { kind: 'none' }
   | { kind: 'all' }
@@ -82,12 +71,7 @@ export type Refresh =
 const NOTHING: Refresh = { kind: 'none' };
 const EVERYTHING: Refresh = { kind: 'all' };
 
-/**
- * What a cache drawn for `before` needs to show `after`: nothing when they draw the same; everything
- * when the frame (plan, zoom, ratio, colours, or the window for a window cache) or the size changed;
- * otherwise the box of the cells that changed, one cell wider on each side for the walls and doors that
- * spill over their line.
- */
+/** The changed box is one cell wider each side: walls and doors spill over their line. */
 export function refreshOf(before: LayerKey | null, after: LayerKey): Refresh {
   if (before === null || before.frame.length !== after.frame.length) return EVERYTHING;
   if (before.background !== after.background) return EVERYTHING;
@@ -126,7 +110,6 @@ const cellOf = (index: number, width: number): Cell => ({
   y: Math.floor(index / width),
 });
 
-/** The cells under the tokens and lights that were added, removed or changed, before and after. */
 function piecesCells(before: GridMap, after: GridMap): Set<number> {
   const touched = new Set<number>();
   const differing = <T>(a: readonly T[], b: readonly T[]) => [
@@ -155,8 +138,8 @@ function piecesCells(before: GridMap, after: GridMap): Set<number> {
 }
 
 /**
- * The zones whose label may have moved because a piece came or went: those with a touched cell, and,
- * since a label takes the cells another zone's label did not, those that share cells with them.
+ * A label takes cells others did not, so zones sharing cells with a touched one may move theirs
+ * too.
  */
 function zonesNear(zones: readonly Zone[], touched: ReadonlySet<number>): Zone[] {
   const near = new Set(zones.filter((zone) => zone.cells.some((index) => touched.has(index))));
@@ -173,7 +156,7 @@ function zonesNear(zones: readonly Zone[], touched: ReadonlySet<number>): Zone[]
   return [...near];
 }
 
-/** The cells whose look changed between two maps of the same size, or null when the size, the grid or the background changed, which touch every cell. */
+/** Null when every cell is touched. */
 export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   const { width, height } = after;
   if (before.width !== width || before.height !== height) return null;
@@ -229,10 +212,7 @@ export function changedCells(before: GridMap, after: GridMap): Cell[] | null {
   return cells;
 }
 
-/**
- * The cells under the strips of the screen a pan by `dx`, `dy` brought into view: a column of the screen
- * on the side the map moved away from, and a row likewise. Strips outside the map are left out.
- */
+/** Strips outside the map are left out. */
 export function exposedCells(
   view: View,
   screen: Size,

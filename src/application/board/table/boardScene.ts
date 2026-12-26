@@ -13,7 +13,6 @@ import { SIDE_LABELS } from '../editor/entities';
 import { type FogShade, fogShadeOf, GM_FOG_ALPHA } from './fogShade';
 import { GM_VIEWER, PARTY_VIEWER } from './viewpoints';
 
-/** A token that is not what it seems to the group, and where it stands. */
 export type SecretMark = {
   id: string;
   kind: 'copy' | 'disguise';
@@ -22,23 +21,16 @@ export type SecretMark = {
   size: number;
 };
 
-/** What the screen draws of a view: the map with the tokens and lights that are to be seen, and the fog over it. */
 export type BoardScene = {
   map: GridMap;
-  /** Null when the map has no fog: everything shows. */
   fog: FogShade | null;
-  /** The token the person moves, the first one if they have several. */
   mine: BoardToken | null;
-  /** What only the game master knows of the tokens, to mark them apart on screen; none for anyone else. */
   secrets: readonly SecretMark[];
-  /** The board in words, for those who cannot see the canvas. */
   summary: string;
 };
 
 /**
- * The tokens the server lets through are filtered once more by what the party sees now: the party is
- * always shown, a foe, a neutral or a townsperson only on a cell in sight, and the scenery wherever it has
- * been explored.
+ * The party always shows, foes, neutrals and townsfolk only in sight, scenery wherever explored.
  */
 function isShown(token: BoardToken, states: readonly FogCellState[], width: number): boolean {
   const wanted: readonly FogCellState[] = isScenery(token) ? ['visible', 'explored'] : ['visible'];
@@ -47,14 +39,13 @@ function isShown(token: BoardToken, states: readonly FogCellState[], width: numb
   );
 }
 
-/** A prop is shown on any cell the party has seen or remembers: furniture does not move, so a room left behind keeps its look. */
+/** Furniture does not move, so it also shows where only remembered. */
 const isPropShown = (prop: PlacedProp, states: readonly FogCellState[], width: number): boolean =>
   isPropKnown(prop, width, (index) => states[index] !== 'unexplored');
 
 /**
- * A light shines when it lights a cell the party sees, even from a source out of sight, as a lamp in a
- * room seen through a door: the fog covers its glow everywhere else. One that lights only the dark or
- * the memory of a room does not. The ambient light of the map is not the light's own.
+ * A light shows when it lights a cell in sight, even from a source out of sight; one lighting only
+ * the dark or a remembered room does not. The ambient light does not count.
  */
 const isSeenLight = (
   map: GridMap,
@@ -67,14 +58,8 @@ const isSeenLight = (
   );
 
 /**
- * Works out what to draw of a view: the sight of the party from its tokens (the same domain functions
- * the server records the fog with), the state of each cell, and the tokens and lights left once what
- * is not in sight is taken away. That is what a player is shown, so asked as one, the view is the same
- * with the token of that player as `mine`. The game master's whole
- * board loses nothing: the fog is only shaded faintly over it, to tell what the party sees. Its lights
- * come with the id of the token that carries them and no tokens, so the tokens are put in the map
- * first and each light is drawn with its token. `userId` is the person looking, to find their own token
- * unless the view was asked as another person.
+ * Uses the same sight functions as the server. The game master's board loses nothing, only shaded.
+ * Its lights carry their token's id but no tokens, so tokens go into the map first.
  */
 export function buildScene(view: ViewAnswer, name: string, userId: string): BoardScene {
   const tokens = view.tokens.map(toMapToken);

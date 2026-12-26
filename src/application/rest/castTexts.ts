@@ -1,7 +1,6 @@
 import type { CastError, RestError } from './RestGateway';
 import { restErrorMessage } from './restTexts';
 
-/** What the person reads once the spell is cast. */
 export const castText = (spell: string): string => `Has lanzado ${spell}.`;
 
 export const CAST_AFTER_SAVING = 'Guarda los cambios de la ficha para poder lanzar conjuros.';
@@ -20,6 +19,5 @@ const ERRORS: Readonly<
   unavailable: 'Ahora mismo no se puede lanzar desde la ficha.',
 };
 
-/** Why a spell could not be cast. */
 export const castErrorMessage = (error: CastError): string =>
   ERRORS[error] ?? restErrorMessage(error as RestError);

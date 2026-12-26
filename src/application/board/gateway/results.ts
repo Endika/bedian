@@ -42,7 +42,6 @@ export type BoardError =
   | 'network'
   | 'unknown';
 
-/** A refused move says which rule it broke and at which step of the path, so the screen can mark it. */
 export type BoardFailure =
   | { ok: false; error: BoardError }
   | { ok: false; error: 'move_refused'; reason: MoveReason; step: number };

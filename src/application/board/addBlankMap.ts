@@ -5,7 +5,6 @@ import { mapErrorMessage } from './messages';
 
 export type BlankMapOutcome = { ok: true; map: MapSummary } | { ok: false; message: string };
 
-/** A blank map of `columns` × `rows` cells kept in the library as `id` under `name`, or the reason there is none. */
 export async function addBlankMap(
   maps: MapRepository,
   shelf: Shelf,

@@ -1,9 +1,7 @@
 import type { BudgetScope } from './TextModel';
 
-/** What the person has to know about a failure of the AI, whichever feature asked. */
 export type AiFailureKind = 'not_configured' | 'unavailable' | 'budget' | 'network' | 'retry';
 
-/** The codes that say the AI as a whole cannot be used, whatever the request was. */
 export type AvailabilityError =
   'not_configured' | 'bridge_down' | 'unavailable' | 'out_of_budget' | 'network';
 
@@ -29,7 +27,6 @@ export function classifyAiFailure({ error }: AiFailureInput): AiFailureKind {
   }
 }
 
-/** Whether the failure is about this one request, which its feature words for itself. */
 export const isMomentFailure = <E extends string>(
   error: E,
 ): error is Exclude<E, AvailabilityError> => classifyAiFailure({ error }) === 'retry';

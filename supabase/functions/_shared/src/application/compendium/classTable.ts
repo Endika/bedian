@@ -15,7 +15,6 @@ export interface TableCell {
 
 export interface TableRow {
   readonly level: number;
-  /** One cell per column, the first being the level. */
   readonly cells: readonly TableCell[];
 }
 
@@ -50,7 +49,7 @@ interface Column {
   readonly id: string;
   readonly name: string;
   readonly cells: readonly string[];
-  /** Every value is zero, so the column says nothing and stays out of the table. */
+  /** All zero: left out of the table. */
   readonly empty: boolean;
 }
 
@@ -96,7 +95,6 @@ function slotColumns(characterClass: CharacterClass): Column[] {
   return [...columns, ...perLevel];
 }
 
-/** The table of a class, one row per level: bonus, features, resources, masteries and spell slots. */
 export function buildClassTable(
   characterClass: CharacterClass,
   proficiencyBonusByLevel: readonly number[],

@@ -8,14 +8,13 @@ import { type FilledDossier, fillDossier } from '../../../domain/campaign/dossie
 import { dropDanglingLinks } from '../../../domain/campaign/dossier/parseDossier';
 
 export type MergedCompletion = FilledDossier & {
-  /** How many blank texts and empty links of what was already there have something now. */
   filled: number;
 };
 
 const countGaps = (dossier: Dossier): number =>
   dossierGaps(dossier).reduce((total, gap) => total + gap.fields.length, 0);
 
-/** The proposal with, for each thing that was sent already said, what the dossier says of it now. */
+/** What was sent already written takes its current value. */
 const withNow = <T extends object>(sent: T, now: T, proposed: T): T => ({
   ...proposed,
   ...Object.fromEntries(
@@ -25,10 +24,7 @@ const withNow = <T extends object>(sent: T, now: T, proposed: T): T => ({
   ),
 });
 
-/**
- * Puts the completion of the dossier that was `sent` into what it is `now`, as it may have been
- * edited in the meantime: what was written since stays, and what was taken away does not come back.
- */
+/** What was written since `sent` stays, what was removed does not come back. */
 export function mergeCompletion(sent: Dossier, now: Dossier, completed: Dossier): MergedCompletion {
   const general = ({ title, premise, hook }: Dossier) => ({ title, premise, hook });
   const sections = DOSSIER_SECTION_NAMES.map((section) => {

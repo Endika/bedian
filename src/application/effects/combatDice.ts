@@ -6,23 +6,17 @@ import { readable } from './scenes';
 
 const SIDES = 20;
 
-/** What the line of an attack tells of its die: whose it is and the number it landed on. */
 export type DieClaim = { tokenId: string; natural: number };
 
-/** An attack line that names a roll: whether it came while the person was looking, and the die it allows, if any. */
 export type AttackClaim = { fresh: boolean; die: DieClaim | null };
 
-/** What the lines this viewer may read say of the rolls of a fight. */
 export type Claims = {
   attacks: ReadonlyMap<string, AttackClaim>;
-  /** The rolls of damage, which are a number in the chat and never a die. */
+  /** Damage rolls are a number in the chat, never a die. */
   damage: ReadonlySet<string>;
 };
 
-/**
- * The rolls that the lines of attack name. A line shows a die only when it names who attacks and says
- * the number the d20 landed on: the same line that tells the chat, and no other.
- */
+/** A line shows a die only when it names the attacker and the d20 number. */
 export function claimsOf(
   events: readonly GameEvent[],
   fresh: ReadonlySet<number>,
@@ -42,13 +36,13 @@ export function claimsOf(
   return { attacks, damage };
 }
 
-/** Whether the roll came out the way the line says: a d20, or the better of two, on that number. */
+/** A d20, or the better of two. */
 export function showsNatural(result: RollResult, natural: number): boolean {
   const main = mainDie(result.dice);
   return main?.sides === SIDES && main.value === natural;
 }
 
-/** Whether a fight is on, going by its lines: the newest marker of the combat is not the end of it. */
+/** The newest combat marker is not the end. */
 export function fightOn(events: readonly GameEvent[]): boolean {
   const markers = events
     .map(({ content }) => content)
@@ -57,27 +51,24 @@ export function fightOn(events: readonly GameEvent[]): boolean {
   return marker?.kind === 'combat' && marker.step !== 'end';
 }
 
-/** What to do with a roll that has just been listed: throw its die as the line says, leave it to the log, wait for its line, or throw it as any other. */
 export type Fate =
   { kind: 'die'; die: DieClaim } | { kind: 'log' } | { kind: 'wait' } | { kind: 'free' };
 
 export type Standing = {
   userId: string;
   isGm: boolean;
-  /** There is a fight at the table, so a roll of the master may be one of its attacks whose line is yet to come. */
+  /** A master's roll may be an attack whose line is yet to come. */
   fighting: boolean;
-  /** The line did not come in time. */
   expired: boolean;
-  /** Another scene waits to be told, so this one goes without a die. */
+  /** Another scene waits, so this one goes without a die. */
   crowded: boolean;
 };
 
 const log = (): Fate => ({ kind: 'log' });
 
 /**
- * The die of an attack belongs to its line, not to whoever signs the roll: it is thrown only when
- * this person may read a line that came while they looked, names who attacks and agrees with the roll.
- * A roll of damage is never thrown, and a sealed one only for who may read it.
+ * An attack's die belongs to its line: thrown only for a readable, fresh line that names the
+ * attacker and agrees. Damage is never thrown, a sealed roll only for who may read it.
  */
 export function fateOf(roll: RollMessage, claims: Claims, now: Standing): Fate {
   const claim = claims.attacks.get(roll.id);

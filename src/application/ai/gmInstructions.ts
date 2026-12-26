@@ -1,6 +1,6 @@
 import { MAX_BLOCKS, MAX_NARRATION_LENGTH, MAX_SPEECH_LENGTH } from './narration';
 
-/** What the model is told about its job. Fixed text: it is the start of the cached prefix, so it must never vary by turn. */
+/** Fixed text at the start of the cached prefix: it must never vary by turn. */
 export const GM_INSTRUCTIONS = `You are the game master of a tabletop role-playing game played by a small group in Spanish. Narrate and speak in Spanish unless the players write in another language.
 
 Run the game fairly and keep it moving:

@@ -2,15 +2,9 @@ import { cross, dot, normalize, scale, sub, type Vec3 } from './vector';
 
 export type DieFace = {
   value: number;
-  /** Outward unit normal of the face. */
   normal: Vec3;
-  /**
-   * The direction that must point up for this value to be the result. It is the normal of the
-   * face, except on a d4, which is read at its top vertex: there it is the direction of the
-   * vertex, the one opposite the face lying on the table.
-   */
+  /** Points up when this is the result: the face normal, except on a d4, read at its top vertex. */
   top: Vec3;
-  /** Indices into `vertices`, in order around the face. */
   corners: readonly number[];
 };
 
@@ -37,7 +31,7 @@ const faceNormal = (points: readonly Vec3[]): Vec3 => {
   return scale(normal, Math.sign(dot(normal, centroid(points))));
 };
 
-/** Orders the corners of a convex face counter-clockwise seen from outside. */
+/** Counter-clockwise seen from outside; the face is convex. */
 function orderAround(normal: Vec3, corners: readonly number[], vertices: readonly Vec3[]) {
   const center = centroid(corners.map((i) => vertices[i] as Vec3));
   const reference = normalize(sub(vertices[corners[0] as number] as Vec3, center));
@@ -49,17 +43,13 @@ function orderAround(normal: Vec3, corners: readonly number[], vertices: readonl
   return [...corners].sort((a, b) => angleOf(a) - angleOf(b));
 }
 
-/** The corners of the face with this normal: every vertex that is as far along it as the best one. */
+/** Every vertex as far along the normal as the farthest one. */
 function cornersFor(normal: Vec3, vertices: readonly Vec3[]): number[] {
   const best = Math.max(...vertices.map((v) => dot(v, normal)));
   // Stryker disable next-line EqualityOperator: equivalent, no vertex lies exactly on the tolerance
   return vertices.flatMap((v, i) => (dot(v, normal) > best - 1e-6 ? [i] : []));
 }
 
-/**
- * Numbers a set of faces so that opposite faces add up to `sides + 1`, the way real dice are made.
- * The first of each pair gets the next number up.
- */
 function numbered(normals: readonly Vec3[]): number[] {
   const values = normals.map(() => 0);
   const sides = normals.length;
@@ -134,7 +124,7 @@ function d8(): DieShape {
   return fromNormals(8, vertices, normals);
 }
 
-/** The pentagonal trapezohedron: ten kites, five up and five down, planar by construction. */
+/** Ten kites, planar by construction. */
 function d10(): DieShape {
   const ring = 1;
   const lift = 0.1;
@@ -205,7 +195,6 @@ export function isDieSides(sides: number): sides is DieSides {
   return (DIE_SIDES as readonly number[]).includes(sides);
 }
 
-/** The geometry of a polyhedral die, built afresh: it takes microseconds and happens once a throw. */
 export function dieShape(sides: DieSides): DieShape {
   return BUILDERS[sides]();
 }

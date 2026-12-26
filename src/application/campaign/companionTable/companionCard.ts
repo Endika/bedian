@@ -14,7 +14,6 @@ const LABELS = {
 
 export type CompanionCard = {
   name: string;
-  /** "Clériga · Enana · Acólita". */
   line: string;
   level: number;
   maxHitPoints: number;
@@ -23,7 +22,6 @@ export type CompanionCard = {
   personality: readonly { label: string; text: string }[];
 };
 
-/** What the game master reads of a drafted companion before accepting it; the profile works out its numbers. */
 export function companionCard(
   { character, personality }: GeneratedCompanion,
   profile: RuleProfile,

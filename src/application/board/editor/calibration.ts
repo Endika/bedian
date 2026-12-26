@@ -7,12 +7,10 @@ export type Grid = GridMap['grid'];
 
 export type ImagePoint = { x: number; y: number };
 export type ImageSize = { width: number; height: number };
-/** A box on the picture, in picture pixels. */
 export type Rect = { x: number; y: number; width: number; height: number };
 
-/** The box the person drags covers this many cells on each side. */
 export const CALIBRATION_CELLS = 3;
-/** How much taller than wide (or wider than tall) the box may be, as a share of its longer side. */
+/** As a share of the longer side. */
 export const SQUARE_TOLERANCE = 0.25;
 
 export type CalibrationProblem = 'too_small' | 'too_big' | 'not_square';
@@ -26,10 +24,9 @@ export const CALIBRATION_MESSAGES: Readonly<Record<CalibrationProblem, string>> 
     'Una casilla es cuadrada: ajusta el recuadro para que mida lo mismo de ancho que de alto.',
 };
 
-/** `value` brought into [0, period) by whole periods: the grid repeats, so a line a period away is the same line. */
+/** The grid repeats, so a line a period away is the same line. */
 const wrap = (value: number, period: number): number => ((value % period) + period) % period;
 
-/** The box between two points of the picture, whichever way it was dragged, kept inside the picture. */
 export function rectBetween(a: ImagePoint, b: ImagePoint, image: ImageSize): Rect {
   const x0 = clamp(Math.min(a.x, b.x), 0, image.width);
   const y0 = clamp(Math.min(a.y, b.y), 0, image.height);
@@ -38,11 +35,7 @@ export function rectBetween(a: ImagePoint, b: ImagePoint, image: ImageSize): Rec
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-/**
- * The grid whose cells make the box exactly 3×3: the cell is a third of the box (the mean of its two
- * sides, rounded), and the grid lines are placed so that the box sits centred on its nine cells, which
- * spreads the error of the drag over its four sides. A box that cannot be three cells of a map is refused.
- */
+/** Centred on the 3×3 cells, which spreads the drag error over the four sides. */
 export function gridFromRect(rect: Rect): Calibration {
   const cellPx = Math.round((rect.width + rect.height) / 2 / CALIBRATION_CELLS);
   if (cellPx < MIN_CELL_PX) return { ok: false, problem: 'too_small' };
@@ -62,7 +55,7 @@ export function gridFromRect(rect: Rect): Calibration {
 
 const isWhole = (...values: number[]): boolean => values.every(Number.isInteger);
 
-/** The grid slid to the offset, which wraps around the cell; the same grid when the offset is not whole or does not change it. */
+/** The same grid when the offset is not whole or changes nothing. */
 export function withOffset(grid: Grid, offsetX: number, offsetY: number): Grid {
   if (!isWhole(offsetX, offsetY)) return grid;
   const x = wrap(offsetX, grid.cellPx);
@@ -70,14 +63,11 @@ export function withOffset(grid: Grid, offsetX: number, offsetY: number): Grid {
   return x === grid.offsetX && y === grid.offsetY ? grid : { ...grid, offsetX: x, offsetY: y };
 }
 
-/** The grid moved by whole picture pixels. */
 export const nudgeOffset = (grid: Grid, dx: number, dy: number): Grid =>
   withOffset(grid, grid.offsetX + dx, grid.offsetY + dy);
 
 /**
- * The grid with another cell size that keeps in place the line nearest to `anchor` on each axis, so
- * that what the person is looking at stays aligned while the rest of the grid stretches. The same grid
- * when the size is not whole, is outside the limits of a map or is the one it has.
+ * Keeps the line nearest `anchor` in place. The same grid when the size is invalid or unchanged.
  */
 export function resizeCell(grid: Grid, cellPx: number, anchor: ImagePoint): Grid {
   if (!Number.isInteger(cellPx) || cellPx < MIN_CELL_PX || cellPx > MAX_CELL_PX) return grid;
@@ -93,13 +83,11 @@ export function resizeCell(grid: Grid, cellPx: number, anchor: ImagePoint): Grid
   };
 }
 
-/** A first guess for a picture just uploaded: the biggest whole cell with which the map fits inside it, from its corner. */
 export function defaultGrid(map: ImageSize, image: ImageSize): Grid {
   const fit = Math.floor(Math.min(image.width / map.width, image.height / map.height));
   return { cellPx: clamp(fit, MIN_CELL_PX, MAX_CELL_PX), offsetX: 0, offsetY: 0 };
 }
 
-/** How many columns and rows of the map fall outside the picture with this grid. */
 export function missingCells(map: ImageSize, grid: Grid, image: ImageSize) {
   const inside = (side: number, offset: number, cells: number) =>
     Math.max(0, cells - Math.floor((side - offset) / grid.cellPx));
@@ -109,7 +97,6 @@ export function missingCells(map: ImageSize, grid: Grid, image: ImageSize) {
   };
 }
 
-/** Where the picture lies in map pixels when a cell is `cellPx` on screen: its corner and its size. */
 export function placeBackground(grid: Grid, cellPx: number, image: ImageSize): Rect {
   const scale = cellPx / grid.cellPx;
   return {
@@ -120,11 +107,9 @@ export function placeBackground(grid: Grid, cellPx: number, image: ImageSize): R
   };
 }
 
-/** The grid in words, for whoever cannot see the lines. */
 export const describeGrid = (grid: Grid): string =>
   `Casillas de ${grid.cellPx} píxeles; la primera línea está a ${grid.offsetX} píxeles del borde izquierdo y a ${grid.offsetY} del superior.`;
 
-/** What a map that goes past the picture loses, in words; null when the picture covers the whole map. */
 export function describeMissing(missing: { columns: number; rows: number }): string | null {
   const parts = [
     missing.columns > 0 ? counted(missing.columns, 'columna', 'columnas') : null,

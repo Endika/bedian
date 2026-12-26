@@ -1,30 +1,25 @@
 import type { Point } from './snapToEdge';
 
 /**
- * How the map sits on the screen: the side of a cell in CSS pixels and where the top left corner of the
- * map falls on the canvas. A point of the map in map pixels is the screen point minus (`x`, `y`).
+ * `cellPx` in CSS px; `x`, `y` is where the map's corner falls: map pixel = screen point - (x, y).
  */
 export type View = { cellPx: number; x: number; y: number };
 
 export type Size = { width: number; height: number };
 
-/** The cells of the map in view, as half-open ranges of columns and rows. */
 export type Window = { column0: number; column1: number; row0: number; row1: number };
 
-/** The C8 zoom limits: below 12 px a cell is a speck, above 72 px a 60-cell map is a wall of pixels. */
+/** C8 zoom limits: below 12 px a cell is a speck, above 72 px a 60-cell map is a wall of pixels. */
 export const MIN_CELL_PX = 12;
 export const MAX_CELL_PX = 72;
-/** The size that reads as 100 %. */
 export const BASE_CELL_PX = 32;
-/** One press of a zoom button or key. */
 export const ZOOM_STEP = 1.25;
-/** Room kept around the map when it is fitted to the screen. */
 export const FIT_PADDING = 24;
-/** How much of the map a pan always leaves on the screen, so that it cannot be lost. */
+/** So the map cannot be lost. */
 export const KEEP_IN_VIEW = 48;
-/** Wheel pixels that double or halve the zoom: about two notches of a mouse wheel per step. */
+/** Wheel pixels that double or halve the zoom: about two mouse notches per step. */
 const WHEEL_PIXELS_PER_DOUBLING = 350;
-/** One wheel event never zooms by more than this, however big the delta a fast trackpad sends. */
+/** Caps the big deltas of a fast trackpad. */
 const WHEEL_LIMIT = 2;
 const LINE_PIXELS = 16;
 const PAGE_PIXELS = 400;
@@ -34,13 +29,12 @@ const clampCellPx = (cellPx: number): number =>
 
 export const zoomPercent = (cellPx: number): number => Math.round((cellPx / BASE_CELL_PX) * 100);
 
-/** The map point (map pixels) under a screen point. */
 export const toMap = (view: View, screen: Point): Point => ({
   x: screen.x - view.x,
   y: screen.y - view.y,
 });
 
-/** The view at `cellPx` (kept within the limits) that leaves the map point under `anchor` where it was. */
+/** `cellPx` is clamped; the map point under `anchor` stays. */
 export function zoomAround(view: View, cellPx: number, anchor: Point): View {
   const next = clampCellPx(cellPx);
   const ratio = next / view.cellPx;
@@ -54,21 +48,20 @@ export function zoomAround(view: View, cellPx: number, anchor: Point): View {
 export const zoomBy = (view: View, factor: number, anchor: Point): View =>
   zoomAround(view, view.cellPx * factor, anchor);
 
-/** One step in or out around the middle of the screen. */
 export const stepZoom = (view: View, direction: 1 | -1, screen: Size): View =>
   zoomBy(view, direction === 1 ? ZOOM_STEP : 1 / ZOOM_STEP, {
     x: screen.width / 2,
     y: screen.height / 2,
   });
 
-/** The zoom factor of one wheel event: up zooms in, down zooms out, by lines or pages as the device counts. */
+/** Up zooms in; `deltaMode` counts pixels, lines or pages. */
 export function wheelFactor(deltaY: number, deltaMode: number): number {
   const unit = deltaMode === 1 ? LINE_PIXELS : deltaMode === 2 ? PAGE_PIXELS : 1;
   const factor = 2 ** ((-deltaY * unit) / WHEEL_PIXELS_PER_DOUBLING);
   return Math.min(Math.max(factor, 1 / WHEEL_LIMIT), WHEEL_LIMIT);
 }
 
-/** The view moved so that at least `KEEP_IN_VIEW` pixels of the map stay on the screen (or all of it, when it is smaller). */
+/** All of the map when it is smaller than `KEEP_IN_VIEW`. */
 export function keepInReach(view: View, map: Size, screen: Size): View {
   const reach = (offset: number, cells: number, room: number) => {
     const span = cells * view.cellPx;
@@ -85,12 +78,10 @@ export function keepInReach(view: View, map: Size, screen: Size): View {
 export const panBy = (view: View, dx: number, dy: number, map: Size, screen: Size): View =>
   keepInReach({ cellPx: view.cellPx, x: view.x + dx, y: view.y + dy }, map, screen);
 
-/** Room taken on each side of the screen by what floats over it, in screen pixels. */
 export type Inset = { top: number; right: number; bottom: number; left: number };
 
 export const NO_INSET: Inset = { top: 0, right: 0, bottom: 0, left: 0 };
 
-/** The room two things take together along each side, when they lie over each other; `a` itself when `b` takes no more. */
 export function joinInsets(a: Inset, b: Inset): Inset {
   const joined = {
     top: Math.max(a.top, b.top),
@@ -102,7 +93,6 @@ export function joinInsets(a: Inset, b: Inset): Inset {
   return same ? a : joined;
 }
 
-/** Whether the whole map shows on the screen clear of the chrome along its sides, give or take a pixel. */
 export function wholeInSight(view: View, map: Size, screen: Size, inset: Inset): boolean {
   const SLACK = 1;
   return (
@@ -113,7 +103,6 @@ export function wholeInSight(view: View, map: Size, screen: Size, inset: Inset):
   );
 }
 
-/** The biggest whole cell that shows the whole map with some room around it, centred in what `inset` leaves free. */
 export function fitView(map: Size, screen: Size, inset: Inset = NO_INSET): View {
   const width = screen.width - inset.left - inset.right;
   const height = screen.height - inset.top - inset.bottom;
@@ -131,7 +120,7 @@ export function fitView(map: Size, screen: Size, inset: Inset = NO_INSET): View 
 const distance = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y);
 const middle = (a: Point, b: Point): Point => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-/** Two fingers that started at `from` and are now at `to`: the zoom follows their spread around where they met, and the pan follows their midpoint. */
+/** Zoom follows the fingers' spread, pan their midpoint. */
 export function pinchView(
   start: View,
   from: readonly [Point, Point],
@@ -145,7 +134,6 @@ export function pinchView(
   return { cellPx: zoomed.cellPx, x: zoomed.x + now.x - anchor.x, y: zoomed.y + now.y - anchor.y };
 }
 
-/** The cells under the screen, clipped to the map. */
 export function visibleWindow(view: View, map: Size, screen: Size): Window {
   const first = (offset: number) => Math.floor(-offset / view.cellPx);
   const last = (offset: number, size: number) => Math.ceil((size - offset) / view.cellPx);
@@ -157,20 +145,14 @@ export function visibleWindow(view: View, map: Size, screen: Size): Window {
   };
 }
 
-/** The keys that zoom when the canvas has the focus: + and - step, 0 fits the map. */
 export function zoomKey(key: string): 'in' | 'out' | 'fit' | null {
   if (key === '+' || key === '=') return 'in';
   if (key === '-' || key === '_') return 'out';
   return key === '0' ? 'fit' : null;
 }
 
-/** Room left between a revealed cell and the side of the screen. */
 export const REVEAL_MARGIN = 16;
 
-/**
- * The view moved just enough to show a whole cell, with a little room, clear of the chrome along the
- * sides (`inset`), or left as it is when it shows already.
- */
 export function revealCell(
   view: View,
   cell: { x: number; y: number },

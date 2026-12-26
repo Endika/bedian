@@ -41,9 +41,8 @@ export function increasesOf(draft: WizardDraft, background: Background): Ability
 }
 
 /**
- * What the person picked for an origin feat as the character stores it. A list or an ability
- * not picked yet takes the first the feat allows, so the draft can be worked out; the draft
- * reports it as missing.
+ * An unpicked list or ability takes the first allowed so the draft can be worked out; the draft
+ * still reports it missing.
  */
 function featChoicesOf(feat: OriginFeat, background: Background | null): FeatChoices | null {
   const { spec, draft } = feat;
@@ -72,7 +71,6 @@ function personalityOf({ personality }: WizardDraft): Character['personality'] {
   return Object.values(trimmed).every((text) => text === '') ? null : trimmed;
 }
 
-/** The character the draft would make, however much of it is still missing; null until class, species and background are picked. */
 export function buildCharacter(draft: WizardDraft, profile: RuleProfile): Character | null {
   const klass = classOf(profile, draft.classId);
   const species = speciesOf(profile, draft.speciesId);

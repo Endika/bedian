@@ -4,11 +4,9 @@ import type { RuleProfile } from '../../../domain/rules/RuleProfile.ts';
 import { nameOfSubject } from './names.ts';
 import type { WizardIssue, WizardIssueCode } from './validate.ts';
 
-/** What a message needs: the name of what the problem is about and the number it should have had. */
 interface Parts {
-  /** The name of the subject, in the gender of the character. */
   readonly name: string;
-  /** The same name, for what does not follow the gender, such as the list of a class. */
+  /** Ungendered, such as the list of a class. */
   readonly plain: string;
   readonly subject: string;
   readonly expected: number | undefined;
@@ -21,7 +19,7 @@ const fixed =
   () =>
     text;
 
-/** "exactamente 1 truco", "exactamente 2 trucos"; without a number, "el número que se pide de trucos". */
+/** Without a number: "el número que se pide de trucos". */
 const counted = (amount: number | undefined, one: string, many: string): string =>
   amount === undefined
     ? `el número que se pide de ${many}`
@@ -32,23 +30,22 @@ const named =
   ({ name }) =>
     text(name);
 
-/** For what the wizard never produces: only a profile that changed under a draft, or a corrupt one, gets here. */
+/** Only a changed profile or a corrupt draft gets here. */
 const BROKEN_DRAFT =
   'La tinta se ha corrido: este borrador ya no encaja con las reglas. Revisa los pasos marcados o empieza de nuevo.';
 
 const broken = fixed(BROKEN_DRAFT);
 
-/** The subject of the problem of a feat that a class feature asks for and was not picked. */
+/** A feat a class feature asks for and was not picked. */
 const FEAT_REQUEST = 'feats';
 
-/** What a feat counts when its picks do not add up, by the subject the rules give: singular and plural. */
 const FEAT_PICKS: Readonly<Record<string, readonly [string, string]>> = {
   cantrips: ['truco', 'trucos'],
   spells: ['conjuro', 'conjuros'],
   proficiencies: ['competencia', 'competencias'],
 };
 
-/** One message for each code: a role-playing image, then, after the colon, what happened and what to do. */
+/** A role-play image, then after the colon what happened and what to do. */
 const MESSAGES: Readonly<Record<WizardIssueCode, Message>> = {
   'no-class': fixed('El cartel de reclutamiento sigue vacío: elige una clase.'),
   'unknown-species': fixed('La cuna sigue vacía: elige una especie.'),
@@ -256,7 +253,6 @@ const MESSAGES: Readonly<Record<WizardIssueCode, Message>> = {
   'hit-points-roll-out-of-range': broken,
 };
 
-/** The text of an issue for the person, in Spanish and without internals. */
 export function issueMessage(
   { code, subject, expected }: WizardIssue,
   profile: RuleProfile,

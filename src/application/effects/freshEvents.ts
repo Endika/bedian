@@ -2,7 +2,7 @@ import { mergeEvents } from '../gamelog/chatLines';
 import { type GameEvent, NEWER_LIMIT } from '../gamelog/GameEvent';
 import type { TableLink } from '../table/TableEvents';
 
-/** How many of the events that arrived live are kept: the screen takes them as they come. */
+/** Live events kept. */
 export const FRESH_KEPT = 400;
 
 export const keepNewest = (
@@ -10,25 +10,19 @@ export const keepNewest = (
   incoming: readonly GameEvent[],
 ): readonly GameEvent[] => mergeEvents(held, incoming).slice(-FRESH_KEPT);
 
-/** What the screen knew when it asked for the new events. */
 export type Listing = { away: boolean; lost: boolean };
 
 /**
- * Tells which of the events a screen reads were lived and which are the past. What arrives while the
- * person is looking is lived. Nothing is, after the page was hidden or the live connection was lost
- * until a listing asked afterwards has been read, and the same goes for the first listing, which the
- * screen never asks this about, and for a page so full that the next one is the rest of it.
+ * Lived only while the person looks. Not after hiding or a lost connection until a later listing is
+ * read, nor the first listing (never asked here) or a page so full that more follows.
  */
 export type ListingWatch = {
-  /** The page was hidden. */
   hide(): void;
-  /** How the live connection stands now. */
   link(now: TableLink): void;
-  /** A listing is asked for; `hidden` says whether the page is hidden at that moment. */
   begin(hidden: boolean): Listing;
-  /** The listing came back with `count` events; true when they are lived. */
+  /** True when the `count` events are lived. */
   end(listing: Listing, hidden: boolean, count: number): boolean;
-  /** The listing failed: what it was to settle is still to settle. */
+  /** What it was to settle stays pending. */
   fail(listing: Listing): void;
 };
 

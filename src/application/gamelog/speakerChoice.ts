@@ -2,15 +2,14 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 
 type VoiceToken = Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'>;
 
-/** Who may speak: a token, or `null` for the person themselves. */
+/** Null is the person themselves. */
 export type Voice = { id: string | null; label: string };
 
-/** Who may speak in the chat and who does now; with a single voice there is nothing to ask. */
 export type SpeakerChoice = { voices: readonly Voice[]; current: string | null };
 
 /**
- * `aiRuns`: the AI is the game master, so whoever made the table is there to play. `turnOf` are the tokens of the turn
- * of a combat, or none out of one. `companions` are the characters the AI plays, whoever owns them.
+ * `aiRuns`: the table's maker is there to play. `turnOf`: tokens in turn. `companions`: AI played
+ * characters, whoever owns them.
  */
 export type Speaking = {
   userId: string;
@@ -23,10 +22,8 @@ export type Speaking = {
 export const GAME_MASTER_VOICE: Voice = { id: null, label: 'Máster' };
 
 /**
- * Who the person may speak as, or `null` when they have no token to speak through. A player voices the party tokens
- * that are theirs; the game master voices any party token and
- * may also speak as themselves, which is what they do until they pick one, unless the AI runs the table
- * and they have a character in it. Until then a player speaks as whichever of theirs has the turn. `picked` is undefined until somebody picks.
+ * Null without a token. Players voice their party tokens, the one in turn until they pick. The game
+ * master voices any or themselves (default, unless the AI runs and they have a character).
  */
 export function speakerChoice(
   tokens: readonly VoiceToken[],

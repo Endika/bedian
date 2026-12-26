@@ -18,13 +18,11 @@ export interface SheetFeatureGroup {
   readonly features: readonly SheetFeature[];
 }
 
-/** The text of a title: plain text as it is, a name of the profile in the form of the gender. */
 export const titleText = (title: SheetTitle, gender: GrammaticalGender): string =>
   typeof title === 'string' ? title : genderedName(title, gender);
 
 const asFeature = ({ id, name, description }: Trait): SheetFeature => ({ id, name, description });
 
-/** The traits of the character by where they come from: its classes, subclasses, species, background and feats. */
 export function featureGroups(
   groups: readonly FeatureGroupFacts[],
   gender: GrammaticalGender,

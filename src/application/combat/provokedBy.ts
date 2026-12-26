@@ -3,7 +3,7 @@ import type { Cell } from '../../domain/board/edges';
 import type { CombatPolicy, TurnAllowance } from '../../domain/mechanics/CombatPolicy';
 import type { Threat } from './CombatGateway';
 
-/** The server has chosen the creatures that can react: what the rules ask of one that may is already so. */
+/** The server already chose who can react. */
 const READY: TurnAllowance = {
   movementFeet: 0,
   dashFeet: 0,
@@ -13,7 +13,7 @@ const READY: TurnAllowance = {
   canReact: true,
 };
 
-/** The feet between the nearest cells of two creatures, a diagonal step costing what a straight one does. */
+/** In feet; a diagonal costs the same as a straight step. */
 function feetBetween(
   a: Pick<BoardToken, 'x' | 'y' | 'size'>,
   b: Pick<BoardToken, 'x' | 'y' | 'size'>,
@@ -23,12 +23,7 @@ function feetBetween(
   return Math.max(across(a.x, a.size, b.x, b.size), across(a.y, a.size, b.y, b.size));
 }
 
-/**
- * The names of the creatures that the walk of `walker` along `path` would provoke, in the order of the path, asked of
- * the rules of the profile with the footprints of both and the walker on the cell it leaves at each step. Only the
- * creatures the viewer sees are asked: they are the `threats` the server told, and one that is not among `tokens` is
- * not named.
- */
+/** In path order. Only the server's `threats` are asked; one not among `tokens` is not named. */
 export function provokedBy(
   walker: BoardToken,
   path: readonly Cell[],

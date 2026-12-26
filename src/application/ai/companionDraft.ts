@@ -16,11 +16,8 @@ type Attempt =
   | { ok: false; error: 'invalid_draft'; text: string; issues: readonly DraftIssue[] };
 
 /**
- * Asks the model for a companion and builds it. The model only chooses: its choices must be options
- * of the profile and then go through the character wizard's reducer, validation and `build`, so what
- * comes out is a character the sheet accepts. A draft that fails is asked for again once, with what
- * was wrong with it; if the second one fails too the answer is `invalid_draft`. An error of the
- * model is not asked again. The id of the character is made here, as the model cannot make UUIDs.
+ * The model only chooses, among the profile's options; the wizard builds, so the sheet accepts it.
+ * A bad draft is retried once; a model error is not. The id is made here: models cannot make UUIDs.
  */
 export async function draftCompanion(
   deps: { model: TextModel; newId: () => string },

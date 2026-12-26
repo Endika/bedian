@@ -15,18 +15,16 @@ export type Cast =
       readonly ok: true;
       readonly character: Character;
       readonly line: AwardLine;
-      /** Set for a spell that lasts while its caster concentrates on it. */
+      /** Set for a concentration spell. */
       readonly concentrates?: { readonly spellId: string; readonly level: number };
     }
   | { readonly ok: false; readonly code: CastRefusal };
 
-/** What the rules say of a character for its sheet. */
 export const factsOf = (character: Character, profile: RuleProfile): SheetFacts =>
   standardMechanics
     .forProfile(profile)
     .sheet.facts(character, profile, deriveStats(character, profile));
 
-/** The spells a character has ready, whatever gives them, each once. */
 export function readySpells(character: Character, profile: RuleProfile): Spell[] {
   const { spellSources } = factsOf(character, profile);
   const ids = new Set(
@@ -39,20 +37,17 @@ export function readySpells(character: Character, profile: RuleProfile): Spell[]
   return profile.spells.filter(({ id }) => ids.has(id));
 }
 
-/** The dice the text of a spell names. */
 export const diceOf = ({ description }: Pick<Spell, 'description'>): string[] => [
   ...new Set(description.match(/\d+d\d+/g) ?? []),
 ];
 
-/** What is rolled for a spell to take effect, by its text. */
 export const rollsOf = ({ description }: Pick<Spell, 'description'>): ('attack' | 'save')[] => [
   ...(/ataques? de conjuro/.test(description) ? (['attack'] as const) : []),
   ...(/tiradas? de salvación/.test(description) ? (['save'] as const) : []),
 ];
 
 /**
- * Whether a spell is cast in a moment to hurt somebody, by its text: its dice of damage are for a target or for whoever
- * fails. One that only says what goes wrong with it, such as a teleport, is not.
+ * By its text: damage dice aimed at a target or whoever fails; a teleport mishap does not count.
  */
 export const isHarmful = (spell: Pick<Spell, 'castingTime' | 'description'>): boolean =>
   spell.castingTime.startsWith('Acción') &&
@@ -62,7 +57,6 @@ export const isHarmful = (spell: Pick<Spell, 'castingTime' | 'description'>): bo
 
 export type FreeSpellLeft = FreeSpell & { readonly left: number | null };
 
-/** The spells a character casts without a slot, with how many times are left of those that are counted. */
 export const freeSpellsLeft = (character: Character, profile: RuleProfile): FreeSpellLeft[] =>
   factsOf(character, profile).freeSpells.map((spell) => ({
     ...spell,
@@ -72,10 +66,9 @@ export const freeSpellsLeft = (character: Character, profile: RuleProfile): Free
         : Math.max(0, spell.uses - (character.spentSlots?.[freeKey(spell.spellId)] ?? 0)),
   }));
 
-/** A way to cast a spell now: the level it is cast at, 0 for a cantrip, and whether it takes a slot. */
 export type CastChoice = { readonly level: number; readonly slot: boolean };
 
-/** The ways a character can cast now each spell it has ready, by the id of the spell; a cantrip that keeps nothing up needs none. */
+/** By spell id; a cantrip that keeps nothing up needs none. */
 export function castChoices(
   character: Character,
   profile: RuleProfile,
@@ -100,7 +93,7 @@ export function castChoices(
   );
 }
 
-/** The character after it casts a spell, without a slot when its class lets it and none higher is asked for, and the line that tells it; or why it cannot. */
+/** No slot when the class allows it and no higher level is asked; or why it cannot. */
 export function castSpell(
   character: Character,
   profile: RuleProfile,
@@ -111,7 +104,7 @@ export function castSpell(
   }: {
     readonly spellId: string;
     readonly level?: number | undefined;
-    /** Whether foes stand in sight and no combat runs yet, when a harmful spell would come to nothing. */
+    /** A harmful spell before combat would come to nothing. */
     readonly beforeCombat?: boolean;
   },
 ): Cast {

@@ -4,7 +4,6 @@ import type { Size, View } from '../editor/viewport';
 import { cellUnder } from './cellAt';
 import { clampCell, type NewPiece } from './pieces';
 
-/** A piece being placed with the keyboard or a touch: the cell it would take, until it is confirmed. */
 export type Placing = { piece: NewPiece; cell: Cell };
 
 export type PlacingAction =
@@ -13,10 +12,7 @@ export type PlacingAction =
   | { type: 'pick'; cell: Cell; map: GridMap }
   | { type: 'cancel' };
 
-/**
- * Where placing a piece goes next. It starts in the middle of what is on screen, kept on the map; a step
- * or a pick keeps the piece whole on the map; with nothing being placed a step or a pick change nothing.
- */
+/** Starts in the middle of the screen; the piece stays whole on the map. */
 export function placingReducer(state: Placing | null, action: PlacingAction): Placing | null {
   switch (action.type) {
     case 'start': {
@@ -52,7 +48,6 @@ const ARROWS: ReadonlyMap<string, { dx: number; dy: number }> = new Map([
   ['ArrowRight', { dx: 1, dy: 0 }],
 ]);
 
-/** What a key does to a piece being placed, or null for a key it leaves alone. */
 export function placingKey(key: string): PlacingKey | null {
   const step = ARROWS.get(key);
   if (step) return { type: 'step', step };

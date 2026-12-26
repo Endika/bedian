@@ -4,10 +4,8 @@ import type { CombatEntry, CombatView } from '../combat/CombatGateway';
 import { currentEntry, entryName, roundText } from '../combat/combatTexts';
 import { MAX_ATTEMPTS, type TurnState, waitsForAi } from './TurnState';
 
-/** What the banner above the chat says, and the one thing the viewer may do about it. */
 export type Banner = {
   text: string;
-  /** What comes after the text, such as the attempt that is under way. */
   detail: string | null;
   action: 'retry' | 'end-answer' | 'end-turn' | null;
 };
@@ -57,8 +55,8 @@ const turnOfSlot = (
 };
 
 /**
- * The turns of a combat that somebody at the table ends by hand, whatever became of the AI: the ones of the
- * players, the ones the game master plays in person, and, for the game master, the ones of an AI that is not there.
+ * Ended by hand whatever became of the AI: players', the game master's own, and for the game master
+ * those of an absent AI.
  */
 function handTurn(
   state: TurnState,
@@ -78,17 +76,15 @@ function handTurn(
     : null;
 }
 
-/** What the table waits for while the AI that runs it works out its answer, or null when it waits for nobody and may write. */
+/** Null when it waits for nobody and may write. */
 export const aiThinking = (state: TurnState, aiRuns: boolean): string | null => {
   if (!aiRuns || !waitsForAi(state)) return null;
   return state.phase === 'companions' ? COMPANIONS_THINKING : GM_THINKING;
 };
 
 /**
- * What the table is told about the round. `aiAvailable` is false once the server has said that no
- * model is wired here: the AI's turns are then never asked for, and the banner says so. In a combat
- * the banner also says the round of the fight and whose turn it is, as far as the viewer sees it.
- * With the last session `closed` nobody is asked to act.
+ * `aiAvailable` false: no model is wired, AI turns are never asked for. A combat adds round and
+ * turn as seen. With the session `closed` nobody is asked to act.
  */
 export function turnBanner(
   state: TurnState,

@@ -2,14 +2,15 @@ import type { DoorState } from '../../../domain/board/GridMap';
 import { type DistanceUnit, distanceText } from '../../../domain/campaign/distanceUnit';
 import { counted } from '../../shared/plural';
 
-/** What the table says aloud, and shows, of a move or a door that the server accepted. */
-/** `mover` names the token when it is not the person's own, as when the game master moves it. */
+/**
+ * What is said and shown of a move or door the server accepted. `mover` names a token that is not
+ * the person's own.
+ */
 export const movedMessage = (cost: number, mover: string | null, unit: DistanceUnit): string =>
   mover === null
     ? `Te mueves ${distanceText(cost, unit)}.`
     : `${mover} se mueve ${distanceText(cost, unit)}.`;
 
-/** What the table says of a token the game master put on a cell with a free move; `mover` names the token. */
 export const placedFreelyMessage = (mover: string | null): string =>
   mover === null ? 'Te has colocado.' : `Has colocado a ${mover}.`;
 
@@ -21,7 +22,6 @@ export const FREE_MOVE_OFF_TIP =
 export const doorMessage = (state: DoorState): string =>
   state === 'open' ? 'Puerta abierta.' : 'Puerta cerrada.';
 
-/** What the game master hears on finding a secret door, and on opening it as well when it was asked. */
 export const revealMessage = (opened: boolean, state: DoorState): string => {
   if (!opened) return 'Has descubierto la puerta secreta.';
   return state === 'open'
@@ -29,7 +29,7 @@ export const revealMessage = (opened: boolean, state: DoorState): string => {
     : 'Has descubierto la puerta secreta, pero está cerrada con llave y sigue cerrada.';
 };
 
-/** A function that does not yet know how to reveal a door refuses the request as malformed. */
+/** An older deployed function refuses a reveal as malformed. */
 export const REVEAL_UNSUPPORTED_MESSAGE =
   'El servidor aún no sabe descubrir puertas secretas: vuelve a intentarlo en unos minutos.';
 
@@ -46,13 +46,11 @@ export const NO_TOKEN_TO_PICK_MESSAGE = 'No hay ninguna ficha a la vista en este
 export const PICK_FIRST_MESSAGE =
   'Elige antes una ficha con Intro: la puerta es la que tenga al lado.';
 
-/** What the game master hears on picking any token: where it stands and the keys. */
 export const gmSelectedMessage = (token: { label: string; x: number; y: number }): string =>
   `Ficha de ${token.label}, columna ${token.x + 1}, fila ${token.y + 1}. Mueve con las flechas, M abre su menú, Intro pasa a la siguiente y Escape la suelta.`;
 
 export const droppedMessage = (label: string): string => `Has soltado la ficha de ${label}.`;
 
-/** What the keyboard does at the table, for whoever cannot see the canvas. */
 export const KEYBOARD_HELP =
   'Con el teclado: Intro elige tu ficha, las flechas la mueven una casilla, P abre o cierra la puerta de al lado y Escape suelta la ficha.';
 
@@ -61,7 +59,6 @@ export const placingMessage = (label: string): string =>
   `Colocando «${label}»: elige la casilla con las flechas o con un toque, Intro la coloca y Escape lo deja.`;
 export const PLACING_CANCELLED_MESSAGE = 'Has dejado de colocar la ficha.';
 
-/** What the keyboard does at the table for the game master, who may pick any token. */
 export const GM_KEYBOARD_HELP =
   'Con el teclado: Intro elige una ficha y, otra vez, pasa a la siguiente (con Mayús, a la anterior), las flechas la mueven una casilla, M abre su menú, P abre o cierra la puerta de al lado (o descubre una secreta), y Escape suelta la ficha. Para varias fichas: S suma o quita al grupo la ficha elegida, y con el ratón Mayús y clic o Mayús y un recuadro; Ctrl y C copia el grupo, Ctrl y X lo corta y Ctrl y V lo pega: las flechas mueven las fichas pegadas, Intro las pega y Escape lo deja; Escape también suelta el grupo. Con el pincel de niebla: las flechas mueven el cursor, Espacio marca casillas, Intro las aplica y Escape las quita y, después, sale. Con el editor de paredes: las flechas mueven el cursor, Mayús y flecha marca un lado de su casilla, Intro lo aplica y Escape quita las marcas y, después, sale.';
 
@@ -71,11 +68,10 @@ export const ALREADY_BACK_MESSAGE = 'Esa ficha ya está en la casilla de la que 
 
 export const UNDO_STALE_MESSAGE = 'Ya no se puede deshacer: la mesa ha cambiado.';
 
-/** Where the piece being placed would land, for those who cannot see it. */
 export const placingCellMessage = (cell: { x: number; y: number }): string =>
   `Columna ${cell.x + 1}, fila ${cell.y + 1}.`;
 
-/** Where the tokens being pasted would land, and how many of them do not fit where the formation has them. */
+/** `moved`: tokens that do not fit where the formation has them. */
 export const pastingCellMessage = (cell: { x: number; y: number }, moved: number): string => {
   const where = placingCellMessage(cell);
   if (moved === 0) return where;
@@ -90,7 +86,6 @@ export const NO_GROUP_BOARD_MESSAGE =
 export const activatedMessage = (name: string): string =>
   `El grupo juega ahora en «${name}»: lo verá en cuanto se refresque la mesa.`;
 
-/** What is asked of the game master before a board is deleted: what is lost, what stays, and what the group sees next. */
 export type BoardDeletion = {
   buttonLabel: string;
   title: string;
@@ -119,7 +114,7 @@ export const deletedBoardMessage = (name: string, wasActive: boolean): string =>
   `Has borrado el tablero «${name}».${wasActive ? ' El grupo no verá ningún tablero hasta que elijas otro.' : ''}`;
 
 const plurals = new Intl.PluralRules('es');
-/** Whether a count above zero is one: the grammar says it, so no comparison is left to get wrong. */
+/** The grammar says it, so no comparison is left to get wrong. */
 const isOne = (count: number): boolean => plurals.select(count) === 'one';
 
 const fichas = (count: number): string => counted(count, 'ficha', 'fichas');

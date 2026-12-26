@@ -10,7 +10,7 @@ export const FLAIR_LABELS: Readonly<Record<RollFlair, string>> = {
 
 const D20 = 20;
 
-/** A natural 20 or 1 on the die that counts of a d20; no other die, and no other face, has one. */
+/** Only a natural 20 or 1 on the counting die of a d20. */
 export function rollFlair(dice: readonly RolledDieMessage[]): RollFlair | null {
   const main = mainDie(dice);
   if (main?.sides !== D20) return null;

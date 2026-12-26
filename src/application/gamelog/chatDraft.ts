@@ -1,7 +1,7 @@
 import { isMessageStyle, type MessageStyle } from '../../domain/gamelog/message';
 import { type DraftStorage, guarded } from '../shared/draftStorage';
 
-/** What a person has half written at a table: kept in the browser, never on the server. */
+/** Kept in the browser, never on the server. */
 export type ChatDraft = { style: MessageStyle; text: string };
 
 export const EMPTY_DRAFT: ChatDraft = { style: 'action', text: '' };
@@ -15,7 +15,6 @@ const keyOf = (userId: string, campaignId: string): string =>
 
 export type ChatDraftStore = {
   load(): ChatDraft;
-  /** An empty text removes the draft, and the style alone is not worth keeping. */
   save(draft: ChatDraft): void;
 };
 

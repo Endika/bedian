@@ -3,7 +3,7 @@ import type { GenderedName, RuleProfile } from '../../../domain/rules/RuleProfil
 import { andList } from '../../shared/lists';
 import { genderedName } from '../wizard/names';
 
-/** What the interface says of a name the profile no longer has. */
+/** For a name the profile no longer has. */
 export const LOST_NAME = 'algo que las brumas se llevaron';
 
 export interface IdentitySource {
@@ -15,7 +15,6 @@ export interface IdentitySource {
 
 export interface Identity {
   readonly level: number;
-  /** "Guerrera · Humana · Soldado", in the gender of the character. */
   readonly line: string;
 }
 

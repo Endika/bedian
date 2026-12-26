@@ -11,7 +11,6 @@ const ICONS: Readonly<Record<SectionState, string>> = {
   empty: '○',
 };
 
-/** The icon and the words a state is shown with: never the colour alone. */
 export function stateBadge(
   state: SectionState,
   status: { problems: number; warnings: number },
@@ -41,7 +40,6 @@ export function generalSummary(status: DossierStatus['general']): string {
   return `Revisa: ${fields.join(', ')}`;
 }
 
-/** How a section is called when it is counted, and the article that goes with it. */
 export type SectionWords = { noun: string; plural: string; article: 'el' | 'la' };
 
 const NOTICES: Readonly<
@@ -64,7 +62,6 @@ const ALL_GOOD: Readonly<Partial<Record<ItemSection, string>>> = {
   encounters: 'con lugar',
 };
 
-/** «4 escenas · 1 sin lugar»: what is in the section and how much of it still needs a look. */
 export function sectionSummary(
   section: ItemSection,
   status: SectionStatus,
@@ -82,7 +79,6 @@ export function sectionSummary(
   return `${count} · ${every}${good}`;
 }
 
-/** «2 datos obligatorios · 3 avisos», or that all is in order. */
 export function totalsMessage(status: DossierStatus): string {
   const sections = Object.values(status.sections);
   const problems =
@@ -97,22 +93,17 @@ export function totalsMessage(status: DossierStatus): string {
   return parts.length > 0 ? parts.join(' · ') : 'Todo en orden';
 }
 
-/** The same thing is pending when it points at the same place for the same reason. */
 export const pendingKey = (entry: DossierPending): string =>
   [entry.kind, entry.reason, entry.target.section, entry.target.itemId, entry.target.field].join(
     '|',
   );
 
-/**
- * Where «go to the next» lands: the one after the last place it went to, or, if that one was
- * fixed in the meantime, the one that took its place.
- */
-/** A list of pending entries known to hold at least one. */
 export type SomePending = readonly [DossierPending, ...DossierPending[]];
 
 export const hasPending = (pending: readonly DossierPending[]): pending is SomePending =>
   pending.length > 0;
 
+/** The one after the last visited, or the one that took its place if that was fixed. */
 export function nextPending(
   pending: SomePending,
   last: { at: number; key: string } | null,

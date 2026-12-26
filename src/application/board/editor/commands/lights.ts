@@ -14,7 +14,7 @@ export type LightDraft = {
 const lightAt = (map: GridMap, x: number, y: number): boolean =>
   map.lights.some((light) => light.x === x && light.y === y);
 
-/** A fixed light on the cell; the same map when the cell already has one, is outside, or the radii or colour are not valid. */
+/** The same map when occupied, outside or invalid. */
 export function placeLight(map: GridMap, draft: LightDraft): GridMap {
   if (lightAt(map, draft.x, draft.y)) return map;
   const light: Light = { ...draft, tokenId: null };
@@ -31,7 +31,7 @@ function withLight(map: GridMap, id: string, change: (light: Light) => Light | n
   return accepted({ ...map, lights }, map);
 }
 
-/** Moves a fixed light; a light a token carries goes where its token goes, so it stays put. */
+/** A light a token carries stays put: it goes where the token goes. */
 export function moveLight(map: GridMap, id: string, to: { x: number; y: number }): GridMap {
   const current = map.lights.find((light) => light.id === id);
   if (!current || current.tokenId !== null) return map;

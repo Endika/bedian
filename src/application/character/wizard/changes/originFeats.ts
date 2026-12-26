@@ -42,7 +42,6 @@ export function setFeatField(
     : setFeat(draft, source, { ...current, listClassId: value, cantripIds: [], spellIds: [] });
 }
 
-/** Whether the feat offers this id for the field: a spell of its list, or a skill or a tool it allows. */
 function featOffers(
   feat: OriginFeat,
   spec: FeatChoiceSpec,

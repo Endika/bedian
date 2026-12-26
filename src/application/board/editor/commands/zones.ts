@@ -14,7 +14,7 @@ import { accepted, unchanged } from './accepted';
 
 export type ZoneDraft = { id: string; kind: ZoneKind; name: string; cells: readonly number[] };
 
-/** A zone of the painted cells, with no check and no skill; the same map when it would not be valid (no cells, a repeated id…). */
+/** No check and no skill. The same map when invalid (no cells, a repeated id…). */
 export function createZone(map: GridMap, draft: ZoneDraft): GridMap {
   const zone: Zone = {
     id: draft.id,
@@ -39,7 +39,6 @@ function withZone(map: GridMap, id: string, change: (zone: Zone) => Zone | null)
   return accepted({ ...map, zones }, map);
 }
 
-/** Adds the cells to the zone; the same map when they are all in it already or the zone does not exist. */
 export function addZoneCells(map: GridMap, id: string, cells: readonly number[]): GridMap {
   return withZone(map, id, (zone) => {
     const fresh = [...new Set(cells)].filter((cell) => !zone.cells.includes(cell));
@@ -49,7 +48,6 @@ export function addZoneCells(map: GridMap, id: string, cells: readonly number[])
   });
 }
 
-/** Takes the cells out of the zone; a zone left with none is deleted. */
 export function removeZoneCells(map: GridMap, id: string, cells: readonly number[]): GridMap {
   return withZone(map, id, (zone) => {
     const gone = new Set(cells);
@@ -61,7 +59,10 @@ export function removeZoneCells(map: GridMap, id: string, cells: readonly number
 
 export type ZonePatch = Partial<Pick<Zone, 'kind' | 'name' | 'dc' | 'skillId'>>;
 
-/** Changes the type, name, check or skill of a zone; the same map when nothing differs or the result would not be valid. A zone that stops hiding something loses its clue, which would be told of nothing, and one that stops being a trap loses what it did. */
+/**
+ * The same map when nothing differs or it would be invalid. A zone that stops hiding loses its
+ * clue, and one that stops being a trap loses its effect.
+ */
 export function updateZone(map: GridMap, id: string, patch: ZonePatch): GridMap {
   const current = map.zones.find((zone) => zone.id === id);
   if (!current || unchanged(current, patch)) return map;
@@ -75,7 +76,9 @@ export function updateZone(map: GridMap, id: string, patch: ZonePatch): GridMap 
   });
 }
 
-/** Gives the trap what happens to whoever walks into it, or takes it away with `null` and leaves it to be only noticed; the same map when nothing differs, the zone is not a trap or the result would not be valid. */
+/**
+ * `null` leaves the trap to be only noticed. The same map when nothing differs or it is invalid.
+ */
 export function setZoneTrap(map: GridMap, id: string, trap: Trap | null): GridMap {
   return withZone(map, id, (zone) => {
     if (trap === null) {
@@ -86,7 +89,6 @@ export function setZoneTrap(map: GridMap, id: string, trap: Trap | null): GridMa
   });
 }
 
-/** Makes the zone the trap of the SRD: its name, the check to notice it and what happens to whoever walks in. */
 export function applySrdTrap(map: GridMap, id: string, srd: SrdTrap): GridMap {
   return withZone(map, id, (zone) =>
     zone.name === srd.name &&
@@ -98,7 +100,9 @@ export function applySrdTrap(map: GridMap, id: string, srd: SrdTrap): GridMap {
   );
 }
 
-/** Gives the zone its clue, or takes it away with `null`; the same map when nothing differs, the zone hides nothing or the clue would not be valid. */
+/**
+ * `null` removes it. The same map when nothing differs, the zone hides nothing or it is invalid.
+ */
 export function setZoneClue(map: GridMap, id: string, clue: Clue | null): GridMap {
   return withZone(map, id, (zone) => {
     if (clue === null) {

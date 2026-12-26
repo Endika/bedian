@@ -4,10 +4,7 @@ import { buildNotesPrompt } from './sessionSummaryPrompt.ts';
 import { type SessionLine, transcriptOf } from './sessionTranscript.ts';
 import type { TextModel } from './TextModel.ts';
 
-/**
- * The notes of the session that is being played, for the game master only: the ones before with what `lines` add to
- * them. Null when the model does not answer; lines that tell nothing leave the notes as they were, with no call.
- */
+/** Null when the model does not answer; lines that tell nothing make no call. */
 export async function writeNotes(
   deps: { model: TextModel },
   input: { notes: string; lines: readonly SessionLine[] },

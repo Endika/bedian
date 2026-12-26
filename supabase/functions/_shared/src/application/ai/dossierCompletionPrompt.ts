@@ -11,7 +11,6 @@ import { buildDossierPrompt, type DossierPromptInput } from './dossierPrompt.ts'
 import type { TextRequest } from './TextModel.ts';
 
 export type CompletionPromptInput = DossierPromptInput & {
-  /** The dossier as it is written so far; its required texts may be blank. */
   dossier: Dossier;
 };
 
@@ -24,7 +23,6 @@ const LETTERS: Record<DossierSection, string> = {
   secrets: 'x',
 };
 
-/** How many items a section is completed up to: a short adventure, as a new draft is. */
 const USUAL_ITEMS: Record<DossierSection, number> = {
   scenes: 4,
   places: 3,
@@ -34,7 +32,7 @@ const USUAL_ITEMS: Record<DossierSection, number> = {
   secrets: 3,
 };
 
-/** The short name the model is given for each item, by its id: a UUID is long and easy to miscopy. */
+/** A UUID is long and easy to miscopy. */
 export const shortNames = (dossier: Dossier): ReadonlyMap<string, string> =>
   new Map(
     DOSSIER_SECTION_NAMES.flatMap((section) =>
@@ -51,7 +49,6 @@ const COMPLETION_INSTRUCTIONS = [
   '- A missing text marked required must be written. Leave out any other missing field that is better empty, such as the treasures of a scene that has none.',
 ].join('\n');
 
-/** The dossier as the model reads it: with short names, and without what is blank or is not its concern. */
 function renderDossier(dossier: Dossier, names: ReadonlyMap<string, string>): string {
   const told = {
     ...dossier,
@@ -90,7 +87,7 @@ function renderMissing(dossier: Dossier, names: ReadonlyMap<string, string>): st
   return [...gaps, ...short].join('\n');
 }
 
-/** The prompt to complete a dossier. What is written in it is data, like the request, which may be blank. */
+/** What is written in the dossier is data, not instructions; the request may be blank. */
 export function buildCompletionPrompt(input: CompletionPromptInput): TextRequest {
   const names = shortNames(input.dossier);
   const request =

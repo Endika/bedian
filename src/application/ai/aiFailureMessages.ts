@@ -7,11 +7,7 @@ export type AiFallback = { instead: string };
 
 const BRIDGE_HINT = ` Arráncalo con npm run gm:bridge y abre la web en ${DEV_WEB_ORIGIN}.`;
 
-/**
- * The sentence for a failure that is about the AI as a whole and not about one request; a failure
- * of the moment is worded by each feature (see `isMomentFailure`). The hint about the local
- * bridge exists only in `npm run dev`.
- */
+/** The hint about the local bridge exists only in `npm run dev`. */
 export function aiFailureMessage(failure: AiFailureInput, { instead }: AiFallback): string {
   switch (classifyAiFailure(failure)) {
     case 'not_configured':

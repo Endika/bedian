@@ -53,34 +53,27 @@ export type ToolId =
   | 'prop'
   | 'ambience';
 
-/** Where the next token comes from: a monster of the compendium or a generic piece with a name of the person's choosing. */
 export type TokenSettings = {
   source: 'generic' | 'compendium';
   name: string;
   category: SizeCategory;
   side: PlaceableSide;
   hidden: boolean;
-  /** The monster picked from the compendium; null for a generic piece. */
   monsterId: string | null;
 };
 
-/** The prop in hand: a catalogue id, or null with nothing in hand, and the turn it is placed at. */
 export type PropSettings = { propId: string | null; rotation: PropRotation };
 
 export type ToolSettings = ShapeOptions & {
   tool: ToolId;
   doorState: DoorState;
   terrain: Terrain;
-  /** The material the floor tool lays: none takes the material away, back to the plain ground. */
   material: FloorChoice;
-  /** Whether the floor tool paints cell by cell under the brush or fills the whole area that joins the cell. */
   floorMode: 'brush' | 'fill';
   brush: Brush;
   zoneKind: ZoneKind;
-  /** Whether the zone tool adds cells to the selected zone or takes them away. */
   zoneMode: 'paint' | 'erase';
   ambienceKind: AmbienceKind;
-  /** 1 to 3. */
   ambienceIntensity: number;
   ambienceMode: 'paint' | 'erase';
   presetId: string;
@@ -135,7 +128,6 @@ export const TOOL_LABELS: Readonly<Record<ToolId, string>> = {
   ambience: 'Ambiente',
 };
 
-/** The tools of the rail, in the order they are laid out and listed in the help. */
 export const TOOL_ORDER: readonly ToolId[] = [
   'select',
   'wall',
@@ -153,7 +145,6 @@ export const TOOL_ORDER: readonly ToolId[] = [
   'prop',
 ];
 
-/** The rail splits its tools by what they do: choose, trace edges, paint cells, put things. */
 export const TOOL_GROUPS: readonly { label: string; tools: readonly ToolId[] }[] = [
   { label: 'Elegir', tools: ['select'] },
   { label: 'Trazar', tools: ['wall', 'door', 'window', 'secretDoor', 'shape', 'eraser'] },
@@ -178,7 +169,6 @@ const EDGE_TOOLS: readonly ToolId[] = ['wall', 'door', 'window', 'secretDoor', '
 
 export const isEdgeTool = (tool: ToolId): boolean => EDGE_TOOLS.includes(tool);
 
-/** The tools that work on whole things instead of on edges, terrain or shapes. */
 export const isEntityTool = (tool: ToolId): boolean =>
   tool !== 'terrain' &&
   tool !== 'floor' &&
@@ -186,7 +176,6 @@ export const isEntityTool = (tool: ToolId): boolean =>
   tool !== 'shape' &&
   !isEdgeTool(tool);
 
-/** The edge an edge tool lays down (nothing, for the eraser). */
 export function edgeOfTool({ tool, doorState }: ToolSettings): Edge {
   switch (tool) {
     case 'wall':
@@ -211,7 +200,6 @@ export const paintTerrainWith = (
   cell: { x: number; y: number },
 ): GridMap => paintTerrain(map, cell, settings.terrain, settings.brush);
 
-/** Paints or erases ambience on the cells under the brush, as the settings say. */
 export const paintAmbienceWith = (
   map: GridMap,
   settings: ToolSettings,
@@ -223,7 +211,6 @@ export const paintAmbienceWith = (
     : paintAmbience(map, cells, settings.ambienceKind, settings.ambienceIntensity);
 };
 
-/** Lays the material of the settings: under the brush, or over the whole area that joins the cell. */
 const paintFloorWith = (
   map: GridMap,
   settings: ToolSettings,
@@ -233,11 +220,10 @@ const paintFloorWith = (
     ? fillFloor(map, cell, settings.material)
     : paintFloor(map, cell, settings.material, settings.brush);
 
-/** Whether a stroke of the tool goes on painting as the pointer moves: a fill is one touch, not a drag. */
+/** A fill is one touch, not a drag. */
 export const paintsAlongStroke = ({ tool, floorMode }: ToolSettings): boolean =>
   !(tool === 'floor' && floorMode === 'fill');
 
-/** What the tools that paint cells do on one: terrain, floor or ambience. */
 export function paintCellWith(
   map: GridMap,
   settings: ToolSettings,
@@ -263,7 +249,6 @@ const PROBLEM_WORDS = {
   overlap: 'ya hay otra ficha',
 } as const;
 
-/** The reason, for people, why a token cannot go where it was asked to. */
 export const placementMessage = (problem: keyof typeof PROBLEM_WORDS): string =>
   `Ahí no cabe: ${PROBLEM_WORDS[problem]}.`;
 
@@ -311,13 +296,11 @@ const PROP_PROBLEM_WORDS: Readonly<Record<PropProblem, string>> = {
   too_many: 'el mapa ya tiene el máximo de objetos',
 };
 
-/** The reason, for people, why a prop cannot lie where it was asked to. */
 export const propProblemMessage = (problem: PropProblem): string =>
   `Ahí no cabe: ${PROP_PROBLEM_WORDS[problem]}.`;
 
 export const EMPTY_HAND_MESSAGE = 'Elige un objeto del catálogo o toca uno ya puesto.';
 
-/** A touch with the prop tool: it picks the prop that is there, or places the one in hand with its top left cell on the cell. */
 function touchWithProp(
   map: GridMap,
   hand: PropSettings,
@@ -346,9 +329,8 @@ function touchWithProp(
 }
 
 /**
- * What one touch of the cell does with the active tool: the selection tool picks what is there; the
- * zone tool paints or erases the selected zone, starting a new one when none is selected; the light
- * and token tools pick what is there or, on an empty cell, place their piece and pick it.
+ * Zone tool: paints or erases the selected zone, or starts one. Light and token tools: pick what is
+ * there, or place and pick on an empty cell.
  */
 export function applyToolAt(
   map: GridMap,
@@ -413,7 +395,6 @@ export function applyToolAt(
   };
 }
 
-/** The map without what is selected. */
 export function removeSelection(map: GridMap, selection: Selection): GridMap {
   switch (selection.type) {
     case 'zone':
@@ -427,7 +408,6 @@ export function removeSelection(map: GridMap, selection: Selection): GridMap {
   }
 }
 
-/** The selection moved so that its top left cell is `to`; zones do not move, and a token or a prop that does not fit stays. */
 export function moveSelection(
   map: GridMap,
   selection: Selection,
@@ -439,7 +419,6 @@ export function moveSelection(
   return map;
 }
 
-/** Why the selection cannot be where it was asked to go, for the person who tried. */
 export function moveBlockedMessage(
   map: GridMap,
   selection: Selection,
@@ -461,11 +440,10 @@ export function moveBlockedMessage(
   return fitsAt(map, 1, to) ? 'Ahí ya hay otra luz.' : placementMessage('outside');
 }
 
-/** Whether a touch on a piece of the map picks it up to be dragged: with the select tool, or the prop tool with nothing in hand. */
+/** Select tool, or prop tool with an empty hand. */
 export const dragsPieces = ({ tool, prop }: ToolSettings): boolean =>
   tool === 'select' || (tool === 'prop' && prop.propId === null);
 
-/** The prop the prop tool has in hand, or null when another tool is in hand or the hand is empty. */
 export const heldProp = ({ tool, prop }: ToolSettings): HeldProp | null =>
   tool === 'prop' && prop.propId !== null ? { propId: prop.propId, rotation: prop.rotation } : null;
 
@@ -473,10 +451,6 @@ const turnedText = (rotation: PropRotation): string => `${rotation}°`;
 
 export type TurnOutcome = { map: GridMap; settings: ToolSettings; message: string } | null;
 
-/**
- * What the turn key does: it turns the prop in hand when there is one, or else the prop that is
- * selected; null when neither is there to turn.
- */
 export function turnProp(
   map: GridMap,
   settings: ToolSettings,

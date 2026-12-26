@@ -1,4 +1,4 @@
-/** The lists of a sentence, joined here because some browsers never turn «y» into «e» nor «o» into «u». */
+/** Some browsers never turn «y» into «e» nor «o» into «u». */
 
 const joined = (items: readonly string[], link: (last: string) => string): string => {
   const last = items.at(-1);
@@ -7,10 +7,10 @@ const joined = (items: readonly string[], link: (last: string) => string): strin
   return rest.length === 0 ? last : `${rest.join(', ')} ${link(last)} ${last}`;
 };
 
-/** «A y B», «A, B y C», and «A e Isla» before the sound of an i. */
+/** «e» before the sound of an i. */
 export const andList = (items: readonly string[]): string =>
   joined(items, (last) => (/^(h?í|i|hi(?![aeo]))/i.test(last) ? 'e' : 'y'));
 
-/** «A o B», «A, B o C», and «A u Oso» before the sound of an o. */
+/** «u» before the sound of an o. */
 export const orList = (items: readonly string[]): string =>
   joined(items, (last) => (/^h?[oó]/i.test(last) ? 'u' : 'o'));

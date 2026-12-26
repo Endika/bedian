@@ -20,12 +20,11 @@ export const DISADVANTAGE: QuickRoll = {
   name: 'Tirar con desventaja: dos d20, te quedas con el más bajo',
 };
 
-/** The longest purpose the server accepts. */
+/** Server limit. */
 export const PURPOSE_MAX_LENGTH = 80;
 
 export const DEFAULT_PURPOSE_LABEL = 'Tirada libre';
 
-/** The sides of the first dice term of a notation, for the die that shakes while the server answers. */
 export function firstSides(notation: string): number {
   const match = /d(%|\d+)/i.exec(notation);
   if (!match) return 20;

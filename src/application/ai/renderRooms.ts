@@ -2,14 +2,13 @@ import type { Cell } from '../../domain/board/edges';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { NamedRoom } from '../../domain/board/rooms';
 
-/** The most rooms a scene tells of. */
 export const MAX_SCENE_ROOMS = 20;
 
 type Known = (index: number) => boolean;
 
 const span = (values: readonly number[]): string => `${Math.min(...values)}-${Math.max(...values)}`;
 
-/** The rooms the party has seen something of, with where each lies and whether the party is in it, so that a room said by its name has a place on the board. */
+/** So a room said by its name has a place on the board. */
 export function describeRooms(
   { width }: Pick<GridMap, 'width'>,
   rooms: readonly NamedRoom[],
@@ -30,7 +29,7 @@ export function describeRooms(
   ].join('\n');
 }
 
-/** What a door is said to lead to from the cell at `index`; a room the party has not seen is marked, for its name is still a secret. */
+/** A room the party has not seen is marked: its name is still a secret. */
 export function roomLabel(rooms: readonly NamedRoom[], index: number, known: Known): string {
   const room = rooms.find(({ cells }) => cells.includes(index));
   if (!room) return 'no named room';

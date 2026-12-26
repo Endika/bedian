@@ -15,10 +15,10 @@ const isRequired = (entry: DossierPending): entry is DossierProblem => entry.kin
 
 const isWarning = (entry: DossierPending): entry is DossierNotice => entry.kind === 'warning';
 
-/** The key of a field a person has been in: the item it is in (none for the general data) and its name. */
+/** `itemId` null is the general data. */
 export const touchKey = (itemId: string | null, field: string): string => `${itemId}|${field}`;
 
-/** What is wrong with a field a person has already been in, in the words of the save; the same rules as saving. */
+/** Only for touched fields; same rules as saving. */
 export function liveFieldError(
   pending: readonly DossierPending[],
   touched: ReadonlySet<string>,
@@ -32,11 +32,9 @@ export function liveFieldError(
   return found ? describeIssue({ path, reason: found.reason }) : null;
 }
 
-/** The fields that block saving, as touched: what a failed save shows all at once. */
 export const requiredKeys = (pending: readonly DossierPending[]): string[] =>
   pending.filter(isRequired).map((entry) => touchKey(entry.target.itemId, entry.target.field!));
 
-/** «Faltan 2 datos obligatorios» and «3 avisos» for the bar: each is null when there are none. */
 export function barCounts(pending: readonly DossierPending[]): {
   required: string | null;
   warned: string | null;
@@ -52,7 +50,6 @@ export function barCounts(pending: readonly DossierPending[]): {
   };
 }
 
-/** Where «go to the first» goes: what blocks saving before what only warns. */
 export const firstRequired = (pending: readonly DossierPending[]): DossierProblem | undefined =>
   pending.find(isRequired);
 
@@ -62,7 +59,7 @@ export const firstToFix = (pending: readonly DossierPending[]): DossierPending |
 export const firstWarning = (pending: readonly DossierPending[]): DossierNotice | undefined =>
   pending.find(isWarning);
 
-/** The same warnings, for the same things, are the same set: what tells whether the owner has already been told. */
+/** Tells whether the owner was already told of these warnings. */
 export const warningsKey = (pending: readonly DossierPending[]): string =>
   pending.filter(isWarning).map(pendingKey).join(';');
 
@@ -73,10 +70,8 @@ const SENTENCES: Readonly<Record<DossierWarning, (n: number, name: string) => st
   place_unused: (_n, name) => `El lugar "${name}" no se usa en ninguna escena ni encuentro`,
 };
 
-/** How many warnings are listed before the rest are only counted. */
 export const LISTED_WARNINGS = 6;
 
-/** The warnings in plain words, grouped by what is missing and capped: the rest is counted in `more`. */
 export function warningLines(
   draft: Dossier,
   pending: readonly DossierPending[],

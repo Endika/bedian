@@ -20,7 +20,6 @@ export interface SheetSpell {
   readonly description: string;
 }
 
-/** One source of spells: a class, the species or a feat, with the ability it casts with when it has one. */
 export interface SheetSpellGroup {
   readonly id: string;
   readonly title: string;
@@ -30,11 +29,10 @@ export interface SheetSpellGroup {
   readonly cantrips: readonly SheetSpell[];
   readonly prepared: readonly SheetSpell[];
   readonly spellbook: readonly SheetSpell[];
-  /** Those the character always has ready, as a subclass or the species gives them. */
   readonly granted: readonly SheetSpell[];
 }
 
-/** Something spent and given back between rests; its key says where the character keeps what it has spent. */
+/** `key` says where the character keeps what is spent. */
 export interface SheetCounter {
   readonly key: string;
   readonly title: string;
@@ -45,11 +43,9 @@ export interface SheetCounter {
 export interface SheetSpellcasting {
   readonly groups: readonly SheetSpellGroup[];
   readonly slots: readonly SlotPool[];
-  /** What is counted apart from the slots, such as a spell cast without one. */
   readonly counters: readonly SheetCounter[];
-  /** The spells cast without a slot as often as one wants. */
   readonly atWill: readonly string[];
-  /** Armor the character is not trained with stops spellcasting. */
+  /** Untrained armor stops spellcasting. */
   readonly blocked: boolean;
 }
 
@@ -91,7 +87,6 @@ function groupOf(
   };
 }
 
-/** The spells of the character by source, the slots it has and whether its armor lets it cast. */
 export function spellcastingOf(
   {
     spellSources,

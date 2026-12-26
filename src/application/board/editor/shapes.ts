@@ -15,21 +15,19 @@ import { andList } from '../../shared/lists';
 import { paintDiagonalCells, paintShape, paintTerrainCells } from './commands/paint';
 import type { Layout, Point } from './snapToEdge';
 
-/** What the shape tool draws: a straight line of edges, a ring of them, a stretch of a ring, a solid disc of cells, or a run of cells crossed by a diagonal wall. */
+/** `disc` is solid cells; `diagonal` a run of cells crossed by a diagonal wall. */
 export type ShapeKind = 'line' | 'circle' | 'arc' | 'disc' | 'diagonal';
 
-/** What the edges of a line, circle or arc are: doors make no sense along a long run. */
 export type ShapeEdge = 'wall' | 'window';
 
 export type ShapeOptions = {
   shape: ShapeKind;
   shapeEdge: ShapeEdge;
-  /** Where an arc starts and ends, in whole degrees clockwise from east. */
+  /** Whole degrees, clockwise from east. */
   arcFrom: number;
   arcTo: number;
-  /** Whether a wall line, circle or arc cuts its steps with diagonal walls; windows have none, so they stay a staircase. */
+  /** Windows have no diagonal, so they stay a staircase. */
   smooth: boolean;
-  /** The wall the diagonal shape lays across each cell; none takes it away. */
   diagonal: Diagonal;
 };
 
@@ -56,7 +54,6 @@ export type ShapeOutcome = { map: GridMap; message: string };
 
 export const NOTHING_TO_DRAW_MESSAGE = 'Arrastra más lejos para trazar la forma.';
 
-/** The corner of the grid nearest to a point in map pixels, kept on the map. */
 export function cornerAt(point: Point, { width, height, cellPx }: Layout): Cell {
   return {
     x: clamp(Math.round(point.x / cellPx), 0, width),
@@ -64,10 +61,7 @@ export function cornerAt(point: Point, { width, height, cellPx }: Layout): Cell 
   };
 }
 
-/**
- * The centre a press takes, in half cells: the middle of a cell or a corner of the grid, whichever is
- * nearer, so a press inside a cell centres the shape on it and a press by a corner centres it there.
- */
+/** In half cells: cell middle or grid corner, whichever is nearer. */
 export function centreAt(point: Point, { width, height, cellPx }: Layout): Centre {
   const u = clamp(point.x / cellPx, 0, width);
   const v = clamp(point.y / cellPx, 0, height);
@@ -79,7 +73,6 @@ export function centreAt(point: Point, { width, height, cellPx }: Layout): Centr
 
 const count = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
 
-/** A radius in half cells, as people say it: 3 or 2,5. */
 const radiusText = (radius2: number): string =>
   radius2 % 2 === 0 ? `${radius2 / 2}` : `${(radius2 - 1) / 2},5`;
 
@@ -103,12 +96,10 @@ function laidShape(
   return { map: next, message: `${title}: ${andList(parts)}${of}.` };
 }
 
-/** Whether the shape is cut with diagonal walls: only walls have a diagonal, so windows keep the staircase. */
 const smooths = (options: ShapeOptions): boolean => options.smooth && options.shapeEdge === 'wall';
 
 const staircase = (edges: EdgeAddress[]): SmoothShape => ({ edges, diagonals: [] });
 
-/** The cell under a point in map pixels, kept on the map. */
 const cellUnder = (point: Point, { width, height, cellPx }: Layout): Cell => ({
   x: clamp(Math.floor(point.x / cellPx), 0, width - 1),
   y: clamp(Math.floor(point.y / cellPx), 0, height - 1),
@@ -135,11 +126,8 @@ function crossedCells(
 }
 
 /**
- * The map with the shape drawn from the point where the pointer pressed to the point where it is now
- * (map pixels): a line between the two nearest corners, or a circle, arc or disc centred on the press
- * with the drag as its radius, in steps of half a cell. The circle and the arc are rings of edges (cut with diagonal walls when `smooth` is on and they are walls), the
- * disc turns its cells into impassable terrain, and the diagonal crosses the cells from the one pressed to the
- * one where the pointer is, in a straight run, with a wall from corner to corner. The same map, with a message, when there is nothing to draw.
+ * Points in map pixels; radius steps of half a cell. A disc becomes impassable terrain. The same
+ * map, with a message, when there is nothing to draw.
  */
 export function drawShape(
   map: GridMap,

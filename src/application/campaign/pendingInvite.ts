@@ -1,9 +1,6 @@
 export const PENDING_INVITE_KEY = 'bedian:pending-invite';
 
-/**
- * The token of an invitation while the person signs in and comes back. It lives in the tab only,
- * and in memory when the browser refuses storage.
- */
+/** Lives in the tab only, or in memory when the browser refuses storage. */
 export function createPendingInvite(storage: Storage | null) {
   let memory: string | null = null;
   return {

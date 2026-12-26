@@ -5,7 +5,6 @@ import { plural } from '../shared/plural.ts';
 
 export type AwardContent = AwardLine & { readonly who: readonly string[] };
 
-/** What the table reads when somebody gets something of the game or gives it up. */
 export function awardText({ who, of, what, amount }: AwardContent): string {
   const names = andList(who);
   const many = Math.abs(amount);

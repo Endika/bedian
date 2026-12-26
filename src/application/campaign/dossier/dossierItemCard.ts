@@ -5,7 +5,7 @@ import { type StateBadge, stateBadge } from './dossierSummaryMessages';
 
 const MAX_SNIPPET = 60;
 
-/** The state of one item as a badge: what it lacks comes before what only deserves a look. */
+/** What it lacks comes before what only deserves a look. */
 export function itemBadge(status: ItemStatus): StateBadge {
   const problems = status.problems.length;
   const warnings = status.warnings.length;
@@ -25,7 +25,6 @@ const placeName = (name: string): string => snippet(name, 'sin nombre');
 
 export type PlaceUse = { section: 'scenes' | 'encounters'; id: string; label: string };
 
-/** The scenes and encounters that happen in a place, in the order of the dossier. */
 export function placeUses(dossier: Dossier, placeId: string): PlaceUse[] {
   return [
     ...dossier.scenes.flatMap((scene, index) =>
@@ -41,13 +40,11 @@ export function placeUses(dossier: Dossier, placeId: string): PlaceUse[] {
   ];
 }
 
-/** Where a place is used, as «Escena 1, Encuentro 2», or that it is not used. */
 function usedIn(dossier: Dossier, placeId: string): string {
   const uses = placeUses(dossier, placeId);
   return uses.length > 0 ? `Aparece en: ${uses.map((use) => use.label).join(', ')}` : 'Sin uso';
 }
 
-/** The scenes where a person or a treasure appears, after its own line, or nothing when there are none. */
 function castMeta(dossier: Dossier, section: CastSection, id: string): string {
   const scenes = dossier.scenes.flatMap((scene, index) =>
     scene[CAST_FIELDS[section]].includes(id) ? [`Escena ${index + 1}`] : [],
@@ -79,7 +76,6 @@ const SECTION_META: {
   secrets: (_, secret) => snippet(secret.revealWhen, 'Sin momento de revelación'),
 };
 
-/** The short line under the name of every item card of a section, in the order of the section. */
 export function itemMetas(dossier: Dossier, section: ItemSection): string[] {
   const meta = SECTION_META[section] as (dossier: Dossier, item: unknown) => string;
   return dossier[section].map((item) => meta(dossier, item));

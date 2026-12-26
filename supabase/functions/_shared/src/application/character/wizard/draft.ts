@@ -22,10 +22,9 @@ export type AbilityMethod = 'standard-array' | 'point-buy' | 'rolled';
 
 export type ByAbility<T> = Readonly<Record<AbilityId, T>>;
 
-/** How the background raises the scores: +2 and +1, or +1 on the three it offers. */
+/** +2 and +1, or +1 to each of the three the background offers. */
 export type IncreaseMode = 'two-one' | 'one-one-one';
 
-/** What was picked for an origin feat: the spell list and ability of Magic Initiate, or the skills of Skilled. */
 export interface FeatDraft {
   readonly listClassId: string | null;
   readonly abilityId: AbilityId | null;
@@ -54,12 +53,9 @@ export interface PurchaseDraft {
   readonly quantity: number;
 }
 
-/**
- * What the person has picked so far, as plain data that survives a reload. Nothing here is derived:
- * the character, its numbers and its problems are worked out from the draft and the profile.
- */
+/** Only picks, as plain data that survives a reload; nothing derived. */
 export interface WizardDraft {
-  /** Where the dice of a rolled method come from, so that a reload shows the same dice. */
+  /** So a reload shows the same dice. */
   readonly seed: number;
   readonly characterId: string;
   readonly classId: string | null;
@@ -70,7 +66,6 @@ export interface WizardDraft {
   readonly alignmentId: string | null;
   readonly languageIds: readonly string[];
   readonly method: AbilityMethod;
-  /** For the array and the rolled scores: the index of the score each ability takes. */
   readonly slots: ByAbility<number | null>;
   readonly pointBuy: ByAbility<number>;
   readonly increaseMode: IncreaseMode;
@@ -86,7 +81,6 @@ export interface WizardDraft {
   readonly speciesFeat: FeatDraft;
   readonly classPackageId: string | null;
   readonly backgroundPackageId: string | null;
-  /** The item taken for each category of item a package gives, by category id. */
   readonly categoryItems: Readonly<Record<string, string>>;
   readonly purchases: readonly PurchaseDraft[];
   readonly spells: SpellDraft;
@@ -95,21 +89,20 @@ export interface WizardDraft {
   readonly personality: PersonalityDraft;
 }
 
-/** The choice that, when changed, takes the picks that depended on it away. */
+/** Changing it drops the picks that depended on it. */
 export type RootChoice = 'class' | 'background' | 'species';
 
 export interface Cleared {
   readonly cause: RootChoice;
-  /** The picks that went, in Spanish, so the person knows what to do again. */
   readonly fields: readonly string[];
 }
 
 export interface WizardState {
   readonly draft: WizardDraft;
-  /** What the last change of class, background or species took away; null for anything else. */
+  /** Null unless the last change was of class, background or species. */
   readonly cleared: Cleared | null;
   readonly step: StepId;
-  /** The steps the person has been in, which are the ones the indicator can judge. */
+  /** Only these can be judged by the indicator. */
   readonly visited: readonly StepId[];
 }
 

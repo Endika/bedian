@@ -5,7 +5,7 @@ import type { WizardDraft } from '../draft.ts';
 import { budgetOf, chosenPackages, costOf, packagesOf } from '../equipment.ts';
 import { backgroundOf } from '../origin.ts';
 
-/** The picks of the items a package asks for, without the categories that only the other package uses. */
+/** Drops categories only the other package uses. */
 export function withoutCategories(
   items: WizardDraft['categoryItems'],
   gone: readonly string[],
@@ -31,7 +31,7 @@ export function setPackage(
     : { ...draft, backgroundPackageId: id };
 }
 
-/** The category of tools the background gives the pick of, which the equipment it gives takes the same tool from. */
+/** The equipment gives the same tool as picked from this category. */
 export function toolCategoryOf(draft: WizardDraft, profile: RuleProfile): string | null {
   const background = backgroundOf(profile, draft.backgroundId);
   return background !== null && 'categoryId' in background.toolProficiency

@@ -33,9 +33,8 @@ function keptCells<T extends { cells: readonly number[] }>(
 }
 
 /**
- * The map at a new size. Everything that still fits stays where it is (the new border edges are the
- * ones that were already at those lines); what falls outside is dropped, and a light whose token
- * was dropped stays as a fixed light. The same map when the size is the same or out of range.
+ * What falls outside is dropped; a light whose token was dropped stays as a fixed light. The same
+ * map when the size is unchanged or out of range.
  */
 export function resizeMap(map: GridMap, width: number, height: number): GridMap {
   if (!isSide(width) || !isSide(height)) return map;
@@ -110,18 +109,13 @@ export const setAmbientLight = (map: GridMap, ambientLight: AmbientLight): GridM
 
 export const toggleFog = (map: GridMap): GridMap => ({ ...map, fog: !map.fog });
 
-/** The map showing or hiding its own grid on the table; the same map when it already does. */
 export const setGridShown = (map: GridMap, gridShown: boolean): GridMap =>
   map.gridShown === gridShown ? map : { ...map, gridShown };
 
-/** The map showing or hiding its own walls on the table; the same map when it already does. */
 export const setWallsShown = (map: GridMap, wallsShown: boolean): GridMap =>
   map.wallsShown === wallsShown ? map : { ...map, wallsShown };
 
-/**
- * The map as the editor draws it: with its grid and walls, which placing walls needs, unless the game
- * master previews the table, which draws them as the table will.
- */
+/** Placing walls needs the grid and walls shown, except in the table preview. */
 export const asDrawnInEditor = (map: GridMap, preview: boolean): GridMap =>
   preview || (map.gridShown && map.wallsShown)
     ? map
@@ -130,18 +124,16 @@ export const asDrawnInEditor = (map: GridMap, preview: boolean): GridMap =>
 const sameGrid = (a: GridMap['grid'], b: GridMap['grid']): boolean =>
   a.cellPx === b.cellPx && a.offsetX === b.offsetX && a.offsetY === b.offsetY;
 
-/** The picture under the grid, with the grid placed on it; the same map when the id is not a stored file's or the grid is not valid. */
+/** The same map when the id is not a stored file's or the grid is invalid. */
 export function setBackground(map: GridMap, assetId: string, grid: GridMap['grid']): GridMap {
   const current = map.background;
   if (current?.assetId === assetId && sameGrid(map.grid, grid)) return map;
   return accepted({ ...map, background: { assetId }, grid }, map);
 }
 
-/** The map with no picture under the grid; the grid stays as it is. */
 export const clearBackground = (map: GridMap): GridMap =>
   map.background === null ? map : { ...map, background: null };
 
-/** Places the grid on the picture; the same map when it is already there or the grid is not valid. */
 export function setGrid(map: GridMap, grid: GridMap['grid']): GridMap {
   if (sameGrid(map.grid, grid)) return map;
   return accepted({ ...map, grid }, map);

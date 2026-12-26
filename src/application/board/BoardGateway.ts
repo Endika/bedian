@@ -11,8 +11,5 @@ export type * from './gateway/secrets';
 export type * from './gateway/terrain';
 export * from './gateway/tokens';
 
-/**
- * Moves happen on the server, never here: the screen shows the walk, sends it, and goes back to what
- * the server says if it refuses or if there is no connection. Nothing is applied beforehand.
- */
+/** Moves happen on the server: nothing is applied beforehand. */
 export type BoardGateway = BoardPlay & BoardTerrain & BoardSecrets & BoardTokens & CampaignBoards;

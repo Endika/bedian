@@ -21,13 +21,10 @@ import { type Picks, picksOf, requestsFor, standingPicks } from './requests.ts';
 import type { LevelUpState, LevelUpStep } from './state.ts';
 
 export interface LevelUpPlan {
-  /** The option of the class picked; null until one is. */
   readonly option: ClassAdvancementOption | null;
   readonly requests: readonly FeatureChoiceRequest[];
   readonly steps: readonly LevelUpStep[];
-  /** Whether the weapons the class lets the character master are to be picked again. */
   readonly masteries: boolean;
-  /** The spell limits to pick spells against; null when the class has nothing new to pick. */
   readonly spells: ClassSpellLimits | null;
 }
 
@@ -108,7 +105,7 @@ const isAlternative = (requests: readonly FeatureChoiceRequest[], id: string): b
     ({ choice }) => choice.kind === 'feat' && choice.alternatives.some((trait) => trait.id === id),
   );
 
-/** The choice the domain takes: only what the level asks for, with the hit points fixed until a roll is made. */
+/** Only what the level asks for; hit points are fixed until a roll is made. */
 export function choiceOf(state: LevelUpState, plan: LevelUpPlan): LevelUpChoice {
   const option = plan.option as ClassAdvancementOption;
   const feats = pickedFeatIds(plan.requests, state.picks);
@@ -155,7 +152,6 @@ function requestReady(
     });
 }
 
-/** Whether the person has picked everything the step asks, so that the next one may open. */
 export function stepReady(
   step: LevelUpStep,
   state: LevelUpState,
@@ -194,7 +190,7 @@ export function stepReady(
   }
 }
 
-/** What the subclass gives the character for free at the level, which the picks of spells leave out. */
+/** Free from the subclass, so left out of the spell picks. */
 export function grantedSpellIds(
   character: Character,
   option: ClassAdvancementOption,
@@ -215,7 +211,6 @@ export function grantedSpellIds(
     .advancement.alwaysPreparedSpellIds(definition, effective, option.newLevel, picked);
 }
 
-/** The spells a class can pick from at the level, by the list of the class and the levels its slots reach, without those it already has for free. */
 export function spellChoicesOf(
   profile: RuleProfile,
   limits: ClassSpellLimits,

@@ -23,33 +23,28 @@ import { bounded, uuid } from './readers';
 export type GameActor =
   { kind: 'person'; userId: string } | { kind: 'ai_gm' } | { kind: 'companion'; seatId: string };
 
-/** A session of the table starts or ends. */
 export type SessionStep = 'start' | 'end';
 
 export type RestWhat = 'long' | 'short' | 'sleepless' | 'spent';
 
-/** What one person of the table got from a rest, as the line of the record says it. */
 export type RestedPerson = {
   name: string;
-  /** The hit points it gained, or null when it gained none. */
+  /** Null when it gained none. */
   hp: number | null;
   exhaustion: { from: number; to: number } | null;
-  /** Whether it was only got up from being stable, with no other benefit. */
+  /** Only woken from stable, nothing else. */
   wakes: boolean;
-  /** The sides of the hit die it spent, for a line of a die spent. */
   die: number | null;
-  /** How much of the food and of the water it needed it had, for a table that counts them. */
+  /** Share of the need it had. */
   food?: Share;
   water?: Share;
-  /** The saving throw that hunger asked of it: what it rolled and what it had to reach. */
   save?: { total: number; dc: number };
-  /** The saving throw that a night without sleep asked of it: what it rolled and what it had to reach. */
   sleepSave?: { total: number; dc: number };
-  /** That it died of hunger, thirst or lack of sleep. */
+  /** Of hunger, thirst or lack of sleep. */
   dies?: true;
 };
 
-/** What a rest of a table that counts food and water says of the group. */
+/** Only for a table that counts food and water. */
 export type RestNeeds = { rations: number; foodHere: boolean; waterNear: boolean };
 
 export type EventVisibility = 'all' | 'gm' | 'person';
@@ -65,36 +60,34 @@ export type EventContent =
       spec: string;
       purpose: string;
       sealed: true;
-      /** Who may read the result: the gms, or only the person who rolled. */
+      /** Gms only, or only the roller. */
       hidden: 'gm' | 'self';
     }
   | { kind: 'speech'; tokenId: string; name: string; text: string }
   | ({ kind: 'roll'; rollId: string; spec: string; purpose: string; sealed: false } & Open)
   | ({ kind: 'roll_revealed'; rollId: string } & Open)
   | { kind: 'session'; step: SessionStep; number: number }
-  /** Who runs the game from here on: the line the database writes when the mode of the game master changes. */
+  /** Written by the database when the mode changes. */
   | { kind: 'gm_mode'; mode: GmMode }
-  /** The group rested, or one person spent a hit die of a short rest: what each person got. */
   | {
       kind: 'rest';
       what: RestWhat;
-      /** The day it was made on; the first of the days a journey closed. */
+      /** For a journey, the first day it closed. */
       day: number;
-      /** The days a journey closed in a row, when it was more than one. */
+      /** Only when more than one. */
       days?: number;
       who: RestedPerson[];
-      /** Whether something stopped the rest. */
+      /** Whether something stopped it. */
       interrupted: boolean;
       needs?: RestNeeds;
     }
-  /** What the story gave somebody or took from them, already on their sheet. */
   | ({ kind: 'award' } & AwardContent)
-  /** The story wants to go to a place of the dossier that has no map; only the game master reads it. */
+  /** Only the game master reads it. */
   | { kind: 'map_wanted'; placeId: string; companionIds: readonly string[] }
   | CombatContent;
 
 export type GameEvent = {
-  /** The place of the event in the record of its table: later events have larger numbers. */
+  /** Later events have larger numbers. */
   seq: number;
   actor: GameActor;
   visibility: EventVisibility;
@@ -102,7 +95,6 @@ export type GameEvent = {
   content: EventContent;
 };
 
-/** The columns of a row of `game_events` the client reads, in the order it asks for them. */
 export const EVENT_COLUMNS =
   'seq, actor_kind, actor_user_id, actor_seat_id, kind, visibility, body, created_at';
 
@@ -153,7 +145,6 @@ const sessionLine = shape({ step: literal<SessionStep>('start', 'end'), number: 
 
 const gmModeLine = shape({ mode: literal<GmMode>(...GM_MODES) });
 
-/** A line of what somebody got or gave up, as the record holds it. */
 export const awardLine: Parser<AwardContent> = shape({
   who: list(bounded(1, 80)),
   of: literal<AwardContent['of']>('coins', 'item', 'xp', 'spell', 'free-spell', 'slots', 'sorcery'),
@@ -180,7 +171,7 @@ const share = literal<Share>('all', 'half', 'little', 'none');
 
 const saveRoll = shape({ total: integer, dc: integer });
 
-/** The part of a line that only a table that counts food and water writes: absent when the line does not say it. */
+/** Absent when the line does not say it. */
 const presentOf = <T, K extends string>(
   value: Record<string, unknown>,
   key: K,
@@ -295,7 +286,7 @@ const unknownKind: Parser<never> = () => {
   throw new Mismatch();
 };
 
-/** The event of a row; a kind this version does not know is a mismatch. */
+/** An unknown kind is a mismatch. */
 const eventOf: Parser<GameEvent> = (value) => {
   const row = envelope(value);
   const body = (Object.hasOwn(BODIES, row.kind) ? BODIES[row.kind] : undefined) ?? unknownKind;
@@ -309,9 +300,8 @@ const eventOf: Parser<GameEvent> = (value) => {
 };
 
 /**
- * One row as the client reads it. A row it cannot make sense of (a kind it does not know, or a
- * known one in a shape it does not expect) has no event, but its number still counts, so that one
- * odd row never hides the rest of the record. Only a row with no number is unreadable.
+ * An unreadable row has no event but its number counts, so it never hides the rest. Only a row
+ * without number is unreadable.
  */
 const rowOf: Parser<Read> = (value) => {
   const seq = seqOf(value);
@@ -322,27 +312,25 @@ const rowOf: Parser<Read> = (value) => {
   }
 };
 
-/** The event a row holds, or null if it is unreadable or of a kind this version does not know. */
+/** Null if unreadable or unknown. */
 export const gameEventFromRow = (value: unknown): GameEvent | null =>
   readOrNull(rowOf, value)?.event ?? null;
 
-/** How many events a page holds at most. */
 export const EVENT_PAGE_SIZE = 50;
 
-/** How many new events one look for them returns at most; more are picked up by the next look. */
+/** More are picked up by the next look. */
 export const NEWER_LIMIT = 200;
 
-/** The events of some rows, in the order of the rows, and the numbers of the first and last of them. */
+/** `first` and `last` are row numbers. */
 export type EventRows = {
-  /** Kinds this version cannot show are left out, but they still count for the numbers. */
+  /** Unknown kinds are left out but still count for numbers. */
   events: readonly GameEvent[];
-  /** How many rows there were, the unknown ones included. */
   count: number;
   first: number | null;
   last: number | null;
 };
 
-/** Reads rows in the order given, or returns null if the answer is not a list of rows with numbers. */
+/** Null if not a list of numbered rows. */
 export function readRows(rows: unknown): EventRows | null {
   if (!Array.isArray(rows)) return null;
   const reads = rows.map((row) => readOrNull(rowOf, row));
@@ -356,12 +344,11 @@ export function readRows(rows: unknown): EventRows | null {
   };
 }
 
-/** A page of the record, oldest event first. */
 export type EventPage = {
   events: readonly GameEvent[];
-  /** The number to ask `before` with for the older events, or null when there are none. */
+  /** To pass as `before`; null when there are none. */
   older: number | null;
-  /** The number of the newest event seen, or null if the record is empty. */
+  /** Null when the record is empty. */
   newest: number | null;
 };
 

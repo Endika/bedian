@@ -36,8 +36,8 @@ export type EditorState = {
 };
 
 /**
- * `handled` says whether the key meant something to the editor, so the browser must not act on it too;
- * a handled key always comes with what to tell people who cannot see the canvas.
+ * `handled`: the browser must not act on the key; it always comes with a message for screen
+ * readers.
  */
 export type KeyOutcome = EditorState &
   ({ handled: false; message: null } | { handled: true; message: string });
@@ -58,7 +58,6 @@ const SIDE_NAMES: Readonly<Record<Side, string>> = {
   west: 'oeste',
 };
 
-/** Letters that choose a tool, as the page documents them. */
 export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
   e: 'select',
   z: 'zone',
@@ -78,17 +77,14 @@ export const TOOL_KEYS: Readonly<Record<string, ToolId>> = {
 
 export const BRUSH_KEY = 'b';
 
-/** Turns the prop in hand, or the prop that is selected, a quarter turn. */
 const TURN_KEY = 'r';
 
-/** What a tool that paints cells paints, for the message when an arrow is pressed with Shift. */
 const PAINTED_THING = {
   terrain: 'el terreno',
   floor: 'el suelo',
   ambience: 'el ambiente',
 } as const;
 
-/** The border of a cell on one of its sides. */
 export function sideAddress(width: number, cell: Cell, side: Side): EdgeAddress {
   switch (side) {
     case 'north':
@@ -109,7 +105,6 @@ const place = (cell: Cell): string => `columna ${cell.x + 1}, fila ${cell.y + 1}
 
 export type Shortcut = 'undo' | 'redo';
 
-/** Ctrl+Z undoes; Ctrl+Y and Ctrl+Shift+Z redo. */
 export function shortcutOf({ key, shift, ctrl }: KeyInput): Shortcut | null {
   if (!ctrl) return null;
   const letter = key.toLowerCase();
@@ -122,7 +117,6 @@ type Arrow = (typeof ARROWS)[string];
 
 const say = (idle: Idle, message: string): KeyOutcome => ({ ...idle, handled: true, message });
 
-/** A change of the map, or the words for one that leaves it as it was. */
 const changed = (idle: Idle, map: GridMap, where: string, done: string): KeyOutcome =>
   say({ ...idle, map }, map === idle.map ? `Ya estaba así: ${where}.` : done);
 
@@ -152,7 +146,6 @@ function pressShiftArrow(idle: Idle, arrow: Arrow): KeyOutcome {
   );
 }
 
-/** What has been painted, without the cell. */
 function paintedWith(settings: ToolSettings): string {
   if (settings.tool === 'ambience') {
     const label = AMBIENCE_LABELS[settings.ambienceKind];
@@ -168,7 +161,6 @@ function paintedWith(settings: ToolSettings): string {
   return `Terreno ${TERRAIN_LABELS[settings.terrain].toLowerCase()} en`;
 }
 
-/** Space or Enter: the active tool on the cursor cell. */
 function applyTool(idle: Idle, newId: () => string): KeyOutcome {
   const { map, cursor, settings, selection } = idle;
   if (isEdgeTool(settings.tool)) {
@@ -209,10 +201,7 @@ function pressLetter(idle: Idle, letter: string): KeyOutcome {
 }
 
 /**
- * What a key does on the canvas: arrows move the cursor cell, Shift+arrow puts the active edge tool on
- * that side of the cursor cell (or moves the selected token, light or prop one cell), Space or Enter uses the
- * active tool on the cursor cell, Delete removes the selection and Escape drops it, the letters of
- * `TOOL_KEYS` choose a tool and B switches the terrain brush between 1 and 3 cells.
+ * Shift+arrow puts an edge tool on that side of the cursor cell, or moves the selection one cell.
  */
 export function pressKey(state: EditorState, input: KeyInput, newId: () => string): KeyOutcome {
   const { map, settings } = state;
@@ -241,7 +230,6 @@ export function pressKey(state: EditorState, input: KeyInput, newId: () => strin
   return pressLetter(idle, input.key.toLowerCase());
 }
 
-/** Shift+arrow with a tool that works on things: moves the selected token, light or prop one cell and takes the cursor along. */
 function nudge(idle: Idle, arrow: Arrow): KeyOutcome {
   const { map, selection } = idle;
   if (!selection || selection.type === 'zone') {

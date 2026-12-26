@@ -3,7 +3,6 @@ import { type GridMap, SECRET_DOOR_DC, SECRET_DOOR_NAME } from '../../../domain/
 import { createZone, updateZone } from './commands/zones';
 import { nextNumberedZoneName } from './entities';
 
-/** The cells of the map on either side of an edge: two, or one for an edge on the border. */
 function cellsBeside(map: GridMap, { axis, index }: EdgeAddress): number[] {
   const { width, height } = map;
   const across = axis === 'horizontal' ? width : width + 1;
@@ -24,7 +23,6 @@ function cellsBeside(map: GridMap, { axis, index }: EdgeAddress): number[] {
     .map((side) => side.y * width + side.x);
 }
 
-/** The cells beside each secret door of the map. */
 function secretDoors(map: GridMap): number[][] {
   return (['horizontal', 'vertical'] as const).flatMap((axis) =>
     map.edges[axis].flatMap((edge, index) =>
@@ -33,22 +31,17 @@ function secretDoors(map: GridMap): number[][] {
   );
 }
 
-/** Whether a find could reveal the door beside these cells: a secret zone with a difficulty touches one of them. */
+/** A find reveals a door only through a secret zone with a difficulty beside it. */
 const hasFinder = (map: GridMap, cells: readonly number[]): boolean =>
   map.zones.some(
     (zone) =>
       zone.kind === 'secret' && zone.dc !== null && cells.some((cell) => zone.cells.includes(cell)),
   );
 
-/** How many secret doors no find could reveal yet: the game master would have to open them by hand. */
 export const unfindableDoors = (map: GridMap): number =>
   secretDoors(map).filter((cells) => !hasFinder(map, cells)).length;
 
-/**
- * The map with a `secret` zone, with a difficulty of `SECRET_DOOR_DC`, on the cells beside each secret door that
- * could not be found, so that whoever notices it is told and the door appears. A zone that already reaches
- * a door, one that was there or one made for the door before it, is enough for it.
- */
+/** A zone already reaching a door is enough for it. */
 export function makeDoorsFindable(map: GridMap, newId: () => string): GridMap {
   return secretDoors(map).reduce((current, cells) => {
     if (hasFinder(current, cells)) return current;

@@ -19,7 +19,6 @@ const MAX_ENTRY = 80;
 const MAX_TARGETS = 20;
 const ECONOMY = oneOf(['action', 'bonus', 'reaction'], 'What it spends; the action when omitted');
 
-/** What a creature does in its turn of a combat. */
 export const COMBAT_TOOLS: readonly GmTool[] = [
   {
     name: 'attack',

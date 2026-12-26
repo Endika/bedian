@@ -21,21 +21,19 @@ export type StartAdventureDeps = {
   dossiers: Pick<DossierRepository, 'load' | 'currentScene'>;
   gm: Pick<GmGateway, 'openStory'>;
   sessions: Pick<SessionGateway, 'start'>;
-  /** Takes the table and the party to the place of the trip, as the AI's table does. */
   travel(trip: Trip): Promise<SceneOutcome>;
-  /** Told what is being done as each step starts. */
   progress(message: string): void;
 };
 
 /**
- * `boardId` is the board the table was taken to, null when this call did not take it anywhere. `mapless` is the
- * first place of the adventure when it has no map to go to.
+ * `boardId` null when this call took the table nowhere; `mapless` is the first place when it has no
+ * map.
  */
 export type StartOutcome =
   | { ok: true; boardId: string | null }
   | { ok: false; message: string; boardId: string | null; mapless?: DossierPlace };
 
-/** The trip to the first place of the first scene, or null when that scene has no place with a map. */
+/** Null when the first scene has no place with a map. */
 function firstTrip(dossier: Dossier, owned: readonly MapSummary[]): Trip | null {
   const [scene] = scenePicker(dossier, owned, null);
   const place = scene?.places.find((one): one is BarPlace => one.mapId !== null);
@@ -50,15 +48,13 @@ function firstTrip(dossier: Dossier, owned: readonly MapSummary[]): Trip | null 
     : null;
 }
 
-/** The place the first scene begins at. */
 const firstPlace = ({ scenes, places }: Dossier): DossierPlace | undefined =>
   places.find(({ id }) => id === scenes[0]?.placeIds[0]);
 
 /**
- * Starts the adventure of a table the AI runs: the table and the party go to the first place of the first
- * scene, then the AI tells the opening. A scene already noted as current means the trip is done, so a retry
- * after a failure of the opening goes straight to it; a story already open counts as done. The opening is told
- * inside a session, so its summary has it; a session that cannot be opened does not hold the story back.
+ * A scene already noted means the trip is done, so a retry goes straight to the opening; an open
+ * story counts as done. Told inside a session so its summary has it; failing to open one holds
+ * nothing.
  */
 export async function startAdventure(
   deps: StartAdventureDeps,

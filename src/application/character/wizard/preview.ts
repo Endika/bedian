@@ -8,11 +8,9 @@ import type { WizardDraft } from './draft';
 
 export interface Preview {
   readonly character: Character | null;
-  /** The numbers of the sheet; null while the profile cannot work the draft out. */
   readonly stats: DerivedStats | null;
 }
 
-/** The character and the sheet the draft makes so far, as complete as it can be. */
 export function previewDraft(draft: WizardDraft, profile: RuleProfile): Preview {
   const character = buildCharacter(draft, profile);
   return {

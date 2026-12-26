@@ -32,43 +32,32 @@ import {
   type ToolSettings,
 } from './tools';
 
-/** How far, in cells, a stroke must go before its direction is read. */
 const AXIS_LOCK_CELLS = 0.5;
 
 type MovableSelection = Selection & { type: 'token' | 'light' | 'prop' };
 
-/** What the pointer draws with. */
 export type Hand = { settings: ToolSettings; cellPx: number; newId(): string };
 
-/** The stroke under the pointer, as painted over the map it started from. */
 export type Stroke = {
   readonly base: GridMap;
   readonly map: GridMap;
   readonly origin: Point;
   readonly last: Point;
-  /** The axis a wall settled on once its direction was clear. */
   readonly axis: EdgeAddress['axis'] | null;
-  /** The edges a wall tool has taken so far, for the preview. */
   readonly run: readonly EdgeAddress[];
   readonly selection: Selection | null;
-  /** How far inside the piece the grab was, in cells, when one is being dragged. */
   readonly grab: { dx: number; dy: number } | null;
   readonly message: string | null;
-  /** What was said when the stroke began, for a drag that ends where it started. */
   readonly pickMessage: string | null;
-  /** What was picked when the stroke began. */
   readonly before: Selection | null;
-  /** The cell of a touch of the Elegir tool, so that a second touch on the same piece can go on to the one below it. */
+  /** So a second touch on the same piece picks the one below. */
   readonly tapCell: Cell | null;
 };
 
-/** What a stroke leaves when it ends. */
 export type StrokeEnd = {
   map: GridMap;
   message: string | null;
-  /** What a second touch picks instead of what the stroke had; undefined when it picks nothing else. */
   picked?: Selection | null;
-  /** What to go on with: the name of the zone just made, or what is known of the piece just picked. */
   next: 'name' | 'inspect' | null;
 };
 
@@ -130,7 +119,6 @@ function drawTo(stroke: Stroke, point: Point, { settings, cellPx }: Hand): Strok
   return { ...stroke, map, message, last: point };
 }
 
-/** Puts the tool on a point of the map; null when there is nothing there for it. */
 export function startStroke(
   map: GridMap,
   selection: Selection | null,
@@ -177,7 +165,7 @@ function dragPiece(stroke: Stroke, point: Point, cellPx: number): Stroke {
   return { ...stroke, map, message };
 }
 
-/** Lays wall edges along the axis the stroke settled on; until its direction is clear it lays nothing more. */
+/** Lays nothing until the direction is clear. */
 function layEdges(stroke: Stroke, point: Point, { settings, cellPx }: Hand): Stroke {
   const { origin } = stroke;
   const far = Math.hypot(point.x - origin.x, point.y - origin.y) >= cellPx * AXIS_LOCK_CELLS;
@@ -217,7 +205,6 @@ export const moveStroke = (stroke: Stroke, point: Point, hand: Hand): Stroke => 
   last: point,
 });
 
-/** Whether the stroke was a second touch on the piece that was already picked. */
 function isSecondTouch({ base, selection, before, tapCell, last }: Stroke, cellPx: number) {
   return (
     tapCell !== null &&

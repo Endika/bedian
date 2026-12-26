@@ -25,17 +25,15 @@ function peopleLabel(count: number): string {
   return count === 1 ? '1 persona' : `${count} personas`;
 }
 
-/** What the list calls a campaign: the quick game always has the same name. */
 export function summaryTitle(summary: Pick<CampaignSummary, 'kind' | 'title'>): string {
   return summary.kind === 'sandbox' ? SANDBOX_LABEL : summary.title;
 }
 
-/** Where a game opens: its table. The quick game has its own page, as it is the person's own. */
 export function summaryPath(summary: Pick<CampaignSummary, 'kind' | 'id'>): string {
   return summary.kind === 'sandbox' ? '/mesa' : `/campanas/${summary.id}/mesa`;
 }
 
-/** A game as «Tus partidas» lists it. `detail` is null for the quick game before it has ever been opened. */
+/** `detail` is null for a quick game never opened. */
 export type ListedGame = {
   id: string;
   title: string;
@@ -56,7 +54,7 @@ const listed = (summary: CampaignSummary): ListedGame => ({
   ].join(' · '),
 });
 
-/** The games of the person, the quick game first even before it exists, for it is made when its table is opened. */
+/** Quick game first, even before it exists: opening its table makes it. */
 export function listedGames(summaries: readonly CampaignSummary[]): ListedGame[] {
   const quick = summaries.find(({ kind }) => kind === 'sandbox');
   return [

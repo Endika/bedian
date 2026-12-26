@@ -51,7 +51,6 @@ export type AwardCallReading =
   | (Extract<Cast, { ok: true }> & { readonly price?: string })
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
-/** What the rules ask for so many of a thing, such as "5 gp"; nothing for one that is not sold. */
 function priceOf(itemId: unknown, many: number, profile: RuleProfile): { price: string } | null {
   const item = profile.items.find(({ id }) => id === itemId);
   if (!item?.cost) return null;
@@ -62,7 +61,6 @@ function priceOf(itemId: unknown, many: number, profile: RuleProfile): { price: 
 const told = (use: MagicUse): AwardCallReading =>
   use.ok ? use : { ...use, detail: DETAILS[use.code] };
 
-/** What a call of the game master that gives, takes or spends something makes of the sheet it is about. */
 export function awardOfCall(
   call: Pick<ToolCall, 'name' | 'args'>,
   character: Character,

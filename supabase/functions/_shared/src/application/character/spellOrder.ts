@@ -5,16 +5,14 @@ import { isHarmful } from './castSpell.ts';
 const heals = ({ description }: Pick<Spell, 'description'>): boolean =>
   /recupera[^.]*puntos de golpe/i.test(description);
 
-/** One of each list in turn, until all of them are used up. */
 const inTurns = <T>(lists: readonly (readonly T[])[]): T[] =>
   Array.from({ length: Math.max(...lists.map(({ length }) => length)) }, (_, at) =>
     lists.flatMap((list) => list.slice(at, at + 1)),
   ).flat();
 
 /**
- * The ids of some spells in the order a character that nobody chooses for takes them: those of the highest level
- * first, and among those of a level one that harms, one that heals and one of any other kind in turn, so that it can
- * do a bit of everything.
+ * For a character nobody chooses for: highest level first; within a level alternates harm, heal and
+ * other.
  */
 export function spellOrder(spells: readonly Spell[]): string[] {
   const levels = [...new Set(spells.map(({ level }) => level))].sort((a, b) => b - a);

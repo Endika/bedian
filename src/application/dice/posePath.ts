@@ -10,17 +10,15 @@ import {
   type Vec3,
 } from './vector';
 
-/** The fixed length of every roll, whatever the screen. */
 export const ROLL_DURATION_MS = 1600;
 
 export type DiePose = {
-  /** Position in the play zone: x and y run from 0 to 1 on any screen, z is the height above the table. */
+  /** x and y 0 to 1 on any screen, z height. */
   x: number;
   y: number;
   z: number;
-  /** The tumble still to unwind: the identity at t = 1. */
+  /** Identity at t = 1. */
   spin: Quat;
-  /** A turn about the vertical, so that every roll ends facing a different way. */
   yaw: number;
 };
 
@@ -33,17 +31,13 @@ const GRID = 1000;
 const clamp01 = (t: number): number => Math.min(1, Math.max(0, t));
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 
-/** The same value for the same seed and index, with no state shared between calls. */
+/** Same seed and index, same value; no shared state. */
 function draw(seed: number, index: number, low: number, high: number): number {
   const rng = seededRng((seed ^ Math.imul(index + 1, 0x9e3779b1)) >>> 0);
   return low + (rng.nextInt(0, GRID) / GRID) * (high - low);
 }
 
-/**
- * Where the die is at moment `t` (0 to 1) of a roll with this seed: it comes in from a side,
- * bounces three times with less height each time and settles near the middle. A pure function of
- * `(seed, t)`: nothing is carried from one frame to the next, so two screens always agree.
- */
+/** `t` is 0 to 1. Pure in `(seed, t)`, so two screens always agree. */
 export function posePath(seed: number, t: number): DiePose {
   const time = clamp01(t);
   const travel = easeOut(time);
@@ -69,9 +63,7 @@ export function posePath(seed: number, t: number): DiePose {
 }
 
 /**
- * The orientation of a die of `sides` at this pose, so that the face with the value the server
- * gave ends up on top when the spin has run out.
- * A d4 is read at its top vertex: the value is the one whose vertex points up.
+ * The face the server gave ends up on top when the spin runs out. A d4 is read at its top vertex.
  */
 export function orientDie(sides: DieSides, face: number, pose: DiePose): Quat {
   const found = faceOf(dieShape(sides), face);

@@ -4,9 +4,8 @@ import type { SecretsAnswer } from '../BoardGateway';
 const AFTER = 'Puedes revelar la ficha desde Secretos.';
 
 /**
- * What to tell the game master of the creatures that hide that a token noticed since `before`: who noticed whom,
- * and where to reveal the creature, which is never done on its own. Nothing when there is no earlier answer to compare
- * with, so that opening the board, reloading it or changing the viewer tells nothing, and only the game master's own view can tell.
+ * The creature is never revealed on its own. Nothing without an earlier answer; only the game
+ * master's view tells.
  */
 export function hidingNotice(
   before: SecretsAnswer | null,

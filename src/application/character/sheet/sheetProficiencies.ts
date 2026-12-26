@@ -20,7 +20,6 @@ const WEAPON_TRAINING: readonly (readonly [WeaponCategory, string])[] = [
   ['martial', 'Armas marciales'],
 ];
 
-/** The training of the character, without the groups it has nothing in. */
 export function proficiencyRows(
   training: SheetFacts['training'],
   profile: RuleProfile,

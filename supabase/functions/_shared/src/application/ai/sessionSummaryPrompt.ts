@@ -2,10 +2,9 @@
 import type { Reader } from './sessionTranscript.ts';
 import type { TextRequest } from './TextModel.ts';
 
-/** How long a summary is asked to be, in characters: a whole session, and a part of a long one. */
 export const SUMMARY_TARGET_CHARS = 1_200;
 export const PART_TARGET_CHARS = 800;
-/** The notes of a session that is being played hold more than its summary: what is left out of them is forgotten. */
+/** What is left out of the notes is forgotten. */
 const NOTES_TARGET_CHARS = 2_000;
 
 const WRITES_FOR: Record<Reader, string> = {
@@ -48,7 +47,6 @@ const NOTES_LENGTH = `- Use about ${NOTES_TARGET_CHARS} characters, never more t
 const quoted = (texts: readonly string[]): string =>
   texts.map((text) => JSON.stringify(text)).join('\n');
 
-/** The prompt for a session read whole, or for one part of a long one (`part` is its place, from 1, and how many there are). */
 export function buildPartPrompt(
   reader: Reader,
   lines: readonly string[],
@@ -64,7 +62,6 @@ export function buildPartPrompt(
   };
 }
 
-/** The prompt that adds to the notes of a session what was said since they were written. */
 export function buildNotesPrompt(notes: string, lines: readonly string[]): TextRequest {
   return {
     system: rulesOf(NOTES_INSTRUCTIONS, NOTES_LENGTH),
@@ -77,7 +74,6 @@ export function buildNotesPrompt(notes: string, lines: readonly string[]): TextR
   };
 }
 
-/** The prompt that joins the summaries of the parts of a long session, in order, into one. */
 export function buildMergePrompt(reader: Reader, summaries: readonly string[]): TextRequest {
   return {
     system: instructions(reader, SUMMARY_TARGET_CHARS),

@@ -1,5 +1,5 @@
 // Generated from src/application/shared/functionRoutes.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-// The routes of each Edge Function, as `<function>/<route>`: what the browser asks for is what the function answers.
+// `<function>/<route>`, shared by the browser and the function.
 
 export type BoardRoute =
   | 'move'

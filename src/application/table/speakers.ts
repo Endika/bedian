@@ -1,24 +1,20 @@
 import type { Seat } from '../campaign/CampaignSeats';
 import type { GameActor } from '../gamelog/GameEvent';
 
-/** How many speaker colours the palette has; a table has at most as many seats. */
+/** A table has at most as many seats. */
 const SPEAKER_COLOURS = 8;
 
-/** The colour of a speaker: the game master's gold, a neutral grey, or one of the palette by number. */
 export type Tint = 'gm' | 'neutral' | `${number}`;
 
-/** How a speaker is shown: its colour, and whether it is the person looking. */
 export type Look = { tint: Tint; you: boolean };
 
-/** Who wrote a line: the actor of the event, and the token it was said through, if any. */
 export type Author = {
   actor: GameActor;
   tokenId?: string;
-  /** Whether it is what the token did in a fight, which is not said by whoever rolled for it. */
+  /** What the token did in a fight, not said by whoever rolled. */
   acts?: boolean;
 };
 
-/** The part of a token that tells whose it is. */
 export type TokenVoice = {
   id: string;
   side: string;
@@ -29,28 +25,22 @@ export type TokenVoice = {
 type SeatVoice = Pick<Seat, 'id' | 'position' | 'userId' | 'characters'>;
 
 export type Speakers = {
-  /** How the chat shows a line: the token it was said through when it is known, else its actor. */
   ofAuthor(author: Author): Look;
-  /** How a bubble over a token is shown. */
   ofToken(tokenId: string): Look;
 };
 
 const GAME_MASTER: Look = { tint: 'gm', you: false };
 
 /**
- * The colours of a table. The game master and everything it voices is gold. Each seat has the colour
- * of its place in the seat order (position, then id), so two seats never share one while there are
- * `SPEAKER_COLOURS` or fewer; a seat with no character, and a person with no seat, are grey. A token
- * belongs to the seat that plays its character, else to the seat of its owner (grey when the owner
- * has none), and a token of the party that nobody owns is the game master's, as is what
- * the person who directs says or owns from no seat, so a person and their
- * character's token have the same colour in the chat and over the board.
+ * Game master and its voices are gold. Seats are coloured by (position, id), unique up to
+ * `SPEAKER_COLOURS`; grey for no character or seat. A token belongs to the seat playing its
+ * character, else its owner's; an unowned party token and the director's seatless lines are the
+ * game master's.
  */
 export function createSpeakers(table: {
   seats: readonly SeatVoice[];
   tokens: readonly TokenVoice[];
   viewerId: string;
-  /** Who directs the table, once known. */
   gmId?: string | null;
 }): Speakers {
   const { seats, tokens, viewerId, gmId } = table;

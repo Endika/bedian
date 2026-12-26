@@ -10,7 +10,6 @@ export const CUT_FAILED_MESSAGE =
 
 export type SavedPortrait = { ok: true; assetId: string } | { ok: false; message: string };
 
-/** Cuts a square out of the picture and sends it to the bucket, small enough for a face or an item. */
 export async function uploadPortrait(
   tools: UploadTools & { cut: PortraitCutter },
   image: CanvasImageSource,
@@ -23,10 +22,6 @@ export async function uploadPortrait(
   return uploaded.ok ? { ok: true, assetId: uploaded.asset.id } : uploaded;
 }
 
-/**
- * Cuts the portrait out of the picture, sends it to the bucket as a portrait of the person and gives it to the
- * character, saying in words what went wrong where something did.
- */
 export async function savePortrait(
   tools: UploadTools & { cut: PortraitCutter },
   characters: Pick<CharacterRepository, 'setPortrait'>,

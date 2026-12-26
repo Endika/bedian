@@ -2,39 +2,31 @@ import type { Dossier, DossierEncounter } from '../../../domain/campaign/dossier
 import type { MapSummary } from '../../board/MapRepository';
 import { sceneLabel } from './linkSceneMap';
 
-/** A place of the scene the group can be taken to: its map is in the library. */
 export type BarPlace = {
   id: string;
   name: string;
   mapId: string;
-  /** The encounters of the place that name foes, in the dossier's order. */
   encounters: DossierEncounter[];
 };
 
-/** What the bar over the table shows of the scene the game master has open. */
 export type SceneBar = {
   id: string;
-  /** Its position in the dossier, counted from 1. */
   number: number;
   total: number;
   title: string;
   previousId: string | null;
   nextId: string | null;
-  /** The group is in this scene. */
   here: boolean;
-  /** Where the group is: the title of its scene, else the name of the board it plays on; null when it has neither. */
+  /** Its scene's title, else the board's name, else null. */
   group: string | null;
   places: BarPlace[];
-  /** The place the table is on, if it is one of the scene's. */
   at: BarPlace | null;
-  /** The encounters that can be prepared now: those of the place the table is on, once the group is in the scene. */
   encounters: BarPlace['encounters'];
 };
 
 /**
- * The scene the group is in, told by the board it plays on: the scene `currentId` when one of its places is
- * that board's map, else the first scene with such a place. The scene the game master last noted does not
- * count when the table has moved on since.
+ * `currentId` if a place of it is the board's map, else the first such scene: the noted one does
+ * not count once the table moved on.
  */
 export function groupSceneId(
   dossier: Dossier,
@@ -51,7 +43,7 @@ export function groupSceneId(
   return dossier.scenes.find(holds)?.id ?? null;
 }
 
-/** A place of a scene as the picker lists it: `mapId` is null when the place has no map in the library. */
+/** `mapId` null: no map in the library. */
 export type PickerPlace = BarPlace | (Omit<BarPlace, 'mapId'> & { mapId: null });
 
 export type PickerScene = {
@@ -59,12 +51,10 @@ export type PickerScene = {
   number: number;
   title: string;
   summary: string;
-  /** The group is in this scene. */
   current: boolean;
   places: PickerPlace[];
 };
 
-/** The places a scene names that the dossier still has, each with the map it has in the library, if any. */
 function placesOf(
   dossier: Dossier,
   placeIds: readonly string[],
@@ -85,7 +75,7 @@ function placesOf(
 
 const isLinked = (place: PickerPlace): place is BarPlace => place.mapId !== null;
 
-/** The scene after the one at `position` (counted from 1), with the first of its places that has a map, if any. */
+/** `position` counts from 1. */
 export type NextStop = { scene: PickerScene; place: BarPlace | null };
 
 export function nextStop(scenes: readonly PickerScene[], position: number): NextStop | null {
@@ -93,7 +83,6 @@ export function nextStop(scenes: readonly PickerScene[], position: number): Next
   return scene ? { scene, place: scene.places.find(isLinked) ?? null } : null;
 }
 
-/** Every scene of the dossier in its order, with its places, for the game master to choose where to take the group. */
 export function scenePicker(
   dossier: Dossier,
   owned: readonly MapSummary[],
@@ -110,8 +99,8 @@ export function scenePicker(
 }
 
 /**
- * The bar for the scene `openId`, or else the one the group is in, or else the first; none when the dossier has
- * no scenes. `activeMapId` is the map the board of the table was made from, and `activeBoardName` its name.
+ * `openId`, else the group's scene, else the first; none with no scenes. `activeMapId` is the map
+ * the table's board came from.
  */
 export function sceneBar(
   dossier: Dossier,

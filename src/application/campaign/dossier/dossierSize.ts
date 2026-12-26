@@ -1,16 +1,16 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import { compactDossier, MAX_DOSSIER_BYTES } from '../../../domain/campaign/dossier/parseDossier';
 
-/** From this share of the limit on, the editor says how much room is left. */
+/** Share of the limit from which the room left is shown. */
 const NEAR = 0.8;
 
 const encoder = new TextEncoder();
 
-/** Rounded up, so that a dossier over the limit never reads as exactly the limit. */
+/** Rounded up, so over the limit never reads as exactly the limit. */
 const kilobytes = (bytes: number): string =>
   (Math.ceil((bytes * 10) / 1024) / 10).toFixed(1).replace('.', ',');
 
-/** What the dossier takes of the room it may have, as a sentence, or null while there is plenty. */
+/** Null while there is plenty. */
 export function sizeNotice(dossier: Dossier): string | null {
   const bytes = encoder.encode(JSON.stringify(compactDossier(dossier))).length;
   const limit = MAX_DOSSIER_BYTES / 1024;

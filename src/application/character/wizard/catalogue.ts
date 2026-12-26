@@ -7,7 +7,6 @@ import type {
   RuleProfile,
 } from '../../../domain/rules/RuleProfile';
 
-/** Every item the profile sells or gives: gear, weapons and armor. */
 export const catalogueOf = ({ items, weapons, armors }: RuleProfile): readonly Item[] => [
   ...items,
   ...weapons,
@@ -21,7 +20,6 @@ export const itemsOfReference = (profile: RuleProfile, reference: ItemReference)
       : item.categories.includes(reference.categoryId),
   );
 
-/** What the money is worth in the base currency of the profile. */
 export function worthOf(profile: RuleProfile, { currencyId, amount }: Money): number {
   const found = profile.currencies.find(({ id }) => id === currencyId);
   return amount * (found as { valueInBase: number }).valueInBase;
@@ -33,10 +31,7 @@ export const classOf = (profile: RuleProfile, id: string | null): CharacterClass
 export const featOf = (profile: RuleProfile, id: string): Feat =>
   profile.feats.find((candidate) => candidate.id === id) as Feat;
 
-/**
- * The names to show for these items: the plain name, and where several share it (Bastón, Vara) the
- * category that only that one belongs to, in parentheses.
- */
+/** A shared name (Bastón, Vara) gets the category only it has, in parentheses. */
 export function disambiguate(
   items: readonly Item[],
   categories: readonly { readonly id: string; readonly name: string }[],

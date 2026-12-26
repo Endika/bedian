@@ -14,7 +14,6 @@ export type Brush = 1 | 3;
 export const isSide = (value: number): boolean =>
   Number.isInteger(value) && value >= MIN_SIDE && value <= MAX_SIDE;
 
-/** The map with `edge` on the border at `address`; the same map when the address is outside it or the edge is already there. */
 export function paintEdge(map: GridMap, address: EdgeAddress, edge: Edge): GridMap {
   const current = map.edges[address.axis];
   const { index } = address;
@@ -25,7 +24,7 @@ export function paintEdge(map: GridMap, address: EdgeAddress, edge: Edge): GridM
   return { ...map, edges: { ...map.edges, [address.axis]: next } };
 }
 
-/** The map with `edge` on every border of `addresses`, which lie inside it; the same map when none of them changes. */
+/** `addresses` lie inside the map. The same map when nothing changes. */
 export function paintEdges(map: GridMap, addresses: readonly EdgeAddress[], edge: Edge): GridMap {
   const next = { horizontal: map.edges.horizontal.slice(), vertical: map.edges.vertical.slice() };
   let changed = false;
@@ -41,10 +40,7 @@ export function paintEdges(map: GridMap, addresses: readonly EdgeAddress[], edge
 export const eraseEdge = (map: GridMap, address: EdgeAddress): GridMap =>
   paintEdge(map, address, NO_EDGE);
 
-/**
- * Paints the square of `brush` by `brush` cells centred on `cell`, cut at the borders of the map.
- * The same map when the centre is outside it or nothing would change.
- */
+/** Cut at the map borders. The same map when the centre is outside or nothing changes. */
 export function paintTerrain(
   map: GridMap,
   cell: { x: number; y: number },
@@ -68,7 +64,7 @@ export function paintTerrain(
   return changed ? { ...map, terrain: next } : map;
 }
 
-/** The map with `terrain` on the cells at `cells` (indices inside the map); the same map when none of them changes. */
+/** `cells` are indices inside the map. The same map when nothing changes. */
 export function paintTerrainCells(
   map: GridMap,
   cells: readonly number[],
@@ -85,7 +81,7 @@ export function paintTerrainCells(
   return changed ? { ...map, terrain: next } : map;
 }
 
-/** The map with `diagonal` on the cells at `cells` (indices inside the map); the same map when none of them changes. */
+/** `cells` are indices inside the map. The same map when nothing changes. */
 export function paintDiagonalCells(
   map: GridMap,
   cells: readonly number[],
@@ -102,10 +98,7 @@ export function paintDiagonalCells(
   return changed ? { ...map, diagonals: next } : map;
 }
 
-/**
- * The map with `edge` on every border of `edges` and the diagonal walls of `diagonals`, in one step so
- * that a shape is a single undo; the same map when none of them changes.
- */
+/** One step, so a shape is a single undo. The same map when nothing changes. */
 export function paintShape(
   map: GridMap,
   edges: readonly EdgeAddress[],

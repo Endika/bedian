@@ -7,7 +7,6 @@ import { rememberBoard } from './boardChoice';
 
 export const BOARD_NAME_MESSAGE = `El tablero necesita un nombre de 1 a ${BOARD_NAME_MAX_LENGTH} caracteres, sin saltos de línea.`;
 
-/** A campaign the person runs, as the choice of where to take a map shows it. */
 export type CampaignOption = { id: string; title: string; tablePath: string };
 
 export type CarryResult =
@@ -16,7 +15,7 @@ export type CarryResult =
 export const tablePath = (summary: Pick<CampaignSummary, 'kind' | 'id'>): string =>
   summary.kind === 'sandbox' ? '/mesa' : `/campanas/${summary.id}/mesa`;
 
-/** Only the campaigns the person is gm of, in the order they come: a player cannot put a board on a table. */
+/** Only those the person runs: a player cannot put a board on a table. */
 export function campaignsToCarryTo(summaries: readonly CampaignSummary[]): CampaignOption[] {
   return summaries
     .filter((summary) => summary.role === 'gm')
@@ -27,7 +26,6 @@ export function campaignsToCarryTo(summaries: readonly CampaignSummary[]): Campa
     }));
 }
 
-/** The name of the map, cut to what a board's name may hold. */
 export function proposedBoardName(mapName: string): string {
   return cleanBoardName([...mapName].slice(0, BOARD_NAME_MAX_LENGTH).join('')) ?? '';
 }
@@ -40,7 +38,6 @@ export type CarryRequest = {
   name: string;
 };
 
-/** Copies the map to a new board of the campaign and, once it is there, makes it the board the table opens. */
 export async function carryToTable(
   board: BoardGateway,
   storage: Storage,

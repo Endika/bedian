@@ -17,13 +17,9 @@ type Attempt =
   | { ok: false; error: 'invalid_draft'; text: string; issues: readonly DraftIssue[] };
 
 /**
- * Asks the model for the rooms of a place and draws the map. The model only describes: its plan
- * must pass `parseRoomPlan`, and the cells come from `buildMapFromPlan`, never from the model, so
- * what comes out is a map that the rules of every map accept. A plan that fails is asked for again
- * once, with what was wrong with it; if the second one fails too the answer is `invalid_draft`.
- * An error of the model is not asked again. The ids of the zones and the lights are made here. Traps, secrets and
- * secret doors are only in a map that was asked for them (`secrets`): the model is not told of them otherwise, and
- * what it writes of them anyway is left out.
+ * The model only describes: cells come from `buildMapFromPlan`, so the map always meets the rules.
+ * A bad plan is retried once; a model error is not. Traps and secrets only with `secrets`: any the
+ * model writes otherwise are left out.
  */
 export async function draftMap(
   deps: { model: TextModel; newId: () => string },

@@ -17,8 +17,7 @@ function countTerrain(map: GridMap, terrain: Terrain): number {
 }
 
 /**
- * What the map holds, in words, for those who cannot see the canvas: «12 muros, 2 puertas…». A view
- * for the game master: it counts hidden tokens and every zone. What players hear is built from
+ * Game master's view (hidden tokens, every zone); what players hear comes from
  * `domain/board/privacy`, never from this.
  */
 export function describeMap(map: GridMap): string {
@@ -80,7 +79,6 @@ function edgeWords(edge: Edge): string | null {
   }
 }
 
-/** One cell in words, as the game master's view (hidden tokens and every zone included, see `describeMap`): where it is, its terrain and what lies on each of its sides, for the cursor to be heard. */
 export function describeCell(map: GridMap, cell: Cell, unit: DistanceUnit): string {
   const { width, edges } = map;
   const sides = [

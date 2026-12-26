@@ -32,7 +32,6 @@ const part =
     return read.ok ? read : { ok: false, message: messageOf(read.error) };
   };
 
-/** What the file holds besides the account, by its name in it and in its order. */
 const PARTS: Readonly<Record<string, (from: OwnDataSources) => Promise<Told>>> = {
   characters: part(({ characters }) => characters.exportAll(), characterErrorMessage),
   campaigns: part(({ campaigns }) => campaigns.exportAll(), campaignErrorMessage),
@@ -49,7 +48,7 @@ const PARTS: Readonly<Record<string, (from: OwnDataSources) => Promise<Told>>> =
   characterWear: part(({ gameLog }) => gameLog.exportWear(), accountErrorMessage),
 };
 
-/** The file with all that is kept of the person, or why it cannot be made: a file with a part missing is never given. */
+/** A file with a part missing is never given. */
 export async function ownDataFile(
   from: OwnDataSources,
 ): Promise<{ ok: true; text: string } | { ok: false; message: string }> {

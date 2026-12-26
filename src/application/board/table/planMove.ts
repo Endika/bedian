@@ -8,18 +8,12 @@ import type { Threat } from '../../combat/CombatGateway';
 import { provokedBy } from '../../combat/provokedBy';
 import type { ViewAnswer } from '../BoardGateway';
 
-/** What a creature has left of the movement of its turn in a combat. */
 export type TurnMovement = {
   leftFeet: number;
-  /** The creatures that would attack it if it walked out of their reach. */
   threats: readonly Threat[];
 };
 
-/**
- * What dropping a token on a cell would do: nothing, because it is already there; nothing, because no
- * route leads there; nothing, because the creature of a combat has to stand up first; a route that costs
- * more than the token has left (`left` is what is left of the turn, in a combat); or a walk the server may allow.
- */
+/** `left` is what is left of the combat turn. */
 export type MovePlan =
   | { kind: 'stay' }
   | { kind: 'blocked' }
@@ -28,9 +22,8 @@ export type MovePlan =
   | { kind: 'go'; path: Cell[]; cost: number; free?: true; provokes?: string[] };
 
 /**
- * The cheapest route for a token of the view to the goal, worked out with the same map, tokens and
- * speed that the server judges a move with, so that what is drawn is what will be answered. In the turn of a
- * combat (`turn`) the budget is what is left of the movement of the turn, and a prone creature does not walk.
+ * Same map, tokens and speed the server judges with. In a combat turn the budget is what is left,
+ * and a prone creature does not walk.
  */
 export function planMove(
   view: ViewAnswer,
@@ -60,16 +53,13 @@ export function planMove(
   return { kind: 'far', ...route, ...(turn ? { left: turn.leftFeet } : {}) };
 }
 
-/** What dropping a token on a cell would do when the game master moves it freely: it goes there, whatever lies between. */
+/** Game master's free move, whatever lies between. */
 export function planFreeMove(token: BoardToken, goal: Cell): MovePlan {
   if (goal.x === token.x && goal.y === token.y) return { kind: 'stay' };
   return { kind: 'go', path: [goal], cost: 0, free: true };
 }
 
-/**
- * What a step of one cell asks for. A route that goes around is no step: if the cell next door is
- * reached only by a detour or is not another cell, the step is blocked, so that a key never walks farther than it says.
- */
+/** A neighbour reached only by detour is blocked: a key never walks farther than it says. */
 export function planStep(
   view: ViewAnswer,
   token: BoardToken,

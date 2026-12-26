@@ -18,11 +18,10 @@ import type { DraftIssue } from './dossierPrompt';
 export type TownAnswer = { ok: true; town: Town } | { ok: false; issues: readonly DraftIssue[] };
 
 type Known = {
-  /** The people the game master wrote, who come back as they were with what the model says for them. */
+  /** Kept as they were, with what the model says for them. */
   people: readonly Townsperson[];
-  /** The ids of the portraits a new person may wear. */
   portraits: ReadonlySet<string>;
-  /** How many people the place is to have in all. */
+  /** In all, those of `people` included. */
   count: number;
   newId(): string;
 };
@@ -40,9 +39,8 @@ const linesOf = (value: unknown): string[] =>
     .slice(0, MAX_TOWN_LINES);
 
 /**
- * The town a model wrote, as far as it can be used: a text too long is cut and a person with no name of their own is left
- * out, and so is a talk with somebody who is not there. What the game master wrote stays as it was; only what it left
- * blank is filled in. With nobody who says anything there is no town, and the issue says so.
+ * What the game master wrote stays; only blanks are filled. A text too long is cut; a person with
+ * no name of their own, or talking about somebody absent, is left out.
  */
 export function readTownAnswer(
   raw: unknown,

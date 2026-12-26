@@ -31,10 +31,7 @@ const withOnePackLess = (character: Character, packId: string): Character => ({
   }),
 });
 
-/**
- * Opens one pack of a stack: the stack loses a unit, the stack is gone at none, and what the pack holds joins the stacks
- * the character has of it, or starts them. Nothing else changes. If a stack would pass the limit of a stack, nothing opens.
- */
+/** What it holds joins the stacks. Nothing opens if a stack would pass the limit. */
 export function openPack(character: Character, profile: RuleProfile, packId: string): PackOpening {
   const catalogue = catalogueOf(profile);
   const pack = catalogue.find(({ id }) => id === packId);
@@ -65,7 +62,6 @@ export function openPack(character: Character, profile: RuleProfile, packId: str
   };
 }
 
-/** What the sheet says after trying to open a pack. */
 export function openingMessage(opening: PackOpening): string {
   if (opening.opened) {
     const list = opening.received.map(({ name, quantity }) => `${quantity} × ${name}`).join(', ');

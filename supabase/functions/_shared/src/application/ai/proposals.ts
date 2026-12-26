@@ -19,16 +19,14 @@ export type ProposedCall = {
   args: Readonly<Record<string, string | number | boolean | string[]>>;
 };
 
-/** What the copilot proposed for the table, which only its gm reads until they decide. */
+/** Only its gm reads it until they decide. */
 export type Proposal = {
   id: string;
   campaignId: string;
   boardId: string;
-  /** What the gm said or did to prompt it. */
   input: string | null;
   blocks: NarrationBlock[];
   calls: ProposedCall[];
-  /** The names of the tokens the proposal mentions (who speaks, who moves), by id. */
   names: Readonly<Record<string, string>>;
   createdAt: string;
 };
@@ -48,7 +46,6 @@ const argument: Parser<string | number | boolean | string[]> = (value) => {
 
 const call = shape({ id: string, name: string, args: dictionary(argument) });
 
-/** The columns of `gm_proposals` that a proposal is read from. */
 export const PROPOSAL_COLUMNS =
   'id, campaign_id, board_id, input, blocks, calls, names, created_at';
 
@@ -63,7 +60,6 @@ const proposalRow = shape({
   created_at: string,
 });
 
-/** Reads the columns of a proposal, or returns null if it is not exactly that. */
 export function proposalFromRow(row: unknown): Proposal | null {
   const parsed = readOrNull(proposalRow, row);
   if (!parsed) return null;

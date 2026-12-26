@@ -6,16 +6,17 @@ import {
 } from '../../../domain/mechanics/MechanicsRegistry';
 import type { AbilityId, Feat, RuleProfile } from '../../../domain/rules/RuleProfile';
 
-/** How a feat lets its taker raise the scores: which, how much each, how much in all. */
 export interface IncreaseRule {
   readonly abilityIds: readonly AbilityId[];
   readonly perAbility: number;
   readonly total: number;
-  /** The highest score the feat lets an ability reach. */
   readonly scoreMaximum: number;
 }
 
-/** Null for a feat that raises no score. Every shape of a feat adds up to the same total, so the total and the most one score may take describe them all. */
+/**
+ * Null for no raise. Every shape adds up to the same total, so total and per-score maximum describe
+ * them all.
+ */
 export function increaseRule(
   feat: Feat,
   profile: RuleProfile,
@@ -34,10 +35,7 @@ export function increaseRule(
 export const spentOf = (increases: AbilityIncreases): number =>
   Object.values(increases).reduce((sum, value) => sum + value, 0);
 
-/**
- * The increases after one more point, or one less, on an ability; what the rule does not allow
- * leaves them as they are. `scores` are the scores the character has before the increases.
- */
+/** What the rule does not allow changes nothing. `scores` are those before the increases. */
 export function bumped(
   increases: AbilityIncreases,
   rule: IncreaseRule,
@@ -58,7 +56,6 @@ export function bumped(
   return next === 0 ? rest : { ...rest, [abilityId]: next };
 }
 
-/** The scores the character has now, which the increases of a feat add to. */
 export function currentScores(
   character: Character,
   profile: RuleProfile,

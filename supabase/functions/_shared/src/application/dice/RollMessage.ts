@@ -29,12 +29,12 @@ export type RollResult = {
 
 export type RollVisibility = 'public' | 'gm' | 'self';
 
-/** The server's own generator, the table's AI, or a person reading real dice. */
+/** `server` is its own generator, `ai` the table's AI, `physical` real dice. */
 export type RollSource = 'server' | 'ai' | 'physical';
 
 /**
- * A roll as the client paints it. `result` is null while a hidden roll is sealed: the row holds only
- * its commitment until a gm reveals it, and then `result` and `salt` come together.
+ * `result` is null while a hidden roll is sealed: only its commitment until a gm reveals it, then
+ * `result` and `salt` come together.
  */
 export type RollMessage = {
   id: string;
@@ -52,12 +52,10 @@ export type RollMessage = {
   createdAt: string;
 };
 
-/** A roll whose result is known, public or revealed: the only kind a die can be thrown for. */
 export type OpenRoll = RollMessage & { result: RollResult };
 
 export const isOpen = (roll: RollMessage): roll is OpenRoll => roll.result !== null;
 
-/** What the person who may read a hidden roll keeps: its result and the salt of its commitment. */
 export type RollSecret = { rollId: string; result: RollResult; salt: string };
 
 const die = shape({ term: integer, sides: integer, value: integer, discarded: boolean });
@@ -76,11 +74,10 @@ const hex64: Parser<string> = (value) => {
   throw new Mismatch();
 };
 
-/** The columns of `rolls` that a roll is read from: asked for by name, a new one never reaches a page that does not know it. */
+/** Named columns: a new one never reaches a page that does not know it. */
 export const ROLL_COLUMNS =
   'id, campaign_id, actor_id, actor_token_id, spec, purpose, outcome, total, success, anim_seed, visibility, commitment, salt, source, request_key, created_at';
 
-/** The columns of `roll_secrets` that a secret is read from. */
 export const ROLL_SECRET_COLUMNS =
   'roll_id, outcome, outcome_text, total, success, salt, created_at';
 
@@ -115,7 +112,7 @@ const secretRow = shape({
 
 const UINT32_MAX = 2 ** 32 - 1;
 
-/** Whether the columns agree with each other: a sealed roll has no result, a public one no commitment. */
+/** A sealed roll has no result, a public one no commitment. */
 function consistent(parsed: ReturnType<typeof row>): boolean {
   if (parsed.anim_seed < 0 || parsed.anim_seed > UINT32_MAX) return false;
   // Real dice are never hidden and have nothing to throw.
@@ -136,9 +133,8 @@ function consistent(parsed: ReturnType<typeof row>): boolean {
 }
 
 /**
- * Reads a row of `rolls` strictly, or returns null: extra or missing columns, wrong types, a
- * seed outside 32 bits, a physical roll that is hidden or has a seed, or columns that disagree (a total or verdict unlike the stored outcome, a
- * public roll with a commitment, a hidden one without) all fail.
+ * Strict: null on extra or missing columns, wrong types, a seed outside 32 bits, a hidden or seeded
+ * physical roll, or columns that disagree.
  */
 export function rollMessageFromRow(value: unknown): RollMessage | null {
   try {
@@ -165,7 +161,6 @@ export function rollMessageFromRow(value: unknown): RollMessage | null {
   }
 }
 
-/** Reads a row of `roll_secrets` strictly, or returns null. */
 export function rollSecretFromRow(value: unknown): RollSecret | null {
   try {
     const parsed = secretRow(value);

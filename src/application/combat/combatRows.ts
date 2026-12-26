@@ -6,24 +6,21 @@ import { portraitInitial } from '../gamelog/chatLines';
 import type { CombatEntry, CombatView } from './CombatGateway';
 import { entryName } from './combatTexts';
 
-/** How much of a slot the viewer is told: the hit points and the conditions of its creature when it is one, as they differ among several. */
+/** Hit points and conditions only for a single creature. */
 export type CombatRow = {
   entry: CombatEntry;
   name: string;
-  /** The letter in place of a portrait: a question mark for a slot the viewer does not see. */
   initial: string;
   portraitAssetId: string | null;
   defaultPortrait: string | null;
-  /** The token of the slot that the viewer's board shows, which tells the rest. */
   tokenId: string | null;
   hp: { state: HpState; word: string; numbers: string | null; fill: number | null } | null;
   badges: readonly Badge[];
 };
 
 /**
- * The rows of the order for the viewer. What the combat does not carry (hit points, conditions, portrait) is read
- * from the tokens of the board the viewer is looking at, which the server already filtered for them; `whole` is
- * whether they look as the game master, who reads the numbers of everyone.
+ * Hit points, conditions and portrait come from the board tokens, already filtered by the server;
+ * `whole` is the game master view, with everyone's numbers.
  */
 export function combatRows(
   combat: CombatView,

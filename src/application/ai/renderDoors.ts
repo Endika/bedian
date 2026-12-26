@@ -4,7 +4,6 @@ import type { GridMap } from '../../domain/board/GridMap';
 import type { NamedRoom } from '../../domain/board/rooms';
 import { roomLabel } from './renderRooms';
 
-/** The most doors a scene tells of. */
 export const MAX_SCENE_DOORS = 12;
 
 const UNSEEN_ROOMS =
@@ -16,7 +15,6 @@ type DoorMap = Pick<GridMap, 'width' | 'height' | 'edges'>;
 
 type Door = { open: boolean; between: readonly [Cell, Cell] };
 
-/** The doors of the map; a secret one nobody has found is no door here. */
 const doorsOf = (map: DoorMap): Door[] =>
   AXES.flatMap((axis) =>
     map.edges[axis].flatMap((edge, index) =>
@@ -29,9 +27,7 @@ const doorsOf = (map: DoorMap): Door[] =>
 export const hasDoors = (map: DoorMap): boolean => doorsOf(map).length > 0;
 
 /**
- * The doors beside a cell that is `known`, nearest to the party first, so that "the way out" or "back to the entrance"
- * has a place on the board. That one is locked is not told: whoever tries it finds out. With `rooms`, which only the game
- * master is given, each door also says the rooms at its two sides.
+ * A locked door is not told: whoever tries it finds out. `rooms` is given only to the game master.
  */
 export function describeDoors(
   map: DoorMap,

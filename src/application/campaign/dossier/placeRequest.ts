@@ -2,11 +2,7 @@ import { removeUncleanText } from '../../../domain/board/cleanText';
 import { MAX_MAP_REQUEST_LENGTH } from '../../../domain/board/plan/mapRequest';
 import type { DossierPlace } from '../../../domain/campaign/dossier/Dossier';
 
-/**
- * What to ask the AI to draw for a place of the dossier: its name and what the group sees there,
- * in one line. The secret stays out, as the map will be drawn on the table. Null when the place has
- * neither a name nor a description.
- */
+/** The secret stays out: the map is drawn on the table. Null with no name or description. */
 export function placeRequest({
   name,
   description,

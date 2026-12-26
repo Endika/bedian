@@ -1,7 +1,6 @@
 import type { SessionStep } from './GameEvent';
 import type { TimelineEntry } from './timeline';
 
-/** What the chat lists: the lines, with a separator at each change of day. */
 export type ChatItem =
   { kind: 'day'; key: string; label: string } | { kind: 'line'; key: string; entry: TimelineEntry };
 
@@ -34,7 +33,6 @@ function dayOf(date: Date, zone: string | undefined): Day {
 
 const keyOf = ({ year, month, day }: Day): string => `${year}-${month}-${day}`;
 
-/** The day before `day` in the calendar. */
 function before({ year, month, day }: Day): Day {
   const previous = new Date(Date.UTC(year, month - 1, day) - DAY_MS);
   return {
@@ -44,7 +42,6 @@ function before({ year, month, day }: Day): Day {
   };
 }
 
-/** The name of the day of `iso` as seen from `now`: «Hoy», «Ayer» or the date, with the year only when it is not this one. */
 export function dayLabel(iso: string, now: Date, zone?: string): string {
   const date = new Date(iso);
   const day = dayOf(date, zone);
@@ -54,7 +51,6 @@ export function dayLabel(iso: string, now: Date, zone?: string): string {
   return dayFormat(zone, day.year !== today.year).format(date);
 }
 
-/** The lines of the chat with a separator before the first one and wherever the day changes. */
 export function withDays(
   entries: readonly TimelineEntry[],
   now: Date,
@@ -77,10 +73,6 @@ export function withDays(
   return items;
 }
 
-/**
- * What the separator of a session says: «Sesión 3 · 19 de diciembre» where it starts, with the day as
- * the reader's zone has it and the year only when it is not this one, and «Fin de la sesión 3» where it ends.
- */
 export function sessionLabel(
   line: { step: SessionStep; number: number; createdAt: string },
   now: Date,
@@ -92,7 +84,6 @@ export function sessionLabel(
   return `Sesión ${line.number} · ${dayFormat(zone, otherYear).format(date)}`;
 }
 
-/** The full date and time of an instant, for the tooltip of a line: «16 de diciembre de 2026, 20:45». */
 export function fullStamp(iso: string, zone?: string): string {
   const date = new Date(iso);
   const time = date.toLocaleTimeString(LOCALE, {

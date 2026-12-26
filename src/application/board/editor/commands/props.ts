@@ -7,7 +7,7 @@ import {
 import { propsOf } from '../../../../domain/board/props';
 import { accepted } from './accepted';
 
-/** A prop of the catalogue with its top left cell once turned; the same map when it would not fit there (outside, over another prop, unknown, too many). */
+/** `x`, `y` is the top left cell once turned. The same map when it does not fit. */
 export function placeProp(
   map: GridMap,
   propId: string,
@@ -19,7 +19,7 @@ export function placeProp(
   return accepted({ ...map, props: [...propsOf(map), prop] }, map);
 }
 
-/** The map with the prop `id` changed into what `change` makes of it; the same map when it does not exist or the change would not fit. */
+/** The same map when there is no such prop or the change does not fit. */
 function withProp(map: GridMap, id: string, change: (prop: PlacedProp) => PlacedProp): GridMap {
   const current = propsOf(map).find((prop) => prop.id === id);
   if (!current) return map;
@@ -33,15 +33,13 @@ function withProp(map: GridMap, id: string, change: (prop: PlacedProp) => Placed
 export const moveProp = (map: GridMap, id: string, to: { x: number; y: number }): GridMap =>
   withProp(map, id, (prop) => ({ ...prop, x: to.x, y: to.y }));
 
-/** A quarter turn clockwise about the top left cell; the same map when the turned prop would not fit. */
+/** Clockwise about the top left cell; the same map when it does not fit. */
 export const rotateProp = (map: GridMap, id: string): GridMap =>
   withProp(map, id, (prop) => ({ ...prop, rotation: nextRotation(prop.rotation) }));
 
-/** The quarter turn after `rotation`, clockwise. */
 export const nextRotation = (rotation: PropRotation): PropRotation =>
   PROP_ROTATIONS[(PROP_ROTATIONS.indexOf(rotation) + 1) % PROP_ROTATIONS.length] as PropRotation;
 
-/** The map without the prop; the same map when there is none with that id. */
 export function deleteProp(map: GridMap, id: string): GridMap {
   const props = propsOf(map);
   if (!props.some((prop) => prop.id === id)) return map;

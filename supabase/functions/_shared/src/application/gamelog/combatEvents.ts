@@ -18,7 +18,7 @@ import {
 } from '../../domain/shared/schema.ts';
 import { bounded, uuid } from './readers.ts';
 
-/** Who did or suffered something in a combat line: the token and its name, or null for a creature the viewer cannot see. */
+/** Null for a creature the viewer cannot see. */
 export type Signature = { tokenId: string; name: string };
 export type Who = Signature | null;
 
@@ -38,7 +38,7 @@ export type CombatEffectKind =
 export type CombatActionId =
   'dash' | 'disengage' | 'dodge' | ClassFeatureId | typeof RELENTLESS_ENDURANCE;
 
-/** Set when the server wrote two versions of one line, one for the game master and one for the party. */
+/** Set on the two versions of one line, for game master and party. */
 type Twinned = { twin?: string };
 
 export type CombatMarker = {
@@ -65,7 +65,7 @@ export type CombatRoll = {
   outcome?: CombatOutcome;
   range?: 'melee' | 'ranged';
   damage?: { rollId: string; spec: string; total: number; damageTypeId: string };
-  /** The type of the damage of the attack, which a miss tells too: `damage` is only there for a hit. */
+  /** A miss has it too; `damage` only a hit. */
   damageTypeId?: string;
   surprised?: boolean;
   group?: number;
@@ -82,7 +82,7 @@ export type CombatEffect = {
   actionId?: CombatActionId;
 } & Twinned;
 
-/** The cells that an area covers, as the person who reads the line may tell them. */
+/** As the reader may be told. */
 export type CombatArea = {
   kind: 'combat_area';
   who: Who;
@@ -102,8 +102,8 @@ type Read<R extends Specs, O extends Specs> = { [K in keyof R]: ReturnType<R[K]>
 };
 
 /**
- * An object with exactly the required keys and any of the optional ones, none other. The specs are
- * written in camel case and read from the snake case keys of the record; an absent key stays absent.
+ * Exactly the required keys plus optional ones. camelCase specs read snake_case keys; absent stays
+ * absent.
  */
 const record =
   <R extends Specs, O extends Specs>(required: R, optional: O): Parser<Read<R, O>> =>

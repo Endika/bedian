@@ -9,29 +9,27 @@ import {
   string,
 } from '../../domain/shared/schema';
 
-/** The columns of a row of `turn_states` the client reads: the ones granted to it, never the lease. */
+/** Only the granted columns, never the lease. */
 export const TURN_COLUMNS =
   'round, phase, gm_step, opened_by, acting_seat_id, attempts, retry_at, last_error, busy_until, updated_at';
 
-/** How many times a step is tried before the round gives up on it. */
+/** Per step, before the round gives up. */
 export const MAX_ATTEMPTS = 3;
 
 export type TurnPhase = 'players' | 'gm' | 'companions';
 
-/** Who answers for the game master: the AI, a person reviewing the copilot's proposal, or a person. */
 export type GmStep = 'ai' | 'review' | 'person';
 
 export type TurnFailure =
   'unavailable' | 'timeout' | 'invalid_reply' | 'out_of_budget' | 'no_board' | 'not_configured';
 
-/** The round of a table as every screen sees it. Instants are milliseconds since the epoch. */
+/** Instants in ms since the epoch. */
 export type TurnState = {
   round: number;
   phase: TurnPhase;
   gmStep: GmStep | null;
   openedBy: string | null;
   actingSeatId: string | null;
-  /** The attempts that failed in the step that is under way. */
   attempts: number;
   retryAt: number | null;
   lastError: TurnFailure | null;
@@ -39,7 +37,7 @@ export type TurnState = {
   updatedAt: number;
 };
 
-/** A table that has never had a round: it is with the players. */
+/** A table that never had a round is with the players. */
 export const IDLE_TURN: TurnState = {
   round: 0,
   phase: 'players',
@@ -81,7 +79,6 @@ const row = shape({
   updated_at: instant,
 });
 
-/** Reads a row of `turn_states`, or null when it is not exactly what the table keeps. */
 export function turnStateFromRow(raw: unknown): TurnState | null {
   const read = readOrNull(row, raw);
   if (read === null || (read.phase === 'gm') !== (read.gm_step !== null)) return null;
@@ -99,7 +96,7 @@ export function turnStateFromRow(raw: unknown): TurnState | null {
   };
 }
 
-/** Whether the round waits for the AI: the game master's own step, or the companions. Only the game master's phase has a step. */
+/** The game master's step or the companions'; only the game master's phase has a step. */
 export function waitsForAi(state: TurnState): boolean {
   return state.phase === 'companions' || state.gmStep === 'ai';
 }

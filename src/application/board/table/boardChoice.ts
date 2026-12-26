@@ -6,7 +6,6 @@ export const rememberedBoardKey = (campaignId: string): string =>
 type ReadStorage = Pick<Storage, 'getItem'>;
 type WriteStorage = Pick<Storage, 'setItem'>;
 
-/** The board the person had open last time at that table, or null when there is none or the browser refuses. */
 export function readRememberedBoard(
   storage: ReadStorage | null,
   campaignId: string,
@@ -20,7 +19,6 @@ export function readRememberedBoard(
   }
 }
 
-/** Keeps the board for next time; a browser that refuses is no reason to stop. */
 export function rememberBoard(
   storage: WriteStorage | null,
   campaignId: string,
@@ -31,14 +29,13 @@ export function rememberBoard(
   try {
     storage.setItem(rememberedBoardKey(campaignId), boardId);
   } catch {
-    // Nothing to do: the choice is only a convenience.
+    // The choice is only a convenience.
   }
 }
 
 /**
- * The board the table opens. The game master gets the remembered one while it is still on the table,
- * else the one the group plays on, else the first. A player gets the one the group plays on and no
- * other, whatever they remember: none when there is none.
+ * A player gets the group's board and no other; the game master the remembered one, else the
+ * group's, else the first.
  */
 export function chooseBoard(
   boards: readonly BoardSummary[],
@@ -50,11 +47,7 @@ export function chooseBoard(
   return boards.find((board) => board.id === remembered)?.id ?? (active ?? boards[0])?.id ?? null;
 }
 
-/**
- * The board the game master should move to when the list of boards is read again, or null to stay.
- * When the group moved to another board and the game master was looking at the one it left, they go
- * with the group; whoever was looking at some other board stays there.
- */
+/** A game master watching the board the group left goes with it; on another board they stay. */
 export function boardToFollow(
   before: readonly BoardSummary[],
   after: readonly BoardSummary[],

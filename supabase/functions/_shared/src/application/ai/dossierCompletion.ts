@@ -18,10 +18,7 @@ import { type DraftIssue, offeredCreatures } from './dossierPrompt.ts';
 import { readJson } from './readJson.ts';
 import type { TextModel } from './TextModel.ts';
 
-/**
- * The answer laid over the dossier, to be read as one: what it leaves out is what there was, and
- * the texts a new item leaves out are blank. It never says a map or a list of creatures.
- */
+/** What the answer leaves out stays as it was. Maps and creature lists are never taken from it. */
 function overlay(current: Dossier, answer: unknown): unknown {
   if (!isObject(answer)) return answer;
   const sections = DOSSIER_SECTION_NAMES.flatMap((section) => {
@@ -44,7 +41,6 @@ function overlay(current: Dossier, answer: unknown): unknown {
   return { ...current, ...answer, ...Object.fromEntries(sections) };
 }
 
-/** Only the creatures the model proposed are its to answer for. */
 const proposedFoes = (current: Dossier, dossier: Dossier): Dossier => ({
   ...dossier,
   encounters: dossier.encounters.map((encounter) =>
@@ -54,11 +50,7 @@ const proposedFoes = (current: Dossier, dossier: Dossier): Dossier => ({
   ),
 });
 
-/**
- * Asks the model for what a dossier lacks and gives it completed. What was written or linked is the
- * same in the answer, whatever the model says (`fillDossier`), and the result fits every limit. As
- * with a draft, an answer that does not is asked for once more.
- */
+/** What was written or linked is kept, whatever the model says. A bad answer is retried once. */
 export async function completeDossier(
   deps: { model: TextModel; newId: () => string },
   input: CompletionPromptInput,

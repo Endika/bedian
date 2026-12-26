@@ -34,7 +34,6 @@ import type { CategoryId } from './categories';
 
 export type CompendiumCounts = Readonly<Record<CategoryId, number>>;
 
-/** The small name tables that stat blocks, classes and backgrounds refer to by id. */
 export interface Lookups {
   readonly abilities: readonly Ability[];
   readonly skills: readonly Skill[];
@@ -47,7 +46,6 @@ export interface Lookups {
   readonly creatureSizes: readonly CreatureSize[];
 }
 
-/** The terms of the creatures: types, sizes, senses, speeds, conditions and damage types. */
 export type Terms = Pick<
   Lookups,
   'damageTypes' | 'conditions' | 'senses' | 'speedModes' | 'creatureTypes' | 'creatureSizes'
@@ -56,7 +54,6 @@ export type Terms = Pick<
 export interface SpellBook {
   readonly spells: readonly Spell[];
   readonly schools: readonly SpellSchoolInfo[];
-  /** The classes that have spell lists, by id. */
   readonly classes: readonly { readonly id: string; readonly name: string }[];
 }
 
@@ -96,20 +93,15 @@ export interface RuleBook {
   readonly sections: readonly RuleSection[];
 }
 
-/**
- * Where the compendium reads the rules content from. Every method loads only what its page
- * needs, and a failed load can be tried again.
- */
+/** Each method loads only what its page needs; a failed load can be retried. */
 export interface CompendiumRepository {
   counts(): CompendiumCounts;
-  /** Everything a stat block refers to by id. */
   lookups(): Promise<Lookups>;
   abilities(): Promise<Lookups['abilities']>;
   skills(): Promise<Lookups['skills']>;
   terms(): Promise<Terms>;
   spells(): Promise<SpellBook>;
   monsters(): Promise<MonsterBook>;
-  /** The full stat block, or null when there is no monster with that id. */
   monster(id: string): Promise<Monster | null>;
   magicItems(): Promise<MagicItemBook>;
   equipment(): Promise<EquipmentBook>;

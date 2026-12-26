@@ -14,17 +14,14 @@ export type ReviewedItem = {
   readonly characterId: string;
   readonly characterName: string;
   readonly card: HomebrewCard;
-  /** What the decision is about, as it was read. */
   readonly content: string;
-  /** Why it needs a decision. */
   readonly reason: string;
-  /** Null while it waits for one. */
   readonly verdict: HomebrewVerdict | null;
 };
 
 export type HomebrewReview = {
   readonly items: readonly ReviewedItem[];
-  /** The characters whose sheet could not be read, so their items are not here. */
+  /** Their sheet could not be read, so their items are missing. */
   readonly unread: readonly string[];
 };
 
@@ -38,7 +35,7 @@ const NOTHING: HomebrewReview = { items: [], unread: [] };
 
 type Sources = Pick<Services, 'campaigns' | 'seats' | 'characters' | 'profiles' | 'homebrew'>;
 
-/** The homebrew items of a table that need its game master, decided or not. With the AI as game master there are none: the rules decide. */
+/** None with an AI game master: the rules decide. */
 export async function loadHomebrewReview(
   { campaigns, seats, characters, profiles, homebrew }: Sources,
   campaignId: string,
