@@ -1,6 +1,7 @@
 import type { HomebrewItem, HomebrewOrigin } from '../../domain/character/Homebrew';
 import type { HomebrewPolicy } from '../../domain/mechanics/HomebrewPolicy';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
+import type { ByProfile } from '../ByProfile';
 import type { ToolCall } from './gmPorts';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
@@ -38,7 +39,7 @@ export type HomebrewGiftDeps = {
   readonly readCall: ReadHomebrewCall;
   readonly gifts: GiftStore;
   readonly profiles: { load(profileId: string): Promise<RuleProfile | null> };
-  homebrewFor(profileId: string): HomebrewPolicy | null;
+  homebrewFor: ByProfile<HomebrewPolicy>;
   clock: { now(): Date };
 };
 

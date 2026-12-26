@@ -1,4 +1,5 @@
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { ByProfile } from '../ByProfile';
 import type { CampaignRoles } from '../board/ports';
 import { parseCampaignBody } from '../body';
 import type { EventActor } from '../gamelog/ports';
@@ -13,7 +14,7 @@ export type EndReply = { ok: true; ended: boolean } | { ok: false; error: EndErr
 export type EndHandlerDeps = {
   roles: CampaignRoles;
   combats: CombatStore;
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
 };
 
 /** Ends the combat of a table as `actor`, who says so in the record; says whether there was one to end. */

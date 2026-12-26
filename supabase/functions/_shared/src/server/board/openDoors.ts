@@ -2,6 +2,7 @@
 import { withOpenDoors } from '../../domain/board/doorsOnTheWay.ts';
 import type { EdgeAddress } from '../../domain/board/edges.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { projectMapForPlayers } from './playerView.ts';
 import type { LoadedBoard, MapWriter } from './ports.ts';
 import { observe } from './sight.ts';
@@ -17,7 +18,7 @@ export type OpenDoors = (
 
 /** Opens doors of a board for whoever runs the table, saved with what the party sees through them; answers the version it is at then. */
 export const createOpenDoors =
-  (store: MapWriter, visionFor: (profileId: string) => VisionPolicy | null): OpenDoors =>
+  (store: MapWriter, visionFor: ByProfile<VisionPolicy>): OpenDoors =>
   async (board, doors) => {
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };

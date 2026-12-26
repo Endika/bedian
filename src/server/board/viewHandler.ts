@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { FogMemory } from '../../domain/board/fog/FogMemory';
 import type { GridMap } from '../../domain/board/GridMap';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { boardFor, canBeSeenAs } from './boardAccess';
 import { parseViewBody } from './boardBody';
 import { lightsOfExplored, projectMapForPlayers, tokensFor, viewersOf } from './playerView';
@@ -30,8 +31,7 @@ export type ViewHandlerDeps = {
   store: BoardReader & FogStore;
   roles: CampaignRoles;
   seats: SeatHolders;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   encode: { map(map: GridMap): unknown; fog(fog: FogMemory): string };
 };
 

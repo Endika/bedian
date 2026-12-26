@@ -3,6 +3,7 @@ import { canFight } from '../../domain/board/vitalStatus';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { Rng } from '../../domain/shared/Rng';
+import type { ByProfile } from '../ByProfile';
 import type { BoardReader, CampaignRoles } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import { parseStartBody, type StartBody } from './combatBody';
@@ -54,8 +55,7 @@ export type BeginDeps = {
   combats: CombatStore;
   fighters: Fighters;
   seats: CastSeats;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
   roller: CombatRoller;
   rng: Rng;
   sha256: Sha256;

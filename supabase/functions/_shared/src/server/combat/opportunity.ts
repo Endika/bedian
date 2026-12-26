@@ -4,6 +4,7 @@ import { distanceFeet } from '../../domain/board/distance.ts';
 import type { Cell } from '../../domain/board/edges.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { LoadedBoard, MoveAttack, WalkReactions, WalkReply } from '../board/ports.ts';
 import type { ActContext, Plan } from './actContext.ts';
 import { GM_SEAT } from './aiCombat.ts';
@@ -32,8 +33,7 @@ export type OpportunityDeps = {
   combats: CombatStore;
   fighters: Fighters;
   roller: CombatRoller;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
 };
 

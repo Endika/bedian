@@ -1,6 +1,7 @@
 // Generated from src/server/combat/effectHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, ConditionCatalog } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import type { CombatRoller } from './combatRoller.ts';
@@ -21,8 +22,7 @@ export type EffectDeps = {
   fighters: Fighters;
   conditions: ConditionCatalog;
   roller: CombatRoller;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
 };
 

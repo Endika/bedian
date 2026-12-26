@@ -1,6 +1,7 @@
 // Generated from src/server/board/removeHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseRemoveBody } from './boardBody.ts';
 import type { BoardReader, CampaignRoles, TokenPlacement } from './ports.ts';
@@ -16,8 +17,7 @@ export type RemoveReply =
 export type RemoveHandlerDeps = {
   store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 /**

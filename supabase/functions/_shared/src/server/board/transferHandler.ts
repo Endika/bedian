@@ -6,6 +6,7 @@ import type { Light } from '../../domain/board/GridMap.ts';
 import { passageTo, wayInFrom, withPassage } from '../../domain/board/passages.ts';
 import type { PasteSpot } from '../../domain/board/pastePlan.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { planArrivalOn } from './arrivalOn.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseTransferBody } from './boardBody.ts';
@@ -38,8 +39,7 @@ export type TransferHandlerDeps = {
   store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   parties: PartyLocator;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The id of a light that is new. */
   newId(): string;
 };

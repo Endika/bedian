@@ -2,6 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { MAX_BOARD_TOKENS } from '../../domain/board/BoardToken';
 import { freeCellsAround } from '../../domain/board/copyCells';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { loadBoardForGm } from './boardAccess';
 import { parseCopyBody } from './boardBody';
 import type { BoardReader, CampaignRoles, PlaceFailure, TokenPlacement } from './ports';
@@ -23,8 +24,7 @@ export type CopyReply =
 export type CopyHandlerDeps = {
   store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The id of a token that is new. */
   newId(): string;
 };

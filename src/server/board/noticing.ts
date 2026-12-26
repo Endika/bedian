@@ -5,13 +5,13 @@ import { hidingZones } from '../../domain/board/secrets/hidingCreatures';
 import { noticeAlong, type ZoneNotice } from '../../domain/board/secrets/noticeAlong';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { betterMarks } from './betterMarks';
 import type { LoadedBoard, MarkReader, SkillBonusSource, StoredMark, ZoneMark } from './ports';
 
 /** What a token of the party notices as it walks, and where its skills come from. */
 export type NoticeDeps = {
-  /** How a rule profile turns senses into what a creature notices, or null for a profile this server does not know. */
-  perceptionFor(profileId: string): PerceptionPolicy | null;
+  perceptionFor: ByProfile<PerceptionPolicy>;
   skills: SkillBonusSource;
 };
 

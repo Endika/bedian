@@ -10,6 +10,7 @@ import {
 import type { EdgeAddress } from '../../domain/board/edges.ts';
 import type { DoorState } from '../../domain/board/GridMap.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { boardFor } from './boardAccess.ts';
 import { parseDoorBody } from './boardBody.ts';
 import { projectMapForPlayers } from './playerView.ts';
@@ -35,8 +36,7 @@ export type DoorReply =
 export type DoorHandlerDeps = {
   store: BoardReader & MapWriter;
   roles: CampaignRoles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 const REFUSALS = {

@@ -1,5 +1,6 @@
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { ByProfile } from '../ByProfile';
 import type { BoardReader, ConditionCatalog } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import type { CombatRoller } from './combatRoller';
@@ -20,8 +21,7 @@ export type EffectDeps = {
   fighters: Fighters;
   conditions: ConditionCatalog;
   roller: CombatRoller;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
 };
 

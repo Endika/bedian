@@ -3,6 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { NO_DEATH_SAVES } from '../../domain/board/tokenConditions.ts';
 import { statusOf } from '../../domain/board/vitalStatus.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { type HitPointsChange, parsePatchBody } from './boardBody.ts';
 import type {
@@ -34,8 +35,7 @@ export type PatchHandlerDeps = {
   vitals?: PartyVitals;
   /** Which conditions a token may carry; without it they cannot be changed. */
   conditions?: ConditionCatalog;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 const SHEET_ERRORS = {

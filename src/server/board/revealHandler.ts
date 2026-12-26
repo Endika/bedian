@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { loadBoardForGm } from './boardAccess';
 import { parseRemoveBody } from './boardBody';
 import type { BoardReader, CampaignRoles, TokenWriter } from './ports';
@@ -15,8 +16,7 @@ export type RevealReply =
 export type RevealHandlerDeps = {
   store: BoardReader & TokenWriter;
   roles: CampaignRoles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 /**
