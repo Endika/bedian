@@ -30,7 +30,7 @@ type Shared = {
   gameEvents: GameEventStore;
 };
 
-/** How an AI takes the party to a place, whose board is made and prepared the first time, and how it puts tokens on a board. */
+/** A place's board is made and prepared the first time. */
 export function composeTravel(
   { admin, profiles }: Pick<GmCompositionDeps, 'admin' | 'profiles'>,
   { boards, roles, newId, gameEvents }: Shared,
@@ -38,7 +38,7 @@ export function composeTravel(
   const placeMany = createPlaceManyHandler({
     store: boards,
     roles,
-    // It only puts foes and people of the story on a board, which no seat holds.
+    // It only puts foes and story people on a board, which no seat holds.
     // Stryker disable next-line all: equivalent, with no token of a seat the roster is never asked
     roster: { castOf: async () => [] },
     bestiary: createServerBestiary(profiles),

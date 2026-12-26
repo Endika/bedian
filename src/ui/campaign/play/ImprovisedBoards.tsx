@@ -4,17 +4,16 @@ import { MapThumbnail } from '../../maps/MapThumbnail';
 
 type Props = {
   boards: readonly BoardSummary[];
-  /** The maps the person owns, to show the picture of the one a board was made from. */
   maps: readonly MapSummary[];
   busy: boolean;
-  /** The board being brought to now, if any. */
+  /** Null when none. */
   doing: string | null;
   onBring(boardId: string): void;
 };
 
 export const improvisedButtonId = (boardId: string): string => `play-improvised-${boardId}`;
 
-/** The boards of the campaign that are no scene of the dossier: made up at the table, and just as ready to take the group to. */
+/** Boards of the campaign that are no scene of the dossier. */
 export function ImprovisedBoards({ boards, maps, busy, doing, onBring }: Props) {
   if (boards.length === 0) return null;
   return (

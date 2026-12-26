@@ -5,7 +5,7 @@ import { useSessionState } from '../auth/SessionProvider';
 import { PageHeader } from '../layout/PageHeader';
 import { useServices } from '../services/ServicesProvider';
 
-/** The maps belong to a signed in person: without accounts or a session there is only a way in. */
+/** Maps belong to a signed in person. */
 export function MapsGate({
   title,
   children,

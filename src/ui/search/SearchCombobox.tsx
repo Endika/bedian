@@ -7,19 +7,16 @@ type Props<T> = {
   label: string;
   /** Said to screen readers after the label, e.g. whose list this is. */
   hiddenLabel?: string | undefined;
-  /** What the empty box says to do. */
   placeholder?: string | undefined;
   items: readonly T[];
   keyOf(item: T): string;
   textOf(item: T): string;
-  /** What an option shows besides its name: an icon and a second line. */
   describe(item: T): { icon?: string | undefined; detail?: string | undefined };
   selectedKey?: string | null | undefined;
   limit?: number | undefined;
   disabled?: boolean | undefined;
-  /** Empties the box after a pick instead of showing the name picked. */
   clearOnPick?: boolean | undefined;
-  /** The text of the box when the caller owns it; with `onQuery` to hear what is typed. */
+  /** Set when the caller owns the text of the box. */
   query?: string | undefined;
   onQuery?: ((text: string) => void) | undefined;
   onPick(item: T): void;
@@ -32,7 +29,6 @@ const hint = (shown: number, total: number): string => {
 
 const NONE = -1;
 
-/** A search box with a list of results under it that is walked with the arrow keys and picked with Enter or a tap. */
 export function SearchCombobox<T>({
   label,
   hiddenLabel,

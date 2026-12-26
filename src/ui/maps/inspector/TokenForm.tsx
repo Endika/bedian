@@ -14,7 +14,6 @@ import { cssColour } from '../palette';
 import { CheckField, Notice, placeText, Segmented, TextField } from './fields';
 import { differs, type FormProps, type Refusal, useEdits } from './useEdits';
 
-/** The token as the plan shows it, in small: its body, its initial and the ring of its side. */
 function TokenPreview({
   label,
   side,

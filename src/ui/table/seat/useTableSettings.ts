@@ -7,7 +7,7 @@ import type { GmMode } from '../../../domain/campaign/tableSettings';
 import { useServices } from '../../services/ServicesProvider';
 
 type Known = {
-  /** Null, as the mode and who directs, until the settings are read. */
+  /** Null, like the other settings, until read. */
   role: CampaignRole | null;
   gmMode: GmMode | null;
   gmId: string | null;
@@ -25,7 +25,6 @@ const UNREAD: Known = {
   allowPhysicalDice: false,
 };
 
-/** The settings of the table and the part of whoever looks in it, with the switch of the physical dice. */
 export function useTableSettings(campaignId: string) {
   const { campaigns } = useServices();
   const [known, setKnown] = useState(UNREAD);

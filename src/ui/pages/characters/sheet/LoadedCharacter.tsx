@@ -16,11 +16,10 @@ import { useLoad } from '../../compendium/useLoad';
 export interface Opened {
   readonly profile: RuleProfile;
   readonly stored: StoredCharacter;
-  /** The repository with the rules of the profile in front of it. */
   readonly repository: CharacterRepository;
-  /** Reads the character again, dropping what was changed and not saved. */
+  /** Drops unsaved changes. */
   readonly reload: () => void;
-  /** Whether the character was read again after a conflict, so that the page can say so. */
+  /** True after a conflict, so the page can say so. */
   readonly reloaded: boolean;
 }
 
@@ -43,7 +42,6 @@ function Notice({
   );
 }
 
-/** Opens a character of the person with the rules of its profile, or says in plain words why it cannot be opened. */
 export function LoadedCharacter({
   id,
   title,
@@ -52,7 +50,7 @@ export function LoadedCharacter({
 }: {
   readonly id: string;
   readonly title: string;
-  /** Whose the character is: the person's own, or one cast at a table that they run. */
+  /** A party character is one cast at a table the person runs. */
   readonly source?: 'own' | 'party';
   readonly children: (opened: Opened) => ComponentChildren;
 }) {

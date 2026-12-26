@@ -67,10 +67,7 @@ type CastRow = {
   campaign_seats: { campaign_id: string; controller: 'player' | 'ai' };
 };
 
-/**
- * The slice of a service-role Supabase client the combat function uses to keep a combat. It bypasses row
- * level security, so it must only ever be built inside an Edge Function.
- */
+/** Bypasses RLS: only build it inside an Edge Function. */
 export type ServerCombatApi = {
   from(table: 'campaigns'): {
     select(columns: 'owner_id, profile_id, gm_mode, active_board_id'): {

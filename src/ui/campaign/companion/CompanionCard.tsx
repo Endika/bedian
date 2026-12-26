@@ -2,7 +2,6 @@ import type { GeneratedCompanion } from '../../../application/campaign/companion
 import { companionCard } from '../../../application/campaign/companionTable/companionCard';
 import type { RuleProfile } from '../../../domain/rules/RuleProfile';
 
-/** The sheet of a drafted companion in short, and its personality, for the game master to read before accepting it. */
 export function CompanionCard({
   companion,
   profile,

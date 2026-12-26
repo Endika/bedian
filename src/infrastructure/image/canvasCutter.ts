@@ -1,6 +1,5 @@
 import type { PortraitCutter } from '../../application/assets/portraitEditor';
 
-/** What the cutter needs from the browser: a square canvas to draw on. */
 export type CutSurface = {
   draw(
     image: CanvasImageSource,
@@ -12,7 +11,7 @@ export type CutSurface = {
 
 export type CutEnv = { surface(size: number): CutSurface };
 
-/** Draws the square of the picture that the crop says on a canvas of its own size and writes it as a lossless PNG: the compression comes after. */
+/** Lossless PNG: compression comes after. */
 export const createCutter =
   (env: CutEnv): PortraitCutter =>
   async (image, crop) => {
@@ -25,7 +24,6 @@ export const createCutter =
     return drawn ? surface.toBlob('image/png') : null;
   };
 
-/** The cutter of the page this runs in. */
 export const browserCutter = (): PortraitCutter =>
   createCutter({
     surface(size) {

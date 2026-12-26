@@ -1,6 +1,6 @@
 import type { ZoneMark } from '../../server/board/ports';
 
-/** A mark as the functions that write it take it; `cells` only for a creature that hides. */
+/** `cells` only for a creature that hides. */
 export type MarkJson = {
   zone_id: string;
   score: number;

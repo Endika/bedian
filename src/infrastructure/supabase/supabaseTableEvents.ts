@@ -18,7 +18,6 @@ export type TableChannel = {
   subscribe(onStatus: (status: string) => void): unknown;
 };
 
-/** What a channel is asked to do when it joins. */
 export type TableChannelOptions = { config: { postgres_changes_options: { wait: boolean } } };
 
 export type SupabaseTableApi = {
@@ -26,7 +25,7 @@ export type SupabaseTableApi = {
   removeChannel(channel: TableChannel): unknown;
 };
 
-/** What a row of the table of notices says; a kind this version does not know says nothing. */
+/** A kind this version does not know says nothing. */
 function noticeOf({ new: row }: ChangePayload): TableNotice | null {
   switch (row.kind) {
     case 'board':
@@ -53,26 +52,21 @@ type Listener = {
 
 type Hub = { channel: TableChannel; listeners: Set<Listener>; link: TableLink };
 
-/**
- * Listens to the changes of a table in real time. One channel serves every part of the screen that
- * asks for the same table. The link is live only while the channel is subscribed: the client
- * subscribes again by itself after a loss, and says so.
- */
+/** One channel per table, shared; live only while subscribed (the client resubscribes by itself). */
 export function createSupabaseTableEvents(api: SupabaseTableApi): TableEvents {
   const hubs = new Map<string, Hub>();
-  // A channel that is being closed is still found by its topic, and a new one with the same topic would
-  // be handed that one and never subscribe: every opening has a topic of its own.
+  // A closing channel is still found by its topic and a new one with that topic never subscribes, so each opening has its own.
   let openings = 0;
 
   const open = (campaignId: string): Hub => {
     openings += 1;
-    // Without waiting, a table that is not published would join all the same and look live.
+    // Without waiting, an unpublished table would join and look live.
     const channel = api.channel(`table:${campaignId}:${openings}`, {
       config: { postgres_changes_options: { wait: true } },
     });
     const hub: Hub = { channel, listeners: new Set(), link: 'down' };
-    // Only the table of notices is published: a row of the game itself would carry the map or the text to everyone.
-    // A delete is broadcast to all, with no policy and no filter, so only inserts and updates are listened to.
+    // Only the notices table is published, as game rows would carry the map or text to everyone.
+    // A delete is broadcast to all with no policy or filter, so only inserts and updates are listened to.
     for (const event of ['INSERT', 'UPDATE'] as const) {
       channel.on(
         'postgres_changes',

@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { MAX_CELL_PX, MIN_CELL_PX } from '../../../domain/board/GridMap';
 import type { useGridDraft } from './useGridDraft';
 
-/** The long step of the buttons and of the arrows with Shift, in pixels. */
+/** In pixels. */
 export const BIG_STEP = 10;
 
 const PAD = [
@@ -12,7 +12,6 @@ const PAD = [
   { arrow: '→', where: 'a la derecha', dx: 1, dy: 0 },
 ] as const;
 
-/** The size of a cell and the offset of the grid, by hand or by steps. */
 export function GridFields({ draft }: { draft: ReturnType<typeof useGridDraft> }) {
   const { grid } = draft;
   const [step, setStep] = useState(1);

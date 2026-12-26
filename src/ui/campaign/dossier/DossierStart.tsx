@@ -16,7 +16,6 @@ type Props = {
   onDrafted(dossier: Dossier): void;
 };
 
-/** The ways to begin a dossier when there is none. */
 export function DossierStart({ campaignId, focusOn, onWrite, onPick, onDrafted }: Props) {
   const [choosing, setChoosing] = useState(false);
   const [asking, setAsking] = useState(false);

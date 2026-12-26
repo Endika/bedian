@@ -52,12 +52,10 @@ export function createSupabaseApis(
   ending: SupabaseEndingApi;
   towns: SupabaseTownsApi;
   rest: SupabaseRestApi;
-  /** The JWT of the person signed in, or null. */
   accessToken(): Promise<string | null>;
 } {
   const client = createClient(url, anonKey);
-  // Checking a port against the generic query builder of supabase-js exceeds the depth limit of the
-  // compiler, so these two take the shape that the port asks for at its word.
+  // Checking against supabase-js's generic query builder exceeds the compiler's depth limit, so these are cast.
   const from = <From>(): From => client.from.bind(client) as unknown as From;
   const rpc = <Rpc>(): Rpc => client.rpc.bind(client) as unknown as Rpc;
   const functions = {

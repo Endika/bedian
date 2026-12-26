@@ -6,14 +6,13 @@ import { useSessionState } from '../../auth/SessionProvider';
 import { PageHeader } from '../../layout/PageHeader';
 import { useServices } from '../../services/ServicesProvider';
 
-/** What a page that needs an account shows until there is one; once there is, `children` gets the session. */
 export function SignedIn({
   title,
   purpose,
   children,
 }: {
   readonly title: string;
-  /** What the person came to do, to finish "entra primero para …". */
+  /** Completes "entra primero para …". */
   readonly purpose: string;
   readonly children: (session: Session) => ComponentChildren;
 }) {

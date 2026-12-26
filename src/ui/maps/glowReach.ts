@@ -3,13 +3,11 @@ import type { GridMap, Light } from '../../domain/board/GridMap';
 import { lightReach } from '../../domain/board/visibility/lightLevels';
 import { buildOpacity, type Opacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity';
 
-/** A block of cells, in cells. */
 export type CellRect = { x: number; y: number; width: number; height: number };
 
-/** The cells a light reaches, of a map, as the blocks that cover them. */
 export type GlowReach = (map: GridMap, light: Light) => readonly CellRect[];
 
-/** The marked cells of a mask by `y * width + x` as blocks: runs along a row, joined to the run above when it is the same. */
+/** The mask is indexed `y * width + x`. */
 export function cellRects(mask: Uint8Array, width: number): CellRect[] {
   const rects: CellRect[] = [];
   let above = new Map<string, CellRect>();
@@ -36,7 +34,7 @@ export function cellRects(mask: Uint8Array, width: number): CellRect[] {
   return rects;
 }
 
-/** What a light's blocks were worked out from: the walls and size of the map, and the tokens for a carried light. */
+/** Tokens count only for a carried light. */
 type Kept = {
   edges: GridMap['edges'];
   width: number;
@@ -45,21 +43,11 @@ type Kept = {
   rects: CellRect[];
 };
 
-/**
- * How many cells past its outer radius a light is worked out, so that a flickering glow, which swells
- * by up to `FLICKER_REACH`, never meets the straight edge of the reach in the open: the glow is a
- * circle of up to `outer * (1 + FLICKER_REACH)` cells and the reach a square that ends half a cell
- * past its last cell.
- */
+/** Cells past the outer radius, so a flickering glow (up to `FLICKER_REACH` bigger) never meets the straight edge of the reach. */
 const flickerCells = (map: GridMap, light: Light): number =>
   Math.ceil(((light.brightFeet + light.dimFeet) / map.cellFeet) * FLICKER_REACH + 0.5);
 
-/**
- * The reach of each light, worked out from the walls with the domain's own sight and kept while the
- * edges, the size and (for a carried light) the tokens stay the same objects, so a frame that only
- * flickers the lights costs a lookup. A kept entry holds only what the editor history already keeps,
- * never the sight grid, which is big.
- */
+/** Kept while the edges, size and (for a carried light) tokens are the same objects. Never keeps the sight grid, which is big. */
 export function createGlowReach(): GlowReach {
   let sight: { edges: GridMap['edges']; width: number; height: number; opacity: Opacity } | null =
     null;

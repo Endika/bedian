@@ -12,10 +12,7 @@ export type BackgroundState =
   | { status: 'ready'; image: BackgroundLayer }
   | { status: 'failed'; message: string };
 
-/**
- * The picture under the map: asks for a signed address, loads it and says where it stands. A new
- * `attempt` loads it again (the addresses last an hour, and a failure may have been the connection).
- */
+/** A new `attempt` loads again: signed addresses last an hour and a failure may have been the connection. */
 export function useBackgroundImage(assetId: string | null, attempt: number): BackgroundState {
   const { assets } = useServices();
   const [state, setState] = useState<BackgroundState>({ status: 'none' });

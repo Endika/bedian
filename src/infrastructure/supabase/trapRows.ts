@@ -1,6 +1,5 @@
 import type { SpringTrap } from '../../server/board/ports';
 
-/** A trap that goes off, as the database function that writes it with the move reads it. */
 export const toTrapJson = ({ zoneId, count, rearms, effectKey, lineKey, lines }: SpringTrap) => ({
   zone_id: zoneId,
   count,

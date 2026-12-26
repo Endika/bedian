@@ -1,7 +1,7 @@
 import { TOOL_KEYS } from '../../application/board/editor/keyboard';
 import { TOOL_LABELS, TOOL_ORDER, type ToolId } from '../../application/board/editor/tools';
 
-/** A shortcut: the keys of each way to give it (each way is keys pressed together), and what it does. */
+/** `keys` lists each way to give the shortcut, each being keys pressed together. */
 type Shortcut = { keys: string[][]; does: string };
 
 const LETTER_OF = Object.fromEntries(
@@ -92,7 +92,6 @@ function Keys({ keys }: { keys: string[][] }) {
   );
 }
 
-/** The keyboard and pointer shortcuts of the editor, as one table per kind of work. */
 export function Shortcuts() {
   return (
     <div class="shortcut-groups">

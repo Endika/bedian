@@ -1,9 +1,8 @@
 export type OllamaConfig = {
   model: string;
-  /** Where Ollama listens, for instance `http://127.0.0.1:11434`. */
   url: string;
   maxOutputTokens: number;
-  /** The context window to ask for: Ollama's default is too small for the rules and the scene. */
+  /** Ollama's default is too small for the rules and the scene. */
   contextTokens: number;
   timeoutMs: number;
 };
@@ -13,10 +12,7 @@ export type OllamaFetch = (
   init: { method: 'POST'; headers: Record<string, string>; body: string; signal: AbortSignal },
 ) => Promise<Response>;
 
-/**
- * One chat call to Ollama, answered in the JSON the `format` asks for ('json' for any object, or a
- * schema): the text of the response, or a short code. Nothing the service said is kept in an error.
- */
+/** Nothing the service said is kept in an error. */
 export async function callOllama(
   fetchUrl: OllamaFetch,
   config: OllamaConfig,

@@ -6,7 +6,6 @@ import { EditorIcon } from '../icons';
 import { PROPERTIES_ID } from './MapProperties';
 import type { useMapSave } from './useMapSave';
 
-/** The panels that float over the plan from the buttons of the top bar. */
 export type Panel = 'properties' | 'help';
 
 export const SHORTCUTS_ID = 'map-shortcuts';
@@ -19,7 +18,6 @@ type Props = {
   helpButton: Ref<HTMLButtonElement>;
   onPanel(panel: Panel): void;
   onDiscard(): void;
-  /** What goes in the middle: the history and the zoom. */
   children: ComponentChildren;
 };
 

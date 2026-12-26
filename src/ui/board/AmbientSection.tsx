@@ -27,7 +27,6 @@ function useAmbientScripts(): Library {
 
 const countText = (count: number): string => counted(count, 'personaje', 'personajes');
 
-/** The background characters of the library, to filter by category and search by name, and to put on the board as any other piece. */
 export function AmbientSection({ handlers }: { handlers: PieceHandlers }) {
   const { illustrations } = useServices();
   const library = useAmbientScripts();

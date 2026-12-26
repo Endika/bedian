@@ -9,15 +9,14 @@ import { useSeats } from './useSeats';
 import '../maps/maps.css';
 import './tableBoard.css';
 
-/** How often the table asks the server again while the page is on screen. */
+/** While the page is on screen. */
 export const REFRESH_MS = 5000;
 
 type Props = StageProps & {
-  /** Where the game master looks from until they choose; the table decides it, as a solo game opens as the party. */
+  /** Where the game master looks from until they choose: a solo game opens as the party. */
   opening: string;
 };
 
-/** One board of the table, as the person is shown it: loaded from the server, refreshed, and worked with their own pieces. */
 export function BoardStage({ opening, ...stage }: Props) {
   const { board, campaignId, role } = stage;
   const [chosen, setChosen] = useState<string | null>(null);

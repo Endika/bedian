@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { parseCount } from '../../../../application/character/sheet/edits';
 
-/**
- * A whole number the person types. What is not a number, or is below the minimum, is never taken
- * and the field goes back to the value it holds when left; what is above the maximum is taken as
- * the maximum, and the field says so at once.
- */
+/** Invalid or below the minimum is never taken and the field reverts when left; above the maximum becomes the maximum, said at once. */
 export function NumberField({
   id,
   label,

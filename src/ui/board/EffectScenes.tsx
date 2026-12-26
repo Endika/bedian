@@ -15,7 +15,7 @@ const timed = (timing: Timing) => ({
   '--read': `${timing.readMs}ms`,
 });
 
-/** The type of damage of an area in words, clear of the numbers of the creatures hit, for whoever does not tell colours. */
+/** For whoever does not tell colours; kept clear of the numbers. */
 function TypeName({ plan }: { plan: AreaPlan }) {
   const { typeName, tag } = plan;
   return typeName === null ? null : (
@@ -36,7 +36,7 @@ function TypeName({ plan }: { plan: AreaPlan }) {
   );
 }
 
-/** The ground the area covers: its cells, as one shape, or a disc when only the creatures are known. */
+/** The covered cells, or a disc when only the creatures are known. */
 function Blast({ plan }: { plan: AreaPlan }) {
   const { blast } = plan;
   if (blast.kind === 'disc') {
@@ -70,7 +70,6 @@ function Blast({ plan }: { plan: AreaPlan }) {
   );
 }
 
-/** A shot to the middle of the creatures in view, a blast there, and a blow on each of them at once. */
 export function AreaFull({ plan }: { plan: AreaPlan }) {
   const kind = { tint: plan.tint, typeName: null };
   return (
@@ -95,7 +94,7 @@ export function AreaFull({ plan }: { plan: AreaPlan }) {
   );
 }
 
-/** The same, still: the blast is tinted and does not grow, and each creature has its mark and its number. */
+/** The calm version: the blast does not grow. */
 export function AreaCalm({ plan }: { plan: AreaPlan }) {
   const kind = { tint: plan.tint, typeName: null };
   return (
@@ -119,7 +118,6 @@ export function AreaCalm({ plan }: { plan: AreaPlan }) {
   );
 }
 
-/** Crosses that rise from the creature, and what it gained. */
 export function Heal({ plan }: { plan: HealPlan }) {
   const crosses = plan.calm ? [0] : CROSSES;
   return (
@@ -141,7 +139,6 @@ export function Heal({ plan }: { plan: HealPlan }) {
   );
 }
 
-/** A shield on the creature that passed its saving throw, with the word. */
 export function Shield({ plan }: { plan: ShieldPlan }) {
   return (
     <div
@@ -162,7 +159,6 @@ export function Shield({ plan }: { plan: ShieldPlan }) {
   );
 }
 
-/** A dark disc that settles on the creature that fell, and a ring that closes on it. */
 export function Fall({ plan }: { plan: FallPlan }) {
   return (
     <div

@@ -16,7 +16,7 @@ import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import { useServices } from '../services/ServicesProvider';
 import { useTransient } from './useTransient';
 
-/** How long the notice of a find stays on screen; the screen reader has it already by then. */
+/** The screen reader has the notice already by then. */
 const NOTICE_MS = 5000;
 
 type Ask = { boardId: string; viewer: string; version: number; tick: number };
@@ -28,34 +28,28 @@ const sameAsk = (a: Ask, b: Ask): boolean =>
   a.boardId === b.boardId && a.viewer === b.viewer && a.version === b.version && a.tick === b.tick;
 
 export type Secrets = {
-  /** What the tokens of the viewer just found, for a short while; empty when nothing is new. */
+  /** Empty when nothing is new. */
   notice: string;
-  /** What they have found, in words for the description of the board. */
+  /** For the description of the board. */
   summary: string;
   marks: readonly FoundMark[];
-  /** The cells of the zone chosen in the panel. */
   focus: readonly Cell[];
   rows: readonly SecretRow[];
   /** Whether the answer is the game master's own, with the numbers. */
   numbers: boolean;
   panelOpen: boolean;
-  /** The zone chosen in the panel. */
   chosenId: string | null;
-  /** What went wrong with the last thing asked of a zone; empty when nothing did. */
+  /** Empty when nothing went wrong. */
   problem: string;
-  /** Whether something asked of a zone is on its way. */
   busy: boolean;
   togglePanel(): void;
   choose(id: string | null): void;
-  /** Asks the server to do something to a zone, and reads what the map hides again. */
   act(zoneId: string, action: SecretAction): void;
 };
 
 /**
- * What the map hides to the viewer, asked when the board is opened, when the viewer changes and when the
- * version of the board changes, never on a timer: one request at a time, and an answer to a viewer or a version
- * that is no longer the one on screen is thrown away. A request that fails leaves the board as it was, with no
- * word of it. A find is told only when the answer to the same viewer of the same board has a zone the last one had not.
+ * Never on a timer: asked on open and when the viewer or board version changes. Failures are silent and stale answers dropped.
+ * A find is told only for a zone new to the same viewer of the same board.
  */
 export function useSecrets(
   boardId: string,

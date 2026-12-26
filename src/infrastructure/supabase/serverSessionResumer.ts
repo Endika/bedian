@@ -1,11 +1,10 @@
 import type { SessionResumer } from '../../server/gamelog/ports';
 
-/** The slice of a service-role Supabase client that opens the next session of a table the AI runs. */
 export type ServerSessionResumerApi = {
   rpc(fn: 'session_resume', args: { p_campaign: string }): PromiseLike<unknown>;
 };
 
-/** Whether it opens is for the database to say. A failure is let go: the message matters more than its session. */
+/** The database decides whether it opens; a failure is ignored, as the message matters more. */
 export function createServerSessionResumer(api: ServerSessionResumerApi): SessionResumer {
   return {
     async resume(campaignId) {

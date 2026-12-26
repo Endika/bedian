@@ -17,10 +17,6 @@ import { listModel } from '../../application/character/sheet/listModel';
 import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 
-/**
- * Where the person in a seat picks one of their own sheets for it, or goes to make one. With a
- * character already playing it is a change, which `onCancel` leaves.
- */
 export function SeatPicker({
   campaignId,
   seat,
@@ -33,7 +29,6 @@ export function SeatPicker({
   readonly campaignId: string;
   readonly seat: Seat;
   readonly seats: readonly Seat[];
-  /** The character to have chosen when it opens, if it is still free. */
   readonly suggested: string | null;
   readonly busy: boolean;
   readonly onPick: (characterId: string, name: string) => void;

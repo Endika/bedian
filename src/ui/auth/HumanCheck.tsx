@@ -3,7 +3,7 @@ import { HUMAN_CHECK_FAILED_MESSAGE } from '../../application/auth/messages';
 import { loadTurnstile, turnstileSiteKey } from './turnstile';
 
 export type HumanCheck = {
-  /** Whether the check is active; without a site key nothing is shown or sent. */
+  /** Without a site key nothing is shown or sent. */
   enabled: boolean;
   token: string | undefined;
   /** Tokens are single-use: ask for a new one after every attempt. */

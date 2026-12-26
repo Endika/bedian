@@ -7,7 +7,7 @@ const SELECTED =
   'No he podido copiarlo yo solo: el enlace está seleccionado, cópialo con Ctrl+C o con el menú del móvil.';
 const NOT_SHARED = 'No se ha podido compartir: copia el enlace y envíalo tú.';
 
-/** The link of one invitation, with the ways to pass it on. The link works once and expires, so it is shown, never stored. */
+/** The link works once and expires, so it is shown, never stored. */
 export function InviteBox({
   seatLabel,
   campaignTitle,

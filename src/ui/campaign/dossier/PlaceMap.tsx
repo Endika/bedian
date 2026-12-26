@@ -16,17 +16,14 @@ import { SearchCombobox } from '../../search/SearchCombobox';
 type Props = {
   campaignId: string;
   place: DossierPlace;
-  /** What tells this map box from another of the same place on the page, in the ids of its buttons. */
+  /** Tells apart two map boxes of the same place, in the ids of its buttons. */
   idKey: string;
-  /** How the place is named in the labels of its buttons, such as "Lugar 1: El pozo". */
   name: string;
   shelf: Shelf;
   busy: boolean;
-  /** The table is being taken to a place: no one else can be asked for until it ends. */
+  /** While the table is being taken to a place, no other can be asked for. */
   going: boolean;
-  /** This place is the one the AI is drawing. */
   drawing: boolean;
-  /** The AI is drawing a map, for this place or another. */
   drawingAny: boolean;
   onGo(): void;
   onGenerate(): void;
@@ -46,7 +43,6 @@ const CHOOSE_LABEL = {
 
 const size = ({ width, height }: MapSummary): string => `${width} × ${height} casillas`;
 
-/** The map of a place: what it is, and what can be done with it. */
 export function PlaceMap({
   campaignId,
   place,
@@ -67,7 +63,7 @@ export function PlaceMap({
   const chooser = useRef<HTMLDivElement>(null);
   const ready = shelf.status === 'ready';
   const owned = ready ? shelf.maps : [];
-  /** Null when the place has a map and the library has not said yet whether it is still there. */
+  /** Null when the place has a map and the library has not answered yet whether it still exists. */
   const state = ready
     ? placeMapState(place.mapId, owned)
     : place.mapId === null

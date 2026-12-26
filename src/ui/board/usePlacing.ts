@@ -23,17 +23,14 @@ type Inputs = {
   seen: View;
   screen: Size;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
-/** Where the stage is on the page. */
 export type Origin = { left: number; top: number };
 
 export const cellOfEvent = (event: MouseEvent, origin: Origin, seen: View): Cell =>
   cellUnder(seen, { x: origin.left, y: origin.top }, { x: event.clientX, y: event.clientY });
 
-/** Puts a new piece on the board: with the cursor and the keys, or dropped from the panel. */
 export function usePlacing({ boardId, view, map, seen, screen, control, focusMap }: Inputs) {
   const { board: gateway } = useServices();
   const [piece, setPiece] = useState<Placing | null>(null);
@@ -49,16 +46,15 @@ export function usePlacing({ boardId, view, map, seen, screen, control, focusMap
   }
 
   return {
-    /** The piece in hand and the cell it would go to. */
     piece,
-    /** The piece being dragged from the panel, where it would land. */
+    /** Where the dragged piece would land. */
     preview,
     begin(taken: NewPiece) {
       const start = { type: 'start', piece: taken, view: seen, screen, map } as const;
       put(placingReducer(null, start), placingMessage(taken.label));
       focusMap();
     },
-    /** Places the piece where it is; it stays in hand when the server refuses. */
+    /** The piece stays in hand when the server refuses. */
     async confirm() {
       if (!piece || control.busy()) return;
       const outcome = await place(piece.piece, piece.cell);
@@ -77,7 +73,6 @@ export function usePlacing({ boardId, view, map, seen, screen, control, focusMap
         dragged.current = null;
         setPreview(null);
       },
-      /** Shows on the map where the piece would land, and nothing where it would not. */
       over(event: DragEvent, origin: Origin) {
         const taken = dragged.current;
         if (!taken) return;

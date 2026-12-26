@@ -1,4 +1,4 @@
-/* The arrows and blows of a fight, over the board. The plane is as big as a cell is, so the em is a cell. */
+/* One em of this plane is one cell. */
 .effect-layer {
   position: absolute;
   inset: 0;
@@ -19,7 +19,7 @@
   --fx: var(--color-text);
 }
 
-/* The colour of each type of damage: bright on the dark theme and deep on the light one, so each reads on both. */
+/* Bright on the dark theme and deep on the light one, so each reads on both. */
 [data-type='acid'] {
   --fx-type: light-dark(#4a7400, #b6e04a);
 }
@@ -121,7 +121,7 @@
   left: calc(var(--x) * 1em);
 }
 
-/* Ink over a pale outline: legible on any map and in both themes. */
+/* A pale outline keeps it legible on any map and theme. */
 .fx-art {
   display: block;
   width: 100%;
@@ -610,7 +610,7 @@
   }
 }
 
-/* The area, when only its creatures are known: a tinted disc around their middle. */
+/* Used when only the area's creatures are known. */
 .fx-blast {
   --fx: var(--fx-type, var(--color-danger-text));
 }
@@ -627,7 +627,7 @@
   opacity: 0;
 }
 
-/* The cells an area covers, drawn as one shape: the cells of a view are as big as the plane's em. */
+/* A cell is one em of the plane. */
 .fx-ground {
   --fx: var(--fx-type, var(--color-danger-text));
   width: calc(var(--cols) * 1em);
@@ -639,10 +639,7 @@
   opacity: 0;
 }
 
-/*
- * The type of damage, written beyond the numbers of the creatures hit: they stand above each creature, so under the
- * lowest one nothing is covered, and above the highest one it takes a number and a little more. It stays within the map.
- */
+/* Goes under the lowest creature or above the highest, clear of their numbers, and stays within the map. */
 .fx-tag {
   --fx: var(--fx-type, var(--color-danger-text));
   --number: clamp(1.4rem, 0.75em, 2.2rem);
@@ -745,7 +742,7 @@
   box-shadow: 0 0 0 2px var(--color-panel), inset 0 0 0 2px var(--color-panel);
 }
 
-/* The calm version: nothing travels. Marks of two shapes and a dashed way between them, which appear and go. */
+/* The calm version: nothing travels. */
 .fx-calm {
   animation: fx-calm var(--ms) ease both;
 }

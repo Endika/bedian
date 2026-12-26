@@ -2,17 +2,13 @@ import type { FogShade } from '../../application/board/table/fogShade';
 import type { DrawContext, Palette } from './drawContext';
 import { type CellRect, cellRects } from './glowReach';
 
-/** Pixels per cell of the softened fog: enough for the second smoothing to round the corners of the first. */
+/** Pixels per cell, enough for a second smoothing to round the corners. */
 export const SOFT_SCALE = 4;
 
-/** By night the remembered is veiled this much (of 255), so that it stays darker than what is in sight and the lines of the memory carry it. */
+/** Out of 255: keeps remembered cells darker than those in sight. */
 const DARK_MEMORY_ALPHA = 120;
 
-/**
- * Paints the fog one square per cell, `cell` pixels a side, each as strong as the shade says (by night,
- * the remembered as `DARK_MEMORY_ALPHA`). Cells in the clear are left alone. With `cell` of 1 it is the
- * mask that `softenFog` stretches.
- */
+/** With `cell` 1 it is the mask that `softenFog` stretches. */
 export function paintFog(
   ctx: DrawContext,
   shade: FogShade,
@@ -30,10 +26,7 @@ export function paintFog(
   ctx.restore();
 }
 
-/**
- * Stretches the one-pixel-a-cell mask to `SOFT_SCALE` pixels a cell with smoothing on: the edge between
- * a covered cell and a clear one becomes a gradient as wide as a cell instead of a step.
- */
+/** Smoothing turns the hard edge of a covered cell into a gradient one cell wide. */
 export function softenFog(soft: DrawContext, mask: CanvasImageSource, shade: FogShade) {
   soft.save();
   soft.imageSmoothingQuality = 'high';
@@ -42,7 +35,7 @@ export function softenFog(soft: DrawContext, mask: CanvasImageSource, shade: Fog
   soft.restore();
 }
 
-/** Lays the softened fog over the map, whose top left corner is the origin and whose cells are `cellPx` wide. */
+/** The map's top left corner is the origin. */
 export function drawSoftFog(
   ctx: DrawContext,
   soft: CanvasImageSource,
@@ -55,7 +48,6 @@ export function drawSoftFog(
   ctx.restore();
 }
 
-/** The unexplored cells, which the fog covers in full, as blocks of cells. */
 export function hiddenRects(shade: FogShade): CellRect[] {
   return cellRects(
     Uint8Array.from(shade.alpha, (alpha) => (alpha === 255 ? 1 : 0)),
@@ -63,11 +55,7 @@ export function hiddenRects(shade: FogShade): CellRect[] {
   );
 }
 
-/**
- * Repaints the unexplored as solid squares over the softened fog, so that its gradient, which runs from
- * the middle of a cell to the middle of the next, stays on the seen side and nothing of the hidden
- * cell, nor of the walls beyond it, shows through.
- */
+/** So the soft gradient stays on the seen side and nothing of a hidden cell shows through. */
 export function drawHardFog(
   ctx: DrawContext,
   rects: readonly CellRect[],

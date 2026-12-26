@@ -9,11 +9,7 @@ import './sessions.css';
 const CLOSE_BODY =
   'Se anotará en el chat para toda la mesa. Si hay un combate en marcha, se queda como está y sigue en la próxima sesión.';
 
-/**
- * Whether a session is going on at the table, for everyone; and for the game master the way to
- * start one and to close it. It says nothing until the sessions are read, so a server that does not
- * have them shows no control that cannot work.
- */
+/** Renders nothing until the sessions are read. */
 export function SessionControl({
   campaignId,
   isGm,
@@ -23,14 +19,14 @@ export function SessionControl({
   campaignId: string;
   isGm: boolean;
   aiRuns: boolean;
-  /** Whether its buttons show; what it says and the dialogs and sheets it opened stay either way. */
+  /** Text, dialogs and sheets stay either way. */
   actions?: boolean;
 }) {
   const view = useSessions(campaignId, isGm && aiRuns);
   const { loaded, open, closed, busy, start, end } = view;
   const recap = useSessionRecap(campaignId, view.sessions, loaded);
   const listButton = useRef<HTMLButtonElement>(null);
-  // The number of the session the question is about: if it closes meanwhile, the question goes with it.
+  // If that session closes meanwhile, the question goes with it.
   const [asking, setAsking] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (!loaded) return null;
@@ -54,7 +50,6 @@ export function SessionControl({
 
   const dialog = open !== null && asking === open.number;
 
-  // The sheet closes and the focus goes back to the button that lists the sessions.
   const leave = (close: () => void) => () => {
     close();
     listButton.current?.focus();

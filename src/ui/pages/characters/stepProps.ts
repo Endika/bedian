@@ -9,7 +9,7 @@ export interface StepProps {
   readonly dispatch: (action: WizardAction) => void;
 }
 
-/** Where an origin feat comes from, as a phrase that tells two feats of the same name apart. */
+/** Tells two feats of the same name apart. */
 export const FEAT_SOURCES: Readonly<Record<FeatSource, string>> = {
   background: 'de tu trasfondo',
   species: 'de tu especie',

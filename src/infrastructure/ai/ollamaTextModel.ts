@@ -10,7 +10,7 @@ function readText(text: string, model: string): TextResult {
   try {
     payload = JSON.parse(text);
   } catch {
-    // Not JSON: there is no payload, and it is refused as invalid below.
+    // Not JSON: refused as invalid below.
   }
   if (!isObject(payload) || !isObject(payload.message)) return invalid;
   if (typeof payload.message.content !== 'string' || payload.done_reason === 'length') {
@@ -29,7 +29,6 @@ function readText(text: string, model: string): TextResult {
   };
 }
 
-/** A text model that asks a model served by Ollama, constrained to answer in JSON. */
 export function createOllamaTextModel(fetchUrl: OllamaFetch, config: OllamaConfig): TextModel {
   return {
     async complete({ system, user }): Promise<TextResult> {

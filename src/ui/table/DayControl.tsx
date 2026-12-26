@@ -3,10 +3,7 @@ import { dayLabel, REST_TITLE } from '../../application/rest/restTexts';
 import { RestDialog } from './rest/RestDialog';
 import { useDay } from './useDay';
 
-/**
- * The day of the game, for everyone at the table; and for the game master the way to end it with a long
- * rest. It says nothing until the day is read.
- */
+/** Renders nothing until the day is read. */
 export function DayControl({
   campaignId,
   isGm,
@@ -14,7 +11,7 @@ export function DayControl({
 }: {
   campaignId: string;
   isGm: boolean;
-  /** Whether its button shows; the dialog it opened stays either way. */
+  /** The dialog it opened stays either way. */
   actions?: boolean;
 }) {
   const { day, look } = useDay(campaignId);

@@ -312,7 +312,7 @@ function Editor({ campaignId }: { campaignId: string }) {
   );
 }
 
-/** The settings of the campaign in the route, or of the test table when the route names none. */
+/** The test table when the route names no campaign. */
 export function TableSettings() {
   const { id } = useRoute().params as { id?: string };
   const { features } = useServices();

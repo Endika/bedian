@@ -6,11 +6,9 @@ type Props = {
   entries: readonly MenuEntry[];
   notice: string | null;
   onChoose(entry: MenuEntry): void;
-  /** Tab leaves the menu. */
   onLeave(): void;
 };
 
-/** What can be done with a token, gone through with the arrows as in any menu. */
 export function MenuEntries({ label, entries, notice, onChoose, onLeave }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);

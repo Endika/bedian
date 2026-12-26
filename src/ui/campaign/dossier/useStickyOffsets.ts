@@ -5,10 +5,7 @@ const HEADER_VAR = '--dossier-header-h';
 const BAR_VAR = '--dossier-bar-h';
 const CHIPS_VAR = '--dossier-chips-h';
 
-/**
- * Tells the page how tall the sticky header, the bar of chips and the sticky bar are, so that a field the keyboard
- * reaches is scrolled clear of both and not left behind one of them.
- */
+/** So that a field the keyboard reaches is not left behind the header or a sticky bar. */
 export function useStickyOffsets(
   bar: RefObject<HTMLElement | null>,
   chips: RefObject<HTMLElement | null>,
@@ -40,10 +37,7 @@ export function useStickyOffsets(
   }, [bar, chips, active]);
 }
 
-/**
- * The browser leaves a field half hidden when it is half in view, even with `scroll-padding`: a field
- * that gets the focus is brought clear of the bar and the header, as far as the padding says.
- */
+/** Browsers leave a half visible field half hidden even with `scroll-padding`. */
 export function useScrollFocusedFieldClear(): void {
   useEffect(() => {
     const clear = (event: FocusEvent) => {

@@ -17,11 +17,9 @@ type Options = {
   userId: string;
   present: GridMap;
   onSaved(): void;
-  /** Goes back to the map that is stored. */
   onDiscard(): void;
 };
 
-/** Keeps the draft of the map in this browser and saves it to the library. */
 export function useMapSave({ id, start, userId, present, onSaved, onDiscard }: Options) {
   const { maps } = useServices();
   const { name } = start;
@@ -80,7 +78,7 @@ export function useMapSave({ id, start, userId, present, onSaved, onDiscard }: O
     dirty,
     draftKept,
     saving,
-    /** The map is in the library, so there is a version to go back to. */
+    /** There is a saved version to go back to. */
     stored: saved !== null,
     problem,
     conflict,

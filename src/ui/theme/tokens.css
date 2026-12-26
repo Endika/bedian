@@ -184,7 +184,7 @@ button {
   white-space: nowrap;
 }
 
-/* Speakers: one colour per seat of a table, in the order of the seats; gold is the game master's. */
+/* Seat colours follow the order of the seats; gold is the game master's. */
 :root {
   --color-speaker-1: light-dark(#1f5fae, #7ab0f0);
   --color-speaker-2: light-dark(#5b3fb3, #b4a0f2);

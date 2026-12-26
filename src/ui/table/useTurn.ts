@@ -13,30 +13,21 @@ export const TURN_ERROR = 'No se ha podido. Inténtalo otra vez.';
 
 export type TurnView = {
   state: TurnState;
-  /** False once the server has said that no model is wired here: the AI's steps are not asked for again. */
+  /** False once the server says no model is wired: the AI's steps are not asked for again. */
   aiAvailable: boolean;
-  /** What went wrong with the last thing the person asked for, if anything. */
   error: string | null;
-  /** True while a retry or the end of an answer is on its way. */
   busy: boolean;
   retry(): Promise<void>;
   endAnswer(): Promise<void>;
-  /**
-   * Asks for the next step at once, without the wait of a screen that only watches. For the screen whose person has just
-   * done something that gives the AI its turn (approving a proposal, passing a turn): nobody else is told to hurry.
-   */
+  /** For after this person gave the AI its turn: nobody else is told to hurry. */
   pushOn(): Promise<void>;
-  /** Whether the combat waits for a person to say if it goes on, with no character of a player on its feet. */
+  /** Waiting for a person to say if the combat goes on, with no player character on its feet. */
   asking: boolean;
-  /** Lets the AI play the combat on, until the table is with the players again. */
+  /** Until the table is with the players again. */
   goOn(): Promise<void>;
 };
 
-/**
- * The round of the table on this screen: where it stands, kept fresh by the notices of the table and
- * by asking now and then, and pushed on when it is this screen's turn to do so (see `turnDriver`).
- * It lives with the table, so that whoever has it open keeps the round going.
- */
+/** Lives with the table, so whoever has it open keeps the round going (see `turnDriver`). */
 export function useTurn(campaignId: string, userId: string, random = Math.random): TurnView {
   const { turn } = useServices();
   const [state, setState] = useState<TurnState>(IDLE_TURN);
@@ -77,7 +68,7 @@ export function useTurn(campaignId: string, userId: string, random = Math.random
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = null;
       if (running.current) {
-        // The step under way may take a minute: the screen is told where the round stands meanwhile.
+        // The step under way may take a minute: show where the round stands meanwhile.
         again.current = true;
         await look();
         return;

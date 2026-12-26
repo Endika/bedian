@@ -4,9 +4,8 @@ import type { TableLink, TableNotice } from '../../application/table/TableEvents
 import { useServices } from '../services/ServicesProvider';
 
 /**
- * Calls `refresh` soon after the table says something that `matters` to this screen, once for every
- * burst of notices, and reads everything again when a lost connection comes back. Says how the
- * connection stands, so that the screen goes on asking at its own pace while it is down.
+ * Once per burst of notices; reads everything again when a lost connection comes back.
+ * The returned status lets the screen keep polling while it is down.
  */
 export function useLiveRefresh(
   campaignId: string,

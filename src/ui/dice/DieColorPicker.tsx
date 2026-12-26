@@ -2,14 +2,13 @@ import { DEFAULT_DIE_COLOR, DIE_COLORS, dieColorOf } from '../../application/dic
 import './dice.css';
 
 type Props = {
-  /** The stored id; null or one this version does not know is the default. */
+  /** Null or an id this version does not know means the default. */
   value: string | null;
   disabled?: boolean;
-  /** The id chosen; null for the default die, which is what the profile stores for it. */
+  /** Null for the default die, which is what the profile stores for it. */
   onChange(id: string | null): void;
 };
 
-/** The colours a person may give their dice: every roll they make is drawn in it on every screen. */
 export function DieColorPicker({ value, disabled = false, onChange }: Props) {
   const chosen = dieColorOf(value).id;
   return (

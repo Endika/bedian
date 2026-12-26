@@ -2,9 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Bounds } from '../../../domain/campaign/dossier/parseDossier';
 
 type Props = {
-  /** What every id of the form starts with. */
   idKey: string;
-  /** What is made, as «lugar». */
   noun: string;
   name: Pick<Bounds, 'max'>;
   detail: Pick<Bounds, 'max' | 'line'> & { label: string };
@@ -12,7 +10,6 @@ type Props = {
   onCancel(): void;
 };
 
-/** The short form that makes something of the dossier without leaving the scene: its name and one more text. */
 export function NewSceneItem({ idKey, noun, name: nameBounds, detail, onCreate, onCancel }: Props) {
   const [name, setName] = useState('');
   const [text, setText] = useState('');

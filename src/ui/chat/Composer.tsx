@@ -25,30 +25,26 @@ type Props = {
   log: Pick<GameLogView, 'say' | 'sendError'>;
   userId: string;
   isGm: boolean;
-  /** The AI is the game master of the table. */
   aiRuns: boolean;
   queued: boolean;
-  /** What the table waits for, and nobody writes meanwhile, or null. */
+  /** While set nobody writes; null otherwise. */
   thinking: string | null;
   tokens: readonly Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'>[];
   selectedId: string | null;
-  /** The tokens of the turn of a combat, or none out of one. */
+  /** Empty out of a combat. */
   turnOf: readonly string[];
-  /** The characters the AI plays. */
   companions: readonly string[];
-  /** Whether the dice are out in place of the box. */
   rolling: boolean;
   onRolling(rolling: boolean): void;
   newKey(): string;
 };
 
-/** What is being said and through whom: the same message asked again keeps the key of its first try. */
+/** The same message asked again keeps the key of its first try. */
 type Message = { style: MessageStyle; text: string; tokenId: string | null };
 
 const sameMessage = (one: Message, other: Message): boolean =>
   one.style === other.style && one.text === other.text && one.tokenId === other.tokenId;
 
-/** Where the person writes: what kind of thing they say, who says it and the text, kept as a draft until it is sent. */
 export function Composer({
   campaignId,
   log,
@@ -77,11 +73,11 @@ export function Composer({
 
   useEffect(() => setDraft(drafts.load()), [drafts]);
 
-  // Whoever was picked speaks until the turn is another's.
+  // Whoever was picked speaks until the turn changes.
   const turnKey = turnOf.join();
   useEffect(() => setPicked(undefined), [turnKey]);
 
-  // The box is one line until the text needs more; the style caps it at about four.
+  // The style caps the box at about four lines.
   useEffect(() => {
     const box = field.current;
     if (!box) return;

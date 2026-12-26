@@ -6,7 +6,7 @@ import type { GmTools } from '../useGmTools';
 
 type LandingProps = { title: string; confirm: string; onConfirm(): void; onCancel(): void };
 
-/** Leaves what is in hand where it is, for whoever does not use the keyboard. */
+/** For whoever does not use the keyboard. */
 function LandingBar({ title, confirm, onConfirm, onCancel }: LandingProps) {
   return (
     <fieldset class="table-placing-bar">
@@ -21,7 +21,6 @@ function LandingBar({ title, confirm, onConfirm, onCancel }: LandingProps) {
   );
 }
 
-/** The options of the tool that is on: what is being placed, the fog, the walls or the tokens being pasted. */
 export function ToolPanels({ gm: { placing, fog, edges, group } }: { gm: GmTools }) {
   return (
     <>
@@ -70,7 +69,6 @@ export function ToolPanels({ gm: { placing, fog, edges, group } }: { gm: GmTools
   );
 }
 
-/** The route of a patrol or the area of a saving throw, while it is being marked. */
 export function MarkingBars({ gm: { route, area } }: { gm: GmTools }) {
   const { marking } = route;
   const { choosing } = area;

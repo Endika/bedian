@@ -1,4 +1,3 @@
-/** Where a list scrolled to `top` must go for the row at `rowTop` (`rowHeight` tall) to be inside the `height` it shows. */
 export function scrollToShow(
   top: number,
   height: number,

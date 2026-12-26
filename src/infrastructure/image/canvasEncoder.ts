@@ -5,32 +5,25 @@ import type {
   ImageSource,
 } from '../../application/assets/ImageEncoder';
 
-/** A picture the browser has decoded, with the call that frees it. */
 export type Bitmap = { source: CanvasImageSource; width: number; height: number; close(): void };
 
-/** Which side to shrink to the size asked for; the browser keeps the proportions of the other. */
+/** Only one side is given; the browser keeps the proportions. */
 export type ResizeHint = { resizeWidth: number } | { resizeHeight: number };
 
-/** A canvas the picture is drawn on to be encoded. */
 export type EncodeSurface = {
   draw(image: CanvasImageSource, width: number, height: number): void;
   toBlob(type: string, quality: number): Promise<Blob | null>;
-  /** Frees the pixels. */
   release(): void;
 };
 
-/** What the encoder needs from the browser, so that the rest can be tested without one. */
 export type EncoderEnv = {
   decode(blob: Blob, hint: ResizeHint): Promise<Bitmap>;
   surface(width: number, height: number): EncodeSurface | null;
 };
 
 /**
- * Decodes with the browser, shrinking while it decodes, and encodes through a canvas. The picture
- * comes out upright (the EXIF orientation is applied by the decoder) and without any metadata, since
- * a canvas carries only pixels. The decoder is asked to reach the longer side of the target, and the
- * canvas does the last fit: the header says nothing about orientation, so the browser may have
- * turned the picture and its proportions may not be the ones asked.
+ * The result is upright (the decoder applies EXIF orientation) and has no metadata, as a canvas holds only pixels.
+ * The header says nothing of orientation, so the decoder targets the longer side and the canvas does the last fit.
  */
 export function createCanvasEncoder(env: EncoderEnv): ImageEncoder {
   return {
@@ -67,7 +60,7 @@ type BitmapOptions = ResizeHint & {
   resizeQuality?: 'high';
 };
 
-/** The parts of the browser the encoder uses. Missing ones are what older browsers lack. */
+/** Missing members are what older browsers lack. */
 export type BrowserScope = {
   createImageBitmap?: (blob: Blob, options?: BitmapOptions) => Promise<ImageBitmap>;
   OffscreenCanvas?: new (
@@ -91,7 +84,7 @@ const fromBitmap = (bitmap: ImageBitmap): Bitmap => ({
   close: () => bitmap.close(),
 });
 
-/** The last resort: an `<img>`, which every browser decodes upright and which cannot shrink while decoding. */
+/** An `<img>` decodes upright in every browser but cannot shrink while decoding. */
 async function fromElement(scope: BrowserScope, blob: Blob): Promise<Bitmap> {
   const url = scope.URL.createObjectURL(blob);
   const image = scope.document.createElement('img');
@@ -119,7 +112,7 @@ async function decodeInBrowser(scope: BrowserScope, blob: Blob, hint: ResizeHint
       await make(blob, { ...hint, imageOrientation: 'from-image', resizeQuality: 'high' }),
     );
   } catch {
-    // Some browsers refuse the options (Safari knows no 'from-image' before 17); the plain call turns the picture upright by itself.
+    // Some browsers refuse the options (Safari before 17 lacks 'from-image'); the plain call still comes out upright.
   }
   try {
     return fromBitmap(await make(blob));
@@ -163,6 +156,5 @@ export const browserEnv = (scope: BrowserScope): EncoderEnv => ({
   surface: (width, height) => surfaceIn(scope, width, height),
 });
 
-/** The encoder of the page this runs in. */
 export const browserEncoder = (): ImageEncoder =>
   createCanvasEncoder(browserEnv(globalThis as unknown as BrowserScope));

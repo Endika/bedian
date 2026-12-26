@@ -17,17 +17,13 @@ import { faceInputId, PhysicalFaces } from './PhysicalFaces';
 
 type DiceTrayProps = {
   campaignId: string;
-  /** Whether this person is a gm and so may roll for the gm. */
   isGm: boolean;
-  /** Whether the table lets its members write down what real dice showed. */
   allowPhysical: boolean;
-  /** Something else is going on at the table (a die in the air): no new roll yet. */
+  /** No new roll while something else is going on, such as a die in the air. */
   disabled: boolean;
-  /** A request is leaving: the die shakes in the hand. */
   onStart(spec: string): void;
   onResult(roll: RollMessage): void;
   onFail(): void;
-  /** Settings of the table that go with the dice, shown among the options. */
   children?: ComponentChildren;
   newKey?: () => string;
 };

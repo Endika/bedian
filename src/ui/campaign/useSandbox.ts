@@ -5,7 +5,6 @@ import { useServices } from '../services/ServicesProvider';
 
 type Sandbox = { campaignId: string | null; error: string | null };
 
-/** Opens the person's own test table, which the table and its settings pages share. */
 export function useSandbox(): Sandbox {
   const { campaigns } = useServices();
   const [sandbox, setSandbox] = useState<Sandbox>({ campaignId: null, error: null });

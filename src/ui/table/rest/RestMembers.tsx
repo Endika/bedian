@@ -14,13 +14,12 @@ export const nameIn =
   (characterId: string): string =>
     members.find((member) => member.characterId === characterId)?.name ?? '';
 
-/** What the night costs a member: what it eats and drinks, the save it makes and whether it could die. */
 function NightCost({ member, preview }: { member: RestMember; preview: RestPreview }) {
   const { needs, sleep } = preview;
   const mine = ({ characterId }: { characterId: string }) => characterId === member.characterId;
   const diner = needs?.mode === 'count' ? needs.diners.find(mine) : undefined;
   const sleeper = sleep?.on ? sleep.diners.find(mine) : undefined;
-  // What the night asks says what hunger and thirst do as well, so it is the one to read when there is one.
+  // The night's save text also covers hunger and thirst, so it is read first when there is one.
   const fated = sleeper ?? diner;
   const fate = fated ? fateText(fated.fate) : null;
   const note = diner ? failNote(diner.exhaustion) : null;
@@ -38,7 +37,6 @@ function NightCost({ member, preview }: { member: RestMember; preview: RestPrevi
   );
 }
 
-/** What the rest does for each one, with the way to leave someone out. */
 export function RestMembers({ desk, preview }: { desk: RestDesk; preview: RestPreview }) {
   const { kind, interrupted, full } = desk.asked;
   return (

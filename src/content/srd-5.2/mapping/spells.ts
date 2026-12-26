@@ -61,7 +61,7 @@ const TIME_UNITS: Readonly<Record<string, readonly [string, string]>> = {
   day: ['día', 'días'],
 };
 
-/** "10 minutes" as "10 minutos"; null when the text is not a plain span of time. */
+/** Null when not a plain span of time. */
 function translateSpan(text: string): string | null {
   const match = /^(\d+) (round|minute|hour|day)s?$/.exec(text);
   if (match === null) {
@@ -159,14 +159,13 @@ export function mapSpell(raw: RawSpell, glossary: Glossary): Spell {
   };
 }
 
-/** Every spell, by level and then id. */
 export function mapSpells(raw: readonly RawSpell[], glossary: Glossary): Spell[] {
   return raw
     .map((spell) => mapSpell(spell, glossary))
     .sort((a, b) => a.level - b.level || a.id.localeCompare(b.id, 'en'));
 }
 
-/** Refuses a Spanish text of a spell the data does not have: the data changed. */
+/** Throws when the data no longer has a translated spell. */
 export function assertSpellTextsUsed(raw: readonly RawSpell[], glossary: Glossary): void {
   const ids = new Set(raw.map(({ index }) => index));
   for (const id of Object.keys(glossary.spells)) {
@@ -176,7 +175,7 @@ export function assertSpellTextsUsed(raw: readonly RawSpell[], glossary: Glossar
   }
 }
 
-/** Refuses a Spanish range or duration the data does not use: the data changed. */
+/** Throws when the data no longer uses a translated range or duration. */
 export function assertSpellTermsUsed(raw: readonly RawSpell[], glossary: Glossary): void {
   const used = {
     spellRanges: new Set(raw.map((spell) => spell.range)),

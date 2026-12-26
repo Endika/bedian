@@ -33,11 +33,8 @@ import { useTokenMenu } from './useTokenMenu';
 type Inputs = {
   board: BoardSummary;
   campaignId: string;
-  /** What distances are shown in. */
   unit: DistanceUnit;
-  /** The combat of the table: the creature in turn has more in its menu. */
   combat: CombatView | null;
-  /** What the menu asks of the combat; none when the table has no combat to act in. */
   turnActs: TurnActs | null;
   view: ViewAnswer;
   scene: BoardScene;
@@ -47,19 +44,16 @@ type Inputs = {
   seen: View;
   screen: Size;
   control: TableControl;
-  /** Whether the view is of the whole board, as only the game master may have it: walls are edited from there only. */
+  /** Walls are edited from the whole view only. */
   whole: boolean;
-  /** The last move of the game master that may still be undone, if any. */
   lastMove: LastMove | null;
-  /** The move is let go, whether it was undone or not: it is undone once. */
+  /** A move is undone once. */
   forgetMove(): void;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
-  /** The person asked for the sheet of a token. */
   onSheet(token: BoardToken): void;
 };
 
-/** What is in hand, waiting for the cell where it is to land. */
+/** What is in hand, waiting for its cell. */
 type Landing = {
   move(action: Exclude<PlacingAction, { type: 'start' | 'cancel' }>): void;
   confirm(): void;
@@ -68,7 +62,6 @@ type Landing = {
 
 export type GmTools = ReturnType<typeof useGmTools>;
 
-/** What the game master does on the board, one tool at a time; a player has only the menu of a token. */
 export function useGmTools({
   board,
   campaignId,
@@ -131,7 +124,6 @@ export function useGmTools({
     return (under && view.tokens.find((token) => token.id === under.id)) ?? null;
   };
 
-  /** Ctrl and C, X or V copy, cut and paste the tokens chosen. */
   function onClipboardKey(event: KeyboardEvent): boolean {
     const action = { c: group.copy, x: group.cut, v: group.startPasting }[
       event.key.toLowerCase() as 'c' | 'x' | 'v'
@@ -152,7 +144,7 @@ export function useGmTools({
     return true;
   }
 
-  /** S chooses the token under the cursor or lets it go, and Escape lets go of them all. */
+  /** S toggles the token under the cursor, Escape lets go of all. */
   function onChoosingKey(event: KeyboardEvent): boolean {
     if (event.key.toLowerCase() === 's') {
       event.preventDefault();
@@ -184,11 +176,11 @@ export function useGmTools({
     );
   }
 
-  /** The handlers of the map: a touch chooses the cell of a piece being placed, and a hold of a finger on a token opens its menu. */
+  /** A touch places a piece in hand; a long press on a token opens its menu. */
   const pieces: PieceHandlers = {
     grab(point, pointerType, shift) {
       hold.stop();
-      // While tokens are being pasted a touch picks the cell, even one with a token on it.
+      // While pasting, a touch picks the cell even with a token on it.
       if (group.pasting || route.marking || area.choosing) return false;
       if (!placing.piece) {
         if (fog.on) return fog.pointer.grab(point);
@@ -237,7 +229,7 @@ export function useGmTools({
     edges,
     route,
     area,
-    /** Whether the arrows work a tool instead of moving the plan. */
+    /** Otherwise they move the map. */
     takesArrows:
       landing !== null || fog.on || edges.on || route.marking !== null || area.choosing !== null,
     pieces,
@@ -246,7 +238,7 @@ export function useGmTools({
       open: menu.open,
       back: menu.back,
       dismiss: menu.dismiss,
-      /** A right click on a token opens its menu, which holds its sheet for anyone and what the game master does for the game master; anywhere else the browser keeps its own. */
+      /** Elsewhere the browser keeps its own menu. */
       onContextMenu(event: MouseEvent, origin: Origin) {
         const token = tokenAtCell(cellOfEvent(event, origin, seen));
         if (!token) return;
@@ -256,13 +248,11 @@ export function useGmTools({
     },
     ambient: {
       still: combat !== null,
-      /** Sets the townsfolk walking, once for each press; in a combat it says why they do not. */
       async walk() {
         if (combat !== null) control.say(boardErrorMessage('in_combat'));
         else await control.act(null, () => sendAmbient(gateway, board.id, view.version));
       },
     },
-    /** Sends the last move of the game master back, once. */
     async undo() {
       if (!lastMove || control.busy()) return;
       const plan = planUndo(view, lastMove, movement);
@@ -270,7 +260,7 @@ export function useGmTools({
       if (plan.ok) await control.act(null, () => sendUndo(gateway, board.id, plan));
       else control.say(plan.message);
     },
-    /** Shows a token to the players, as the entry of its menu does; one that is not there any more is left alone. */
+    /** A token that is gone is left alone. */
     show(tokenId: string) {
       const token = view.tokens.find(({ id }) => id === tokenId);
       if (token) menu.run(token, showCommand(token));

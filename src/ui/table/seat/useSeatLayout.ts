@@ -5,7 +5,6 @@ import { useReading } from '../useReading';
 
 type Panels = { copilot: boolean; sheet: boolean; fighting: boolean };
 
-/** What of the table is on screen: the board, the panel of the chosen tab, or both. */
 export function useSeatLayout(wide: boolean, panels: Panels) {
   const [selectedTab, setSelectedTab] = useState<TableTab>('chat');
   const tabs = visibleTabs(panels.copilot, panels.sheet);
@@ -17,7 +16,7 @@ export function useSeatLayout(wide: boolean, panels: Panels) {
   const panelVisible = split !== 'board';
   const chatVisible = panelVisible && tab === 'chat';
   const [reading, setReading] = useReading(wide);
-  // The map is needed whole in a fight; out of one it gives way to whoever reads on a small screen.
+  // The map is needed whole in a fight; out of one it gives way to the reader on a small screen.
   const [absorbed, setAbsorbed] = useState(false);
   const mapGivesWay = absorbed && !wide && split === 'half' && chatVisible && !panels.fighting;
   const openTab = (chosen: TableTab) => {

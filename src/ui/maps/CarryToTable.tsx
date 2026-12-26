@@ -16,7 +16,7 @@ import { useServices } from '../services/ServicesProvider';
 type Props = {
   mapId: string;
   mapName: string;
-  /** The id of the button that opened the panel, which gets the focus back when it goes. */
+  /** Gets the focus back when the panel closes. */
   openerId: string;
   onClose(): void;
 };
@@ -112,7 +112,6 @@ function CarryForm({ id, mapId, mapName, options, onClose }: FormProps) {
   );
 }
 
-/** Takes a map of the library to the table of one of the campaigns the person runs, and opens that table. */
 export function CarryToTable({ mapId, mapName, openerId, onClose }: Props) {
   const { campaigns } = useServices();
   const [load, setLoad] = useState<Load>({ status: 'loading' });

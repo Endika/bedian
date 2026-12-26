@@ -48,7 +48,7 @@ import {
 import { CONCRETE_RARITIES } from './magicItems.ts';
 import type { RawMonster } from './raw.ts';
 
-/** A feature choice as the fix data writes it: options and alternatives are glossary ids. */
+/** Options and alternatives are glossary ids. */
 export type ChoiceSpec =
   | Extract<FeatureChoice, { kind: 'skill' | 'language' }>
   | {
@@ -67,61 +67,53 @@ export type ChoiceSpec =
     };
 
 /**
- * What the Spanish SRD says and the 5e-bits data lacks or gets wrong. Each table is a JSON file in
- * `fixes/`, so the facts are data and not code; every entry is checked against the Spanish SRD,
- * and the importer refuses an entry that the data no longer needs.
+ * What the 5e-bits data lacks or gets wrong against the Spanish SRD, as JSON in `fixes/`.
+ * The importer refuses an entry the data no longer needs.
  */
 export interface ClassFixes {
-  /**
-   * Starting equipment packages replaced whole, by "class:package" (bard:a, monk:a...). The gold
-   * stays as the source has it. The note of a stack is the English key of the glossary.
-   */
+  /** Keyed by "class:package" (bard:a); replaces the package whole, keeping its gold. Notes are the glossary's English keys. */
   readonly packages: Readonly<Record<string, readonly ItemStack[]>>;
-  /** What each equipment pack holds, by item id, in pieces: the data lists the packs as opaque objects. */
+  /** In pieces, by item id: the data lists packs as opaque objects. */
   readonly packContents: Readonly<Record<string, readonly ItemContent[]>>;
-  /** The picks a feature gives, by feature id. Weapon Mastery is not here: it is a class table. */
+  /** Weapon Mastery is not here: it is a class table. */
   readonly choices: Readonly<Record<string, readonly ChoiceSpec[]>>;
-  /** What the orders of the cleric and the druid give, by option id. */
   readonly optionGrants: Readonly<Record<string, OptionGrants>>;
-  /** The level and invocation an option needs, by option id. */
   readonly optionPrerequisites: Readonly<Record<string, OptionPrerequisite>>;
-  /** The ability scores a feat raises and by how much, by feat id; the data has it only in text. */
+  /** By feat id; the data has it only in text. */
   readonly featIncreases: Readonly<Record<string, FeatAbilityIncrease>>;
-  /** What a feat has its taker pick, by feat id; the data has it only in text. */
+  /** By feat id; the data has it only in text. */
   readonly featChoices: Readonly<Record<string, FeatChoiceSpec>>;
-  /** What a character may replace when it gains a level in a class, by class id. */
   readonly replacementRules: Readonly<Record<string, ReplacementRule>>;
-  /** What each source (class or subclass feature, species trait, lineage option, feat) does to the sheet, by source id; the data has it only in text. */
+  /** By source id (class or subclass feature, species trait, lineage option, feat); the data has it only in text. */
   readonly effects: Readonly<Record<string, readonly Effect[]>>;
-  /** Weapons whose mastery can be used from level 1 to 20, for classes the source has no column for. */
+  /** For classes the source has no column for. */
   readonly weaponMastery: Readonly<Record<string, number>>;
-  /** What the tool choices of a class pick from, by class: the source nests them. */
   readonly toolCategories: Readonly<Record<string, readonly string[]>>;
-  /** The spells each subclass always has prepared, with the spells of every level; the data has them only in text. */
+  /** The data has them only in text. */
   readonly subclassSpells: Readonly<Record<string, readonly AlwaysPreparedSpells[]>>;
-  /** The spells each lineage gives, by lineage id; the data does not link them. */
+  /** The data does not link them. */
   readonly lineageSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
   /** By feature id, without a choice. */
   readonly featureLanguages: Readonly<Record<string, readonly string[]>>;
   /** By species id, whatever the lineage. */
   readonly speciesSpells: Readonly<Record<string, readonly GrantedSpell[]>>;
-  /** Class table columns the data lacks but the Spanish text states, by class id. */
+  /** Columns the data lacks but the Spanish text states, by class id. */
   readonly progressionColumns: Readonly<Record<string, readonly ProgressionFix[]>>;
-  /** Who may attune to an item, in Spanish, where the English SRD says and the Spanish one forgot. */
+  /** In Spanish, where the English SRD says who may attune and the Spanish one forgot. */
   readonly magicItemRestrictions: Readonly<Record<string, string>>;
-  /** The versions of an item the data lacks but its table gives, by item id; their names are in the glossary. */
+  /** Versions the data lacks; their names are in the glossary. */
   readonly magicItemVariants: Readonly<Record<string, readonly VariantFix[]>>;
-  /** The initiative of every monster, by monster id: the modifier and the score the stat block prints. */
+  /** Modifier and score, as the stat block prints them. */
   readonly monsterInitiatives: Readonly<Record<string, readonly [number, number]>>;
-  /** The speeds the Spanish SRD prints where the data gets them wrong or lacks the forms, by monster id. */
+  /** Where the data gets the speeds wrong or lacks the forms. */
   readonly monsterSpeeds: Readonly<Record<string, readonly MonsterSpeedFix[]>>;
-  /** Stat blocks the data lacks or splits by form, written as the data would, by monster id. */
+  /** Stat blocks the data lacks or splits by form. */
   readonly monsterRecords: Readonly<Record<string, RawMonster>>;
-  /** The forms of a monster the data lists on their own, by their data id; the value is the monster id. */
+  /** Data ids of forms listed on their own, mapped to the monster id. */
   readonly monsterForms: Readonly<Record<string, string>>;
-  /** The parts of the core rules chapter in the order of the chapter; their names and texts are in the glossary. */
+  /** In chapter order; names and texts are in the glossary. */
   readonly ruleSections: readonly RuleSectionFix[];
-  /** Names the texts of the rules use for an entry, by the id of the entry they mean. */
+  /** Names the rule texts use for an entry, by the id they mean. */
   readonly ruleAliases: Readonly<Record<string, string>>;
   readonly abilityScoreGeneration: AbilityScoreGenerationFix;
   readonly languageTables: LanguageTables;
@@ -130,7 +122,7 @@ export interface ClassFixes {
   readonly multiclassing: Multiclassing;
   readonly travel: TravelFix;
   readonly encounterXpBudget: readonly EncounterXpBudget[];
-  /** The levels each trap is moderate or deadly at, in the order the traps are listed. */
+  /** In the order the traps are listed. */
   readonly trapSeverities: readonly TrapSeverityFix[];
 }
 
@@ -141,7 +133,7 @@ export type AbilityScoreGenerationFix = Omit<AbilityScoreGeneration, 'random'> &
 export interface LevelAdvancementFix {
   readonly levelOneHitPoints: Readonly<Record<string, number>>;
   readonly fixedHitPoints: Readonly<Record<string, number>>;
-  /** The ids of the steps in order; their names and texts are in the glossary. */
+  /** In order; names and texts are in the glossary. */
   readonly stepIds: readonly string[];
   readonly spellbooks: Readonly<Record<string, SpellbookSize>>;
   readonly meleeMasteryClassIds: readonly string[];
@@ -157,15 +149,14 @@ export interface TrapSeverityFix {
   readonly severities: readonly TrapSeverity[];
 }
 
-/** A part of the core rules chapter, in the order of the chapter, with the part it belongs to. */
 export interface RuleSectionFix {
   readonly id: string;
   readonly parentId: string | null;
-  /** A box set apart in the chapter, which belongs to the part that holds it. */
+  /** A box set apart, which belongs to the part that holds it. */
   readonly sidebar?: true;
 }
 
-/** A speed as the fix data writes it: in metres, with the form it is only had in, in Spanish. */
+/** In metres; the form is in Spanish. */
 export interface MonsterSpeedFix {
   readonly mode: string;
   readonly metres: number;
@@ -263,11 +254,11 @@ const effects = tagged<unknown>('kind', {
 
 const grantedSpell = shape({ level: finite, spellId: string });
 
-/** Checks a fix file and gives it back untouched: what the importer writes keeps the order of the file. */
+/** Returns the file untouched, so what the importer writes keeps its order. */
 type Reader<T> = (name: string, data: unknown) => T;
 
 function check(name: string, entry: string | number, parse: Parser<unknown>, value: unknown) {
-  // In a list, as null is what some entries hold and what a mismatch reads as.
+  // Wrapped in a list because some entries hold null, which is what a mismatch reads as.
   if (readOrNull(list(parse), [value]) === null) {
     throw new Error(`Fix table "${name}" has a malformed entry ${JSON.stringify(entry)}`);
   }

@@ -13,15 +13,11 @@ import {
 import { speechEvents, speechMessages } from '../../application/board/table/spokenLines';
 import { useGameLog } from '../chat/useGameLog';
 
-/**
- * The bubbles over the tokens of the board: what the game master's speech events and what people
- * say in character in the chat make a token say, for a few seconds each and only over tokens the viewer sees.
- * What was said before the board opened is read but never shown.
- */
+/** What was said before the board opened is never shown; only tokens the viewer sees speak. */
 export function useSpeechBubbles<Token extends Voice>(
   campaignId: string,
   tokens: readonly Token[],
-  /** What somebody of the place is saying, which the chat does not have. */
+  /** Townsfolk talk, which the chat does not have. */
   passing: Utterance | null,
 ) {
   const { events, loaded } = useGameLog(campaignId);

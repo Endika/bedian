@@ -55,7 +55,6 @@ type Inputs = {
   seen: View;
   screen: Size;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
@@ -66,10 +65,8 @@ type Dragging = { from: Point; tokenId: string | null; moved: boolean };
 const NO_MARKS: readonly (Mark & { moved: boolean })[] = [];
 
 /**
- * What the game master does with several tokens at once: chooses them (Shift and a click, a box with
- * Shift, or the choosing mode for a finger), copies or cuts them to a clipboard that lives in this tab
- * and nowhere else, and pastes them on a cell of the same board or another. Only the whole board is
- * worked on, as from any other point of view some tokens are missing.
+ * The clipboard lives in this tab only. Only the whole board is worked on, as other views miss tokens.
+ * Choosing: Shift+click, Shift+box, or the choosing mode for a finger.
  */
 export function useGroupTools({
   board,
@@ -113,7 +110,6 @@ export function useGroupTools({
     control.say(chosenMessage(ids.length));
   };
 
-  /** The tokens to copy or cut, or why there are none: said to the person. */
   function tokensToKeep() {
     if (!wholeBoard) control.say(WHOLE_BOARD_MESSAGE);
     else if (chosen.length === 0) control.say(NOTHING_CHOSEN_MESSAGE);
@@ -140,16 +136,15 @@ export function useGroupTools({
     control.say(cutMessage(tokens.length));
   }
 
-  /** The tokens of this board that a paste must go around. */
+  /** A paste must go around these. */
   const standing = standingAfterCut(view.tokens, clipboard?.cut ?? null, board.id);
 
-  /** What a paste with its corner where `at` says would do: the cell, and how many tokens must go elsewhere. */
+  /** `moved` tokens must go elsewhere. */
   function whereItLands(at: Pasting) {
     const planned = planPaste(at.formation, at.corner, map, standing);
     return planned.ok ? pastingCellMessage(at.corner, planned.moved) : NO_ROOM_MESSAGE;
   }
 
-  /** Moves what is being pasted, and says where it would land: only called while something is. */
   function movePasting(action: Exclude<PastingAction, { type: 'start' }>) {
     const next = pastingReducer(pasting, action) as Pasting;
     setPasting(next);
@@ -177,7 +172,6 @@ export function useGroupTools({
     control.say(PASTING_CANCELLED_MESSAGE);
   }
 
-  /** Where the tokens being pasted would land, with the tokens of the board in the way. */
   const plan = pasting ? planPaste(pasting.formation, pasting.corner, map, standing) : null;
 
   async function confirmPasting() {
@@ -209,7 +203,7 @@ export function useGroupTools({
     setChoosing(!choosing);
   }
 
-  /** Whether a press on the map chooses tokens instead of carrying one: with Shift, or in the choosing mode, on the whole board. */
+  /** With Shift or the choosing mode, a press chooses instead of carrying. */
   const takes = (shift: boolean) => wholeBoard && pasting === null && (shift || choosing);
 
   const pointer = {
@@ -242,7 +236,6 @@ export function useGroupTools({
       dragging.current = null;
       setBox(null);
     },
-    /** Whether a choice is under way, so that the drag and the drop are its own. */
     busy: () => dragging.current !== null,
   };
 

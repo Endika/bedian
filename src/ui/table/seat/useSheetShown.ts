@@ -4,7 +4,7 @@ import type { Seat } from '../../../application/campaign/CampaignSeats';
 import { ownCharacterToken } from '../../../application/table/ownSheet';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 
-/** The sheet at hand: that of the token the person looked at, or that of their own character. */
+/** That of the token the person looked at, or of their own character. */
 export function useSheetShown(
   tokens: readonly BoardToken[],
   viewer: { userId: string; isGm: boolean },
@@ -17,7 +17,6 @@ export function useSheetShown(
   return {
     target: token ? sheetTargetOf(token, viewer) : null,
     view: setViewedId,
-    /** The way out of the sheet of another token. */
     back:
       viewed === null || viewed.id === own?.id
         ? null

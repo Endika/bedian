@@ -5,7 +5,6 @@ import { aiThinking } from '../../application/table/turnBanner';
 /** Longer than any answer takes; past it the AI is taken for gone. */
 export const GIVE_UP_MS = 120_000;
 
-/** What the table waits for while the AI answers (`aiThinking`), until so long goes by without news that nobody should wait any more. */
 export function useAiThinking(state: TurnState, aiRuns: boolean): string | null {
   const thinking = aiThinking(state, aiRuns);
   const [gaveUp, setGaveUp] = useState(false);

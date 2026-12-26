@@ -34,11 +34,10 @@ export type CombatReadsApi = ServerBoardApi &
   ServerConcentrationApi &
   ServerVitalsApi;
 
-/** What every reader of a combat shares: its store, the board with the hit points of the sheets, and the fighters. */
 export function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) {
   return {
     combats: createServerCombatStore(admin),
-    // The combat reads hit points as the table does, from the sheets of the characters.
+    // Hit points come from the sheets, as the table reads them.
     combatBoards: withSheetHitPoints(
       createServerBoardStore(admin),
       createServerPartyVitals(admin, profiles, maxHitPointsFor),
@@ -47,7 +46,6 @@ export function combatReads(admin: CombatReadsApi, profiles: CompanionProfiles) 
   };
 }
 
-/** What the game master and the companions read of a combat, from the same view of it as the table's own. */
 export function composeCombatReader(
   admin: CombatReadsApi,
   profiles: CompanionProfiles,

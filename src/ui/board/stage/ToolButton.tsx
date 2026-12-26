@@ -3,15 +3,14 @@ import { EditorIcon } from '../../maps/icons';
 
 type Props = {
   icon: ComponentProps<typeof EditorIcon>['name'];
-  /** What it is called, when the icon goes alone or the text is short for it. */
+  /** Needed when the icon goes alone or the text is too short. */
   label?: string;
   text?: string;
   tip?: string;
-  /** It cannot be used now; it still says why. */
+  /** A button that is off still says why. */
   off?: boolean;
-  /** For the ones that stay on. */
+  /** For buttons that stay on. */
   pressed?: boolean;
-  /** For the ones that open something: whether it is open, and its id. */
   opens?: { id: string; open: boolean };
   class?: string;
   onClick(): void;

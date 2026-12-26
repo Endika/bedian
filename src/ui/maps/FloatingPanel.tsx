@@ -10,11 +10,7 @@ type Props = {
   children: ComponentChildren;
 };
 
-/**
- * A panel that floats over the plan, as a non-modal dialog: it takes the focus when it opens, and
- * Escape or Cerrar close it. The button that opened it gets the focus back from its owner. Its head
- * stays put and its body scrolls when the plan is short.
- */
+/** A non-modal dialog: Escape or Cerrar close it, and the opener gets the focus back from its owner. */
 export function FloatingPanel({ id, title, class: extra, onClose, children }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);

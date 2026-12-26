@@ -5,9 +5,9 @@ import type { ClueSense } from '../../domain/board/GridMap';
 
 type Props = {
   view: View;
-  /** The zones the tokens found: a tint over their cells and one sign on each. */
+  /** A tint over the cells and one sign on each. */
   marks: readonly FoundMark[];
-  /** The zone the game master chose in the panel, outlined where it lies. */
+  /** Outlined. */
   focus: readonly Cell[];
 };
 
@@ -21,7 +21,6 @@ const box = (view: View, { x, y }: Cell) => ({
   height: view.cellPx,
 });
 
-/** A warning triangle for a trap. */
 function TrapSign({ r }: { r: number }) {
   return (
     <>
@@ -32,7 +31,6 @@ function TrapSign({ r }: { r: number }) {
   );
 }
 
-/** A magnifying glass for a secret. */
 function SecretSign({ r }: { r: number }) {
   return (
     <>
@@ -43,7 +41,7 @@ function SecretSign({ r }: { r: number }) {
   );
 }
 
-/** A spot inside a ring, for something that stirs where nobody sees what. */
+/** For something that stirs where nobody sees what. */
 function StirSign({ r }: { r: number }) {
   return (
     <>
@@ -54,7 +52,7 @@ function StirSign({ r }: { r: number }) {
   );
 }
 
-/** Waves for a clue heard, and a wisp for one smelled: a badge at the corner of the sign, which tells the sense by its shape. */
+/** The badge tells the sense by its shape. */
 function SenseBadge({ sense, r }: { sense: Exclude<ClueSense, 'sight'>; r: number }) {
   const s = r * 0.5;
   return (
@@ -87,10 +85,7 @@ function SenseBadge({ sense, r }: { sense: Exclude<ClueSense, 'sight'>; r: numbe
   );
 }
 
-/**
- * What the tokens found, over the board: the cells tinted, and a sign that tells the kind by its shape alone, a
- * triangle for a trap, a spot in a ring for what stirs and a lens for the rest, so that it reads without colour. It takes no clicks.
- */
+/** The kind reads by the sign's shape alone, without colour. Takes no clicks. */
 export function SecretOverlay({ view, marks, focus }: Props) {
   const size = Math.max(SIGN_MIN_PX, Math.min(view.cellPx * 0.7, SIGN_MAX_PX));
   return (

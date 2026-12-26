@@ -27,13 +27,12 @@ const SHAPE_HINTS: Readonly<Record<ShapeKind, string>> = {
     'Pulsa una casilla, o arrastra en línea recta, para cruzarla con un muro de esquina a esquina. Cuenta como sólida: nadie entra en ella, y bloquea la vista y la luz.',
 };
 
-/** The number the person typed as whole degrees, or null while it is not one. */
+/** Whole degrees, or null while the text is not a number. */
 function degrees(text: string): number | null {
   const value = Number.parseInt(text, 10);
   return Number.isFinite(value) ? value : null;
 }
 
-/** The options of the shape tool: what to draw, what its edges are, and for an arc where it starts and ends. */
 export function ShapeTool({ settings, onChange }: Props) {
   const lays = settings.shape !== 'disc' && settings.shape !== 'diagonal';
   const windows = settings.shapeEdge === 'window';

@@ -19,7 +19,6 @@ interface Props {
   readonly profile: RuleProfile;
   readonly draft: WizardDraft;
   readonly preview: Preview;
-  /** The long form for the summary step: skills, languages and equipment too. */
   readonly detailed?: boolean;
 }
 

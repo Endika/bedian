@@ -13,15 +13,14 @@ import { useServices } from '../services/ServicesProvider';
 import { PortraitOption } from './PortraitOption';
 
 type Props = {
-  /** The name of the token, for those who cannot see which one is being disguised. */
+  /** Accessible name, for those who cannot see which token is being disguised. */
   label: string;
-  /** The disguise it wears already, to start from it. */
   cover: TokenCover | null;
   onDisguise(typed: TypedCover): void;
   onBack(): void;
 };
 
-/** Asks what the group will see of a token: a name and a picture of the gallery, or only the first letter of the name. */
+/** The group sees a name and a gallery picture, or only the name's initial. */
 export function DisguiseForm({ label, cover, onDisguise, onBack }: Props) {
   const { compendium, illustrations } = useServices();
   const { state, retry } = useLoad(async () => (await compendium.monsters()).entries, [compendium]);

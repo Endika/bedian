@@ -19,13 +19,13 @@ export type HomebrewRulingRow = {
 };
 
 export type SupabaseHomebrewApi = {
-  /** Row level security decides who reads: the members of the table. */
+  /** RLS: only members of the table read. */
   from(table: 'homebrew_rulings'): {
     select(columns: typeof COLUMNS): {
       eq(column: 'campaign_id', value: string): Reply<HomebrewRulingRow[]>;
     };
   };
-  /** Row level security decides who reads: the owner of the character. */
+  /** RLS: only the owner of the character reads. */
   from(table: 'homebrew_grants'): {
     select(columns: 'id, item'): {
       eq(
@@ -110,7 +110,7 @@ export function createSupabaseHomebrew(api: SupabaseHomebrewApi): HomebrewRuling
         if (error || data === null) return failure(error, mapSeatError);
         return {
           ok: true,
-          // One that no sheet could hold is left out: it would make the whole sheet unreadable.
+          // An item no sheet could hold is left out, or the whole sheet would be unreadable.
           value: data.flatMap(({ id, item }) => {
             const read = readOrNull(parseHomebrewItem, item);
             return read ? [{ id, item: read }] : [];

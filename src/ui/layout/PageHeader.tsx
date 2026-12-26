@@ -1,6 +1,6 @@
 import type { Ref } from 'preact';
 
-/** `focusRef` makes the title something the page can move focus to, after an action that changes what is on it. */
+/** So the page can move focus to the title after an action changes what is on it. */
 export function PageHeader({
   title,
   lead,

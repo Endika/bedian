@@ -77,16 +77,13 @@ const NO_SEATS: readonly Seat[] = [];
 
 const HEADING_ID = 'seats-heading';
 
-/** The seats of a campaign: everybody reads them and who plays what; the gm manages them and casts their characters, and the gm may rise from their own. */
 export function SeatsSection({
   campaign,
   changed = 0,
   onChanged,
 }: {
   readonly campaign: CampaignSummary;
-  /** Changes when another section changed the seats. */
   readonly changed?: number;
-  /** Called when this one did. */
   readonly onChanged: () => void;
 }) {
   return (
@@ -128,15 +125,14 @@ function Seats({
     if (error !== null && confirm === null) alert.current?.focus();
   }, [error, confirm]);
 
-  // A busy control is disabled, which drops its focus, and the one pressed may be gone after the
-  // change; focus goes back once the dialog has handed it to its opener.
+  // A busy control is disabled, which drops its focus, and it may be gone after the change;
+  // focus goes back once the dialog has handed it to its opener.
   useEffect(() => {
     if (focusId === null || busy) return;
     document.getElementById(focusId)?.focus();
     setFocusId(null);
   }, [focusId, busy]);
 
-  /** Runs a change; on success says so, reads the seats again and puts the focus back, on failure says why. */
   const act = async <T,>(
     run: () => Promise<SeatResult<T>>,
     done: string,

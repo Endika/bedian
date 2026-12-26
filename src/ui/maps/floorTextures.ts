@@ -2,10 +2,9 @@ import type { Material } from '../../domain/board/GridMap';
 import type { DrawContext, Paint } from './drawContext';
 import { blot, channelsOf, type MakeSurface, sequence, wrapped } from './tileKit';
 
-/** The pixels of the tile of every material: two cells at the 32 px a cell the textures are drawn at. */
+/** Two cells at the 32 px a cell the textures are drawn at. */
 const TILE = 64;
 
-/** The colours a material is painted with: its ground, a lighter and a darker shade of it, and the colour of its details. */
 export type Tones = { base: string; light: string; dark: string; accent: string };
 
 const DAY: Readonly<Record<Material, Tones>> = {
@@ -25,11 +24,11 @@ const DAY: Readonly<Record<Material, Tones>> = {
   lava: { base: '#8a2a0c', light: '#e8591a', dark: '#3a0e05', accent: '#ffc65a' },
 };
 
-/** How much of its brightness a material keeps by night; what glows or shines keeps more. */
+/** Share of brightness kept by night; what glows or shines keeps more. */
 const NIGHT_KEEP: Readonly<Partial<Record<Material, number>>> = { lava: 0.85, ice: 0.65 };
 const NIGHT_DEFAULT = 0.55;
 
-/** The colour scaled towards black: `keep` 1 is the colour itself. */
+/** `keep` 1 is the colour itself, less goes towards black. */
 function dimmed(hex: string, keep: number): string {
   return `#${channelsOf(hex)
     .map((value) =>
@@ -91,7 +90,6 @@ function specks(
   ctx.globalAlpha = 1;
 }
 
-/** Short wavy lines, each repeated across the borders of the tile. */
 function ripples(
   ctx: DrawContext,
   next: Next,
@@ -117,7 +115,6 @@ function ripples(
   ctx.globalAlpha = 1;
 }
 
-/** Lines that wander, each a few segments long and repeated across the borders of the tile. */
 function cracks(
   ctx: DrawContext,
   next: Next,
@@ -387,28 +384,25 @@ const PAINTERS: Readonly<Record<Material, Painter>> = {
   lava: paintLava,
 };
 
-/** The seed of each material's tile, apart from the ones the terrain textures use. */
+/** Apart from the seeds of the terrain textures. */
 const SEED_OF: Readonly<Record<Material, number>> = Object.fromEntries(
   (Object.keys(PAINTERS) as Material[]).map((material, at) => [material, 101 + at]),
 ) as Record<Material, number>;
 
-/** A swatch of a material for the palette of the editor: its three shades, as CSS. */
+/** CSS for the editor's palette. */
 export function swatchOf(material: Material): string {
   const { light, base, dark } = DAY[material];
   return `linear-gradient(135deg, ${light}, ${base} 55%, ${dark})`;
 }
 
 export type Floor = {
-  /** What fills a cell of the material: its tile as a repeating pattern, or its plain colour when the browser cannot make one. */
+  /** The plain colour when the browser cannot make a pattern. */
   paint(material: Material): Paint;
-  /** The plain colour of the material, which the soft edges between materials are made of. */
+  /** The soft edges between materials are made of it. */
   tint(material: Material): string;
 };
 
-/**
- * The fills of the materials, made the first time each is asked for and kept: a map that uses three
- * materials paints three tiles, and a tile is the same on every load.
- */
+/** Made on first use and kept; a tile is the same on every load. */
 export function makeFloor(target: DrawContext, make: MakeSurface, night: boolean): Floor {
   const made = new Map<Material, Paint>();
   return {

@@ -10,7 +10,7 @@ import { MonsterSearch } from '../search/MonsterSearch';
 import { useServices } from '../services/ServicesProvider';
 import { Draggable, type PieceHandlers } from './Draggable';
 
-/** The creatures of the bestiary to put on the board, as foes unless the game master says otherwise. */
+/** Foes unless the game master says otherwise. */
 export function CreatureSection({ handlers }: { handlers: PieceHandlers }) {
   const { illustrations } = useServices();
   const [opened, setOpened] = useState(false);

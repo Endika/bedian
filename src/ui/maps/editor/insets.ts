@@ -3,10 +3,7 @@ import { type Inset, NO_INSET } from '../../../application/board/editor/viewport
 const rectOf = (stage: HTMLElement, selector: string): DOMRect =>
   (stage.querySelector(selector) as HTMLElement).getBoundingClientRect();
 
-/**
- * The room the chrome takes over the plan: the top bar across the top; the tool rail down the left
- * side or, on a phone, along the bottom; and the status line, when it shows, along the bottom.
- */
+/** The status line counts only when it shows. */
 export function chromeInset(stage: HTMLElement): Inset {
   const box = stage.getBoundingClientRect();
   const bar = rectOf(stage, '.map-topbar');
@@ -24,7 +21,7 @@ export function chromeInset(stage: HTMLElement): Inset {
   };
 }
 
-/** The room the inspector takes, when it is open: down the right side or, as a sheet, along the bottom. */
+/** Down the side or, as a sheet, along the bottom. */
 export function inspectorInset(stage: HTMLElement): Inset {
   const box = stage.getBoundingClientRect();
   const inspector = rectOf(stage, '.inspector');

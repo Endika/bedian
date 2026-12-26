@@ -25,7 +25,6 @@ import { type RestDesk, useRest } from './useRest';
 
 type Props = {
   campaignId: string;
-  /** Called with the day that begins once the rest is made. */
   onRested: () => void;
   onCancel: () => void;
 };
@@ -51,7 +50,6 @@ function Journey({ preview, journey }: { preview: RestPreview; journey: RestOutl
   );
 }
 
-/** What the rest asked for comes to, once the server has said it. */
 function RestBody({ desk, read }: { desk: RestDesk; read: NonNullable<RestDesk['read']> }) {
   const { preview, outlook } = read;
   const { form, asked, change } = desk;
@@ -90,7 +88,6 @@ function RestBody({ desk, read }: { desk: RestDesk; read: NonNullable<RestDesk['
   );
 }
 
-/** What the rest does for whom, with the way to leave someone out, the kind of rest, and the button that makes it. */
 export function RestDialog({ campaignId, onRested, onCancel }: Props) {
   const desk = useRest(campaignId, onRested);
   const cancel = useRef<HTMLButtonElement>(null);

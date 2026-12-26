@@ -10,10 +10,7 @@ const part = <K extends keyof ProfileLayer>(module: Json): Pick<ProfileLayer, K>
 const collection = <K extends keyof ProfileLayer>(key: K, module: Json): Pick<ProfileLayer, K> =>
   ({ [key]: module.default }) as Pick<ProfileLayer, K>;
 
-/**
- * The monsters of the SRD, light: what a list shows (name, challenge rating, type and size),
- * without the stat blocks. It loads lazily and is small enough to search on the client.
- */
+/** Without stat blocks, lazy and small enough to search on the client. */
 export async function loadMonsterIndex(): Promise<readonly MonsterIndexEntry[]> {
   // Stryker disable next-line ObjectLiteral,StringLiteral: equivalent under Vitest, see loadSrdLayer
   const index = await import('./monster-index.json', { with: { type: 'json' } });
@@ -25,17 +22,11 @@ const NO_MAGIC_ITEMS: Json = { default: { magicItems: [] } };
 const NO_RULES: Json = { default: { ruleEntries: [], ruleSections: [] } };
 
 export interface SrdLayerOptions {
-  /** Leaves out what making a character never reads (monsters, poisons, magic items and the rules glossary), so those chunks are not downloaded. */
+  /** So monsters, poisons, magic items and the glossary are not downloaded. */
   readonly creationOnly?: boolean;
 }
 
-/**
- * The SRD 5.2 base layer, in Spanish, with all its spells, magic items, poisons, monsters, rules and game tables. The
- * data is imported lazily so it stays out of the initial bundle, the classes, the spells,
- * the magic items, the poisons and the monsters in chunks of their own. It resolves as a base
- * profile on its own. `monsters` is ordered by challenge rating band and then by id, not by id
- * alone: use the monster index for a list by id.
- */
+/** Imported lazily to stay out of the initial bundle. `monsters` is ordered by challenge rating band then id: use the monster index for a list by id. */
 export async function loadSrdLayer({
   creationOnly = false,
 }: SrdLayerOptions = {}): Promise<ProfileLayer> {

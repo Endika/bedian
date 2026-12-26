@@ -7,14 +7,12 @@ import { MapThumbnail } from '../../maps/MapThumbnail';
 
 type Props = {
   card: SceneCard;
-  /** Something is under way: no button works until it ends. */
   busy: boolean;
-  /** What is under way on this scene, if anything: `'bring'`, `'draw'` or the id of the encounter being prepared. */
+  /** `'bring'`, `'draw'` or the id of the encounter being prepared. */
   doing: string | null;
   onBring(): void;
-  /** Puts the foes of the encounter on the board of this place, hidden. */
   onPrepare(encounterId: string): void;
-  /** `prompt` is what the game master read and agreed to send to the AI; `secrets` is whether the map may have traps and secrets. */
+  /** `prompt` is what the game master agreed to send to the AI; `secrets`, whether the map may have traps and secrets. */
   onGenerate(prompt: string, secrets: boolean): void;
   onBasic(): void;
 };
@@ -26,10 +24,9 @@ export const encounterButtonId = (encounterId: string): string => `play-encounte
 export const playButtonId = (kind: PlayButton, sceneId: string): string =>
   `play-${kind}-${sceneId}`;
 
-/** A summary longer than this is cut to a few lines until the person asks for the rest. */
+/** In characters; a longer summary is cut until the person asks for the rest. */
 const LONG_SUMMARY = 140;
 
-/** A scene of the dossier, with the picture of its map and what can be done with it at the table. */
 export function SceneCardView({
   card,
   busy,

@@ -3,13 +3,10 @@ import { castErrorMessage, castText } from '../../application/rest/castTexts';
 import type { Casting } from '../pages/characters/sheet/blocks';
 import { useServices } from '../services/ServicesProvider';
 
-/** After one of these the spell may have been cast: asking again with the same key casts it once. */
+/** After these the spell may have been cast: asking again with the same key casts it once. */
 const UNSURE: readonly string[] = ['network', 'unknown', 'unavailable'];
 
-/**
- * Casts the spells of a character of the person at a table, and says what came of it. The sheet is read again after a
- * spell and goes back to its top, so `note` is for whoever shows the sheet to say it there.
- */
+/** The sheet is read again after a spell and scrolls to its top, so the caller shows `note` there. */
 export function useCasting(
   campaignId: string,
   characterId: string,

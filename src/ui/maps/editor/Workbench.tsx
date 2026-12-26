@@ -58,7 +58,6 @@ type Props = {
   onDiscard(): void;
 };
 
-/** The editor of a map that has been read: the plan, the tools over it and what is known of what is picked. */
 export function Workbench({ id, start, userId, onDiscard }: Props) {
   const [history, setHistory] = useState(() => startHistory(start.map));
   const [settings, setSettings] = useState<ToolSettings>(DEFAULT_SETTINGS);

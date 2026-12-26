@@ -8,12 +8,12 @@ import {
 import type { Refusal } from './useEdits';
 
 let fieldCount = 0;
-/** A stable id for the message of a field, so that the input can point at it. */
+/** So the input can point at its message. */
 const useMessageId = (): string => useRef(`field-message-${++fieldCount}`).current;
 
 type FieldProps<T> = { label: string; value: T; onCommit(value: T): Refusal };
 
-/** A text field that commits when the person is done with it (change), not on every key, and says why it refuses what it refuses. */
+/** Commits on change, not on every key. */
 export function TextField({
   label,
   value,
@@ -58,12 +58,11 @@ export function TextField({
   );
 }
 
-/** How a number field writes its value, reads what is typed and says what it refuses. */
 type Codec = {
   show(value: number): string;
-  /** The value the text means, or null when it is not one. */
+  /** Null when the text is not a value. */
   parse(raw: string): number | null;
-  /** A bound of the range as the input attributes want it. */
+  /** As the input attributes want it. */
   bound(value: number): number;
   rangeMessage(min: number, max: number): string;
 };
@@ -75,7 +74,7 @@ const INTEGERS: Codec = {
   rangeMessage: (min, max) => `Un número entero de ${min} a ${max}.`,
 };
 
-/** A field of distances: the value is in feet, what is shown and typed is in the unit. */
+/** The value is in feet; what is shown and typed is in `unit`. */
 export const distances = (unit: DistanceUnit): Codec => ({
   show: (value) => distanceFieldValue(value, unit),
   parse: (raw) => parseDistance(raw, unit),
@@ -83,7 +82,7 @@ export const distances = (unit: DistanceUnit): Codec => ({
   rangeMessage: (min, max) => distanceRangeMessage(min, max, unit),
 });
 
-/** A number field with a range; empty means «none» when `optional`. Whole numbers unless it has a `codec`. */
+/** Empty means «none» when `optional`. Whole numbers unless it has a `codec`. */
 export function NumberField({
   label,
   value,
@@ -159,8 +158,7 @@ export function SelectField<T extends string>({
         id={`${messageId}-input`}
         value={value}
         onChange={(event) => {
-          // The select shows the map's value, not the one picked: the new render brings it in when
-          // the map takes it.
+          // The select shows the map's value, not the one picked, until the map takes it.
           onCommit(event.currentTarget.value as T);
           event.currentTarget.value = value;
         }}
@@ -175,7 +173,6 @@ export function SelectField<T extends string>({
   );
 }
 
-/** A choice among a few options as a row of buttons, one pressed: quicker to read and to hit than a list. */
 export function Segmented<T extends string>({
   label,
   value,

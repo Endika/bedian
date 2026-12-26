@@ -1,4 +1,4 @@
-/** The SRD pieces of equipment and poisons that have an illustration in `public/equipment`, named after their id. */
+/** Files in `public/equipment` are named after the id. */
 export const ILLUSTRATED_EQUIPMENT: readonly string[] = [
   'acid',
   'alchemists-fire',

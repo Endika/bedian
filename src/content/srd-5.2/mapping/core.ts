@@ -17,16 +17,15 @@ export const PROFILE_NAME = 'D&D · SRD 5.2';
 export const BASE_CURRENCY_ID = 'cp';
 export const MAX_LEVEL = 20;
 
-/** Prefix of the skill proficiencies in the source. */
 export const SKILL_PREFIX = 'skill-';
 
-/** Total XP needed to reach each level, from the "Character Advancement" table. */
+/** From the "Character Advancement" table. */
 export const XP_BY_LEVEL: readonly number[] = [
   0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000,
   195000, 225000, 265000, 305000, 355000,
 ];
 
-/** Value of each coin in copper pieces, from the "Coin Values" table. */
+/** In copper pieces, from the "Coin Values" table. */
 const COPPER_VALUE: Readonly<Record<string, number>> = {
   cp: 1,
   sp: 10,
@@ -35,7 +34,7 @@ const COPPER_VALUE: Readonly<Record<string, number>> = {
   pp: 1000,
 };
 
-/** The "Standard Languages" table; every other language is rare. */
+/** From the "Standard Languages" table; every other language is rare. */
 const STANDARD_LANGUAGES: ReadonlySet<string> = new Set([
   'common',
   'common-sign-language',

@@ -54,7 +54,7 @@ function packageItems(parts: readonly Part[], glossary: Glossary): ItemStack[] {
   return parts.flatMap((part) => (part.option_type === 'money' ? [] : [mapStack(part, glossary)]));
 }
 
-/** Maps one alternative of a starting equipment list. `items` replaces what the source lists. */
+/** `items` replaces what the source lists. */
 export function mapPackage(
   option: RawEquipmentOption,
   id: string,
@@ -70,10 +70,9 @@ export function mapPackage(
   };
 }
 
-/** The id of the alternative at this position of the list: a, b, c. */
 export const packageId = (index: number): string => String.fromCharCode(97 + index);
 
-/** The alternatives of a starting equipment list, named a, b, c. `fixFor` gives a package its fix. */
+/** `fixFor` gives a package its fix. */
 export function mapPackages(
   options: readonly RawEquipmentOption[],
   owner: string,

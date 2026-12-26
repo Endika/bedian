@@ -9,7 +9,7 @@ import { ConfirmBar } from './ConfirmBar';
 
 type Props = { id: string; draft: MapDraftRecord; drafts: DraftStore };
 
-/** The map was deleted elsewhere but its draft is still here: keep the work as a new map, or let it go. */
+/** The map was deleted elsewhere but its draft is still here. */
 export function OrphanBar({ id, draft, drafts }: Props) {
   const { maps } = useServices();
   const { route } = useLocation();

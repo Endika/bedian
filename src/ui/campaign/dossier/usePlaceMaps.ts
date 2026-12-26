@@ -30,13 +30,12 @@ type Options = Pick<Desk, 'draft' | 'announce' | 'focusOn'> & {
 
 type MapProps = ComponentProps<typeof PlaceEditor>['map'];
 
-/** The maps of the places: drawn by the AI, picked from the library or taken to the table. */
 export function usePlaceMaps({ campaignId, draft, dispatch, announce, focusOn }: Options) {
   const { board } = useServices();
   const library = useMapShelf();
   const [going, setGoing] = useState(false);
   const goingNow = useRef(false);
-  /** The editor where the map was last asked for (one request at a time): the same place can be open in its scene and in Lugares. */
+  /** One request at a time, and the same place can be open in its scene and in Lugares. */
   const drawnIn = useRef('');
   const draftNow = useRef<Dossier>(draft);
   draftNow.current = draft;
@@ -87,7 +86,7 @@ export function usePlaceMaps({ campaignId, draft, dispatch, announce, focusOn }:
 
   return {
     generation,
-    /** The map of a place in one of its editors, `idKey` telling which. */
+    /** `idKey` tells which editor of the place. */
     mapOf: (place: DossierPlace, idKey: string, change: Desk['change']): MapProps => ({
       campaignId,
       shelf: library.shelf,

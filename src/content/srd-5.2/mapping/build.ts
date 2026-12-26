@@ -84,7 +84,6 @@ export interface SrdSource {
   readonly monsters: readonly RawMonster[];
 }
 
-/** One entry per JSON file under `src/content/srd-5.2`, keyed by file name without extension. */
 export function buildCoreContent(
   source: SrdSource,
   glossary: Glossary,
@@ -194,7 +193,6 @@ export function stringifySorted(value: unknown): string {
   return `${JSON.stringify(sortKeys(value), null, 2)}\n`;
 }
 
-/** The text of every generated file, by file name. */
 export function renderCoreFiles(
   source: SrdSource,
   glossary: Glossary,

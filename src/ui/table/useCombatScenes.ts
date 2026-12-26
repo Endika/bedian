@@ -18,28 +18,24 @@ import { useServices } from '../services/ServicesProvider';
 import { useEffectSettings } from './useEffectSettings';
 import { useSoundUnlock } from './useSoundUnlock';
 
-/** A scene being played: the plan, and a number that tells it from the others. */
+/** `key` tells scenes apart. */
 export type Play = { key: number; plan: Plan };
 
-/** How long a scene stays after its time, so that the last frame is never cut. */
+/** So that the last frame is never cut. */
 const LINGER_MS = 150;
 
 export type SceneSource = {
-  /** The events that arrived while the person was looking. */
   fresh: readonly GameEvent[];
-  /** Whether the person looks from the game master's place. */
   asGm: boolean;
-  /** Whether something holds the next scene back, such as a die in the air. */
+  /** Such as a die in the air. */
   held: boolean;
-  /** The blow of these scenes has landed, or they will not be played: the chat may tell them. */
+  /** Their blow has landed, or they will not be played: the chat may tell them. */
   told(ids: readonly string[]): void;
 };
 
 /**
- * The fights of the table as the board plays them, while the board is on screen: the scenes of
- * the lines that arrive from now on, never of those that came before. A scene is planned when it
- * starts, from the tokens in view at that moment; it never holds back a button, a turn or the chat.
- * Each scene brings its sounds, played once it is drawn.
+ * Only lines arriving while the board is on screen are played, planned from the tokens in view when each starts.
+ * A scene never holds back a button, a turn or the chat.
  */
 export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame: BoardFrame) {
   const { sound } = useServices();
@@ -114,7 +110,7 @@ export function useCombatScenes({ fresh, asGm, held, told }: SceneSource, frame:
     pump();
   }, [fresh]);
 
-  // The sounds wait for the drawing to be on the screen, so that none comes before what it goes with.
+  // Sounds wait for the drawing to be on screen, so none comes before what it goes with.
   useEffect(() => {
     playAll(sound, owed.current);
     owed.current = [];

@@ -3,7 +3,7 @@ import type { SpendReserver } from '../../server/ai/ports';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/** The slice of a service-role Supabase client that books spend; never for a browser. */
+/** Never for a browser. */
 export type ServerSpendApi = {
   rpc(
     fn: 'ai_reserve',

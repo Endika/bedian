@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 
-/** The way around the site from the table, put away behind a button so that the game has the height. */
+/** Behind a button so the game has the height. */
 export function SiteMenu({ children }: { children: ComponentChildren }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);

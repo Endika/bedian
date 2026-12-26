@@ -12,21 +12,20 @@ import {
 } from '../../../application/board/editor/imageView';
 import { type Size, wheelFactor } from '../../../application/board/editor/viewport';
 
-/** The box the picture is fitted to until the frame has been measured. */
+/** Used until the frame has been measured. */
 const FIRST_BOX: Size = { width: 800, height: 520 };
 
 type Pair = readonly [ImagePoint, ImagePoint];
 
-/** How the picture is seen in its frame: moved and zoomed with the wheel, the fingers or the buttons. */
 export function useImageView(
   image: ImageSize,
   frame: RefObject<HTMLDivElement | null>,
   canvas: RefObject<HTMLCanvasElement | null>,
 ) {
-  /** Set once the person zooms or pans: from then on a resize keeps their view instead of fitting the picture again. */
+  /** Once the person zooms or pans, a resize keeps their view. */
   const touched = useRef(false);
   const [measured, setMeasured] = useState<Size | null>(null);
-  /** Counts the resizes of the window: a canvas is painted again after each. */
+  /** Each window resize repaints the canvas. */
   const [resized, setResized] = useState(0);
   const [view, setView] = useState<ImageView>(() => fitImage(image, FIRST_BOX));
   const screen = measured ?? FIRST_BOX;
@@ -59,7 +58,6 @@ export function useImageView(
     return () => window.removeEventListener('resize', remeasure);
   }, []);
 
-  /** The point of the canvas an event is on. */
   const pointOf = (event: MouseEvent): ImagePoint => {
     const rect = (canvas.current as HTMLCanvasElement).getBoundingClientRect();
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
@@ -84,9 +82,8 @@ export function useImageView(
     screen,
     resized,
     pointOf,
-    /** The point of the picture under a point of the canvas. */
+    /** From a canvas point to a picture point. */
     onImage: (point: ImagePoint) => toImagePoint(latest.current.view, point),
-    /** The point of the picture in the middle of the frame. */
     middle: () => toImagePoint(view, centre),
     zoom(factor: number) {
       touched.current = true;

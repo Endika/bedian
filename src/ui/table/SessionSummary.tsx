@@ -16,18 +16,14 @@ const LABELS: Record<SummaryAction, string> = {
 
 type Draft = { summary: string; summaryGm: string };
 
-/**
- * The summaries of the session that closed last, for the game master: where they stand, the way to ask
- * for them again, and to read and correct both (the one for the group and the one only the game master
- * reads). Players are shown nothing here.
- */
+/** Players are shown nothing here. */
 export function SessionSummary({
   session,
   aiRuns,
   view,
 }: {
   session: GameSession;
-  /** The AI is the game master: whoever reads this plays too, so what only it knows stays folded. */
+  /** With an AI game master the reader plays too, so what only the game master knows stays folded. */
   aiRuns: boolean;
   view: Pick<SessionsView, 'summarising' | 'summarise' | 'readGm' | 'write'>;
 }) {

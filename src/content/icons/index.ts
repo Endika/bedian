@@ -17,9 +17,9 @@ import slime from './slime.svg?url';
 
 /** An icon from game-icons.net, licensed CC BY 3.0: the author has to be named wherever it is used. */
 export type IconEntry = {
-  /** What the icon stands for, in Spanish. */
+  /** In Spanish. */
   label: string;
-  /** The icon's name on game-icons.net, which is also the name of its file here. */
+  /** Also the name of its file here. */
   name: string;
   author: { name: string; url: string };
   src: string;

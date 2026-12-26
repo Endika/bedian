@@ -5,10 +5,7 @@ import type { NotesClaim, NotesStore } from '../../server/session/ports.ts';
 
 type Reply = PromiseLike<{ data: unknown; error: { code?: string } | null }>;
 
-/**
- * The slice of a service-role Supabase client that keeps the notes of the open sessions. It bypasses row
- * level security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside a server host, never in the browser bundle. */
 export type ServerNotesApi = {
   rpc(
     fn: 'claim_session_notes',
@@ -25,9 +22,9 @@ export type ServerNotesApi = {
   ): Reply;
 };
 
-/** How much is said before the notes are taken again: half of the turns the game master reads, so that none is lost between. */
+/** In characters: half of the turns the game master reads, so that none is lost between notes. */
 const NOTES_MIN_CHARS = 8_000;
-/** The most that is added in one call; a session with more behind catches up with the next steps. */
+/** Per call; a longer session catches up over the next steps. */
 const NOTES_MAX_CHARS = 40_000;
 
 const failed = (): never => {

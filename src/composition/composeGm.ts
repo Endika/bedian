@@ -14,10 +14,7 @@ import type { GmCompositionDeps } from './GmCompositionDeps';
 import { composePlay } from './gmPlay';
 import { composeWriting } from './gmWriting';
 
-/**
- * The game master's turn, wired the same way wherever it is served: the `gm` function and the local
- * bridge differ only in the model, the reserver and who holds the clients.
- */
+/** The `gm` function and the local bridge differ only in the model, the reserver and who holds the clients. */
 export function composeGm(deps: GmCompositionDeps): (request: Request) => Promise<Response> {
   const spend = composeSpend(deps);
   const { turn, advance, openStory, approveProposal } = composePlay(deps, spend);

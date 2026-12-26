@@ -25,23 +25,19 @@ import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 type Inputs = {
   unit: DistanceUnit;
   map: AreaMap;
-  /** The creature that asks for the saving throw: a cone or a line starts where it stands. */
+  /** A cone or a line starts where it stands. */
   caster: BoardToken;
-  /** The creatures the saving throw may be asked of. */
   candidates: readonly BoardToken[];
-  /** The first of those ticked, where a sphere or a cube is centred unless it was placed. */
+  /** Where a sphere or a cube is centred unless it was placed. */
   firstTicked: string | undefined;
-  /** Ticks these, besides those that already are. */
+  /** Keeps those already ticked. */
   tick(ids: readonly string[]): void;
-  /** Says what is wrong, in the form. */
   refuse(message: string): void;
-  /** The name of the saving throw, for the bar that places the area. */
   label: string;
-  /** Puts the area on the board and tells the form where it was put. */
   place(label: string, request: AreaPickRequest, done: (place: AreaPlace) => void): void;
 };
 
-/** The area of a saving throw as the form holds it: it keeps what was chosen while the area is being placed on the board. */
+/** Keeps what was chosen while the area is being placed on the board. */
 export function useAreaForm({
   unit,
   map,

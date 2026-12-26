@@ -12,14 +12,13 @@ const STALE_MESSAGE =
 
 type Props = {
   id: string;
-  /** The draft it started from is of an older version of the map. */
+  /** The draft started from an older version of the map. */
   stale: boolean;
   save: ReturnType<typeof useMapSave>;
   discarding: boolean;
   onKeepEditing(): void;
 };
 
-/** What there is to know, or to decide, about the draft and the saved map. */
 export function EditorNotices({ id, stale, save, discarding, onKeepEditing }: Props) {
   return (
     <div class="map-notices">

@@ -6,7 +6,6 @@ import type { Cell, EdgeAddress } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
 import { cellAt, zoneAt } from './cellAt';
 
-/** What the pointer of the editor is over while it draws nothing. */
 export function useHover(map: GridMap, tool: ToolId, cellPx: number) {
   const [edge, setEdge] = useState<EdgeAddress | null>(null);
   const [zone, setZone] = useState<string | null>(null);

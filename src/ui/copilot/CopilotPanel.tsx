@@ -22,21 +22,17 @@ type Busy = 'asking' | 'approving' | 'discarding';
 type Draft = {
   proposalId: string;
   texts: readonly string[];
-  /** A removed block keeps its text, so that undoing brings it back as it was. */
+  /** A removed block keeps its text, so undoing brings it back. */
   removed: readonly boolean[];
 };
 
 type Props = {
   campaignId: string;
-  /** Called once an approval went through: the turn it gave to the AI is asked for at once. */
+  /** The turn it gave to the AI is asked for at once. */
   onApproved?: () => void;
 };
 
-/**
- * What the gm of a table with a copilot sees: the proposal of the narrator, which nobody else reads,
- * with its text open to correction. Approving it publishes the text to the table and runs what
- * comes with it; discarding it throws it away.
- */
+/** Nobody else reads the proposal. */
 export function CopilotPanel({ campaignId, onApproved }: Props) {
   const { copilot, board } = useServices();
   const [proposal, setProposal] = useState<Proposal | null>(null);

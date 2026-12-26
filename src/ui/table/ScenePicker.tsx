@@ -8,13 +8,11 @@ const NO_MAP_LABEL = 'Sin mapa';
 type Props = {
   campaignId: string;
   scenes: readonly PickerScene[];
-  /** Something is under way: no button works until it ends. */
   busy: boolean;
   onGo(scene: PickerScene, place: BarPlace): void;
   onClose(): void;
 };
 
-/** Every scene of the dossier as a compact card, for the game master to see where to take the group. */
 export function ScenePicker({ campaignId, scenes, busy, onGo, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {

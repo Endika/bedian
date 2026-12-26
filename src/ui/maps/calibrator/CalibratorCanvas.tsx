@@ -15,7 +15,7 @@ import { BIG_STEP } from './GridFields';
 import type { useGridDraft } from './useGridDraft';
 import type { useImageView } from './useImageView';
 
-/** A drag shorter than this, in screen pixels, is a touch and draws no box. */
+/** In screen pixels; a shorter drag is a touch and draws no box. */
 const MIN_DRAG = 6;
 
 type Gesture =
@@ -29,11 +29,9 @@ type Props = {
   map: ImageSize;
   seen: ReturnType<typeof useImageView>;
   draft: ReturnType<typeof useGridDraft>;
-  /** Whether a drag moves the picture; otherwise it draws the box. */
   moves: boolean;
 };
 
-/** The picture with the grid over it: a drag draws the box or moves the picture, two fingers zoom it and the arrows move the grid. */
 export function CalibratorCanvas({ canvas, image, map, seen, draft, moves }: Props) {
   const pointers = useRef(new Map<number, ImagePoint>());
   const gesture = useRef<Gesture | null>(null);

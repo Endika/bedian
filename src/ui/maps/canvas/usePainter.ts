@@ -16,14 +16,12 @@ import { useThemeVersion } from '../useThemeVersion';
 import type { Hover } from './useHover';
 import type { useScreen } from './useScreen';
 
-/** Flickering lights are redrawn at most this often: 30 frames a second. */
 const FLICKER_FRAME_MS = 1000 / 30;
 
-/** Whether the lights may flicker: only when the person has not asked for less motion. */
 const motionAllowed = (): boolean =>
   window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
 
-/** A view on whole device pixels, so that the cached layers are copied without blur. */
+/** On whole device pixels, so cached layers are copied without blur. */
 const snapped = (view: View, ratio: number): View => ({
   cellPx: view.cellPx,
   x: Math.round(view.x * ratio) / ratio,
@@ -40,7 +38,6 @@ type Drawn = Pick<MapCanvasProps, 'map' | 'background' | 'portraits' | 'view'> &
   hover: Hover;
 };
 
-/** Draws the map when something of it changes, and frame after frame while something on it moves. */
 export function usePainter(
   canvas: RefObject<HTMLCanvasElement | null>,
   { screen, pixelRatio, resized }: ReturnType<typeof useScreen>,

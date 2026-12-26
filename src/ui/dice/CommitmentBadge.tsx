@@ -15,7 +15,7 @@ type CommitmentBadgeProps = {
   salt: string | null;
 };
 
-/** The state of a hidden roll's commitment in words and an icon, never in colour alone. */
+/** In words and an icon, never in colour alone. */
 export function CommitmentBadge({ roll, result, salt }: CommitmentBadgeProps) {
   const status = useCommitmentStatus(roll, result, salt);
   if (status === null) return <span class="roll-badge roll-seal">Comprobando…</span>;

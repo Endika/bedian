@@ -20,7 +20,7 @@ import { drawTokens, type Portraits, portraitsFrom } from './drawTokens';
 import { type CellRect, createGlowReach } from './glowReach';
 import type { MakeSurface, Surface } from './textures';
 
-/** The glows are smooth, so they are drawn at half the size and stretched: a quarter of the pixels. */
+/** Glows are smooth, so half size costs a quarter of the pixels. */
 const GLOW_SCALE = 0.5;
 
 export type RenderInput = {
@@ -28,31 +28,29 @@ export type RenderInput = {
   view: View;
   screen: Size;
   pixelRatio: number;
-  /** Bumped when the colours change, so the cache is drawn again. */
+  /** Bumped when the colours change, so the cache is redrawn. */
   theme: number;
   palette: Palette;
   textures: Textures;
   dark: boolean;
-  /** Seconds since the editor opened, for flickering lights; null when they stay still. */
+  /** Seconds since the editor opened, for flicker; null keeps lights still. */
   time: number | null;
-  /** Seconds for the ambience layers over the picture; the same number again and again leaves them still. */
+  /** Seconds; repeating the same number leaves the ambience still. */
   ambienceTime: number;
   overlay: Overlay;
-  /** The picture under the grid once it has loaded, or null. */
   background: BackgroundLayer | null;
-  /** The fog over the map, drawn over the lights and under the tokens; absent or null for a map with none. Keep the same object while it does not change: the softened fog is cached by it. */
+  /** The softened fog is cached by this object: keep it the same while unchanged. */
   fog?: FogShade | null | undefined;
-  /** The portraits of the tokens that have loaded; absent for a map whose tokens wear none. */
   portraits?: Portraits | undefined;
 };
 
-/** The map with only the lights whose mark may go over the fog: those on a clear cell. */
+/** A light's mark goes over the fog only on a clear cell. */
 function markedLights(map: GridMap, fog: FogShade | null | undefined): GridMap {
   if (!fog) return map;
   return { ...map, lights: map.lights.filter((light) => isClearCell(fog, lightCell(map, light))) };
 }
 
-/** How many times the still layers were drawn whole and in part, for tests and benchmarks. */
+/** For tests and benchmarks. */
 export type RenderStats = { whole: number; part: number };
 
 export type Renderer = {
@@ -62,7 +60,6 @@ export type Renderer = {
 
 type Sized = Surface & { width: number; height: number };
 
-/** A surface of the size asked for: the one there is when it fits, a new one otherwise. */
 function sized(make: MakeSurface, current: Sized | null, width: number, height: number) {
   if (current?.width === width && current.height === height) return current;
   const surface = make(width, height);
@@ -70,11 +67,8 @@ function sized(make: MakeSurface, current: Sized | null, width: number, height: 
 }
 
 /**
- * Draws a frame in layers. The still ones (ground, terrain, zones, grid, walls) go to an offscreen cache:
- * the whole map while it is small enough, so that a pan only moves it, or the window otherwise. The
- * cache is drawn again only as `refreshOf` says: nothing, the cells that changed, or all of it. Every
- * frame, over the copy: the glows (drawn small and stretched), the tokens, the light marks and the
- * overlay. The canvas is transparent around the map; the page paints the table under it.
+ * Still layers are cached (the whole map while small enough, else the window) and redrawn as `refreshOf` says.
+ * Glows, tokens, light marks and overlay go over it every frame. The canvas is transparent around the map.
  */
 export function createRenderer(make: MakeSurface): Renderer {
   let cache: Sized | null = null;
@@ -112,7 +106,7 @@ export function createRenderer(make: MakeSurface): Renderer {
     ctx.restore();
   }
 
-  /** The fog softened, drawn again only when the shade or its colour is not the one it was made from; null when no surface can be made. */
+  /** Redrawn only when the shade or its colour changes; null when no surface can be made. */
   function softFog(shade: FogShade, palette: Palette, dark: boolean) {
     const look = `${palette.fog}|${dark}`;
     if (fogLayer?.shade === shade && fogLayer.look === look) return fogLayer;

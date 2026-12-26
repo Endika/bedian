@@ -4,13 +4,13 @@ import type { ReactionSwitch as Switch } from '../../application/combat/reaction
 
 type Props = {
   choice: Switch;
-  /** Whether the creature is named: when the person decides for several, the switch says whose reaction it is. */
+  /** Named when the person decides for several creatures. */
   named: boolean;
   busy: boolean;
   onChange(hold: boolean): void;
 };
 
-/** Keeps the reaction of a creature for something else, so that it makes no opportunity attack; it may be changed out of turn. */
+/** A held reaction makes no opportunity attack; it may be changed out of turn. */
 export function ReactionSwitch({ choice, named, busy, onChange }: Props) {
   const id = useId();
   return (

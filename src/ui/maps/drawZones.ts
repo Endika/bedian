@@ -14,10 +14,10 @@ import {
 
 const ZONE_FILL_ALPHA = 0.24;
 
-/** The zone name is only written when a cell is big enough to hold a few letters. */
+/** In pixels: the name only fits from this cell size. */
 const NAME_MIN_CELL = 40;
 
-/** The marks of a zone are ink over a halo of paper this wide, which holds them apart from any terrain. */
+/** Width of the paper halo that holds zone marks apart from any terrain. */
 const MARK_HALO = 3.5;
 const MARK_WIDTH = 1.5;
 export const LABEL_FONT = "'Atkinson Hyperlegible', system-ui, sans-serif";
@@ -44,7 +44,7 @@ function lowerBound(cells: readonly number[], value: number): number {
 const hasCell = (cells: readonly number[], value: number): boolean =>
   value >= 0 && cells[lowerBound(cells, value)] === value;
 
-/** Calls `visit` for each cell of a zone inside the window, in order; the cells are sorted, so the rows above and below are skipped without looking. */
+/** Cells are sorted, so rows outside the window are skipped without looking. */
 function eachVisible(
   cells: readonly number[],
   width: number,
@@ -60,7 +60,6 @@ function eachVisible(
   }
 }
 
-/** Adds the mark of a zone kind inside one cell to the current path: slashes, bars or the dots as small squares. An area has none. */
 function patternPath(
   ctx: DrawContext,
   kind: Exclude<ZoneKind, 'area'>,
@@ -89,7 +88,6 @@ function patternPath(
   }
 }
 
-/** The sides of the zone's cells that have no cell of the zone beyond them, as one path. */
 export function outlinePath(
   ctx: DrawContext,
   zone: Zone,
@@ -118,7 +116,6 @@ export function outlinePath(
   });
 }
 
-/** A rectangle with rounded corners, added to the current path. */
 function roundedRect(
   ctx: DrawContext,
   x: number,
@@ -139,7 +136,7 @@ function roundedRect(
   ctx.closePath();
 }
 
-/** Below this a label is a smudge and the labels are left out. */
+/** In pixels per cell: below this a label is a smudge. */
 const LABEL_MIN_CELL = 16;
 const LABEL_FONT_MAX = 13;
 const CHIP_PAD = 4;
@@ -147,7 +144,7 @@ const ICON_GAP = 3;
 
 const labelFont = (cellPx: number): number => Math.max(10, Math.min(LABEL_FONT_MAX, cellPx / 3));
 
-/** The icon of each kind of zone, so that colour is not the only clue: a warning, a keyhole, a bolt, a flag. */
+/** So colour is not the only clue. */
 function kindIcon(ctx: DrawContext, kind: ZoneKind, x: number, y: number, s: number) {
   ctx.beginPath();
   if (kind === 'trap') {
@@ -188,7 +185,7 @@ function kindIcon(ctx: DrawContext, kind: ZoneKind, x: number, y: number, s: num
   }
 }
 
-/** The name as much of it as fits in `room` pixels at `size`, cut with an ellipsis; empty when not even three letters do. */
+/** Cut with an ellipsis; empty when not even three letters fit. */
 function fitName(name: string, room: number, size: number): string {
   const fits = Math.floor(room / (size * 0.6));
   const letters = [...name];
@@ -196,7 +193,6 @@ function fitName(name: string, room: number, size: number): string {
   return fits < 3 ? '' : `${letters.slice(0, fits - 1).join('')}…`;
 }
 
-/** The label of a zone: a chip of paper edged in the zone's colour, with its icon and `text` in ink. */
 function chip(
   ctx: DrawContext,
   kind: ZoneKind,
@@ -225,7 +221,6 @@ function chip(
   if (text) ctx.fillText(text, x + CHIP_PAD + icon + ICON_GAP, y + CHIP_PAD / 2 + 1);
 }
 
-/** Whether a token or a light stands on the cell. */
 const crowded = (map: GridMap, index: number): boolean => {
   const x = index % map.width;
   const y = (index - x) / map.width;
@@ -242,15 +237,15 @@ const edgeKind = (map: GridMap, axis: 'horizontal' | 'vertical', index: number) 
   (map.edges[axis][index] as Edge).kind;
 const isDoor = (kind: string) => kind === 'door' || kind === 'secretDoor';
 
-/** Whether a door sits on the top or the left side of the cell, where its badge would cover a label. */
+/** A door there would cover a label with its badge. */
 const doorBeside = (map: GridMap, x: number, y: number): boolean =>
   isDoor(edgeKind(map, 'horizontal', horizontalIndex(map.width, x, y))) ||
   isDoor(edgeKind(map, 'vertical', verticalIndex(map.width, x, y)));
 
-/** Where a zone's label sits: the cell, and how many cells of the zone it may run across to the right. */
+/** `run`: how many cells of the zone the label may run across to the right. */
 export type LabelSpot = { x: number; y: number; run: number };
 
-/** The cells at the corners of the box of a zone (its cells are sorted) that are in it: top left, top right, bottom left, bottom right. */
+/** `zone.cells` are sorted. */
 function cornerCells(zone: Zone, width: number): number[] {
   const xs = zone.cells.map((index) => index % width);
   const top = Math.floor((zone.cells[0] as number) / width);
@@ -266,12 +261,7 @@ function cornerCells(zone: Zone, width: number): number[] {
 
 const spotCache = new WeakMap<GridMap, Map<string, LabelSpot>>();
 
-/**
- * Where the label of each zone goes, worked out once per map: the first corner of the zone (then any
- * cell) that no token, light, door or other label is on; failing that, one beside a door, where the chip
- * moves clear of the door's badge. The chip runs to the right over the cells of
- * the zone up to a wall or a door, and keeps clear of a wall on the cell's top or left side.
- */
+/** The first zone corner (then any cell) free of tokens, lights, doors and labels, else one beside a door. The chip stops at a wall or door. */
 export function labelSpots(map: GridMap): Map<string, LabelSpot> {
   let spots = spotCache.get(map);
   if (spots) return spots;
@@ -304,10 +294,7 @@ export function labelSpots(map: GridMap): Map<string, LabelSpot> {
   return spots;
 }
 
-/**
- * A zone's label at its spot: the icon, and its name as far as it fits (`full`: all of it, for the zone
- * under the pointer or picked). Below 40 px cells only the icon is shown, unless `full`.
- */
+/** `full` shows the whole name, for the zone under the pointer or picked; else below 40 px cells only the icon. */
 export function drawZoneLabel(
   ctx: DrawContext,
   map: GridMap,
@@ -342,11 +329,7 @@ export function drawZoneLabel(
   );
 }
 
-/**
- * Every zone as a soft tint, a mark per kind and a dashed outline, both in ink over a halo of paper so
- * that they read on every terrain, and a label chip at its spot (see `labelSpots`), drawn after all the
- * zones so that one zone over another does not tint the label under it.
- */
+/** Ink over a paper halo reads on every terrain; chips go after all zones so one zone does not tint another's label. */
 export function drawZones(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
   const { cellPx, range } = frame;
   for (const zone of map.zones) {

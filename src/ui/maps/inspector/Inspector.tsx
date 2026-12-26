@@ -26,7 +26,6 @@ const KINDS: Record<Selection['type'], Kind> = {
   prop: { title: 'Objeto', question: '¿Borrar este objeto? Se puede deshacer.', Form: PropForm },
 };
 
-/** What is selected, with its fields and the way to delete it, which asks first. */
 function Selected({
   map,
   selection,
@@ -70,10 +69,7 @@ function Selected({
   );
 }
 
-/**
- * The panel of what is selected: a column beside the map on wide screens and a sheet over its bottom
- * edge on small ones.
- */
+/** A column beside the map, or a sheet at the bottom on small screens. */
 export function Inspector({ map, selection, onApply, onClose }: Props) {
   const [folded, setFolded] = useState(false);
   const picked = selection ? `${selection.type}:${selection.id}` : null;

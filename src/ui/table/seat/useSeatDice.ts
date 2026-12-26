@@ -8,14 +8,11 @@ type Inputs = {
   campaignId: string;
   userId: string;
   isGm: boolean;
-  /** Whether the person looks at the table as the game master does. */
   asGm: boolean;
-  /** Whether the board is there to throw the dice on it. */
   animates: boolean;
   record: ReturnType<typeof useGameLog>;
 };
 
-/** The dice of the table and the scenes of its fights, with the record as far as they have been shown. */
 export function useSeatDice({ campaignId, userId, isGm, asGm, animates, record }: Inputs) {
   const hold = useSceneHold({ fresh: record.fresh, asGm, active: animates });
   const rolls = useTableRolls({

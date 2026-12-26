@@ -12,11 +12,10 @@ interface Props {
   readonly profile: RuleProfile;
   readonly steps: readonly StepId[];
   readonly gender: GrammaticalGender | null;
-  /** Makes each item a way to the step that puts it right. */
+  /** Makes each item a link to the step that fixes it. */
   readonly onGo?: (step: StepId) => void;
 }
 
-/** What is left to do, errors first; a warning is a suggestion and reads softer. */
 export function IssueList({ id, heading, issues, profile, steps, gender, onGo }: Props) {
   const rows = issues
     .map((found) => ({ found, text: issueMessage(found, profile, gender) }))

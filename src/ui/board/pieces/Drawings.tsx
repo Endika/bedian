@@ -2,13 +2,10 @@ import type { View } from '../../../application/board/editor/viewport';
 import type { Cell } from '../../../domain/board/edges';
 import { footprint, place } from './geometry';
 
-/** The route being marked for a patrol. */
 export type RouteMarks = { points: readonly Cell[]; at: Cell; size: number };
 
-/** The area being placed for a saving throw. */
 export type AreaMarks = { cells: readonly Cell[]; at: Cell; origin: Cell | null };
 
-/** The points of a route in the order the patrol walks them, joined by a line, and the cell the cursor is on. */
 export function RouteDrawing({ view, route }: { view: View; route: RouteMarks }) {
   const centres = route.points.map((cell) =>
     place(view, cell.x + route.size / 2, cell.y + route.size / 2),
@@ -25,7 +22,7 @@ export function RouteDrawing({ view, route }: { view: View; route: RouteMarks })
       <rect class="piece-route-cursor" {...footprint(view, route.at, route.size)} />
       {centres.map(({ x, y }, index) => (
         <g
-          // A route may pass a cell twice, so only its order tells its points apart.
+          // A route may pass a cell twice, so only the order tells its points apart.
           key={index}
           class="piece-route-point"
           transform={`translate(${x}, ${y})`}
@@ -38,7 +35,6 @@ export function RouteDrawing({ view, route }: { view: View; route: RouteMarks })
   );
 }
 
-/** The cells that an area would cover, the one it starts on when it has an aim, and the cell the cursor is on. */
 export function AreaDrawing({ view, area }: { view: View; area: AreaMarks }) {
   return (
     <g class="piece-area">

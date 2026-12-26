@@ -4,25 +4,24 @@ import type { AttackChoice } from '../../application/combat/attackChoices';
 import type { BarAction } from '../../application/combat/turnBar';
 import type { Aim } from '../board/useTableControl';
 
-/** Where the person is: none, choosing the attack, choosing the target of the one chosen, or whom a feature touches. */
 export type Flow =
   | { step: 'attack' }
   | { step: 'target'; attack: AttackChoice }
   | { step: 'touch'; action: BarAction; touch: NonNullable<BarAction['touch']> }
   | null;
 
-/** The steps of choosing an attack or whom a feature touches. Escape leaves them, and so does the end of the turn. */
+/** Escape leaves a choice, and so does the end of the turn. */
 export function useTurnFlow(
   acting: boolean,
   attackButton: RefObject<HTMLButtonElement | null>,
   onAim: (aim: Aim | null) => void,
 ) {
   const [flow, setFlow] = useState<Flow>(null);
-  /** The creature of their own side that the person has been asked about: a second blow at it is sent. */
+  /** A second blow at this creature of their own side is sent. */
   const [sure, setSure] = useState<string | null>(null);
   const [amount, setAmount] = useState('');
   const aiming = flow?.step === 'target' || flow?.step === 'touch';
-  /** What a creature picked on the board is for, set on every render while one is being chosen. */
+  /** Set on every render while a creature is being chosen. */
   const choose = useRef<((tokenId: string) => void) | null>(null);
 
   const leave = () => {

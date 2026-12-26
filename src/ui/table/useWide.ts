@@ -5,7 +5,6 @@ const QUERY = '(min-width: 64rem)';
 const matches = (): boolean =>
   typeof window.matchMedia !== 'function' || window.matchMedia(QUERY).matches;
 
-/** Whether there is room for the board and the chat side by side; follows the window as it changes. */
 export function useWide(): boolean {
   const [wide, setWide] = useState(matches);
   useEffect(() => {

@@ -9,7 +9,7 @@ type Load<T> =
 
 const LOADING: Load<never> = { status: 'loading' };
 
-/** Runs `load` again whenever `deps` change, ignoring an answer that arrives after they did. */
+/** Ignores an answer that arrives after `deps` changed. */
 export function useLoad<T>(
   load: () => Promise<T>,
   deps: readonly unknown[],

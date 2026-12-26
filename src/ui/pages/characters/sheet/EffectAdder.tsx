@@ -29,7 +29,6 @@ const WORDS = 'words';
 const plain = (values: readonly string[], prefix = '') =>
   values.map((value) => ({ id: value, label: `${prefix}${value}` }));
 
-/** The fields of one more thing that the item does; each kind asks for its own. */
 export function EffectAdder({
   profile,
   kinds,
@@ -38,7 +37,6 @@ export function EffectAdder({
 }: {
   readonly profile: RuleProfile;
   readonly kinds: readonly Kind[];
-  /** What the damage of no other type is called. */
   readonly sameDamage: string;
   readonly onAdd: (effect: HomebrewEffect) => void;
 }) {

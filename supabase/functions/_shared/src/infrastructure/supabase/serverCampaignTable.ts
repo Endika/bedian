@@ -9,7 +9,6 @@ export type CampaignTableRow = TableSettingsColumns & { profile_id: string };
 const COLUMNS =
   'profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors';
 
-/** The slice of a service-role Supabase client that reads what a campaign is played with. */
 export type ServerCampaignApi = {
   from(table: 'campaigns'): {
     select(columns: typeof COLUMNS): {
@@ -18,7 +17,6 @@ export type ServerCampaignApi = {
   };
 };
 
-/** The rule profile and the table settings of a campaign, as the database holds them. */
 export function createServerCampaignTables(api: ServerCampaignApi): CampaignTables {
   return {
     async load(campaignId) {

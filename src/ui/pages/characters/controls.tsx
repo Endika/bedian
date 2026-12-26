@@ -5,9 +5,8 @@ export interface ChoiceOption {
   readonly id: string;
   readonly label: string;
   readonly detail?: ComponentChildren;
-  /** A short remark next to the label, such as a warning that the pick repeats one. */
   readonly note?: string | undefined;
-  /** More about the option, outside its label so that it can hold links and folding text. */
+  /** Outside the label, so it can hold links and folding text. */
   readonly extra?: ComponentChildren;
   readonly disabled?: boolean;
 }
@@ -34,7 +33,6 @@ interface GroupProps {
   readonly compact?: boolean;
 }
 
-/** A single choice among options, as radio buttons in a fieldset. */
 export function ChoiceGroup({
   legend,
   hint,
@@ -75,7 +73,7 @@ export function ChoiceGroup({
   );
 }
 
-/** Several choices up to a maximum, as checkboxes; once the maximum is reached the rest are blocked until one is taken back. */
+/** At the maximum the unchecked ones are blocked. */
 export function MultiChoice({
   legend,
   hint,
@@ -90,7 +88,7 @@ export function MultiChoice({
   readonly hint: ComponentChildren;
   readonly selected: readonly string[];
   readonly max: number;
-  /** What is counted, as the text before the numbers: "Habilidades elegidas". */
+  /** The text before the numbers, as "Habilidades elegidas". */
   readonly counter: string;
   readonly onToggle: (id: string) => void;
 }) {
@@ -148,9 +146,9 @@ export function SelectField({
     readonly label: string;
     readonly disabled?: boolean;
   }[];
-  /** The text of the choice that leaves the field without a value. */
+  /** The choice that leaves the field without a value. */
   readonly empty: string;
-  /** For a field that cannot be left empty once it has a value: the empty choice goes away. */
+  /** Removes the empty choice. */
   readonly required?: boolean;
   readonly hint?: string;
   readonly onChange: (id: string | null) => void;

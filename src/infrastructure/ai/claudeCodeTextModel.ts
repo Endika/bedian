@@ -14,7 +14,7 @@ function readText(stdout: string): TextResult {
   try {
     payload = JSON.parse(stdout);
   } catch {
-    // Not JSON: there is no payload, and it is refused as invalid below.
+    // Not JSON: refused as invalid below.
   }
   if (!isObject(payload)) return invalid;
   if (payload.is_error === true) return { ok: false, error: 'unavailable' };
@@ -22,7 +22,7 @@ function readText(stdout: string): TextResult {
   return { ok: true, text: payload.result, usage: claudeUsage(payload.usage) };
 }
 
-/** A text model that asks the `claude` command (Claude Code in print mode), for the developer's own machine. */
+/** For the developer's machine. */
 export function createClaudeCodeTextModel(run: ClaudeRun): TextModel {
   return {
     async complete({ system, user }): Promise<TextResult> {

@@ -9,16 +9,14 @@ const loadThree: LoadRenderer = async (canvas) => {
 };
 
 type Inputs = {
-  /** There is a die to draw. */
   active: boolean;
-  /** The die is drawn flat for whoever asks for less motion, and nothing is loaded. */
+  /** With reduced motion the die is flat and nothing is loaded. */
   reduced: boolean;
-  /** The last roll has faded: the GPU context is given back, as a browser keeps only a few, and the next roll makes a new one. */
+  /** The GPU context is given back after the fade, as a browser keeps only a few. */
   gone: boolean;
   loadRenderer: LoadRenderer | undefined;
 };
 
-/** The renderer of the 3D die on its own canvas: it is loaded on first use, follows the size of the canvas and is freed when it is no longer needed. */
 export function useDieRenderer({ active, reduced, gone, loadRenderer = loadThree }: Inputs) {
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -29,8 +27,7 @@ export function useDieRenderer({ active, reduced, gone, loadRenderer = loadThree
   const mounted = useRef(true);
   const noCanvas = reduced || failed;
 
-  // Loaded once, and never cancelled by a change of state: a roll that fails early must not
-  // leave the next ones without a renderer.
+  // Loaded once and never cancelled by a change of state: an early failed roll must not leave the next ones without a renderer.
   useEffect(() => {
     const element = canvas.current;
     if (!active || noCanvas || loading.current || !element) return;
@@ -84,6 +81,6 @@ export function useDieRenderer({ active, reduced, gone, loadRenderer = loadThree
     return () => observer.disconnect();
   }, [ready]);
 
-  /** `generation` is the key of the canvas: each renderer has one of its own. */
+  /** `generation` keys the canvas: each renderer needs its own. */
   return { canvas, renderer, ready, noCanvas, generation };
 }

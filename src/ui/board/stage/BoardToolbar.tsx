@@ -36,7 +36,6 @@ import { ToolButton } from './ToolButton';
 
 type Secrets = ReturnType<typeof useSecrets>;
 
-/** A panel at the side of the board, and the button that opens it. */
 export type SidePanel = { id: string; open: boolean; set(open: boolean): void };
 
 type StartProps = {
@@ -48,7 +47,6 @@ type StartProps = {
   onViewer(viewer: string): void;
 };
 
-/** The pieces, the tools of the map, the townsfolk and where the game master looks from. */
 function StartTools({ gm, pieces, tools, options, viewer, onViewer }: StartProps) {
   const cast = castOffer(gm.pending);
   return (
@@ -114,7 +112,6 @@ type MapToolsProps = {
   whole: boolean;
 };
 
-/** What is found out, the tokens as a group, the fog and the walls. */
 function MapTools({ id, gm, secrets, secretsId, whole }: MapToolsProps) {
   const { group, fog, edges } = gm;
   const noneChosen = group.chosenCount === 0;
@@ -182,14 +179,13 @@ type ViewToolsProps = {
   screen: Size;
   onView(view: View): void;
   search: Search;
-  /** The token that would look for what is hidden, when the person may look with it. */
+  /** The token that would search, if the person may. */
   searcher: BoardToken | null;
   freeMove: boolean;
   onFreeMove(free: boolean): void;
   mayUndo: boolean;
 };
 
-/** How the board is seen, and what is done from it at any time. */
 function ViewTools({
   gm,
   scene,

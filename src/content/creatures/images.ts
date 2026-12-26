@@ -1,4 +1,4 @@
-/** The SRD monsters that have an illustration in `public/creatures`, named after their id. */
+/** Files in `public/creatures` are named after the id. */
 export const ILLUSTRATED_CREATURES: readonly string[] = [
   'aboleth',
   'adult-black-dragon',
@@ -332,5 +332,5 @@ export const ILLUSTRATED_CREATURES: readonly string[] = [
   'zombie',
 ];
 
-/** Animals of the background that the SRD has no monster for, in the same folder. */
+/** Not SRD monsters; same folder. */
 export const OTHER_ANIMALS: readonly string[] = ['fox'];

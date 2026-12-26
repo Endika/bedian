@@ -4,11 +4,11 @@ import { type CellRect, cellRects } from './glowReach';
 
 const TAU = Math.PI * 2;
 
-/** The most pieces one layer draws in a frame; a bigger layer thins them out evenly instead of drawing more. */
+/** Per layer and frame; a bigger layer thins its pieces out evenly. */
 export const AMBIENCE_CAPS = { water: 240, mist: 60, rain: 320, dust: 140 } as const;
 
 const GLINT_COLOR = '#ffffff';
-/** From the heart of a wisp out to nothing at its rim, so that wisps that overlap read as one mist. */
+/** Fades out at the rim so overlapping wisps read as one mist. */
 const MIST_FADE = [
   [0, '#e4ecf2'],
   [0.4, '#e4ecf2b3'],
@@ -27,11 +27,11 @@ const RAIN_ALPHA = 0.55;
 const RAIN_SPEEDS: readonly number[] = [0, 1.7, 2.1, 2.5];
 const DUST_LIT_ALPHA = 0.7;
 const DUST_UNLIT_ALPHA = 0.22;
-/** How far a mote strays from its place, and how far apart the places of a cell are, in cells: together they keep it in its cell. */
+/** In cells; together they keep a mote inside its cell. */
 const DUST_DRIFT = 0.3;
 const DUST_SPREAD = 0.36;
 
-/** Whole numbers from a pair of whole numbers, the same on every call: no state, so that any time can be drawn alone. */
+/** Stateless, so any time can be drawn on its own. */
 export function hash(a: number, b: number): number {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x7f4a7c15, 0xc2b2ae35);
   h ^= h >>> 15;
@@ -40,10 +40,10 @@ export function hash(a: number, b: number): number {
   return h >>> 0;
 }
 
-/** A number from 0 up to but not including 1, from the pair. */
+/** In [0, 1). */
 const unit = (a: number, b: number): number => hash(a, b) / 4294967296;
 
-/** How many of 1024 pieces stay so that `count` cells with `perCell` pieces each draw about `cap`. */
+/** How many of 1024 pieces stay so that `count` cells draw about `cap`. */
 const keepOf = (cap: number, count: number, perCell: number): number =>
   Math.min(1024, Math.floor((1024 * cap) / (count * perCell)));
 
@@ -209,13 +209,7 @@ function drawDust(
 
 const DRAWERS = { water: drawWater, mist: drawMist, rain: drawRain, dust: drawDust } as const;
 
-/**
- * The ambience of the map over the still layers, `time` seconds in. Every position and brightness is a
- * function of the cell and the time, so a frame can be drawn on its own; the loops allocate nothing but
- * a gradient for each wisp of mist, and each layer draws at most `AMBIENCE_CAPS` pieces. The context is
- * in map pixels (the caller has moved and scaled it), and only the cells in the window of the frame are
- * visited. Never calling this leaves the still picture as it is.
- */
+/** Each frame depends only on cell and time. The context is already in map pixels and only cells in the frame's window are visited. */
 export function drawAmbience(ctx: DrawContext, map: GridMap, frame: Frame, time: number): void {
   ctx.save();
   for (const layer of map.ambience) {
@@ -229,7 +223,7 @@ export function drawAmbience(ctx: DrawContext, map: GridMap, frame: Frame, time:
 
 const blocks = new WeakMap<AmbienceLayer, { width: number; rects: CellRect[] }>();
 
-/** The blocks of a layer's cells, worked out once per layer and map width. */
+/** Cached per layer and map width. */
 function blocksOf(layer: AmbienceLayer, width: number, height: number): CellRect[] {
   const known = blocks.get(layer);
   if (known?.width === width) return known.rects;
@@ -240,7 +234,7 @@ function blocksOf(layer: AmbienceLayer, width: number, height: number): CellRect
   return rects;
 }
 
-/** Keeps what a layer draws, mist that drifts past its cell or rain that falls below it, inside its own cells, so that it never spills over a wall. */
+/** Clips to the layer's own cells, so drifting mist or falling rain never spills over a wall. */
 function clipToCells(ctx: DrawContext, layer: AmbienceLayer, map: GridMap, cellPx: number) {
   ctx.beginPath();
   for (const { x, y, width, height } of blocksOf(layer, map.width, map.height)) {
@@ -256,7 +250,7 @@ const GUIDE_COLORS = {
   dust: '#d9a93a',
 } as const;
 
-/** While the ambience tool is in hand, tints the cells of each layer, stronger for stronger layers, so that the painted zones show even when nothing moves. */
+/** So painted zones show even when nothing moves. */
 export function drawAmbienceGuide(ctx: DrawContext, map: GridMap, frame: Frame): void {
   const { cellPx } = frame;
   ctx.save();

@@ -44,7 +44,7 @@ const count = (id: string, key: string): ProgressionSpec => ({
   read: plain,
 });
 
-/** The class table columns the profile keeps, in the order of the Spanish SRD tables. */
+/** In the order of the Spanish SRD tables. */
 const PROGRESSIONS: Readonly<Record<string, readonly ProgressionSpec[]>> = {
   barbarian: [
     count('rages', 'rage_count'),
@@ -82,7 +82,6 @@ const SPELLCASTING_KEYS: ReadonlySet<string> = new Set([
 /** Pact Magic slots come back after a short rest. */
 const SHORT_REST_CASTERS: readonly string[] = ['warlock'];
 
-/** The level rows of a class, one for each level from 1 to 20. */
 export function classLevels(classId: string, levels: readonly RawLevel[]): RawLevel[] {
   const rows = levels
     .filter((row) => row.class.index === classId && row.subclass === undefined)
@@ -153,7 +152,6 @@ export function mapProgression(
   return [...columns, ...added];
 }
 
-/** Weapons whose mastery property can be used, by class level. */
 export function mapWeaponMastery(
   classId: string,
   rows: readonly RawLevel[],
@@ -210,10 +208,7 @@ export function mapSpellcasting(raw: RawClass, rows: readonly RawLevel[]): Spell
   };
 }
 
-/**
- * The class levels that give each feature, by feature id, from every level row of the data,
- * subclass rows included. Features that recur, such as Expertise, list each level.
- */
+/** Includes subclass rows; recurring features such as Expertise list each level. */
 export function featureLevels(levels: readonly RawLevel[]): Map<string, number[]> {
   const found = new Map<string, number[]>();
   for (const row of [...levels].sort((a, b) => a.level - b.level)) {

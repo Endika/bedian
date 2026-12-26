@@ -15,17 +15,13 @@ type Props = {
   scene: DossierScene;
   places: readonly DossierPlace[];
   busy: boolean;
-  /** The place to show open from the start, when there are several. */
   shown: string | null;
-  /** The editor of a place, as it stands inside this scene. */
   renderPlace(place: DossierPlace, index: number): ComponentChildren;
   onPick(place: DossierPlace): void;
-  /** Adds the place to the dossier and to the scene, and gives back its id. */
   onCreate(name: string, description: string): string;
   onUnlink(place: DossierPlace): void;
 };
 
-/** Where a scene happens: its places with their own editors, one to pick among the others, and a way to make a new one. */
 export function ScenePlaces({
   scene,
   places,

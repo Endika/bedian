@@ -30,7 +30,6 @@ type Props = Pick<
   onClose(): void;
 };
 
-/** The size of the map, its fog, its light and the picture behind it. */
 export function MapProperties({ map, summary, onApply, announce, onClose, ...picture }: Props) {
   const uploaded = (asset: StoredAsset) => {
     onApply(setBackground(map, asset.id, defaultGrid(map, asset)));

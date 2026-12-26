@@ -6,7 +6,6 @@ import type { Gifts } from './useGifts';
 
 export type Change = (edit: (character: Character) => Character) => void;
 
-/** Casting from the sheet, at a table that a person runs. */
 export interface Casting {
   readonly busy: boolean;
   readonly error: string | null;
@@ -18,11 +17,9 @@ export interface BlockProps {
   readonly character: Character;
   readonly profile: RuleProfile;
   readonly change: Change;
-  /** Where what is made up on this sheet comes from. */
   readonly origin: HomebrewOrigin;
   readonly gifts: Gifts;
   /** Null where nothing is cast from the sheet. */
   readonly casting: Casting | null;
-  /** Whether the sheet holds changes that are not saved. */
   readonly dirty: boolean;
 }

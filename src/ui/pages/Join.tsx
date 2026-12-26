@@ -12,10 +12,7 @@ import '../auth/forms.css';
 
 const TITLE = 'Te han invitado a una mesa';
 
-/**
- * The invitation arrives as `#token`, which no server ever sees. It is kept for the tab, in case the
- * person has to sign in first, and taken off the address bar so it is not left in the history.
- */
+/** The token is in the `#` fragment, which no server sees. Kept for the tab in case of sign-in, and removed from the address bar so it is not left in history. */
 function takeToken(): string | null {
   const { hash, pathname, search } = window.location;
   const token = inviteTokenFromHash(hash);
@@ -39,8 +36,7 @@ export function Join() {
     if (error !== null) alert.current?.focus();
   }, [error]);
 
-  // Signed in, the token only has to last as long as this page. Left in the tab, it would pull the
-  // person back here from the home page.
+  // Signed in, a token left in the tab would pull the person back here from the home page.
   useEffect(() => {
     if (session) pendingInvite.clear();
   }, [session]);

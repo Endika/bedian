@@ -8,7 +8,6 @@ type Props = {
   onChange(settings: ToolSettings): void;
 };
 
-/** The palette of the floor: a swatch and the Spanish name of each material, the way to lay it and the brush. */
 export function FloorTool({ settings, onChange }: Props) {
   const filling = settings.floorMode === 'fill';
   return (

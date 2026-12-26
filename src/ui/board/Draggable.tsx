@@ -7,7 +7,7 @@ export type PieceHandlers = {
   onDragEnd(): void;
 };
 
-/** A piece to drag onto the map: pointers drag it, and the button beside it places it from the keyboard or with a touch. */
+/** Pointers drag it; the button beside it places it from the keyboard or by touch. */
 export function Draggable({
   piece,
   caption,
@@ -18,7 +18,7 @@ export function Draggable({
   piece: NewPiece;
   caption: string;
   note?: string | undefined;
-  /** The address of the picture its token will wear, or null for the initial. */
+  /** Null for the initial. */
   face?: string | null | undefined;
   props: PieceHandlers;
 }) {

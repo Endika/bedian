@@ -7,13 +7,12 @@ const MARGIN = 8;
 
 type Inputs = {
   timeline: readonly TimelineEntry[];
-  /** Whether what was said before the person came is here. */
+  /** Whether what was said before the person came has loaded. */
   loaded: boolean;
-  /** Whether the chat is on the screen. */
   active: boolean;
-  /** What makes lines taller once it has loaded. */
+  /** Changes when the pictures load, which makes lines taller. */
   pictures: unknown;
-  /** Whether the person wrote the line: whoever writes has read what came before. */
+  /** Whoever writes has read what came before. */
   own(entry: TimelineEntry): boolean;
 };
 
@@ -27,10 +26,8 @@ const startOf = (box: HTMLElement, seq: number): number => {
 };
 
 /**
- * Where the chat stands as lines come in: at its end while they fit, and at the start of what is new when they do not,
- * so that a long narration is read from its first word. Whoever has gone up to read stays where they are. The number
- * returned is of the first line not read yet, when there is one out of the ordinary to point at; `behind` is whether
- * the end is out of sight, and `toEnd` goes to it.
+ * At the end while the new lines fit, else at their start so a long narration is read from its first word; a reader who went up stays.
+ * Returns the first unread line when there is one to point at; `behind` means the end is out of sight.
  */
 export function useReadingPlace(
   log: RefObject<HTMLDivElement | null>,
@@ -82,7 +79,7 @@ export function useReadingPlace(
     setBehind(!isNear(box));
   }, [timeline, loaded, active, pictures]);
 
-  // Older lines come in over the ones being read, which stay where they were.
+  // Older lines come in above the ones being read, which must stay where they were.
   const oldest = timeline[0]?.key;
   useLayoutEffect(() => {
     const box = log.current as HTMLDivElement;
@@ -92,7 +89,7 @@ export function useReadingPlace(
     tall.current = (log.current as HTMLDivElement).scrollHeight;
   });
 
-  // What stands over the chat in a combat takes room from it, and a log that shrinks no longer shows its end.
+  // In a combat what stands over the chat shrinks the log, which then no longer shows its end.
   useEffect(() => {
     if (typeof ResizeObserver !== 'function') return;
     const box = log.current as HTMLDivElement;
@@ -118,7 +115,7 @@ export function useReadingPlace(
       const box = log.current as HTMLDivElement;
       const near = isNear(box);
       setBehind(!near);
-      // Lines that come in while the log is still going down leave it far from the end: only going up is the reader's doing.
+      // Lines coming in while the log is still scrolling down leave it far from the end: only going up is the reader's doing.
       if (near || box.scrollTop < lastTop.current) atEnd.current = near;
       if (near) unread.current = null;
       lastTop.current = box.scrollTop;

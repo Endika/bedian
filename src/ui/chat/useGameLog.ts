@@ -13,24 +13,19 @@ const REFRESH_MS = 5000;
 
 export type GameLogView = {
   events: readonly GameEvent[];
-  /** The newest events that arrived while the person was looking, never the history, a return to the page or the catching up after a lost connection. */
+  /** Excludes the history and what arrives on returning to the page or after a lost connection. */
   fresh: readonly GameEvent[];
   loaded: boolean;
   error: string | null;
-  /** Asks for the page before the oldest one held; null when there is none. */
+  /** Null when there is nothing older. */
   loadOlder: (() => Promise<void>) | null;
-  /** Sends a message; true when the record has it. */
-  /** Asks for what is new now, without waiting for the next look. */
+  /** True when the record has it. */
   refresh: () => Promise<void>;
   say(request: Omit<MessageRequest, 'campaignId'>): Promise<boolean>;
   sendError: string | null;
 };
 
-/**
- * The record of a table as the person reads it: the newest page first, older ones on request, and
- * what is new asked for as soon as the table says there is something, and every few seconds while
- * the page is on screen when it does not.
- */
+/** What is new is asked for when the table signals it, and otherwise every few seconds while the page is on screen. */
 export function useGameLog(campaignId: string): GameLogView {
   const { gameLog } = useServices();
   const [events, setEvents] = useState<readonly GameEvent[]>([]);
