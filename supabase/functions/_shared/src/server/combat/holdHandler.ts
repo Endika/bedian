@@ -1,6 +1,6 @@
 // Generated from src/server/combat/holdHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
-import type { BoardStore, CampaignRoles } from '../board/ports.ts';
+import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import { parseHoldBody } from './combatBody.ts';
 import type { CombatStore } from './ports.ts';
 
@@ -9,7 +9,7 @@ export type HoldError =
 
 export type HoldReply = { ok: true } | { ok: false; error: HoldError };
 
-export type HoldHandlerDeps = { store: BoardStore; roles: CampaignRoles; combats: CombatStore };
+export type HoldHandlerDeps = { store: BoardReader; roles: CampaignRoles; combats: CombatStore };
 
 /**
  * Keeps the reaction of a creature of the order for something else, or stops keeping it, so that it makes no

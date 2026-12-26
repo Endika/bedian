@@ -1,8 +1,8 @@
 // Generated from src/server/board/boardAccess.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardRole } from './playerView.ts';
-import type { BoardStore, CampaignRoles, LoadedBoard, SeatHolders } from './ports.ts';
+import type { BoardReader, CampaignRoles, LoadedBoard, SeatHolders } from './ports.ts';
 
-type Deps = { store: Pick<BoardStore, 'load'>; roles: CampaignRoles };
+type Deps = { store: BoardReader; roles: CampaignRoles };
 
 /**
  * A board and the role of the person in its campaign, or null when there is none for them: they are not of the
@@ -33,7 +33,7 @@ export async function boardOfGm(
  * still at `version`. Anyone else is told the board is not there, so a player learns nothing from the answer.
  */
 export async function loadBoardForGm(
-  store: Pick<BoardStore, 'load'>,
+  store: BoardReader,
   roles: CampaignRoles,
   userId: string,
   boardId: string,

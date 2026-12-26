@@ -162,7 +162,8 @@ export type SpendWrite = {
 export type SpendResult =
   { spent: true; healed: number } | { spent: false; reason: 'replayed' | 'closed' | 'unfit' };
 
-export type RestStore = {
+/** What a rest reads of the table: its day, its boards and who is at it. */
+export type RestTableReader = {
   campaignOf(campaignId: string): Promise<RestCampaign | null>;
   /** The day of the campaign: the first until a rest moves it. */
   day(campaignId: string): Promise<number>;
@@ -176,22 +177,30 @@ export type RestStore = {
   ): Promise<ReadonlyMap<string, RestSheet>>;
   /** What the characters have spent; one that has spent nothing is left out. */
   spent(characterIds: readonly string[]): Promise<ReadonlyMap<string, SpentHitDice>>;
-  /** Whether the table counts food and water. */
-  needsMode(campaignId: string): Promise<NeedsMode>;
-  /** What the characters have of hunger and thirst; one that has none is left out. */
-  wear(characterIds: readonly string[]): Promise<ReadonlyMap<string, NeedsWear>>;
-  /** Makes the table count food and water, which starts every counter at 0, or stop; see `rest_needs`. */
-  setNeeds(campaignId: string, mode: NeedsMode): Promise<void>;
-  /** Whether the table asks a save for each night closed without a long rest. */
-  sleepSaves(campaignId: string): Promise<boolean>;
-  /** The nights in a row each character has gone without a long rest; one that has none is left out. */
-  sleepless(characterIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
-  /** Makes the table ask that save, which starts every counter at 0, or stop; see `rest_sleep`. */
-  setSleepSaves(campaignId: string, on: boolean): Promise<void>;
-  /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
-  window(campaignId: string): Promise<readonly string[]>;
   /** The characters that an AI plays, each with the seat of the campaign it controls that is cast with it. */
   companions(campaignId: string): Promise<readonly { characterId: string; seatId: string }[]>;
+};
+
+/** The rules of food, water and sleep that the table plays with, and what its characters have of them. */
+export type RestRules = {
+  /** Whether the table counts food and water. */
+  needsMode(campaignId: string): Promise<NeedsMode>;
+  /** Makes the table count food and water, which starts every counter at 0, or stop; see `rest_needs`. */
+  setNeeds(campaignId: string, mode: NeedsMode): Promise<void>;
+  /** What the characters have of hunger and thirst; one that has none is left out. */
+  wear(characterIds: readonly string[]): Promise<ReadonlyMap<string, NeedsWear>>;
+  /** Whether the table asks a save for each night closed without a long rest. */
+  sleepSaves(campaignId: string): Promise<boolean>;
+  /** Makes the table ask that save, which starts every counter at 0, or stop; see `rest_sleep`. */
+  setSleepSaves(campaignId: string, on: boolean): Promise<void>;
+  /** The nights in a row each character has gone without a long rest; one that has none is left out. */
+  sleepless(characterIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
+};
+
+/** The rests that were made. */
+export type RestLedger = {
+  /** The characters that may spend hit dice now, which nobody does while no short rest is open. */
+  window(campaignId: string): Promise<readonly string[]>;
   /** Whether a line with this key is in the record already, which is whether the rest was done. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
   /** Writes a rest all or nothing; see `rest_apply`. */
@@ -201,3 +210,6 @@ export type RestStore = {
   /** Spends one hit die all or nothing; see `rest_spend`. */
   spend(write: SpendWrite): Promise<SpendResult>;
 };
+
+/** Everything a rest is kept with. */
+export type RestStore = RestTableReader & RestRules & RestLedger;

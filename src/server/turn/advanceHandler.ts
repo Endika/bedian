@@ -7,7 +7,7 @@ import { type GmTurnHandlerDeps, playGmTurn, proposeGmTurn } from '../ai/gmTurnH
 import type { Clock } from '../ai/ports';
 import { namesOf } from '../ai/proposalNames';
 import type { TurnError, TurnReply } from '../ai/turnLoop';
-import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { BoardReader, CampaignRoles } from '../board/ports';
 import { uuid } from '../body';
 import type { AiCombat } from '../combat/aiCombat';
 import { eventsOf } from './stepEvents';
@@ -41,7 +41,7 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   roundLog: RoundLog;
   scenes: SceneSource;
   companions: CompanionSceneSource;
-  boards: BoardStore;
+  boards: BoardReader;
   /** What the game master does to a combat: it passes the turns that the AI has played. */
   combat: AiCombat;
   /** Walks the townsfolk of a board for the answer the step gives; it throws when it cannot. */

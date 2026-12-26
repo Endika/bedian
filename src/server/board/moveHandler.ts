@@ -14,13 +14,15 @@ import { createWalkTraps } from './moveTraps';
 import { createNoticing, type NoticeDeps } from './noticing';
 import { type BoardRole, projectMapForPlayers, tokensFor } from './playerView';
 import type {
-  BoardStore,
+  BoardReader,
   CampaignRoles,
   CombatTurns,
   LoadedBoard,
+  MarkReader,
   MoveAttack,
   MoveSpend,
   MoveWriteResult,
+  TokenWalker,
   TurnStanding,
   WalkReaction,
   WalkReactions,
@@ -68,7 +70,7 @@ export type MoveOutcome =
   | Extract<MoveReply, { ok: false }>;
 
 export type MoveHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & MarkReader & TokenWalker;
   roles: CampaignRoles;
   /** How a rule profile prices movement, or null for a profile this server does not know. */
   movementFor(profileId: string): MovementPolicy | null;

@@ -13,7 +13,7 @@ import { characterAtTable } from '../../domain/mechanics/homebrewAtTable.ts';
 import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import type { Concentration } from '../../server/combat/concentration.ts';
-import type { RestStore } from '../../server/rest/ports.ts';
+import type { RestLedger, RestTableReader } from '../../server/rest/ports.ts';
 import type { RuleProfiles } from './ruleProfiles.ts';
 import {
   aiCastOf,
@@ -32,7 +32,7 @@ import { lastingEffectsOf } from './serverLastingEffects.ts';
 import { tableSettingsFromRow } from './tableSettingsRow.ts';
 
 /** What the scene reads of the days of a table: the day it is on and who is in the short rest that is open. */
-export type RestReader = Pick<RestStore, 'day' | 'window'>;
+export type RestReader = Pick<RestTableReader & RestLedger, 'day' | 'window'>;
 
 export type SceneReaders = { api: ServerSceneApi; profiles: RuleProfiles; rests: RestReader };
 

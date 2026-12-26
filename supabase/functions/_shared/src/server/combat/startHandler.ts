@@ -4,7 +4,7 @@ import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { Rng } from '../../domain/shared/Rng.ts';
-import type { BoardStore, CampaignRoles } from '../board/ports.ts';
+import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import { parseStartBody, type StartBody } from './combatBody.ts';
 import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from './combatLog.ts';
@@ -51,7 +51,7 @@ export type StartReply =
   | { ok: false; error: StartError };
 
 export type BeginDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   seats: CastSeats;

@@ -1,7 +1,7 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
 import { boardFor } from './boardAccess';
 import type { BoardRole } from './playerView';
-import type { BoardStore, CampaignRoles, LoadedBoard, WriteFailure } from './ports';
+import type { BoardReader, CampaignRoles, LoadedBoard, WriteFailure } from './ports';
 
 export type ControlError =
   'board_not_found' | 'token_not_found' | 'not_your_token' | 'token_linked' | 'stale_version';
@@ -21,7 +21,7 @@ export const WRITE_ERRORS = {
 export const BOARD_WRITE_ERRORS = { ...WRITE_ERRORS, not_found: 'board_not_found' } as const;
 
 type Request = { boardId: string; tokenId: string; version: number };
-type Deps = { store: Pick<BoardStore, 'load'>; roles: CampaignRoles };
+type Deps = { store: BoardReader; roles: CampaignRoles };
 
 /** The token a person asks for on a board that is still as they saw it. A player asks only of the active board and only of a token they are shown. */
 export async function shownToken(

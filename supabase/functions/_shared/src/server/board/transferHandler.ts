@@ -9,7 +9,13 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { planArrivalOn } from './arrivalOn.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseTransferBody } from './boardBody.ts';
-import type { BoardStore, CampaignRoles, LoadedBoard, PartyLocator } from './ports.ts';
+import type {
+  BoardReader,
+  CampaignRoles,
+  LoadedBoard,
+  PartyLocator,
+  TokenPlacement,
+} from './ports.ts';
 import { observe } from './sight.ts';
 import { WRITE_ERRORS } from './tokenControl.ts';
 
@@ -29,7 +35,7 @@ export type TransferReply =
   | { ok: false; error: TransferError };
 
 export type TransferHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   parties: PartyLocator;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */

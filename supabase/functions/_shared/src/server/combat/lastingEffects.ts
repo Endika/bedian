@@ -17,7 +17,7 @@ import {
   where,
   whole,
 } from '../../domain/shared/schema.ts';
-import type { BoardStore, LoadedBoard } from '../board/ports.ts';
+import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import { uuid } from '../body.ts';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody.ts';
 import type { CombatRoller } from './combatRoller.ts';
@@ -114,7 +114,7 @@ export function reaches(
 }
 
 export type LastingDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   roller: CombatRoller;

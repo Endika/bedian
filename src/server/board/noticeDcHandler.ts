@@ -4,7 +4,7 @@ import { loadBoardForGm } from './boardAccess';
 import { parseNoticeDcBody } from './boardBody';
 import type { NoticeDeps } from './noticing';
 import { tokensFor } from './playerView';
-import type { BoardStore, CampaignRoles } from './ports';
+import type { BoardReader, CampaignRoles, TokenWriter } from './ports';
 import { WRITE_ERRORS } from './tokenControl';
 
 export type NoticeDcError =
@@ -14,7 +14,7 @@ export type NoticeDcReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: NoticeDcError };
 
 export type NoticeDcHandlerDeps = NoticeDeps & {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
 };
 

@@ -2,7 +2,7 @@ import type { Cell } from '../../domain/board/edges';
 import { openGroundOf } from '../../domain/board/openGround';
 import { boardOfGm } from './boardAccess';
 import { parseRouteBody } from './boardBody';
-import type { BoardStore, CampaignRoles, WalkStore } from './ports';
+import type { BoardReader, CampaignRoles, WalkStore } from './ports';
 
 export type RouteError =
   | 'invalid_request'
@@ -16,7 +16,7 @@ export type RouteError =
 export type RouteReply = { ok: true; route: Cell[] } | { ok: false; error: RouteError };
 
 export type RouteHandlerDeps = {
-  store: Pick<BoardStore, 'load'>;
+  store: BoardReader;
   roles: CampaignRoles;
   walks: Pick<WalkStore, 'memories' | 'setRoute'>;
   /** The slugs of the scripts that patrol: only a token with one of them has a route. */

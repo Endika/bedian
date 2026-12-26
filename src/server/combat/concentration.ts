@@ -2,7 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { CONCENTRATING } from '../../domain/board/tokenConditions';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, BoardStore, LoadedBoard } from '../board/ports';
 import type { CombatRoller } from './combatRoller';
 import type { CombatEvent, CombatStore, Fighter, Fighters, TokenChange } from './ports';
 import { resolveSaves, type SaveResult } from './saveResolution';
@@ -29,7 +29,7 @@ export type ConcentrationStore = {
 };
 
 export type ConcentrationDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   concentrations: ConcentrationStore;
   fighters: Fighters;

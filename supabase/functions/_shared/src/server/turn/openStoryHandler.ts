@@ -4,7 +4,7 @@ import type { SceneSource, TurnLine } from '../ai/gmPorts.ts';
 import { type GmTurnHandlerDeps, playGmTurn } from '../ai/gmTurnHandler.ts';
 import { namesOf } from '../ai/proposalNames.ts';
 import type { TurnError } from '../ai/turnLoop.ts';
-import type { BoardStore, CampaignRoles } from '../board/ports.ts';
+import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import { uuid } from '../body.ts';
 import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import type { GameEventStore, NewGameEvent } from '../gamelog/ports.ts';
@@ -21,7 +21,7 @@ export type OpenStoryDeps<Tool extends { name: string }> = {
   story: StoryLog;
   roundLog: RoundLog;
   scenes: SceneSource;
-  boards: BoardStore;
+  boards: BoardReader;
   events: GameEventStore;
   /** The deps of a turn whose rolls are written as the actor. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;

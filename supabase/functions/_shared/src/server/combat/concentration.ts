@@ -3,7 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { CONCENTRATING } from '../../domain/board/tokenConditions.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
-import type { BoardStore, LoadedBoard } from '../board/ports.ts';
+import type { BoardReader, BoardStore, LoadedBoard } from '../board/ports.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type { CombatEvent, CombatStore, Fighter, Fighters, TokenChange } from './ports.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
@@ -30,7 +30,7 @@ export type ConcentrationStore = {
 };
 
 export type ConcentrationDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   concentrations: ConcentrationStore;
   fighters: Fighters;

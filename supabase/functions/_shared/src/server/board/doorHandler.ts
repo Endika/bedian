@@ -13,7 +13,7 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { boardFor } from './boardAccess.ts';
 import { parseDoorBody } from './boardBody.ts';
 import { projectMapForPlayers } from './playerView.ts';
-import type { BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardReader, CampaignRoles, MapWriter } from './ports.ts';
 import { observe } from './sight.ts';
 import { BOARD_WRITE_ERRORS } from './tokenControl.ts';
 
@@ -33,7 +33,7 @@ export type DoorReply =
   | { ok: false; error: DoorError };
 
 export type DoorHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & MapWriter;
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;

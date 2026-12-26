@@ -2,7 +2,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { parseBorderBody } from './boardBody.ts';
 import { tokensFor } from './playerView.ts';
-import type { BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardReader, CampaignRoles, TokenWriter } from './ports.ts';
 import { type ControlError, controlledToken, WRITE_ERRORS } from './tokenControl.ts';
 
 export type BorderError = ControlError | 'invalid_request' | 'unavailable';
@@ -11,7 +11,7 @@ export type BorderReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: BorderError };
 
 export type BorderHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
 };
 

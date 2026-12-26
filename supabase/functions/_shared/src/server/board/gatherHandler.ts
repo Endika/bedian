@@ -9,7 +9,14 @@ import { parseGatherBody } from './boardBody.ts';
 import { readyTokens } from './castTokens.ts';
 import { makeNewTokens } from './newTokens.ts';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler.ts';
-import type { Bestiary, BoardStore, CampaignRoles, CastPlacement, CastRoster } from './ports.ts';
+import type {
+  Bestiary,
+  BoardReader,
+  CampaignRoles,
+  CastPlacement,
+  CastRoster,
+  TokenPlacement,
+} from './ports.ts';
 import { observe } from './sight.ts';
 import { isRealParty } from './transferHandler.ts';
 
@@ -19,7 +26,7 @@ export type GatherReply =
   { ok: true; version: number; placed: number } | { ok: false; error: GatherError };
 
 export type GatherHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   roster: CastRoster;
   placement: CastPlacement;

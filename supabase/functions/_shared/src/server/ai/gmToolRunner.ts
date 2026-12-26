@@ -1,6 +1,6 @@
 // Generated from src/server/ai/gmToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { PatchReply } from '../board/patchHandler.ts';
-import type { BoardStore, LoadedBoard } from '../board/ports.ts';
+import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import type { SearchReply } from '../board/searchHandler.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
 import { isFoeInSight } from '../combat/foesInSight.ts';
@@ -23,7 +23,7 @@ export type ToolRunnerDeps = MoveToolDeps &
   SpawnToolDeps &
   RollToolDeps &
   CallKeyDeps & {
-    boards: BoardStore;
+    boards: BoardReader;
     /** The use case that changes a token, which shows a hidden one. */
     patch(userId: string, body: unknown): Promise<PatchReply>;
     /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */

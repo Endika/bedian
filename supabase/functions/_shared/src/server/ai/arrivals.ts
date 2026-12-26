@@ -1,6 +1,6 @@
 // Generated from src/server/ai/arrivals.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { arrivalSide } from '../../domain/board/passages.ts';
-import type { BoardStore, PartyLocator } from '../board/ports.ts';
+import type { BoardReader, PartyLocator } from '../board/ports.ts';
 import { isRealParty } from '../board/transferHandler.ts';
 import type { ArrivalPort } from './mapDraftPorts.ts';
 
@@ -8,10 +8,7 @@ import type { ArrivalPort } from './mapDraftPorts.ts';
 const NO_BOARD = '00000000-0000-0000-0000-000000000000';
 
 /** Reads the side from the board that holds the party and was touched last, as the trip that follows does. */
-export const createArrivals = (
-  parties: PartyLocator,
-  store: Pick<BoardStore, 'load'>,
-): ArrivalPort => ({
+export const createArrivals = (parties: PartyLocator, store: BoardReader): ArrivalPort => ({
   async sideFor(campaignId) {
     const [here] = await parties.holdingParty(campaignId, NO_BOARD);
     const board = here === undefined ? null : await store.load(here);
