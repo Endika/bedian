@@ -48,6 +48,20 @@ describe('the notes of the session being played', () => {
     `);
   });
 
+  test('tell of a roll made in secret, which only the game master knows of', async () => {
+    const roll = {
+      event: {
+        actor: { kind: 'ai_gm' },
+        visibility: 'gm',
+        content: { kind: 'roll', rollId: 'r', spec: '1d20', purpose: 'trampa', sealed: true },
+      },
+      author: null,
+      runsTable: false,
+    } as unknown as SessionLine;
+    const { requests } = await write('x', '', [roll]);
+    expect(requests[0]?.user).toContain('tira 1d20 en secreto (trampa)');
+  });
+
   test('say that there are none the first time', async () => {
     const { requests } = await write('x', '', [line('Llegáis.')]);
     expect(requests[0]?.user.split('\n').slice(0, 2)).toStrictEqual([

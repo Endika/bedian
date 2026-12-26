@@ -244,7 +244,7 @@ describe('the advance action through the composition', () => {
 
   test('has the notes of the session taken after the step of the game master, in the background', async () => {
     const SESSION = 'f0000000-0000-4000-8000-0000000000bb';
-    const { advance, rpcs, works } = setup({
+    const { advance, rpcs, works, telemetry } = setup({
       claim: gmClaim,
       steps: [answer({})],
       notes: { lease_id: LEASE, session_id: SESSION, text: '', from_seq: 5, to_seq: 9 },
@@ -260,6 +260,9 @@ describe('the advance action through the composition', () => {
       fn: 'finish_session_notes',
       args: { p_session: SESSION, p_lease: LEASE, p_text: 'Llegaron.', p_up_to: 9 },
     });
+    expect(telemetry.events).toContainEqual(
+      expect.objectContaining({ kind: 'ai_call', task: 'summary' }),
+    );
   });
 
   test('walks the townsfolk of the board before the game master plays, once, and not in the step of a companion', async () => {
