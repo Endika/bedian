@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.335.0](https://github.com/Endika/bedian/compare/v0.334.0...v0.335.0) (2026-12-26)
+
+
+### Features
+
+* keep an orc on its feet the first time it would drop ([9fe7d16](https://github.com/Endika/bedian/commit/9fe7d16d1f963f911e426300a5a3603d03773894))
+
 ## [0.334.0](https://github.com/Endika/bedian/compare/v0.333.0...v0.334.0) (2026-12-26)
 
 
