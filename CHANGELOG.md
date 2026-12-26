@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.332.0](https://github.com/Endika/bedian/compare/v0.331.0...v0.332.0) (2026-12-26)
+
+
+### Features
+
+* cast the spells of a character from its sheet at a table run by a person ([2cf982b](https://github.com/Endika/bedian/commit/2cf982b467b8bb50a5e58fed8c99645b320b9487))
+
+
+### Bug Fixes
+
+* say that a spell was cast at the top of the sheet ([c9c06d5](https://github.com/Endika/bedian/commit/c9c06d5ee3d300ff58e0af13b8ca149087aae191))
+
 ## [0.331.0](https://github.com/Endika/bedian/compare/v0.330.0...v0.331.0) (2026-12-26)
 
 
