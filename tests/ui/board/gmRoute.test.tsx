@@ -1,44 +1,18 @@
 import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { boardFailureMessage } from '../../../src/application/board/boardMessages';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, canvas, cell, fake, onAScreen, openTable, pick, stageBox, status } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const GUARD = 'a0000000-0000-4000-8000-0000000000c1';
 const NEIGHBOUR = 'a0000000-0000-4000-8000-0000000000c2';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
 const finger = { pointerType: 'touch', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const fake = (world: TableWorld) =>
-  world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
 const bar = () => document.querySelector('.table-route-bar');
 const dots = () =>
   [...document.querySelectorAll('.piece-route-point text')].map((n) => n.textContent);
@@ -47,8 +21,6 @@ const tap = (x: number, y: number, kind = mouse) => {
   fireEvent.pointerDown(canvas(), { ...kind, ...cell(x, y) });
   fireEvent.pointerUp(canvas(), { ...kind, ...cell(x, y) });
 };
-const pick = (name: string) =>
-  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));
 const button = (name: string) => screen.getByRole('button', { name });
 
 async function table(role: 'gm' | 'player' = 'gm') {
@@ -77,12 +49,7 @@ async function table(role: 'gm' | 'player' = 'gm') {
       visibleToParty: true,
     }),
   );
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

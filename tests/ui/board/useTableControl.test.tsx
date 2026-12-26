@@ -1,5 +1,5 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { describe, expect, test, vi } from 'vitest';
 import type { BoardFailure } from '../../../src/application/board/BoardGateway';
 import { boardFailureMessage } from '../../../src/application/board/boardMessages';
 import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
@@ -9,30 +9,15 @@ import type { Edge } from '../../../src/domain/board/GridMap';
 import type { DistanceUnit } from '../../../src/domain/campaign/distanceUnit';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
-import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { A, canvas, fit, onAScreen, openTable, status, store } from './tableStage';
 import { reloadBoard, type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
 /** The screen point at a place of the map, given in cells. */
 const at = (x: number, y: number) => ({
   clientX: fit.x + x * fit.cellPx,
@@ -40,9 +25,7 @@ const at = (x: number, y: number) => ({
 });
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
 const touch = (pointerId: number) => ({ pointerType: 'touch', button: 0, pointerId });
-const canvas = () => screen.getByRole('application');
 const overlay = (selector: string) => document.querySelector(`.piece-overlay ${selector}`);
-const status = () => document.querySelector('.table-board-status')?.textContent;
 
 async function table(
   role: 'gm' | 'player' = 'player',
@@ -59,19 +42,12 @@ async function table(
       .as(USER)
       .setTableSettings(world.campaignId, { ...DEFAULT_TABLE_SETTINGS, distanceUnit });
   }
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;
 }
 
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const cell = (x: number, y: number) => at(x + 0.5, y + 0.5);
 
 function carry(from: [number, number], to: [number, number], id = 1) {

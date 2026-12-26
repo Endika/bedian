@@ -1,67 +1,22 @@
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
-import { openMap } from '../../domain/board/moveFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { createEvent, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { describe, expect, test } from 'vitest';
+import {
+  A,
+  cell,
+  onAScreen,
+  openMenuAt,
+  pick,
+  stageBox,
+  status,
+  table,
+  tokenOf,
+} from './tableStage';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const tokenOf = (world: TableWorld, id: string) => {
-  const found = (
-    world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>
-  ).store.board.tokens.find((token) => token.id === id);
-  if (!found) throw new Error(id);
-  return found;
-};
-const status = () => document.querySelector('.table-board-status')?.textContent;
-
-async function table(role: 'gm' | 'player', tweak?: (world: TableWorld) => void) {
-  const world = await tableWorld(role, [
-    { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
-  ]);
-  tweak?.(world);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
-  await screen.findByRole('application');
-  await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
-  return world;
-}
-
-const openMenuAt = async (x: number, y: number, name: string) => {
-  fireEvent(stageBox(), createEvent.contextMenu(stageBox(), cell(x, y)));
-  await screen.findByRole('menu', { name });
-};
-const pick = (name: string) =>
-  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));
 const colour = () => screen.getByLabelText('Color del borde') as HTMLInputElement;
 const choose = (value: string) => fireEvent.input(colour(), { target: { value } });
 

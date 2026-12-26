@@ -8,14 +8,12 @@ import {
   within,
 } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, canvas, cell, openTable, pick, stageBox, status, store } from './tableStage';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const BEN = 'e0000000-0000-4000-8000-0000000000b1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
@@ -36,25 +34,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
 const finger = { pointerType: 'touch', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const token = (world: TableWorld, id: string) =>
   store(world).board.tokens.find((candidate) => candidate.id === id);
 const menu = () => screen.queryByRole('menu');
 const items = () => within(screen.getByRole('menu')).getAllByRole('menuitem');
 const names = () => items().map((item) => item.textContent);
-const pick = (name: string) =>
-  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));
 
 async function table(role: 'gm' | 'player' = 'gm', compendium = createFakeCompendium()) {
   const world = await tableWorld(role, [
@@ -62,13 +48,7 @@ async function table(role: 'gm' | 'player' = 'gm', compendium = createFakeCompen
   ]);
   if (role === 'gm') await world.seat(BEN, 'Bran', 'Ben');
   store(world).setRole(BEN, 'player');
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    compendium,
-  });
+  openTable(world, { compendium });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

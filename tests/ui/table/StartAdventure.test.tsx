@@ -10,11 +10,11 @@ import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeGm } from '../../fakes/fakeGm';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
+import { A } from '../board/tableStage';
 import { tableWorld, USER } from '../board/tableWorld';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const MAP_A = id(90);
 const SCENE_1 = id(10);
 

@@ -1,6 +1,5 @@
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, test } from 'vitest';
 import type { Resources } from '../../../src/application/combat/CombatGateway';
 import type { Monster } from '../../../src/domain/rules/RuleProfile';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -14,36 +13,14 @@ import {
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeProfiles } from '../../fakes/fakeProfiles';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
+import { A, onAScreen, openMenuAt, status } from '../board/tableStage';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
-import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const status = () => document.querySelector('.table-board-status')?.textContent;
+onAScreen();
 
 const resources: Resources = {
   movementFeet: 30,
@@ -150,10 +127,6 @@ async function table(combat: FakeCombat, setup: Setup = {}) {
   return world;
 }
 
-const openMenuAt = async (x: number, y: number, name: string) => {
-  fireEvent(stageBox(), createEvent.contextMenu(stageBox(), cell(x, y)));
-  await screen.findByRole('menu', { name });
-};
 const orcMenu = () => openMenuAt(4, 4, 'Ficha de Orco');
 const pick = (name: string | RegExp) =>
   fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));

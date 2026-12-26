@@ -5,7 +5,7 @@ import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { createFakeAccount } from '../../fakes/fakeAccount';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { type Call, recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, openTable } from './tableStage';
 import { tableWorld, USER } from './tableWorld';
 
 const drawn: (readonly DieFrame[])[] = [];
@@ -18,7 +18,6 @@ vi.mock('../../../src/ui/dice/three/createThreeDie', () => ({
   }),
 }));
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const KEY = 'b0000000-0000-4000-8000-0000000000a1';
 
 class FakeImage {
@@ -76,11 +75,7 @@ async function sit(
   diceStore.setDieColor(USER, 'rose');
   diceStore.setDieColor('pau', 'azure');
   diceStore.setDieColor('ghost', 'gold');
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
+  openTable(world, {
     dice: diceStore.as(USER),
     account: createFakeAccount({ dieColor: ownColor }),
   });

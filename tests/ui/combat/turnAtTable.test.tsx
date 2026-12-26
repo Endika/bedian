@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { describe, expect, test, vi } from 'vitest';
 import type { Resources } from '../../../src/application/combat/CombatGateway';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { openMap } from '../../domain/board/moveFixtures';
@@ -14,39 +13,19 @@ import {
 import type { createFakeProfiles } from '../../fakes/fakeProfiles';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
+import { A, canvas, cell, onAScreen, status } from '../board/tableStage';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
-import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const MERCHANT = 'a0000000-0000-4000-8000-0000000000f2';
 const FRIEND = 'a0000000-0000-4000-8000-0000000000f3';
 const WALL = 'a0000000-0000-4000-8000-0000000000f4';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
 
 const resources = (changes: Partial<Resources> = {}): Resources => ({
   movementFeet: 30,
@@ -131,7 +110,6 @@ async function table(
 }
 
 const bar = () => screen.findByRole('group', { name: 'Tu turno' });
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const costLabel = () => document.querySelector('.piece-cost text')?.textContent;
 
 describe('the bar of the turn', () => {

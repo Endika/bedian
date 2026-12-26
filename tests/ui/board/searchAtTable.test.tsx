@@ -5,11 +5,9 @@ import type { GridMap, Zone } from '../../../src/domain/board/GridMap';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import type { TableWorld } from './tableWorld';
+import { A, fake, openTable } from './tableStage';
 import { tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 
 const trap: Zone = {
@@ -43,26 +41,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = (world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) =>
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...extra,
-  });
-
 const table = (role: 'gm' | 'player', ...zones: Zone[]) =>
   tableWorld(role, [{ id: A, name: 'La cripta', map: hiding(...zones) }]);
-const fake = (world: TableWorld) =>
-  world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
 const button = () => screen.findByRole('button', { name: 'Buscar con Aldara' });
 const said = () => document.querySelector('.table-board-status')?.textContent;
 
 describe('the button of searching', () => {
   test('is for the character of the player, and says it found nothing when it did not', async () => {
     const world = await table('player', trap);
-    open(world);
+    openTable(world);
     fireEvent.click(await button());
     await waitFor(() => expect(said()).toBe('Buscas con Aldara y sacas 12. No encuentras nada.'));
     expect(fake(world).store.marks).toStrictEqual([
@@ -72,13 +59,13 @@ describe('the button of searching', () => {
 
   test('answers a search that missed as one with nothing to find, and gives away nothing of the map', async () => {
     const nothing = await table('player');
-    open(nothing);
+    openTable(nothing);
     fireEvent.click(await button());
     await waitFor(() => expect(said()).not.toBe(''));
     const empty = said();
     cleanup();
     const missed = await table('player', trap);
-    open(missed);
+    openTable(missed);
     fireEvent.click(await button());
     await waitFor(() => expect(said()).not.toBe(''));
     expect(said()).toBe(empty);
@@ -92,7 +79,7 @@ describe('the button of searching', () => {
     const events = createFakeTableEvents();
     const world = await table('player', trap);
     fake(world).dice.natural = 14;
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     fireEvent.click(await button());
     await waitFor(() => expect(said()).toBe('Buscas con Aldara y sacas 16.'));
     act(() =>
@@ -109,7 +96,7 @@ describe('the button of searching', () => {
   test('says why the refusal came when the table refuses', async () => {
     const world = await table('player', trap);
     vi.spyOn(world.gateway, 'search').mockResolvedValue({ ok: false, error: 'nothing_left' });
-    open(world);
+    openTable(world);
     fireEvent.click(await button());
     await waitFor(() => expect(said()).toBe('Ya has gastado tu acción en este turno.'));
   });
@@ -124,7 +111,7 @@ describe('the button of searching', () => {
             resolve({ ok: true, value: { version: 8, total: 5, natural: 3, found: false } });
         }),
     );
-    open(world);
+    openTable(world);
     const search_ = await button();
     fireEvent.click(search_);
     fireEvent.click(search_);
@@ -146,7 +133,7 @@ describe('the button of searching', () => {
       keys.push(request.requestKey);
       return answers[keys.length - 1] as never;
     });
-    open(world);
+    openTable(world);
     const search = await button();
     for (const done of [1, 2, 3]) {
       fireEvent.click(search);
@@ -159,7 +146,7 @@ describe('the button of searching', () => {
 
   test('is open for the game master with a token of the party', async () => {
     const world = await table('gm', trap);
-    open(world);
+    openTable(world);
     fireEvent.click(await button());
     await waitFor(() => expect(said()).toBe('Buscas con Aldara y sacas 12. No encuentras nada.'));
   });
@@ -167,7 +154,7 @@ describe('the button of searching', () => {
   test('is shut for the game master until a token is chosen, and says so', async () => {
     const world = await table('gm', trap);
     for (const token of fake(world).store.board.tokens) token.ownerId = 'someone';
-    open(world);
+    openTable(world);
     const search = await screen.findByRole('button', { name: /^Buscar/ });
     expect(search.getAttribute('aria-disabled')).toBe('true');
     expect(search.getAttribute('data-tip')).toBe('Elige una ficha para buscar con ella');
@@ -180,7 +167,7 @@ describe('the button of searching', () => {
     fake(world).store.board.tokens = fake(world).store.board.tokens.filter(
       ({ ownerId }) => ownerId !== USER,
     );
-    open(world);
+    openTable(world);
     const search = await screen.findByRole('button', { name: /^Buscar/ });
     expect(search.getAttribute('aria-disabled')).toBe('true');
     expect(search.getAttribute('data-tip')).toBe('Elige una ficha tuya para buscar con ella');

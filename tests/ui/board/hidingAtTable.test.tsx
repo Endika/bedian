@@ -8,17 +8,15 @@ import {
   within,
 } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
 import { openMapTools } from './mapTools';
+import { A, fit, openTable, store } from './tableStage';
 import type { TableWorld } from './tableWorld';
-import { tableWorld, USER } from './tableWorld';
+import { tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 const WOLF = 'a0000000-0000-4000-8000-0000000000c1';
 const WOLF_PLACE = [11];
@@ -38,9 +36,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const wolf = (world: TableWorld) => store(world).board.tokens.find(({ id }) => id === WOLF);
 
 async function table(role: 'gm' | 'player', marks: [number, number][] = [], noticeDc = 12) {
@@ -74,13 +69,7 @@ async function table(role: 'gm' | 'player', marks: [number, number][] = [], noti
 }
 
 const open = (world: TableWorld, events = createFakeTableEvents()) =>
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    tableEvents: events,
-  });
+  openTable(world, { tableEvents: events });
 
 const nextVersion = (world: TableWorld, events: ReturnType<typeof createFakeTableEvents>) => {
   store(world).board.version += 1;
