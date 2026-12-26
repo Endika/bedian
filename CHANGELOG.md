@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.336.1](https://github.com/Endika/bedian/compare/v0.336.0...v0.336.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ai:** tell the game master how far and how hurt each creature is ([9e019b2](https://github.com/Endika/bedian/commit/9e019b2bf3e29ee04601f1c75f893718bf48873c))
+
 ## [0.336.0](https://github.com/Endika/bedian/compare/v0.335.1...v0.336.0) (2026-12-26)
 
 
