@@ -1,6 +1,6 @@
 import type { AiCombat } from '../combat/aiCombat';
 import type { ToolCall } from './gmPorts';
-import type { ToolResult, ToolRunner } from './gmToolRunner';
+import type { ToolResult, ToolRunner } from './toolResult';
 
 /** The tools that act with a creature, named in `tokenId`: what is played in a turn is the turn of one slot. */
 const ACTS_WITH_A_CREATURE = [

@@ -3,7 +3,7 @@ import { deriveStats } from '../../domain/character/deriveStats';
 import { checkBonuses } from '../../domain/mechanics/checkBonuses';
 import { skillBonuses } from '../../domain/mechanics/srd/skillBonuses';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
-import type { CheckBonusSource } from '../../server/ai/gmToolRunner';
+import type { CheckBonusSource } from '../../server/ai/rollTools';
 import type { SkillBonusSource } from '../../server/board/ports';
 import { SHEET_COLUMNS, sheetCharacter } from './characterSheet';
 import type { RuleProfiles } from './ruleProfiles';

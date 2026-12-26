@@ -6,15 +6,10 @@ import { restrictToCombatant } from './combatantToolRunner.ts';
 import { isGameMasterOfBoard } from './gmAccess.ts';
 import { parseGmBody } from './gmBody.ts';
 import type { GmScene, GmTurnDeps, ToolCall, TurnLimits } from './gmPorts.ts';
-import {
-  createToolRunner,
-  type ToolResult,
-  type ToolRunner,
-  type ToolRunnerDeps,
-} from './gmToolRunner.ts';
+import { createToolRunner, type ToolRunnerDeps } from './gmToolRunner.ts';
 import { namedObjects, namesOf } from './proposalNames.ts';
 import type { ProposalStore } from './proposalPorts.ts';
-import { fail, succeed } from './toolResult.ts';
+import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult.ts';
 import { playTurn, type TurnReply, type TurnStop } from './turnLoop.ts';
 
 /**

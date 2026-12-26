@@ -1,7 +1,7 @@
 // Generated from src/server/ai/combatantToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AiCombat } from '../combat/aiCombat.ts';
 import type { ToolCall } from './gmPorts.ts';
-import type { ToolResult, ToolRunner } from './gmToolRunner.ts';
+import type { ToolResult, ToolRunner } from './toolResult.ts';
 
 /** The tools that act with a creature, named in `tokenId`: what is played in a turn is the turn of one slot. */
 const ACTS_WITH_A_CREATURE = [

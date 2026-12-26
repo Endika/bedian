@@ -2,9 +2,9 @@
 import type { CampaignRoles } from '../board/ports.ts';
 import type { AiCombat } from '../combat/aiCombat.ts';
 import type { NarrationBlock, NarrationVerdict, RawToolCall, ToolCallVerdict } from './gmPorts.ts';
-import type { ToolResult, ToolRunner } from './gmToolRunner.ts';
 import { parseApproveBody } from './proposalBody.ts';
 import type { ProposalStore } from './proposalPorts.ts';
+import type { ToolResult, ToolRunner } from './toolResult.ts';
 import { type ToolReport, toolReport } from './turnLoop.ts';
 
 export type ProposalError = 'invalid_request' | 'not_found';

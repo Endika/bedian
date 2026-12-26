@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { restrictToCompanion } from '../../../src/server/ai/companionToolRunner';
 import type { ToolCall } from '../../../src/server/ai/gmPorts';
-import type { ToolContext, ToolResult } from '../../../src/server/ai/gmToolRunner';
+import type { ToolContext, ToolResult } from '../../../src/server/ai/toolResult';
 
 const SELF = { tokenId: 'token-own', characterId: 'char-own' };
 const context: ToolContext = { userId: 'gm', campaignId: 'c', boardId: 'b' };
