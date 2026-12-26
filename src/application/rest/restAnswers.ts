@@ -42,7 +42,6 @@ const member: Parser<RestMember> = fields({
 
 const share = literal('all', 'half', 'little', 'none');
 
-/** What a night asks of a character and how it may end. */
 const night = {
   characterId: string,
   save: nullable(fields({ abilityId: string, dc: integer })),
@@ -99,7 +98,6 @@ const hitDiceView: Parser<HitDiceView> = fields({
   needs: orNone(needsView),
 });
 
-/** The day a `view` or an `apply` answer says, or null when it does not say one. */
 export const dayFromJson = reader(mapped(fields({ day: integer }), ({ day }) => day));
 
 const preview: Parser<RestPreview> = fields({
@@ -111,17 +109,14 @@ const preview: Parser<RestPreview> = fields({
 });
 export const previewFromJson = reader(preview);
 
-/** The mode a `needs` answer says. */
 export const needsModeFromJson = reader(
   mapped(fields({ mode: literal('off', 'count') }), ({ mode }) => mode),
 );
 
-/** Whether a `sleep` answer says that the save is asked. */
 export const sleepSavesFromJson = reader(mapped(fields({ on: boolean }), ({ on }) => on));
 
-/** What a `view` answer says of the hit dice of a character, or null when it is not an answer; it holds null when it says none. */
+/** The outer null is not an answer; an inner null is an answer with no hit dice. */
 export const hitDiceFromJson = reader(fields({ short: orNone(hitDiceView) }));
 
-/** What a `spend` answer says: the hit points gained, if it says. */
 const spent: Parser<Spent> = fields({ healed: orNone(integer) });
 export const spentFromJson = reader(spent);

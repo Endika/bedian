@@ -15,10 +15,7 @@ import type {
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/**
- * The slice of a service-role Supabase client that writes the summaries of the sessions. It bypasses row
- * level security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses row level security: server only, never in the browser bundle. */
 export type ServerSessionApi = {
   rpc(
     fn: 'claim_session_summary',
@@ -118,7 +115,7 @@ export function createServerSessionSummaries(api: ServerSessionApi): SummaryStor
   };
 }
 
-/** The lines of a session as the model reads them: an unknown kind or a row this version cannot read is left out. */
+/** Unknown kinds and unreadable rows are left out. */
 export function createServerSessionLines(api: ServerSessionApi): SummaryLines<SessionLine> {
   return {
     async load(campaignId, fromSeq, toSeq, reader) {

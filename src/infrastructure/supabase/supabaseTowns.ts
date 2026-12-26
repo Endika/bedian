@@ -54,7 +54,7 @@ async function answer<T, V>(
   }
 }
 
-/** The people of the places in the database, whose policies let in only the game master of the campaign. */
+/** The database policies let in only the campaign's game master. */
 export function createSupabaseTowns(api: SupabaseTownsApi): TownGateway {
   const table = () => api.from('place_townsfolk');
   return {

@@ -4,7 +4,6 @@ import { type AssetKind, MAX_BYTES, MAX_SIDE, STORED_TYPES, type StoredType } fr
 
 const MAX_SIGN_IDS = 50;
 
-/** Any field read off a body that is not an object is simply missing. */
 const record = (body: unknown): Record<string, unknown> => (body ?? {}) as Record<string, unknown>;
 
 export type UploadRequest = {
@@ -22,10 +21,7 @@ export type UploadParse =
 const isSide = (value: unknown): value is number =>
   Number.isInteger(value) && (value as number) >= 1 && (value as number) <= MAX_SIDE;
 
-/**
- * Reads the body of an upload request. Only the known fields are read: a key, an owner or a
- * status sent by the caller never reaches the row.
- */
+/** Only known fields are read: a key, owner or status sent by the caller never reaches the row. */
 export function parseUploadBody(body: unknown): UploadParse {
   const invalid = { ok: false, error: 'invalid_request' } as const;
   const { kind, type, bytes, width, height } = record(body);
@@ -41,7 +37,6 @@ export function parseUploadBody(body: unknown): UploadParse {
 
 export const parseConfirmBody = reader(mapped(fields({ assetId: uuid }), ({ assetId }) => assetId));
 
-/** The distinct ids a request names, to sign or to forget. */
 export const parseIdsBody = reader(
   mapped(fields({ assetIds: between(1, MAX_SIGN_IDS, uuid) }), ({ assetIds }) => [
     ...new Set(assetIds),

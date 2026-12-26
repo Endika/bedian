@@ -4,11 +4,9 @@ import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import type { AwardStore, AwardWrite } from '../ai/award';
 import { parseCastBody } from './restBody';
 
-/** Why the rules do not let a character cast a spell. */
 export type CastRefusal =
   'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks' | 'combat_first';
 
-/** What casting makes of a sheet, or why it cannot. */
 export type CastSpell = (
   character: Character,
   profile: RuleProfile,
@@ -36,13 +34,10 @@ export type CastDeps = {
   tables: { load(campaignId: string): Promise<{ tableSettings: TableSettings } | null> };
 };
 
-/** The times a spell is worked out again because the sheet changed meanwhile. */
+/** When the sheet changed meanwhile. */
 const ATTEMPTS = 3;
 
-/**
- * Casts a spell of a character for the person who plays it, at a table that a person runs: it spends the slot, begins
- * the concentration and writes the line, all or nothing. Where the AI runs the table, the AI casts what it is told.
- */
+/** Only at a table a person runs: where the AI runs it, the AI casts. */
 export function createCastHandler({ castSpell, awards, profiles, tables }: CastDeps) {
   return async (userId: string, body: unknown): Promise<CastReply> => {
     const refused = (error: CastError): CastReply => ({ ok: false, error });

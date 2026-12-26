@@ -10,13 +10,12 @@ import type { ByProfile } from '../ByProfile.ts';
 import { betterMarks } from './betterMarks.ts';
 import type { LoadedBoard, MarkReader, SkillBonusSource, StoredMark, ZoneMark } from './ports.ts';
 
-/** What a token of the party notices as it walks, and where its skills come from. */
 export type NoticeDeps = {
   perceptionFor: ByProfile<PerceptionPolicy>;
   skills: SkillBonusSource;
 };
 
-/** What is known of a token before it looks: its skills and the marks of the board, or null when they cannot be read. */
+/** Null when the reads fail. */
 export const readSenses = (
   store: MarkReader,
   skills: SkillBonusSource,
@@ -25,7 +24,7 @@ export const readSenses = (
 ): Promise<[ReadonlyMap<string, number>, StoredMark[]] | null> =>
   Promise.all([skills.of(board.profileId, token), store.marksOf(board.id)]).catch(() => null);
 
-/** What `token` makes of the zones of the map and of `hiders` along the cells of `path`, the first of them where it stands. */
+/** The first cell of `cells` is where it stands. */
 export const lookAlong = (
   board: LoadedBoard,
   token: BoardToken,
@@ -49,7 +48,7 @@ export const lookAlong = (
 
 export type Noticed = { noticed: ZoneNotice[]; marks: ZoneMark[] };
 
-/** What `token` notices as it walks `cells` from where it stands, or null when it does not look for the board's party or its reads fail. */
+/** Null when it does not look for the board's party or its reads fail. */
 export type Noticing = (
   board: LoadedBoard,
   token: BoardToken,

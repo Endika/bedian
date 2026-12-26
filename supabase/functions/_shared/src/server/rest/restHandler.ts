@@ -16,15 +16,14 @@ import {
   type TableDeps,
 } from './restTable.ts';
 
-/** What a person sees of the hit dice of a character they play, or of any when they run the table. */
 export type ShortView = {
   characterId: string;
   hitPoints: { current: number; max: number };
-  /** One for each size of die; `roll` is what spending one rolls, or null when it cannot be spent now. */
+  /** `roll` is null when it cannot be spent now. */
   dice: (DiceCount & { roll: string | null })[];
-  /** Whether the character is in the short rest that is open, and so may spend them. */
+  /** In the open short rest, so may spend them. */
   open: boolean;
-  /** What it carries to eat and drink and what hunger and thirst hold of it, when the table counts them. */
+  /** Only when the table counts food and water. */
   needs?: NeedsView;
 };
 
@@ -38,7 +37,6 @@ export type SleepReply = { ok: true; on: boolean } | { ok: false; error: RestErr
 export type SpendReply =
   { ok: true; healed?: number; replayed?: true } | { ok: false; error: RestError };
 
-/** What a person is told of the hit dice of one character, or nothing when they may not know them. */
 function shortViewOf(
   { policy, members, needs }: Table,
   window: readonly string[],
@@ -62,10 +60,7 @@ function shortViewOf(
   };
 }
 
-/**
- * What the day of the table is, for anyone at it; and, when it asks about a character, the hit dice of it for the
- * person who plays it or runs the table.
- */
+/** Hit dice only for whoever plays the character or runs the table. */
 export function createViewHandler(deps: RestDeps) {
   const { roles, store } = deps;
   return async (userId: string, body: unknown): Promise<ViewReply> => {
@@ -92,11 +87,7 @@ export function createViewHandler(deps: RestDeps) {
   };
 }
 
-/**
- * Spends one hit die of a character of the short rest that is open, for the person who plays it or the game master.
- * The die is rolled by the server under a key of its own, so asking again with `requestKey` meets the same roll and
- * spends nothing more; and whoever spends at the same time as another, spends: the write adds to the sheet.
- */
+/** The same `requestKey` rolls the same and spends nothing more. */
 export function createSpendHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
   return async (
@@ -157,10 +148,7 @@ export function createSpendHandler(deps: ApplyDeps) {
   };
 }
 
-/**
- * Makes a table count the food and the water of its days, which starts every counter at 0, or stop counting them,
- * which lets go of what hunger and thirst held back. Only the game master does, and only under rules that have them.
- */
+/** Turning on starts every counter at 0. Game master only. */
 export function createNeedsHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<NeedsReply> => {
     const request = parseNeedsBody(body);
@@ -174,10 +162,7 @@ export function createNeedsHandler(deps: TableDeps) {
   };
 }
 
-/**
- * Makes a table ask a save for each night without a long rest, which starts every count of nights at 0, or stop
- * asking it. Only the game master does, and only under rules that have it.
- */
+/** Turning on starts every count of nights at 0. Game master only, under rules that have it. */
 export function createSleepHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<SleepReply> => {
     const request = parseSleepBody(body);

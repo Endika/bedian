@@ -6,10 +6,7 @@ export type AuthApi = {
   }>;
 };
 
-/**
- * The id of the person a JWT belongs to, or null if Auth says the token is no session (a 4xx).
- * If Auth cannot answer (a 5xx, or no answer at all) it throws, so the caller answers 500 and not 401.
- */
+/** Null for no session (4xx); throws if Auth cannot answer, so it is a 500, not a 401. */
 export function createAuthenticator(auth: AuthApi) {
   return async (jwt: string): Promise<string | null> => {
     const { data, error } = await auth.getUser(jwt);

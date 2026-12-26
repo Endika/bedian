@@ -2,22 +2,20 @@ export type EndingError = 'forbidden' | 'network' | 'unknown';
 
 export type EndingResult<T> = { ok: true; value: T } | { ok: false; error: EndingError };
 
-/** How the adventure of a table stands, for whoever may end it. */
 export type Ending = {
   ended: boolean;
-  /** The bestiary ids of the foes that were beaten, one for each. */
+  /** One bestiary id per beaten foe. */
   beaten: readonly string[];
-  /** Who gets the experience. */
   party: readonly { name: string; level: number }[];
 };
 
-/** `done` with the session it closed, if one was open; or why nothing changed. */
+/** `session` is the one it closed, if one was open. */
 export type EndingOutcome =
   { kind: 'done'; session: number | null } | { kind: 'already_ended' } | { kind: 'combat_running' };
 
-/** The end of the adventure of a table. Only its game master may. */
+/** Game master only. */
 export type EndingGateway = {
   read(campaignId: string): Promise<EndingResult<Ending>>;
-  /** Gives everybody the same experience, closes the open session and marks the adventure as over: all or nothing. */
+  /** All or nothing. */
   end(campaignId: string, xp: number): Promise<EndingResult<EndingOutcome>>;
 };

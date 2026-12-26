@@ -4,10 +4,7 @@ import { keyPrefix } from './rules.ts';
 
 export type DeleteAccountReply = { ok: true };
 
-/**
- * Deletes the objects of the person and then their account, in that order: if the storage fails
- * the account stays and the request can be repeated, and the rows go with the account itself.
- */
+/** Objects first: if storage fails, the account stays and the request can be repeated. */
 export function createDeleteAccountHandler({
   store,
   storage,

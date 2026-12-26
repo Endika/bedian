@@ -1,7 +1,6 @@
 import type { SpendReserver } from '../ai/ports';
 import type { AiTask, Telemetry } from './Telemetry';
 
-/** The reserver, telling what each settled call cost and each call that a spend cap refused. */
 export const measuredReserver = (
   reserver: SpendReserver,
   telemetry: Telemetry,
@@ -21,7 +20,6 @@ export const measuredReserver = (
 
 type Answer = { ok: true } | { ok: false; error: string };
 
-/** A call to a model, telling the code of each answer that is a failure. */
 export const measuredCall =
   <Request, Reply extends Answer>(
     call: (request: Request) => Promise<Reply>,
@@ -34,7 +32,7 @@ export const measuredCall =
     return reply;
   };
 
-/** The log, telling its codes too. What follows a colon is the detail of the log and stays in it. */
+/** What follows a colon stays in the log. */
 export const measuredLog =
   (log: (line: string) => void, telemetry: Telemetry) =>
   (line: string): void => {

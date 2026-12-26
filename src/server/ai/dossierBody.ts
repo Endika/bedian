@@ -33,10 +33,7 @@ const players = where(
   ({ count, levels }) => levels.length === count,
 );
 
-/**
- * The rule profile and the table settings are the campaign's own, read by the server, never the caller's.
- * With a `dossier` it is the one to complete, and then the request may be blank: it already says what the adventure is.
- */
+/** With a `dossier` it is the one to complete, and the request may be blank. */
 export const parseDossierBody = reader(
   mapped(
     where(

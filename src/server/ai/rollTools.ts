@@ -7,17 +7,15 @@ import { fail, succeed, type ToolContext, type ToolResult, type ToolRunner } fro
 import type { KeyOf, ToolTargets } from './toolTargets';
 
 export type CheckBonusSource = {
-  /** What a character adds to each check it can make: a skill, an ability or, as `save-` and the ability, a saving throw. Throws when its sheet cannot be read. */
+  /** A skill, an ability or `save-` plus the ability; throws when the sheet cannot be read. */
   of(profileId: string, characterId: string): Promise<ReadonlyMap<string, number>>;
 };
 
 export type RollToolDeps = {
-  /** The roll use case. */
   roll(userId: string, body: unknown): Promise<RollReply>;
   checks: CheckBonusSource;
 };
 
-/** What the table reads the dice of an effect were for. */
 const ROLLED_FOR: Readonly<Record<string, string>> = { heal: 'Curación', apply_damage: 'Daño' };
 
 const CHECK_MISSING =
@@ -26,11 +24,10 @@ const CHECK_MISSING =
 const FIXED_IN_SECRET =
   'the group does not see it, and dice are rolled in sight: send the average of the dice as "amount"';
 
-/** Whether a call is an effect that brings its dice, to be rolled before it lands. */
 export const bringsDice = (call: ToolCall): boolean =>
   call.name in ROLLED_FOR && call.args.dice !== undefined;
 
-/** The tools that roll before the table. `land` is what takes an effect once its dice are rolled. */
+/** `land` applies an effect once its dice are rolled. */
 export function createRollTools(
   deps: RollToolDeps,
   { boardOf, onToken }: ToolTargets,
@@ -89,7 +86,7 @@ export function createRollTools(
     });
   }
 
-  /** An effect with its dice rolled before the table: the model never makes up what they gave. */
+  /** The model never makes up what the dice gave. */
   const rollEffect = onToken(async (context, call, _board, token) => {
     if (!isShownToPlayers(token)) return fail(call, 'token_hidden', {}, FIXED_IN_SECRET);
     const { dice, ...args } = call.args;

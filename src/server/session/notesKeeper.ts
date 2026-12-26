@@ -7,17 +7,14 @@ export type NotesKeeperDeps<Line> = Omit<MeteredModelDeps, 'estimateMicrousd'> &
   store: NotesStore;
   lines: SummaryLines<Line>;
   leaseSeconds: number;
-  /** Writes the notes again with the new lines, or null when the model does not; the application layer's `writeNotes`. */
+  /** Null when the model does not. */
   write(
     model: TextModelPort,
     input: { notes: string; lines: readonly Line[] },
   ): Promise<string | null>;
 };
 
-/**
- * Brings the notes of the open session of a table up to date when enough was said since the last ones, on the budget of
- * its owner. It never throws, for nobody waits for it: a work that fails is logged and taken again when its lease runs out.
- */
+/** Never throws: a failure is retried when its lease runs out. */
 export function createNotesKeeper<Line>(deps: NotesKeeperDeps<Line>) {
   return async (userId: string, campaignId: string): Promise<void> => {
     try {

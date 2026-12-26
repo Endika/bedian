@@ -3,7 +3,6 @@ import type { CombatPolicy, Departure } from '../../domain/mechanics/CombatPolic
 import type { CombatantRow, Fighter, FighterAttack } from './ports';
 import { isUp } from './standing';
 
-/** Whether `other` is a creature that could react to `walker` walking: on its feet, hostile, and a creature and not scenery or a copy. */
 export const mayReactTo = (walker: BoardToken, other: BoardToken): boolean =>
   other.copyOf === null &&
   other.side !== 'ambient' &&
@@ -12,11 +11,11 @@ export const mayReactTo = (walker: BoardToken, other: BoardToken): boolean =>
 
 type Reaching = FighterAttack & { reachFeet: number };
 
-/** The attack a creature makes when it reacts: the first of its melee attacks, which is what its reach is. */
+/** The first melee attack, which sets its reach. */
 export const reactionAttack = (fighter: Fighter): Reaching | undefined =>
   fighter.attacks?.find((attack): attack is Reaching => attack.reachFeet !== null);
 
-/** A walk that goes from the edge of a reach to a foot beyond it, which every creature that may react to a walk is asked about. */
+/** From the edge of a reach to a foot beyond it. */
 const leaving = (reachFeet: number): Departure => ({
   feetBefore: reachFeet,
   feetAfter: reachFeet + 1,
@@ -24,14 +23,9 @@ const leaving = (reachFeet: number): Departure => ({
   walking: true,
 });
 
-/** A creature that would attack whoever walks out of its reach, and how far it reaches. */
 export type Threat = { tokenId: string; reachFeet: number };
 
-/**
- * The creatures that could attack `walker` when it walks out of their reach, whenever it did: the rules of the
- * profile say who may react to a walk, so they are asked about one that leaves, and the path decides the rest.
- * What a creature that did not see the walker would do is not known here, and is left to the walk itself.
- */
+/** Whether the creature saw the walker is left to the walk itself. */
 export function threatsTo(
   walker: BoardToken,
   walkerRow: CombatantRow,

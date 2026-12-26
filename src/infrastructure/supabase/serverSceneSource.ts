@@ -28,30 +28,20 @@ import { readScene, type SceneReaders, type Seated, soleCharacterOf } from './re
 import { createSessionMemory } from './serverSessionMemory';
 import { createServerTownsfolk } from './serverTownsfolk';
 
-/**
- * What the summaries of the sessions before may take, in estimated tokens: the newest is always whole (the longest a
- * summary can be, written with every character escaped, is under this) and the older ones are left out when they do not fit.
- */
+/** The newest is always whole; older ones are dropped when they do not fit. */
 const SUMMARIES_TOKENS = 4_500;
 
-/**
- * About 16 000 estimated tokens in all. The rules, the sheets and the scene are always whole and
- * come to a few thousand; one call is priced for about 10 000 tokens read (`DEFAULT_TURN_LIMITS`),
- * and 16 000 tokens of Sonnet input cost under the 50 000 micro-USD that call is estimated at, with
- * room for the long scenes of a table. The turns get a quarter of it and the summaries `SUMMARIES_TOKENS`.
- */
+/** Priced to stay under the 50 000 micro-USD of a call (`DEFAULT_TURN_LIMITS`). */
 export const SCENE_BUDGET: ContextBudget = {
   turns: 4_000,
   summaries: SUMMARIES_TOKENS,
   total: 16_000,
 };
 
-/** Who speaks a turn when the person has no single character on the board. */
 export const UNNAMED_AUTHOR = 'Jugador';
 
 type SceneDeps = SceneReaders & { combat: CombatReader; found: FoundReader };
 
-/** What `looking` found of what the map hides, as the characters that found it are called at the table. */
 async function foundBy(
   found: FoundReader,
   boardId: string,
@@ -68,7 +58,7 @@ async function foundBy(
   }));
 }
 
-/** What the ground is told around: the party and the creatures the party sees, never one that is hidden. */
+/** Never a hidden creature. */
 const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
   tokens.filter(isShownToPlayers);
 
@@ -81,20 +71,13 @@ const partyOf = (seated: readonly Seated[]): PartyMember[] =>
     concentration,
   }));
 
-/** Who speaks a turn: the name of the one character of the person, or a neutral label when they have none or several. */
 const authorOf = (seated: readonly Seated[], userId: string): string =>
   soleCharacterOf(seated, userId)?.name ?? UNNAMED_AUTHOR;
 
 const turnsOf = (author: string, input: string | null): Turn[] =>
   input === null ? [] : [{ author, text: input }];
 
-/**
- * The scene of a board as the game master reads it: the snapshot of the map, the tokens, the public
- * rolls and the sheets of the party, which a player is shown too, and the dossier of the campaign,
- * which only the game master is, and the background characters in sight with the script each plays. The
- * location is the name of the board. The names of the rooms come from the whole map, and only the game master is told them. The summaries of the sessions before are the ones for the game master,
- * read only when the table has sessions.
- */
+/** What players see plus GM-only data: the dossier, room names and the GM's session summaries. */
 export function createServerSceneSource({
   ambientScripts,
   combat,
@@ -145,7 +128,7 @@ export function createServerSceneSource({
         names: labelsOf(tokens),
         gmMode: table.gmMode,
         sparesFallen: table.playMode !== 'heroe',
-        // The game master gives voice to what the party sees, never to a player character, a companion or a creature that cannot speak.
+        // Never a player character, a companion or a creature that cannot speak.
         speakerIds: tokens
           .filter((t) => mayBeVoiced(t, speaksOf(t, profile.monsters)))
           .map((t) => t.id),
@@ -171,11 +154,7 @@ const labelsOf = (
 ): Readonly<Record<string, string>> =>
   Object.fromEntries(tokens.map(({ id, label }) => [id, label]));
 
-/**
- * The scene of a board as one AI companion reads it: what the party sees, without the dossier, and
- * under the instructions, the sheet and the stored personality of that companion. The character must
- * sit in an `ai` seat of the campaign and have its token on the board, or there is no such companion.
- */
+/** Null unless the character sits in an `ai` seat and has its token on the board. */
 export function createServerCompanionSceneSource({
   combat,
   found,
@@ -190,7 +169,7 @@ export function createServerCompanionSceneSource({
         ({ character, companion }) => companion && character.id === companionId,
       );
       if (!self) return null;
-      // A companion is a player at the table: it reads the scene as the players do, not the secrets of the game master.
+      // A companion reads the scene as players do, without GM secrets.
       const { profile, table, seated } = data;
       const knows = await data.known();
       const scene = {

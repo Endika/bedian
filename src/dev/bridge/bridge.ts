@@ -37,15 +37,14 @@ import { LOOPBACK, listenLocal } from './localServer';
 import { createRawCapture } from './rawCapture';
 import { createToken, writeTokenFile } from './token';
 
-/** A local model is slower than Bedrock: one call may take two minutes. */
+/** A local model is slower than Bedrock. */
 export const BRIDGE_CALL_TIMEOUT_MS = 120_000;
-/** A step is lost after this long: a few calls of a model that takes up to two minutes each. */
+/** A step is lost after this long: it covers a few slow local calls. */
 export const BRIDGE_LEASE_SECONDS = 300;
 export const OLLAMA_URL = 'http://127.0.0.1:11434';
 const OLLAMA_CONTEXT_TOKENS = 16_384;
 const OLLAMA_PREFIX = 'ollama:';
 
-/** The model the environment names: Claude Code through the given runner, or an Ollama model. */
 export function createBridgeGameMaster(
   model: string,
   deps: { run: ClaudeRun; fetch: OllamaFetch },
@@ -62,7 +61,7 @@ export function createBridgeGameMaster(
   return createClaudeCodeGameMaster(deps.run);
 }
 
-/** The same model for the jobs that write text, such as the dossier of a campaign. */
+/** For text jobs, such as a campaign dossier. */
 export function createBridgeTextModel(
   model: string,
   deps: { run: ClaudeRun; fetch: OllamaFetch },
@@ -79,29 +78,26 @@ export function createBridgeTextModel(
   return createClaudeCodeTextModel(deps.run);
 }
 
-/** Builds a Supabase client; the real one is `createClient` of supabase-js, injected so this code does not import it. */
+/** Injected so this code does not import supabase-js. */
 export type CreateClient = (url: string, key: string, options: object) => unknown;
 
 export type BridgeDeps = {
-  /** The text of `.env.bridge`. */
+  /** The text, not the path. */
   envText: string;
   tokenFile: string;
   createClient: CreateClient;
   run: ClaudeRun;
   fetch: OllamaFetch;
   randomBytes(size: number): Uint8Array;
-  /** Milliseconds since the epoch. */
+  /** Epoch milliseconds. */
   now(): number;
-  /** Called with a short fixed code, never with text from a person or a model. */
+  /** Short fixed code, never text from a person or a model. */
   log(code: string): void;
 };
 
 const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
 
-/**
- * Plays the game master's turn on this machine: the same composition as the `gm` function, with a
- * model that costs nothing, behind a token of this run, on the loopback interface only.
- */
+/** The `gm` function's composition with a free model, behind a per-run token, on loopback only. */
 export async function startBridge(deps: BridgeDeps): Promise<{
   port: number;
   token: string;
@@ -114,7 +110,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
   const token = createToken(deps.randomBytes);
   const capture = createRawCapture();
   const recorder = createCallRecorder({ capture, now: deps.now, model: env.model });
-  // The structural check of supabase-js's generic query builder is too deep, as in the Edge Functions.
+  // supabase-js's query builder type is too deep to check structurally.
   const admin = deps.createClient(
     env.url,
     env.serviceRoleKey,

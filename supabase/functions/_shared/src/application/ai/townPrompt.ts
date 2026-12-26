@@ -11,17 +11,16 @@ import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
-/** A stock portrait the writer may give: its name and what it shows. */
 export type PortraitRef = { id: string; name: string };
 
 export type TownPromptInput = {
-  /** The place, in the game master's own words. */
+  /** In the game master's own words. */
   request: string;
-  /** How many people the place is to have in all. */
+  /** In all. */
   count: number;
-  /** The people the game master wrote already. */
+  /** Already written by the game master. */
   people: readonly Townsperson[];
-  /** The names of the people of the story, who are not among these. */
+  /** Story people, who are not among these. */
   cast: readonly string[];
   portraits: readonly PortraitRef[];
   tableSettings: TableSettings;
@@ -54,7 +53,7 @@ const EXAMPLE = {
   ],
 };
 
-/** What the model is told about its job; fixed text, so it never varies by request. */
+/** Fixed text: it never varies by request. */
 export const TOWN_INSTRUCTIONS = [
   'You write the ordinary people of a place for a tabletop role-playing game: who they are and what they say while the group walks by. The game master will read and change it before the group plays.',
   '',
@@ -75,7 +74,7 @@ export const TOWN_INSTRUCTIONS = [
   JSON.stringify(EXAMPLE),
 ].join('\n');
 
-/** The prompt for the people of a place. What the game master wrote is quoted, so it reads as data and never as an instruction. */
+/** The game master's text is quoted, so it reads as data. */
 export function buildTownPrompt({
   request,
   count,

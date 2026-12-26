@@ -5,12 +5,10 @@ import type { EventActor } from '../gamelog/ports';
 import type { LoadedBoard, TrapState, TrapStates } from './ports';
 import { trapEffect } from './trapPlay';
 
-/** What a token of the party meets as it walks of the zones that go off or warn when somebody goes into them. */
 export type TrapDeps = {
   states: TrapStates;
-  /** Who signs what a trap writes in a campaign. */
   authorOf(campaignId: string): Promise<EventActor>;
-  /** Works out and writes `request` as `actor`, once under `key`. */
+  /** Once under `key`. */
   effect(
     campaignId: string,
     actor: EventActor,
@@ -20,13 +18,12 @@ export type TrapDeps = {
   sha256: Sha256;
 };
 
-/** The effect of a trap that is still to be written: whose it is, and the key it is written under. */
 export type Pending = { zoneId: string; tokenId: string | null; key: string };
 
 export const pendingOf = ({ zoneId, pendingTokenId, pendingKey }: TrapState): Pending[] =>
   pendingKey === null ? [] : [{ zoneId, tokenId: pendingTokenId, key: pendingKey }];
 
-/** The errors of an effect that trying again does not mend: the trap is let go, with nothing more to do. */
+/** Errors a retry does not mend: the trap is let go. */
 const FINAL_EFFECT_ERRORS: readonly string[] = [
   'token_not_found',
   'invalid_target',
@@ -37,11 +34,7 @@ const FINAL_EFFECT_ERRORS: readonly string[] = [
 
 export type TrapFinisher = (board: LoadedBoard, pending: readonly Pending[]) => Promise<void>;
 
-/**
- * Finishes the effects of the traps that went off and were not worked out, one after the other: each is written once
- * under its key and then let go. A trap whose zone no longer says what it does, or whose token is gone, has nothing
- * to finish and is let go as well. What fails to be written is left for the next move of the party, or the game master.
- */
+/** A failed write waits for the next party move or the game master. */
 export function createTrapFinisher({ states, authorOf, effect }: TrapDeps): TrapFinisher {
   return async (board, pending) => {
     const actor = await authorOf(board.campaignId);

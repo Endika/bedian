@@ -28,37 +28,32 @@ import {
   type TableDeps,
 } from './restTable.ts';
 
-/** What changes for one of the characters of the table, as the game master is told it before confirming. */
 export type PreviewMember = {
   characterId: string;
   name: string;
-  /** `unreadable` is a sheet the table cannot read: nothing can be done for it. */
+  /** `unreadable`: a sheet the table cannot read. */
   kind: LongRestKind | 'unreadable';
-  /** Whether the rest is for them: those that can take part are, unless the request names others. */
+  /** All who can take part, unless the request names others. */
   chosen: boolean;
   /** Null for a sheet that cannot be read. */
   hitPoints: { from: number; to: number; max: number } | null;
   temporaryHitPoints: { from: number; to: number } | null;
   exhaustion: { from: number; to: number } | null;
-  /** The dice that are rolled for them when the rest is made, or null when none are. */
+  /** Null when none are rolled. */
   dice: string | null;
-  /** What a short rest is for them: whether they can start one, and the hit dice they could spend in it. */
   short: { starts: boolean; dice: DiceCount[] };
 };
 
-/** What a journey of several days comes to for the group, as the game master is told it before confirming. */
 export type JourneyPreview = {
-  /** The days it was asked to close. */
   asked: number;
-  /** The days it closes: fewer than asked when it stops before a night in which somebody could die. */
+  /** Fewer than asked when it stops before a night in which somebody could die. */
   days: number;
-  /** The day the group stops on, and who could die in the night it does not close; null when it does not stop. */
+  /** Null when it does not stop. */
   stop: { day: number; characterIds: readonly string[] } | null;
-  /** The rations that go over the days, by whose they are. */
+  /** By whose they are. */
   rations: { fromId: string; count: number }[];
-  /** What the group lacks over the days, and the first day it does; `from` is null when it never does. */
+  /** `from` is the first day short, null if never. */
   missing: { rations: number; waterskins: number; from: number | null };
-  /** Who arrives with exhaustion, and how much. */
   tired: { characterId: string; exhaustion: number }[];
 };
 
@@ -68,14 +63,13 @@ export type PreviewReply =
       day: number;
       members: PreviewMember[];
       needs?: NeedsPreview;
-      /** What the nights without a long rest ask of the group; nothing for a profile that has no rules for it. */
+      /** Absent for a profile with no rules for it. */
       sleep?: SleepPreview;
-      /** Only for a journey of more than one day. */
       journey?: JourneyPreview;
     }
   | { ok: false; error: RestError };
 
-/** What the day of food and water costs those who rest, or null when the table does not count it. */
+/** Null when the table does not count it. */
 const dayOf = (
   table: Table,
   chosen: readonly Readable[],
@@ -87,7 +81,6 @@ const dayOf = (
     : needs.rules.dayCost(dinersOf(needs.rules, chosen, needs.wear), surroundings);
 };
 
-/** What the day costs those who rest, told to the game master before it is made; nothing when the table does not count it. */
 function needsPreviewOf(
   table: Table,
   chosen: readonly Readable[],
@@ -123,7 +116,6 @@ function needsPreviewOf(
   };
 }
 
-/** What the first night asks of those who rest at a table that asks a save for the nights without a long rest. */
 function sleepPreviewOf(
   table: Table,
   chosen: readonly Readable[],
@@ -206,10 +198,7 @@ function previewOf(
   };
 }
 
-/**
- * What a rest or a journey would do for each character of the table, for the game master who is about to make it.
- * It is the plan the rest makes, with nothing rolled and nothing written: every save passes in it.
- */
+/** The same plan the rest makes, with nothing rolled (every save passes) or written. */
 export function createPreviewHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<PreviewReply> => {
     const request: PreviewBody | null = parsePreviewBody(body);

@@ -4,11 +4,7 @@ import type { CompanionSelf } from './companionPorts.ts';
 const isSpeech = (block: unknown): block is Record<string, unknown> =>
   (block as { kind?: unknown } | null | undefined)?.kind === 'speech';
 
-/**
- * A companion speaks as itself and nobody else, so a speech block with no speaker, a null or empty
- * one, or the id of its character instead of its token (the sheet shows both), is its own voice.
- * Any other speaker is left as it is, for the validation to refuse.
- */
+/** A missing speaker, or the character id instead of the token id, is the companion. */
 export function ownVoice(raw: unknown, self: CompanionSelf): unknown {
   if (!Array.isArray(raw)) return raw;
   return raw.map((block: unknown) =>

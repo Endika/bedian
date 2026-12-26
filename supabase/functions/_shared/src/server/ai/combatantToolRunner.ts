@@ -3,7 +3,7 @@ import type { AiCombat } from '../combat/aiCombat.ts';
 import type { ToolCall } from './gmPorts.ts';
 import type { ToolResult, ToolRunner } from './toolResult.ts';
 
-/** The tools that act with a creature, named in `tokenId`: what is played in a turn is the turn of one slot. */
+/** Tools that act with a creature, named in `tokenId`. */
 const ACTS_WITH_A_CREATURE = [
   'move_token',
   'search',
@@ -13,7 +13,6 @@ const ACTS_WITH_A_CREATURE = [
   'creature_roll',
 ];
 
-/** Which turn of the combat a step plays. */
 export type PlayedTurn = { combatId: string; round: number; position: number };
 
 const refuse = (call: ToolCall, code: string, detail: string): ToolResult => ({
@@ -25,12 +24,7 @@ const refuse = (call: ToolCall, code: string, detail: string): ToolResult => ({
   detail,
 });
 
-/**
- * In a step that plays the turn of a slot of the combat, lets the tools that act with a creature act only with the
- * creatures of that slot, and only while the combat is still on that turn; the rest (damage, healing, conditions, the
- * end of the combat) reach whoever they are about. What passes is run as it is, so the rules still decide whether
- * the act is legal.
- */
+/** Damage, healing, conditions and ending the combat may reach anyone. */
 export function restrictToCombatant(
   run: ToolRunner,
   combat: Pick<AiCombat, 'turn'>,

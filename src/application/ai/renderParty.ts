@@ -18,14 +18,13 @@ import { type HomebrewCard, homebrewCards } from '../character/sheet/homebrew';
 import { recoveriesLeft, sorceryLeft } from '../character/spentMagic';
 import { list, quote } from './promptText';
 
-/** `companion` marks a character that an AI plays, so the game master and the other companions know whom they may speak for. */
+/** `companion`: an AI plays it, so others know whom they may speak for. */
 export type PartyMember = {
   character: Character;
   tokenId: string | null;
   companion?: boolean;
-  /** Its levels of exhaustion, 0 to 6; none when they are not read. */
+  /** 0 to 6. */
   exhaustion?: number;
-  /** The spell it keeps up with its concentration, and the level it was cast at. */
   concentration?: { spellId: string; level: number } | undefined;
 };
 
@@ -34,7 +33,7 @@ const signed = (value: number): string => (value >= 0 ? `+${value}` : `${value}`
 const speedWords = (metres: number, unit: DistanceUnit): string =>
   unit === 'm' ? `${metres} m` : `${metersToFeet(metres)} ft`;
 
-/** A homebrew item as the game master reads it. Everything in it was written by a person, so it goes quoted. */
+/** A person wrote it all, so it is quoted. */
 function renderHomebrew(card: HomebrewCard): string {
   const { id, name, baseName, casting, equipped, effects, cost, uses } = card;
   const does = effects.length === 0 ? 'nothing special at this table' : quote(effects.join('; '));
@@ -51,7 +50,7 @@ const listOrNone = (label: string, entries: readonly string[]): string =>
 const stackOf = (name: string, quantity: number, note = ''): string =>
   `${name}${quantity > 1 ? ` x${quantity}` : ''}${note}`;
 
-/** What a character carries. The things of the story were named by a person or a model: they go quoted. */
+/** Story things were named by a person or a model, so they are quoted. */
 function renderBelongings({ equipment, keepsakes = [], coins }: Character): string[] {
   const purse = Object.entries(coins).filter(([, amount]) => amount > 0);
   return [
@@ -70,7 +69,7 @@ function renderBelongings({ equipment, keepsakes = [], coins }: Character): stri
   ];
 }
 
-/** What the model reads of the rolls of a spell; one with dice and no roll always takes effect. */
+/** A spell with dice and no roll always takes effect. */
 function rollText(spell: Spell): string[] {
   const rolls = rollsOf(spell);
   return rolls.length === 0 && diceOf(spell).length > 0
@@ -78,7 +77,7 @@ function rollText(spell: Spell): string[] {
     : rolls;
 }
 
-/** The dice go with it for a model that remembers those of another edition. */
+/** Dice go with it, as a model may remember those of another edition. */
 const spellText = (spell: Spell): string => {
   const facts = [
     ...(spell.level > 0 ? [`${spell.level}`] : []),
@@ -97,7 +96,6 @@ const RECOVERED: Readonly<Record<MagicRecovery['gives']['kind'], string>> = {
 const freeText = ({ spellId, uses, left, self }: FreeSpellLeft): string =>
   `${spellId} (${uses === null ? 'any time' : `${left} of ${uses}`}${self ? ', only on itself' : ''})`;
 
-/** The spells a character can cast now, by id with their level and their dice, and the slots it has left for them. */
 function renderSpells(character: Character, stats: DerivedStats, profile: RuleProfile): string[] {
   const ready = readySpells(character, profile);
   const cantrips = ready.filter(({ level }) => level === 0).map(spellText);
@@ -141,7 +139,7 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   ];
 }
 
-/** A spell that is kept up, with its rules whole: what it goes on doing turn after turn is in no other place of the context. */
+/** Rules in full: what it does turn after turn is nowhere else in the context. */
 function renderConcentration(
   { spellId, level }: { spellId: string; level: number },
   { spells }: RuleProfile,
@@ -154,7 +152,6 @@ function renderConcentration(
   return `Concentrating on ${spellId}, ${level === 0 ? 'a cantrip' : `cast at level ${level}`}${rules}. Whoever plays it may cast another spell of concentration over it, which ends this one, with nothing to ask. It is still in force: when its rules say that it hurts or hinders somebody again, as a turn begins or ends or as they enter it, write that down with lasting_effect and the server plays it; what it does to somebody who enters it in the middle of a turn is yours to play, with force_save or apply_damage`;
 }
 
-/** What its species gives it, by name, with the lineage it chose. */
 const renderTraits = ({ speciesChoices }: Character, { traits, choices }: Species): string => {
   const lineages = choices.flatMap((choice) =>
     choice.kind === 'lineage'
@@ -167,7 +164,7 @@ const renderTraits = ({ speciesChoices }: Character, { traits, choices }: Specie
   );
 };
 
-/** The name and the personality are text a model or a person wrote: they go quoted, as data. */
+/** Name and personality are quoted as data. */
 export function renderSheet(
   { character, tokenId, companion, exhaustion = 0, concentration }: PartyMember,
   profile: RuleProfile,

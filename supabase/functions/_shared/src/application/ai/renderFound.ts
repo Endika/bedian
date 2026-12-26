@@ -3,13 +3,10 @@ import { counted } from '../shared/plural.ts';
 import { quote } from './promptText.ts';
 import type { SceneView } from './SceneView.ts';
 
-/** The most that the scene tells of what the party found: the heading says when others are left out. */
+/** The heading says when others are left out. */
 export const MAX_SCENE_FOUND = 20;
 
-/**
- * What the characters found of what the map hides: each zone with its id, what it is, where it begins and how many cells it
- * covers, who found it and the words of its clue. The words are quoted, as they were written by a person.
- */
+/** Clue words are quoted: a person wrote them. */
 export function renderFound(scene: SceneView): string[] {
   const found = scene.found ?? [];
   if (found.length === 0) return [];

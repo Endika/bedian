@@ -45,7 +45,7 @@ export type CreateHandlerDeps = {
   townsfolk: Pick<Townsfolk, 'ofMap'>;
   profiles: CampaignProfiles;
   visionFor: ByProfile<VisionPolicy>;
-  /** The id of a token that is new: the ones of the library map are not kept, as it may make many boards. */
+  /** The library map's token ids are not reused, as a map may make many boards. */
   newId(): string;
 };
 
@@ -58,11 +58,10 @@ const FAILURES = {
 export type BoardRequest = {
   campaignId: string;
   mapId: string;
-  /** What to call the board, or null to call it after the map. */
+  /** Null names it after the map. */
   name: string | null;
 };
 
-/** What a token starts as: nobody's, in the dark, whole and at the default speed. */
 const BLANK_TOKEN = {
   ownerId: null,
   characterId: null,
@@ -87,19 +86,10 @@ const BLANK_TOKEN = {
   deathSaves: NO_DEATH_SAVES,
 } as const;
 
-/** The name of a map as a board's name: cut where it is too long, and plain when nothing of it is fit. */
 const nameOfMap = (name: string): string =>
   cleanBoardName([...name].slice(0, BOARD_NAME_MAX_LENGTH).join('')) ?? DEFAULT_BOARD_NAME;
 
-/**
- * Makes a board of a campaign from a map of the game master's own library. The board is a copy: the whole map
- * (secret doors and zones included) goes to the secrets, and players are shown what `projectMapForPlayers`
- * leaves of it, as in every other answer. The tokens of the map become the tokens of the board, each with a
- * new id, its side, its size, its label and whether it is hidden (a token of the party is never hidden, as players always see it), none of them owned by anyone (the
- * game master gives the party their owners at the table) and at the default speed. The light that a
- * token carries goes with it, kept in the secrets under the new id, and the party sees from the start what
- * its tokens see. The people of the places the map shows come after, spread over its open ground. Anyone who is not the game master of the campaign is told it is not there.
- */
+/** The whole map goes to the secrets; players see only its projection. */
 export function createCreateHandler(deps: CreateHandlerDeps) {
   const make = createBoardMaker(deps);
   return async (userId: string, body: unknown): Promise<CreateReply> => {
@@ -112,10 +102,7 @@ export function createCreateHandler(deps: CreateHandlerDeps) {
   };
 }
 
-/**
- * The making of a board once it is known that the person is the game master of the campaign, for the
- * handlers that make boards: the board remembers the map it was copied from.
- */
+/** The caller has already checked that the person is the game master. */
 export function createBoardMaker({
   boards,
   library,

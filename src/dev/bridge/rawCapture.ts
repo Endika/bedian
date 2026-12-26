@@ -4,11 +4,7 @@ import type { OllamaFetch } from '../../infrastructure/ai/ollamaChat';
 
 type Slot = { raw: string | null };
 
-/**
- * Keeps what the model's transport returned, for the call that is running, without the adapters
- * knowing: the injected `run` and `fetch` are wrapped, and each call has its own slot so two turns at
- * once never mix their texts.
- */
+/** Each call has its own slot, so concurrent turns never mix their texts. */
 export function createRawCapture() {
   const slots = new AsyncLocalStorage<Slot>();
   const keep = (raw: string) => {
@@ -16,7 +12,6 @@ export function createRawCapture() {
     if (slot !== undefined) slot.raw = raw;
   };
   return {
-    /** Runs `work` and returns its value with the last raw text its transport returned. */
     async scope<T>(work: () => Promise<T>): Promise<{ value: T; raw: string | null }> {
       const slot: Slot = { raw: null };
       const value = await slots.run(slot, work);

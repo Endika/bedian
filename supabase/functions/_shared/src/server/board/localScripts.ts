@@ -4,7 +4,6 @@ import { hasTownsfolk, scriptOf } from '../../domain/ambient/placeTown.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Townsfolk } from './ports.ts';
 
-/** What everybody on a board does: the scripts of the library and, when people of the campaign stand there, theirs. */
 export const scriptsOn = async (
   library: readonly AmbientScript[],
   townsfolk: Pick<Townsfolk, 'ofCampaign'>,

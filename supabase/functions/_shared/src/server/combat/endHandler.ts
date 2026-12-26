@@ -9,7 +9,7 @@ import type { CombatStore } from './ports.ts';
 
 export type EndError = 'invalid_request' | 'campaign_not_found' | 'forbidden' | 'unavailable';
 
-/** `ended` is whether there was a combat to end: ending none is not an error. */
+/** Ending no combat is not an error. */
 export type EndReply = { ok: true; ended: boolean } | { ok: false; error: EndError };
 
 export type EndHandlerDeps = {
@@ -18,7 +18,6 @@ export type EndHandlerDeps = {
   combatFor: ByProfile<CombatPolicy>;
 };
 
-/** Ends the combat of a table as `actor`, who says so in the record; says whether there was one to end. */
 export async function endCombatAs(
   { combats, combatFor }: Pick<EndHandlerDeps, 'combats' | 'combatFor'>,
   actor: EventActor,
@@ -37,7 +36,6 @@ export async function endCombatAs(
   return combats.finish(combat.id, events, policy?.fightConditions ?? []);
 }
 
-/** Ends the combat of a table, for its game master, who says so in the record. */
 export function createEndHandler({ roles, ...deps }: EndHandlerDeps) {
   return async (userId: string, body: unknown): Promise<EndReply> => {
     const request = parseCampaignBody(body);

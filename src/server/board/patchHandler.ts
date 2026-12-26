@@ -30,9 +30,9 @@ export type PatchReply =
 export type PatchHandlerDeps = {
   store: BoardReader & TokenWriter;
   roles: CampaignRoles;
-  /** Where a character's hit points are written, which is its sheet; without it they cannot be changed. */
+  /** Without it hit points cannot be changed. */
   vitals?: PartyVitals;
-  /** Which conditions a token may carry; without it they cannot be changed. */
+  /** Without it conditions cannot be changed. */
   conditions?: ConditionCatalog;
   visionFor: ByProfile<VisionPolicy>;
 };
@@ -42,13 +42,13 @@ const SHEET_ERRORS = {
   unavailable: 'unavailable',
 } as const satisfies Record<'not_found' | 'unavailable', PatchError>;
 
-/** Whether the hit points asked for are what a sheet can take: what is left within its maximum, which is not the token's to change. */
+/** `hpMax` belongs to the sheet, not the token. */
 const fitsSheet = (hp: HitPointsChange, token: BoardToken): boolean =>
   token.hpMax !== null && hp.hpMax === token.hpMax && (hp.hpCurrent as number) >= 0;
 
 type PatchBody = NonNullable<ReturnType<typeof parsePatchBody>>;
 
-/** Whether the side, the flag and the owner asked for go together: a token of the party is never hidden, and only one of it has an owner. */
+/** A party token is never hidden, and only party tokens have an owner. */
 function fitsParty(request: PatchBody, current: BoardToken): boolean {
   const party = (request.side ?? current.side) === 'party';
   const hidden = request.hidden ?? current.hidden;
@@ -57,7 +57,6 @@ function fitsParty(request: PatchBody, current: BoardToken): boolean {
   return typeof request.ownerId !== 'string';
 }
 
-/** The token as the request leaves it. */
 function changedBy(
   request: PatchBody,
   current: BoardToken,
@@ -81,7 +80,6 @@ function changedBy(
   return isRaised(current, changed) ? onItsFeet(changed) : changed;
 }
 
-/** Whether a character at 0 hit points, dying or dead, is given some. */
 const isRaised = (current: BoardToken, changed: BoardToken): boolean =>
   isOnSheet(current) && statusOf(current) !== 'up' && (changed.hpCurrent ?? 0) > 0;
 
@@ -107,7 +105,7 @@ const isSame = (one: BoardToken, other: BoardToken): boolean =>
   PATCHED.every((key) => one[key] === other[key]) &&
   one.conditions.join() === other.conditions.join();
 
-/** Whether the change would tell a copy from what it copies, or part a disguise from the truth. */
+/** Whether the change would tell a copy from its original, or part a disguise from the truth. */
 const givesAway = (
   current: BoardToken,
   changed: BoardToken,
@@ -118,18 +116,8 @@ const givesAway = (
   (current.cover !== null && (changed.label !== current.label || changed.side !== current.side));
 
 /**
- * Hides, shows, renames, changes the side, the owner, the hit points, the conditions or the exhaustion of a token for the game master of its campaign.
- * The conditions asked for must be ones of the rule profile and are kept in its order; they are the whole list, not what is added to it.
- * The hit points of a token made from a character are the ones on its sheet: only what is left may be
- * changed, within the most the sheet allows, and it is written there once the token is saved.
- * A character that is given hit points when it had none, dying or dead, is on its feet: with no death saves, and conscious.
- * Only a token of the party has an owner, who must be a player of the campaign, so one that leaves the
- * party loses it and none can be given to another; and a token of the party is never hidden, as players
- * always see it. A token with copies, or a copy, is not changed (`token_linked`): a difference
- * between the two would tell which is which. Nor is the name or the side of a disguised token, as
- * the cover and the truth would part: it is uncovered first. Asking for what already is
- * writes nothing and keeps the version. Otherwise the party's sight is worked out again, as a new
- * side may be a new watcher or a new thing to watch, and saved with the change.
+ * Hit points live on the sheet. Copies and originals never differ (`token_linked`), as that would
+ * tell which is which; a disguise keeps name and side until uncovered.
  */
 export function createPatchHandler({
   store,
@@ -138,7 +126,7 @@ export function createPatchHandler({
   conditions: catalog,
   visionFor,
 }: PatchHandlerDeps) {
-  /** The conditions asked for, in the order of the rule profile, or null when one of them is not of it. */
+  /** Null when one of them is not of the profile; in the profile's order. */
   async function conditionsOf(
     listed: readonly string[],
     profileId: string,

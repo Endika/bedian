@@ -2,7 +2,7 @@ export type BridgeEnv = {
   url: string;
   anonKey: string;
   serviceRoleKey: string;
-  /** `claude-code` or `ollama:<model>`: also the name the usage is recorded under. */
+  /** `claude-code` or `ollama:<model>`; usage is recorded under it. */
   model: string;
   port: number;
 };
@@ -26,7 +26,7 @@ function readPort(text: string | undefined): number {
   return port;
 }
 
-/** Reads what the bridge needs, or throws a message that names the variables and never their values. */
+/** Errors name variables, never values. */
 export function readBridgeEnv(get: (name: string) => string | undefined): BridgeEnv {
   const missing = REQUIRED.filter((name) => !get(name));
   if (missing.length > 0) throw new Error(`missing ${missing.join(', ')}`);

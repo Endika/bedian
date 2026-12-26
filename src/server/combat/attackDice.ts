@@ -6,7 +6,6 @@ const D20 = { advantage: '2d20kh1', disadvantage: '2d20kl1', normal: '1d20' } as
 
 const signed = (value: number): string => `${value < 0 ? '-' : '+'}${Math.abs(value)}`;
 
-/** The notation of an attack roll or a saving throw: a d20, two and the better, or two and the worse, plus what is added. */
 export const attackSpec = (mode: AttackMode['mode'], modifier: number): string =>
   `${D20[mode]}${signed(modifier)}`;
 
@@ -15,10 +14,7 @@ type D20Roll = Omit<Parameters<RollDice>[0], 'spec'> & {
   modifier: number;
 };
 
-/**
- * Rolls the d20 of a creature. One that rolls its ones again does it once: with advantage a 1 means that both dice
- * showed it, and the only one it may roll again is what counts.
- */
+/** A creature that rerolls ones does so once: with advantage a 1 means both dice showed it. */
 export async function rollD20(
   roll: RollDice,
   { rerollsOnes = false }: Pick<Fighter, 'rerollsOnes'>,
@@ -30,10 +26,7 @@ export async function rollD20(
   return roll({ ...asked, spec: attackSpec(again, modifier) });
 }
 
-/**
- * The dice of a damage roll on a critical hit: the dice are rolled twice over and what is added, which no die
- * gives, stays as it is. `2d6+3` becomes `4d6+3`.
- */
+/** Dice are doubled; the flat bonus is not. */
 export const criticalDamage = (damage: string): string =>
   damage.replace(
     /(\d*)d(?=\d|%)/gi,

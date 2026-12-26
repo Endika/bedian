@@ -6,13 +6,12 @@ import type { LoadedBoard, SpringTrap, TrapState, WalkSecrets } from './ports.ts
 import { createTrapFinisher, pendingOf, type TrapDeps } from './trapFinish.ts';
 import { hasEffect, trapKeys, trapText } from './trapPlay.ts';
 
-/** What the walk of a token meets of the zones that act when somebody goes into them. */
 export type WalkedTraps = {
-  /** The trap that cuts the walk, or null when it goes into none that is armed. */
+  /** Null when it goes into no armed trap. */
   cut: TrapCut | null;
-  /** What walking `cells` writes of the zones: nothing when it goes into none. */
+  /** Undefined when it goes into none. */
   met(cells: readonly Cell[]): Promise<WalkSecrets | undefined>;
-  /** Works out the effects that are still to be written, the one of `sprung` too. Says whether there was any. */
+  /** Writes the effects still pending, `sprung` included; true if there was any. */
   finish(sprung: SpringTrap | null): Promise<boolean>;
 };
 
@@ -22,7 +21,6 @@ const canGoOff = (state: TrapState | undefined) =>
 export function createWalkTraps(deps: TrapDeps) {
   const finishEffects = createTrapFinisher(deps);
 
-  /** The trap that goes off, written as its zone says, with the lines and the keys of this time. */
   async function spring(
     board: LoadedBoard,
     token: BoardToken,
@@ -41,7 +39,7 @@ export function createWalkTraps(deps: TrapDeps) {
     };
   }
 
-  /** The zones on the way of `token` along `path`, or null when it does not look for the party or they cannot be read: it just moves. */
+  /** Null when the token does not look for the party or the zones cannot be read: it just moves. */
   return async (
     board: LoadedBoard,
     token: BoardToken,

@@ -15,11 +15,7 @@ export type BorderHandlerDeps = {
   roles: CampaignRoles;
 };
 
-/**
- * Sets the border colour of a token, or takes it away with null so that it wears the colour of its side, for the
- * game master of its campaign or the person who carries it (see `controlledToken` for who may ask). Asking for the
- * colour it has writes nothing and keeps the version.
- */
+/** Null restores the colour of its side. */
 export function createBorderHandler({ store, roles }: BorderHandlerDeps) {
   return async (userId: string, body: unknown): Promise<BorderReply> => {
     const request = parseBorderBody(body);

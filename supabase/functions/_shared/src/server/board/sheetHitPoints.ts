@@ -3,11 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { fitHitPoints } from '../../domain/board/hitPoints.ts';
 import type { BoardStore, PartyVitals } from './ports.ts';
 
-/**
- * The store with the hit points of a character's token read off the sheet, which is where they live:
- * what the token keeps of its own for a character is never shown. A sheet that cannot be read leaves
- * its token with none to count, and the board is still served.
- */
+/** A character's hit points are read from its sheet, never from its token. */
 export function withSheetHitPoints(store: BoardStore, vitals: PartyVitals): BoardStore {
   return {
     ...store,

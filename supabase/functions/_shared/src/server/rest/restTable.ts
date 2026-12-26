@@ -31,13 +31,11 @@ export type RestError =
   | 'cannot_spend'
   | CombatRollFailure;
 
-/** The rules a table may play by. */
 type RulesDeps = {
   restFor: ByProfile<RestPolicy>;
   needsFor: ByProfile<NeedsPolicy>;
 };
 
-/** What it takes to read a table as a rest sees it, for a person who may. */
 export type TableDeps = RulesDeps & {
   roles: CampaignRoles;
   store: RestTableReader & RestRules;
@@ -45,7 +43,6 @@ export type TableDeps = RulesDeps & {
 
 export type RestDeps = TableDeps & { store: RestStore };
 
-/** What a rest that rolls dice needs besides. */
 export type ApplyDeps = RestDeps & {
   roller: CombatRoller;
   sha256: Sha256;
@@ -53,14 +50,12 @@ export type ApplyDeps = RestDeps & {
 
 export type Known = { campaign: RestCampaign; policy: RestPolicy; rules: NeedsPolicy | null };
 
-/** Whether the table counts food and water under the rules it plays by, and what its characters have of them. */
 export type TableNeeds = {
   rules: NeedsPolicy;
   mode: NeedsMode;
   wear: ReadonlyMap<string, NeedsWear>;
 };
 
-/** Whether the table asks a save for each night without a long rest, and how many such nights each character has gone through in a row. */
 export type TableSleep = {
   rules: NeedsRules;
   on: boolean;
@@ -71,13 +66,13 @@ export type Table = Known & {
   day: number;
   boards: readonly RestBoard[];
   members: Member[];
-  /** Null for a profile that has no rules for them. */
+  /** Null for a profile with no rules for them. */
   needs: TableNeeds | null;
-  /** Null for a profile that has no rules for them. */
+  /** Null for a profile with no rules for them. */
   sleep: TableSleep | null;
 };
 
-/** Why the person may not run the table, or null when they do: a person who is not at it does not know it is there. */
+/** Null when they may; a person not at the table does not know it is there. */
 export async function refusalOf(
   roles: CampaignRoles,
   campaignId: string,
@@ -88,7 +83,7 @@ export async function refusalOf(
   return role === 'gm' ? null : 'forbidden';
 }
 
-/** The campaign and how its profile lets creatures rest, or null for one this server does not know. */
+/** Null for a profile this server does not know. */
 export async function knownOf(
   { store, restFor, needsFor }: RulesDeps & { store: RestTableReader },
   campaignId: string,
@@ -98,7 +93,6 @@ export async function knownOf(
   return campaign && policy ? { campaign, policy, rules: needsFor(campaign.profileId) } : null;
 }
 
-/** Whether the table counts food and water and, when it does, what hunger and thirst hold of its characters. */
 async function needsOf(
   store: RestRules,
   campaignId: string,
@@ -109,7 +103,6 @@ async function needsOf(
   return { rules, mode, wear: mode === 'count' ? await store.wear(characterIds) : new Map() };
 }
 
-/** Whether the table asks a save for its nights without a long rest and, when it does, how many each character has gone through. */
 async function sleepOf(
   store: RestRules,
   campaignId: string,
@@ -120,7 +113,6 @@ async function sleepOf(
   return { rules, on, nights: on ? await store.sleepless(characterIds) : new Map() };
 }
 
-/** The table as it is now: the day, the boards and who is at it. */
 export async function readTable(
   store: RestTableReader & RestRules,
   campaignId: string,
@@ -142,14 +134,12 @@ export async function readTable(
   };
 }
 
-/** The table's rules of food and water when it counts them, or null. */
 export const counting = ({ needs }: Table): TableNeeds | null =>
   needs?.mode === 'count' ? needs : null;
 
-/** The table's rules of sleep when it asks a save for its nights without a long rest, or null. */
 export const sleeping = ({ sleep }: Table): TableSleep | null => (sleep?.on ? sleep : null);
 
-/** The table as it is now when it is at rest. A combat on says so before anything else. */
+/** A combat on refuses before anything else. */
 export async function readIdleTable(
   deps: TableDeps,
   campaignId: string,

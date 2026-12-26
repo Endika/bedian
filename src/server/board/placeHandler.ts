@@ -36,9 +36,7 @@ export type PlaceHandlerDeps = {
   roster: CastRoster;
   bestiary: Bestiary;
   visionFor: ByProfile<VisionPolicy>;
-  /** The slugs of the ambient scripts a token may carry. */
   ambientScripts: ReadonlySet<string>;
-  /** The id of a token that is new. */
   newId(): string;
 };
 
@@ -49,14 +47,7 @@ export const PLACE_WRITE_ERRORS = {
   unavailable: 'unavailable',
 } as const satisfies Record<PlaceFailure, PlaceError>;
 
-/**
- * Puts a new token on a board for the game master of its campaign. The server decides what the
- * client has no say in: the id, the size (from the category) and whether the party sees it. The token must
- * lie wholly on the map and on no other token; the ground under it is the game master's to choose. Its
- * owner, if any, must be a player of the campaign. A token made from a character (`readyTokens`) is
- * all the sheet and the seat say. The party's sight is worked out again with the
- * token there, and saved with it.
- */
+/** The server decides id, size and visibility, never the client. */
 export function createPlaceHandler({
   store,
   roles,

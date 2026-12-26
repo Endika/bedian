@@ -24,11 +24,10 @@ export type ToolRunnerDeps = MoveToolDeps &
   RollToolDeps &
   CallKeyDeps & {
     boards: BoardReader;
-    /** The use case that changes a token, which shows a hidden one. */
+    /** Patching a hidden token also shows it. */
     patch(userId: string, body: unknown): Promise<PatchReply>;
-    /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */
+    /** The same `requestKey` is the same search. */
     search(board: LoadedBoard, tokenId: string, requestKey: string): Promise<SearchReply>;
-    /** Takes the table to a place of the dossier and brings the party along, as the game master. */
     travel(
       userId: string,
       campaignId: string,
@@ -36,30 +35,20 @@ export type ToolRunnerDeps = MoveToolDeps &
       placeId: string,
       companionIds: readonly string[],
     ): Promise<TravelReply>;
-    /** The use case of the rest the game master's own button goes through. */
     rest(userId: string, body: unknown): Promise<ApplyReply>;
-    /** Makes an item for a character and leaves it for its player. */
     giveHomebrew: GiveHomebrew;
-    /** Gives a character coins or things of the story, or takes them away. */
     award: GiveAward;
     endConcentration: EndConcentration;
-    /** Writes down what a spell that is kept up does as the turns go by. */
     keepEffect: KeepEffect;
-    /** The spells of concentration that broke in the campaign since it was last asked. */
+    /** Spells whose concentration broke since last asked. */
     lostSpells(campaignId: string): readonly string[];
-    /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
     combat: AiCombat;
   };
 
-/** What the model reads when the place has no map, so that the story does not stop for it. */
 const MAP_ASKED_FOR =
   'the table has been asked for its map and the party will arrive once it is there: narrate that they set out, not that they arrive, with no word of the map or the table, and do not call it again';
 
-/**
- * Runs the calls of the game master through the same use cases a person goes through, as the
- * campaign's game master: nothing is written here, so every rule they enforce holds for the model too.
- * A tool that nobody runs answers `not_available_yet`, which the model reads as a refusal.
- */
+/** The same use cases as a person, so the model is held to the same rules. */
 export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
   const combatTools = createCombatTools(deps.combat, deps.newId);
   const spawn = createSpawnTool(deps);
@@ -122,7 +111,6 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return succeed(call, { total: reply.total, found: reply.found });
   }
 
-  /** Rests the party through the rest use case, which decides alone who rests, rolls every die and refuses a combat or a day that is over. */
   async function rest(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const reply = await deps.rest(context.userId, {
       campaignId: context.campaignId,
@@ -143,7 +131,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     return deps.award(context, call, await keyOf(context));
   }
 
-  /** A spell that harms and opens a fight waits for the combat: out of one nobody saves nor takes its damage. */
+  /** Outside a combat nobody saves or takes damage, so the spell waits for it. */
   async function castSpell(context: ToolContext, call: ToolCall): Promise<ToolResult> {
     const [board, combat] = await Promise.all([
       boardOf(context),

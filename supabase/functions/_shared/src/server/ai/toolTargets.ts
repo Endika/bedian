@@ -8,11 +8,10 @@ import { fail, type ToolContext, type ToolResult, type ToolRunner } from './tool
 
 export type CallKeyDeps = {
   newId(): string;
-  /** Makes the key of a call that has a name the same every time it is made. */
   sha256: Sha256;
 };
 
-/** The key of what a call rolls or writes; `part` tells apart the several things one call does. */
+/** `part` tells apart the several things one call does. */
 export type KeyOf = (context: ToolContext, part?: string) => Promise<string>;
 
 export const createKeyOf =
@@ -27,7 +26,6 @@ type TokenTool = (
   token: BoardToken,
 ) => Promise<ToolResult>;
 
-/** Finds what a call is about: the board of the turn as it is now, and the token it names on it. */
 export type ToolTargets = {
   boardOf(context: ToolContext): Promise<LoadedBoard | null>;
   onToken(tool: TokenTool): ToolRunner;

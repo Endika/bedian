@@ -22,13 +22,12 @@ export type OpenStoryDeps<Tool extends { name: string }> = {
   scenes: SceneSource;
   boards: BoardReader;
   events: GameEventStore;
-  /** The deps of a turn whose rolls are written as the actor. */
+  /** Rolls are written as `actor`. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;
-  /** Whether a model is wired: without one the turn could only fail. */
+  /** Without one the turn could only fail. */
   modelConfigured: boolean;
 };
 
-/** Who says the line that asks the model to open: nobody at the table. */
 export const OPENING_AUTHOR = 'Sistema';
 
 export const OPENING_INSTRUCTION =
@@ -40,7 +39,7 @@ export const ARRIVAL_INSTRUCTION =
 const parseOpenBody = reader(
   fields({
     campaignId: uuid,
-    /** The request for a map whose place the party has reached: its arrival is told, not an opening. */
+    /** The request for a map whose place the party has reached. */
     arrival: optional(whole(1, Number.MAX_SAFE_INTEGER)),
   }),
 );
@@ -64,14 +63,7 @@ const lineOf = (campaignId: string, event: StepEvent, requestKey: string): NewGa
       };
 };
 
-/**
- * The game master of the AI tells the opening of the scene when a campaign begins, without waiting for a
- * person to write. Only the game master of the campaign may ask, at a table the AI runs, and only before
- * the story has begun: afterwards it answers `already_begun` and does nothing. The lines are written
- * under keys of the campaign, so a repeat after a lost answer writes nothing twice.
- * With `arrival` it tells the arrival at the place whose map was asked for instead, which nobody else would: only for
- * the last request there is, and with what was said at the table before it.
- */
+/** Line keys come from the campaign, so a repeat writes nothing. */
 export function createOpenStoryHandler<Tool extends { name: string }>(deps: OpenStoryDeps<Tool>) {
   return async (userId: string, body: unknown): Promise<OpenStoryReply> => {
     const request = parseOpenBody(body);

@@ -19,12 +19,7 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
   other: {},
 };
 
-/**
- * An action of the turn that is not an attack: dash, disengage, dodge or one the rules of the table do not name (binding a wound,
- * using an object), which only says that the creature acts; they all take the action (or the bonus action),
- * or standing up from prone, which takes no action and costs a part of the movement of the turn. A feature of the class
- * of the character is asked for in the same way: see `planFeature`.
- */
+/** Standing up takes movement, not the action. */
 export async function planAction(
   ctx: SaveContext,
   act: ActionAct,

@@ -10,11 +10,7 @@ export type HoldReply = { ok: true } | { ok: false; error: HoldError };
 
 export type HoldHandlerDeps = { store: BoardReader; roles: CampaignRoles; combats: CombatStore };
 
-/**
- * Keeps the reaction of a creature of the order for something else, or stops keeping it, so that it makes no
- * opportunity attack meanwhile. The owner of the creature may do it, the game master for any, and at any time: it is no
- * part of a turn. A player is told only `token_not_found` of a creature that is not theirs or not in the order.
- */
+/** A player is told only `token_not_found` for a creature not theirs. */
 export function createHoldHandler({ store, roles, combats }: HoldHandlerDeps) {
   return async (userId: string, body: unknown): Promise<HoldReply> => {
     const request = parseHoldBody(body);

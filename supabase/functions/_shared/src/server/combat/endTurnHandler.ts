@@ -29,14 +29,7 @@ export type EndTurnHandlerDeps = {
   sha256: Sha256;
 };
 
-/**
- * Ends the turn of a combat, for whoever owns a creature of the slot whose turn it is, or the game master. It
- * says which turn the caller saw: if the turn has moved since, because the same request came twice or someone
- * else got there first, nothing is passed and the answer is the turn the combat is on, so two requests in a row
- * pass one turn. The turn goes to the next slot that can act (see `createTurnFlow`) and the combat ends when no
- * foe is left standing. A character that was left dying at the start of its turn rolls first, and if it comes
- * round on a natural 20 it keeps its turn.
- */
+/** The caller says which turn it saw, so a repeat passes only one turn. */
 export function createEndTurnHandler({
   roles,
   combats,

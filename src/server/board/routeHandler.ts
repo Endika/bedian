@@ -12,25 +12,18 @@ export type RouteError =
   | 'cell_blocked'
   | 'unavailable';
 
-/** The route of a token, which is none (an empty list) for a token that has not one. */
+/** Empty for a token with no route. */
 export type RouteReply = { ok: true; route: Cell[] } | { ok: false; error: RouteError };
 
 export type RouteHandlerDeps = {
   store: BoardReader;
   roles: CampaignRoles;
   walks: Pick<WalkStore, 'memories' | 'setRoute'>;
-  /** The slugs of the scripts that patrol: only a token with one of them has a route. */
+  /** Only tokens with a patrol script have a route. */
   patrolling: ReadonlySet<string | null>;
 };
 
-/**
- * Reads, or sets, the route a patrol walks, for the game master of the campaign only: a player, or anyone who is
- * not at the table, is told the board is not there, and a route is never part of any answer a player gets. Only a
- * token whose script patrols has a route. A route is from one to `MAX_ROUTE_POINTS` cells, each on the map and
- * where a creature of the size of the token can stand; a stretch between two of them that is cut is not refused,
- * since a door may be opened later. With no `route` in the request it is read; with `null` or an empty list the
- * route is taken away. It changes nothing a player is shown, so the board keeps its version.
- */
+/** Routes never reach players. A cut stretch is allowed, as a door may open later. */
 export function createRouteHandler({ store, roles, walks, patrolling }: RouteHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RouteReply> => {
     const request = parseRouteBody(body);

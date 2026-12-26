@@ -5,19 +5,17 @@ import type { BoardReader } from '../board/ports';
 import type { PreparedPlace } from '../board/preparePlace';
 import type { TransferReply } from '../board/transferHandler';
 
-/** What the dossier says of a place. */
 export type DossierPlace = {
   name: string;
-  /** The map of the library that shows it, if it has one. */
   mapId: string | null;
-  /** The foes of all its encounters. */
+  /** Of all its encounters. */
   foes: readonly DossierFoe[];
-  /** The names of the people who are there when the party first arrives. */
+  /** There when the party first arrives. */
   people: readonly PersonOfStory[];
 };
 
 export type PlaceSource = {
-  /** The place of the campaign's dossier with that id, or null when the dossier has none, or none that can be read. */
+  /** Null when the dossier has no such place, or none that can be read. */
   find(campaignId: string, placeId: string): Promise<DossierPlace | null>;
 };
 
@@ -33,10 +31,10 @@ export type TravelReply =
       ok: true;
       boardId: string;
       created: boolean;
-      /** How many tokens came along; none when the party could not be brought, which `stayed` says why. */
+      /** `moved` is 0 when the party could not be brought; `stayed` says why. */
       moved: number;
       stayed?: Extract<TransferReply, { ok: false }>['error'];
-      /** What became of the foes and the people of the place on its new board; absent when it has none to put. */
+      /** Absent when there is nobody to put on the new board. */
       prepared?: PreparedPlace;
     }
   | { ok: false; error: TravelError };
@@ -44,26 +42,13 @@ export type TravelReply =
 export type PlaceTravelDeps = {
   places: PlaceSource;
   boards: BoardReader;
-  /** The go-to-map use case a person goes through. */
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
-  /** Tells whoever runs the table that the story wants to go to a place that has no map. */
   askForMap(campaignId: string, placeId: string, companionIds: readonly string[]): Promise<void>;
-  /** The use case that brings the group to a board. */
   transfer(userId: string, body: unknown): Promise<TransferReply>;
-  /** Puts the foes and the people of a place on its board. */
   prepare(userId: string, boardId: string, place: DossierPlace): Promise<PreparedPlace>;
 };
 
-/**
- * Takes the table to the place of the dossier, as the game master of the campaign: the board made from
- * its map becomes the one the campaign plays on, and the party comes along from `fromBoardId` with the people of
- * the story in `companionIds`. A party
- * that cannot be brought leaves the table where the place is and says why in `stayed`, as it does for a person.
- * The foes and the people of the place are put on a board that is new, once the party is there so that they keep away from it; one
- * that was there already is left as it is, for what stands on it may be what is left of a fight.
- * A place with no map, or whose map is not in the library any more, is asked for and the party stays until it is there;
- * who goes along is kept with the request, for the trip that follows.
- */
+/** Only a new board gets foes and people: an old one may hold what is left of a fight. */
 export function createPlaceTravel(deps: PlaceTravelDeps) {
   return async (
     userId: string,

@@ -3,11 +3,7 @@ import type { TurnAllowance } from '../../domain/mechanics/CombatPolicy.ts';
 import type { Economy } from './actBody.ts';
 import type { CombatantRow, SpentChange } from './ports.ts';
 
-/**
- * Whether a creature may spend what it asks of its turn. The action is spent by the first attack of the Attack
- * action, and a creature goes on attacking with it until it has made the attacks the action allows; an action
- * spent on anything else leaves no attack. The bonus action and the reaction are one each.
- */
+/** The Attack action allows several attacks; bonus action and reaction are one each. */
 export function leftOf(
   economy: Economy | 'none',
   row: CombatantRow,
@@ -23,7 +19,6 @@ export function leftOf(
   return free ? 'ok' : 'nothing_left';
 }
 
-/** What an attack made with the action, the bonus action or the reaction takes from the turn. */
 export const spentOn = (economy: Economy | 'none', tokenId: string): SpentChange =>
   ({
     action: { tokenId, attacksMade: 1, actionUsed: true },
@@ -32,7 +27,6 @@ export const spentOn = (economy: Economy | 'none', tokenId: string): SpentChange
     none: { tokenId },
   })[economy];
 
-/** What taking the whole action, the bonus action or the reaction for something other than an attack takes from the turn. */
 export const spentWhole = (economy: Economy, tokenId: string): SpentChange =>
   ({
     action: { tokenId, actionUsed: true },

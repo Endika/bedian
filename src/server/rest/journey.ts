@@ -19,53 +19,48 @@ import type { NeedsWear } from './ports';
 import type { Readable, Rested } from './restPlan';
 import type { TableNeeds, TableSleep } from './restTable';
 
-/** The nights a trip closes: with a long rest each, or with none. */
+/** With a long rest each night, or none. */
 export type Trip = { kind: 'long' | 'sleepless'; nights: number };
 
 export type Rolled<T> = { ok: true; total: T } | { ok: false; error: CombatRollFailure };
 
-/** The dice of a night, rolled by whoever asks: the server rolls them, a preview does not. `night` counts from 0. */
+/** The server rolls, a preview does not; `night` counts from 0. */
 export type Rolls = {
-  /** The roll of the saving throw the day asks of somebody, with what it adds to the roll. */
+  /** `modifier` is added to the roll. */
   save(member: Readable, modifier: number, night: number): Promise<Rolled<number>>;
-  /** The roll of the saving throw that a night without sleep asks of somebody, with what it adds to the roll. */
   sleepless(member: Readable, modifier: number, night: number): Promise<Rolled<number>>;
-  /** What the rules roll for somebody who rests, given the dice. */
   rest(member: Readable, spec: string, night: number): Promise<Rolled<number>>;
 };
 
 export type TravelInput = {
   policy: RestPolicy;
   needs: TableNeeds | null;
-  /** The rules of sleep when the table asks a save for each night without a long rest. */
+  /** Null unless the table asks a save for nights without a long rest. */
   sleep: TableSleep | null;
   members: readonly Readable[];
   surroundings: Surroundings;
   trip: Trip;
-  /** Whether the game master accepts that somebody dies of hunger, thirst or lack of sleep. */
+  /** Whether the game master accepts a death from hunger, thirst or lack of sleep. */
   confirmDeaths: boolean;
   rolls: Rolls;
 };
 
-/** The night a trip stopped before, because somebody would die or might in it, and who. */
+/** The night a trip stopped before, because somebody would or might die in it. */
 export type Risk = { night: number; characterIds: readonly string[] };
 
 export type Travel = {
-  /** The nights it closed, which are fewer than asked when it stopped at a risk or somebody died. */
+  /** Fewer than asked when stopped at a risk or a death. */
   nights: number;
   risk: Risk | null;
-  /** Each member as the trip leaves it: what it was and what it is. */
   rested: Rested[];
-  /** What each night closed cost the group, when the table counts food and water. */
+  /** Only when the table counts food and water. */
   costs: DayCost[];
-  /** What leaves each member's equipment, over every night. */
+  /** Over every night. */
   takes: Map<string, Record<string, number>>;
 };
 
-/** What the group eats and drinks in a day, under the rules of the table, and what each had counted before it. */
 type Meal = Pick<TableNeeds, 'rules' | 'wear'> & { diners: Diner[]; cost: DayCost };
 
-/** What a day of food and water cost the group, how it left each member and what goes from whose equipment. */
 type Ended = {
   rules: NeedsRules;
   cost: DayCost;
@@ -73,23 +68,21 @@ type Ended = {
   takes: ReturnType<typeof takesOf>;
 };
 
-/** A creature's day of food and water, and the rules it was made under. */
 type Night = { day: Settled; rules: NeedsRules };
 
 const SPENT = 'up' as const;
 
-/** The rolls of a preview: every save passes and no dice are rolled. */
+/** Every save passes and no dice are rolled. */
 export const unrolled: Rolls = {
   save: async () => ({ ok: true, total: Number.POSITIVE_INFINITY }),
   sleepless: async () => ({ ok: true, total: Number.POSITIVE_INFINITY }),
   rest: async () => ({ ok: true, total: 0 }),
 };
 
-/** What the game master corrected holds for the first night only. */
+/** The game master's corrections hold for the first night only. */
 const surroundingsOf = (surroundings: Surroundings, night: number): Surroundings =>
   night === 0 ? surroundings : { ...surroundings, corrections: {} };
 
-/** The member after one night: what it is now, and what it carries once the rations that were taken from it are gone. */
 function carried(
   member: Readable,
   after: Sleeper,
@@ -105,7 +98,6 @@ function carried(
   };
 }
 
-/** The creature after the night: its day of food and water over and, when it sleeps, its rest. */
 async function sleep(
   policy: RestPolicy,
   kind: Trip['kind'],
@@ -139,7 +131,6 @@ function mealOf(
   return { rules, wear, diners, cost: rules.dayCost(diners, surroundings) };
 }
 
-/** How each of the members ends the day of food and water: the saves it asks rolled, and what is left of each. */
 async function settleDay(
   rolls: Rolls,
   { rules, wear, diners, cost }: Meal,
@@ -163,7 +154,6 @@ async function settleDay(
   return { ok: true, total: { rules, cost, days, takes: takesOf(rules, cost) } };
 }
 
-/** How a night without sleep ends for a creature that is still alive: the save it asks rolled, and what is left of it. */
 async function endSleepless(
   rolls: Rolls,
   rules: NeedsRules,
@@ -181,7 +171,6 @@ async function endSleepless(
     : rolled;
 }
 
-/** The sum of what leaves each member's equipment, night after night. */
 function addTakes(
   all: Map<string, Record<string, number>>,
   night: ReadonlyMap<string, Readonly<Record<string, number>>>,
@@ -193,17 +182,15 @@ function addTakes(
   }
 }
 
-/** The group between two nights: who they are now, what each has counted of food and water, and the nights each has gone without a long rest. */
 type Group = {
   members: readonly Readable[];
   wear: ReadonlyMap<string, NeedsWear>;
   streaks: ReadonlyMap<string, number>;
 };
 
-/** What became of a creature in a night, and the nights in a row it has gone without a long rest after it. */
+/** `sleeplessNights`: in a row without a long rest, after this one. */
 type Outcome = Pick<Rested, 'after' | 'day' | 'sleepless'> & { sleeplessNights: number };
 
-/** What a night leaves: the group for the next one, what became of each, and what they ate and drank when it is counted. */
 type Closed = {
   group: Group;
   outcomes: ReadonlyMap<string, Outcome>;
@@ -211,7 +198,6 @@ type Closed = {
   somebodyDied: boolean;
 };
 
-/** How one night goes for one creature: its day of food and water is over, and it sleeps or does not. */
 async function passNight(
   { policy, trip, rolls }: TravelInput,
   sleepRules: NeedsRules | null,
@@ -284,7 +270,6 @@ async function closeNight(
   };
 }
 
-/** Who would die or might in the night that comes. */
 const endangeredIn = (
   { members }: Group,
   sleepRules: NeedsRules | null,
@@ -298,12 +283,7 @@ const endangeredIn = (
     )
     .map(({ characterId }) => characterId);
 
-/**
- * Closes the nights of a trip one after another, each on what the one before left: the rations and waterskins that
- * went, the hunger and thirst that stayed, the exhaustion and the hit points. Nothing is written. It stops before the
- * night in which somebody would die or might, unless the game master accepted it, and after the night in which
- * somebody does. The same dice are rolled for the same night of the same person, so doing it again meets them.
- */
+/** Stops before a possible death unless accepted, and after a death. Writes nothing. */
 export async function travel(
   input: TravelInput,
 ): Promise<{ ok: true; travel: Travel } | { ok: false; error: CombatRollFailure }> {

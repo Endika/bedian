@@ -29,7 +29,7 @@ type Ordered = {
 export type SupabaseGameLogApi = {
   functions: { invoke(name: 'table', options: { body: Record<string, unknown> }): Reply<unknown> };
   rpc(fn: ExportFunction): Reply<unknown>;
-  /** Row level security decides what comes back: only the events the person may read. */
+  /** Row level security: only events the person may read. */
   from(table: 'game_events'): { select(columns: typeof EVENT_COLUMNS): Rows };
 };
 

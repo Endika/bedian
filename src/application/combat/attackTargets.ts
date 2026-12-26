@@ -9,11 +9,10 @@ export type TargetChoice = {
   name: string;
   label: string;
   feet: number;
-  /** Of the side of the actor: hitting it takes a second choice. */
+  /** On the actor's side: hitting it takes a second choice. */
   allied: boolean;
 };
 
-/** What a creature must be for a feature that touches it. */
 export type Touch = 'hurt' | 'poisoned';
 
 const TOUCH_FEET = 5;
@@ -23,7 +22,7 @@ const FITS: Readonly<Record<Touch, (token: BoardToken) => boolean>> = {
   poisoned: ({ conditions }) => conditions.includes('poisoned'),
 };
 
-/** Those that are no foe that it can touch and that need it, itself the first and then the nearest. */
+/** Itself first, then the nearest. */
 export function touchChoices(
   actor: BoardToken,
   tokens: readonly BoardToken[],
@@ -56,7 +55,6 @@ export function touchChoices(
 const isDown = (token: BoardToken): boolean =>
   token.hpState === 'down' || (token.hpCurrent !== null && token.hpCurrent <= 0);
 
-/** 0 for those of the other side, 1 for the neutral ones, 2 for those of the actor's own side. */
 const rankOf = (actor: BoardToken, token: BoardToken): 0 | 1 | 2 => {
   if (token.side === (actor.side === 'party' ? 'foe' : 'party')) return 0;
   return token.side === 'neutral' ? 1 : 2;
@@ -64,11 +62,7 @@ const rankOf = (actor: BoardToken, token: BoardToken): 0 | 1 | 2 => {
 
 const WORDS = [null, SIDE_WORDS.neutral, ALLY_WORD] as const;
 
-/**
- * The creatures in view that `actor` may attack: any but itself, the fallen and scenery. Those of the other
- * side come first, then the neutral ones and then the actor's own side, the nearest first in each group,
- * and all but the first say what they are in words. The board is the viewer's, so a creature they do not see is not here.
- */
+/** The board is the viewer's, so unseen creatures are never offered. */
 export function targetChoices(
   actor: BoardToken,
   tokens: readonly BoardToken[],

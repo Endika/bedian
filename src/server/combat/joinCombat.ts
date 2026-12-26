@@ -27,26 +27,20 @@ export type JoinError =
   | 'unavailable'
   | CombatRollFailure;
 
-/** `joined` is how many creatures were added; none when every one of them was in the order already. */
+/** `joined` is 0 when all were already in the order. */
 export type JoinReply =
   { ok: true; combatId: string; joined: number } | { ok: false; error: JoinError };
 
-/** What a creature that is in the order already is to the new one when they tie on everything: it goes first. */
+/** A creature already in the order goes first on a full tie. */
 const TIEBREAK_MAX = 1_000_000;
 
-/** The creatures that are added; none is surprised when it does not say. */
+/** `surprised` defaults to none. */
 export type JoinRequest = Omit<StartRequest, 'surprised'> &
   Partial<Pick<StartRequest, 'surprised'>>;
 
 type Entry = InitiativeEntry & ({ rolled: RolledGroup } | { rolled: null; rows: NewCombatant[] });
 
-/**
- * Adds creatures to the combat that is on, for whoever runs it: they roll initiative as at the start (identical ones
- * once, together) and take their place in the order, ahead of the creatures that tie with them; the order of the others
- * does not change and the turn stays with whoever has it. The rolls come from the request, so asking again meets the
- * same rolls, and a request whose creatures are all in the order already is the same one asked again: it says
- * so and does nothing. A creature that is in and another that is not is refused, as is one that has fallen or died.
- */
+/** Asking again for creatures already in does nothing. */
 export function createCombatJoin(deps: BeginDeps) {
   const { store, combats, seats, combatFor, rng, sha256 } = deps;
 

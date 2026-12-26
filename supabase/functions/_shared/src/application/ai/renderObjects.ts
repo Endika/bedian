@@ -7,7 +7,7 @@ import { propBox } from '../../domain/board/props.ts';
 import { quote } from './promptText.ts';
 import type { SceneView } from './SceneView.ts';
 
-/** The most objects the scene lists: the nearest to the party, so a big map keeps the scene short. */
+/** The nearest to the party, to keep the scene short. */
 export const MAX_SCENE_PROPS = 30;
 
 const COVER_TEXT: Readonly<Record<Cover, string>> = {
@@ -22,11 +22,7 @@ const distanceToParty = (prop: PlacedProp, party: readonly BoardToken[]): number
     ? 0
     : Math.min(...party.map((token) => cellsBetween(token, { x: prop.x, y: prop.y, size: 1 })));
 
-/**
- * The objects of the scene, each with the id the game master may name it by, its top left cell, its
- * size once turned, the cover it gives and what it blocks. Only the nearest to the party are written, by
- * position, and the heading says when others are left out.
- */
+/** With the ids the game master names them by; the heading says when others are left out. */
 export function renderObjects(scene: SceneView): string[] {
   const known =
     scene.props?.flatMap((prop) => {

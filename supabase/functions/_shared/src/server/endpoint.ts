@@ -1,7 +1,6 @@
 // Generated from src/server/endpoint.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { bearerJwt, createResponder, parseJson, readLimited } from './http.ts';
 
-/** What each refusal is as an HTTP status, the same whichever function gives it. */
 const STATUS_OF = {
   invalid_request: 400,
   invalid_spec: 400,
@@ -99,26 +98,25 @@ const STATUS_OF = {
 type Refusal = {
   ok: false;
   error: keyof typeof STATUS_OF;
-  /** The rule a refused move broke, and the step that broke it. */
+  /** The broken rule of a refused move, and the step that broke it. */
   reason?: string;
   step?: number;
-  /** Which spend cap was met. */
   scope?: string;
 };
 
 export type RequestHandler = (userId: string, body: unknown) => Promise<{ ok: true } | Refusal>;
 
 type Endpoint<Route extends string> = {
-  /** The one web origin allowed to call the function from a browser. */
+  /** The only web origin allowed from a browser. */
   allowedOrigin: string;
-  /** The id of the person a JWT belongs to, or null if it is not a valid session. */
+  /** Null if not a valid session. */
   authenticate(jwt: string): Promise<string | null>;
   maxBodyBytes: number;
-  /** One handler for each last part of the path, or a single one whatever the path. */
+  /** One per last path segment, or one for any path. */
   handlers: Readonly<Record<Route, RequestHandler>> | RequestHandler;
-  /** Headers of every answer, for the functions whose answers must not be cached. */
+  /** For answers that must not be cached. */
   headers?: Record<string, string>;
-  /** Told the route and the code of each fault of the server, never what was asked. The model tells its own. */
+  /** Gets the route and fault code, never what was asked. */
   onFault(code: string): void;
 };
 
@@ -131,10 +129,7 @@ function handlerFor(
   return Object.entries(handlers).find(([route]) => route === last) ?? null;
 }
 
-/**
- * Turns the requests to a function into responses: who asks, what they send and the handler of the route. A refusal
- * carries its short code and, at most, what `Refusal` lists: never a message, a table or a provider.
- */
+/** A refusal never carries a message, a table or a provider. */
 export function createEndpoint<Route extends string>(endpoint: Endpoint<Route>) {
   const { preflight, json } = createResponder(endpoint.allowedOrigin, endpoint.headers);
   const refuse = ({ error, reason, step, scope }: Omit<Refusal, 'ok'>) =>
@@ -166,7 +161,6 @@ export function createEndpoint<Route extends string>(endpoint: Endpoint<Route>) 
   };
 }
 
-/** A handler that answers with what `handle` keeps in `key`, and nothing around it. */
 export const answerWith =
   <Key extends string>(
     key: Key,

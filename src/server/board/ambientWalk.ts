@@ -9,9 +9,7 @@ import { observe } from './sight';
 
 export type BoardWalkerDeps = {
   walks: WalkStore;
-  /** The library of scripts: what each townsperson does. */
   scripts: readonly AmbientScript[];
-  /** The people of the campaign, who do what their own scripts say. */
   townsfolk: Pick<Townsfolk, 'ofCampaign'>;
   movementFor: ByProfile<MovementPolicy>;
   visionFor: ByProfile<VisionPolicy>;
@@ -19,12 +17,7 @@ export type BoardWalkerDeps = {
 
 export type AmbientWalkDeps = BoardWalkerDeps & { boards: BoardReader };
 
-/**
- * Walks the townsfolk of a loaded board for one round, by rule: the plan of `planWalks` is written with what
- * the party sees once they have moved, in one step that moves the board exactly one version, whether somebody
- * walked or not. `again` walks them although the answer of the turn was walked for already, as a press of the
- * game master asks. A rule profile this server does not know throws.
- */
+/** One version move even if nobody walks; an unknown profile throws. */
 export function createBoardWalker({
   walks,
   scripts,
@@ -56,11 +49,7 @@ export function createBoardWalker({
   };
 }
 
-/**
- * Walks the townsfolk of a board for one round at the step of a turn: nobody is asked, there is no person nor
- * model in it, so there is no check of a role. A board that is not there is left alone. A failure throws, and
- * the caller decides that the table can do without the walk.
- */
+/** No role check: no person asks. It throws, and the caller decides what then. */
 export function createAmbientWalk({ boards, ...deps }: AmbientWalkDeps) {
   const walk = createBoardWalker(deps);
   return async (boardId: string): Promise<void> => {

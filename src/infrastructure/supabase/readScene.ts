@@ -30,21 +30,19 @@ import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables';
 import { lastingEffectsOf } from './serverLastingEffects';
 import { tableSettingsFromRow } from './tableSettingsRow';
 
-/** What the scene reads of the days of a table: the day it is on and who is in the short rest that is open. */
 export type RestReader = Pick<RestTableReader & RestLedger, 'day' | 'window'>;
 
 export type SceneReaders = { api: ServerSceneApi; profiles: RuleProfiles; rests: RestReader };
 
-/** Somebody of the party on the board, whether a person or the AI plays them. */
+/** A person or an AI companion. */
 export type Seated = {
   character: Character;
   token: BoardToken;
   companion: boolean;
-  /** The spell it keeps up; none for one that concentrates on nothing. */
   concentration?: Concentration | undefined;
 };
 
-/** Whether the party has seen or remembers a cell of the map, by index. It is read the first time it is asked for. */
+/** By cell index; read on first use. */
 type PartyMemory = () => Promise<(index: number) => boolean>;
 
 export type SceneData = {
@@ -56,11 +54,11 @@ export type SceneData = {
   map: GroundMap;
   known: PartyMemory;
   seated: Seated[];
-  /** Whether the table has any session: with none there are no summaries to ask for. */
+  /** With no session there are no summaries to ask for. */
   hasSessions: boolean;
 };
 
-/** Reads a character as it plays at the table: a homebrew item that does not count there does nothing special. */
+/** A homebrew item that does not count here does nothing special. */
 async function tableReader(
   api: ServerHomebrewApi,
   campaignId: string,
@@ -78,7 +76,6 @@ async function tableReader(
   return (character) => characterAtTable(character, tableOf(character.id), homebrew, profile);
 }
 
-/** The party on the board: the tokens that bear a sheet of the table, with the character as it plays there. */
 async function seatedAt(
   api: ServerSceneApi,
   campaignId: string,
@@ -139,7 +136,7 @@ const doorsSeen = async (
 ): Promise<string> =>
   hasDoors(map) ? describeDoors(map, tokens.filter(looksForParty), await known()) : '';
 
-/** The name of whoever rolled, for those who play a single character. */
+/** Only for those who play a single character. */
 const rollersOf = (rolls: readonly RollMessage[], seated: readonly Seated[]) =>
   new Map(
     rolls.flatMap(({ actorId }) => {
@@ -148,10 +145,7 @@ const rollersOf = (rolls: readonly RollMessage[], seated: readonly Seated[]) =>
     }),
   );
 
-/**
- * Everything both readers of a board share: the snapshot of the map, the tokens, the public rolls
- * and the sheets of the party, or null when the board, the campaign or its profile is not there.
- */
+/** Null when the board, campaign or profile is not there. */
 export async function readScene(
   { api, profiles, rests }: SceneReaders,
   campaignId: string,
@@ -203,7 +197,7 @@ export async function readScene(
   };
 }
 
-/** The one character of the person who is not a companion, or null when they have none or several. */
+/** Null when they have none or several. */
 export function soleCharacterOf(seated: readonly Seated[], userId: string): Character | null {
   const own = seated.filter(({ token, companion }) => !companion && token.ownerId === userId);
   return own.length === 1 ? (own[0] as { character: Character }).character : null;

@@ -16,7 +16,6 @@ import type { Fighter, Fighters } from './ports.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isDying } from './standing.ts';
 
-/** What the game master does to a creature, in a combat or out of one. */
 export type EffectRequest =
   | { kind: 'damage'; tokenId: string; amount: number; damageTypeId: string | null }
   | { kind: 'heal'; tokenId: string; amount: number }
@@ -25,12 +24,12 @@ export type EffectRequest =
   | { kind: 'check'; tokenId: string; dice: string; reason: string; secret: boolean }
   | ({ kind: 'save'; tokenId: string } & SaveEffect);
 
-/** A saving throw that nobody causes: what it is called, what it asks for, and what a failure does. */
+/** Nobody causes it. */
 export type SaveEffect = {
   label: string;
   abilityId: AbilityId;
   dc: number;
-  /** The notation of the damage a failure does, or null when it does none. */
+  /** Null when a failure does none. */
   damage: string | null;
   damageTypeId: string | null;
   halfOnSuccess: boolean;
@@ -56,19 +55,18 @@ export type EffectResult = Readonly<Record<string, string | number | boolean | n
 export type EffectPlanReply =
   { ok: true; plan: Plan<EffectResult> } | { ok: false; error: EffectError };
 
-/** What an effect is worked out with: the board as it is now, the rules, and the means to roll and to name the lines. */
 export type EffectContext = {
   actor: EventActor;
   policy: CombatPolicy;
   board: LoadedBoard;
   fighters: Fighters;
-  /** The conditions a token may carry, in the order they are kept, or null for a profile that has none. */
+  /** In the order they are kept; null for a profile with none. */
   conditions: readonly string[] | null;
   roll: RollDice;
   nextId(): Promise<string>;
 };
 
-/** The longest notation a line of the record holds. */
+/** The longest a record line holds. */
 const MAX_SPEC = 64;
 
 const done = (
@@ -77,7 +75,6 @@ const done = (
 
 const refuse = (error: EffectError): EffectPlanReply => ({ ok: false, error });
 
-/** The token that counts hit points and may be hurt or healed, or why it cannot be. */
 function livingTarget(token: BoardToken): EffectError | null {
   if (token.copyOf !== null) return 'invalid_target';
   if (token.hpCurrent === null || token.hpMax === null) return 'no_hit_points';
@@ -234,12 +231,7 @@ async function save(
   });
 }
 
-/**
- * What the game master does to a creature, worked out and ready to be written once; nothing is written here. Damage
- * and healing are the amounts the game master gives, already counted (defences are not applied again), and follow the
- * rules of the profile: temporary hit points, falling, dying, being revived. A condition is switched on or off, one that
- * already is as asked is refused, and so is a creature that cannot be hurt, healed or stabilised.
- */
+/** Amounts are final: defences are not applied again. */
 export async function planEffect(
   ctx: EffectContext,
   request: EffectRequest,

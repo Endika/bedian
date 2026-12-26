@@ -57,7 +57,7 @@ async function answer<T>(asked: () => Reply, parse: Parser<T>): Promise<EndingRe
   }
 }
 
-/** The end of an adventure over the database, which checks who asks and does it all at once. */
+/** The database checks who asks and does it all at once. */
 export const createSupabaseEnding = (api: SupabaseEndingApi): EndingGateway => ({
   read: (campaignId) =>
     answer(() => api.rpc('campaign_ending', { p_campaign: campaignId }), endingOf),
