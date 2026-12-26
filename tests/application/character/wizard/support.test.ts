@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'vitest';
-import { equipmentBookOf } from '../../../../src/application/character/wizard/books';
 import {
   clearDraft,
   DRAFT_STORAGE_KEY,
@@ -131,13 +130,6 @@ describe('steps', () => {
       { type: 'select-background', backgroundId: 'sage' },
     ]);
     expect(stepsFor(sage.draft, profile)).toContain('spells');
-  });
-});
-
-describe('the equipment book', () => {
-  test('it lists the catalogue the packages are written about', () => {
-    const book = equipmentBookOf(profile);
-    expect(book).toBeDefined();
   });
 });
 

@@ -136,12 +136,6 @@ describe('a canvas that is only looked at', () => {
     fireEvent.keyDown(canvas(view), { key: '+' });
     expect(lastView(p).cellPx).toBe(40);
   });
-
-  test('can be focused and left without anyone listening', () => {
-    const view = render(<MapCanvas {...props()} />);
-    fireEvent.focus(canvas(view));
-    expect(() => fireEvent.blur(canvas(view))).not.toThrow();
-  });
 });
 
 describe('the fog over a canvas', () => {

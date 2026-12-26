@@ -382,20 +382,18 @@ describe('taking the group to a scene', () => {
   const bringButton = (title: string) =>
     within(card(title)).getByRole('button', { name: /^Llevar al grupo aquí/ }) as HTMLButtonElement;
 
-  async function bring(board: Stub, seated: Seat) {
+  async function bring() {
     await cards();
     await within(card('El puerto')).findByRole('img');
-    void board;
     await act(async () => {
       fireEvent.click(bringButton('El puerto'));
     });
-    return seated;
   }
 
   test('goes to the map, moves the party, notes the scene and marks the card', async () => {
     const seated = await seat();
     const board = await open(seated);
-    await bring(board, seated);
+    await bring();
     await waitFor(() =>
       expect(within(card('El puerto')).getByText('El grupo está aquí')).toBeTruthy(),
     );
@@ -463,8 +461,8 @@ describe('taking the group to a scene', () => {
       ...seated.dossiers,
       setCurrentScene: async () => ({ ok: false as const, error: 'network' as const }),
     };
-    const board = await open(seated, { dossiers: noting as never });
-    await bring(board, seated);
+    await open(seated, { dossiers: noting as never });
+    await bring();
     expect(await screen.findByText(/No hemos podido apuntarla/)).toBeTruthy();
     expect(screen.queryByText('El grupo está aquí')).toBeNull();
   });
@@ -481,7 +479,7 @@ describe('taking the group to a scene', () => {
       maps: seated.maps,
       board: board as never,
     });
-    await bring(board, seated);
+    await bring();
     expect(await screen.findByText(groupArrivedMessage(3))).toBeTruthy();
     expect(board.gather).toHaveBeenCalledWith(NEW_BOARD, 2);
     expect(within(card('El puerto')).getByText('El grupo está aquí')).toBeTruthy();
@@ -499,7 +497,7 @@ describe('taking the group to a scene', () => {
       maps: seated.maps,
       board: board as never,
     });
-    await bring(board, seated);
+    await bring();
     expect(await screen.findByText(/Ese mapa ya no está en tu biblioteca/)).toBeTruthy();
     expect(screen.queryByText('El grupo está aquí')).toBeNull();
   });
