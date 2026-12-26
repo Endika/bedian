@@ -6,9 +6,8 @@ const { spells } = JSON.parse(readFileSync('src/content/srd-5.2/spells.json', 'u
   spells: { id: string }[];
 };
 
-test('every illustration is of a SRD spell', () => {
-  const ids = new Set(spells.map(({ id }) => id));
-  expect(ILLUSTRATED_SPELLS.filter((id) => !ids.has(id))).toStrictEqual([]);
+test('every SRD spell has an illustration, and nothing else has', () => {
+  expect([...ILLUSTRATED_SPELLS].sort()).toStrictEqual(spells.map(({ id }) => id).sort());
 });
 
 test('every illustration has its file and no file is left over', () => {
