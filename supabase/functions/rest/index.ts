@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
+import { connect } from '../_runtime/project.ts';
 import { castSpell } from '../_shared/src/application/character/castSpell.ts';
 import type { RestRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
@@ -31,11 +31,9 @@ import {
   createServerSettings,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
-import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
-import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import { createCastHandler } from '../_shared/src/server/rest/castHandler.ts';
 import { createApplyHandler } from '../_shared/src/server/rest/restApply.ts';
 import { MAX_BODY_BYTES } from '../_shared/src/server/rest/restBody.ts';
@@ -47,25 +45,10 @@ import {
 } from '../_shared/src/server/rest/restHandler.ts';
 import { createPreviewHandler } from '../_shared/src/server/rest/restPreview.ts';
 
-let env: ReturnType<typeof readFunctionEnv>;
-try {
-  env = readFunctionEnv((name) => Deno.env.get(name));
-} catch {
-  console.error('rest: the function is not configured');
-  throw new Error('rest: the function is not configured');
-}
-
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
-// The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(
-  env.url,
-  env.serviceRoleKey,
-  noSession,
-) as unknown as ServerCampaignAccessApi &
-  ServerRestApi &
-  ServerRollsApi &
-  ServerAwardApi &
-  ServerCampaignApi;
+const project = connect('rest');
+const admin = project.admin<
+  ServerCampaignAccessApi & ServerRestApi & ServerRollsApi & ServerAwardApi & ServerCampaignApi
+>();
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const store = composeRestStore(admin, profiles);
@@ -89,16 +72,10 @@ const { onFault } = observing('rest');
 
 Deno.serve(
   createEndpoint<RestRoute>({
-    allowedOrigin: env.allowedOrigin,
+    allowedOrigin: project.allowedOrigin,
     onFault,
     maxBodyBytes: MAX_BODY_BYTES,
-    authenticate: (jwt) =>
-      createAuthenticator(
-        createClient(env.url, env.anonKey, {
-          ...noSession,
-          global: { headers: { Authorization: `Bearer ${jwt}` } },
-        }).auth,
-      )(jwt),
+    authenticate: project.authenticate,
     handlers: {
       view: createViewHandler({ roles, store, restFor, needsFor }),
       preview: createPreviewHandler({ roles, store, restFor, needsFor }),

@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
+import { connect } from '../_runtime/project.ts';
 import type { AssetsRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { createR2ObjectStorage } from '../_shared/src/infrastructure/r2/r2ObjectStorage.ts';
 import {
@@ -13,14 +13,12 @@ import { runStorageCheck } from '../_shared/src/server/assets/probe.ts';
 import { createSignUrlsHandler } from '../_shared/src/server/assets/signUrlsHandler.ts';
 import { createTidyHandler } from '../_shared/src/server/assets/tidyHandler.ts';
 import { createUploadUrlHandler } from '../_shared/src/server/assets/uploadUrlHandler.ts';
-import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
-import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
-let env: ReturnType<typeof readFunctionEnv>;
+const project = connect('assets');
+
 let r2: ReturnType<typeof readR2Env>;
 try {
-  env = readFunctionEnv((name) => Deno.env.get(name));
   r2 = readR2Env((name) => Deno.env.get(name));
 } catch (error) {
   // These messages name a missing variable and carry no value.
@@ -30,9 +28,7 @@ try {
   throw new Error('assets: the function is not configured');
 }
 
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
-// The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerAssetsApi;
+const admin = project.admin<ServerAssetsApi>();
 
 const store = createServerAssetStore(admin);
 const storage = createR2ObjectStorage(
@@ -49,17 +45,11 @@ const { onFault } = observing('assets');
 
 Deno.serve(
   createEndpoint<AssetsRoute>({
-    allowedOrigin: env.allowedOrigin,
+    allowedOrigin: project.allowedOrigin,
     onFault,
     maxBodyBytes: 4096,
     headers: { 'Cache-Control': 'no-store' },
-    authenticate: (jwt) =>
-      createAuthenticator(
-        createClient(env.url, env.anonKey, {
-          ...noSession,
-          global: { headers: { Authorization: `Bearer ${jwt}` } },
-        }).auth,
-      )(jwt),
+    authenticate: project.authenticate,
     handlers: {
       'upload-url': createUploadUrlHandler({
         store,

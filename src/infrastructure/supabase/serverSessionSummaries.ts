@@ -1,6 +1,6 @@
 import type { SessionLine } from '../../application/ai/sessionTranscript';
 import { gameEventFromRow } from '../../application/gamelog/GameEvent';
-import { isObject } from '../../domain/shared/schema';
+import { isObject, literal, readOrNull } from '../../domain/shared/schema';
 import { isUuid } from '../../server/ids';
 import type {
   ClaimResult,
@@ -52,13 +52,7 @@ async function read(reply: Reply<unknown>): Promise<unknown> {
   return error ? failed() : data;
 }
 
-const NOTHING_TO_DO: ReadonlySet<unknown> = new Set<NothingToDo>([
-  'busy',
-  'by_hand',
-  'settled',
-  'open',
-  'missing',
-]);
+const readNothingToDo = literal<NothingToDo>('busy', 'by_hand', 'settled', 'open', 'missing');
 
 function claimOf(value: unknown): ClaimResult {
   if (!isObject(value)) return failed();
@@ -75,10 +69,10 @@ function claimOf(value: unknown): ClaimResult {
       claim: { leaseId: value.lease_id, fromSeq: value.from_seq, toSeq: value.to_seq },
     };
   }
-  return NOTHING_TO_DO.has(value.status) ? { status: value.status as NothingToDo } : failed();
+  return { status: readOrNull(readNothingToDo, value.status) ?? failed() };
 }
 
-const FINISHED: ReadonlySet<unknown> = new Set<FinishedState>(['ready', 'empty']);
+const readFinished = literal<FinishedState>('ready', 'empty');
 
 export function createServerSessionSummaries(api: ServerSessionApi): SummaryStore {
   return {
@@ -106,7 +100,7 @@ export function createServerSessionSummaries(api: ServerSessionApi): SummaryStor
         }),
       );
       if (state === null) return null;
-      return FINISHED.has(state) ? (state as FinishedState) : failed();
+      return readOrNull(readFinished, state) ?? failed();
     },
 
     async fail(campaignId, number, leaseId, error) {

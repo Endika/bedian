@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { background, observing } from '../_runtime/observing.ts';
+import { connect } from '../_runtime/project.ts';
 import { composeFoundReader, composeRoomsReader } from '../_shared/src/composition/boardTraps.ts';
 import { composeCombatReader } from '../_shared/src/composition/combatReader.ts';
 import { composeGm } from '../_shared/src/composition/composeGm.ts';
@@ -57,50 +57,42 @@ import {
   GM_CALL_TIMEOUT_MS,
   GM_MAX_OUTPUT_TOKENS,
 } from '../_shared/src/server/ai/gmTurnHandler.ts';
-import { readFunctionEnv } from '../_shared/src/server/env.ts';
 import {
   SUMMARY_CALL_TIMEOUT_MS,
   SUMMARY_MAX_OUTPUT_TOKENS,
 } from '../_shared/src/server/session/summaryHandler.ts';
 
-let env: ReturnType<typeof readFunctionEnv>;
-try {
-  env = readFunctionEnv((name) => Deno.env.get(name));
-} catch {
-  console.error('gm: the function is not configured');
-  throw new Error('gm: the function is not configured');
-}
-
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
-// The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
-  ServerCampaignAccessApi &
-  ServerCampaignBoardsApi &
-  ServerBoardCreatorApi &
-  ServerWalkApi &
-  ServerRollsApi &
-  ServerSpendApi &
-  ServerCampaignApi &
-  ServerProposalApi &
-  ServerGameLogApi &
-  ServerSceneApi &
-  ServerTurnApi &
-  ServerRoundApi &
-  ServerMapApi &
-  ServerPlaceApi &
-  ServerCombatApi &
-  ServerFightersApi &
-  ServerConcentrationApi &
-  ServerLastingApi &
-  ServerVitalsApi &
-  ServerSessionApi &
-  ServerNotesApi &
-  ServerTrapApi &
-  ServerSearchApi &
-  ServerRestApi &
-  ServerStoryApi &
-  ServerGiftApi &
-  ServerAwardApi;
+const project = connect('gm');
+const admin = project.admin<
+  ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCampaignBoardsApi &
+    ServerBoardCreatorApi &
+    ServerWalkApi &
+    ServerRollsApi &
+    ServerSpendApi &
+    ServerCampaignApi &
+    ServerProposalApi &
+    ServerGameLogApi &
+    ServerSceneApi &
+    ServerTurnApi &
+    ServerRoundApi &
+    ServerMapApi &
+    ServerPlaceApi &
+    ServerCombatApi &
+    ServerFightersApi &
+    ServerConcentrationApi &
+    ServerLastingApi &
+    ServerVitalsApi &
+    ServerSessionApi &
+    ServerNotesApi &
+    ServerTrapApi &
+    ServerSearchApi &
+    ServerRestApi &
+    ServerStoryApi &
+    ServerGiftApi &
+    ServerAwardApi
+>();
 
 const { telemetry, log } = observing('gm');
 
@@ -209,12 +201,8 @@ Deno.serve(
     prices: PRICES,
     log,
     telemetry,
-    authApiFor: (jwt) =>
-      createClient(env.url, env.anonKey, {
-        ...noSession,
-        global: { headers: { Authorization: `Bearer ${jwt}` } },
-      }).auth,
-    allowedOrigin: env.allowedOrigin,
+    authApiFor: project.authApiFor,
+    allowedOrigin: project.allowedOrigin,
     background,
     leaseSeconds: LEASE_SECONDS,
     modelConfigured,

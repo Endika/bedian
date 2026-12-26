@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
+import { connect } from '../_runtime/project.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeConcentration } from '../_shared/src/composition/concentration.ts';
 import { composeTurnFlow } from '../_shared/src/composition/turnFlow.ts';
@@ -42,7 +42,6 @@ import {
   createServerSettings,
   type ServerRollsApi,
 } from '../_shared/src/infrastructure/supabase/serverRollStore.ts';
-import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { withSheetHitPoints } from '../_shared/src/server/board/sheetHitPoints.ts';
 import { createActHandler } from '../_shared/src/server/combat/actHandler.ts';
 import { createCombatRoller, silentRollEvents } from '../_shared/src/server/combat/combatRoller.ts';
@@ -53,26 +52,18 @@ import { createStartHandler } from '../_shared/src/server/combat/startHandler.ts
 import { createViewHandler } from '../_shared/src/server/combat/viewHandler.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
-import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
-let env: ReturnType<typeof readFunctionEnv>;
-try {
-  env = readFunctionEnv((name) => Deno.env.get(name));
-} catch {
-  console.error('combat: the function is not configured');
-  throw new Error('combat: the function is not configured');
-}
-
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
-// The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
-  ServerCampaignAccessApi &
-  ServerCombatApi &
-  ServerFightersApi &
-  ServerConcentrationApi &
-  ServerLastingApi &
-  ServerRollsApi &
-  ServerVitalsApi;
+const project = connect('combat');
+const admin = project.admin<
+  ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCombatApi &
+    ServerFightersApi &
+    ServerConcentrationApi &
+    ServerLastingApi &
+    ServerRollsApi &
+    ServerVitalsApi
+>();
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
@@ -115,16 +106,10 @@ const flow = composeTurnFlow(admin, { store, combats, fighters, roller, sha256 }
 
 Deno.serve(
   createEndpoint<CombatRoute>({
-    allowedOrigin: env.allowedOrigin,
+    allowedOrigin: project.allowedOrigin,
     onFault,
     maxBodyBytes: 4096,
-    authenticate: (jwt) =>
-      createAuthenticator(
-        createClient(env.url, env.anonKey, {
-          ...noSession,
-          global: { headers: { Authorization: `Bearer ${jwt}` } },
-        }).auth,
-      )(jwt),
+    authenticate: project.authenticate,
     handlers: {
       start: createStartHandler({
         store,

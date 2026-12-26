@@ -1,5 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
+import { connect } from '../_runtime/project.ts';
 import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
@@ -83,7 +83,6 @@ import {
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
 import type { ServerWalkApi } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
 import { createServerWalkStore } from '../_shared/src/infrastructure/supabase/serverWalkStore.ts';
-import { createAuthenticator } from '../_shared/src/server/auth.ts';
 import { createActivateHandler } from '../_shared/src/server/board/activateHandler.ts';
 import { createAmbientHandler } from '../_shared/src/server/board/ambientHandler.ts';
 import { createBoardWalker } from '../_shared/src/server/board/ambientWalk.ts';
@@ -125,34 +124,26 @@ import { createInCombat } from '../_shared/src/server/combat/inCombat.ts';
 import { createWalkReactions } from '../_shared/src/server/combat/opportunity.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
-import { readFunctionEnv } from '../_shared/src/server/env.ts';
 
-let env: ReturnType<typeof readFunctionEnv>;
-try {
-  env = readFunctionEnv((name) => Deno.env.get(name));
-} catch {
-  console.error('board: the function is not configured');
-  throw new Error('board: the function is not configured');
-}
-
-const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
-// The structural check of supabase-js's generic query builder is too deep, as in the web client.
-const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as ServerBoardApi &
-  ServerCampaignAccessApi &
-  ServerCampaignApi &
-  ServerCampaignBoardsApi &
-  ServerBoardCreatorApi &
-  ServerWalkApi &
-  ServerMapApi &
-  ServerCastApi &
-  ServerVitalsApi &
-  ServerCombatApi &
-  ServerFightersApi &
-  ServerConcentrationApi &
-  ServerRollsApi &
-  ServerSearchApi &
-  ServerTownsfolkApi &
-  ServerTrapApi;
+const project = connect('board');
+const admin = project.admin<
+  ServerBoardApi &
+    ServerCampaignAccessApi &
+    ServerCampaignApi &
+    ServerCampaignBoardsApi &
+    ServerBoardCreatorApi &
+    ServerWalkApi &
+    ServerMapApi &
+    ServerCastApi &
+    ServerVitalsApi &
+    ServerCombatApi &
+    ServerFightersApi &
+    ServerConcentrationApi &
+    ServerRollsApi &
+    ServerSearchApi &
+    ServerTownsfolkApi &
+    ServerTrapApi
+>();
 const library = createServerMapLibrary(admin);
 const scripts = await loadAmbientScripts();
 const ambientScripts = new Set(scripts.map(({ id }) => id));
@@ -231,16 +222,10 @@ const boardMaking = {
 
 Deno.serve(
   createEndpoint<BoardRoute>({
-    allowedOrigin: env.allowedOrigin,
+    allowedOrigin: project.allowedOrigin,
     onFault,
     maxBodyBytes: 16_384,
-    authenticate: (jwt) =>
-      createAuthenticator(
-        createClient(env.url, env.anonKey, {
-          ...noSession,
-          global: { headers: { Authorization: `Bearer ${jwt}` } },
-        }).auth,
-      )(jwt),
+    authenticate: project.authenticate,
     handlers: {
       move: createMoveHandler({
         store,
