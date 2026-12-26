@@ -26,11 +26,7 @@ import type {
   DossierPlace,
   DossierScene,
 } from '../../../domain/campaign/dossier/Dossier';
-import {
-  type LinkedDossier,
-  linkFoes,
-  linkLegacyDossier,
-} from '../../../domain/campaign/dossier/linkLegacyDossier';
+import { type LinkedDossier, linkFoes } from '../../../domain/campaign/dossier/linkFoes';
 import type { CatalogEntry } from '../../../domain/catalog/CatalogEntry';
 import { ConfirmBar } from '../../maps/ConfirmBar';
 import { useLoad } from '../../pages/compendium/useLoad';
@@ -215,9 +211,8 @@ export function DossierEditor({
   const creatures = () => creaturesOrNone(async () => (await compendium.monsters()).entries);
 
   /** Puts in the form a dossier that comes from outside, linked by its texts. */
-  const load = async (dossier: Dossier, link: typeof linkFoes, message: string) => {
+  const load = (result: LinkedDossier, message: string) => {
     setWriting(true);
-    const result = link(dossier, await creatures());
     setOpenNotice(linkedNotice(result.linked) ?? skippedNotice(result.skipped));
     dispatch({ type: 'restore', dossier: result.dossier });
     setHeard(message);
@@ -305,15 +300,13 @@ export function DossierEditor({
         }}
         onPick={(entry: CatalogEntry) =>
           load(
-            entry.dossier,
-            linkLegacyDossier,
+            { dossier: entry.dossier, linked: [], skipped: null },
             `Se ha cargado el dosier de ${entry.title}: revísalo y guarda cuando quieras.`,
           )
         }
-        onDrafted={(dossier) =>
+        onDrafted={async (dossier) =>
           load(
-            dossier,
-            linkFoes,
+            linkFoes(dossier, await creatures()),
             'El máster ha preparado el dosier: revísalo y guarda cuando quieras.',
           )
         }

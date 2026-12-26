@@ -1,7 +1,8 @@
-import { MAX_LABEL_LENGTH } from '../../board/GridMap';
-import type { Dossier, DossierEncounter, DossierFoe } from './Dossier';
-import { FOE_SEPARATOR, parseFoePart } from './foeText';
-import { MAX_FOE_COUNT, MAX_LINKED, parseDossier } from './parseDossier';
+// Generated from src/domain/campaign/dossier/linkFoes.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
+import { MAX_LABEL_LENGTH } from '../../board/GridMap.ts';
+import type { Dossier, DossierEncounter, DossierFoe } from './Dossier.ts';
+import { FOE_SEPARATOR, parseFoePart } from './foeText.ts';
+import { MAX_FOE_COUNT, MAX_LINKED, parseDossier } from './parseDossier.ts';
 
 /** The part of a compendium creature that is needed to find it by name. */
 export type CreatureName = { id: string; name: string };
@@ -87,10 +88,10 @@ export function linkFoes(dossier: Dossier, creatures: readonly CreatureName[]): 
 }
 
 /**
- * Links the creatures of a dossier written before it had links: one that has none at all, since a
- * dossier with any is returned as it is and a link its owner took away does not come back.
+ * Links the creatures of a dossier that has no link at all, as one written by hand as plain text. A
+ * dossier with any is returned as it is, so a link its owner took away does not come back.
  */
-export const linkLegacyDossier = (
+export const linkUnlinked = (
   dossier: Dossier,
   creatures: readonly CreatureName[],
 ): LinkedDossier =>

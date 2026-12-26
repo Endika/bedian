@@ -1,5 +1,5 @@
 import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
-import type { LinkedDossier } from '../../../domain/campaign/dossier/linkLegacyDossier';
+import type { LinkedDossier } from '../../../domain/campaign/dossier/linkFoes';
 import { MAX_DOSSIER_BYTES } from '../../../domain/campaign/dossier/parseDossier';
 import { andList } from '../../shared/lists';
 import { counted } from '../../shared/plural';
