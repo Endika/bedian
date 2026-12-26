@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { castSpell, isHarmful, readySpells } from '../../../src/application/character/castSpell';
+import {
+  castChoices,
+  castSpell,
+  freeSpellsLeft,
+  isHarmful,
+  readySpells,
+} from '../../../src/application/character/castSpell';
 import type { Character } from '../../../src/domain/character/Character';
 import type { Spell } from '../../../src/domain/rules/RuleProfile';
 import { classLevels, makeCharacter, worn } from '../../domain/character/characterFixtures';
@@ -200,5 +206,58 @@ describe('casting a spell', () => {
     expect(code(wizard({ spentSlots: { '1': 4, '2': 2 } }))).toBe('no_slots_left');
     expect(code(wizard(), 'magic-missile', 3)).toBe('no_slots_left');
     expect(code(wizard({ equipment: [worn('plate-armor')] }))).toBe('armor_blocks');
+  });
+});
+
+describe('the ways to cast a spell now', () => {
+  const ways = (character: Character, id = 'magic-missile') =>
+    castChoices(character, profile).get(id);
+
+  test('are the levels that have a slot left, from its own up, each told once', () => {
+    expect(ways(wizard())).toStrictEqual([
+      { level: 1, slot: true },
+      { level: 2, slot: true },
+    ]);
+    expect(ways(wizard({ spentSlots: { '1': 4 } }))).toStrictEqual([{ level: 2, slot: true }]);
+    expect(ways(wizard({ spentSlots: { '1': 4, '2': 2 } }))).toStrictEqual([]);
+    const both = wizard({ classes: [classLevels('wizard', 1), classLevels('warlock', 3)] });
+    expect(ways(both)).toStrictEqual([
+      { level: 1, slot: true },
+      { level: 2, slot: true },
+    ]);
+  });
+
+  test('leave out the levels below its own', () => {
+    const web = wizard({
+      spells: {
+        byClass: { wizard: { cantripIds: [], preparedIds: ['web'], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(ways(web, 'web')).toStrictEqual([{ level: 2, slot: true }]);
+  });
+
+  test('are none for a cantrip, but the one of a cantrip that is kept up', () => {
+    const guide = wizard({
+      spells: {
+        byClass: { wizard: { cantripIds: ['guidance'], preparedIds: [], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(ways(guide, 'guidance')).toStrictEqual([{ level: 0, slot: false }]);
+    expect(ways(wizard(), 'fire-bolt')).toStrictEqual([]);
+  });
+
+  test('begin with no slot while it can be cast without one', () => {
+    const ranger = makeCharacter({ classes: [classLevels('ranger', 1)] });
+    const most = freeSpellsLeft(ranger, profile)[0]?.left as number;
+    expect(ways(ranger, 'hunters-mark')).toStrictEqual([{ level: 1, slot: false }]);
+    const spent = { ...ranger, spentSlots: { 'free-hunters-mark': most } };
+    expect(ways(spent, 'hunters-mark')).toStrictEqual([{ level: 1, slot: true }]);
+  });
+
+  test('are none in armor that stops it, nor for a spell that is not ready', () => {
+    expect(ways(wizard({ equipment: [worn('plate-armor')] }))).toBeUndefined();
+    expect(ways(wizard(), 'shield')).toBeUndefined();
   });
 });

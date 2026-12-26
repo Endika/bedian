@@ -30,6 +30,6 @@ export type BoardRoute =
 
 export type CombatRoute = 'start' | 'act' | 'end-turn' | 'end' | 'hold' | 'view';
 
-export type RestRoute = 'view' | 'preview' | 'apply' | 'spend' | 'needs' | 'sleep';
+export type RestRoute = 'view' | 'preview' | 'apply' | 'spend' | 'cast' | 'needs' | 'sleep';
 
 export type AssetsRoute = 'upload-url' | 'confirm-upload' | 'sign' | 'tidy' | 'delete-account';

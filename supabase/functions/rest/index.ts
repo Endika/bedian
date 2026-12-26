@@ -1,5 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
+import { castSpell } from '../_shared/src/application/character/castSpell.ts';
 import type { RestRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { createSrdTableProfileSource } from '../_shared/src/infrastructure/character/srdProfileSource.ts';
@@ -11,9 +12,17 @@ import {
   restFor,
 } from '../_shared/src/infrastructure/supabase/restSetup.ts';
 import {
+  createServerAwardStore,
+  type ServerAwardApi,
+} from '../_shared/src/infrastructure/supabase/serverAwardStore.ts';
+import {
   createServerRoles,
   type ServerCampaignAccessApi,
 } from '../_shared/src/infrastructure/supabase/serverCampaignAccess.ts';
+import {
+  createServerCampaignTables,
+  type ServerCampaignApi,
+} from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import type { ServerRestApi } from '../_shared/src/infrastructure/supabase/serverRestStore.ts';
 import {
   createServerMembership,
@@ -27,6 +36,7 @@ import { createCombatRoller, silentRollEvents } from '../_shared/src/server/comb
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
 import { readFunctionEnv } from '../_shared/src/server/env.ts';
+import { createCastHandler } from '../_shared/src/server/rest/castHandler.ts';
 import { createApplyHandler } from '../_shared/src/server/rest/restApply.ts';
 import { MAX_BODY_BYTES } from '../_shared/src/server/rest/restBody.ts';
 import {
@@ -51,7 +61,11 @@ const admin = createClient(
   env.url,
   env.serviceRoleKey,
   noSession,
-) as unknown as ServerCampaignAccessApi & ServerRestApi & ServerRollsApi;
+) as unknown as ServerCampaignAccessApi &
+  ServerRestApi &
+  ServerRollsApi &
+  ServerAwardApi &
+  ServerCampaignApi;
 
 const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const store = composeRestStore(admin, profiles);
@@ -90,6 +104,12 @@ Deno.serve(
       preview: createPreviewHandler({ roles, store, restFor, needsFor }),
       apply: createApplyHandler({ roles, store, restFor, needsFor, roller, sha256 }),
       spend: createSpendHandler({ roles, store, restFor, needsFor, roller, sha256 }),
+      cast: createCastHandler({
+        castSpell,
+        awards: createServerAwardStore(admin),
+        profiles,
+        tables: createServerCampaignTables(admin),
+      }),
       needs: createNeedsHandler({ roles, store, restFor, needsFor }),
       sleep: createSleepHandler({ roles, store, restFor, needsFor }),
     },

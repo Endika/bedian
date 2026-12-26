@@ -9,6 +9,8 @@ import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 export type AwardSheet = {
   readonly character: Character;
   readonly profileId: string;
+  /** The person it belongs to. */
+  readonly ownerId: string;
   readonly updatedAt: string;
 };
 
@@ -21,6 +23,8 @@ export type AwardWrite = Pick<AwardSheet, 'character' | 'updatedAt'> & {
   readonly line: AwardLine;
   /** The spell that the character concentrates on from now on, in place of the one before. */
   readonly concentrates?: Held | undefined;
+  /** The person who casts it from their sheet; without one the line is of the AI game master. */
+  readonly castBy?: string | undefined;
 };
 
 export type AwardStore = {

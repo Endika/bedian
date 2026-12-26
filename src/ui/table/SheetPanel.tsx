@@ -12,6 +12,7 @@ import { useLoad } from '../pages/compendium/useLoad';
 import { useServices } from '../services/ServicesProvider';
 import { GiveHomebrew } from './GiveHomebrew';
 import { RestBlock } from './RestBlock';
+import { useCasting } from './useCasting';
 
 type Props = {
   target: SheetTarget;
@@ -66,6 +67,7 @@ function RestedSheet({
     else setRevision((count) => count + 1);
   };
   useLiveRefresh(campaignId, isNoticeOf('days'), rested);
+  const casting = useCasting(campaignId, target.characterId, rested);
   const played = async () => {
     const { characters } = services;
     const found = await (target.own
@@ -142,6 +144,9 @@ function RestedSheet({
                 origin={origin}
                 table={table.status === 'ready' ? table.data : null}
                 mode={target.own ? 'table' : 'viewing'}
+                casting={
+                  target.own && table.status === 'ready' && table.data.humanGm ? casting : null
+                }
                 onSaved={(updatedAt) => {
                   knows(updatedAt);
                   onSaved?.(updatedAt);

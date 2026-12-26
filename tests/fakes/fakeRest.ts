@@ -1,4 +1,6 @@
 import type {
+  CastError,
+  CastRequest,
   DayConditions,
   HitDiceView,
   JourneyPreview,
@@ -53,6 +55,10 @@ export type FakeRest = RestGateway & {
   spends: SpendRequest[];
   /** The failure only `spend` answers with. */
   spendFailure: RestError | null;
+  /** The spells cast from the sheet, in order. */
+  casts: CastRequest[];
+  /** The failure only `cast` answers with. */
+  castFailure: CastError | null;
   /** What a die that is spent gives. */
   spent: Spent;
 };
@@ -79,6 +85,8 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
     hitDiceAsked: [],
     spends: [],
     spendFailure: null,
+    casts: [],
+    castFailure: null,
     spent: { healed: 6 },
     day: async () =>
       fake.failure === null
@@ -128,6 +136,11 @@ export function createFakeRest(over: Partial<FakeRest> = {}): FakeRest {
       fake.spends.push(request);
       const failure = fake.failure ?? fake.spendFailure;
       return failure === null ? { ok: true, value: fake.spent } : { ok: false, error: failure };
+    },
+    cast: async (request) => {
+      fake.casts.push(request);
+      const failure = fake.failure ?? fake.castFailure;
+      return failure === null ? { ok: true } : { ok: false, error: failure };
     },
     ...over,
   };

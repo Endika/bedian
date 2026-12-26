@@ -255,6 +255,7 @@ export function createUnconfiguredRest(): RestGateway {
     apply: async () => UNAVAILABLE,
     hitDice: async () => UNAVAILABLE,
     spend: async () => UNAVAILABLE,
+    cast: async () => UNAVAILABLE,
   };
 }
 

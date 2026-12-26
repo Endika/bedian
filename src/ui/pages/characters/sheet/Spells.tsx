@@ -1,16 +1,52 @@
+import { type CastChoice, castChoices } from '../../../../application/character/castSpell';
 import type { SheetCounter, SheetSpell } from '../../../../application/character/sheet/sheetSpells';
+import { CAST_AFTER_SAVING } from '../../../../application/rest/castTexts';
 import { andList } from '../../../../application/shared/lists';
 import { PACT_SLOTS, type SlotPool, withSpentSlots } from '../../../../domain/character/spellSlots';
 import { Facts } from '../../compendium/parts';
 import { RichText } from '../../compendium/RichText';
-import type { BlockProps, Change } from './blocks';
+import type { BlockProps, Casting, Change } from './blocks';
+
+const choiceLabel = ({ level, slot }: CastChoice): string =>
+  slot ? `Lanzar con nivel ${level}` : level === 0 ? 'Lanzar' : 'Lanzar sin gastar espacio';
+
+/** What casting needs in the list: how each spell can be cast now, and whether it can be done yet. */
+type Castable = {
+  readonly casting: Casting;
+  readonly choices: ReadonlyMap<string, readonly CastChoice[]>;
+  readonly dirty: boolean;
+};
+
+function CastButtons({ spell, by }: { readonly spell: SheetSpell; readonly by: Castable }) {
+  const { casting, choices, dirty } = by;
+  const ways = choices.get(spell.id) ?? [];
+  if (ways.length === 0) return null;
+  return (
+    <div class="sheet-cast no-print">
+      {ways.map((way) => (
+        <button
+          key={way.level}
+          type="button"
+          class="button button-quiet"
+          aria-label={`${choiceLabel(way)}: ${spell.name}`}
+          disabled={dirty || casting.busy}
+          onClick={() => casting.cast(spell, way.level)}
+        >
+          {choiceLabel(way)}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function SpellList({
   title,
   spells,
+  by = null,
 }: {
   readonly title: string;
   readonly spells: readonly SheetSpell[];
+  readonly by?: Castable | null;
 }) {
   if (spells.length === 0) return null;
   return (
@@ -27,6 +63,7 @@ function SpellList({
               ['Alcance', spell.range],
             ]}
           />
+          {by === null ? null : <CastButtons spell={spell} by={by} />}
           <RichText text={spell.description} />
         </details>
       ))}
@@ -103,8 +140,9 @@ function Counts({
   );
 }
 
-export function Spells({ model, change }: BlockProps) {
+export function Spells({ model, character, profile, change, casting, dirty }: BlockProps) {
   const { groups, slots, counters, atWill, blocked } = model.spellcasting;
+  const by = casting && { casting, dirty, choices: castChoices(character, profile) };
   return (
     <section class="sheet-block" aria-labelledby="sheet-spells">
       <h2 id="sheet-spells">Conjuros</h2>
@@ -118,6 +156,19 @@ export function Spells({ model, change }: BlockProps) {
       {atWill.length === 0 ? null : (
         <p>Sin gastar espacio, siempre que quieras: {andList(atWill)}.</p>
       )}
+      {casting === null ? null : (
+        <>
+          {dirty ? <p class="no-print">{CAST_AFTER_SAVING}</p> : null}
+          <p class="no-print" role="status">
+            {casting.note}
+          </p>
+          {casting.error === null ? null : (
+            <p class="form-error no-print" role="alert">
+              {casting.error}
+            </p>
+          )}
+        </>
+      )}
       {groups.map((group) => (
         <div key={group.id} class="sheet-spell-group">
           <h3>{group.title}</h3>
@@ -128,9 +179,9 @@ export function Spells({ model, change }: BlockProps) {
               ['Ataque con conjuros', group.attackBonus],
             ]}
           />
-          <SpellList title="Trucos" spells={group.cantrips} />
-          <SpellList title="Siempre preparados" spells={group.granted} />
-          <SpellList title="Preparados" spells={group.prepared} />
+          <SpellList title="Trucos" spells={group.cantrips} by={by} />
+          <SpellList title="Siempre preparados" spells={group.granted} by={by} />
+          <SpellList title="Preparados" spells={group.prepared} by={by} />
           <SpellList title="Libro de conjuros" spells={group.spellbook} />
         </div>
       ))}
