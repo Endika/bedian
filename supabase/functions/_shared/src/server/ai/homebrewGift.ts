@@ -2,6 +2,7 @@
 import type { HomebrewItem, HomebrewOrigin } from '../../domain/character/Homebrew.ts';
 import type { HomebrewPolicy } from '../../domain/mechanics/HomebrewPolicy.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { ToolCall } from './gmPorts.ts';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult.ts';
 
@@ -39,7 +40,7 @@ export type HomebrewGiftDeps = {
   readonly readCall: ReadHomebrewCall;
   readonly gifts: GiftStore;
   readonly profiles: { load(profileId: string): Promise<RuleProfile | null> };
-  homebrewFor(profileId: string): HomebrewPolicy | null;
+  homebrewFor: ByProfile<HomebrewPolicy>;
   clock: { now(): Date };
 };
 

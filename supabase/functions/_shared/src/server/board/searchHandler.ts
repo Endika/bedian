@@ -6,6 +6,7 @@ import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { checkLines, groupSees } from '../combat/combatLog.ts';
 import type { CombatRoller } from '../combat/combatRoller.ts';
 import { leftOf, spentWhole } from '../combat/economy.ts';
@@ -64,10 +65,8 @@ export type SearchCoreDeps = {
   combats: CombatStore;
   roller: CombatRoller;
   notice: NoticeDeps;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
+  combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
 };
 

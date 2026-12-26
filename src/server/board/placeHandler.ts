@@ -1,5 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { loadBoardForGm } from './boardAccess';
 import { parsePlaceBody } from './boardBody';
 import { makeNewTokens } from './newTokens';
@@ -34,8 +35,7 @@ export type PlaceHandlerDeps = {
   roles: CampaignRoles;
   roster: CastRoster;
   bestiary: Bestiary;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The slugs of the ambient scripts a token may carry. */
   ambientScripts: ReadonlySet<string>;
   /** The id of a token that is new. */

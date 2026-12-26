@@ -3,6 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { CONCENTRATING } from '../../domain/board/tokenConditions.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, BoardStore, LoadedBoard } from '../board/ports.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type { CombatEvent, CombatStore, Fighter, Fighters, TokenChange } from './ports.ts';
@@ -35,7 +36,7 @@ export type ConcentrationDeps = {
   concentrations: ConcentrationStore;
   fighters: Fighters;
   roller: CombatRoller;
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
   sha256: Sha256;
   log(code: string): void;
   /** Hears of each spell that breaks. */

@@ -1,6 +1,7 @@
 // Generated from src/server/board/edgesHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { applyEdgeChanges } from '../../domain/board/edgeChanges.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseEdgesBody } from './boardBody.ts';
 import { projectMapForPlayers } from './playerView.ts';
@@ -18,8 +19,7 @@ export type EdgesReply =
 export type EdgesHandlerDeps = {
   store: BoardReader & MapWriter;
   roles: CampaignRoles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 /**

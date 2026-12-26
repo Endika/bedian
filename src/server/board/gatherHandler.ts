@@ -2,6 +2,7 @@ import { inRows } from '../../domain/board/formation';
 import type { PasteSpot } from '../../domain/board/pastePlan';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import type { CampaignTables } from '../ai/dossierPorts';
+import type { ByProfile } from '../ByProfile';
 import { planArrivalOn } from './arrivalOn';
 import { boardFor } from './boardAccess';
 import { parseGatherBody } from './boardBody';
@@ -31,8 +32,7 @@ export type GatherHandlerDeps = {
   placement: CastPlacement;
   tables: CampaignTables;
   bestiary: Bestiary;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The id of a token that is new. */
   newId(): string;
 };

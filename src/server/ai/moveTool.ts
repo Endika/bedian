@@ -7,6 +7,7 @@ import { occupantsFor } from '../../domain/board/occupantsFor';
 import { type Box, propBox } from '../../domain/board/props';
 import { validateMove } from '../../domain/board/validateMove';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
+import type { ByProfile } from '../ByProfile';
 import type { MoveReply, Stopped } from '../board/moveHandler';
 import type { OpenDoors } from '../board/openDoors';
 import type { LoadedBoard, MoveAttack } from '../board/ports';
@@ -25,7 +26,7 @@ export type Walked =
 export type MoveToolDeps = {
   /** The move use case, which decides alone whether a move is allowed. */
   move(userId: string, body: unknown, key?: string): Promise<Walked>;
-  movementFor(profileId: string): MovementPolicy | null;
+  movementFor: ByProfile<MovementPolicy>;
   openDoors: OpenDoors;
   /** The combat that runs at the table, if any: nobody opens then a door they do not reach. */
   combats: { current(campaignId: string): Promise<unknown> };
