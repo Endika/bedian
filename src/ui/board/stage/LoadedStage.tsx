@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useMemo, useRef, useState } from 'preact/hooks';
 import { faceKey, shownFaceKey } from '../../../application/assets/portraitFace';
 import type { BoardSummary, ViewAnswer } from '../../../application/board/BoardGateway';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../../application/board/editor/viewport';
 import { anchorOf } from '../../../application/board/secrets/zoneCells';
 import { buildScene } from '../../../application/board/table/boardScene';
-import { bringIntoView, centerOn, startView } from '../../../application/board/table/centerView';
+import { centerOn, startView } from '../../../application/board/table/centerView';
 import {
   FREE_MOVE_NOTE,
   GM_KEYBOARD_HELP,
@@ -30,9 +30,6 @@ import { Minimap } from '../../maps/Minimap';
 import { useBackgroundImage } from '../../maps/useBackgroundImage';
 import type { BoardOverlay } from '../boardFrame';
 import { isNarrow } from '../opensWide';
-import { PieceOverlay } from '../pieces/PieceOverlay';
-import { SecretOverlay } from '../SecretOverlay';
-import { SpeechBubbles } from '../SpeechBubbles';
 import { useBoardTown } from '../useBoardTown';
 import { useGmTools } from '../useGmTools';
 import type { Blows } from '../useHeldHitPoints';
@@ -44,10 +41,12 @@ import { useSpeechBubbles } from '../useSpeechBubbles';
 import { type Aim, useTableControl } from '../useTableControl';
 import { useTransient } from '../useTransient';
 import { BoardToolbar } from './BoardToolbar';
+import { StageLayers } from './StageLayers';
 import { StageMenus } from './StageMenus';
 import { StageSide } from './StageSide';
 import { MarkingBars, ToolPanels } from './ToolBars';
 import { useBoardMarks } from './useBoardMarks';
+import { useFollowTurn } from './useFollowTurn';
 
 /** How long what the table says stays on screen; the screen reader has it already by then. */
 const STATUS_MS = 5000;
@@ -63,9 +62,9 @@ export type StageProps = {
   role: CampaignRole | null;
   /** What distances are shown in at this table. */
   unit: DistanceUnit;
-  /** The colours of the three bars of a token at this table. */
   /** Who directs the table, once known. */
   gmId: string | null;
+  /** The colours of the three bars of a token at this table. */
   barColors: BarColors;
   /** Drawn over the map and its pieces, without taking clicks. */
   overlay?: BoardOverlay | undefined;
@@ -186,13 +185,7 @@ export function LoadedStage({
     onSheet: (token) => onSheet?.(token),
   });
   const marks = useBoardMarks({ view, viewer, barColors, combat, blows });
-  const acting = marks.inTurn[0];
-  const actingAt = acting && `${acting.id}:${acting.x}:${acting.y}`;
-  const onScreen = screen.width > 0;
-  // Only a new turn or a step of who acts moves the map, never the person looking around
-  useEffect(() => {
-    if (acting) setSeen((now) => bringIntoView(now, acting, map, screen) ?? now);
-  }, [actingAt, onScreen]);
+  useFollowTurn(marks.inTurn[0], map, screen, setSeen);
   const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width, unit);
   const search = useSearch(board.id);
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);
@@ -218,8 +211,6 @@ export function LoadedStage({
   const summaryId = `board-summary-${board.id}`;
   const helpId = `board-help-${board.id}`;
   const sideOpen = gm.isGm && (piecesOpen || secrets.panelOpen);
-  const { marking } = gm.route;
-  const { choosing } = gm.area;
 
   return (
     <div class="table-board">
@@ -294,50 +285,21 @@ export function LoadedStage({
               takesArrows={control.selected !== null || gm.takesArrows}
               onKeyDown={(event) => gm.onKeyDown(event) || control.onKeyDown(event)}
             />
-            <PieceOverlay
-              view={seen}
+            <StageLayers
+              gm={gm}
+              control={control}
+              marks={marks}
+              secrets={secrets}
+              view={view}
+              scene={scene}
+              seen={seen}
               screen={screen}
               unit={unit}
-              mapWidth={map.width}
-              selected={control.selected}
-              inTurn={marks.inTurn}
-              doors={control.doors}
-              carry={control.carry}
-              sent={control.sent}
-              placing={gm.placing.piece ?? gm.placing.preview}
-              scripted={gm.isGm ? view.tokens.filter((token) => token.ambientScript !== null) : []}
-              secrets={scene.secrets}
-              chosen={gm.group.chosen}
-              marquee={gm.group.marquee}
-              landing={gm.group.landing}
-              fog={gm.fog}
-              route={
-                marking && { points: marking.points, at: marking.at, size: marking.token.size }
-              }
-              area={
-                choosing && {
-                  cells: choosing.cells,
-                  at: choosing.at,
-                  origin: choosing.aimed && choosing.stage === 'aim' ? choosing.origin : null,
-                }
-              }
-              hp={marks.hp}
-              bars={marks.bars}
-              conditions={marks.conditions}
+              bubbles={bubbles}
+              speakers={speakers}
+              overlay={overlay}
+              portraits={portraits}
             />
-            <SecretOverlay view={seen} marks={secrets.marks} focus={secrets.focus} />
-            <SpeechBubbles bubbles={bubbles} speakers={speakers} view={seen} screen={screen} />
-            {overlay?.(
-              view.tokens,
-              {
-                view: seen,
-                tokens: map.tokens,
-                fog: scene.fog,
-                whole: view.viewer === GM_VIEWER,
-                bounds: { width: map.width, height: map.height },
-              },
-              portraits,
-            )}
             <BoardToolbar
               gm={gm}
               scene={scene}
