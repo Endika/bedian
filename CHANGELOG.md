@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.328.0](https://github.com/Endika/bedian/compare/v0.327.0...v0.328.0) (2026-12-26)
+
+
+### Features
+
+* keep up cantrips that need concentration ([da5428e](https://github.com/Endika/bedian/commit/da5428e370b9abc5bbaa5d04d712ebf4d120dc43))
+
 ## [0.327.0](https://github.com/Endika/bedian/compare/v0.326.0...v0.327.0) (2026-12-26)
 
 
