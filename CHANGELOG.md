@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.323.4](https://github.com/Endika/bedian/compare/v0.323.3...v0.323.4) (2026-12-26)
+
+
+### Bug Fixes
+
+* let be a foe that cannot act, and say what to do about a wall ([5c25028](https://github.com/Endika/bedian/commit/5c25028e4c129e6c6344c988becaac4ff71708e0))
+
 ## [0.323.3](https://github.com/Endika/bedian/compare/v0.323.2...v0.323.3) (2026-12-26)
 
 
