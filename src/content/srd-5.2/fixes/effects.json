@@ -222,6 +222,11 @@
       "abilities": ["int", "wis", "cha"]
     }
   ],
+  "relentless-endurance": [
+    {
+      "kind": "endures"
+    }
+  ],
   "luck": [
     {
       "kind": "reroll-ones"

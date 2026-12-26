@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
+import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
 import { featuresLeft } from '../../../src/server/combat/featurePlan';
 import type { Own } from '../../../src/server/combat/featureUse';
 import { type CombatantRow, hitMark } from '../../../src/server/combat/ports';
 import { openMap, withWall } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, goblin, ok, refused } from './fight';
-import { ANA, ARIA, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
+import { ANA, ARIA, BRAN, CAMPAIGN, GM, GOB1, GOB2, ORC, SHADE } from './world';
 
 const own = (feature: Omit<ClassFeature, 'counter'>, spent = 0): Own => ({
   ...feature,
@@ -287,5 +288,42 @@ describe('the rush of an orc', () => {
     expect(await written(0)).toStrictEqual(gains);
     expect(await written(2)).toStrictEqual(gains);
     expect(await written(3)).toStrictEqual([{ characterId: 'ch-aria', use }]);
+  });
+});
+
+describe('an orc that would drop', () => {
+  const enduring = async () => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { ...aria, armorClass: 5, endures: true });
+    w.passTo(GOB1);
+    return { ...w, told: () => w.lines().map((line) => bodyOf(line)) };
+  };
+  const claw = { kind: 'attack', targetId: ARIA, source: { entry: 'Garras' } };
+
+  test('endures an attack, and the group is told', async () => {
+    const w = await enduring();
+    w.token(ARIA).hpCurrent = 3;
+    w.roll(15, 6);
+    expect(await w.act(GM, claw, { tokenId: GOB1 })).not.toHaveProperty('attack.fell');
+    expect(w.token(ARIA)).toMatchObject({ hpCurrent: 1, conditions: [] });
+    expect(w.combats.uses).toStrictEqual([
+      { characterId: 'ch-aria', counterId: 'relentless-endurance', max: 1 },
+    ]);
+    expect(w.told().at(-1)).toMatchObject({
+      what: 'action',
+      action_id: 'relentless-endurance',
+      who: { token_id: ARIA },
+    });
+  });
+
+  test('endures the damage that the game master gives it', async () => {
+    const w = await enduring();
+    w.token(ARIA).hpCurrent = 3;
+    const damage = { kind: 'damage', tokenId: ARIA, amount: 5, damageTypeId: null } as const;
+    const key = 'f0000000-0000-4000-8000-0000000000e9';
+    expect(await createAiCombat(w.aiDeps, GM_SEAT).effect(CAMPAIGN, key, damage)).toMatchObject({
+      ok: true,
+      result: { hitPoints: 1 },
+    });
   });
 });

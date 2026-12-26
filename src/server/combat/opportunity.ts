@@ -84,13 +84,20 @@ function createCourse({ board, combat, walker: first }: Scene) {
       combat,
       board: { ...board, tokens: withWalker(board.tokens, { ...walker, x, y }) },
     }),
-    /** The fighters as the sheets have them, but for the temporary hit points the walker has lost on the way. */
+    /** The fighters as the sheets have them, but for what the walker has lost or spent on the way. */
     fightersFrom: (known: Fighters): Fighters => ({
       of: async (table, asked) => {
         const found = await known.of(table, asked);
         if (temporary === undefined) return found;
         const mine = found.get(walker.id) as Fighter;
-        return new Map([...found, [walker.id, { ...mine, temporaryHitPoints: temporary }]]);
+        const { use } = sheets.get(walker.characterId as string) as SheetChange;
+        return new Map([
+          ...found,
+          [
+            walker.id,
+            { ...mine, temporaryHitPoints: temporary, endures: !use && mine.endures === true },
+          ],
+        ]);
       },
     }),
     add(reactor: Reactor, plan: Plan<unknown>) {

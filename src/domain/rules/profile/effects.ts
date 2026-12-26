@@ -81,6 +81,8 @@ export type Effect = EffectCondition &
     | { readonly kind: 'condition-save-advantage'; readonly conditionId: string }
     /** A 1 on a d20 is rolled again, and the new roll stands. */
     | { readonly kind: 'reroll-ones' }
+    /** Damage that would leave it at 0 and not dead leaves it at 1, once between long rests. */
+    | { readonly kind: 'endures' }
   );
 
 /** The effects of a source, by its id: a class or subclass feature, an option of one, a species trait, a lineage option or a feat. */

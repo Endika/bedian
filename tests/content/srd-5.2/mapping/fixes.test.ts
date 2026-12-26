@@ -22,6 +22,7 @@ const EFFECTS = [
   { kind: 'save-advantage', abilities: ['wis'] },
   { kind: 'condition-save-advantage', conditionId: 'charmed' },
   { kind: 'reroll-ones' },
+  { kind: 'endures' },
 ];
 
 const valid = {

@@ -278,6 +278,8 @@ export type Fighter = {
   conditionSaveAdvantages?: readonly string[];
   /** Whether it rolls again a 1 on the d20 of its attacks and its saving throws. */
   rerollsOnes?: boolean;
+  /** Whether it can still endure damage that would leave it at 0, and be left at 1. */
+  endures?: boolean;
   saves?: readonly FighterSave[];
   defences?: Defences;
   /** The type of creature it is, as the rules name it; a plain token has none. */

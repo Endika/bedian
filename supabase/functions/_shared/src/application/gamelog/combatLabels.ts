@@ -66,6 +66,7 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   'fires-burn': 'añade a su golpe la Abrasión del fuego',
   'frosts-chill': 'añade a su golpe el Frío de la escarcha',
   'hills-tumble': 'añade a su golpe la Caída de las colinas',
+  'relentless-endurance': 'aguanta en pie con 1 punto de golpe por su Aguante incansable',
   'adrenaline-rush': 'usa Descarga de adrenalina: esprinta y gana puntos de golpe temporales',
   'reckless-attack':
     'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',

@@ -146,6 +146,20 @@ describe('the fighters of a board', () => {
     expect(found).toMatchObject({ conditionSaveAdvantages: ['frightened'], rerollsOnes: true });
   });
 
+  test('an orc endures until it has spent it', async () => {
+    const enduring = async (spent_features: Record<string, number>, speciesId = 'orc') => {
+      const { data } = toColumns(makeCharacter({ id: HERO, speciesId }));
+      const { fighters } = setup({
+        rows: [sheet(HERO, data)],
+        wearReply: { data: [{ character_id: HERO, spent_features }], error: null },
+      });
+      return (await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })])).get('t1')?.endures;
+    };
+    expect(await enduring({ 'adrenaline-rush': 1 })).toBe(true);
+    expect(await enduring({ 'relentless-endurance': 1 })).toBe(false);
+    expect(await enduring({}, 'dwarf')).toBe(false);
+  });
+
   test('a homebrew weapon says whom its extra damage is for, but not what only a person can tell', async () => {
     const [bonus, dragons] = homebrew().effects;
     const burning = homebrew({

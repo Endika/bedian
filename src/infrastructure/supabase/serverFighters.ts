@@ -1,7 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { RAGING } from '../../domain/board/tokenConditions';
 import type { Character } from '../../domain/character/Character';
-import type { SpentFeatures } from '../../domain/character/ClassFeatures';
+import { RELENTLESS_ENDURANCE, type SpentFeatures } from '../../domain/character/ClassFeatures';
 import type { ExtraDamageStats } from '../../domain/character/DerivedStats';
 import { plusDamage } from '../../domain/dice/plainDamage';
 import type { Defences } from '../../domain/mechanics/CombatPolicy';
@@ -146,6 +146,7 @@ const characterOf = (
   creatureTypeId: stats.creatureTypeId,
   conditionSaveAdvantages: stats.conditionSaveAdvantages,
   rerollsOnes: stats.rerollsOnes,
+  endures: stats.endures && spent[RELENTLESS_ENDURANCE] === undefined,
   saveAdvantages: raging ? [...stats.saveAdvantages, 'str'] : stats.saveAdvantages,
   defences: {
     immunities: [],

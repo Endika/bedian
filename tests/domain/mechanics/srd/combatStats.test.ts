@@ -55,6 +55,7 @@ test('counts what its species gives, with what it wears', () => {
     saveAdvantages: [],
     conditionSaveAdvantages: [],
     rerollsOnes: false,
+    endures: false,
   };
   expect(statsOf({})).toMatchObject(plain);
   expect(statsOf({ speciesId: 'dwarf' })).toMatchObject({
@@ -67,6 +68,7 @@ test('counts what its species gives, with what it wears', () => {
     conditionSaveAdvantages: ['frightened'],
     rerollsOnes: true,
   });
+  expect(statsOf({ speciesId: 'orc' })).toMatchObject({ ...plain, endures: true });
   const ring = homebrew({
     baseItemId: 'rope',
     effects: [

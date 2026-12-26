@@ -298,6 +298,29 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     ]);
   });
 
+  test('endures one attack at 1 and falls to the next, and walks on past the first', async () => {
+    const w = await walk();
+    w.fighters.fighters.set(ARIA, { ...aria, endures: true });
+    w.roll(15, 12, 15, 3);
+    const made = await w.made(EAST);
+    expect(made?.tokens.find(({ id }) => id === ARIA)).toMatchObject({ hpCurrent: 0 });
+    expect(made?.attack.sheets).toStrictEqual([
+      {
+        characterId: 'ch-aria',
+        current: 0,
+        temporary: 0,
+        use: { counterId: 'relentless-endurance', max: 1 },
+      },
+    ]);
+    expect(made?.attack.fell).toBe(true);
+    const lucky = await walk();
+    lucky.fighters.fighters.set(ARIA, { ...aria, endures: true });
+    lucky.roll(15, 3, 15, 5);
+    const stood = await lucky.made(EAST);
+    expect(stood?.tokens.find(({ id }) => id === ARIA)).toMatchObject({ hpCurrent: 1 });
+    expect(stood?.attack.fell).toBe(false);
+  });
+
   test('keeps the death saves and the conditions of the walker that the attacks did not touch', async () => {
     const w = await walk();
     w.token(ARIA).deathSaves = { successes: 2, failures: 1, stable: false };

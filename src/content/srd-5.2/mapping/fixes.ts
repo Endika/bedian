@@ -258,6 +258,7 @@ const effects = tagged<unknown>('kind', {
   'save-advantage': effect({ abilities: strings }),
   'condition-save-advantage': effect({ conditionId: string }),
   'reroll-ones': effect({}),
+  endures: effect({}),
 });
 
 const grantedSpell = shape({ level: finite, spellId: string });
