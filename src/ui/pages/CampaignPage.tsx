@@ -88,6 +88,7 @@ function Opened({ id }: { id: string }) {
       />
       <CompanionsSection
         campaign={found}
+        changed={castChanged}
         onSeatsChanged={() => setSeatsChanged((count) => count + 1)}
       />
       <p>

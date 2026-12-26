@@ -240,13 +240,13 @@ describe('what it chooses when the profile leaves room to choose', () => {
     const { speciesFeat, backgroundFeat } = fillDraft(draft, profile);
     expect(speciesFeat).toMatchObject({
       listClassId: 'cleric',
-      cantripIds: ['guidance', 'light'],
-      spellIds: ['bane'],
+      cantripIds: ['sacred-flame', 'guidance'],
+      spellIds: ['guiding-bolt'],
     });
     expect(backgroundFeat).toMatchObject({
       listClassId: 'wizard',
-      cantripIds: ['acid-splash', 'chill-touch'],
-      spellIds: ['alarm'],
+      cantripIds: ['acid-splash', 'dancing-lights'],
+      spellIds: ['burning-hands'],
     });
   });
 

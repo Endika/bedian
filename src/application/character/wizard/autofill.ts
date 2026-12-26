@@ -1,4 +1,5 @@
 import type { AbilityId, RuleProfile } from '../../../domain/rules/RuleProfile';
+import { spellOrder } from '../spellOrder';
 import { baseScores } from './abilities';
 import { classOf, featOf, itemsOfReference } from './catalogue';
 import { type ListField, selectionOf } from './changes/classPicks';
@@ -138,8 +139,8 @@ function fillOriginFeats(start: WizardDraft, profile: RuleProfile): WizardDraft 
       profile,
     ) as NonNullable<ReturnType<typeof featSpellOptions>>;
     const picks = [
-      ...options.cantrips.map(({ id }) => ({ field: 'cantripIds' as const, id })),
-      ...options.spells.map(({ id }) => ({ field: 'spellIds' as const, id })),
+      ...spellOrder(options.cantrips).map((id) => ({ field: 'cantripIds' as const, id })),
+      ...spellOrder(options.spells).map((id) => ({ field: 'spellIds' as const, id })),
     ];
     return picks.reduce(
       (next, { field, id }) => run(next, profile, { type: 'toggle-feat-pick', source, field, id }),
@@ -234,10 +235,7 @@ function fillSpells(start: WizardDraft, profile: RuleProfile): WizardDraft {
     if (first === null) return draft;
     return Array.from({ length: first.max }).reduce<WizardDraft>((next) => {
       const now = available(next, list) as NonNullable<ReturnType<typeof available>>;
-      const id = missing(
-        next.spells[list],
-        now.pool.map(({ id: spellId }) => spellId),
-      )[0];
+      const id = missing(next.spells[list], spellOrder(now.pool))[0];
       return run(next, profile, { type: 'toggle-spell', list, id: id as string });
     }, draft);
   }, start);

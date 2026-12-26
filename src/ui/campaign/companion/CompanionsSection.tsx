@@ -302,14 +302,17 @@ function CompanionPlanner({ campaignId, profile, level, room, onSaved }: Planner
  */
 export function CompanionsSection({
   campaign,
+  changed,
   onSeatsChanged,
 }: {
   readonly campaign: CampaignSummary;
+  /** Changes when somebody sits down or leaves elsewhere in the page, so the level of the party is another. */
+  readonly changed: number;
   /** A companion was added, so the seats of the page are out of date. */
   onSeatsChanged(): void;
 }) {
   const { campaigns, characters, profiles, seats: api } = useServices();
-  const { state: seatsState, reload } = useSeats(api, campaign.id);
+  const { state: seatsState, reload } = useSeats(api, campaign.id, changed);
   const { state } = useLoad(async () => {
     const [settings, mine, profile] = await Promise.all([
       campaigns.getSettings(campaign.id),

@@ -251,7 +251,7 @@ describe('an answer', () => {
   });
 
   test.each([
-    ['in the lines nobody has answered', [], ['Golpeo.', 'Termino mi turno.'], 1],
+    ['in the lines nobody has answered', [], ['Golpeo', 'termino mi turno'], 1],
     ['only before the last answer', ['Termino mi turno.'], ['Corro.'], 0],
   ])(
     'looks for the words that give the turn up in what was just written: %s',
