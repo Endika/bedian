@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.323.3](https://github.com/Endika/bedian/compare/v0.323.2...v0.323.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* name the damage types by their ids so that defences count ([8213fae](https://github.com/Endika/bedian/commit/8213fae5f950f78f85e5d36b86cfc1037f65901f))
+
 ## [0.323.2](https://github.com/Endika/bedian/compare/v0.323.1...v0.323.2) (2026-12-25)
 
 
