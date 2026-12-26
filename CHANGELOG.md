@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.324.0](https://github.com/Endika/bedian/compare/v0.323.5...v0.324.0) (2026-12-26)
+
+
+### Features
+
+* give each spell a picture of its own ([6fc080c](https://github.com/Endika/bedian/commit/6fc080ca8bfef7486f096950c6e21d1347c5d7fe))
+
 ## [0.323.5](https://github.com/Endika/bedian/compare/v0.323.4...v0.323.5) (2026-12-26)
 
 
