@@ -78,7 +78,11 @@ export const createAward =
       const read = readCall(call, sheet.character, profile, beforeCombat);
       if (!read.ok) return fail(call, read.code, {}, read.detail);
       const { character, line, concentrates } = read;
-      const [dropped] = concentrates ? await concentrations.of([character.id]) : [];
+      const dropped =
+        concentrates &&
+        (await concentrations.of([character.id])).find(
+          ({ spellId }) => spellId !== concentrates.spellId,
+        );
       const outcome = await awards.write({
         campaignId,
         requestKey,
@@ -92,9 +96,7 @@ export const createAward =
           character: character.name,
           what: line.what,
           amount: line.amount,
-          ...(dropped && dropped.spellId !== concentrates?.spellId
-            ? { endsItsConcentrationOn: dropped.spellId }
-            : {}),
+          ...(dropped && { endsItsConcentrationOn: dropped.spellId }),
         });
       }
     }

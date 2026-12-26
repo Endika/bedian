@@ -202,6 +202,7 @@ const { combats, store } = composeConcentration(admin, {
   roller,
   sha256,
   log,
+  onLost: () => {},
 });
 const reactions = createWalkReactions({ combats, fighters, roller, combatFor, sha256 });
 const traps = composeTraps(admin, {

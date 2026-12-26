@@ -141,6 +141,14 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         return query({ campaign_seats: { campaigns } });
       }
       if (table === 'characters') return query({ profile_id: profileId, ...SHEET });
+      if (table === 'character_concentration') {
+        return {
+          select: () => ({
+            in: () => done([{ character_id: 'ch1', spell_id: 'web', level: 2 }]),
+          }),
+          delete: () => ({ eq: () => done(null) }),
+        };
+      }
       if (table === 'gm_proposals') return query(proposal);
       if (table === 'campaign_days') return query({ day: 4 });
       if (table === 'game_events') {
@@ -436,6 +444,18 @@ describe('a whole turn through the composition', () => {
       },
     ]);
     expect(awards).toMatchObject([{ p_campaign: CAMPAIGN, p_body: { who: ['Kaela'], amount: 5 } }]);
+  });
+
+  test('lets go of the spell a character of the table keeps up', async () => {
+    const end = { id: 'e', name: 'end_concentration', arguments: { characterId: 'ch1' } };
+    const { play } = setup({
+      withRules: true,
+      steps: [answer({ toolCalls: [end] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      { id: 'e', name: 'end_concentration', ok: true, data: { spell: 'web' } },
+    ]);
   });
 
   test('spends the feet of the turn when the token it moves is in a combat', async () => {

@@ -107,6 +107,7 @@ const { combats, store } = composeConcentration(admin, {
   roller,
   sha256,
   log,
+  onLost: () => {},
 });
 const flow = createTurnFlow({ store, combats, roller, sha256 });
 

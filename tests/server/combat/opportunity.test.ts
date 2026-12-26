@@ -82,6 +82,7 @@ describe('a walk that leaves the reach of a hostile creature', () => {
     expect(made?.attack.tokens).toStrictEqual([
       expect.objectContaining({ id: ARIA, hpCurrent: 0, deathSuccesses: 0, deathFailures: 0 }),
     ]);
+    expect(made?.attack.tokens[0]?.blows).toStrictEqual([5, 6]);
     expect(made?.attack.sheets).toStrictEqual([
       { characterId: 'ch-aria', current: 0, temporary: 0 },
     ]);
