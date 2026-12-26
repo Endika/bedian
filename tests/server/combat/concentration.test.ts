@@ -203,6 +203,7 @@ describe('a character that concentrates', () => {
       tokens: [
         { id: GOB1, blows: [3, 3] },
         { id: ARIA, blows: [4] },
+        { id: 'copy', blows: [4] },
       ],
       events: [{ actor: ACTOR, kind: 'combat_effect', visibility: 'all', body: {} }],
     });
