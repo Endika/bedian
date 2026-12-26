@@ -33,8 +33,10 @@ function setup(
     readCall: awardOfCall,
     profiles: { load: async (id) => (id === 'srd-5.2' ? srdProfile : null) },
     concentrations: {
-      of: async ([characterId = '']) =>
-        options.held === undefined ? [] : [{ characterId, spellId: options.held, level: 1 }],
+      of: async (ids) =>
+        ids.flatMap((characterId) =>
+          options.held === undefined ? [] : [{ characterId, spellId: options.held, level: 1 }],
+        ),
     },
     awards: {
       sheet: async (campaignId, characterId): Promise<AwardSheet | null> => {

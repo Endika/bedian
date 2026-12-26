@@ -4,7 +4,7 @@ import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, LoadedBoard } from '../board/ports';
 import type { CombatRoller } from './combatRoller';
 import type { CombatEvent, CombatStore, Fighter, Fighters, TokenChange } from './ports';
-import { resolveSaves } from './saveResolution';
+import { resolveSaves, type SaveResult } from './saveResolution';
 import { isUp } from './standing';
 import { idsFromKey } from './uuidFromKey';
 
@@ -34,8 +34,8 @@ export type ConcentrationDeps = {
   combatFor(profileId: string): CombatPolicy | null;
   sha256: Sha256;
   log(code: string): void;
-  /** Hears of each spell that breaks; nobody has to. */
-  onLost?: ((campaignId: string, spell: string) => void) | undefined;
+  /** Hears of each spell that breaks. */
+  onLost(campaignId: string, spell: string): void;
 };
 
 /**
@@ -65,6 +65,7 @@ type Written = {
 };
 
 const canAct = (policy: CombatPolicy, { speedFeet, conditions, exhaustion }: BoardToken): boolean =>
+  // Stryker disable next-line ObjectLiteral,BooleanLiteral: equivalent, only whether it can act is read
   policy.allowance({ speedFeet, attacksPerAction: 1 }, { conditions, exhaustion, dodging: false })
     .canAct;
 
@@ -91,7 +92,7 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
       ({ characterId, copyOf }) => copyOf === null && held.has(characterId as string),
     );
     const lose = ({ label, characterId }: BoardToken) =>
-      deps.onLost?.(campaignId, `${label}: ${held.get(characterId as string)}`);
+      deps.onLost(campaignId, `${label}: ${held.get(characterId as string)}`);
     const known = await fighters.of(board, bearers);
     for (const token of bearers) {
       const characterId = token.characterId as string;
@@ -100,7 +101,7 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
         lose(token);
         continue;
       }
-      const { blows = [] } = tokens.find(({ id }) => id === token.id) ?? {};
+      const blows = tokens.find(({ id }) => id === token.id)?.blows ?? [];
       const unsteadied = new Map([[token.id, known.get(token.id) as Fighter]]);
       for (const damage of blows.filter((amount) => amount > 0)) {
         const key = await ids();
@@ -124,14 +125,18 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
               abilityId: 'con',
               dc: policy.concentrationDc(damage),
               damage: [],
+              // Stryker disable next-line BooleanLiteral: equivalent, there is no damage to halve
               halfOnSuccess: false,
             },
             source: null,
             targets: [token],
           },
         );
-        if (!saved.ok) throw new Error(saved.error);
-        const kept = saved.saves[0]?.outcome === 'success';
+        if (!saved.ok) {
+          deps.log(`concentration_${saved.error}`);
+          return;
+        }
+        const kept = (saved.saves[0] as SaveResult).outcome === 'success';
         await concentrations.tested({
           campaignId,
           requestKey: key,

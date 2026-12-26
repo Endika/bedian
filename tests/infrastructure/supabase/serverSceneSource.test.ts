@@ -288,7 +288,10 @@ test('the spell a character concentrates on is told on its sheet, and asked for 
   const { load, queries } = setup(
     worldWith({
       characters: ok([characterRow(ALDARA, 'Aldara')]),
-      character_concentration: ok([{ character_id: ALDARA, spell_id: 'web', level: 3 }]),
+      character_concentration: ok([
+        { character_id: 'another', spell_id: 'bless', level: 1 },
+        { character_id: ALDARA, spell_id: 'web', level: 3 },
+      ]),
     }),
   );
   const blocks = (await load())?.blocks ?? [];

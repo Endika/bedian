@@ -271,7 +271,7 @@ describe('rendering the context', () => {
     const spell = full.spells.find(({ id }) => id === 'wall-of-fire');
     expect(more).toStrictEqual([]);
     expect(line).toContain(`on wall-of-fire, cast at level 4 (${spell?.duration}): "`);
-    expect(line).toContain(JSON.stringify(spell?.higherLevel).slice(1, -1));
+    expect(line).toContain(JSON.stringify(`${spell?.description} ${spell?.higherLevel}`));
     expect(line).toContain('. It is still in force');
     expect(linesOf('gone')[0]).toMatch(/^Concentrating on gone, cast at level 4\. Whoever/);
     expect(linesOf('blur')[0]).toContain(

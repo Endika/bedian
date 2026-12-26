@@ -97,7 +97,7 @@ function createCourse({ board, combat, walker: first }: Scene) {
     add(reactor: Reactor, plan: Plan<unknown>) {
       for (const change of plan.tokens) {
         const before = tokens.get(change.id);
-        const blows = [...(before?.blows ?? []), ...(change.blows ?? [])];
+        const blows = [before, change].flatMap((one) => one?.blows ?? []);
         tokens.set(change.id, { ...before, ...change, blows });
         walker = changed(walker, change);
       }

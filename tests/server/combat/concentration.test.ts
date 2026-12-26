@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
 import type { MoveSpend } from '../../../src/server/board/ports';
 import { createAiCombat, GM_SEAT } from '../../../src/server/combat/aiCombat';
@@ -9,6 +9,7 @@ import {
   watchedBoards,
   watchedCombats,
 } from '../../../src/server/combat/concentration';
+import { BOARD } from '../board/boardFixtures';
 import { ARIA, BRAN, CAMPAIGN, cast, GOB1, world } from './world';
 
 type Test = Parameters<ConcentrationStore['tested']>[0];
@@ -69,7 +70,7 @@ function setup(
   const ai = createAiCombat({ ...w.aiDeps, combats }, GM_SEAT);
   const hurt = (tokenId: string, amount: number) =>
     ai.effect(CAMPAIGN, EFFECT, { kind: 'damage', tokenId, amount, damageTypeId: null });
-  return { ...w, ai, combats, watch, hurt, held, asked, tests, logs, lost };
+  return { ...w, ai, combats, fakeCombats: w.combats, watch, hurt, held, asked, tests, logs, lost };
 }
 
 describe('the difficulty of keeping a spell up', () => {
@@ -143,6 +144,7 @@ describe('a character that concentrates', () => {
     });
     expect(w.held.size).toBe(1);
     expect(w.tests).toStrictEqual([]);
+    expect(w.logs).toStrictEqual([]);
   });
 
   test('is not tested by what happens to another, nor twice for the same blow', async () => {
@@ -171,14 +173,69 @@ describe('a character that concentrates', () => {
   test('is not put to the test by what happens to a copy of it', async () => {
     const copy = { ...(cast()[0] as ReturnType<typeof cast>[number]), id: 'copy', copyOf: ARIA };
     const w = setup({ tokens: [...cast(), copy], naturals: [20] });
-    await w.hurt(ARIA, 4);
+    const known: string[][] = [];
+    const { of } = w.fighters;
+    w.fighters.of = async (table, tokens) => {
+      known.push(tokens.map(({ id }) => id));
+      return of(table, tokens);
+    };
+    await w.watch({
+      boardId: BOARD,
+      requestKey: EFFECT,
+      tokens: [
+        { id: GOB1, blows: [3, 3] },
+        { id: ARIA, blows: [4] },
+      ],
+      events: [{ actor: ACTOR, kind: 'combat_effect', visibility: 'all', body: {} }],
+    });
     expect(w.tests).toHaveLength(1);
+    expect(known).toStrictEqual([[ARIA]]);
+  });
+});
+
+describe('what is looked at after each thing that is written', () => {
+  const change = (tokens: Parameters<ReturnType<typeof setup>['watch']>[0]['tokens']) => ({
+    boardId: BOARD,
+    requestKey: EFFECT,
+    tokens,
+    events: [],
+  });
+
+  test('is nothing when nobody was hurt nor got a condition', async () => {
+    const w = setup();
+    const load = vi.spyOn(w.boards, 'load');
+    await w.watch(change([{ id: ARIA, hpCurrent: 3 }]));
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  test('is no more than what they hold when they hold nothing', async () => {
+    const w = setup({ holds: [] });
+    const campaignOf = vi.spyOn(w.fakeCombats, 'campaignOf');
+    await w.watch(change([{ id: ARIA, blows: [3] }]));
+    expect(w.asked).toHaveLength(1);
+    expect(campaignOf).not.toHaveBeenCalled();
+  });
+
+  test('is only what was applied, in a combat and out of one', async () => {
+    const { combats } = setup();
+    for (const call of ['apply', 'applyOutside'] as const) {
+      for (const applied of [true, false]) {
+        const watched: unknown[] = [];
+        const wrapped = watchedCombats(
+          { ...combats, [call]: async () => ({ applied }) },
+          async (written) => void watched.push(written),
+        );
+        const input = change([]) as never;
+        expect(await wrapped[call](input)).toStrictEqual({ applied });
+        expect(watched).toStrictEqual(applied ? [input] : []);
+      }
+    }
   });
 });
 
 describe('several blows of one walk', () => {
   const write = (blows: number[]) => ({
-    boardId: 'b0000000-0000-4000-8000-000000000001',
+    boardId: BOARD,
     requestKey: EFFECT,
     tokens: [{ id: ARIA, blows }],
     events: [{ actor: ACTOR, kind: 'combat_effect', visibility: 'all', body: {} }] as const,
@@ -192,7 +249,7 @@ describe('several blows of one walk', () => {
   });
 
   test('that did no damage ask for none', async () => {
-    const w = setup({ naturals: [20] });
+    const w = setup({ naturals: [20, 20] });
     await w.watch(write([0, 1]));
     expect(w.tests).toHaveLength(1);
   });
@@ -242,8 +299,24 @@ describe('what was written stands', () => {
     const w = setup();
     w.dice.failNext('unavailable');
     expect(await w.hurt(ARIA, 4)).toMatchObject({ ok: true });
-    expect(w.logs).toStrictEqual(['concentration_threw']);
+    expect(w.logs).toStrictEqual(['concentration_unavailable']);
     expect(w.held.size).toBe(1);
+  });
+
+  test('when the table is gone or its rules have no combat, and nobody rolls', async () => {
+    const gone = setup();
+    gone.fakeCombats.campaignOf = async () => null;
+    const odd = setup();
+    odd.boards.board.profileId = 'other';
+    for (const w of [gone, odd]) {
+      await w.watch({
+        boardId: BOARD,
+        requestKey: EFFECT,
+        tokens: [{ id: ARIA, blows: [3] }],
+        events: [],
+      });
+      expect([w.asked, w.tests, w.logs]).toStrictEqual([[['ch-aria']], [], []]);
+    }
   });
 
   test('when the board is gone meanwhile', async () => {
