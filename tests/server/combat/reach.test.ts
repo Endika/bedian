@@ -1,27 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import { srdCombat } from '../../../src/domain/mechanics/srd/srdCombat';
-import { clearLine, distanceFeet, hostileNearby } from '../../../src/server/combat/reach';
+import { clearLine, hostileNearby } from '../../../src/server/combat/reach';
 import { openMap, withEdge, withWall } from '../../domain/board/moveFixtures';
 import { boardToken } from '../board/boardFixtures';
 
 const at = (x: number, y: number, size = 1) => ({ x, y, size });
 const MAP = openMap(10, 10);
-
-describe('the distance between two creatures', () => {
-  test.each([[at(0, 0), at(1, 0), 5]])('%j to %j is %i feet', (from, to, feet) => {
-    expect(distanceFeet(MAP, from, to)).toBe(feet);
-    expect(distanceFeet(MAP, to, from)).toBe(feet);
-  });
-
-  test('is the nearest cells of a large creature, from any side', () => {
-    const large = at(2, 2, 2);
-    expect(distanceFeet(MAP, large, at(4, 2))).toBe(5);
-    expect(distanceFeet(MAP, large, at(4, 4))).toBe(5);
-    expect(distanceFeet(MAP, large, at(1, 3))).toBe(5);
-    expect(distanceFeet(MAP, large, at(6, 3))).toBe(15);
-    expect(distanceFeet(MAP, large, at(2, 2))).toBe(0);
-  });
-});
 
 describe('the line between two creatures', () => {
   test('is clear on open ground', () => {

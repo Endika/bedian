@@ -1,14 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { statusOf } from '../../domain/board/vitalStatus';
 import { type DistanceUnit, distanceText } from '../../domain/campaign/distanceUnit';
 import { ALLY_WORD, SIDE_WORDS } from './combatTexts';
-
-/** The feet between the nearest cells of two creatures, a diagonal costing as much as a straight step. */
-export function distanceFeet(a: BoardToken, b: BoardToken, cellFeet: number): number {
-  const across = (from: number, size: number, to: number, toSize: number) =>
-    Math.max(0, to - (from + size - 1), from - (to + toSize - 1));
-  return cellFeet * Math.max(across(a.x, a.size, b.x, b.size), across(a.y, a.size, b.y, b.size));
-}
 
 export type TargetChoice = {
   id: string;
@@ -43,7 +37,7 @@ export function touchChoices(
         statusOf(token) !== 'dead' &&
         FITS[touch](token),
     )
-    .map((token) => ({ token, feet: distanceFeet(actor, token, cellFeet) }))
+    .map((token) => ({ token, feet: distanceFeet({ cellFeet }, actor, token) }))
     .filter(({ feet }) => feet <= TOUCH_FEET)
     .sort(
       (a, b) =>
@@ -85,7 +79,7 @@ export function targetChoices(
     .filter((token) => token.id !== actor.id && token.side !== 'ambient' && !isDown(token))
     .map((token) => {
       const rank = rankOf(actor, token);
-      const feet = distanceFeet(actor, token, cellFeet);
+      const feet = distanceFeet({ cellFeet }, actor, token);
       const word = WORDS[rank];
       return {
         rank,

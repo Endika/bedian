@@ -1,6 +1,8 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isShownToPlayers, mayBeVoiced, shownToPlayers } from '../../domain/board/BoardToken';
+import { cellsBetween, distanceFeet } from '../../domain/board/distance';
 import type { ClueSense, PlacedProp, ZoneKind } from '../../domain/board/GridMap';
+import type { HpState } from '../../domain/board/hitPoints';
 import type { Cover, PropDefinition } from '../../domain/board/propCatalog';
 import { propById } from '../../domain/board/propCatalog';
 import { propBox } from '../../domain/board/props';
@@ -227,9 +229,7 @@ const distanceToParty = (prop: PlacedProp, party: readonly BoardToken[]): number
   // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent, with no party every distance is the same and the position decides
   party.length === 0
     ? 0
-    : Math.min(
-        ...party.map((token) => Math.max(Math.abs(token.x - prop.x), Math.abs(token.y - prop.y))),
-      );
+    : Math.min(...party.map((token) => cellsBetween(token, { x: prop.x, y: prop.y, size: 1 })));
 
 /**
  * The objects of the scene, each with the id the game master may name it by, its top left cell, its
@@ -729,6 +729,24 @@ const renderDay = ({ day, shortRest = [] }: SceneView): string[] => [
       ]),
 ];
 
+const WOUND_TEXT: Readonly<Record<HpState, string>> = {
+  unhurt: '',
+  hurt: ', hurt',
+  bloodied: ', badly hurt',
+  down: '',
+};
+
+function awayFromParty(token: BoardToken, scene: SceneView, unit: DistanceUnit): string {
+  if (token.side === 'party') return '';
+  const [nearest] = scene.tokens
+    .filter(({ side }) => side === 'party')
+    .map(({ label, ...at }) => ({ label, feet: distanceFeet(scene, at, token) }))
+    .sort((a, b) => a.feet - b.feet);
+  return nearest === undefined
+    ? ''
+    : `, ${cellWords(nearest.feet, unit)} from ${quote(nearest.label)}`;
+}
+
 /**
  * `monsters` are the creatures of the rules: a token made from one of them says what it is, unless it
  * wears a disguise, whose truth is for the secrets of the game master.
@@ -746,9 +764,10 @@ export function renderScene(
     const voice = mayBeVoiced(token, speaksOf(token, monsters)) ? ', may speak' : '';
     const status = statusOf(token);
     const fallen = status === 'up' ? '' : `, ${status}`;
+    const wound = t.hpState === null ? '' : WOUND_TEXT[t.hpState];
     const ailments = ailmentsOf(t);
     const ailing = ailments.length === 0 ? '' : `, conditions ${ailments.join(' and ')}`;
-    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${fallen}${ailing}${what}${voice}`;
+    return `- ${t.id} "${t.label}" (${t.side}) at ${t.x},${t.y}, size ${t.size}${awayFromParty(token, scene, unit)}${fallen}${wound}${ailing}${what}${voice}`;
   });
   const shown = new Map<string | null, string>(inSight.map((t) => [t.id, t.label]));
   const rolls = scene.rolls
@@ -760,8 +779,8 @@ export function renderScene(
     `Location: ${scene.location}`,
     ...renderDay(scene),
     `Map: ${scene.mapWidth} by ${scene.mapHeight} cells, ${cellWords(scene.cellFeet, unit)} each.`,
-    'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
-    'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
+    'Each token that is not of the party says how far it is from the nearest of them. Between any other two there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
+    'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen. One hurt since it came to the board says so too, and one that the story tells wounded still is, even if its line says nothing:',
     ...tokens,
     ...renderObjects(scene),
     ...renderFound(scene),

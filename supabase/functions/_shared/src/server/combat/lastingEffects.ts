@@ -1,6 +1,7 @@
 // Generated from src/server/combat/lastingEffects.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/areaCells.ts';
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import { CONCENTRATING } from '../../domain/board/tokenConditions.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
@@ -22,7 +23,6 @@ import { uuid } from '../body.ts';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import type { CombatStore, Fighters } from './ports.ts';
-import { distanceFeet } from './reach.ts';
 import { resolveSaves } from './saveResolution.ts';
 import { isUp } from './standing.ts';
 import type { FlowContext, FlowFailure, State } from './turnFlow.ts';

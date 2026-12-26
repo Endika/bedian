@@ -1,4 +1,5 @@
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { canFight } from '../../domain/board/vitalStatus';
 import { isFixedDamage } from '../../domain/dice/plainDamage';
 import type { AttackMode } from '../../domain/mechanics/CombatPolicy';
@@ -23,7 +24,7 @@ import {
   hitMark,
   type TurnMark,
 } from './ports';
-import { clearLine, distanceFeet, hostileNearby } from './reach';
+import { clearLine, hostileNearby } from './reach';
 
 /** What an attack came to, as the person who made it is told. */
 export type AttackResult = {

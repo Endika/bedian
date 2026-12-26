@@ -1,24 +1,11 @@
 import { allegianceOf, type BoardToken } from '../../domain/board/BoardToken';
+import { distanceFeet, type Footprint } from '../../domain/board/distance';
 import { footprintCells } from '../../domain/board/footprint';
 import type { GridMap } from '../../domain/board/GridMap';
 import { buildOpacity, SIGHT_SCALE } from '../../domain/board/visibility/opacity';
 import { shadowcast } from '../../domain/board/visibility/shadowcast';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import { isUp } from './standing';
-
-type Footprint = Pick<BoardToken, 'x' | 'y' | 'size'>;
-
-/** The feet between two creatures: the nearest cells of the two, a diagonal step costing what a straight one does, as a walk does. */
-export function distanceFeet(
-  map: Pick<GridMap, 'cellFeet'>,
-  from: Footprint,
-  to: Footprint,
-): number {
-  const near = footprintCells(from).flatMap((a) =>
-    footprintCells(to).map((b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y))),
-  );
-  return Math.min(...near) * map.cellFeet;
-}
 
 /**
  * Whether one creature can see a cell of the other along a line the walls leave open: closed, locked and secret
