@@ -64,12 +64,12 @@ describe('describing the ground', () => {
   });
 
   test('is nothing when not even one row fits', () => {
-    const wide = rocky(
-      1000,
-      1,
-      Array.from({ length: 500 }, (_, index): [number, number] => [index * 2 + 1, 0]),
-    );
-    const anchors = Array.from({ length: 1000 }, (_, index) => ({ x: index, y: 0, size: 1 }));
+    const wide = pillared(600, 1);
+    const anchors = Array.from({ length: 200 }, (_, index) => ({
+      x: index * 3 + 1,
+      y: 0,
+      size: 1,
+    }));
     expect(describeGround(wide, anchors, all)).toBe('');
   });
 
