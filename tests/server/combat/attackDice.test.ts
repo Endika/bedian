@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { attackSpec, criticalDamage } from '../../../src/server/combat/attackDice';
+import { attackSpec, criticalDamage, rollD20 } from '../../../src/server/combat/attackDice';
+import type { RollDice } from '../../../src/server/combat/combatRoller';
 
 describe('the notation of an attack roll', () => {
   test.each([
@@ -29,5 +30,53 @@ describe('the damage of a critical hit', () => {
 
   test('leaves a number as it is', () => {
     expect(criticalDamage('5')).toBe('5');
+  });
+});
+
+describe('the d20 of a creature', () => {
+  const asked = { purpose: 'Salvación', visibility: 'public', modifier: 2 } as const;
+  const rolling = (...naturals: number[]) => {
+    const requests: Parameters<RollDice>[0][] = [];
+    const roll: RollDice = async (request) => {
+      requests.push(request);
+      const natural = naturals.shift() ?? 0;
+      return {
+        ok: true,
+        roll: { id: `r${requests.length}`, spec: request.spec, total: natural + 2, natural },
+      };
+    };
+    return { roll, requests };
+  };
+
+  test.each([
+    ['normal', ['1d20+2', '1d20+2']],
+    ['advantage', ['2d20kh1+2', '1d20+2']],
+    ['disadvantage', ['2d20kl1+2', '2d20kl1+2']],
+  ] as const)('that shows a 1 is rolled again once by who can: %s', async (mode, specs) => {
+    const { roll, requests } = rolling(1, 1, 15);
+    expect(await rollD20(roll, { rerollsOnes: true }, { ...asked, mode })).toMatchObject({
+      roll: { id: 'r2', natural: 1 },
+    });
+    expect(requests).toStrictEqual(
+      specs.map((spec) => ({ purpose: 'Salvación', visibility: 'public', spec })),
+    );
+  });
+
+  test.each([
+    [{ rerollsOnes: true }, 2],
+    [{ rerollsOnes: false }, 1],
+    [{}, 1],
+  ])('stands for %o when it shows %i', async (creature, natural) => {
+    const { roll, requests } = rolling(natural, 20);
+    expect(await rollD20(roll, creature, { ...asked, mode: 'normal' })).toMatchObject({
+      roll: { natural },
+    });
+    expect(requests).toHaveLength(1);
+  });
+
+  test('that cannot be rolled is not rolled again', async () => {
+    const failed = { ok: false, error: 'unavailable' } as const;
+    const result = rollD20(async () => failed, { rerollsOnes: true }, { ...asked, mode: 'normal' });
+    expect(await result).toStrictEqual(failed);
   });
 });

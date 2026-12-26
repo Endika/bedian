@@ -144,6 +144,8 @@ const characterOf = (
   armorClass: stats.armorClass,
   temporaryHitPoints: character.hitPoints.temporary,
   creatureTypeId: stats.creatureTypeId,
+  conditionSaveAdvantages: stats.conditionSaveAdvantages,
+  rerollsOnes: stats.rerollsOnes,
   saveAdvantages: raging ? [...stats.saveAdvantages, 'str'] : stats.saveAdvantages,
   defences: {
     immunities: [],

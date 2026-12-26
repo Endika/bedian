@@ -210,6 +210,15 @@ describe('srdCombat saving throws', () => {
     expect(srdCombat.saveMode({ ...lucky, conditions: ['restrained'] }, 'dex').mode).toBe('normal');
   });
 
+  it('is better against a condition it resists, whatever the ability, and against no other', () => {
+    const brave = { ...clear, conditionSaveAdvantages: ['paralyzed', 'frightened'] };
+    expect(srdCombat.saveMode(brave, 'wis', 'frightened').mode).toBe('advantage');
+    expect(srdCombat.saveMode(brave, 'wis', 'charmed').mode).toBe('normal');
+    expect(srdCombat.saveMode(brave, 'wis', null).mode).toBe('normal');
+    expect(srdCombat.saveMode(brave, 'wis').mode).toBe('normal');
+    expect(srdCombat.saveMode(clear, 'wis', 'frightened').mode).toBe('normal');
+  });
+
   it('passes by meeting the difficulty class and never when it fails by itself', () => {
     expect(srdCombat.savePasses(13, 13, { mode: 'normal', autoFail: false, penalty: 0 })).toBe(
       true,

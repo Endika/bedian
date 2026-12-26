@@ -5,6 +5,8 @@ import { homebrewEffects } from '../../character/Homebrew';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable';
 import { classFeatures, divineSpark, rageDamage, sneakAttack } from './classFeatures';
+import { activeEffects, effectsOfKind } from './effects';
+import { resolveCharacter } from './resolveCharacter';
 import { srdDerivation } from './srdDerivation';
 import { srdHomebrew } from './srdHomebrew';
 
@@ -20,6 +22,10 @@ export type CharacterCombatStats = {
   savingThrows: readonly { abilityId: string; bonus: number }[];
   /** The abilities whose saving throws it makes with advantage. */
   saveAdvantages: readonly string[];
+  /** The conditions it saves against with advantage, whatever the ability. */
+  conditionSaveAdvantages: readonly string[];
+  /** Whether it rolls again a 1 on a d20. */
+  rerollsOnes: boolean;
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
@@ -48,19 +54,28 @@ export function srdCombatStats(
   const character = characterAtTable(sheet, table, srdHomebrew, profile);
   const { initiative, attacksPerAction, armorClass, weaponAttacks, savingThrows, abilities } =
     srdDerivation.derive(character, profile);
-  const effects = homebrewEffects(character.homebrew);
+  const worn = homebrewEffects(character.homebrew);
+  const innate = activeEffects(resolveCharacter(character, profile));
   return {
     initiativeModifier: initiative,
     attacksPerAction,
     armorClass: armorClass.value,
     weaponAttacks,
     savingThrows: savingThrows.map(({ abilityId, bonus }) => ({ abilityId, bonus })),
-    saveAdvantages: effects.flatMap((effect) =>
-      effect.kind === 'advantage' && effect.on.kind === 'save' ? [effect.on.abilityId] : [],
+    saveAdvantages: [
+      ...effectsOfKind(innate, 'save-advantage').flatMap(({ effect }) => effect.abilities),
+      ...worn.flatMap((effect) =>
+        effect.kind === 'advantage' && effect.on.kind === 'save' ? [effect.on.abilityId] : [],
+      ),
+    ],
+    conditionSaveAdvantages: effectsOfKind(innate, 'condition-save-advantage').map(
+      ({ effect }) => effect.conditionId,
     ),
-    resistances: effects.flatMap((effect) =>
-      effect.kind === 'resistance' ? [effect.damageTypeId] : [],
-    ),
+    rerollsOnes: effectsOfKind(innate, 'reroll-ones').length > 0,
+    resistances: [
+      ...effectsOfKind(innate, 'resistance').map(({ effect }) => effect.damageTypeId),
+      ...worn.flatMap((effect) => (effect.kind === 'resistance' ? [effect.damageTypeId] : [])),
+    ],
     creatureTypeId: CHARACTER_TYPE,
     features: classFeatures(character, profile, modifierOf(abilities, 'cha')),
     rageDamage: rageDamage(character, profile),

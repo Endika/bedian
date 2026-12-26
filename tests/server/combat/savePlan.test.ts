@@ -129,6 +129,30 @@ describe('the roll of each saving throw', () => {
     expect(w.requests().at(-1)?.spec).toBe('1d20+0');
   });
 
+  test('has advantage against the condition that its species resists, and against no other', async () => {
+    const w = await caster();
+    const resists = { conditionSaveAdvantages: ['frightened'] };
+    w.fighters.fighters.set(SHADE, { ...goblin, ...resists });
+    for (const [conditionId, economy, spec] of [
+      ['frightened', 'action', '2d20kh1+0'],
+      ['charmed', 'bonus', '1d20+0'],
+    ]) {
+      w.roll(19, 19);
+      ok(await w.cast([SHADE], custom({ conditionId }), { economy }));
+      expect(w.requests().at(-1)?.spec).toBe(spec);
+    }
+  });
+
+  test('is made again when it shows a 1 and the creature may', async () => {
+    const w = await caster();
+    w.fighters.fighters.set(SHADE, { ...goblin, rerollsOnes: true });
+    w.roll(1, 20);
+    expect(await w.cast([SHADE], custom({ conditionId: 'prone' }))).toMatchObject({
+      saves: [{ natural: 20, outcome: 'success' }],
+    });
+    expect(w.requests()).toHaveLength(2);
+  });
+
   test('names who rolls it to the group', async () => {
     const w = await caster();
     w.roll(10, 5);

@@ -254,6 +254,10 @@ const effects = tagged<unknown>('kind', {
   }),
   'save-bonus': effect({ ability: string, minimum: finite }),
   'skill-bonus': effect({ skillIds: strings, ability: string, minimum: finite }),
+  resistance: effect({ damageTypeId: string }),
+  'save-advantage': effect({ abilities: strings }),
+  'condition-save-advantage': effect({ conditionId: string }),
+  'reroll-ones': effect({}),
 });
 
 const grantedSpell = shape({ level: finite, spellId: string });

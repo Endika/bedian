@@ -3,7 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { EventActor } from '../gamelog/ports.ts';
-import { attackSpec } from './attackDice.ts';
+import { rollD20 } from './attackDice.ts';
 import { effectLines, fallLines, groupNameOf, groupSees, saveLines } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { type Fall, harmTo, lostBy } from './damage.ts';
@@ -92,15 +92,18 @@ async function rollSave(
       exhaustion: token.exhaustion,
       dodging,
       saveAdvantages: fighter.saveAdvantages,
+      conditionSaveAdvantages: fighter.conditionSaveAdvantages,
     },
     save.abilityId,
+    save.conditionId,
   );
   if (dc === null || mode.autoFail) {
     return { ok: true, thrown: { total: null, natural: null, outcome: 'failure' }, events: [] };
   }
   const bonus = (fighter.saveBonuses?.[save.abilityId] ?? 0) + mode.penalty;
-  const rolled = await ctx.roll({
-    spec: attackSpec(mode.mode, bonus),
+  const rolled = await rollD20(ctx.roll, fighter, {
+    mode: mode.mode,
+    modifier: bonus,
     purpose: 'Salvación',
     visibility: groupSees([token]) ? 'public' : 'gm',
   });

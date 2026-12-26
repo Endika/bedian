@@ -18,6 +18,10 @@ const EFFECTS = [
   { kind: 'save-proficiency', abilities: ['wis'] },
   { kind: 'save-bonus', ability: 'cha', minimum: 1 },
   { kind: 'skill-bonus', skillIds: ['arcana'], ability: 'wis', minimum: 1 },
+  { kind: 'resistance', damageTypeId: 'fire' },
+  { kind: 'save-advantage', abilities: ['wis'] },
+  { kind: 'condition-save-advantage', conditionId: 'charmed' },
+  { kind: 'reroll-ones' },
 ];
 
 const valid = {

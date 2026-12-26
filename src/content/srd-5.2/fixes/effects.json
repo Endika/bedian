@@ -193,5 +193,116 @@
       "kind": "extra-attack",
       "attacks": 2
     }
+  ],
+  "dwarven-resilience": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "poison"
+    },
+    {
+      "kind": "condition-save-advantage",
+      "conditionId": "poisoned"
+    }
+  ],
+  "fey-ancestry": [
+    {
+      "kind": "condition-save-advantage",
+      "conditionId": "charmed"
+    }
+  ],
+  "brave": [
+    {
+      "kind": "condition-save-advantage",
+      "conditionId": "frightened"
+    }
+  ],
+  "gnomish-cunning": [
+    {
+      "kind": "save-advantage",
+      "abilities": ["int", "wis", "cha"]
+    }
+  ],
+  "luck": [
+    {
+      "kind": "reroll-ones"
+    }
+  ],
+  "draconic-ancestor-black": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "acid"
+    }
+  ],
+  "draconic-ancestor-blue": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "lightning"
+    }
+  ],
+  "draconic-ancestor-brass": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "fire"
+    }
+  ],
+  "draconic-ancestor-bronze": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "lightning"
+    }
+  ],
+  "draconic-ancestor-copper": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "acid"
+    }
+  ],
+  "draconic-ancestor-gold": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "fire"
+    }
+  ],
+  "draconic-ancestor-green": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "poison"
+    }
+  ],
+  "draconic-ancestor-red": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "fire"
+    }
+  ],
+  "draconic-ancestor-silver": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "cold"
+    }
+  ],
+  "draconic-ancestor-white": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "cold"
+    }
+  ],
+  "fiendish-legacy-abyssal": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "poison"
+    }
+  ],
+  "fiendish-legacy-chthonic": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "necrotic"
+    }
+  ],
+  "fiendish-legacy-infernal": [
+    {
+      "kind": "resistance",
+      "damageTypeId": "fire"
+    }
   ]
 }

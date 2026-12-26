@@ -155,11 +155,13 @@ export const srdCombat: CombatPolicy = {
     return autoCrit ? 'critical' : 'hit';
   },
 
-  saveMode(target, abilityId): SaveMode {
+  saveMode(target, abilityId, conditionId = null): SaveMode {
     const nimble = abilityId === 'dex';
     return {
       mode: modeOf(
-        (nimble && dodges(target)) || target.saveAdvantages?.includes(abilityId) === true,
+        (nimble && dodges(target)) ||
+          target.saveAdvantages?.includes(abilityId) === true ||
+          target.conditionSaveAdvantages?.some((id) => id === conditionId) === true,
         nimble && target.conditions.includes('restrained'),
       ),
       autoFail: AUTO_FAILED_ABILITIES.includes(abilityId) && has(target, AUTO_FAILED_SAVES),

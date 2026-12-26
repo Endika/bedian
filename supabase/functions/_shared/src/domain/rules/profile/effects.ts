@@ -75,6 +75,13 @@ export type Effect = EffectCondition &
         readonly ability: AbilityId;
         readonly minimum: number;
       }
+    /** Half of the damage of the type. */
+    | { readonly kind: 'resistance'; readonly damageTypeId: string }
+    | { readonly kind: 'save-advantage'; readonly abilities: readonly AbilityId[] }
+    /** Advantage on the saving throws that avoid the condition or end it. */
+    | { readonly kind: 'condition-save-advantage'; readonly conditionId: string }
+    /** A 1 on a d20 is rolled again, and the new roll stands. */
+    | { readonly kind: 'reroll-ones' }
   );
 
 /** The effects of a source, by its id: a class or subclass feature, an option of one, a species trait, a lineage option or a feat. */
