@@ -31,7 +31,7 @@ export type SceneBoardRow = {
   campaigns:
     | (TableSettingsColumns & {
         profile_id: string;
-        /** Only to tell whether the table has sessions: their summaries are read apart, and only then. */
+        /** Only tells whether the table has sessions; summaries are read apart. */
         game_sessions: { number: number }[];
       })
     | null;
@@ -49,10 +49,7 @@ const BOARD_COLUMNS =
   'id, name, map_snapshot, schema_version, source_map_id, campaigns!boards_campaign_id_fkey(profile_id, play_mode, gm_mode, lines, veils, romance, distance_unit, reply_length, bar_colors, game_sessions(number))';
 const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
-/**
- * The slice of a service-role Supabase client the scene uses. It reads the snapshot of the map,
- * which players may see, and never `board_secrets`.
- */
+/** Reads the players' map snapshot, never `board_secrets`. */
 export type ServerSceneApi = SessionMemoryApi &
   ConcentrationReadApi &
   LastingReadApi &
@@ -136,7 +133,7 @@ export type ServerSceneApi = SessionMemoryApi &
     };
   };
 
-/** The rolls the game master is shown: the last ten are the last few exchanges of a scene, and old ones do not change what happens next. */
+/** Older rolls do not change what happens next. */
 export const RECENT_ROLLS = 10;
 
 export const failed = (): never => {
@@ -148,7 +145,7 @@ async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
   return error || data === null ? failed() : data;
 }
 
-/** The dossier of the campaign, or null when it has none. One that cannot be read does not stop the turn: the game master is told it is ignored. */
+/** A dossier that cannot be read does not stop the turn: the game master is told it is ignored. */
 export async function dossierOf(
   api: ServerSceneApi,
   campaignId: string,
@@ -164,11 +161,7 @@ export async function dossierOf(
   return parsed.ok ? parsed.dossier : 'unreadable';
 }
 
-/**
- * Which cells of the map the party has seen or remembers, by index: all of them on a map with no fog, and on one with
- * fog those it has explored. A memory that cannot be read, or none, knows no cell, so nothing of a room that was never
- * seen can reach the model.
- */
+/** Cell indexes: all without fog, else the explored ones. An unreadable or missing memory knows no cell, so nothing unseen reaches the model. */
 export async function partyKnows(
   api: ServerSceneApi,
   boardId: string,
@@ -200,7 +193,7 @@ export async function boardRowOf(
   return error ? failed() : data;
 }
 
-/** The last public rolls, oldest first. */
+/** Oldest first. */
 export async function publicRollsOf(
   api: ServerSceneApi,
   campaignId: string,
@@ -231,10 +224,7 @@ export async function aiCastOf(api: ServerSceneApi, campaignId: string): Promise
   return new Set(rows.map((row) => row.character_id));
 }
 
-/**
- * The sheets with these ids of the campaign's own members and of its own profile. One that can no longer be read is
- * left out like one of anybody else, so one person's old sheet does not stop the table.
- */
+/** Only the campaign's own members and profile. An unreadable sheet is left out, so one old sheet does not stop the table. */
 export async function sheetsOf(
   api: ServerSceneApi,
   campaignId: string,

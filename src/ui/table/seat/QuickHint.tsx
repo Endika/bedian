@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 
-/** What to do in the quick game once its map is on the table, until the person has read it. */
+/** Shown until the person has read it. */
 export function QuickHint() {
   const [read, setRead] = useState(false);
   return read ? null : (

@@ -7,13 +7,10 @@ import type { CombatState } from './useCombat';
 
 type Props = {
   combat: CombatState;
-  /** The tokens of the board the game master looks at. */
   tokens: readonly BoardToken[];
-  /** Whether the table is looked at as the game master. */
   whole: boolean;
 };
 
-/** For the game master, in the header of the table: the way to start a combat, or to end the one that is on. */
 export function CombatControls({ combat, tokens, whole }: Props) {
   const [open, setOpen] = useState<'start' | 'end' | null>(null);
   const opener = useRef<HTMLButtonElement>(null);

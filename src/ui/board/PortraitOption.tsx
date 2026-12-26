@@ -1,14 +1,13 @@
 import { useServices } from '../services/ServicesProvider';
 
 type Props = {
-  /** The name of the group of radios it is one of. */
+  /** Name of the radio group. */
   group: string;
   option: { id: string; name: string };
   checked: boolean;
   onPick(): void;
 };
 
-/** A stock portrait to pick in a gallery. */
 export function PortraitOption({ group, option, checked, onPick }: Props) {
   const { illustrations } = useServices();
   return (

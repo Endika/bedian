@@ -56,7 +56,6 @@ const CODES = codesOf<CombatError>({
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
-/** The combat of a table over the `combat` function. */
 export function createSupabaseCombat(api: SupabaseCombatApi): CombatGateway {
   async function call<T>(
     name: `combat/${CombatRoute}`,

@@ -13,13 +13,10 @@ import { useServices } from '../services/ServicesProvider';
 
 const KINDS: readonly AskedRest[] = ['short', 'long'];
 
-/** The attempt of a person to ask for a rest: asking again for the same one with its key writes it once. */
+/** Asking again for the same rest with its key writes it once. */
 type Attempt = { kind: AskedRest; key: string };
 
-/**
- * Asks the table for a rest, in the chat, as one more action of the person: it grants nothing, for the game master
- * who reads it decides. The kind is chosen after the button, and nothing is sent before.
- */
+/** It grants nothing: the game master who reads it decides. */
 export function AskForRest({ campaignId }: { campaignId: string }) {
   const { gameLog } = useServices();
   const [choosing, setChoosing] = useState(false);

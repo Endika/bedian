@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { GridMap } from '../../../domain/board/GridMap';
 
-/** What a field hands over when the person is done: nothing when the map took it, or why it did not. */
+/** Null when the map took it, otherwise why not. */
 export type Refusal = string | null;
 
 export type FormProps = { map: GridMap; id: string; onApply(map: GridMap): void };
@@ -9,7 +9,7 @@ export type FormProps = { map: GridMap; id: string; onApply(map: GridMap): void 
 export type Edits = {
   notice: Refusal;
   refuse(why: Refusal): Refusal;
-  /** Puts the changed map in place. One left as it was is a refusal, if the person had `wanted` a change. */
+  /** An unchanged map is a refusal if a change was `wanted`. */
   put(changed: GridMap, wanted: boolean): Refusal;
 };
 

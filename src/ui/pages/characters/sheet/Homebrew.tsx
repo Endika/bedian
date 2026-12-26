@@ -27,11 +27,10 @@ const ALREADY_WELL = 'Ya tienes todos tus puntos de golpe: no se ha gastado nada
 const GIFTS_FAILED = 'No he podido comprobar si te han dado algo.';
 const REFUSAL_FAILED = 'No se ha podido rechazar. Comprueba tu conexión e inténtalo de nuevo.';
 
-/** The item as it was before the last thing done, and the hit points it gave back. */
+/** `healed` is the hit points the last action gave back. */
 type Undo = { item: HomebrewItem; index: number; healed: number };
 type Edit = (character: Character, id: string) => Character;
 
-/** The items made up for the character, each with what it does and its story. */
 export function HomebrewItems({
   model,
   profile,

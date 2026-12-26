@@ -15,29 +15,25 @@ import {
 } from './drawContext';
 import type { CellRect } from './glowReach';
 
-/** Whether the circle of a light, `reach` cells from the middle of its cell, touches the cells in view. */
+/** `reach` is in cells from the middle of the light's cell. */
 const reaches = (at: Cell, reach: number, range: Window): boolean =>
   at.x + 0.5 + reach > range.column0 &&
   at.x + 0.5 - reach < range.column1 &&
   at.y + 0.5 + reach > range.row0 &&
   at.y + 0.5 - reach < range.row1;
 
-/** How strong a glow is at its middle; dark ground takes less, since it is added as light. */
+/** Dark ground takes less, since the glow is added as light. */
 const GLOW_CORE = { light: 0.42, dark: 0.26 } as const;
 
-/**
- * The most the glows add up to where they overlap. The renderer lays the buffer of glows at this
- * alpha, so each one is drawn that much stronger in it: one light looks as strong as before, and many
- * together saturate instead of burning out.
- */
+/** Glows are drawn stronger and laid at this alpha, so overlaps saturate instead of burning out. */
 export const GLOW_CAP = 0.75;
 
 const smoothstep = (t: number): number => t * t * (3 - 2 * t);
 
-/** Where the light keeps at the bright radius, as a share of its middle; past it, it fades to nothing. */
+/** Share of the middle strength kept at the bright radius. */
 const AT_BRIGHT = 0.65;
 
-/** The stops of a glow, from its middle (0) to its outer edge (1), when the bright part ends at `bright`. */
+/** From middle (0) to edge (1); the bright part ends at `bright`. */
 export function glowStops(bright: number): [number, number][] {
   const fade = (share: number) => AT_BRIGHT * (1 - smoothstep(share));
   const past = (share: number) => bright + (1 - bright) * share;
@@ -51,23 +47,19 @@ export function glowStops(bright: number): [number, number][] {
 }
 
 export type GlowOptions = {
-  /** Seconds, for the flicker; null keeps every light steady. */
+  /** Seconds, for the flicker; null keeps lights steady. */
   time: number | null;
   dark: boolean;
-  /** How each glow is laid over what is under it. */
   blend: GlobalCompositeOperation;
-  /** How much stronger to draw each glow, for a buffer that is laid at `GLOW_CAP`. */
+  /** Makes up for the buffer being laid at `GLOW_CAP`. */
   gain: number;
-  /** The cells each light reaches: the glow is cut to them, so a wall stops it and a window lets it through. */
+  /** Glows are cut to these cells, so a wall stops them and a window lets them through. */
   reach: (light: Light) => readonly CellRect[];
 };
 
 /**
- * The light of each lamp as a real glow: a radial gradient in its colour, full in the bright radius and
- * easing out (smoothstep) to nothing at the dim one, clipped to the cells the light reaches. A light that flickers moves
- * within ±5 % while `time` runs. The renderer draws them into a buffer ('screen', so overlaps saturate)
- * and lays the buffer over the map as light on the dark ground ('screen') or as a wash on the
- * parchment ('multiply').
+ * Glows are full to the bright radius and fade to nothing at the dim one. A flicker stays within ±5 %.
+ * The renderer draws them into a buffer with 'screen' and lays it over the map ('screen' on dark, 'multiply' on parchment).
  */
 export function drawGlows(
   ctx: DrawContext,
@@ -110,7 +102,7 @@ export function drawGlows(
   ctx.restore();
 }
 
-/** The two radii of the selected light, in gold: bright solid, dim dashed. */
+/** Bright solid, dim dashed. */
 export function drawLightRings(
   ctx: DrawContext,
   map: GridMap,
@@ -150,7 +142,6 @@ function lightRings(
   ctx.setLineDash([]);
 }
 
-/** What a light looks like on the map, from how it was set: a candle, a torch, a lantern or magic. */
 export type LightGlyph = 'candle' | 'torch' | 'lantern' | 'magic';
 
 export function glyphOf(light: Light): LightGlyph {
@@ -159,7 +150,6 @@ export function glyphOf(light: Light): LightGlyph {
   return light.brightFeet <= 5 ? 'candle' : 'torch';
 }
 
-/** A flame: a drop pointing up, `r` from its middle. */
 function flame(ctx: DrawContext, cx: number, cy: number, r: number) {
   ctx.moveTo(cx, cy - r);
   ctx.quadraticCurveTo(cx + r * 0.9, cy + r * 0.1, cx, cy + r * 0.75);
@@ -167,7 +157,7 @@ function flame(ctx: DrawContext, cx: number, cy: number, r: number) {
   ctx.closePath();
 }
 
-/** The shape of a glyph, added to the current path, `r` being the radius of its badge. */
+/** `r` is the radius of the badge. */
 function glyphPath(ctx: DrawContext, glyph: LightGlyph, cx: number, cy: number, r: number) {
   if (glyph === 'magic') {
     const inner = r * 0.28;
@@ -194,11 +184,7 @@ function glyphPath(ctx: DrawContext, glyph: LightGlyph, cx: number, cy: number, 
   }
 }
 
-/**
- * Each light's mark: a dark badge edged in gold, with a glyph in the light's colour for what it
- * is (a candle, a torch, a lantern or a spark of magic). With `dim`, while the walls are being drawn,
- * they step back.
- */
+/** With `dim`, while walls are drawn, they step back. */
 export function drawLightGlyphs(
   ctx: DrawContext,
   map: GridMap,

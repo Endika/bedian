@@ -83,7 +83,7 @@
     var(--shadow-card);
 }
 
-/* The board of the played example; its place is kept while it loads. */
+/* Its place is kept while it loads. */
 .showcase-board {
   position: relative;
   aspect-ratio: 3 / 2;

@@ -32,7 +32,7 @@ export interface SrdSources {
   readonly terms: Source;
   readonly spells: Source;
   readonly monsterIndex: () => Promise<readonly MonsterIndexEntry[]>;
-  /** The stat blocks in chunks by challenge rating, from the lowest to the highest. */
+  /** By challenge rating, lowest first. */
   readonly monsterChunks: readonly [Source, Source, Source, Source];
   readonly magicItems: Source;
   readonly magicItemTables: Source;
@@ -73,7 +73,7 @@ export const SRD_SOURCES: SrdSources = {
   rules: () => import('../../content/srd-5.2/rules.json'),
 };
 
-/** What the hub shows, without loading any chunk; a test keeps it equal to the data. */
+/** Shown without loading any chunk; a test keeps it equal to the data. */
 export const SRD_COUNTS: CompendiumCounts = {
   spells: 339,
   monsters: 330,
@@ -90,7 +90,7 @@ export function monsterChunkOf(challengeRating: number): number {
   return MONSTER_FILE_LIMITS.findIndex((limit) => challengeRating <= limit);
 }
 
-/** Loads once, and again after a failure so the page can offer a retry. */
+/** A failed load is not remembered, so the page can offer a retry. */
 function remember<T>(load: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | null = null;
   return () => {

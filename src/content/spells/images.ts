@@ -1,4 +1,4 @@
-/** The SRD spells that have an illustration in `public/spells`, named after their id. */
+/** Files in `public/spells` are named after the id. */
 export const ILLUSTRATED_SPELLS: readonly string[] = [
   'acid-arrow',
   'acid-splash',

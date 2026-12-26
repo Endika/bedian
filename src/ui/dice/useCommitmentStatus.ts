@@ -5,7 +5,7 @@ import { type CommitmentStatus, verifyCommitment } from '../../application/dice/
 /** `unavailable`: this browser cannot hash, which says nothing about the roll. */
 export type CheckState = CommitmentStatus | 'unavailable';
 
-/** The state of a hidden roll's commitment, or null while the hash is being recomputed. */
+/** Null while the hash is being recomputed. */
 export function useCommitmentStatus(
   roll: Pick<RollMessage, 'id' | 'spec' | 'commitment'>,
   result: RollResult | null,

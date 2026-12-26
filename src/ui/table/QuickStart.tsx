@@ -13,11 +13,9 @@ import './quickStart.css';
 
 type Props = {
   campaignId: string;
-  /** The table is on this board now. */
   onStarted(boardId: string): void;
 };
 
-/** The quick game's table before it has a board: pick a map, then put the characters on it. */
 export function QuickStart({ campaignId, onStarted }: Props) {
   const { board, maps } = useServices();
   const library = useMapShelf();

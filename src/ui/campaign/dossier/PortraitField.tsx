@@ -2,7 +2,6 @@ import { useServices } from '../../services/ServicesProvider';
 
 type Props = { value: string | null; onChange(portrait: string | null): void };
 
-/** The stock portrait somebody wears on the board, or none for their initial. */
 export function PortraitField({ value, onChange }: Props) {
   const { illustrations } = useServices();
   return (

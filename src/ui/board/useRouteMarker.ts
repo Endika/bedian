@@ -31,20 +31,16 @@ type Inputs = {
   isGm: boolean;
   seen: View;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
-/** The route being drawn for a token, and the cell the keyboard cursor is on. */
 type Marking = { token: BoardToken; route: Cell[]; at: Cell };
 
 const NO_PATROLS: ReadonlySet<string> = new Set();
 
 /**
- * The game master marks where a patrol walks: each tap, or each press of Space where the arrow keys have put the
- * cursor, adds a point to the route, drawn in order on the board. Backspace takes the last one away, Enter keeps
- * the route and Escape leaves it as it was. The route is read from the server when the marking begins and sent
- * only when it is kept: nobody but the game master is ever shown it.
+ * Each tap, or Space at the keyboard cursor, adds a point; Backspace removes the last, Enter keeps the route, Escape leaves it as it was.
+ * Sent only when kept: only the game master ever sees it.
  */
 export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: Inputs) {
   const { board: gateway, ambient } = useServices();
@@ -113,7 +109,6 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
     }
   }
 
-  /** The keys of the marking: arrows move the cursor, Space marks, Backspace takes the last point away, Enter keeps the route and Escape leaves. */
   function onKeyDown(marking: Marking, event: KeyboardEvent): boolean {
     if (event.altKey || event.ctrlKey || event.metaKey) return false;
     const step = arrowStep(event.key);
@@ -142,7 +137,6 @@ export function useRouteMarker({ board, scene, isGm, seen, control, focusMap }: 
   return {
     patrols,
     begin,
-    /** The route being marked and what can be done with it, or null while none is. */
     marking: marking && {
       token: marking.token,
       points: marking.route,

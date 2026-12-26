@@ -28,25 +28,20 @@ const browserLoop: FrameLoop = {
 };
 
 type DieStageProps = {
-  /** The roll to play, or null while there is none. A sealed roll is never played: its face is not known to others. */
+  /** A sealed roll is never played: others must not see its face. */
   roll: OpenRoll | null;
-  /** The server has not answered yet: the die shakes. */
   waiting: boolean;
-  /** The sides of the die that shakes while waiting. */
   waitingSides: number;
-  /** The die has landed and the result may be shown. */
   onSettled(): void;
-  /** Over the board instead of a block of its own: transparent, it fades once the result has been seen. */
+  /** Transparent, over the board; it fades once the result has been seen. */
   overlay?: boolean;
-  /** The colour id of the die that shakes while the server answers. */
   waitingColor?: string | null;
-  /** The colour id of the roller of the roll that is played; the default die when absent. */
+  /** The default die when absent. */
   color?: string | null;
-  /** The piece of the roller, that travels with the die while it moves. */
   piece?: RollerPiece | null;
-  /** The pictures of the tokens, by their key; a piece whose picture is not there shows its initial. */
+  /** A piece whose picture is missing shows its initial. */
   portraits?: Portraits | undefined;
-  /** Whether a throw scrolls the page to the die, which only the roll of this person's own hand does. */
+  /** Only a roll of this person's own hand scrolls the page to the die. */
   bringIntoView?: boolean;
   loadRenderer?: LoadRenderer | undefined;
   loop?: FrameLoop;
@@ -120,7 +115,7 @@ export function DieStage({
     }
   }, [ready, flat, roll, dice, waiting, shakeSides, waitingColor, loop]);
 
-  // The tray is under the board: a roll started from there brings the die into sight.
+  // The tray is under the board, so a roll started there scrolls the die into view.
   const inSight = overlay && bringIntoView && throwing;
   useEffect(() => {
     if (!inSight || typeof root.current?.scrollIntoView !== 'function') return;
@@ -181,7 +176,6 @@ export function DieStage({
   );
 }
 
-/** Gold sparks that fly out from the middle, each one on its own heading. */
 function Sparks() {
   return (
     <div class="die-sparks" aria-hidden="true">

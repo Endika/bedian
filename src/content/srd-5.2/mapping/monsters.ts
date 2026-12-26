@@ -45,7 +45,7 @@ const ABILITIES: readonly [keyof RawMonster, AbilityId][] = [
 const SAVING_THROW_PREFIX = 'saving-throw-';
 const SKILL_PREFIX = 'skill-';
 
-/** A swarm is a creature type of its own in the data: the type and the size of its members. */
+/** In the data a swarm is a creature type: it names the type and size of its members. */
 const SWARMS: ReadonlyMap<string, { readonly type: string; readonly size: string }> = new Map([
   ['swarm of tiny beasts', { type: 'beast', size: 'tiny' }],
   ['swarm of tiny undead', { type: 'undead', size: 'tiny' }],
@@ -59,7 +59,7 @@ const isCreatureType = (value: string): boolean =>
 const isDamageType = (value: string): boolean =>
   (DAMAGE_TYPE_IDS as readonly string[]).includes(value);
 
-/** "30 ft." is 9 metres. */
+/** Feet to metres: "30 ft." is 9. */
 function metresOf(monsterId: string, distance: string): number {
   const [amount, unit, ...rest] = distance.split(' ');
   if (unit !== 'ft.' || rest.length > 0 || !Number.isInteger(Number(amount))) {
@@ -108,7 +108,7 @@ function speedsOf(raw: RawMonster, fixes: ClassFixes): MonsterSpeed[] {
   }));
 }
 
-/** A sense may carry a remark in brackets in the data: "120 ft. (unimpeded by magical darkness)". */
+/** The data may add a remark: "120 ft. (unimpeded by magical darkness)". */
 const REMARK_START = ' (';
 
 function sensesOf(
@@ -183,7 +183,7 @@ function skillsOf(raw: RawMonster, glossary: Glossary): MonsterSkill[] {
     .map(({ skillId, bonus }) => ({ skillId, bonus }));
 }
 
-/** The types of damage in the order of the profile, then the notes the data gives instead. */
+/** Damage types in profile order, then the notes the data gives instead. */
 function damageOf(list: readonly string[], glossary: Glossary): MonsterDamageModifier[] {
   const types = DAMAGE_TYPE_IDS.filter((id) => list.includes(id)).map((damageTypeId) => ({
     damageTypeId,
@@ -210,13 +210,12 @@ function conditionsOf(raw: RawMonster, glossary: Glossary): MonsterConditionImmu
   );
 }
 
-/** Lowercase words of the text, padded with spaces: "Thieves' Cant" is " thieves cant ". */
+/** Padded with spaces: "Thieves' Cant" is " thieves cant ". */
 function wordsOf(text: string): string {
   const letters = text.toLowerCase().replaceAll(/['’]/g, '');
   return ` ${Array.from(letters.matchAll(/[a-z]+/g), ([word]) => word).join(' ')} `;
 }
 
-/** The languages the English text names, in the order it names them: "deep-speech" is "Deep Speech". */
 export function languageIdsIn(text: string, languageIds: readonly string[]): string[] {
   const words = wordsOf(text);
   return languageIds
@@ -312,10 +311,7 @@ export function mapMonster(
   };
 }
 
-/**
- * The monsters of the SRD as the data should list them: without the forms it lists apart, and
- * with the stat blocks it lacks.
- */
+/** Drops the forms the data lists apart and adds the stat blocks it lacks. */
 export function monsterSources(raw: readonly RawMonster[], fixes: ClassFixes): RawMonster[] {
   const kept = raw.filter(({ index }) => !Object.hasOwn(fixes.monsterForms, index));
   const keptIds = new Set(kept.map(({ index }) => index));
@@ -331,7 +327,6 @@ export function monsterSources(raw: readonly RawMonster[], fixes: ClassFixes): R
   return [...kept, ...added];
 }
 
-/** Every monster of the SRD, by id. */
 export function mapMonsters(
   raw: readonly RawMonster[],
   languageIds: readonly string[],
@@ -343,12 +338,11 @@ export function mapMonsters(
     .sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
 
-/** The upper challenge rating of each group of monsters kept in a file of its own. */
+/** Upper challenge rating of each file. */
 export const MONSTER_FILE_LIMITS: readonly number[] = [0.5, 2, 5, 30];
 
 export const monsterFileName = (index: number): string => `monsters-${index + 1}`;
 
-/** The monsters of each file, by file name, in the order given. */
 export function splitMonsters(monsters: readonly Monster[]): Record<string, Monster[]> {
   const files: Record<string, Monster[]> = Object.fromEntries(
     MONSTER_FILE_LIMITS.map((_, index) => [monsterFileName(index), []]),
@@ -363,7 +357,6 @@ export function splitMonsters(monsters: readonly Monster[]): Record<string, Mons
   return files;
 }
 
-/** What a list of monsters needs without opening the stat blocks. */
 export function mapMonsterIndex(monsters: readonly Monster[]): MonsterIndexEntry[] {
   return monsters.map(({ id, name, challenge, type, sizes, swarmSize }) => ({
     id,
@@ -375,7 +368,7 @@ export function mapMonsterIndex(monsters: readonly Monster[]): MonsterIndexEntry
   }));
 }
 
-/** Refuses Spanish text or fix data for a monster or a note the data does not have: it changed. */
+/** Throws when the data no longer has what a Spanish text or fix names. */
 export function assertMonsterTextsUsed(
   raw: readonly RawMonster[],
   glossary: Glossary,

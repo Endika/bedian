@@ -30,7 +30,6 @@ const CODES = codesOf<Exclude<WriterError, 'not_configured'>>({
 
 const INVALID = { ok: false, error: 'invalid' } as const satisfies { ok: false; error: SeatError };
 
-/** Companions are drafted by the `gm` function, under its `draft-companion` action, and saved by a function of the database. */
 export function createSupabaseCompanionWriter(api: SupabaseCompanionApi): CompanionWriter {
   return {
     async draft({ campaignId, concept, level }) {

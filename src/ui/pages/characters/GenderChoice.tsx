@@ -11,7 +11,7 @@ const FORMS: readonly { id: GrammaticalGender; label: string; pronoun: string }[
   { id: 'neutral', label: 'No binario u otro', pronoun: 'elle' },
 ];
 
-/** How the texts talk about the character; it changes words and nothing in the rules. */
+/** It changes words and nothing in the rules. */
 export function GenderChoice({ profile, draft, dispatch }: StepProps) {
   const example = classOf(profile, draft.classId) ?? required(profile.classes, 0);
   return (

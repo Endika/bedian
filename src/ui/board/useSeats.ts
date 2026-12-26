@@ -7,19 +7,15 @@ import { useRefreshWhileVisible } from './useRefreshWhileVisible';
 
 const NO_SEATS: readonly Seat[] = [];
 
-/** The seats of the table, and whether the table has answered once, with them or without. */
+/** `answered` once the table has replied, with seats or without. */
 export type SeatList = { seats: readonly Seat[]; answered: boolean };
 
-/**
- * The seats of the table, for the game master only: the others have no use for them here. They are
- * asked for again every `everyMs` while the page is on screen, as the board is. A table
- * whose seats cannot be read is shown as having none, which leaves out the people to look from or to place.
- */
+/** For the game master only. A table whose seats cannot be read is shown as having none. */
 export function useSeatList(
   campaignId: string,
   wanted: boolean,
   everyMs: number,
-  /** Called when the table says the person is not at it: it was deleted, or they left or were taken off it. */
+  /** The person is no longer at the table: it was deleted, or they left or were removed. */
   onRemoved?: () => void,
 ): SeatList {
   const { seats } = useServices();
@@ -42,7 +38,6 @@ export function useSeatList(
   return { seats: known, answered };
 }
 
-/** The seats of the table, as `useSeatList` has them. */
 export function useSeats(
   campaignId: string,
   wanted: boolean,

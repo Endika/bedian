@@ -15,7 +15,7 @@ import { useAreaForm } from './useAreaForm';
 const Nobody = ({ targets }: { targets: readonly TargetChoice[] }) =>
   targets.length === 0 ? <Notice>{NO_TARGETS}</Notice> : null;
 
-/** Who an attack may be made at: choosing one makes it. */
+/** Choosing one makes the attack. */
 export function AttackTargets({
   targets,
   sending,
@@ -49,7 +49,6 @@ type SaveTargetsProps = Pick<ActsRequest, 'token' | 'tokens' | 'unit' | 'map' | 
   onAsk(area: AreaTemplate | null): void;
 };
 
-/** Who a saving throw is asked of, one by one or by the area it reaches. */
 export function SaveTargets({
   token,
   tokens,

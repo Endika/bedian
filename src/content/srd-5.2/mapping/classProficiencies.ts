@@ -27,7 +27,6 @@ const WEAPON_CATEGORIES: Readonly<Record<string, WeaponCategory>> = {
   'martial-weapons': 'martial',
 };
 
-/** The tools a class is proficient with, by the id the source gives them. */
 const TOOL_ITEMS: Readonly<Record<string, string>> = {
   'herbalism-kit': 'herbalism-kit',
   'tool-thieves-tools': 'thieves-tools',
@@ -60,18 +59,13 @@ export function mapPrimaryAbilityMode(raw: RawClass): 'all' | 'any' {
   return raw.primary_ability.ability_score_options === undefined ? 'all' : 'any';
 }
 
-/** The weapon ids by the plural the source uses to list them as proficiencies. */
 export function indexWeaponsByPlural(
   weapons: readonly { readonly id: string }[],
 ): Map<string, string> {
   return new Map(weapons.map(({ id }) => [`${id}s`, id]));
 }
 
-/**
- * Sorts what the source lists as proficiencies and refuses what it cannot place. The weapons
- * the source lists one by one (rogue and monk) are the SRD's martial Finesse or Light weapons,
- * and stay fixed ids in the profile.
- */
+/** Refuses what it cannot place. Weapons listed one by one (rogue, monk) are the martial Finesse or Light ones and stay fixed ids. */
 export function mapProficiencies(
   raw: RawClass,
   weaponsByPlural: ReadonlyMap<string, string>,
@@ -147,7 +141,7 @@ export function mapToolProficiencies(
   return { granted: [...granted], choices };
 }
 
-/** The tool choice categories of a class the data has no tool choice for: the data changed. */
+/** Throws when the data no longer matches the table. */
 export function assertToolCategoriesUsed(
   classes: readonly RawClass[],
   toolCategories: ClassFixes['toolCategories'],

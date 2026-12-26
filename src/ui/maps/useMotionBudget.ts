@@ -15,7 +15,7 @@ type Navigator2 = Navigator & {
 
 const saveDataOn = (): boolean => (navigator as Navigator2).connection?.saveData === true;
 
-/** The charge of the battery where the browser says it, kept up to date; null where it does not. */
+/** Null where the browser does not say. */
 function useBattery(): BatteryState | null {
   const [battery, setBattery] = useState<BatteryState | null>(null);
   useEffect(() => {
@@ -45,7 +45,6 @@ function useBattery(): BatteryState | null {
   return battery;
 }
 
-/** Whether the page is on screen: nothing should move in a hidden tab. */
 export function usePageVisible(): boolean {
   const [visible, setVisible] = useState(() => !document.hidden);
   useEffect(() => {
@@ -58,16 +57,13 @@ export function usePageVisible(): boolean {
 
 export type MotionBudget = {
   decision: MotionDecision;
-  /** Call with the timestamp of every animation frame; the first two seconds of them measure the device. */
+  /** The first two seconds of frames measure the device. */
   frame(now: number): void;
-  /** Call when frames stopped for a reason that says nothing of the device, such as a hidden tab. */
+  /** For a stop that says nothing of the device, such as a hidden tab. */
   restartMeasure(): void;
 };
 
-/**
- * Whether the ambience of the map moves, by `decideMotion` from what the device and the person ask
- * for and from how fast the first frames came. A device found slow stays still for as long as the page lives.
- */
+/** A device found slow stays still for as long as the page lives. */
 export function useMotionBudget(): MotionBudget {
   const reduced = usePrefersReducedMotion();
   const battery = useBattery();

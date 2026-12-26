@@ -23,16 +23,12 @@ type EventRow = {
 
 const PLAYED_COLUMNS = 'user_id, seat_characters(principal, characters(data))';
 
-/** A seat of a person, with the characters they play from it. */
 type PlayedRow = {
   user_id: string;
   seat_characters: { principal: boolean; characters: { data: unknown } }[];
 };
 
-/**
- * The slice of a service-role Supabase client that reads the record for a step. It bypasses row
- * level security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside a server host, never in the browser bundle. */
 export type ServerRoundApi = {
   from(table: 'game_events'): {
     select(columns: typeof EVENT_COLUMNS): {
@@ -90,23 +86,19 @@ export type ServerRoundApi = {
   };
 };
 
-/** The last lines a step reads whole: the scene as it stands. A round of six creatures in a combat takes about 25. */
+/** Lines a step reads whole; a combat round of six creatures takes about 25. */
 export const ROUND_LINES = 30;
 
-/**
- * How far back a step looks for what was said and told, which is all it keeps of the older lines: a promise or a gift
- * matters long after the rolls around it do not. The budget of the context then keeps the newest that fit.
- */
+/** How far back older speech and narration are kept, since a promise or a gift matters long after; the context budget trims it. */
 export const RECORD_LINES = 240;
 
 const TOLD: ReadonlySet<string> = new Set(['message', 'narration', 'speech']);
 
 const NO_TWIN = '';
 
-/** Who speaks the lines of a combat that are no one's: the order, the rounds, the end. */
+/** Signs combat lines that are no one's: order, rounds, end. */
 const COMBAT_AUTHOR = 'Combate';
 
-/** Who speaks the lines of the game master. */
 export const GM_AUTHOR = 'Máster';
 
 const NO_LIMIT = Number.MAX_SAFE_INTEGER;
@@ -123,14 +115,13 @@ async function rowsOf<T>(reply: Reply<T[]>): Promise<T[]> {
 const textOf = (body: Record<string, unknown>): string | null =>
   typeof body.text === 'string' ? body.text : null;
 
-/** The token a message is said through, if any. */
 const voiceOf = ({ kind, body }: EventRow): string | null =>
   kind === 'message' && isObject(body) && typeof body.token_id === 'string' ? body.token_id : null;
 
 const characterName = (data: unknown): string | null =>
   isObject(data) && typeof data.name === 'string' ? data.name : null;
 
-/** What a line of the record says to the model, or null for one that is no part of the scene. */
+/** Null for a row that is not part of the scene. */
 function lineOf(
   row: EventRow,
   nameOf: (row: EventRow) => string,
@@ -173,12 +164,9 @@ function lineOf(
   return null;
 }
 
-/**
- * The lines of the record without the twin that is for someone else: where the server wrote two versions of a line
- * (they share a `twin`), the game master reads the one of its own and the party the one it is told.
- */
+/** Where the server wrote two versions of a line (same `twin`), the game master reads its own and the party the other. */
 function oneOfEachTwin(rows: readonly EventRow[]): EventRow[] {
-  // A line with no twin has the empty one, which no game master line claims.
+  // A line with no twin gets the empty one, which no game master line claims.
   const twinOf = ({ body }: EventRow): string =>
     isObject(body) && typeof body.twin === 'string' ? body.twin : NO_TWIN;
   const mastered = new Set<string>();
@@ -236,7 +224,7 @@ export function createServerRoundLog(api: ServerRoundApi): RoundLog {
               )
             ).map(({ id, label }) => [id, label] as const),
       );
-      /** The main character of each person with a seat, or null while they have none. */
+      /** Null while they have none. */
       const played = new Map(
         users.size === 0
           ? []

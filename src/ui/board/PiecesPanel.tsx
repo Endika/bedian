@@ -15,7 +15,6 @@ type Props = PieceHandlers & {
   onClose(): void;
 };
 
-/** The pieces the game master puts on the board: the characters of the seats without a token, creatures of the bestiary, people and background characters. */
 export function PiecesPanel({
   id,
   pending,

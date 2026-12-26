@@ -23,7 +23,6 @@ async function load(services: ReturnType<typeof useServices>, id: string) {
   };
 }
 
-/** The scenes of the dossier with their maps, for the game master of a campaign: where to draw a map for a place and where to make up a scene. */
 export function ScenesSection({ campaignId }: { campaignId: string }) {
   const services = useServices();
   const { state, retry } = useLoad(() => load(services, campaignId), [services, campaignId]);

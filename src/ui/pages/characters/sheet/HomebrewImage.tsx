@@ -4,7 +4,7 @@ import type { HomebrewCard } from '../../../../application/character/sheet/homeb
 import { useServices } from '../../../services/ServicesProvider';
 import { EquipmentImage, SpellImage } from '../../compendium/parts';
 
-/** The picture of a homebrew item: its own, or that of what it is made from while there is none to show. */
+/** Falls back to the picture of the base item. */
 export function HomebrewImage({
   baseItemId,
   casting,

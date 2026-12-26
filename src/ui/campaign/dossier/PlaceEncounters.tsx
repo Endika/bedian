@@ -6,11 +6,9 @@ import { NewSceneItem } from './NewSceneItem';
 
 type Props = {
   placeId: string;
-  /** What tells this list from another of the same place on the page: the scene and the place. */
   idKey: string;
   encounters: Dossier['encounters'];
   busy: boolean;
-  /** Goes to the card of the encounter, where all of it is written. */
   onOpen(id: string): void;
   onCreate(title: string, notes: string): void;
 };
@@ -26,7 +24,6 @@ function foesLine({ foeList, foes }: DossierEncounter): string {
   return foes.trim() || 'Sin enemigos';
 }
 
-/** The encounters that happen in a place of the scene, and a short way to make another one there. */
 export function PlaceEncounters({ placeId, idKey, encounters, busy, onOpen, onCreate }: Props) {
   const [creating, setCreating] = useState(false);
   const [giveBack, setGiveBack] = useState(false);

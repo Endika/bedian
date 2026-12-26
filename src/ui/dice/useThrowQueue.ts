@@ -15,31 +15,24 @@ import { useEffectSettings } from '../table/useEffectSettings';
 
 export type Phase = 'idle' | 'waiting' | 'animating';
 
-/** A die to throw: what it shows, what goes to the log once it lands, and the secret that comes with it. */
 export type Throw = {
   shown: OpenRoll;
   logged: RollMessage;
   secret?: RollSecret;
-  /** The d20 of an attack, thrown from its line: the blow of its scene sounds after it. */
+  /** The blow of its scene sounds after it. */
   attack?: true;
 };
 
-/** What lands in the log when a die has landed. */
 export type Landing = Pick<Throw, 'logged' | 'secret'>;
 
 type Options = {
   userId: string;
   /** Dice are thrown only where the board shows them; elsewhere the result goes straight to the log. */
   animates: boolean;
-  /** One of this person's own dice has landed. */
   onSettled(): void;
 };
 
-/**
- * The dice of a table that wait to be thrown, the one in the air and the log they land in: the own
- * roll of this person, which locks the tray, and what others threw, which waits for it and goes to
- * the log at once when the board goes out of sight.
- */
+/** This person's own roll locks the tray; others' throws wait for it, and go straight to the log if the board goes out of sight. */
 export function useThrowQueue({ userId, animates, onSettled }: Options) {
   const { dice, sound } = useServices();
   const { settings } = useEffectSettings();
@@ -47,7 +40,6 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [shakeSides, setShakeSides] = useState(20);
-  // What the stage plays, and keeps showing once it has landed until it fades or the next one comes.
   const [stage, setStage] = useState<Throw | null>(null);
   const stageRef = useRef(stage);
   stageRef.current = stage;
@@ -78,7 +70,7 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     setQueue(queueRef.current);
   };
 
-  // What was thrown for others while someone rolls here is not lost: it goes to the log at once.
+  // What was being thrown for others when someone rolls here goes to the log at once.
   const dropSpectating = () => {
     const thrown = flyingRef.current ? [stageRef.current as Throw] : [];
     for (const roll of [...thrown, ...queueRef.current]) land(roll);
@@ -94,7 +86,7 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     onSettled();
   };
 
-  // The throws of others wait for the own die: only a roll of this person locks the tray.
+  // Others' throws wait for the own die: only this person's roll locks the tray.
   useEffect(() => {
     const [next, ...rest] = queue;
     if (!animates || phase !== 'idle' || flying || !next) return;
@@ -105,7 +97,6 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     setQueue(rest);
   }, [queue, flying, phase, animates]);
 
-  // The board went out of sight with a die in the air: what was thrown goes to the log as it is.
   useEffect(() => {
     if (animates) return;
     if (phase === 'animating') settle(stageRef.current as Throw);
@@ -119,7 +110,7 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     playAll(sound, dieSound(main.sides, main.value, settings));
   };
 
-  // Only a die on the stage lands, so there is a throw whenever this runs.
+  // Only a die on the stage lands, so there is always a throw here.
   const landed = () => {
     const done = stage as Throw;
     hear(done);
@@ -132,8 +123,7 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     setFlying(false);
   };
 
-  // A sealed roll is thrown only for the person who may read it, with the face from the secret; the
-  // log keeps the sealed card until it lands, and everyone else only ever sees that card.
+  // A sealed roll is thrown only for whoever may read it; everyone else only sees the sealed card.
   const keepSealed = async (roll: RollMessage) => {
     const secret = await dice.readSecret(roll.id);
     const read = secret.ok ? secret.value : null;
@@ -165,7 +155,6 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     },
     onResult(roll: RollMessage) {
       if (roll.source === 'physical') {
-        // Real dice have nothing to throw: the log card is the whole answer.
         setStage(null);
         settle({ logged: roll });
       } else if (isOpen(roll) && animates) {
@@ -200,11 +189,10 @@ export function useThrowQueue({ userId, animates, onSettled }: Options) {
     phase,
     phaseRef,
     shakeSides,
-    /** What the stage plays; nothing while the own roll waits for the server. */
+    /** Null while the own roll waits for the server. */
     thrown: phase === 'waiting' ? null : stage,
-    /** A die is in the air, or one waits, so a scene of the board waits too. */
     busy: phase !== 'idle' || flying || queue.length > 0,
-    /** The ids of the throws of others that are in the air or wait for their turn: they are not in the log yet. */
+    /** Ids of others' throws not in the log yet. */
     inFlight(): string[] {
       const thrown = flyingRef.current ? [stageRef.current as Throw] : [];
       return [...thrown, ...queueRef.current].map((one) => one.logged.id);

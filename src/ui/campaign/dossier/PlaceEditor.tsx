@@ -14,7 +14,6 @@ type MapProps = Omit<Parameters<typeof PlaceMap>[0], 'place' | 'idKey' | 'name' 
 type Props = {
   place: DossierPlace;
   index: number;
-  /** What tells this editor from another of the same place on the page: the place, or the scene and the place. */
   idKey: string;
   name: string;
   busy: boolean;
@@ -22,13 +21,13 @@ type Props = {
   live: LiveErrors;
   dispatch(action: EditorAction): void;
   map: MapProps;
-  /** The names of the people of the story. */
+  /** Names of the people of the story. */
   cast: readonly string[];
-  /** Where the place is used, with a way to go there; only the section of places offers it. */
+  /** Only the section of places offers it. */
   appearsIn?: { uses: readonly PlaceUse[]; onGo(use: PlaceUse): void } | undefined;
 };
 
-/** One place, whichever card it is shown in: its texts and its map; editing it here edits it everywhere. */
+/** Editing a place here edits it everywhere. */
 export function PlaceEditor({
   place,
   index,

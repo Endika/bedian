@@ -17,7 +17,6 @@ const NOTICES = {
   ready: NO_ENTRIES,
 } as const;
 
-/** The entries of the stat block of the creature, and the way to make one up. */
 export function Entries({
   kind,
   stat,

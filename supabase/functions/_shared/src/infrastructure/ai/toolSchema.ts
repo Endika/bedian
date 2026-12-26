@@ -26,7 +26,6 @@ function argSchema(spec: ArgSpec): JsonSchema {
   }
 }
 
-/** The JSON schema of the arguments of a tool, as the providers take it. */
 export const toolInputSchema = (tool: GmTool): JsonSchema => ({
   type: 'object',
   properties: Object.fromEntries(

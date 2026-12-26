@@ -52,7 +52,7 @@ export function RichText({ text, linker }: { text: string; linker?: Linker | und
   );
 }
 
-/** A named entry such as a trait or an action: its name leads the first paragraph. */
+/** The name leads the first paragraph. */
 export function NamedText({
   name,
   text,

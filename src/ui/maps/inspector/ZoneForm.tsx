@@ -20,8 +20,7 @@ export function ZoneForm(props: FormProps) {
   const { map, id } = props;
   const { notice, put } = useEdits(props, 'La zona no acepta eso y sigue como estaba.');
   const { compendium } = useServices();
-  // The compendium serves the skills of the rules in force (the SRD 5.2 for now), so a house-rules
-  // profile only has to be what the compendium reads from; the zone keeps the skill's id, not its name.
+  // The zone keeps the skill's id, not its name.
   const { state, retry } = useLoad(() => compendium.skills(), [compendium]);
   const zone = map.zones.find((z) => z.id === id);
   if (!zone) return null;

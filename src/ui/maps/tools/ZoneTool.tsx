@@ -3,7 +3,7 @@ import type { ToolSettings } from '../../../application/board/editor/tools';
 
 type Props = {
   settings: ToolSettings;
-  /** The name of the zone that painting adds to, or null when the next stroke starts a new one. */
+  /** Null when the next stroke starts a new zone. */
   active: string | null;
   onChange(settings: ToolSettings): void;
   onNewZone(): void;

@@ -190,7 +190,7 @@
   overflow-wrap: anywhere;
 }
 
-/* What the keyboard reaches is scrolled clear of the sticky header and of the sticky bar. */
+/* Keeps focused elements clear of the sticky header and bar. */
 html:has(.dossier) {
   scroll-padding-top: calc(
     var(--dossier-header-h, 0px) + var(--dossier-chips-h, 0px) + var(--space-3)
@@ -198,7 +198,7 @@ html:has(.dossier) {
   scroll-padding-bottom: calc(var(--dossier-bar-h, 0px) + var(--space-3));
 }
 
-/* On a short window the bar would leave no room for the form: it goes in the flow, and so do its notices. */
+/* On a short window the sticky bar would leave no room for the form. */
 @media (max-height: 600px) {
   .dossier-bar {
     position: static;
@@ -555,7 +555,7 @@ html:has(.dossier) {
   color: var(--color-text);
 }
 
-/* The state of a section, in an icon and in words: the colour only helps. */
+/* The colour of a state only helps: it also has an icon and words. */
 .dossier-layout {
   --state-ok: light-dark(#2f5d2a, #9fd08f);
   --state-warn: light-dark(#7a4a00, #e6b45c);
@@ -606,7 +606,6 @@ html:has(.dossier) {
   font-weight: 400;
 }
 
-/* On a narrow screen: a bar of chips that stays under the header. */
 .dossier-index-bar {
   position: sticky;
   top: var(--dossier-header-h, 0px);
@@ -661,7 +660,6 @@ html:has(.dossier) {
   outline-offset: 2px;
 }
 
-/* From here the index stands beside the form. */
 @media (min-width: 53.75rem) {
   .page-narrow:has(.dossier-layout) {
     max-width: var(--container-app);
@@ -1030,7 +1028,6 @@ html:has(.dossier) {
   }
 }
 
-/* The ordinary people of a place. */
 .town {
   justify-items: start;
 }

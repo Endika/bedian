@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 
 type Named = { id: string; name: string };
 
-/** The names to choose from, after what is said when there is none chosen. */
+/** `none` is the text of the empty choice. */
 export const Options = ({ none, of }: { none: string; of: readonly Named[] }) => (
   <>
     <option value="">{none}</option>
@@ -104,7 +104,6 @@ export const ListButton = ({
   </li>
 );
 
-/** A form of the menu of a creature, with the button that goes on. */
 export const ActForm = ({
   children,
   submit,

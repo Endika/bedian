@@ -1,6 +1,5 @@
 import type { GameMasterAI } from '../../application/ai/GameMasterAI';
 
-/** A game master that is not there: every turn is `unavailable`, and the reason is logged each time. */
 export function createUnavailableGameMaster(
   log: (code: string) => void,
   reason: string,

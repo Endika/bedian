@@ -1,7 +1,6 @@
 import type { DieSides } from '../../../application/dice/dieFaces';
 import type { FaceLayout } from '../../../application/dice/dieLabels';
 
-/** The part of a 2D canvas context the atlas needs; tests give a recording one. */
 export type Paint = Pick<
   CanvasRenderingContext2D,
   | 'fillStyle'
@@ -19,7 +18,7 @@ export type Paint = Pick<
 export const ATLAS_SIZE = 512;
 const FONT = "Cinzel, Georgia, 'Times New Roman', serif";
 
-/** Share of a cell that the height of the digits takes, by die. */
+/** Share of a cell that the digits' height takes, by die. */
 const TEXT = { 4: 0.26, 6: 0.5, 8: 0.34, 10: 0.3, 12: 0.34, 20: 0.4 } as const satisfies Record<
   DieSides,
   number
@@ -29,7 +28,6 @@ export function atlasColumns(faces: number): number {
   return Math.ceil(Math.sqrt(faces));
 }
 
-/** Paints the faces of a die in a grid of square cells, one per face, with the number in `ink` over the `body` colour. */
 export function paintAtlas(
   paint: Paint,
   sides: DieSides,

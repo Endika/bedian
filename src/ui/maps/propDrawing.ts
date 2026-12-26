@@ -1,4 +1,4 @@
-/** One shape of a drawing, ready to paint: the path in the units of the drawing and how it is filled and stroked. */
+/** `d` is in the units of the drawing. */
 export type Shape = {
   d: string;
   fill: string | null;
@@ -11,7 +11,7 @@ export type Shape = {
   dy: number;
 };
 
-/** The top-down drawing of a prop: its view box and its shapes, back to front. */
+/** Shapes are back to front. */
 export type Drawing = { x: number; y: number; width: number; height: number; shapes: Shape[] };
 
 type Style = Record<string, string | undefined>;
@@ -33,7 +33,7 @@ const attributesOf = (text: string): Style =>
 const ellipse = (cx: number, cy: number, rx: number, ry: number) =>
   `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0z`;
 
-/** The path of a rectangle with rounded corners; a radius of 0 gives square ones. */
+/** A radius of 0 gives square corners. */
 const rectangle = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}` +
   `h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - h}a${r} ${r} 0 0 1 ${r} ${-r}z`;
@@ -67,10 +67,7 @@ function shapeOf(tag: string, own: Style, style: Style): Shape {
   };
 }
 
-/**
- * Reads the svg of a prop: the view box and the rectangles, circles, ellipses and paths in it, with the
- * fill, stroke, opacity and dashes that groups pass down to them and a translate of their own.
- */
+/** Only rect, circle, ellipse and path; groups pass down fill, stroke, opacity, dashes and their own translate. */
 export function parseDrawing(svg: string): Drawing {
   const shapes: Shape[] = [];
   const styles: Style[] = [{}];

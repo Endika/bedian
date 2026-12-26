@@ -47,45 +47,36 @@ import type { DistanceUnit } from '../../domain/campaign/distanceUnit';
 import type { PieceHandlers } from '../maps/MapCanvas';
 import { useServices } from '../services/ServicesProvider';
 
-/**
- * A token being carried: as it was when it was taken, with the version of the board then, so that a
- * move is judged against what the person saw, and the cell it would land on with the route there.
- */
+/** `version` is the board's when picked up, so a move is judged against what the person saw. */
 export type Carry = { token: BoardToken; version: number; grip: Cell; goal: Cell; plan: MovePlan };
 
-/** What an action asked while another is under way comes to: nothing, and nothing is said. */
+/** For an action asked while another is under way. */
 const DROPPED: Outcome = { message: '', reload: false };
 
-/** While the person chooses the target of an attack, a tap on a creature of the board is that choice, not the pick-up of a token. */
 export type Aim = { pick(tokenId: string): void };
 
-/** A move sent and not yet answered. */
 export type Sent = { token: BoardToken; goal: Cell };
 
 export type TableControl = {
   selected: BoardToken | null;
   carry: Carry | null;
   sent: Sent | null;
-  /** The doors that the chosen token, or else the person's own, stands against. */
+  /** Doors next to the chosen token, or else the person's own. */
   doors: NearDoor[];
-  /** The secret door that the game master has touched and has yet to decide on. */
+  /** Touched by the game master and still undecided. */
   secretDoor: EdgeAddress | null;
-  /** Finds the secret door at `edge`, and opens it too when `open`. */
   reveal(edge: EdgeAddress, open: boolean): Promise<Outcome>;
   dismissSecretDoor(): void;
-  /** What happened last, for everyone, with the screen reader as well. */
+  /** Also read by the screen reader. */
   message: string;
-  /** Changes each time something is said, even the same words. */
+  /** Changes each time, even for the same words. */
   messageSeq: number;
   pieces: PieceHandlers;
   onKeyDown(event: KeyboardEvent): void;
-  /** Whether an action is under way: until it is done and the board is loaded again nothing else is taken. */
+  /** Until the action is done and the board reloaded, nothing else is taken. */
   busy(): boolean;
-  /** Sends an action of the game master's and waits for the board to be loaded again; see `settle`. */
   act(pending: Sent | null, act: () => Promise<Outcome>): Promise<Outcome>;
-  /** Chooses a token, or none. */
   select(id: string | null): void;
-  /** Tells everyone, with the screen reader as well, what happened. */
   say(message: string): void;
 };
 
@@ -96,26 +87,21 @@ type Inputs = {
   userId: string;
   role: CampaignRole | null;
   unit: DistanceUnit;
-  /** Whether the game master moves tokens freely, ignoring walls, terrain and distance. */
+  /** Moves ignore walls, terrain and distance. */
   freeMove: boolean;
-  /** Pixels of a cell on screen, to tell which cell a point is in. */
+  /** Screen pixels per cell. */
   cellPx: number;
-  /** The combat of the table, if there is one: a creature in turn walks only what is left of its turn. */
+  /** A creature in turn walks only what is left of its turn. */
   combat: CombatView | null;
-  /** Set while the person chooses the target of an attack. */
   aim: Aim | null;
   reload(): Promise<void>;
-  /** The game master moved a token: where it was and the version of the board once done. */
+  /** Where the token was, and the board version once done. */
   onMoved(move: LastMove): void;
-  /** Something was accepted by the server, so any move recorded to undo is out of date. */
+  /** So any move recorded for undo is out of date. */
   onChanged(): void;
 };
 
-/**
- * What a person does with the pieces of the table: picks one up and carries it, taps a door, or does
- * the same from the keyboard. Nothing is applied here: a move or a door is sent, and the board is
- * loaded again from what the server says.
- */
+/** Nothing is applied here: the board is reloaded from what the server says. */
 export function useTableControl({
   board,
   view,
@@ -147,13 +133,13 @@ export function useTableControl({
   const secretDoor = asked && edgeAt(view.map, asked)?.kind === 'secretDoor' ? asked : null;
   const cellOf = (point: Point): Cell => cellOfPoint(point, cellPx);
 
-  /** The top left cell that a token held by `grip` cells from its corner has under a point. */
+  /** `grip` is how many cells from its corner the token is held. */
   const goalOf = (point: Point, grip: Cell): Cell => {
     const cell = cellOf(point);
     return { x: cell.x - grip.x, y: cell.y - grip.y };
   };
 
-  /** Sends the action and waits: until the board is loaded again nothing else is taken, and an action asked meanwhile is dropped. */
+  /** An action asked meanwhile is dropped. */
   async function settle(pending: Sent | null, act: () => Promise<Outcome>): Promise<Outcome> {
     if (working.current) return DROPPED;
     working.current = true;
@@ -265,7 +251,6 @@ export function useTableControl({
     },
   };
 
-  /** The game master goes through the tokens in sight, one by one, with Enter. */
   function pick(direction: 1 | -1) {
     const next = nextToken(scene.map.tokens, selectedId, direction);
     setSelectedId(next?.id ?? null);
@@ -318,7 +303,6 @@ export function useTableControl({
     return settle(null, () => sendDoor(gateway, board.id, chosen.door));
   }
 
-  /** Finds the secret door at `edge`, and opens it as well if `open`. */
   function reveal(edge: EdgeAddress, open: boolean) {
     setAsked(null);
     return settle(null, () => sendReveal(gateway, board.id, edge, open));

@@ -10,7 +10,6 @@ type Props = {
   onToggle(allowed: boolean): void;
 };
 
-/** What the table decides about its dice: the gm changes it, the players are told how it is. */
 export function DiceSettings({
   role,
   settingsPath,

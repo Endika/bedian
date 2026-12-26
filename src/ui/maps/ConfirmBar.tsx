@@ -8,7 +8,7 @@ type Props = {
   onCancel(): void;
 };
 
-/** A question that must be answered before something that cannot be undone; the answer that keeps things as they are has the focus. */
+/** The answer that keeps things as they are has the focus. */
 export function ConfirmBar({
   question,
   confirmLabel,

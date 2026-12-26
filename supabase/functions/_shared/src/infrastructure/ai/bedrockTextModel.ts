@@ -9,7 +9,7 @@ const invalid: TextResult = { ok: false, error: 'invalid_reply' };
 function readText(payload: unknown, model: string): TextResult {
   if (!isObject(payload)) return invalid;
   const { output, usage } = payload;
-  // The answer was cut off, so it is not a whole dossier: the call is paid, but never asked again.
+  // A cut off answer is not a whole dossier: the call is paid, but never asked again.
   if (payload.stopReason === 'max_tokens') return invalid;
   const content = isObject(output) && isObject(output.message) ? output.message.content : null;
   if (
@@ -38,7 +38,6 @@ function readText(payload: unknown, model: string): TextResult {
   };
 }
 
-/** A model that answers a prompt with text, asked of Amazon Bedrock through the Converse API. */
 export function createBedrockTextModel(
   config: BedrockConfig,
   fetchUrl: BedrockFetch,

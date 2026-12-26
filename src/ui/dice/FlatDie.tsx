@@ -4,12 +4,12 @@ export const FLAT_SETTLE_MS = 300;
 
 type FlatDieProps = {
   sides: number;
-  /** The number to show; null while the server has not answered yet. */
+  /** Null until the server answers. */
   label: string | null;
   onSettled?: (() => void) | undefined;
 };
 
-/** The die without WebGL or motion: its number and a short fade. The log is what announces the result. */
+/** Without WebGL or motion. The log is what announces the result. */
 export function FlatDie({ sides, label, onSettled }: FlatDieProps) {
   const settled = useRef(onSettled);
   settled.current = onSettled;

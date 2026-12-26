@@ -10,12 +10,11 @@ import { useNearViewport } from './useNearViewport';
 import { useThemeVersion } from './useThemeVersion';
 import './thumbnail.css';
 
-/** The box a map is fitted into, in CSS pixels. */
+/** In CSS pixels. */
 export const THUMBNAIL_BOX: Size = { width: 160, height: 112 };
 
 const ratio = (): number => Math.min(Math.max(window.devicePixelRatio || 1, 1), 3);
 
-/** A small picture of a map of the library: its own minimap, with no frame of a screen on it. */
 function Picture({ mapId, name }: { mapId: string; name: string }) {
   const { maps } = useServices();
   const { state } = useLoad(() => maps.get(mapId), [maps, mapId]);
@@ -53,7 +52,7 @@ function Picture({ mapId, name }: { mapId: string; name: string }) {
   );
 }
 
-/** Reads the map only once it is near the screen, so a long list does not download every plan at once. */
+/** Read only once near the screen, so a long list does not download every map at once. */
 export function MapThumbnail({ mapId, name }: { mapId: string; name: string }) {
   const { ref, near } = useNearViewport<HTMLDivElement>();
   return (

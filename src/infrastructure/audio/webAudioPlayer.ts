@@ -1,24 +1,23 @@
 import type { CueId, SoundPlayer } from '../../application/effects/SoundPlayer';
 import { SOUND_FILES, soundFile, TAKES } from '../../application/effects/soundFiles';
 
-/** The most sounds that are heard at once; one that comes when there are as many is left out. */
+/** A sound arriving when this many are playing is dropped. */
 export const MAX_VOICES = 4;
 
-/** Room left under the top so that sounds that pile up do not clip: four of them at full volume still fit. */
+/** So four voices at full volume do not clip. */
 const HEADROOM = 0.45;
 
 export type AudioEnv = {
-  /** Makes the audio context; it throws where the browser has none. */
+  /** Throws where the browser has no audio. */
   create: () => AudioContext;
   random: () => number;
-  /** The bytes of a sound file; it rejects when they cannot be had. */
   load: (file: string) => Promise<ArrayBuffer>;
 };
 
 type Engine = {
   ctx: AudioContext;
   master: GainNode;
-  /** The files that were decoded; one that could not be loaded is not here, and its take is never chosen. */
+  /** A file that failed to load is absent, and its take is never chosen. */
   decoded: Map<string, AudioBuffer>;
   loading: Promise<void> | null;
 };
@@ -36,16 +35,13 @@ async function fetchAll(engine: Engine, load: AudioEnv['load']): Promise<void> {
       try {
         engine.decoded.set(file, await engine.ctx.decodeAudioData(await load(file)));
       } catch {
-        // A file that is missing or cannot be decoded leaves its sound with fewer takes, or none.
+        // A missing or undecodable file leaves its sound with fewer takes, or none.
       }
     }),
   );
 }
 
-/**
- * The sounds of the fight, recorded. It does nothing until the first `unlock`, which must come from a gesture
- * and which loads the files once; nothing it does can fail: with no audio, or no file, it is silent.
- */
+/** Silent until the first `unlock`, which must come from a gesture; nothing here can fail. */
 export function createWebAudioPlayer(env: AudioEnv): SoundPlayer {
   let engine: Engine | null = null;
   let voices = 0;
@@ -65,7 +61,7 @@ export function createWebAudioPlayer(env: AudioEnv): SoundPlayer {
         engine.loading ??= fetchAll(engine, env.load);
         await engine.loading;
       } catch {
-        // No audio here, or it will not start: the fight goes on without it.
+        // No audio, or it will not start: the fight goes on without it.
       }
     },
     play(cue: CueId, gain: number, delayMs: number) {

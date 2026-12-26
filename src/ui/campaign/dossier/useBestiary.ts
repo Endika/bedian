@@ -3,7 +3,6 @@ import { useLoad } from '../../pages/compendium/useLoad';
 import { useServices } from '../../services/ServicesProvider';
 import type { Bestiary } from './LinkFields';
 
-/** The creatures of the compendium, to pick the foes of an encounter. */
 export function useBestiary(): Bestiary {
   const { compendium } = useServices();
   const { state, retry } = useLoad(

@@ -11,7 +11,6 @@ type Props<Form> = {
   onSubmit(): void;
 };
 
-/** An attack made up on the spot. */
 export function CustomAttackForm({ form, stat, onChange, onSubmit }: Props<AttackForm>) {
   const change = (patch: Partial<AttackForm>) => onChange({ ...form, ...patch });
   return (
@@ -48,7 +47,6 @@ export function CustomAttackForm({ form, stat, onChange, onSubmit }: Props<Attac
   );
 }
 
-/** A saving throw made up on the spot. */
 export function CustomSaveForm({ form, stat, onChange, onSubmit }: Props<SaveForm>) {
   const change = (patch: Partial<SaveForm>) => onChange({ ...form, ...patch });
   return (

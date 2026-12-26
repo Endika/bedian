@@ -23,7 +23,7 @@ export function mapStartingEquipment(
   );
 }
 
-/** The fixes whose class or package the data no longer has: the data changed, the fix must go. */
+/** A fix whose class or package is gone from the data must be removed. */
 export function assertFixesUsed(classes: readonly RawClass[], fixes: ClassFixes['packages']): void {
   const packages = new Set(
     classes.flatMap((raw) =>

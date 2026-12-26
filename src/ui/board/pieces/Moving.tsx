@@ -50,7 +50,7 @@ function Cost({
   );
 }
 
-/** The token in hand: where it would land, the route there and what it costs. A cell with no route has only the shadow. */
+/** A cell with no route shows only the shadow. */
 export function CarryMark({
   view,
   screen,
@@ -77,7 +77,7 @@ export function CarryMark({
   );
 }
 
-/** The token waiting for the server's answer, dimmed where it asked to go: its disc, its initial and its name. */
+/** Waiting for the server, dimmed where it asked to go. */
 export function Ghost({ view, sent }: { view: View; sent: Sent }) {
   const { token, goal } = sent;
   const box = footprint(view, goal, token.size);

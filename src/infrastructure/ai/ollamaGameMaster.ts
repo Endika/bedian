@@ -11,7 +11,7 @@ function readTurn(text: string, model: string): GameMasterResult {
   try {
     payload = JSON.parse(text);
   } catch {
-    // Not JSON: there is no payload, and it is refused as invalid below.
+    // Not JSON: refused as invalid below.
   }
   if (!isObject(payload) || !isObject(payload.message)) return invalid;
   const reply =
@@ -32,7 +32,6 @@ function readTurn(text: string, model: string): GameMasterResult {
   };
 }
 
-/** A game master that asks a model served by Ollama, constrained to the reply schema. */
 export function createOllamaGameMaster(fetchUrl: OllamaFetch, config: OllamaConfig): GameMasterAI {
   return {
     async takeTurn({ context, tools }): Promise<GameMasterResult> {

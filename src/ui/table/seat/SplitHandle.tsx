@@ -3,12 +3,11 @@ import { pushedTo, pushOf, SPLIT_LABELS, type Split } from '../../../application
 
 type Props = {
   split: Split;
-  /** Lines of the chat not yet read, told while the board has all the room. */
   unread: number;
   onSplit(split: Split): void;
 };
 
-/** Between the board and the chat of a narrow screen: a tap or a drag gives more room to one of them. */
+/** Narrow screens only: a tap or a drag. */
 export function SplitHandle({ split, unread, onSplit }: Props) {
   const waiting = split === 'board' && unread > 0;
   const from = useRef(0);

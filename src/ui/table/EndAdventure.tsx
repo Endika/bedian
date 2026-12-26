@@ -77,7 +77,6 @@ function EndingDialog({
   );
 }
 
-/** For whoever runs the table: ends its adventure, with the same experience for everybody, suggested and theirs to change. */
 export function EndAdventure({
   campaignId,
   actions,

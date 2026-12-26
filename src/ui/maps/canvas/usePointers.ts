@@ -13,14 +13,13 @@ import type { MapCanvasProps, PieceHandlers } from '../MapCanvas';
 import { pointIn } from './pointIn';
 import type { Hover } from './useHover';
 
-/** How far a touch may travel, in pixels, and still be a tap. */
+/** In pixels. */
 const TAP_SLOP = 6;
 
 type Pan = { id: number; last: Point };
 type Tap = { travelled: number };
 type Pinch = { view: View; from: [Point, Point] };
 
-/** What the fingers and the mouse do on the canvas: draw, drag a piece or the map, touch, and zoom with two fingers. */
 export function usePointers(
   canvas: RefObject<HTMLCanvasElement | null>,
   props: MapCanvasProps,
@@ -40,7 +39,7 @@ export function usePointers(
 
   const toMapPoint = (event: PointerEvent): Point => toMap(view, pointIn(canvas, event));
 
-  /** The handlers of the latest render: a drag lasts across renders, and what it needs to know changes. */
+  /** A drag lasts across renders, so the latest handlers are read. */
   const pieces = () => latest.current.pieces as PieceHandlers;
 
   const onPointerDown = (event: PointerEvent) => {
@@ -76,7 +75,7 @@ export function usePointers(
     setGrabbing(!holding.current);
   };
 
-  /** What a second finger puts an end to: the stroke in progress, or the drag of the map. */
+  /** A second finger ends the stroke or the drag. */
   const abandon = () => {
     if (drawing.current === null) return;
     if (holding.current) pieces().cancel();

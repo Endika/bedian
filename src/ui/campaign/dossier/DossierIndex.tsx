@@ -27,7 +27,6 @@ type Entry = {
   summary: string;
 };
 
-/** What the index and the chip bar list, in the order of the page: the general data, then each section. */
 function indexEntries(status: DossierStatus): Entry[] {
   return [
     {
@@ -62,7 +61,6 @@ type Props = {
 
 const here = (current: Place | null, key: Place) => (current === key ? 'true' : undefined);
 
-/** The side index on a wide screen and the bar of chips on a narrow one: the page shows one of them. */
 export function DossierIndex({ status, current, chips, onGo, onNext }: Props) {
   const entries = indexEntries(status);
   const totals = totalsMessage(status);

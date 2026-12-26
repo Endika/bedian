@@ -74,7 +74,7 @@ function CallItem({ call }: { call: BridgeCall }) {
   );
 }
 
-/** Development only: the model calls the local bridge made, to look at what was asked and what it cost. */
+/** Development only. */
 export function AiDevPanel({ client }: { client: BridgeCallsClient }) {
   const [calls, setCalls] = useState<BridgeCall[]>([]);
   const [failed, setFailed] = useState(false);

@@ -461,12 +461,12 @@
   outline-offset: 4px;
 }
 
-/* The die over the board: it never takes a click, and it fades once the result has been read. */
+/* Never takes a click. */
 .die-overlay {
   position: absolute;
   inset: 0;
   margin: auto;
-  /* The die fills about a quarter of this box's width: with 16rem it is the size of one to one and a half cells. */
+  /* The die fills about a quarter of the width: at 16rem it is one to one and a half cells. */
   width: min(16rem, 100%);
   height: min(10.75rem, 100%);
   --spark-reach: 4.5rem;
@@ -507,7 +507,7 @@
   font-size: 1.25rem;
 }
 
-/* A little smaller than a token of the board, and at the shoulder of the die: neither hides the other. */
+/* Smaller than a board token and at the die's shoulder, so neither hides the other. */
 .die-token.token-preview {
   position: absolute;
   z-index: 1;
@@ -552,7 +552,7 @@
   color: var(--color-action);
 }
 
-/* Without motion the flair is a colour and a word: a soft tint over the board. */
+/* Without motion the flair is only a tint and a word. */
 .die-overlay[data-flair='critical'] {
   background: radial-gradient(closest-side, color-mix(in srgb, var(--color-gold) 28%, transparent), transparent);
 }

@@ -27,7 +27,6 @@ type Props = {
   bestiary: Bestiary;
 };
 
-/** The scenes, the places and the rest of the items of the dossier, each with what is its own besides its texts. */
 export function DossierSections({ desk, progress, navigation, items, mapOf, bestiary }: Props) {
   const { draft, busy, issue, live, change, go } = desk;
 

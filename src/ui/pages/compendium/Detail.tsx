@@ -42,7 +42,6 @@ export function Sheet({
   );
 }
 
-/** Loads the data a page needs and shows the entry with the id, or the page for what is not found. */
 export function LoadedItem<D, I>({
   load,
   find,
@@ -73,7 +72,6 @@ export function useSpellLinker(): Linker | undefined {
   );
 }
 
-/** Links to the spells with those ids, once the spells have loaded. */
 export function SpellRefs({ ids }: { ids: readonly string[] }) {
   const { compendium } = useServices();
   const { state } = useLoad(() => compendium.spells(), [compendium]);

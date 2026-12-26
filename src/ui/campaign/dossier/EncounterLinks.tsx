@@ -11,7 +11,6 @@ type Props = {
   bestiary: Bestiary;
 };
 
-/** Where an encounter happens and who is fought in it. */
 export function EncounterLinks({ desk, encounter, lacksPlace, bestiary }: Props) {
   const { draft, busy, change, announce } = desk;
   return (

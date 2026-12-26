@@ -16,11 +16,9 @@ type Props = {
   secretsId: string;
   options: readonly ViewpointOption[];
   viewer: string;
-  /** Brings a secret into view, by its cells. */
   onLookAt(cells: readonly number[]): void;
 };
 
-/** The panels of the game master beside the board: the pieces to put on it and what it hides. */
 export function StageSide({
   campaignId,
   tokens,

@@ -4,7 +4,7 @@ import { mapErrorMessage } from '../../../application/board/messages';
 import type { Shelf } from '../../../application/campaign/dossier/placeMap';
 import { useServices } from '../../services/ServicesProvider';
 
-/** Reads the names and sizes of the map library once, and again on request; the data of the maps is never read here. */
+/** The data of the maps is never read here. */
 export function useMapShelf() {
   const { maps } = useServices();
   const [shelf, setShelf] = useState<Shelf>({ status: 'loading' });
@@ -36,7 +36,6 @@ export function useMapShelf() {
       setShelf({ status: 'loading' });
       setAttempt((count) => count + 1);
     },
-    /** A map made just now is on the shelf at once, with no new read of the library. */
     added(map: MapSummary) {
       setShelf((now) =>
         now.status === 'ready'
@@ -44,7 +43,6 @@ export function useMapShelf() {
           : now,
       );
     },
-    /** A map taken out of the library, such as one made for a task that then failed, leaves the shelf at once. */
     removed(mapId: string) {
       setShelf((now) =>
         now.status === 'ready'

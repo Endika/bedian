@@ -3,7 +3,7 @@ import type { GmTool, RawToolCall } from '../../application/ai/toolSpec';
 import { isObject } from '../../domain/shared/schema';
 import { type JsonSchema, toolInputSchema } from './toolSchema';
 
-/** What a model that has no tool calling of its own is asked to answer: the narration and the calls, as one JSON object. */
+/** For models without tool calling of their own. */
 export type JsonReply = { narration: unknown; toolCalls: RawToolCall[] };
 
 const idSchema: JsonSchema = { type: 'string', minLength: 1 };
@@ -30,7 +30,7 @@ const blockSchema: JsonSchema = {
   additionalProperties: false,
 };
 
-/** The schema of the whole reply, so a provider that can constrain its output does. */
+/** So a provider that can constrain its output does. */
 export const replySchema = (tools: readonly GmTool[]): JsonSchema => ({
   type: 'object',
   properties: {
@@ -54,10 +54,7 @@ const INSTRUCTIONS = [
   'A call is {"id":"a short id of your own","name":"a tool name","arguments":{...}}; use no other tool than these:',
 ].join('\n');
 
-/**
- * The prompt for a model without tool calling of its own: the stable context after the
- * instructions and the catalogue, the context that changes apart.
- */
+/** The stable context goes after the instructions and catalogue; the changing one apart. */
 export function buildPrompt(
   context: readonly ContextBlock[],
   tools: readonly GmTool[],
@@ -80,7 +77,7 @@ function readCall(item: unknown): RawToolCall | null {
   return { id: item.id, name: item.name, arguments: item.arguments };
 }
 
-/** The reply a model wrote, or null when it is not a JSON object with a list of well formed calls. */
+/** Null when it is not an object with a list of well formed calls. */
 export function readReply(text: string): JsonReply | null {
   let payload: unknown = null;
   try {

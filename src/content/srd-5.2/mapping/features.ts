@@ -10,9 +10,7 @@ import { type Glossary, translate } from './glossary.ts';
 import type { RawClass, RawFeature } from './raw.ts';
 import { mapAlwaysPrepared } from './subclassSpells.ts';
 
-/** What the features of every class are mapped with, built once. */
 export interface FeatureContext {
-  /** The class levels that give each feature, by feature id. */
   readonly levelsOf: ReadonlyMap<string, readonly number[]>;
   readonly glossary: Glossary;
   readonly fixes: Pick<
@@ -50,7 +48,7 @@ function resolveChoice(spec: ChoiceSpec, context: FeatureContext): FeatureChoice
   return spec;
 }
 
-/** The class level a feature is gained at: its level index ends with it, as in `barbarian-3`. */
+/** Its level index ends with the class level, as in `barbarian-3`. */
 export function featureLevel(raw: RawFeature): number {
   const level = Number(raw.level.index.split('-').at(-1));
   if (!Number.isInteger(level) || level < 1) {
@@ -80,7 +78,6 @@ export function mapFeature(raw: RawFeature, context: FeatureContext): ClassFeatu
   };
 }
 
-/** The features of a class, or of one of its subclasses, from the lowest level up. */
 export function mapFeatures(
   raw: readonly RawFeature[],
   classId: string,
@@ -107,7 +104,6 @@ export function mapSubclasses(
   }));
 }
 
-/** The ids of every option the choices offer. */
 export function optionIdsOf(choices: ClassFixes['choices']): string[] {
   const ids: string[] = [];
   for (const specs of Object.values(choices)) {
@@ -120,7 +116,7 @@ export function optionIdsOf(choices: ClassFixes['choices']): string[] {
   return ids;
 }
 
-/** Picks, grants and prerequisites of features or options the data no longer has: the data changed. */
+/** Throws when the data no longer has what a pick, grant or prerequisite names. */
 export function assertChoicesUsed(
   featureIds: ReadonlySet<string>,
   fixes: Pick<ClassFixes, 'choices' | 'optionGrants' | 'optionPrerequisites' | 'featureLanguages'>,

@@ -31,11 +31,9 @@ type Options = {
   announce(text: string): void;
   focusOn(id: string): void;
   goToEntry(entry: DossierPending): void;
-  /** The dossier is stored as it is given. */
   onSaved(dossier: Dossier, version: number): void;
 };
 
-/** Saves the dossier: first what it lacks is said, then somebody else may have saved it before. */
 export function useDossierSave({
   campaignId,
   draft,
@@ -53,7 +51,7 @@ export function useDossierSave({
   const [conflict, setConflict] = useState<{ dossier: Dossier; saved: string } | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
-  /** The warnings that the person has already been told, which do not stop a save again. */
+  /** Warnings already told do not stop a save again. */
   const told = useRef<string | null>(null);
 
   const attempt = async () => {
@@ -103,12 +101,9 @@ export function useDossierSave({
     issue,
     failure,
     live,
-    /** What the dossier lacks is being said before saving it. */
     reviewing,
-    /** Somebody saved the dossier meanwhile. */
     conflicting: conflict !== null,
     attempt,
-    /** A change makes what was said of the last attempt old. */
     forget() {
       setReviewing(false);
       setIssue(null);

@@ -13,19 +13,13 @@ import './quickStart.css';
 
 type Props = {
   campaignId: string;
-  /** What has been told and said at the table. */
   log: Pick<GameLogView, 'events' | 'loaded' | 'loadOlder'>;
-  /** Whether the seats are known and no character sits at any. */
+  /** Seats are known and no character sits at any. */
   nobody: boolean;
-  /** The table was taken to this board. */
   onArrived(boardId: string): void;
 };
 
-/**
- * The card that begins an adventure the AI runs: until the story opens, one click takes the table to the
- * first scene, unless it is already at one, and has the narrator open it. It names no scene, so nothing is
- * given away.
- */
+/** Names no scene, so nothing is given away. */
 export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
   const { board, dossiers, compendium, gm, sessions } = useServices();
   const library = useMapShelf();
@@ -38,7 +32,7 @@ export function StartAdventure({ campaignId, log, nobody, onArrived }: Props) {
 
   if (state.status !== 'ready' || !state.data.ok) return null;
   const arrived = state.data.value !== null;
-  // A table that is at no scene may still be in the middle of the story: at a place that no scene holds.
+  // A table at no scene may still be mid-story, at a place no scene holds.
   const unopened = log.loaded && !storyBegun(log.events) && !(arrived && log.loadOlder !== null);
   if (!unopened || done || library.shelf.status !== 'ready') return null;
   const { maps } = library.shelf;

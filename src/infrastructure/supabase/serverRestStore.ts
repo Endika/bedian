@@ -23,7 +23,6 @@ import { type StoredTokenRow, TOKEN_COLUMNS, toToken } from './tokenRow';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/** The rows of a read that must have an answer, or the failure of the lookup named. */
 const rowsOf = <T>({ data, error }: Awaited<Reply<T>>, lookup: string): T => {
   if (error || data === null) throw new Error(`${lookup} lookup failed`);
   return data;
@@ -42,10 +41,7 @@ type EventRow = {
   body: RestEvent['body'];
 };
 
-/**
- * The slice of a service-role Supabase client the rest function uses to read a table and rest it. It bypasses
- * row level security, so it must only ever be built inside an Edge Function.
- */
+/** Bypasses RLS: only build it inside an Edge Function. */
 export type ServerRestApi = {
   from(table: 'campaigns'): {
     select(columns: 'owner_id, profile_id'): {
@@ -176,7 +172,6 @@ export type ServerRestApi = {
   ): Reply<{ spent: boolean; healed?: number; reason?: string }>;
 };
 
-/** What a service-role read of what hunger and thirst have done to characters asks for. */
 const WEAR_COLUMNS =
   'character_id, days_without_food, hunger_levels, thirst_levels, empty_waterskins' as const;
 
@@ -203,14 +198,14 @@ const toEventRow = ({ actor, visibility, body }: RestEvent): EventRow => ({
   body,
 });
 
-/** How many of each item a character carries, however many stacks it is in. */
+/** Summed across stacks. */
 const carriedItems = ({ equipment }: Character): Record<string, number> => {
   const items: Record<string, number> = {};
   for (const { itemId, quantity } of equipment) items[itemId] = (items[itemId] ?? 0) + quantity;
   return items;
 };
 
-/** How a rule profile derives what a rest looks at of a sheet, or null for a profile this server does not know. */
+/** Null for a profile this server does not know. */
 export type RestFactsOf = (
   profileId: string,
 ) => ((character: Character, profile: RuleProfile) => RestFacts) | null;

@@ -8,7 +8,7 @@ import type {
 } from '../../../domain/rules/RuleProfile.ts';
 import { type Glossary, translate } from './glossary.ts';
 
-/** The terms of the creature stat blocks, in the order of the Spanish alphabet that the SRD lists them in. */
+/** In the order of the Spanish alphabet that the SRD lists them in. */
 export const DAMAGE_TYPE_IDS = [
   'acid',
   'bludgeoning',
@@ -70,10 +70,10 @@ export const CREATURE_SIZE_IDS = [
   'gargantuan',
 ] as const;
 
-/** Walking first, then the other ways in the order of the Spanish names. */
+/** Walking first, then by Spanish name. */
 export const SPEED_MODE_IDS = ['walk', 'burrow', 'swim', 'climb', 'fly'] as const;
 
-/** The SRD gives a speed on foot without a label, so walking has no Spanish name. */
+/** The SRD gives the speed on foot without a label. */
 const LABELLED_SPEED_MODE_IDS = SPEED_MODE_IDS.filter((id) => id !== 'walk');
 
 export const SENSE_IDS = ['tremorsense', 'blindsight', 'darkvision', 'truesight'] as const;
@@ -97,7 +97,7 @@ function named(group: TermGroup, glossary: Glossary): { id: string; name: string
 export const mapDamageTypes = (glossary: Glossary): DamageType[] =>
   DAMAGE_TYPE_IDS.map((id) => ({ id, ...translate(glossary, 'damageTypes', id) }));
 
-/** The text of a condition is the one of its entry in the rules glossary. */
+/** A condition's text is that of its glossary entry. */
 export const mapConditions = (glossary: Glossary): Condition[] =>
   CONDITION_IDS.map((id) => ({
     id,
@@ -118,7 +118,7 @@ export const mapSpeedModes = (glossary: Glossary): SpeedMode[] => [
 
 export const mapSenses = (glossary: Glossary): Sense[] => named('senses', glossary);
 
-/** Refuses a Spanish name of a term the stat blocks do not use: the list changed. */
+/** Throws when the list of terms changed. */
 export function assertCreatureTermsUsed(glossary: Glossary): void {
   for (const [group, ids] of Object.entries(IDS_BY_GROUP)) {
     for (const id of Object.keys(glossary[group as TermGroup])) {

@@ -3,10 +3,7 @@ import type { ProposalStore } from '../../server/ai/proposalPorts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/**
- * The slice of a service-role Supabase client that keeps the proposals of the copilot. It bypasses
- * row level security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside a server host, never in the browser bundle. */
 export type ServerProposalApi = {
   from(table: 'gm_proposals'): {
     select(columns: typeof PROPOSAL_COLUMNS): {

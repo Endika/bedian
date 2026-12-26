@@ -13,39 +13,30 @@ import { useServices } from '../services/ServicesProvider';
 
 const REFRESH_MS = 5000;
 
-/** The summary for the game master of a session as it was read, or what went wrong in plain words. */
+/** `error` is in plain words. */
 export type GmSummaryRead = { ok: true; text: string | null } | { ok: false; message: string };
 
 export type SessionsView = {
-  /** Every session the person may read, oldest first. */
+  /** Oldest first. */
   sessions: readonly GameSession[];
-  /** False until the sessions have been read once. */
   loaded: boolean;
-  /** The session that is going on, if there is one. */
   open: GameSession | null;
   /** The session that closed last, whose summaries are the ones to see to. */
   closed: GameSession | null;
-  /** True while starting or closing is on its way. */
   busy: boolean;
-  /** The number of the session whose summaries this page is waiting for, if any. */
+  /** A session number. */
   summarising: number | null;
-  /** Starts a session; says what went wrong in plain words, or null when it went well. Asked while a call is on its way, it is that call. */
+  /** Resolves to an error in plain words, or null. A call while one is on its way is that same call. */
   start(): Promise<string | null>;
-  /** Closes the session that is going on, with the same answer as `start`, and asks the server for its summaries. */
+  /** Resolves like `start`, and asks the server for the summaries. */
   end(): Promise<string | null>;
-  /** Asks the server for the summaries of a closed session, again after a failure with `retry`. */
+  /** `retry` asks again after a failure. */
   summarise(number: number, retry: boolean): Promise<string | null>;
-  /** Reads the summary for the game master of a session. */
   readGm(number: number): Promise<GmSummaryRead>;
-  /** Writes both summaries by hand. */
   write(number: number, texts: SummaryTexts): Promise<string | null>;
 };
 
-/**
- * The sessions of a table as the person reads them, asked for again as soon as the table says they
- * changed, and every few seconds while the page is on screen when it does not. With `tidies`, a session
- * nobody closed is closed before the first reading and its summaries are asked for.
- */
+/** With `tidies`, a session nobody closed is closed before the first reading and its summaries are asked for. */
 export function useSessions(campaignId: string, tidies: boolean): SessionsView {
   const { sessions } = useServices();
   const [all, setAll] = useState<readonly GameSession[]>([]);
@@ -59,7 +50,7 @@ export function useSessions(campaignId: string, tidies: boolean): SessionsView {
     reads.current += 1;
     const ticket = reads.current;
     const read = await sessions.list(campaignId);
-    // A later look has been asked for: only the newest answer counts.
+    // Only the newest look counts.
     if (!read.ok || ticket !== reads.current) return;
     setAll(read.value);
     setLoaded(true);
@@ -92,7 +83,7 @@ export function useSessions(campaignId: string, tidies: boolean): SessionsView {
     run: () => ReturnType<SessionGateway['start']>,
     then: (change: SessionChange) => void = () => {},
   ): Promise<string | null> => {
-    // A second call while one is on its way is the same call: it waits for it and gets its answer.
+    // A second call while one is on its way waits for it and gets its answer.
     flight.current ??= (async () => {
       setBusy(true);
       const done = await run();
@@ -114,7 +105,7 @@ export function useSessions(campaignId: string, tidies: boolean): SessionsView {
     busy,
     summarising,
     start: () => change(() => sessions.start(campaignId)),
-    // The summaries are asked for once, as the session closes; failing is not failing to close.
+    // The summaries are asked for once, as the session closes; failing them is not failing to close.
     end: () =>
       change(
         () => sessions.end(campaignId),

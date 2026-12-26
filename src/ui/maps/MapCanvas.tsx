@@ -24,61 +24,51 @@ import { useScreen } from './canvas/useScreen';
 import type { BackgroundLayer } from './drawContext';
 import type { Portraits } from './drawTokens';
 
-/** Where the map sits until the frame has been measured: 32 px cells, 10 px in from the corner. */
+/** Until the frame has been measured; in pixels. */
 export const FIRST_VIEW: View = { cellPx: 32, x: 10, y: 10 };
 
-/** What a view-only canvas lets the table do with its pieces. Points are in map pixels. */
+/** Points are in map pixels. */
 export type PieceHandlers = {
-  /** Whether a piece is picked up at the point; if not, the drag moves the map. */
+  /** False lets the drag move the map. */
   grab(point: Point, pointerType: string, shift: boolean): boolean;
   drag(point: Point): void;
   drop(point: Point): void;
   cancel(): void;
-  /** A touch that went nowhere and picked up nothing. */
+  /** A touch that did not move and picked up nothing. */
   tap(point: Point): void;
 };
 
 export type MapCanvasProps = {
   map: GridMap;
-  /** The picture under the grid once it has loaded, or null. */
+  /** Null until loaded. */
   background: BackgroundLayer | null;
-  /** The portraits of the tokens that have loaded, by the id of their stored file. */
+  /** Keyed by stored file id. */
   portraits?: Portraits | undefined;
   view: View;
   onView(view: View): void;
-  /** The size of the canvas on the screen, once measured and each time it changes. */
   onScreen(size: Size): void;
-  /** What floats over the edges of the canvas, so that fitting the map leaves it clear. */
+  /** So that fitting the map leaves it clear of what floats over the edges. */
   fitInset(): Inset;
-  /**
-   * The view to open with and to go back to when the canvas changes size, from the size it had (null
-   * the first time), instead of the whole map fitted the first time and kept in reach afterwards;
-   * null leaves that to the canvas.
-   */
+  /** The view on open and after a resize (`before` is null the first time); null leaves it to the canvas. */
   startView?(size: Size, before: Size | null): View | null;
   label: string;
   describedBy: string;
-  /** The fog over the map; keep the same object while it does not change. */
+  /** Keep the same object while it does not change. */
   fog?: FogShade | null;
-  /**
-   * The map is only looked at, as on the table: one finger or the mouse drags it, two fingers zoom, the
-   * arrows pan, and none of what follows is used. Without it the canvas is the editor's: it draws.
-   */
+  /** One finger or the mouse drags, two zoom, arrows pan; without it the canvas is the editor and draws. */
   viewOnly?: boolean;
-  /** On a view-only canvas, pieces that can be dragged and touched; the editor never sets it. */
+  /** Only on a view-only canvas. */
   pieces?: PieceHandlers;
-  /** The arrows are the owner's, not the map's: they reach `onKeyDown` instead of panning. */
+  /** The arrows reach `onKeyDown` instead of panning. */
   takesArrows?: boolean;
   tool?: ToolId;
-  /** The prop the prop tool has in hand, shown where the pointer would put it. */
   held?: HeldProp | null;
-  /** The edges of the stroke in progress, shown as a preview with nodes at its ends. */
   run?: readonly EdgeAddress[] | undefined;
   cursor?: Cell | null;
   selection?: Selection | null;
-  /** A cell to bring into view when it changes, such as the one just picked. */
+  /** Brought into view when it changes. */
   reveal?: Cell | null;
-  /** Points are in map pixels: the origin is the top left corner of the map. */
+  /** Points are in map pixels from the top left corner of the map. */
   onStrokeStart?(point: Point): void;
   onStrokeMove?(point: Point): void;
   onStrokeEnd?(): void;
@@ -90,12 +80,7 @@ export type MapCanvasProps = {
 
 const NO_RUN: readonly EdgeAddress[] = [];
 
-/**
- * The drawing surface. The canvas is as big as the frame that shows it, and the map moves under it: the
- * wheel or a pinch zooms around the pointer, and Space with a drag, the middle button or two fingers pan.
- * One finger or the mouse draws; a second finger cancels the stroke. Redraws are asked for freely and done
- * once a frame; see `createRenderer` for what is cached.
- */
+/** Wheel or pinch zooms; Space-drag, middle button or two fingers pan; a second finger cancels the stroke. See `createRenderer` for caching. */
 export function MapCanvas(props: MapCanvasProps) {
   const {
     map,

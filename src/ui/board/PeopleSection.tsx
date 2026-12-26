@@ -5,7 +5,6 @@ import { useServices } from '../services/ServicesProvider';
 import { Draggable, type PieceHandlers } from './Draggable';
 import { PortraitOption } from './PortraitOption';
 
-/** Somebody the group may meet: a face of the gallery, and a name for it. */
 export function PeopleSection({ handlers }: { handlers: PieceHandlers }) {
   const { illustrations } = useServices();
   const [portrait, setPortrait] = useState<{ id: string; name: string } | null>(null);

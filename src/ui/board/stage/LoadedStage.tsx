@@ -48,7 +48,7 @@ import { MarkingBars, ToolPanels } from './ToolBars';
 import { useBoardMarks } from './useBoardMarks';
 import { useFollowTurn } from './useFollowTurn';
 
-/** How long what the table says stays on screen; the screen reader has it already by then. */
+/** The screen reader has the status already by then. */
 const STATUS_MS = 5000;
 
 const NO_SCREEN: Size = { width: 0, height: 0 };
@@ -60,37 +60,29 @@ export type StageProps = {
   campaignId: string;
   userId: string;
   role: CampaignRole | null;
-  /** What distances are shown in at this table. */
   unit: DistanceUnit;
-  /** Who directs the table, once known. */
+  /** Null until known. */
   gmId: string | null;
-  /** The colours of the three bars of a token at this table. */
   barColors: BarColors;
-  /** Drawn over the map and its pieces, without taking clicks. */
+  /** Takes no clicks. */
   overlay?: BoardOverlay | undefined;
-  /** The blows of the fight, when the board draws them: a bar then drops with its blow. */
   blows?: Blows | undefined;
-  /** Told when a board is on screen, and when it goes: the table keeps its die elsewhere while there is none. */
+  /** The table keeps its die elsewhere while there is no board. */
   onShown?: ((shown: boolean) => void) | undefined;
-  /** The seats of the table, which give each speaker its colour. */
   tableSeats?: readonly Seat[] | undefined;
-  /** Told the tokens of the board that is shown, so that the chat gives them the same colours. */
+  /** So the chat gives them the same colours. */
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
-  /** Told the feet of a cell of the map that is shown, for the distances the combat tells. */
   onCellFeet?: ((feet: number) => void) | undefined;
-  /** Told where the table is looked from (`'gm'`, `'party'` or a person), which decides what the chat and the combat show. */
+  /** `'gm'`, `'party'` or a person; decides what chat and combat show. */
   onLookingFrom?: ((viewer: string) => void) | undefined;
-  /** Told which token the person has selected, or `null` when none: the chat speaks through it. */
+  /** Null when none; the chat speaks through it. */
   onSelected?: ((tokenId: string | null) => void) | undefined;
-  /** Told which token the person asked the sheet of; the table opens it. */
   onSheet?: ((token: BoardToken) => void) | undefined;
-  /** The combat of the table, if there is one: the creature in turn is ringed and walks what is left of its turn. */
   combat?: CombatView | null | undefined;
-  /** What the menu of a creature in turn asks of the combat. */
   turnActs?: TurnActs | null | undefined;
-  /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
+  /** While set, a tap on a creature chooses the target of an attack. */
   aim?: Aim | null | undefined;
-  /** Whether the panel of pieces is open: the table keeps it from one board to the next. */
+  /** The table keeps it from one board to the next. */
   piecesOpen: boolean;
   onPiecesOpen(open: boolean): void;
 };
@@ -104,7 +96,6 @@ type Props = StageProps & {
   reload(): Promise<void>;
 };
 
-/** A board once it has been read: the map with everything on it, and what is done from it. */
 export function LoadedStage({
   board,
   campaignId,

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { type Scene, scenesOf, struckIn } from '../../application/effects/scenes';
 import type { GameEvent } from '../../application/gamelog/GameEvent';
 
-/** How long the chat waits for the board to tell a fight, at most: a scene that is stuck must not keep the chat quiet. */
+/** A scene that is stuck must not keep the chat quiet. */
 export const HOLD_CAP_MS = 4000;
 
 const NONE: ReadonlySet<string> = new Set();
@@ -14,19 +14,13 @@ function landedOn(scenes: readonly Scene[]): ReadonlyMap<string, number> {
 }
 
 type Source = {
-  /** The events that arrived while the person was looking. */
   fresh: readonly GameEvent[];
-  /** Whether the person looks from the game master's place. */
   asGm: boolean;
-  /** Whether the board is on screen to tell the fights; when it is not, nothing is held. */
+  /** When the board is not on screen, nothing is held. */
   active: boolean;
 };
 
-/**
- * The lines of the fights that the board has yet to tell: the chat shows each one when its blow lands,
- * or after at most `HOLD_CAP_MS`, whichever comes first. Only the lines of the chat wait; the fight,
- * the turns and the buttons do not.
- */
+/** Only the chat lines wait; the fight, the turns and the buttons do not. */
 export function useSceneHold({ fresh, asGm, active }: Source) {
   const [told, setTold] = useState<ReadonlySet<string>>(NONE);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -59,15 +53,14 @@ export function useSceneHold({ fresh, asGm, active }: Source) {
   return useMemo(() => {
     const waiting: readonly Scene[] = active ? scenes.filter(({ id }) => !told.has(id)) : [];
     return {
-      /** The numbers of the lines that wait. */
+      /** Line numbers. */
       withheld: new Set(waiting.flatMap(({ seqs }) => seqs)) as ReadonlySet<number>,
-      /** The attacks that wait, by their roll: they are what a die has to wait for or step aside for. */
+      /** By roll id: a die has to wait for them or step aside. */
       waiting: new Set(
         waiting.filter(({ kind }) => kind === 'attack').map(({ id }) => id),
       ) as ReadonlySet<string>,
-      /** How many blows have landed on each creature: the scenes that were told, from the start of the table. */
+      /** Blows landed on each creature since the start of the table. */
       landed: landedOn(scenes.filter(({ id }) => told.has(id))),
-      /** The blow of these scenes has landed, or they will not be played. */
       tell,
     };
   }, [active, scenes, told, tell]);

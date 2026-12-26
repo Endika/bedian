@@ -214,7 +214,7 @@
   margin-left: auto;
 }
 
-/* With no room side by side the board goes over the chat, and the handle between them shares the height. */
+/* With no room side by side the board goes over the chat. */
 .table-split {
   display: flex;
   gap: var(--space-2);
@@ -276,7 +276,7 @@
     position: relative;
   }
 
-  /* The board keeps its size and is only cut, around the middle of the map, so that what it shows does not move. */
+  /* The board is only cut around the middle, so what it shows does not move. */
   .table-stage[data-map-small='true'] > .table-board-area {
     height: 6rem;
     overflow: hidden;
@@ -333,14 +333,13 @@
   }
 }
 
-/* The first row of a narrow screen is for the button of the site and the title. */
+/* The first row of a narrow screen is for the site button and the title. */
 @media (max-width: 47.99rem) {
   .shell[data-table='true'] .table-header > .page-header {
     min-height: 2.5rem;
     align-content: center;
   }
 
-  /* The name of the map stands for the title where there is one. */
   .shell[data-table='true'] .table-header:has(.table-board-menu) > .page-header,
   .shell[data-table='true'] .table-header :is(.day-label, .session-status),
   .narrow-hidden {
@@ -422,7 +421,7 @@
   list-style: none;
 }
 
-/* The chat spread over the map, which stays behind it as it was. */
+/* The map stays behind the spread chat. */
 @media (min-width: 64rem) {
   .table-stage[data-reading='true'] {
     --reading-room: min(24rem, 36vw);

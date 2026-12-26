@@ -22,23 +22,22 @@ import { useServices } from '../../services/ServicesProvider';
 export type RestDesk = {
   form: RestForm;
   asked: RestAsked;
-  /** What the server said last of the rest asked for, and what it comes to; null until it has said something. */
+  /** Null until the server has answered. */
   read: { preview: RestPreview; outlook: RestOutlook } | null;
-  /** Why the preview could not be read at all. */
   unread: string | null;
   error: string | null;
   busy: boolean;
   change(patch: Partial<RestForm>): void;
   toggle(characterId: string): void;
   changeDay(patch: Partial<DayConditions>): void;
-  /** Says what somebody really had, or with null goes back to what the table works out. */
+  /** Null goes back to what the table works out. */
   correct(characterId: string, had: { food?: Share; water?: Share } | null): void;
   countNeeds(on: boolean): void;
   askSleepSaves(on: boolean): void;
   make(): void;
 };
 
-/** What is known after these is not that nothing happened: the request may have got there. */
+/** After these the request may have got there. */
 const UNCERTAIN: readonly string[] = ['network', 'unknown', 'unavailable'];
 
 export function useRest(campaignId: string, onRested: () => void): RestDesk {
@@ -51,7 +50,7 @@ export function useRest(campaignId: string, onRested: () => void): RestDesk {
   const [reads, setReads] = useState(0);
   const [seenRisk, setSeenRisk] = useState('');
   const known = useRef(false);
-  // One key for what the person asks while the dialog is open: asking again after a failure that left it unknown is the same rest.
+  // One key while the dialog is open: asking again after an unknown outcome is the same rest.
   const key = useRef(crypto.randomUUID());
 
   const asked = restAsked(form);
@@ -77,7 +76,7 @@ export function useRest(campaignId: string, onRested: () => void): RestDesk {
     };
   }, [rest, campaignId, who, conditions, kind, days, reads]);
 
-  // A confirmation is for the people who were at risk when it was given.
+  // A confirmation only holds for the people at risk when it was given.
   const risk = outlook?.risk ?? '';
   if (seenRisk !== risk) {
     setSeenRisk(risk);
@@ -93,7 +92,6 @@ export function useRest(campaignId: string, onRested: () => void): RestDesk {
     return done;
   };
 
-  /** Changes what the table counts, and reads the preview again from scratch. */
   const configure = async (
     ask: () => Promise<RestResult<unknown>>,
     patch: Partial<RestForm> = {},

@@ -16,20 +16,15 @@ import { useHitDice } from './useHitDice';
 type Props = {
   campaignId: string;
   characterId: string;
-  /** Whether the table is run by an AI, which the people at it may ask for a rest in the chat. */
   asks?: boolean;
-  /** Called when a die was spent, so the sheet that shows the hit points is read again. */
+  /** So the sheet that shows the hit points is read again. */
   onSpent: () => void;
 };
 
-/** The attempt of a person to spend a die: asking again for the same die with its key is the same die. */
+/** Asking again for the same die with its key spends it once. */
 type Attempt = { key: string; sides: number };
 
-/**
- * The block «Descanso» of a character's sheet at the table, for who plays it and for the game master: the hit dice
- * it has left and, while a short rest is open for it, a button to spend each one, which shows the roll that heals.
- * It shows nothing to anyone else.
- */
+/** For the player of the character and the game master; nothing for anyone else. */
 export function RestBlock({ campaignId, characterId, onSpent, asks = false }: Props) {
   const { rest } = useServices();
   const { view, look } = useHitDice(campaignId, characterId);

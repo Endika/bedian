@@ -14,7 +14,7 @@ type Props = {
   doorState: DoorState;
   marked: number;
   canUndo: boolean;
-  /** Carries what has been changed here to the map of the library the board came from, or null when there is nothing to carry. */
+  /** Null when the board has nothing to carry back to its library map. */
   onSaveOriginal: (() => void) | null;
   onTool(tool: ToolId): void;
   onDoorState(state: DoorState): void;
@@ -25,7 +25,6 @@ type Props = {
 
 const hasState = (tool: ToolId): boolean => tool === 'door' || tool === 'secretDoor';
 
-/** The controls of the wall editor of the table: the edge tools of the map editor, the state of the doors, an undo, and, when the board has an original, a button to carry the changes there. */
 export function EdgesPanel({
   tool,
   doorState,

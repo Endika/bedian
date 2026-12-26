@@ -11,7 +11,6 @@ import { useServices } from '../../../services/ServicesProvider';
 const ACCEPTED = 'image/jpeg,image/png,image/webp';
 const SIDE = 64;
 
-/** Reads the picked file as a picture, or says that it cannot. */
 const loadPicture = (url: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const image = new Image();
@@ -20,7 +19,7 @@ const loadPicture = (url: string): Promise<HTMLImageElement | null> =>
     image.src = url;
   });
 
-/** Lets the person give something a picture of its own, the centre square of a photo, which is sent as it is picked. */
+/** Takes the centre square of a photo and uploads it as soon as it is picked. */
 export function PicturePicker({
   busy,
   onBusy,
@@ -28,7 +27,7 @@ export function PicturePicker({
 }: {
   readonly busy: boolean;
   readonly onBusy: (busy: boolean) => void;
-  /** The file it is kept in, or null once it is taken away. */
+  /** Null once taken away. */
   readonly onChange: (assetId: string | null) => void;
 }) {
   const { assets, uploads } = useServices();
@@ -44,7 +43,7 @@ export function PicturePicker({
     [shown],
   );
 
-  /** What went wrong, or null when the picture is kept. */
+  /** Null when the picture is kept. */
   const keep = async (file: File): Promise<string | null> => {
     const inspected = await inspectImage(blobSource(file));
     if (!inspected.ok) return compressErrorMessage(inspected.error);

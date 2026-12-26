@@ -9,7 +9,6 @@ import { SearchCombobox } from './SearchCombobox';
 
 type Props = { selectedId: string | null; onPick(monster: MonsterEntry): void };
 
-/** The monsters of the bestiary to search and pick, loaded when it is shown and not before. */
 export function MonsterSearch({ selectedId, onPick }: Props) {
   const { compendium, illustrations } = useServices();
   const { state, retry } = useLoad(

@@ -9,11 +9,9 @@ type Props = {
   inert: boolean;
   draft: Dossier;
   focusOn(id: string): void;
-  /** Takes in the dossier the AI completed; `sent` is the one it was given. */
   onCompleted(completed: Dossier, sent: Dossier): Promise<void>;
 };
 
-/** Asks the AI to fill in what the dossier lacks. */
 export function CompleteWithAi({ campaignId, inert, draft, focusOn, onCompleted }: Props) {
   const draftNow = useRef(draft);
   draftNow.current = draft;

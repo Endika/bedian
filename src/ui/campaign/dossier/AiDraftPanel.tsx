@@ -30,9 +30,9 @@ import './dossier.css';
 
 type Props = {
   campaignId: string;
-  /** The dossier as it is written, to complete it; without one, the panel asks for a new one. */
+  /** Set to complete an existing dossier; without it a new one is asked for. */
   begun?: () => Dossier;
-  /** `sent` is the dossier that was to be completed, as it was when it was asked. */
+  /** `sent` is the dossier that was to be completed, as it was when asked. */
   onDrafted(dossier: Dossier, sent?: Dossier): void;
   onCancel(): void;
 };

@@ -20,7 +20,7 @@ type Options = {
   stroking: boolean;
 };
 
-/** Where the plan is on the screen, always clear of the bars and the inspector when it is seen whole. */
+/** A plan seen whole stays clear of the bars and the inspector. */
 export function usePlanView({ stage, shown, inspectorOpen, stroking }: Options) {
   const [view, setView] = useState<View>(FIRST_VIEW);
   const [screen, setScreen] = useState<Size>({ width: 1280, height: 800 });
@@ -39,9 +39,7 @@ export function usePlanView({ stage, shown, inspectorOpen, stroking }: Options) 
     return () => window.removeEventListener('resize', place);
   }, []);
 
-  // When the inspector opens or closes while the whole plan is in sight, the plan is fitted again to the
-  // room left, so that it never hides under the inspector and takes the room back when it closes; a
-  // stroke in progress is left alone, and the fit waits for it to end.
+  // A plan fitted whole is refitted when the inspector opens or closes, so it never hides under it; a stroke in progress delays this.
   useLayoutEffect(() => {
     if (wasOpen.current === inspectorOpen || stroking) return;
     wasOpen.current = inspectorOpen;

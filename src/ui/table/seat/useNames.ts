@@ -8,7 +8,6 @@ import type { BoardToken } from '../../../domain/board/BoardToken';
 import { useProfile } from '../../auth/ProfileProvider';
 import type { useSeatList } from '../../board/useSeats';
 
-/** What those at the table are called, as whoever looks reads it. */
 export function useNames(
   userId: string,
   seats: ReturnType<typeof useSeatList>['seats'],

@@ -11,10 +11,7 @@ export type CastableState =
   | { readonly status: 'failed'; readonly error: SeatError }
   | { readonly status: 'ready'; readonly castable: readonly Castable[] };
 
-/**
- * What the gm may cast in each seat, asked for again whenever the seats are, since who sits where
- * decides it. The old answer stays on screen until the new one arrives, so the controls do not blink.
- */
+/** The old answer stays on screen until the new one arrives, so the controls do not blink. */
 export function useCastable(
   api: CampaignSeats,
   campaignId: string,

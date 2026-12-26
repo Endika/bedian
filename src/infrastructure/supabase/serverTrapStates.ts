@@ -13,7 +13,6 @@ type StateRow = {
   pending_key: string | null;
 };
 
-/** The slice of a service-role Supabase client that keeps what became of the traps and the zones that warn. */
 export type ServerTrapApi = {
   from(table: 'board_secret_states'): {
     select(columns: typeof STATE_COLUMNS): {
@@ -102,7 +101,7 @@ export function createServerTrapStates(api: ServerTrapApi): TrapStates {
   };
 }
 
-/** Whoever signs the lines of a trap in a campaign: its owner when a person plays the game master, the AI otherwise. */
+/** The owner when a person is game master, the AI otherwise. */
 export function createServerTrapAuthors(
   api: ServerTrapApi,
 ): (campaignId: string) => Promise<EventActor> {

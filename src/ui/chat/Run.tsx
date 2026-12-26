@@ -5,11 +5,11 @@ import type { Speakers } from '../../application/table/speakers';
 type Props = {
   entries: readonly TimelineEntry[];
   speakers: Speakers;
-  /** The whole line of an entry, numbers and all. */
+  /** With all its numbers. */
   line(entry: TimelineEntry): ComponentChildren;
 };
 
-/** What happened in a row in a fight, in one line that opens to show the dice. */
+/** Consecutive events of a fight. */
 export function Run({ entries, speakers, line }: Props) {
   const results = entries.filter(({ line }) => line.kind === 'combat' && line.gist);
   if (results.length === 0) return <>{entries.map(line)}</>;

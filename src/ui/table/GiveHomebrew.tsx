@@ -16,7 +16,6 @@ type Props = {
   origin: Extract<HomebrewOrigin, { kind: 'campaign' }>;
 };
 
-/** Where the game master makes something for a character of the table, which its owner takes from their sheet. */
 export function GiveHomebrew({ character, profile, origin }: Props) {
   const { homebrew, dossiers } = useServices();
   const { displayName } = useProfile();
@@ -50,7 +49,7 @@ export function GiveHomebrew({ character, profile, origin }: Props) {
     setMaking(true);
     const read = await dossiers.load(origin.campaignId);
     const dossier = read.ok ? read.value?.dossier : null;
-    // A campaign with no dossier has none to offer; one that is there and cannot be read is said.
+    // A campaign with no dossier has nothing to offer; one that exists and cannot be read is reported.
     setUnread(!read.ok || (read.value !== null && read.value.dossier === null));
     setTreasures(dossier?.treasures ?? []);
   };

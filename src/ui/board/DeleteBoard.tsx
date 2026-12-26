@@ -8,13 +8,12 @@ import '../pages/characters/sheet/sheet.css';
 
 type Props = {
   readonly board: BoardSummary;
-  /** Whether a combat is on at the table, which is always on the board the group plays on. */
+  /** A combat is always on the board the group plays on. */
   readonly combatOn: boolean;
-  /** Called once the board is gone, before the table reads its boards again. */
+  /** Called before the table reads its boards again. */
   readonly onDeleted: (board: BoardSummary) => void;
 };
 
-/** The control that deletes a board of the table, with the question that says what goes and what stays. */
 export function DeleteBoard({ board, combatOn, onDeleted }: Props) {
   const services = useServices();
   const [asking, setAsking] = useState(false);

@@ -54,14 +54,14 @@ export function mapTravel(glossary: Glossary, { travel }: ClassFixes): Travel {
   };
 }
 
-/** The short forms in the order of the Spanish alphabet. */
+/** In the order of the Spanish alphabet. */
 export function mapAbbreviations(glossary: Glossary): Abbreviation[] {
   return Object.entries(glossary.abbreviations)
     .map(([id, text]) => ({ id, ...text }))
     .sort((a, b) => a.abbreviation.localeCompare(b.abbreviation, 'es'));
 }
 
-/** The trinkets in the order of the roll that gives them: whole number keys iterate in ascending order. */
+/** In roll order: whole number keys iterate in ascending order. */
 export function mapTrinkets(glossary: Glossary): Trinket[] {
   return Object.entries(glossary.trinkets).map(([id, { description }]) => ({
     id,
@@ -70,7 +70,7 @@ export function mapTrinkets(glossary: Glossary): Trinket[] {
   }));
 }
 
-/** The alignments in the order of the glossary, which is that of the grid. */
+/** Glossary order, which is that of the grid. */
 export function mapAlignments(glossary: Glossary): Alignment[] {
   return Object.entries(glossary.alignments).map(([id, { name }]) => ({ id, name }));
 }
@@ -83,7 +83,6 @@ export function mapTraps(glossary: Glossary, { trapSeverities }: ClassFixes): Tr
   }));
 }
 
-/** Refuses a Spanish text of the tools that no table uses: the data changed. */
 export function assertGameTextsUsed(glossary: Glossary, fixes: ClassFixes): void {
   const groups: readonly (readonly [keyof Glossary, readonly string[]])[] = [
     ['traps', fixes.trapSeverities.map(({ id }) => id)],

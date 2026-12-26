@@ -65,11 +65,8 @@ type Inputs = {
   boardId: string;
   view: ViewAnswer;
   map: GridMap;
-  /** What distances are shown in. */
   unit: DistanceUnit;
-  /** The combat of the table: the creature in turn has more in its menu. */
   combat: CombatView | null;
-  /** What the menu asks of the combat; none when the table has no combat to act in. */
   turnActs: TurnActs | null;
   seats: readonly Seat[];
   userId: string;
@@ -77,9 +74,7 @@ type Inputs = {
   control: TableControl;
   route: ReturnType<typeof useRouteMarker>;
   area: ReturnType<typeof useAreaPicker>;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
-  /** The person asked for the sheet of a token. */
   onSheet(token: BoardToken): void;
 };
 
@@ -87,32 +82,26 @@ export type OpenMenu = {
   token: BoardToken;
   step: MenuStep;
   entries: MenuEntry[];
-  /** What to know before choosing, at the step that takes a token out of the party. */
+  /** At the step that takes a token out of the party. */
   notice: string | null;
   choose(entry: MenuEntry): void;
   rename(typed: string): void;
-  /** Puts on the token the disguise typed, at the step that asks for it. */
   disguise(typed: TypedCover): void;
-  /** What the hit points step or the step of spending from a bar asks, or null at any other step. */
+  /** Null at any other step. */
   amountForm: AmountForm | null;
   amount(typed: { amount: string; max: string }): void;
-  /** The bar the step of writing a bar asks for, or null at any other step. */
   barForm: BarForm | null;
   bar(typed: TypedBar): void;
-  /** The colour of the border the step asks, or null at any other step. */
   borderForm: BorderForm | null;
-  /** Sets the colour chosen, or null for the one of the side. */
+  /** Null is the colour of the side. */
   border(color: string | null): void;
-  /** What the step of the conditions asks, or null at any other step. */
   conditionsForm: ConditionsForm | null;
   conditions(typed: TypedConditions): void;
-  /** What the steps of attacking and of the saving throw ask, or null at any other step. */
   acts: ActsRequest | null;
 };
 
 type Outcome = HpOutcome | BarsOutcome | BorderCommand | PatchCommand | DisguiseCommand | null;
 
-/** The menu of a token: the step it is at, what that step offers or asks, and what is sent when it is answered. */
 export function useTokenMenu({
   boardId,
   view,
@@ -139,13 +128,11 @@ export function useTokenMenu({
     steer({ type: 'open', tokenId: token.id });
   }
 
-  /** Leaves the menu and gives the keys back to the map. */
   function dismiss() {
     steer({ type: 'close' });
     focusMap();
   }
 
-  /** Escape: back to the first step, or out of the menu from there. */
   function back() {
     if (area.picking) return;
     const action: MenuAction = { type: 'back' };
@@ -158,7 +145,7 @@ export function useTokenMenu({
     return control.act(null, () => sendChange(gateway, boardId, view.version, token.id, command));
   }
 
-  /** Sends what a form came to, or says what is wrong with it and asks again, or leaves the menu when it changes nothing. */
+  /** Sends it, asks again with the problem, or closes the menu when nothing changes. */
   function finish(token: BoardToken, outcome: Outcome) {
     if (control.busy()) return;
     if (outcome === null) dismiss();

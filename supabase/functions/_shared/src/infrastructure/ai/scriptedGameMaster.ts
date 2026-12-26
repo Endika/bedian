@@ -12,7 +12,6 @@ export type ScriptedStep =
   { narration?: unknown; toolCalls?: RawToolCall[] } | { error: AiErrorCode };
 
 export type ScriptedGameMaster = GameMasterAI & {
-  /** Every request received so far, in order. */
   readonly requests: readonly GameMasterRequest[];
 };
 
@@ -28,10 +27,7 @@ const noUsage = () => ({
   model: SCRIPTED_MODEL,
 });
 
-/**
- * A game master that answers from a script: one step per turn, in order, and then a fixed closing
- * turn with no tools. It spends nothing and calls no one.
- */
+/** After the script, a fixed closing turn with no tools. It spends nothing and calls no one. */
 export function createScriptedGameMaster(script: readonly ScriptedStep[]): ScriptedGameMaster {
   const requests: GameMasterRequest[] = [];
   return {

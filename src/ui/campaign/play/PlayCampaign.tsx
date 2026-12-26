@@ -32,7 +32,6 @@ import './play.css';
 const BASIC_COLUMNS = 20;
 const BASIC_ROWS = 15;
 
-/** A card whose button to bring the group is there: its map is in the library. */
 type LinkedCard = SceneCard & { map: { kind: 'linked' } };
 
 type Props = {
@@ -40,16 +39,13 @@ type Props = {
   stored: Dossier;
   version: number;
   currentSceneId: string | null;
-  /** The creatures of the bestiary, to name and size the foes of an encounter. */
   monsters: readonly MonsterIndexEntry[];
-  /** With the AI as game master the foes of a place are put on its board as the group arrives. */
+  /** With the AI as game master, a place's foes are put on its board as the group arrives. */
   gmMode: GmMode | null;
 };
 
-/** What a scene's place is called on a map: the name the game master gave it, or else its position. */
 const mapNameOf = (card: SceneCard): string => card.place?.name || sceneLabel(card.number);
 
-/** The scenes of a campaign as cards: take the table to one, give it a map, or make one up. */
 export function PlayCampaign({
   campaignId,
   stored,
@@ -99,7 +95,7 @@ export function PlayCampaign({
     return true;
   };
 
-  /** Runs one task at a time: a second click before the screen has caught up with the first does nothing. The focus goes back to `focusAfter`. */
+  /** A second click before the screen has caught up with the first does nothing. */
   const exclusive = async <T,>(task: () => Promise<T>, otherwise: T): Promise<T> => {
     if (running.current) return otherwise;
     running.current = true;
@@ -134,7 +130,6 @@ export function PlayCampaign({
     [dossier, library.shelf, current],
   );
 
-  /** What a map for this scene would do to the dossier, said before any map is made for it. */
   const problemWith = (card: SceneCard, placeId: string): string | null =>
     sceneProblem(linkSceneMap(held.current.dossier, card.id, placeId, crypto.randomUUID()));
 
@@ -148,7 +143,7 @@ export function PlayCampaign({
     void generation.ask(placeId, prompt, mapNameOf(card), { secrets });
   };
 
-  /** A blank map in the library under `name`, or null with the reason said. */
+  /** Null when it failed, with the reason already said. */
   const basicMap = async (name: string): Promise<string | null> => {
     const made = await addBlankMap(
       maps,
@@ -166,7 +161,7 @@ export function PlayCampaign({
     return made.map.id;
   };
 
-  /** Takes a map made for a task that then failed out of the library, so that none is left that nothing uses. */
+  /** So that no map is left in the library that nothing uses. */
   const discardMap = async (mapId: string) => {
     if ((await maps.delete(mapId)).ok) library.removed(mapId);
   };

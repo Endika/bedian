@@ -2,7 +2,7 @@ import { useSandbox } from '../../campaign/useSandbox';
 import { TableHeader } from '../TableHeader';
 import { Seat } from './Seat';
 
-/** The test table of the person, which has to be opened before there is a campaign to sit at. */
+/** The test table must be opened before there is a campaign to sit at. */
 export function SandboxSeat({ userId }: { userId: string }) {
   const { campaignId, error } = useSandbox();
   if (campaignId && !error) {

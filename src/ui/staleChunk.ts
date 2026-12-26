@@ -19,10 +19,7 @@ export function browserStaleChunkEnv(win: Window): StaleChunkEnv {
   };
 }
 
-/**
- * A deploy replaces the hashed chunks, so a page opened before it gets a 404 when it loads one.
- * Reloading fetches the new `index.html`; the guard keeps a chunk that is truly missing from looping.
- */
+/** A deploy replaces the hashed chunks, so an open page gets a 404 and reloads; the guard keeps a missing chunk from looping. */
 export function createStaleChunkReload(env: StaleChunkEnv) {
   let reloaded = false;
 
@@ -42,7 +39,6 @@ export function createStaleChunkReload(env: StaleChunkEnv) {
     }
   }
 
-  /** Returns whether it reloaded. */
   function handle(): boolean {
     if (reloaded || recentlyReloaded()) return false;
     reloaded = true;

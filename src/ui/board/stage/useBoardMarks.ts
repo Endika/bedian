@@ -17,7 +17,6 @@ type Options = {
   blows: Blows | undefined;
 };
 
-/** What is drawn on the tokens: their hit points, bars and conditions, and the ring of the ones in turn. */
 export function useBoardMarks({ view: { tokens }, viewer, barColors, combat, blows }: Options) {
   const whole = viewer === GM_VIEWER;
   const marks = useMemo(() => hpMarks(tokens, whole), [tokens, whole]);
@@ -36,7 +35,6 @@ export function useBoardMarks({ view: { tokens }, viewer, barColors, combat, blo
     bars,
     conditions,
     inTurn,
-    /** The same in words, for the screen reader. */
     summary: [hpSummary(marks), barsSummary(bars, tokens), conditionsSummary(conditions)],
   };
 }

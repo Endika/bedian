@@ -3,11 +3,10 @@ import { useState } from 'preact/hooks';
 type Props = {
   isGm: boolean;
   onGoOn(): Promise<void>;
-  /** Ends the combat; says what went wrong, or null when it ended. */
+  /** Resolves to what went wrong, or null when it ended. */
   onEnd(): Promise<string | null>;
 };
 
-/** Asks the people of the table what happens to a combat in which no character of a player is on its feet. */
 export function NobodyStanding({ isGm, onGoOn, onEnd }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

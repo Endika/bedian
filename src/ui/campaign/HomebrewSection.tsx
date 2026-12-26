@@ -156,7 +156,6 @@ function Review({ campaignId, review }: { campaignId: string; review: HomebrewRe
   );
 }
 
-/** The homebrew items of the characters that wait for the game master, and what was decided on them; nothing when there are none. */
 export function HomebrewSection({
   campaignId,
   changed,

@@ -7,7 +7,7 @@ import type { OpenMenu } from './useTokenMenu';
 
 type Rect = { x: number; y: number; width: number; height: number };
 
-/** Beside a part of the map, given in cells, as it is seen on the screen. */
+/** `Rect` is in cells; the box is on the screen. */
 function beside({ x, y, width, height }: Rect, items: number, view: View, screen: Size) {
   const box = {
     x: x * view.cellPx + view.x,
@@ -18,7 +18,7 @@ function beside({ x, y, width, height }: Rect, items: number, view: View, screen
   return menuPosition(box, { width: MENU_WIDTH, height: menuHeight(items) }, screen);
 }
 
-/** How tall the menu is taken to be, in entries: a form counts for the entries that take its room, and a tall one scrolls inside. */
+/** In entries: a form counts for the room it takes, and a tall one scrolls inside. */
 function itemsOf(menu: OpenMenu): number {
   if (menu.acts || asksCover(menu.step)) return 12;
   if (menu.step === 'rename') return 3;

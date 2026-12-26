@@ -34,9 +34,9 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 type PartyRow = Omit<CharacterRow, 'created_at' | 'portrait_asset_id'>;
 
 export type SupabaseCharactersApi = {
-  /** The characters cast at the tables the person runs: the function answers nothing for any other. */
+  /** Answers nothing for tables the person does not run. */
   rpc(fn: 'party_character', args: { p_character_id: string }): Reply<PartyRow[]>;
-  /** The portrait of a character for its owner and the game master of its table; null for anyone else. */
+  /** Null for anyone but the owner and the table's game master. */
   rpc(fn: 'character_portrait', args: { p_character: string }): Reply<string | null>;
   rpc(
     fn: 'set_character_portrait',

@@ -1,5 +1,4 @@
 /** The parts of the 5e-bits SRD 2024 data that the importer reads. */
-
 export interface RawRef {
   readonly index: string;
   readonly name?: string;
@@ -183,14 +182,14 @@ export interface RawSpell {
 
 export interface RawMagicItem {
   readonly index: string;
-  /** Only the versions of an item, such as the +1 armor, which the item itself lists. */
+  /** True only for versions of an item, which the item itself lists. */
   readonly variant: boolean;
   readonly variants: readonly RawRef[];
   readonly attunement: boolean;
-  /** Who may attune to the item, when not anyone. */
+  /** Absent when anyone may attune. */
   readonly 'limited-to'?: string;
   readonly rarity: { readonly name: string };
-  /** The first line is the type, such as "Weapon (Longsword)"; the rest is the text in markdown. */
+  /** First line is the type, as "Weapon (Longsword)"; the rest is markdown. */
   readonly desc: readonly string[];
 }
 
@@ -203,14 +202,14 @@ export interface RawPoison {
 
 export interface RawMonster {
   readonly index: string;
-  /** "Medium", or "Medium or small" for a monster that is one or the other. */
+  /** Also "Medium or small". */
   readonly size: string;
-  /** The creature type, or "swarm of tiny beasts" for a swarm. */
+  /** Or "swarm of tiny beasts" for a swarm. */
   readonly type: string;
   readonly armor_class: readonly { readonly value: number }[];
   readonly hit_points: number;
   readonly hit_points_roll: string;
-  /** Distances in feet, and `hover` for a flying speed. */
+  /** In feet, plus `hover` for a flying speed. */
   readonly speed: Readonly<Record<string, string | boolean>>;
   readonly strength: number;
   readonly dexterity: number;
@@ -218,7 +217,7 @@ export interface RawMonster {
   readonly intelligence: number;
   readonly wisdom: number;
   readonly charisma: number;
-  /** The saving throws and skills, as the bonus the stat block gives. */
+  /** As the bonus the stat block gives. */
   readonly proficiencies: readonly {
     readonly value: number;
     readonly proficiency: { readonly index: string };
@@ -227,7 +226,7 @@ export interface RawMonster {
   readonly damage_resistances: readonly string[];
   readonly damage_immunities: readonly string[];
   readonly condition_immunities: readonly { readonly index: string; readonly note?: string }[];
-  /** Distances in feet, and the passive Perception. */
+  /** In feet, and the passive Perception. */
   readonly senses: Readonly<Record<string, string | number>>;
   readonly languages: string;
   readonly challenge_rating: number;

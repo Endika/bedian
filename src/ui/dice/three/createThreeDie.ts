@@ -31,19 +31,19 @@ import {
 import { cross, dot, sub, type Vec3 } from '../../../application/dice/vector';
 import { ATLAS_SIZE, atlasColumns, type Paint, paintAtlas } from './paintAtlas';
 
-/** What the die needs from WebGL; the scene is plain Three.js, so tests can run it without a GPU. */
+/** The scene is plain Three.js, so tests can run it without a GPU. */
 export type GlRenderer = {
   render(scene: Scene, camera: PerspectiveCamera): void;
   setSize(width: number, height: number, updateStyle: boolean): void;
   setPixelRatio(ratio: number): void;
-  /** Gives the GPU context back: a browser keeps only a few alive, and the table has a board of its own. */
+  /** A browser keeps only a few GPU contexts alive, and the table has a board of its own. */
   forceContextLoss(): void;
   dispose(): void;
 };
 
 const RADIUS = 0.85;
 
-/** A 2D canvas to paint the faces on, or null when the browser gives none (jsdom, for one). */
+/** Null when the browser gives no 2D canvas, as jsdom does. */
 export type AtlasFactory = () => { canvas: HTMLCanvasElement; paint: Paint } | null;
 
 const defaultAtlas: AtlasFactory = () => {
@@ -127,11 +127,7 @@ function buildModel(
 const defaultGl = (canvas: HTMLCanvasElement): GlRenderer =>
   new WebGLRenderer({ canvas, antialias: true, alpha: true });
 
-/**
- * The die in Three.js, drawn over a transparent canvas. Throws when the browser gives no WebGL
- * context, and the caller falls back to the flat die. Without a 2D canvas for the numbers the
- * faces are plain.
- */
+/** Throws without WebGL, and the caller falls back to the flat die. Without a 2D canvas the faces are plain. */
 export function createThreeDie(
   canvas: HTMLCanvasElement,
   makeGl: (canvas: HTMLCanvasElement) => GlRenderer = defaultGl,

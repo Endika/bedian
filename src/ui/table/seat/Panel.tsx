@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { TAB_LABELS, type TableTab } from '../../../application/table/tabs';
 import { panelId, tabId } from '../TableTabs';
 
-/** What a tab of the table shows; with no tabs to choose from, a region with its name. */
+/** With no tabs to choose from, a region with its name. */
 export const Panel = ({
   of,
   shown,
@@ -11,7 +11,6 @@ export const Panel = ({
 }: {
   of: TableTab;
   shown: boolean;
-  /** Whether it stands without tabs. */
   alone: boolean;
   children: ComponentChildren;
 }) => (

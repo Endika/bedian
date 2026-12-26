@@ -37,7 +37,7 @@ import type { AuthApi } from '../server/auth';
 import type { Telemetry } from '../server/telemetry/Telemetry';
 
 export type GmCompositionDeps = {
-  /** A service-role client: it bypasses row level security, so only a server host may hold it. */
+  /** Bypasses row level security: only a server host may hold it. */
   admin: ServerTownsfolkApi &
     ServerBoardApi &
     ServerCampaignAccessApi &
@@ -66,32 +66,27 @@ export type GmCompositionDeps = {
     ServerGiftApi &
     ServerAwardApi;
   gm: GameMasterAI;
-  /** The same model for the jobs that need no tools: it writes the dossier of a campaign and its companions. */
+  /** For the jobs that need no tools. */
   text: TextModelPort;
-  /** The model of the summaries, with the shorter calls they need; without one they use `text`. */
+  /** For summaries, with shorter calls; falls back to `text`. */
   summaryText?: TextModelPort;
-  /** The creatures a dossier may name, by rule profile. */
   creatures: CreatureSource;
-  /** The rules of each profile, which a companion is built with. */
   profiles: CompanionProfiles;
-  /** The library of ambient scripts: what each townsperson does when the round walks them. */
   ambientScripts: readonly AmbientScript[];
-  /** What the model reads each turn and who may speak. */
   scenes: SceneSource;
-  /** What an AI companion reads each turn, with its own personality. */
   companionScenes: CompanionSceneSource;
-  /** Books the spend of every model call before it is made, and settles it afterwards. */
+  /** Books each model call's spend before it is made and settles it after. */
   reserver: SpendReserver;
   prices: PriceTable;
   log(code: string): void;
   telemetry: Telemetry;
-  /** The Auth API as the person with this JWT sees it. */
+  /** Acting as the person with this JWT. */
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
-  /** Keeps the host alive for a work that nobody waits for. */
+  /** Keeps the host alive for work nobody waits for. */
   background(work: Promise<void>): void;
-  /** How long a step of the round belongs to whoever took it, before it counts as lost. */
+  /** After this, a step taken counts as lost. */
   leaseSeconds: number;
-  /** False when no model is wired (the game master is the unavailable one), so the round is never tried. */
+  /** False when the game master is the unavailable one, so the round is never tried. */
   modelConfigured: boolean;
 };

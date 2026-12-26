@@ -13,21 +13,18 @@ import {
 type Panel = { recap: Recap | null };
 
 export type SessionRecapView = {
-  /** What the panel shows, or null while it is closed. */
+  /** Null while closed. */
   panel: Panel | null;
-  /** The closed sessions, the newest first. */
+  /** Newest first. */
   listed: readonly ListedSession[];
-  /** Opens the list, or closes the panel when it is open. */
   toggle(): void;
-  /** Leaves the recap for the list. */
   seeAll(): void;
   close(): void;
 };
 
 /**
- * The recap of the last session, which the table shows once when the person opens it (decided on the first reading of
- * the sessions, or once the summary it waits for is written if nobody has played on, and never when one closes while they play), and the list of the sessions they may ask for afterwards.
- * Dismissing the recap, in either way, is remembered by this browser for that session.
+ * The recap is shown once when the person opens the table (or once its awaited summary is written, if nobody has played on),
+ * never when a session closes while they play. Dismissing it is remembered by this browser for that session.
  */
 export function useSessionRecap(
   campaignId: string,

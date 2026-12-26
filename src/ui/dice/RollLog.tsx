@@ -8,9 +8,7 @@ type RollLogProps = {
   /** Newest first. */
   rolls: readonly RollMessage[];
   whoOf(roll: RollMessage): string;
-  /** The secrets this person may read, by roll id. */
   secrets?: Readonly<Record<string, RollSecret>>;
-  /** Whether this person is a gm of the table and so may reveal gm rolls. */
   isGm?: boolean;
   onReveal?(roll: RollMessage): void;
 };
@@ -63,7 +61,7 @@ function Result({ result }: { result: RollResult }) {
 
 function RollCard({ roll, who, secret, canReveal, onReveal }: CardProps) {
   const hidden = roll.visibility !== 'public';
-  // What this person can see: the public result, or else the secret they are allowed to read.
+  // The public result, or else the secret this person may read.
   const result = roll.result ?? secret?.result ?? null;
   const salt = roll.salt ?? secret?.salt ?? null;
   const secretOnly = roll.result === null && result !== null;
@@ -105,10 +103,7 @@ function RollCard({ roll, who, secret, canReveal, onReveal }: CardProps) {
   );
 }
 
-/**
- * The record of the rolls, and what the screen reader announces: the die on the stage is only
- * decoration. A sealed roll announces only that it is hidden; its value reaches nobody who may not read it.
- */
+/** The log is what screen readers hear; the die is decoration. A sealed roll announces only that it is hidden. */
 export function RollLog({ rolls, whoOf, secrets = {}, isGm = false, onReveal }: RollLogProps) {
   return (
     <section class="section roll-log" aria-labelledby="roll-log-title">

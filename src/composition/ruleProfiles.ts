@@ -16,7 +16,7 @@ const SRD = {
   homebrew: srdHomebrew,
 };
 
-// The only rule profile there is plays by the SRD; a profile with house movement or sight adds its case here.
+// The only profile plays by the SRD; one with house movement or sight adds its case here.
 const profileOf = (profileId: string) => (profileId === 'srd-5.2' ? SRD : null);
 
 export function maxHitPointsFor(profileId: string) {

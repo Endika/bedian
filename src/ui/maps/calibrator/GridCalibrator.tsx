@@ -16,7 +16,7 @@ import { useImageView } from './useImageView';
 
 type Props = {
   image: BackgroundLayer;
-  /** The size of the map in cells. */
+  /** In cells. */
   map: ImageSize;
   grid: Grid;
   onApply(grid: Grid): void;
@@ -25,12 +25,7 @@ type Props = {
 
 const FOCUSABLE = 'button:not([aria-disabled="true"]), input, canvas[tabindex="0"], [href]';
 
-/**
- * Places the grid on the picture, in a dialog over the editor: drag a box over 3×3 cells of the drawing
- * and the grid is computed from it; then the size and the offset are adjusted by whole pixels with the
- * fields, the buttons or the arrow keys, while the picture can be moved and zoomed to see each line. What
- * is done here is only a draft until Aplicar, which hands the grid to the editor as one step of its history.
- */
+/** Dragging a box over 3×3 drawn cells computes the grid. All is a draft until Aplicar, which is one step of the editor's history. */
 export function GridCalibrator({ image, map, grid: initial, onApply, onCancel }: Props) {
   const root = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);

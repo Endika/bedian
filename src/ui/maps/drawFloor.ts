@@ -4,7 +4,7 @@ import type { GridMap, Material } from '../../domain/board/GridMap';
 import type { DrawContext, Frame, Gradient, Palette, Textures } from './drawContext';
 import { channelsOf, fillScaled } from './tileKit';
 
-/** How far a material reaches into the cell of a different one, as a share of a cell, and how strongly at the border. */
+/** Share of a cell, and strength at the border. */
 const FEATHER_DEPTH = 0.4;
 const FEATHER_ALPHA = 0.7;
 
@@ -15,7 +15,6 @@ const SIDES = [
   { dx: 0, dy: -1 },
 ] as const;
 
-/** The plain colour a cell shows at its border: that of its material, or of the ground its terrain draws. */
 function tintAt(map: GridMap, index: number, palette: Palette, textures: Textures): string {
   const material = map.floor[index] as Material | null;
   if (material !== null) return textures.floor.tint(material);
@@ -36,7 +35,6 @@ const faded = (colour: string, alpha: number): string => {
   return `rgb(${r} ${g} ${b} / ${alpha})`;
 };
 
-/** Calls `visit` for each cell of the range, with its index. */
 function eachCell(
   map: GridMap,
   range: Window,
@@ -47,7 +45,6 @@ function eachCell(
   }
 }
 
-/** The fill of each material over its cells, one path a material. */
 function fillMaterials(
   ctx: DrawContext,
   map: GridMap,
@@ -74,15 +71,10 @@ function fillMaterials(
   ctx.globalAlpha = 1;
 }
 
-/** Below this many device pixels a cell, a border of a few pixels is only noise and is not drawn. */
+/** In device pixels per cell; below it a border is only noise. */
 const FEATHER_MIN_CELL_PX = 12;
 
-/**
- * Where a material meets a different one (or plain ground) with nothing between them, each cell takes
- * the colour of the neighbour in a strip that fades towards its own middle, so that the border is a
- * blend and not a line. A wall, a door or a window keeps its two sides apart. The gradient of a colour
- * and a direction is made once, at the origin, and the strips are moved to their edge.
- */
+/** Blends neighbouring materials with no wall, door or window between them. Each gradient is made once at the origin and moved into place. */
 function featherBorders(
   ctx: DrawContext,
   map: GridMap,
@@ -134,7 +126,7 @@ function featherBorders(
   ctx.globalAlpha = 1;
 }
 
-/** The materials of the cells in the frame, with soft edges where they meet; `alpha` is how much of them shows over a picture. */
+/** `alpha` is how much shows over a picture. */
 export function drawFloor(
   ctx: DrawContext,
   map: GridMap,

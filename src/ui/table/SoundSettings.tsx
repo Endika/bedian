@@ -47,11 +47,7 @@ function Speaker({ muted }: { muted: boolean }) {
   );
 }
 
-/**
- * The volume, the silence and the calm version of the effects of a fight, and a way to hear each sound. It is
- * a panel beside its button, not a dialog: it takes the focus when it opens and gives it back with Escape or
- * its own button, and everything in it works with the keyboard and says its state in words.
- */
+/** A panel, not a dialog: it takes the focus and gives it back with Escape or its button. */
 export function SoundSettings() {
   const { sound } = useServices();
   const { settings, change } = useEffectSettings();

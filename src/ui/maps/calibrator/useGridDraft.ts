@@ -14,7 +14,6 @@ import { MAX_CELL_PX, MIN_CELL_PX } from '../../../domain/board/GridMap';
 export const SIZE_RANGE_MESSAGE = `El tamaño de la casilla va de ${MIN_CELL_PX} a ${MAX_CELL_PX} píxeles de la imagen.`;
 const OFFSET_WHOLE_MESSAGE = 'El desplazamiento ha de ser un número entero de píxeles.';
 
-/** The grid as it is being placed, the box drawn to compute it and what is wrong with the last thing asked. */
 export function useGridDraft(initial: Grid, middle: () => ImagePoint) {
   const [grid, setGrid] = useState(initial);
   const [box, setBox] = useState<Rect | null>(null);
@@ -26,7 +25,7 @@ export function useGridDraft(initial: Grid, middle: () => ImagePoint) {
     setBox(null);
     setProblem(null);
   };
-  /** Says what was wrong with a field and brings back the value the grid has, even if the message is the one already shown. */
+  /** Brings back the grid's value even if the message is already shown. */
   const reject = (message: string) => {
     setProblem(message);
     repaint((count) => count + 1);
@@ -55,7 +54,7 @@ export function useGridDraft(initial: Grid, middle: () => ImagePoint) {
     reset: () => edit(initial),
     startBox: () => setProblem(null),
     drawBox: setBox,
-    /** Computes the grid from the box drawn, which stays on the picture either way. */
+    /** The box stays on the picture either way. */
     finishBox(rect: Rect) {
       const result = gridFromRect(rect);
       if (result.ok) setGrid(result.grid);

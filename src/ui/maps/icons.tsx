@@ -179,7 +179,6 @@ const PATHS: Record<EditorIconName, ComponentChildren> = {
   ),
 };
 
-/** The icons of the map editor, drawn on the same 24 px grid and stroke as the rest of the app. */
 export function EditorIcon({ name, size = 22 }: { name: EditorIconName; size?: number }) {
   return (
     <svg

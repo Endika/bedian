@@ -4,10 +4,9 @@ import { fitView, keepInReach, type Size } from '../../../application/board/edit
 import { backingRatio } from '../drawContext';
 import type { MapCanvasProps } from '../MapCanvas';
 
-/** The window of the canvas until the frame has been measured. */
+/** Used until the frame has been measured. */
 const FIRST_SCREEN: Size = { width: 1280, height: 800 };
 
-/** The size of the frame that shows the canvas, measured on every render and when the window changes size. */
 export function useScreen(frame: RefObject<HTMLDivElement | null>, props: MapCanvasProps) {
   const { map, view } = props;
   const [measured, setMeasured] = useState<Size | null>(null);
@@ -38,7 +37,7 @@ export function useScreen(frame: RefObject<HTMLDivElement | null>, props: MapCan
     measured,
     screen,
     pixelRatio: backingRatio(window.devicePixelRatio, screen.width, screen.height),
-    /** Moves each time the window changes size, which may leave the canvas blank. */
+    /** A window resize may leave the canvas blank. */
     resized,
   };
 }

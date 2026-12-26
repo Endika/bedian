@@ -24,21 +24,19 @@ import { useWeaponAttacks } from './useWeaponAttacks';
 type Props = {
   campaignId: string;
   combat: CombatState;
-  /** The tokens of the board the person looks at. */
   tokens: readonly BoardToken[];
   selectedId: string | null;
   userId: string;
   isGm: boolean;
   unit: DistanceUnit;
-  /** The feet of a cell of the map, or null while no board is shown: the distances are not known, so «Atacar» is left out and the rest of the bar works. */
+  /** Null while no board is shown: distances are unknown, so «Atacar» is left out. */
   cellFeet: number | null;
-  /** When a sheet was last saved from this table: the attacks are read again. */
+  /** A new value reads the attacks again. */
   sheetSaved: string | null;
-  /** Told while the person chooses a target, so that the board takes a tap on a creature as the choice; null when they do not. */
+  /** While set, the board takes a tap on a creature as the choice. */
   onAim(aim: Aim | null): void;
 };
 
-/** Over the chat, when the creature of the person has the turn: what it has left, and what it may do about it. */
 export function TurnBar({
   campaignId,
   combat,
@@ -54,7 +52,7 @@ export function TurnBar({
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [said, setSaid] = useState('');
   const [more, setMore] = useState(false);
-  // The last choice wins: a token selected on the board takes over from the one chosen in the list.
+  // A token selected on the board takes over from the one chosen in the list.
   useEffect(() => setChosenId(null), [selectedId]);
   const attackButton = useRef<HTMLButtonElement>(null);
   const bar = turnBar(combat.view, { tokens, chosenId, selectedId, isGm, unit });

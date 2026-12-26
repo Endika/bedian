@@ -10,12 +10,10 @@ import { cardId, fieldId, sceneKey } from './sections';
 type Props = {
   desk: Desk;
   scene: DossierScene;
-  /** The place whose card starts open. */
   shown: string | null;
   renderPlace(place: DossierPlace, index: number, name: string, idKey: string): ComponentChildren;
 };
 
-/** Where a scene happens, with the encounters of each place, and who and what appears in it. */
 export function SceneLinks({ desk, scene, shown, renderPlace }: Props) {
   const { draft, busy, change, announce, focusOn, go } = desk;
   const nameOf = (place: DossierPlace) => placeLabel(place, draft.places.indexOf(place));

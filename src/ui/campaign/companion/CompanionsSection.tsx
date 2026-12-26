@@ -296,19 +296,15 @@ function CompanionPlanner({ campaignId, profile, level, room, onSaved }: Planner
   );
 }
 
-/**
- * The AI companions of a campaign, for its game master when the AI runs the table or helps to run
- * it. The game master asks for them one idea at a time and nothing is saved until they accept.
- */
+/** Nothing is saved until the game master accepts a draft. */
 export function CompanionsSection({
   campaign,
   changed,
   onSeatsChanged,
 }: {
   readonly campaign: CampaignSummary;
-  /** Changes when somebody sits down or leaves elsewhere in the page, so the level of the party is another. */
+  /** Changes when somebody sits down or leaves, which changes the level of the party. */
   readonly changed: number;
-  /** A companion was added, so the seats of the page are out of date. */
   onSeatsChanged(): void;
 }) {
   const { campaigns, characters, profiles, seats: api } = useServices();

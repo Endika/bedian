@@ -14,7 +14,6 @@ type Props = {
   focusMap(): void;
 };
 
-/** The menu of a token and the choice for a secret door, beside what they are of. */
 export function StageMenus({ gm, control, mapWidth, seen, screen, focusMap }: Props) {
   const { open, back, dismiss } = gm.menu;
   const { secretDoor } = control;

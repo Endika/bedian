@@ -50,7 +50,6 @@ const CAST_CODES = codesOf<CastError>({
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
-/** The days, the rests and the hit dice of a table over the `rest` function. */
 export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
   async function ask<T, E extends string>(
     name: `rest/${RestRoute}`,

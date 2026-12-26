@@ -6,7 +6,7 @@ import { useSession } from './SessionProvider';
 type ProfileState = {
   displayName: string | null;
   setDisplayName(name: string): void;
-  /** The id of the colour of the person's dice; null is the default die, and while it is not known. */
+  /** Null means the default die, and also while it is not known. */
   dieColor: string | null;
   setDieColor(id: string | null): void;
 };

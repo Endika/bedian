@@ -24,14 +24,11 @@ type WalkRow = {
   leg: number;
 };
 
-/** The route a patrol follows as the database keeps it, or null for none, or for what is not a route. */
+/** Null for none, or for what is not a route. */
 const readRoute = (raw: unknown): Cell[] | null =>
   readOrNull(nullable(list(shape({ x: integer, y: integer }))), raw);
 
-/**
- * The slice of a service-role Supabase client it uses. It bypasses row level security, so it must
- * only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerWalkApi = {
   from(table: 'token_walks'): {
     select(columns: typeof WALK_COLUMNS): {

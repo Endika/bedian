@@ -11,7 +11,7 @@ import { PropIcon } from '../PropIcon';
 
 type Props = { settings: ToolSettings; onChange(settings: ToolSettings): void };
 
-/** The catalogue of props: filtered by place and by name; a prop picked is in hand until it is picked again. */
+/** A picked prop stays in hand until picked again. */
 export function PropTool({ settings, onChange }: Props) {
   const [tag, setTag] = useState<PropTag | null>(null);
   const [query, setQuery] = useState('');

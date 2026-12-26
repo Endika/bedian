@@ -22,7 +22,7 @@ const CODES = codesOf<Exclude<WriterError, 'not_configured'>>({
   bridge_down: true,
 });
 
-/** Asks the `gm` function and reads its answer; an answer that does not read is `unknown`. */
+/** An unreadable answer is `unknown`. */
 async function ask<T>(
   api: SupabaseGmApi,
   body: object,
@@ -41,7 +41,6 @@ async function ask<T>(
 const field = (data: unknown, name: string): unknown =>
   (data as Record<string, unknown> | null)?.[name];
 
-/** The dossier of a campaign is drafted by the `gm` function, under its `draft-dossier` action, a map under its `draft-map` one and the people of a place under `draft-town`. */
 export function createSupabaseCampaignWriter(api: SupabaseGmApi): CampaignWriter {
   return {
     draft: ({ campaignId, request, players, dossier }) =>

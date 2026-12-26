@@ -4,13 +4,12 @@ import { propBox } from '../../domain/board/props';
 import type { DrawContext, Frame } from './drawContext';
 import type { Drawing, Shape } from './propDrawing';
 
-/** A drawing with its paths made. */
 export type PropPicture = Omit<Drawing, 'shapes'> & { shapes: (Shape & { path: Path2D })[] };
 
-/** The picture of a prop by its catalogue id; null when it has none. */
+/** Null when the prop has none. */
 export type PropArt = (propId: string) => PropPicture | null;
 
-/** Paints the shapes of a picture back to front, its view box centred on the origin and scaled by `scale`. */
+/** The view box is centred on the origin. */
 function paint(ctx: DrawContext, picture: PropPicture, scale: number) {
   ctx.scale(scale, scale);
   ctx.translate(-(picture.x + picture.width / 2), -(picture.y + picture.height / 2));
@@ -33,10 +32,7 @@ function paint(ctx: DrawContext, picture: PropPicture, scale: number) {
   }
 }
 
-/**
- * The props that lie in view, as seen from above, turned as each is: the flat ones, a rug painted on the
- * ground, first and under the rest. Each drawing is fitted to the cells the prop covers before it is turned.
- */
+/** Flat props (rugs) go first, under the rest; each drawing is fitted to its cells before it is turned. */
 export function drawProps(ctx: DrawContext, map: GridMap, frame: Frame, art: PropArt): void {
   const { cellPx, range } = frame;
   for (const flat of [true, false]) {
@@ -64,7 +60,7 @@ export function drawProps(ctx: DrawContext, map: GridMap, frame: Frame, art: Pro
   }
 }
 
-/** The pictures of the props, made the first time each is asked for. */
+/** Made on first use. */
 export function makePropArt(drawingOf: (propId: string) => Drawing | null): PropArt {
   const made = new Map<string, PropPicture | null>();
   return (propId) => {

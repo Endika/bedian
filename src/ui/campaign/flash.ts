@@ -1,6 +1,6 @@
 let pending: string | null = null;
 
-/** A message for the next page to say once; there is no state to hand over in a plain navigation. */
+/** There is no state to hand over in a plain navigation, so the next page reads this once. */
 export function setFlash(message: string): void {
   pending = message;
 }

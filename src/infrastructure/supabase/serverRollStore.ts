@@ -19,10 +19,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 
 const SECRET_COLUMNS = 'roll_id, outcome, outcome_text, total, success, salt';
 
-/**
- * The slice of a service-role Supabase client the function uses. It bypasses row level security,
- * so it must only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerRollsApi = {
   from(table: 'rolls'): {
     select(columns: typeof ROLL_COLUMNS): {

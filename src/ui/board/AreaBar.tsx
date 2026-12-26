@@ -7,19 +7,17 @@ import {
 import { CANCEL } from '../../application/combat/combatTexts';
 
 type Props = {
-  /** The name of the saving throw whose area is being placed. */
   label: string;
   stage: 'origin' | 'aim';
-  /** Whether the area is a cone or a line, which run from an origin towards an aim. */
+  /** Cone or line: aimed from an origin. */
   aimed: boolean;
-  /** How many cells the area would cover where the cursor is. */
+  /** Cells covered where the cursor is. */
   covered: number;
   onConfirm(): void;
   onChangeOrigin(): void;
   onCancel(): void;
 };
 
-/** What the game master does while placing an area: choose the cell of the cursor, go back to the origin of a cone or a line, or leave. */
 export function AreaBar({
   label,
   stage,

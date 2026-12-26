@@ -38,49 +38,37 @@ export const PLAYER_EMPTY = 'El máster aún no ha preparado la mesa.';
 
 type Props = {
   campaignId: string;
-  /** What the person is at this table, once known: the empty table says something different to each. */
+  /** Null until known. */
   role: CampaignRole | null;
   userId: string;
-  /** What distances are shown in; the table has its own from its settings. */
   unit: DistanceUnit;
-  /** The colours of the three bars of a token at this table, from its settings. */
-  /** Who directs the table, once known. */
+  /** Null until known. */
   gmId: string | null;
   barColors: BarColors;
-  /** What goes over the board that is shown, such as the die; see `BoardStage`. */
   overlay?: BoardOverlay | undefined;
-  /** The blows of the fight, for the bars of hit points to wait for them. */
   blows?: Blows | undefined;
-  /** Told when there is a board on screen and when there is none. */
   onShown?: ((shown: boolean) => void) | undefined;
-  /** What the board gives the speakers of the table: see `BoardStage`. */
   tableSeats?: readonly Seat[] | undefined;
   onTokens?: ((tokens: readonly BoardToken[]) => void) | undefined;
-  /** Told the feet of a cell of the map that is shown. */
   onCellFeet?: ((feet: number) => void) | undefined;
   onSelected?: ((tokenId: string | null) => void) | undefined;
   onLookingFrom?: ((viewer: string) => void) | undefined;
-  /** Where the game master looks from until they choose, or `null` while the table cannot tell yet. */
+  /** Null while the table cannot tell yet. */
   opening: string | null;
-  /** Told the boards of the table whenever they are read. */
   onBoards?: ((boards: readonly BoardSummary[]) => void) | undefined;
-  /** Told what whoever runs the table may choose among, or null while there is nothing. */
+  /** Null while there is nothing to choose. */
   onChoice?: ((choice: BoardChoice | null) => void) | undefined;
-  /** The game master was taken to this board from outside the table: it opens on it, now. `seq` tells one trip from the next. */
+  /** `seq` tells one trip from the next. */
   arrival?: { boardId: string; seq: number } | null | undefined;
-  /** What the game master is offered, in place of the way to the library, while there is no board. */
+  /** Replaces the way to the library while there is no board. */
   start?: ComponentChildren | undefined;
-  /** Told which token the person asked the sheet of. */
   onSheet?: ((token: BoardToken) => void) | undefined;
-  /** The combat of the table, if there is one: the board rings the creature in turn and counts what is left of its movement. */
   combat?: CombatView | null | undefined;
-  /** What the menu of a creature in turn asks of the combat. */
   turnActs?: TurnActs | null | undefined;
-  /** Set while the person chooses the target of an attack: a tap on a creature is that choice. */
+  /** While set, a tap on a creature chooses the target of an attack. */
   aim?: Aim | null | undefined;
 };
 
-/** The boards of a table: which one is open, remembered for next time, and what to show when there is none. */
 export function TableBoard({
   campaignId,
   role,
@@ -118,8 +106,7 @@ export function TableBoard({
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const focusNext = useRef(false);
 
-  // The button that was pressed is gone once its board is the active one: the keyboard goes on from the
-  // notice, never back to the top of the page.
+  // The pressed button is gone once its board is active: the keyboard goes on from the notice, not the top of the page.
   useEffect(() => {
     if (!focusNext.current) return;
     focusNext.current = false;

@@ -3,21 +3,20 @@ import { isObject } from '../../domain/shared/schema';
 import { buildPrompt, type JsonReply, readReply, replySchema } from './jsonReply';
 import { count } from './jsonShape';
 
-/** How a `claude` process ended: its exit code (null if it was killed), what it wrote and whether the timeout killed it. */
+/** `exitCode` is null if the process was killed. */
 export type ClaudeRunResult = { exitCode: number | null; stdout: string; timedOut: boolean };
 
-/** Runs `claude` with these arguments and this standard input; the real one spawns the process. */
 export type ClaudeRun = (args: readonly string[], stdin: string) => Promise<ClaudeRunResult>;
 
 export const CLAUDE_CODE_MODEL = 'claude-code';
 
-/** The model of production, so that a table played here is a fair trial of one played there. */
+/** Production's model, so a table played here is a fair trial. */
 const PLAYED_MODEL = 'claude-sonnet-4-6';
 
 const ROLE =
   'You are the engine of a tabletop role-playing game master. You answer only with the JSON asked for.';
 
-/** One print-mode call with no tools, no MCP servers, no settings and no session kept on disk. */
+/** No tools, MCP servers, settings or session on disk. */
 export const claudeArgs = (schema?: object): string[] => [
   '-p',
   '--model',
@@ -37,7 +36,7 @@ export const claudeArgs = (schema?: object): string[] => [
 
 const invalid: GameMasterResult = { ok: false, error: 'invalid_reply' };
 
-/** The tokens `claude` reports in its JSON answer; what it did not report is 0. */
+/** What is not reported counts as 0. */
 export function claudeUsage(reported: unknown): TokenUsage {
   const usage = isObject(reported) ? reported : {};
   return {
@@ -54,7 +53,7 @@ function readTurn(stdout: string): GameMasterResult {
   try {
     payload = JSON.parse(stdout);
   } catch {
-    // Not JSON: there is no payload, and it is refused as invalid below.
+    // Not JSON: refused as invalid below.
   }
   if (!isObject(payload)) return invalid;
   if (payload.is_error === true) return { ok: false, error: 'unavailable' };
@@ -64,10 +63,7 @@ function readTurn(stdout: string): GameMasterResult {
   return { ok: true, turn: { ...reply, usage: claudeUsage(payload.usage) } };
 }
 
-/**
- * A game master that asks the `claude` command (Claude Code in print mode), for playing on the
- * developer's own machine. The whole prompt goes in through standard input.
- */
+/** For the developer's machine; the prompt goes in through stdin. */
 export function createClaudeCodeGameMaster(run: ClaudeRun): GameMasterAI {
   return {
     async takeTurn({ context, tools }): Promise<GameMasterResult> {

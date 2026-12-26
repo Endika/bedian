@@ -29,7 +29,7 @@
   color: var(--color-text);
 }
 
-/* Over the stage while the page is scrolled, so that what the button did is seen where the person is. */
+/* Sticky, so what the button did is seen while the page is scrolled. */
 .table-board-notice {
   position: sticky;
   top: var(--space-2);
@@ -42,7 +42,7 @@
   box-shadow: var(--float-shadow);
 }
 
-/* Still in the page, so that what it is told is read out, but with nothing to see until there is. */
+/* Stays in the page so that what it is told is read out. */
 .table-board-notice:empty {
   margin: 0;
   padding: 0;
@@ -91,7 +91,7 @@
   min-width: 0;
 }
 
-/* Beside the map when the board has room for it, as a sheet over the foot of the map when it has not. */
+/* A sheet over the foot of the map when there is no room beside it. */
 .table-board-side {
   position: absolute;
   right: 0;
@@ -181,7 +181,7 @@
   box-shadow: var(--float-shadow);
 }
 
-/* Above the tools when the popover of the companions, which hangs from this group, runs under them. */
+/* So the companions popover, which hangs from this group, is not covered by the tools. */
 .table-board-start {
   max-width: 100%;
   z-index: 1;
@@ -211,10 +211,7 @@
   background: transparent;
 }
 
-/*
- * On a phone the bar must fit in one row: the zoom steps go (the fingers pinch, and the buttons to
- * fit and to centre are still there) and the viewpoint select shrinks to its icon, which opens it.
- */
+/* On a phone the bar must fit in one row; pinching replaces the zoom steps. */
 @media (max-width: 40rem) {
   .zoom-readout,
   .zoom-step {
@@ -545,7 +542,7 @@
   display: none;
 }
 
-/* A bar of steps and the words of the status, one over the other, so that however long the words are they never cover the buttons. */
+/* Stacked, so long status text never covers the buttons. */
 .table-board-foot {
   position: absolute;
   inset: auto var(--float-gap) var(--float-gap);
@@ -1388,7 +1385,7 @@
   display: none;
 }
 
-/* With the board over the chat its bar goes to the foot, in one row, under the thumb. */
+/* With the board over the chat the bar goes to the foot, under the thumb. */
 @media (max-width: 63.99rem) {
   .table-board-bar {
     top: auto;

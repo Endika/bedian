@@ -14,7 +14,7 @@ export const num = (value: number): string => value.toFixed(2);
 
 export const at = ({ x, y }: Point) => ({ '--x': num(x), '--y': num(y) });
 
-/** Where a blow of a weapon is drawn: just short of the end of its way, which for a miss lies beside the target. */
+/** Just short of the end; a miss ends beside the target. */
 function blowAt({ to, angle }: Flight): Point {
   const radians = (angle * Math.PI) / 180;
   const back = 0.2;
@@ -76,7 +76,7 @@ function Art({ weapon }: { weapon: AttackPlan['weapon'] }) {
   }
 }
 
-/** What is written beside a blow: the number, the result in words, and the type of damage in words for whoever does not tell colours. */
+/** The damage type is also in words, for whoever does not tell colours. */
 function Words({ told, kind }: { told: Told; kind: Kind }) {
   return (
     <span class="fx-label">
@@ -87,7 +87,7 @@ function Words({ told, kind }: { told: Told; kind: Kind }) {
   );
 }
 
-/** The shape that tells a hit from a miss without colour: a burst for a blow that lands, a cross for one that does not. */
+/** Tells hit from miss by shape, not only colour. */
 function Mark({
   verdict,
   sparks = true,
@@ -179,7 +179,7 @@ export function Shot({
   );
 }
 
-/** The dashed way between the two ends of a blow, and a mark where it starts: the calm version has nothing that travels. */
+/** The calm version has nothing that travels. */
 export function CalmWay({ flight, origin }: { flight: Flight | null; origin: Point | null }) {
   return (
     <>
@@ -199,7 +199,6 @@ export function CalmWay({ flight, origin }: { flight: Flight | null; origin: Poi
   );
 }
 
-/** Where a blow landed, in the calm version: a mark of a shape that tells hit from miss, and what is written of it. */
 export function CalmResult({ place, told, kind }: { place: Point; told: Told; kind: Kind }) {
   return (
     <span
