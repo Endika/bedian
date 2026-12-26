@@ -99,6 +99,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
     rolls: ok([]),
     campaign_members: ok([{ user_id: GM }]),
     character_concentration: ok([]),
+    lasting_effects: ok([]),
     characters: ok([characterRow(brunilda), characterRow(aldara)]),
     ...over,
   };

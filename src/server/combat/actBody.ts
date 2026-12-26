@@ -25,8 +25,8 @@ import { type Body, uuid } from '../body';
 
 const MAX_NAME = 80;
 const MAX_BONUS = 100;
-const MAX_TARGETS = 20;
-const MAX_DC = 100;
+export const MAX_TARGETS = 20;
+export const MAX_DC = 100;
 const MAX_HANDS = 100;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -35,14 +35,14 @@ export const isSlug = (value: unknown): value is string =>
 
 const ACTION_IDS = ['dash', 'disengage', 'dodge', 'stand', 'other', ...CLASS_FEATURES] as const;
 
-const slug = that(isSlug);
-const damage = where(string, isPlainDamage);
+export const slug = that(isSlug);
+export const plainDamage = where(string, isPlainDamage);
 const cell = whole(0, MAX_SIDE - 1);
 const economy = optional(literal('action', 'bonus', 'reaction'), 'action');
 export type Economy = ReturnType<typeof economy>;
 
 /** The name of an attack or an effect of the sheet or the stat block. */
-const entry = where(string, (name) => name !== '' && [...name].length <= MAX_NAME);
+export const shortName = where(string, (name) => name !== '' && [...name].length <= MAX_NAME);
 
 /** An object with a single field, one of these. */
 const oneField =
@@ -59,7 +59,7 @@ const oneField =
 /** An attack made up on the spot, for what the data do not hold: a spell, a trick. Only the game master may. */
 const customAttack = fields({
   bonus: whole(-MAX_BONUS, MAX_BONUS),
-  damage,
+  damage: plainDamage,
   damageTypeId: slug,
   range: literal('melee', 'ranged'),
 });
@@ -68,7 +68,7 @@ export type CustomAttack = ReturnType<typeof customAttack>;
 const attack = fields({
   kind: literal('attack'),
   targetId: uuid,
-  source: oneField({ entry, weaponId: slug, custom: customAttack }),
+  source: oneField({ entry: shortName, weaponId: slug, custom: customAttack }),
   economy,
 });
 export type AttackAct = ReturnType<typeof attack>;
@@ -78,7 +78,7 @@ const customSave = where(
   fields({
     abilityId: literal('str', 'dex', 'con', 'int', 'wis', 'cha'),
     dc: whole(0, MAX_DC),
-    damage: orNone(damage),
+    damage: orNone(plainDamage),
     damageTypeId: orNone(slug),
     halfOnSuccess: optional(boolean, false),
     conditionId: orNone(slug),
@@ -87,7 +87,7 @@ const customSave = where(
 );
 
 /** An area of a shape, on a cell, of a reach: only a cone and a line say which other cell they run towards. */
-const area: Parser<AreaTemplate> = (value) => {
+export const areaTemplate: Parser<AreaTemplate> = (value) => {
   const { shape, aim, ...place } = fields({
     shape: literal(...AREA_SHAPES),
     x: cell,
@@ -108,9 +108,9 @@ const save = mapped(
   fields({
     kind: literal('save'),
     targetIds: distinct(between(1, MAX_TARGETS, uuid)),
-    source: oneField({ entry, custom: customSave }),
+    source: oneField({ entry: shortName, custom: customSave }),
     economy,
-    area: optional(area),
+    area: optional(areaTemplate),
   }),
   ({ area: placed, ...read }) => ({ ...read, ...(placed && { area: placed }) }),
 );

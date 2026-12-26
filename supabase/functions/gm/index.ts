@@ -29,6 +29,7 @@ import type { ServerConcentrationApi } from '../_shared/src/infrastructure/supab
 import type { ServerFightersApi } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
 import type { ServerGameLogApi } from '../_shared/src/infrastructure/supabase/serverGameLogStore.ts';
 import type { ServerGiftApi } from '../_shared/src/infrastructure/supabase/serverGiftStore.ts';
+import type { ServerLastingApi } from '../_shared/src/infrastructure/supabase/serverLastingEffects.ts';
 import type { ServerMapApi } from '../_shared/src/infrastructure/supabase/serverMapLibrary.ts';
 import type { ServerVitalsApi } from '../_shared/src/infrastructure/supabase/serverPartyVitals.ts';
 import type { ServerPlaceApi } from '../_shared/src/infrastructure/supabase/serverPlaceSource.ts';
@@ -90,6 +91,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCombatApi &
   ServerFightersApi &
   ServerConcentrationApi &
+  ServerLastingApi &
   ServerVitalsApi &
   ServerSessionApi &
   ServerNotesApi &

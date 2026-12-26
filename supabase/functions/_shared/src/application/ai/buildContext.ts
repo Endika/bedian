@@ -114,15 +114,34 @@ const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
 };
 
 /** Read after the turns too: what a spell goes on doing is forgotten when it is only on the sheet of its caster. */
-const spellsNow = ({ party }: ContextInput): string[] => {
-  const kept = party.flatMap(({ character, concentration }) =>
-    concentration ? [`${JSON.stringify(character.name)} keeps up ${concentration.spellId}`] : [],
+const spellsNow = ({ party, scene }: ContextInput): string[] => {
+  const played = scene.kept ?? [];
+  const byServer = played.map(({ casterId, name, when }) => {
+    const caster = scene.tokens.find(({ id }) => id === casterId);
+    return `${JSON.stringify(name)} of ${JSON.stringify(caster?.label ?? casterId)}, as each turn ${when === 'start' ? 'begins' : 'ends'}`;
+  });
+  const byHand = party.flatMap(({ character, tokenId, concentration }) =>
+    concentration && !played.some(({ casterId }) => casterId === tokenId)
+      ? [`${JSON.stringify(character.name)} keeps up ${concentration.spellId}`]
+      : [],
   );
-  return kept.length === 0
-    ? []
-    : [
-        `# Spells in force now\n${kept.join(', ')}. In a combat each goes on acting only on the creature that has the turn now, and only if its rules, on the sheet of its caster, hurt or hinder whoever begins or ends a turn in it or beside it: play that before you end that turn, once, with creature_roll for the save and the dice of apply_damage. In the turn of a character that is not there, do nothing with them: what they do to the foes waits for the turn of each foe. Any other spell of concentration that the recent turns tell of has ended.`,
-      ];
+  if (byServer.length + byHand.length === 0) return [];
+  return [
+    [
+      '# Spells in force now',
+      ...(byServer.length === 0
+        ? []
+        : [
+            `The server plays these by itself in a combat, save and damage and condition, and writes them in the record: ${byServer.join('; ')}. Never play that again: only narrate it. Send lasting_effect again when its caster moves the area or changes whom it reaches.`,
+          ]),
+      ...(byHand.length === 0
+        ? []
+        : [
+            `${byHand.join(', ')}. In a combat each goes on acting only on the creature that has the turn now, and only if its rules, on the sheet of its caster, hurt or hinder whoever begins or ends a turn in it or beside it: write that down with lasting_effect, so that the server plays it from now on.`,
+          ]),
+      'Any other spell of concentration that the recent turns tell of has ended.',
+    ].join('\n'),
+  ];
 };
 
 /**

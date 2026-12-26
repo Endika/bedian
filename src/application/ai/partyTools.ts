@@ -1,3 +1,4 @@
+import { AREA_SHAPES, MAX_AREA_FEET } from '../../domain/board/areaCells';
 import { MAX_DAY, MAX_JOURNEY_DAYS } from '../../domain/mechanics/RestPolicy';
 import { MAX_KEEPSAKE_NAME } from '../character/sheet/edits';
 import {
@@ -7,9 +8,12 @@ import {
 } from '../character/sheet/homebrewDraft';
 import {
   ABILITIES,
+  coordinate,
+  DAMAGE_TYPES,
   flag,
   type GmTool,
   id,
+  ids,
   integer,
   MAX_AMOUNT,
   MAX_DICE_TEXT,
@@ -17,6 +21,9 @@ import {
   oneOf,
   text,
 } from './toolSpec';
+
+const MAX_EFFECT_NAME = 80;
+const MAX_REACHED = 20;
 
 /** One thing of a bag: an item of the rules or a thing of the story, and how many. */
 const CARRIED = {
@@ -64,6 +71,42 @@ export const PARTY_TOOLS: readonly GmTool[] = [
     description:
       'Have a character of the party let go of the spell its sheet says it is concentrating on: because its player wants to, because its duration is over or because what it was for is done. Damage that breaks it, a fall and another spell of concentration end it by themselves, with no call.',
     args: { characterId: id('The character who lets go of it') },
+  },
+  {
+    name: 'lasting_effect',
+    description:
+      'Write down what a spell of concentration does again and again to whoever begins or ends a turn within its reach (a wall of fire, spirit guardians, a moonbeam, the vines that crush somebody). Call it once, right after the cast_spell or the "concentrating" condition of its caster and the calls that resolve what the spell does as it appears: from then on the server rolls the save and the damage of each turn and applies them, until the concentration ends. Call it again, whole, when the caster moves the area. It is not for what a spell adds to the hits of its caster, nor for what the caster does again with its own action. Say whom it reaches in one way only: "targetIds", or "aroundFeet" from its caster, or an area, with "beyondFeet" for one that also reaches whoever is that near to it.',
+    args: {
+      tokenId: id('The creature that keeps up the spell'),
+      name: text('The name of the spell, in the language of the table', MAX_EFFECT_NAME),
+      when: oneOf(['start', 'end'], 'Whether it acts as a turn begins or as it ends', true),
+      abilityId: oneOf(ABILITIES, 'The ability of the save; leave it out when there is no save'),
+      dc: integer('The difficulty class of the save', 0, 100, false),
+      damage: text('The damage dice, such as 5d8, at the level it was cast', MAX_DICE_TEXT, false),
+      damageType: oneOf(DAMAGE_TYPES, 'The damage type'),
+      halfOnSuccess: flag('True if a success takes half of the damage'),
+      conditionId: id('The id of the condition a failure gives, such as "restrained"', false),
+      targetIds: ids('The creatures it holds, wherever they go', MAX_REACHED, false),
+      aroundFeet: integer('The feet it reaches around its caster', 1, MAX_AREA_FEET, false),
+      areaShape: oneOf(AREA_SHAPES, 'The shape of the area; a wall is a line'),
+      areaX: coordinate('column where the area is centred or starts', false),
+      areaY: coordinate('row where the area is centred or starts', false),
+      areaFeet: integer(
+        'The radius of a sphere, the side of a cube, the length of a cone or a line, in feet',
+        1,
+        MAX_AREA_FEET,
+        false,
+      ),
+      aimX: coordinate('column of the cell a cone or a line runs towards', false),
+      aimY: coordinate('row of the cell a cone or a line runs towards', false),
+      beyondFeet: integer('How far beyond the area it reaches', 0, MAX_AREA_FEET, false),
+      spareIds: ids(
+        'Whom it never touches: those its caster chose, or those on the safe side of a wall',
+        MAX_REACHED,
+        false,
+      ),
+    },
+    exactlyOne: [['targetIds'], ['aroundFeet'], ['areaShape', 'areaX', 'areaY', 'areaFeet']],
   },
   {
     name: 'recover_magic',

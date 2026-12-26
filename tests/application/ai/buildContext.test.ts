@@ -24,6 +24,7 @@ import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import type { CombatBrief } from '../../../src/domain/combat/CombatBrief';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { boardToken } from '../../server/board/boardFixtures';
 import { baseInput, combatBrief, full, HUGE, roll, token } from './contextFixtures';
 
 describe('the order of the blocks', () => {
@@ -382,14 +383,16 @@ describe('the objects of the scene', () => {
 });
 
 describe('the spells that are kept up', () => {
-  const told = (...kept: (string | undefined)[]) =>
+  const told = (...kept: (string | undefined)[]) => toldWith({}, ...kept);
+  const toldWith = (scene: Partial<ContextInput['scene']>, ...kept: (string | undefined)[]) =>
     buildContext(
       {
         ...baseInput(),
+        scene: { ...baseInput().scene, ...scene },
         combat: combatBrief(),
         party: kept.map((spellId, index) => ({
           character: makeCharacter({ name: `Mago ${index}` }),
-          tokenId: null,
+          tokenId: `mage-${index}`,
           concentration: spellId === undefined ? undefined : { spellId, level: 4 },
         })),
       },
@@ -404,6 +407,26 @@ describe('the spells that are kept up', () => {
       '\n"Mago 0" keeps up web, "Mago 2" keeps up wall-of-fire. In a combat',
     );
     expect(spells).toContain('has ended.');
+  });
+
+  test('are told apart when the server plays them, by who keeps up each', () => {
+    const kept = [
+      { casterId: 'mage-0', name: 'Muro de fuego', when: 'end' },
+      { casterId: 'gone', name: 'Rayo de luna', when: 'start' },
+    ] as const;
+    const tokens = [boardToken({ id: 'mage-0', label: 'Mago' })];
+    const [both] = toldWith({ kept, tokens }, 'wall-of-fire', 'web');
+    expect(both?.split('\n')).toStrictEqual([
+      '# Spells in force now',
+      expect.stringMatching(
+        /^The server plays these by itself.*: "Muro de fuego" of "Mago", as each turn ends; "Rayo de luna" of "gone", as each turn begins\. Never play that again/,
+      ),
+      expect.stringMatching(/^"Mago 1" keeps up web\. In a combat/),
+      expect.stringMatching(/has ended\.$/),
+    ]);
+    const [served] = toldWith({ kept, tokens }, 'wall-of-fire');
+    expect(served?.split('\n')).toHaveLength(3);
+    expect(told('web')[0]?.split('\n')).toHaveLength(3);
   });
 
   test('are not told when there are none', () => {

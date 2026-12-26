@@ -13,6 +13,7 @@ import type {
 } from '../../../src/server/combat/combatRoller';
 import { createEndHandler } from '../../../src/server/combat/endHandler';
 import { createEndTurnHandler } from '../../../src/server/combat/endTurnHandler';
+import { createLastingEffects, type KeptEffect } from '../../../src/server/combat/lastingEffects';
 import { createStartHandler } from '../../../src/server/combat/startHandler';
 import { createTurnFlow } from '../../../src/server/combat/turnFlow';
 import { createViewHandler } from '../../../src/server/combat/viewHandler';
@@ -170,11 +171,21 @@ export function world(
   const seats = createFakeCastSeats();
   const dice = scriptedRoller(options.naturals ?? []);
   const sha256 = webCryptoSha256;
+  const kept: KeptEffect[] = [];
+  const lasting = createLastingEffects({
+    store: boards,
+    combats,
+    fighters,
+    roller: dice.roller,
+    sha256,
+    effects: { of: async (ids) => kept.filter(({ casterId }) => ids.includes(casterId)) },
+  });
   const flow = createTurnFlow({
     store: boards,
     combats,
     roller: dice.roller,
     sha256,
+    lasting,
     ...(options.passLimit === undefined ? {} : { passLimit: options.passLimit }),
   });
   const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
@@ -202,6 +213,7 @@ export function world(
     fighters,
     seats,
     dice,
+    kept,
     flow,
     start: createStartHandler({
       store: boards,

@@ -21,7 +21,7 @@ import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/mov
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
-import { noConcentration } from '../../fakes/noConcentration';
+import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -99,6 +99,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       return succeed(asked[1], { what: 'po' });
     },
     endConcentration: noConcentration,
+    keepEffect: noLastingEffect,
     lostSpells: () => stub.lost?.splice(0) ?? [],
     giveHomebrew: async (...asked) => {
       gifts.push(asked);
@@ -1299,6 +1300,18 @@ test('lets go of a spell for whoever is asked', async () => {
   expect(await run(context(), call('end_concentration', { characterId: 'c' }))).toMatchObject({
     ok: false,
     code: 'not_concentrating',
+  });
+});
+
+test('writes down what a spell goes on doing for a token of the board, and for no other', async () => {
+  const { run } = setup();
+  expect(await run(context(), call('lasting_effect', { tokenId: T1 }))).toMatchObject({
+    ok: false,
+    code: 'not_concentrating',
+  });
+  expect(await run(context(), call('lasting_effect', { tokenId: 'nobody' }))).toMatchObject({
+    ok: false,
+    code: 'token_not_found',
   });
 });
 

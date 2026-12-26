@@ -156,6 +156,7 @@ type World = {
   game_sessions: Reply;
   homebrew_rulings: Reply;
   character_concentration: Reply;
+  lasting_effects: Reply;
   campaigns: Reply;
   place_townsfolk: Reply;
 };
@@ -175,6 +176,7 @@ function worldWith(over: Partial<World> = {}): World {
     game_sessions: ok([]),
     homebrew_rulings: ok([]),
     character_concentration: ok([]),
+    lasting_effects: ok([]),
     campaigns: ok({ gm_mode: 'humano' }),
     place_townsfolk: ok([]),
     ...over,
@@ -305,6 +307,25 @@ test('the spell a character concentrates on is told on its sheet, and asked for 
   ]);
 });
 
+test('what a spell goes on doing by itself is told with its caster', async () => {
+  const effect = {
+    name: 'Telaraña',
+    when: 'start',
+    save: null,
+    damage: null,
+    halfOnSuccess: false,
+    conditionId: 'restrained',
+    reach: { aroundFeet: 10 },
+    spares: [],
+  };
+  const { id, label } = tokenRow({});
+  const { load } = setup(worldWith({ lasting_effects: ok([{ token_id: id, effect }]) }));
+  const blocks = (await load())?.blocks ?? [];
+  expect(blocks.find((b) => b.content.startsWith('# Spells in force now'))?.content).toContain(
+    `"Telaraña" of "${label}", as each turn begins`,
+  );
+});
+
 describe('the homebrew items of the party', () => {
   const strong = homebrew({ id: 'strong', effects: [{ kind: 'armor-class', bonus: 5 }] });
   const ruling = {
@@ -418,6 +439,13 @@ describe('the scene of a board', () => {
         steps: [
           ['select', 'character_id, spell_id, level'],
           ['in', 'character_id', [ALDARA]],
+        ],
+      },
+      {
+        table: 'lasting_effects',
+        steps: [
+          ['select', 'token_id, effect'],
+          ['in', 'token_id', [tokenRow({}).id]],
         ],
       },
     ]);

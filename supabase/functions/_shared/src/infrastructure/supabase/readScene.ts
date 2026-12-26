@@ -28,6 +28,7 @@ import {
 } from './sceneTables.ts';
 import { concentrationsOf } from './serverConcentrations.ts';
 import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables.ts';
+import { lastingEffectsOf } from './serverLastingEffects.ts';
 import { tableSettingsFromRow } from './tableSettingsRow.ts';
 
 /** What the scene reads of the days of a table: the day it is on and who is in the short rest that is open. */
@@ -187,6 +188,12 @@ export async function readScene(
       tokens,
       props: await propsSeen(map, known),
       doors: await doorsSeen(map, tokens, known),
+      kept: (
+        await lastingEffectsOf(
+          api,
+          tokens.map(({ id }) => id),
+        )
+      ).map(({ casterId, effect: { name, when } }) => ({ casterId, name, when })),
       day: await rests.day(campaignId),
       shortRest: seated
         .filter(({ character }) => resting.includes(character.id))

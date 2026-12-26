@@ -446,6 +446,7 @@ describe('what goes in or out of a bag', () => {
         'change_coins',
         'cast_spell',
         'end_concentration',
+        'lasting_effect',
         'recover_magic',
         'use_sorcery_points',
       ].map((name) => report(name)),
@@ -455,11 +456,18 @@ describe('what goes in or out of a bag', () => {
       'Monedas cambiadas en su ficha.',
       'Conjuro lanzado.',
       'Concentración terminada.',
+      'Efecto del conjuro apuntado.',
       'Magia recuperada en su ficha.',
       'Puntos de hechicería usados.',
     ]);
     expect(says('cast_spell', { spellId: 'fireball' })).toBe('Kaela lanza «fireball»');
     expect(says('end_concentration', {})).toBe('Kaela deja de concentrarse en su conjuro');
+    expect(says('lasting_effect', { name: 'Muro de fuego' })).toBe(
+      '«Muro de fuego» sigue haciendo efecto en cada turno',
+    );
+    expect(report('lasting_effect', 'not_concentrating')).toBe(
+      'No se pudo apuntar el efecto del conjuro: no se concentra en ningún conjuro.',
+    );
     expect(says('recover_magic', {})).toBe('Kaela recupera parte de su magia');
     expect(says('use_sorcery_points', {})).toBe('Kaela usa sus puntos de hechicería');
     expect(report('end_concentration', 'not_concentrating')).toBe(

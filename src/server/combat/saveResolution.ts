@@ -26,7 +26,8 @@ export type SaveResult = {
   fell?: Fall;
 };
 
-export type Save = Omit<FighterSave, 'id'>;
+/** What a target saves against; with no difficulty, nobody rolls and everybody takes it whole. */
+export type Save = Omit<FighterSave, 'id' | 'dc'> & { dc: number | null };
 
 /** What a saving throw is worked out with: the rules, the means to roll and to name the lines. */
 export type SaveContext = {
@@ -83,6 +84,7 @@ async function rollSave(
   source: BoardToken | null,
 ): Promise<Rolled<{ thrown: Thrown; events: CombatEvent[] }>> {
   const { policy } = ctx;
+  const { dc } = save;
   const mode = policy.saveMode(
     {
       conditions: token.conditions,
@@ -92,7 +94,7 @@ async function rollSave(
     },
     save.abilityId,
   );
-  if (mode.autoFail) {
+  if (dc === null || mode.autoFail) {
     return { ok: true, thrown: { total: null, natural: null, outcome: 'failure' }, events: [] };
   }
   const bonus = (fighter.saveBonuses?.[save.abilityId] ?? 0) + mode.penalty;
@@ -103,8 +105,8 @@ async function rollSave(
   });
   if (!rolled.ok) return rolled;
   const { roll } = rolled;
-  const outcome = policy.savePasses(roll.total, save.dc, mode) ? 'success' : 'failure';
-  const facts = { roll, label: save.name, dc: save.dc, outcome } as const;
+  const outcome = policy.savePasses(roll.total, dc, mode) ? 'success' : 'failure';
+  const facts = { roll, label: save.name, dc, outcome } as const;
   return {
     ok: true,
     thrown: { total: roll.total, natural: roll.natural, outcome },
