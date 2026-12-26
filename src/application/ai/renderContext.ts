@@ -524,7 +524,7 @@ function renderConcentration(
     spell === undefined
       ? ''
       : ` (${spell.duration}): ${JSON.stringify([spell.description, spell.higherLevel ?? ''].join(' ').trim())}`;
-  return `Concentrating on ${spellId}, cast at level ${level}${rules}. Whoever plays it may cast another spell of concentration over it, which ends this one, with nothing to ask. It is still in force: when its rules say that it hurts or hinders somebody again, as a turn begins or ends or as they enter it, play that with creature_roll, or with the dice of apply_damage`;
+  return `Concentrating on ${spellId}, ${level === 0 ? 'a cantrip' : `cast at level ${level}`}${rules}. Whoever plays it may cast another spell of concentration over it, which ends this one, with nothing to ask. It is still in force: when its rules say that it hurts or hinders somebody again, as a turn begins or ends or as they enter it, play that with creature_roll, or with the dice of apply_damage`;
 }
 
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */

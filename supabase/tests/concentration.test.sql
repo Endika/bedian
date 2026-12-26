@@ -1,5 +1,5 @@
 begin;
-select plan(10);
+select plan(12);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -66,6 +66,12 @@ select is(pg_temp.held() || pg_temp.lines(), 'none4', 'one that fails ends the s
 select throws_ok($$ select pg_temp.tested(3, null) $$, '22023', null, 'a test says how it came out');
 select throws_ok(
   $$ select pg_temp.cast_(4, '{"concentration":{"spell_id":"Web!","level":2}}') $$, '23514', null, 'a spell is a plain word'
+);
+select is(
+  pg_temp.cast_(5, '{"concentration":{"spell_id":"guidance","level":0}}') || pg_temp.held(), 'writtenguidance0', 'a cantrip is kept up too'
+);
+select throws_ok(
+  $$ select pg_temp.cast_(6, '{"concentration":{"spell_id":"web","level":10}}') $$, '23514', null, 'and no spell goes over level 9'
 );
 select * from finish();
 rollback;

@@ -8,7 +8,7 @@ import { resolveSaves, type SaveResult } from './saveResolution';
 import { isUp } from './standing';
 import { idsFromKey } from './uuidFromKey';
 
-/** The spell a character keeps up, and the level it was cast at. */
+/** The spell a character keeps up, and the level it was cast at, 0 for a cantrip. */
 export type Concentration = { characterId: string; spellId: string; level: number };
 
 export type ConcentrationStore = {
