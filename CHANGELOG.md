@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.331.0](https://github.com/Endika/bedian/compare/v0.330.0...v0.331.0) (2026-12-26)
+
+
+### Features
+
+* let the server play the lasting effects of a concentration spell each turn ([13de5e5](https://github.com/Endika/bedian/commit/13de5e58c8e69b262edc35a95d7f467b12c12243))
+
 ## [0.330.0](https://github.com/Endika/bedian/compare/v0.329.0...v0.330.0) (2026-12-26)
 
 
