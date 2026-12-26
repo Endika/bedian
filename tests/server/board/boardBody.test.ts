@@ -150,8 +150,12 @@ describe('the edges, the doors and the secrets', () => {
   });
 
   test('the fog is covered or revealed on cells sent as pairs', () => {
-    const fog = { ...onBoard, cells: [[1, -2]], mode: 'cover' };
-    expect(parseFogBody(fog)).toStrictEqual({ ...board, cells: [step], mode: 'cover' });
+    const fog = { boardId: onBoard.boardId, cells: [[1, -2]], mode: 'cover' };
+    expect(parseFogBody(fog)).toStrictEqual({
+      boardId: board.boardId,
+      cells: [step],
+      mode: 'cover',
+    });
     expect(parseFogBody({ ...fog, mode: 'reveal' })?.mode).toBe('reveal');
     expect(parseFogBody({ ...fog, cells: times(MAX_FOG_CELLS, [1, 1]) })).not.toBeNull();
     expect(

@@ -115,6 +115,8 @@ export function describeMapWriter(name: string, makeFixture: () => WriterFixture
       const request = (over: Partial<MapDraftRequest> = {}): MapDraftRequest => ({
         campaignId,
         request: 'La cripta bajo el pantano: húmeda y fría.',
+        secrets: false,
+        arriving: false,
         ...over,
       });
       return { fixture, gm: fixture.as(GM), request };

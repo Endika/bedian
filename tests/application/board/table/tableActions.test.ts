@@ -19,7 +19,6 @@ import {
   sendRoute,
   sendUndo,
 } from '../../../../src/application/board/table/tableActions';
-import { REVEAL_UNSUPPORTED_MESSAGE } from '../../../../src/application/board/table/tableMessages';
 import { MAX_FOG_CELLS } from '../../../../src/domain/board/fog/brush';
 import { boardToken } from '../../../server/board/boardFixtures';
 
@@ -529,12 +528,6 @@ describe('finding a secret door', () => {
     expect(outcome.message).toContain('sigue cerrada');
   });
 
-  test('a function that does not know the action is told apart from any other refusal', async () => {
-    const failure: BoardFailure = { ok: false, error: 'invalid_request' };
-    const outcome = await sendReveal(gateway({ door: async () => failure }), 'b1', edge, false);
-    expect(outcome).toStrictEqual({ message: REVEAL_UNSUPPORTED_MESSAGE, reload: false });
-  });
-
   test.each([
     ['forbidden', false],
     ['not_a_secret_door', true],
@@ -552,8 +545,8 @@ describe('sending a fog stroke', () => {
 
   test('sends the cells and the mode against the version on screen, and says how many were done', async () => {
     const fog = vi.fn(async () => ({ ok: true as const, value: { version: 9 } }));
-    const outcome = await sendFog(gateway({ fog }), 'b1', 8, cells(2), 'cover');
-    expect(fog).toHaveBeenCalledWith({ boardId: 'b1', version: 8, cells: cells(2), mode: 'cover' });
+    const outcome = await sendFog(gateway({ fog }), 'b1', cells(2), 'cover');
+    expect(fog).toHaveBeenCalledWith({ boardId: 'b1', cells: cells(2), mode: 'cover' });
     expect(outcome).toStrictEqual({
       message: 'Tapadas 2 casillas para el grupo.',
       reload: true,
@@ -563,26 +556,24 @@ describe('sending a fog stroke', () => {
 
   test('says it in the singular and for a reveal', async () => {
     const fog = async () => ({ ok: true as const, value: { version: 9 } });
-    expect((await sendFog(gateway({ fog }), 'b1', 8, cells(1), 'cover')).message).toBe(
+    expect((await sendFog(gateway({ fog }), 'b1', cells(1), 'cover')).message).toBe(
       'Tapada 1 casilla para el grupo.',
     );
-    expect((await sendFog(gateway({ fog }), 'b1', 8, cells(1), 'reveal')).message).toBe(
+    expect((await sendFog(gateway({ fog }), 'b1', cells(1), 'reveal')).message).toBe(
       'Revelada 1 casilla al grupo.',
     );
   });
 
-  test('a stroke too big for one request goes in several, each against the version the last gave', async () => {
+  test('a stroke too big for one request goes in several', async () => {
     let version = 8;
     const fog = vi.fn(async (_request: FogRequest) => ({
       ok: true as const,
       value: { version: ++version },
     }));
-    const outcome = await sendFog(gateway({ fog }), 'b1', 8, cells(MAX_FOG_CELLS + 5), 'reveal');
-    expect(
-      fog.mock.calls.map(([request]) => [request.version, request.cells.length]),
-    ).toStrictEqual([
-      [8, MAX_FOG_CELLS],
-      [9, 5],
+    const outcome = await sendFog(gateway({ fog }), 'b1', cells(MAX_FOG_CELLS + 5), 'reveal');
+    expect(fog.mock.calls.map(([request]) => request.cells.length)).toStrictEqual([
+      MAX_FOG_CELLS,
+      5,
     ]);
     expect(outcome).toStrictEqual({
       message: `Reveladas ${MAX_FOG_CELLS + 5} casillas al grupo.`,
@@ -593,56 +584,15 @@ describe('sending a fog stroke', () => {
 
   test('a refusal says why and leaves the board as it is', async () => {
     const failure: BoardFailure = { ok: false, error: 'forbidden' };
-    const outcome = await sendFog(
-      gateway({ fog: async () => failure }),
-      'b1',
-      8,
-      cells(1),
-      'cover',
-    );
+    const outcome = await sendFog(gateway({ fog: async () => failure }), 'b1', cells(1), 'cover');
     expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: false });
   });
 
   test('a stale version asks for the board again', async () => {
     const failure: BoardFailure = { ok: false, error: 'stale_version' };
-    const outcome = await sendFog(
-      gateway({ fog: async () => failure }),
-      'b1',
-      8,
-      cells(1),
-      'cover',
-    );
+    const outcome = await sendFog(gateway({ fog: async () => failure }), 'b1', cells(1), 'cover');
     expect(outcome).toStrictEqual({ message: boardFailureMessage(failure), reload: true });
   });
-
-  test('an invalid request is not taken for an old function', async () => {
-    const failure: BoardFailure = { ok: false, error: 'invalid_request' };
-    const outcome = await sendFog(
-      gateway({ fog: async () => failure }),
-      'b1',
-      8,
-      cells(1),
-      'cover',
-    );
-    expect(outcome.message).toBe(boardFailureMessage(failure));
-  });
-
-  test.each(['not_found'] as const)(
-    'a function that answers %s does not know the brush yet, and says so',
-    async (error) => {
-      const outcome = await sendFog(
-        gateway({ fog: async () => ({ ok: false, error }) }),
-        'b1',
-        8,
-        cells(1),
-        'cover',
-      );
-      expect(outcome).toStrictEqual({
-        message: 'La mesa aún no sabe pintar niebla: recarga la página dentro de unos minutos.',
-        reload: false,
-      });
-    },
-  );
 
   test('a failure after the first request says that only a part was applied and reloads at the version it reached', async () => {
     const replies = [
@@ -650,7 +600,7 @@ describe('sending a fog stroke', () => {
       { ok: false as const, error: 'network' as const },
     ];
     const fog = vi.fn(async () => replies.shift() as never);
-    const outcome = await sendFog(gateway({ fog }), 'b1', 8, cells(MAX_FOG_CELLS + 1), 'cover');
+    const outcome = await sendFog(gateway({ fog }), 'b1', cells(MAX_FOG_CELLS + 1), 'cover');
     expect(outcome).toStrictEqual({
       message: `${boardFailureMessage({ ok: false, error: 'network' })} Solo se ha aplicado una parte de la niebla: repite el trazo.`,
       reload: true,
@@ -751,18 +701,7 @@ describe('sending a batch of edges', () => {
     });
   });
 
-  test('a function that does not know the route, and an edge off the map, are told apart', async () => {
-    const missing = await sendEdges(
-      gateway({ edges: async () => ({ ok: false, error: 'not_found' }) }),
-      'b1',
-      8,
-      steps,
-      'make',
-    );
-    expect(missing).toStrictEqual({
-      message: 'La mesa aún no sabe editar paredes: recarga la página dentro de unos minutos.',
-      reload: false,
-    });
+  test('an edge off the map is told apart', async () => {
     const off = await sendEdges(
       gateway({ edges: async () => ({ ok: false, error: 'out_of_bounds' }) }),
       'b1',

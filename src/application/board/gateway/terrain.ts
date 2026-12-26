@@ -11,7 +11,6 @@ export type FogMode = 'cover' | 'reveal';
 
 export type FogRequest = {
   boardId: string;
-  version: number;
   cells: readonly Cell[];
   mode: FogMode;
 };

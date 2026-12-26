@@ -101,33 +101,18 @@ describe('draft', () => {
 });
 
 describe('draftMap', () => {
-  const MAP_REQUEST = { campaignId: 'c', request: 'Una cripta.' };
+  const MAP_REQUEST = {
+    campaignId: 'c',
+    request: 'Una cripta.',
+    secrets: true,
+    arriving: false,
+  };
   const sent = () => JSON.parse(JSON.stringify(mapToJson(mapOf())));
 
   test('calls gm with the map action, the campaign and the request, and nothing else', async () => {
     const { writer, calls } = fakeApi({ data: { map: sent() } });
     await writer.draftMap({ ...MAP_REQUEST, players: { count: 1, levels: [1] } } as never);
-    expect(calls).toStrictEqual([
-      { name: 'gm', body: { action: 'draft-map', campaignId: 'c', request: 'Una cripta.' } },
-    ]);
-  });
-
-  test('says so when the map may have traps and secrets, and says nothing when it may not', async () => {
-    const { writer, calls } = fakeApi({ data: { map: sent() } });
-    await writer.draftMap({ ...MAP_REQUEST, secrets: true });
-    await writer.draftMap({ ...MAP_REQUEST, secrets: false });
-    expect(calls.map((call) => call.body)).toStrictEqual([
-      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.', secrets: true },
-      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.' },
-    ]);
-  });
-
-  test('says so when the party is on its way there', async () => {
-    const { writer, calls } = fakeApi({ data: { map: sent() } });
-    await writer.draftMap({ ...MAP_REQUEST, arriving: true });
-    expect(calls.map((call) => call.body)).toStrictEqual([
-      { action: 'draft-map', campaignId: 'c', request: 'Una cripta.', arriving: true },
-    ]);
+    expect(calls).toStrictEqual([{ name: 'gm', body: { action: 'draft-map', ...MAP_REQUEST } }]);
   });
 
   test('does not trust an answer that is not a map', async () => {

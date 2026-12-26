@@ -15,13 +15,8 @@ function setup(store = table({}, foggy())) {
   const fog = createFogHandler({ store, roles: store });
   return {
     store,
-    fog: (
-      user: string,
-      cells: number[][],
-      mode: Mode = 'reveal',
-      version = store.board.version,
-      boardId = BOARD,
-    ) => fog(user, { boardId, version, cells, mode }),
+    fog: (user: string, cells: number[][], mode: Mode = 'reveal', boardId = BOARD) =>
+      fog(user, { boardId, cells, mode }),
     explored: (x: number, y: number) => isExplored(store.fog, y * 8 + x),
   };
 }
@@ -87,7 +82,7 @@ describe('the fog brush', () => {
     store.board.active = false;
     expect(await fog('u1', [[0, 0]])).toStrictEqual({ ok: false, error: 'board_not_found' });
     expect(
-      await fog('gm', [[0, 0]], 'reveal', 7, 'b0000000-0000-4000-8000-0000000000ff'),
+      await fog('gm', [[0, 0]], 'reveal', 'b0000000-0000-4000-8000-0000000000ff'),
     ).toStrictEqual({ ok: false, error: 'board_not_found' });
     expect(await fog('gm', [[0, 0]])).toMatchObject({ ok: true });
   });

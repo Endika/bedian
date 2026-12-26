@@ -33,7 +33,14 @@ test('reads the refusals of the bridge as the function reads its own', async () 
 
 test('draws a map through the bridge, with the same token and JWT, under the map action', async () => {
   const { writer, calls } = setup(() => Response.json({ map: mapToJson(mapOf()) }));
-  expect(await writer.draftMap({ campaignId: 'c', request: 'Una cripta.' })).toStrictEqual({
+  expect(
+    await writer.draftMap({
+      campaignId: 'c',
+      request: 'Una cripta.',
+      secrets: false,
+      arriving: false,
+    }),
+  ).toStrictEqual({
     ok: true,
     value: mapOf(),
   });
@@ -42,5 +49,7 @@ test('draws a map through the bridge, with the same token and JWT, under the map
     action: 'draft-map',
     campaignId: 'c',
     request: 'Una cripta.',
+    secrets: false,
+    arriving: false,
   });
 });

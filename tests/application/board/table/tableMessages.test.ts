@@ -21,7 +21,6 @@ import {
   FOG_NOTHING_MARKED_MESSAGE,
   FOG_OFF_MESSAGE,
   FOG_ON_MESSAGE,
-  FOG_OUTDATED_MESSAGE,
   FOG_PARTIAL_MESSAGE,
   fogCursorMessage,
   fogDoneMessage,
@@ -44,7 +43,6 @@ import {
   placedMessage,
   placingCellMessage,
   placingMessage,
-  REVEAL_UNSUPPORTED_MESSAGE,
   revealMessage,
   selectedMessage,
   tooManyChosenMessage,
@@ -73,7 +71,6 @@ describe('what the table says', () => {
     expect(revealMessage(true, 'locked')).toBe(
       'Has descubierto la puerta secreta, pero está cerrada con llave y sigue cerrada.',
     );
-    expect(REVEAL_UNSUPPORTED_MESSAGE).toMatch(/servidor/);
   });
 
   test('selecting a token names it and says the keys', () => {
@@ -143,7 +140,6 @@ describe('what the table says of the fog brush', () => {
       'No hay casillas marcadas: pinta sobre el tablero o marca alguna con Espacio.',
     );
     expect(FOG_CLEARED_MESSAGE).toBe('Marcas quitadas.');
-    expect(FOG_OUTDATED_MESSAGE).toContain('aún no sabe pintar niebla');
     expect(FOG_PARTIAL_MESSAGE).toContain('repite el trazo');
   });
 });

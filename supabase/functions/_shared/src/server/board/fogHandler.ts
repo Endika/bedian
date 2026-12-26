@@ -54,8 +54,7 @@ async function paint(
 /**
  * The game master's brush: covers cells (the party forgets them) or reveals them (the party remembers
  * them as explored) in the fog the whole party shares. A stroke is a change of cells, not of a version
- * the screen saw, so it is judged against the version this handler reads (the `version` of the body is
- * only kept for older callers) and, when the board moves between the read and the write, read and
+ * the screen saw, so it is judged against the version this handler reads and, when the board moves between the read and the write, read and
  * written once more. The write replaces the memory under the lock of the board. A revealed cell is only
  * explored, never in sight, so it shows no foe and no trap and a secret door stays the wall that
  * players see; what a token sees now is seen again whatever was covered. A map without fog, or one

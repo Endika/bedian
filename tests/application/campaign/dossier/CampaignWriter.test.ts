@@ -78,7 +78,7 @@ describe('the fake store, drawing maps', () => {
 
   test('records every request for a map with who made it, the failed ones too', async () => {
     const { store, campaignId } = setup();
-    const request = { campaignId, request: 'Una cripta.' };
+    const request = { campaignId, request: 'Una cripta.', secrets: false, arriving: false };
     store.willFail('timeout');
     await store.as('ana').draftMap(request);
     await store.as('ben').draftMap(request);
@@ -93,7 +93,9 @@ describe('the fake store, drawing maps', () => {
     const { store, campaignId } = setup();
     const scripted = mapOf();
     store.willDraftMap(scripted);
-    const handedOut = await store.as('ana').draftMap({ campaignId, request: 'Una cripta.' });
+    const handedOut = await store
+      .as('ana')
+      .draftMap({ campaignId, request: 'Una cripta.', secrets: false, arriving: false });
     if (handedOut.ok) (handedOut.value as { name: string }).name = 'cambiado';
     expect(scripted.name).toBe('Cripta del pantano');
   });
