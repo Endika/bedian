@@ -87,11 +87,11 @@ describe('writing down what a spell does turn after turn', () => {
     ],
     [
       'half of an aim, the row',
-      { ...SPIRITS, areaShape: 'line', areaX: 2, areaY: 3, areaFeet: 5, aimY: 3 },
+      { ...SPIRITS, areaShape: 'cube', areaX: 2, areaY: 3, areaFeet: 5, aimY: 3 },
     ],
     [
       'half of an aim, the column',
-      { ...SPIRITS, areaShape: 'line', areaX: 2, areaY: 3, areaFeet: 5, aimX: 3 },
+      { ...SPIRITS, areaShape: 'cube', areaX: 2, areaY: 3, areaFeet: 5, aimX: 3 },
     ],
   ])('refuses %s, and says what it takes', async (_, args) => {
     const { kept, run } = setup();

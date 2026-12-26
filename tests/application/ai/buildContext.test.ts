@@ -427,6 +427,8 @@ describe('the spells that are kept up', () => {
     const [served] = toldWith({ kept, tokens }, 'wall-of-fire');
     expect(served?.split('\n')).toHaveLength(3);
     expect(told('web')[0]?.split('\n')).toHaveLength(3);
+    const [oneOfEach] = toldWith({ kept: [kept[0]], tokens }, 'wall-of-fire', 'web');
+    expect(oneOfEach?.split('\n')).toHaveLength(4);
   });
 
   test('are not told when there are none', () => {
