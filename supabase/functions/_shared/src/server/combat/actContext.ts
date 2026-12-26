@@ -57,3 +57,7 @@ export type ActContext = {
   /** The next id of the action: the same every time the action is made. */
   nextId(): Promise<string>;
 };
+
+/** Whether who acts may bring an effect that no list has: the game master, and a companion with its own spells. */
+export const mayMakeUp = ({ role, actor }: Pick<ActContext, 'role' | 'actor'>): boolean =>
+  role === 'gm' || actor.kind === 'companion';

@@ -199,7 +199,7 @@ describe('the scene of a companion', () => {
 
   test('is the one the companion reads, with its own token and character', async () => {
     const scene = await setup().load();
-    expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA });
+    expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA, cantrips: [] });
   });
 
   test('is told what its own token found and nobody else’s: it only asks for that', async () => {

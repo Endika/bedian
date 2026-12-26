@@ -79,6 +79,8 @@ export type GmTurnContext = {
   combat?: CombatTurn | undefined;
   /** Names the step, so that a step tried again makes the same keys. */
   stepKey?: string | undefined;
+  /** What the players have written that this step answers: the turn is not given up unless they say so. */
+  wrote?: string | undefined;
   /** Asks for the turn of the player to pass when the step is over; set only for a step that answers a player in their turn. */
   endTurn?: (() => void) | undefined;
 };
@@ -102,6 +104,13 @@ const RESOLVE_IT =
 const PUT_IT_RIGHT =
   'what the character tried just before was refused, so its turn is not over: put it right as the refusal says and then end the turn, or end it now if it cannot be done';
 
+const NOT_GIVEN_UP =
+  'the player has not written that the turn is over: it goes on, so tell what has happened and ask what else the character does';
+
+/** The words a player gives the turn up with; the button of the table does it for whoever uses others. */
+const GIVES_UP =
+  /(?<!\p{L})((termin|acab)(o|amos|ad[oa]|ar)(?! con)|finali(zo|zamos|zar)|(pas(o|amos)|cedo|list[oa]|fin)(?=\s*(\p{P}|$|(el|mi) turno))|nada m[aá]s|es todo|ya est[aá]|(end|pass) my turn|done)(?!\p{L})/iu;
+
 /** What a blow is played with by a model that has no attack at hand yet, in the answer that starts a combat. */
 const LOOSE_BLOWS = new Set(['request_roll', 'creature_roll', 'apply_damage']);
 const WAITS_ITS_TURN =
@@ -110,6 +119,9 @@ const WAITS_ITS_TURN =
 const ROLLS = new Set(['request_roll', 'creature_roll']);
 const MAYBE_TAKEN =
   'nobody rolled this damage in this turn. If a blow or a saving throw already told dealt it, it is off the hit points: do not apply it. Only if it is damage nobody has taken yet, send its "dice", or this same call again when it is fixed';
+
+const MAYBE_UNCAST =
+  'no spell has been cast in this turn. If a spell of a character heals this, call cast_spell first, which spends its slot, and then heal with its modifier in the dice, such as "2d8+4"; if it is a potion or anything else, send this same call again';
 
 const SPARED =
   'at this table no foe strikes a character who lies at 0 hit points: it turns to someone still standing, or robs, captures or leaves the fallen';
@@ -176,6 +188,9 @@ export function playGmTurn<Tool extends { name: string }>(
     if (!context.endTurn || !turn?.tokenIds.includes(call.args.tokenId as string)) {
       return fail(call, 'not_your_turn');
     }
+    if (context.wrote && !GIVES_UP.test(context.wrote)) {
+      return fail(call, 'not_given_up', {}, NOT_GIVEN_UP);
+    }
     if (refused) {
       refused = false;
       return fail(call, 'act_refused', {}, PUT_IT_RIGHT);
@@ -219,6 +234,7 @@ export function playGmTurn<Tool extends { name: string }>(
       .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
   };
+  let healingDoubted = false;
   let began = false;
   let rolled = false;
   const doubted = new Set<string>();
@@ -240,10 +256,17 @@ export function playGmTurn<Tool extends { name: string }>(
       doubted.add(tokenId);
       return fail(call, 'maybe_taken', {}, MAYBE_TAKEN);
     }
+    if (call.name === 'heal' && call.args.dice !== undefined && !healingDoubted) {
+      healingDoubted = true;
+      return fail(call, 'maybe_uncast', {}, MAYBE_UNCAST);
+    }
     const result = await play(table, call);
     if (ACTS.has(call.name)) refused = !result.ok;
     if (result.ok && HANDS_OVER.has(call.name)) handed.add(sent);
-    if (result.ok && call.name === 'cast_spell') cast = true;
+    if (result.ok && call.name === 'cast_spell') {
+      cast = true;
+      healingDoubted = true;
+    }
     if (result.ok && RESOLVES.has(call.name)) cast = false;
     if (result.ok && call.name === 'start_combat') began = true;
     if (result.ok && ROLLS.has(call.name)) rolled = true;

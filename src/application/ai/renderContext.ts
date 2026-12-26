@@ -486,6 +486,10 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   const recoveries = recoveriesLeft(character, profile);
   const free = freeSpellsLeft(character, profile).filter(({ left }) => left !== 0);
   return [
+    ...stats.spellcasting.map(
+      ({ attackBonus, saveDc, abilityId }) =>
+        `Spellcasting (${abilityId}): spell attack ${signed(attackBonus)}, save DC ${saveDc}`,
+    ),
     ...(cantrips.length > 0 ? [list('Cantrips (attack or save, dice)', cantrips)] : []),
     ...(leveled.length > 0 ? [list('Spells ready (level, attack or save, dice)', leveled)] : []),
     ...(free.length > 0 ? [list('Cast without a slot', free.map(freeText))] : []),

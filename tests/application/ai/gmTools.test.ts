@@ -45,9 +45,80 @@ describe('the catalogue of a companion in a combat', () => {
       'cast_spell',
       'take_action',
       'attack',
+      'force_save',
+      'apply_damage',
     ]);
     expect(COMPANION_COMBAT_TOOLS[0]).toBe(COMPANION_TOOLS[0]);
     expect(byName('take_action')).toBe(GM_TOOLS.find((tool) => tool.name === 'take_action'));
+  });
+
+  const own = (name: string, sent: unknown) =>
+    validateToolCall({ id: 'c1', name, arguments: sent }, COMPANION_COMBAT_TOOLS);
+  const foe = { tokenId: 't1', targetId: 't2' };
+  const bolt = {
+    spellId: 'guiding-bolt',
+    bonus: 7,
+    damage: '4d6',
+    damageType: 'radiant',
+    range: 'ranged',
+  };
+
+  test.each([
+    ['a weapon', 'attack', { ...foe, weaponId: 'mace' }],
+    ['a spell that strikes', 'attack', { ...foe, ...bolt }],
+    [
+      'a spell that asks for a save',
+      'force_save',
+      { tokenId: 't1', targetIds: ['t2'], spellId: 'sacred-flame', abilityId: 'dex', dc: 15 },
+    ],
+    [
+      'a spell whose dice always hit',
+      'apply_damage',
+      { tokenId: 't2', dice: '3d4+3', damageType: 'force', spellId: 'magic-missile' },
+    ],
+  ])('takes %s', (_what, name, sent) => {
+    expect(own(name, sent)).toStrictEqual({ ok: true, call: { id: 'c1', name, args: sent } });
+  });
+
+  test('takes a weapon whose range is told too, which its sheet settles', () => {
+    expect(own('attack', { ...foe, weaponId: 'mace', range: 'melee' })).toMatchObject({
+      ok: true,
+      call: { args: { ...foe, weaponId: 'mace' } },
+    });
+  });
+
+  test.each([
+    ['an attack that names no spell', 'attack', { ...foe, ...bolt, spellId: undefined }],
+    ['an attack with an entry of a stat block', 'attack', { ...foe, entry: 'Garras' }],
+    [
+      'a save that names no spell',
+      'force_save',
+      { tokenId: 't1', targetIds: ['t2'], abilityId: 'dex', dc: 15 },
+    ],
+    [
+      'a save with no difficulty',
+      'force_save',
+      { tokenId: 't1', targetIds: ['t2'], spellId: 'sacred-flame' },
+    ],
+    [
+      'damage that names no spell',
+      'apply_damage',
+      { tokenId: 't2', dice: '3d4+3', damageType: 'force' },
+    ],
+    [
+      'damage with no dice',
+      'apply_damage',
+      { tokenId: 't2', amount: 9, damageType: 'force', spellId: 'magic-missile' },
+    ],
+  ])('refuses %s', (_what, name, sent) => {
+    expect(own(name, JSON.parse(JSON.stringify(sent)))).toMatchObject({ ok: false });
+  });
+
+  test('tells how each of them is used with a spell', () => {
+    for (const name of ['attack', 'force_save', 'apply_damage']) {
+      expect(byName(name)?.description).toContain('"spellId"');
+    }
+    expect(byName('attack')?.args.spellId?.description).toContain('one you have just cast');
   });
 });
 

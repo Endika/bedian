@@ -2,7 +2,12 @@
 import type { ContextBlock, TurnLine } from './gmPorts.ts';
 
 /** The one character a companion plays, as it exists on the board. */
-export type CompanionSelf = { tokenId: string; characterId: string };
+export type CompanionSelf = {
+  tokenId: string;
+  characterId: string;
+  /** The ids of the cantrips of its sheet, which it uses without casting them first. */
+  cantrips?: readonly string[];
+};
 
 export type CompanionScene = CompanionSelf & {
   blocks: readonly ContextBlock[];

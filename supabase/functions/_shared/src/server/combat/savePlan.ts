@@ -1,10 +1,11 @@
 // Generated from src/server/combat/savePlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type AreaShape, type AreaTemplate, areaCells } from '../../domain/board/areaCells.ts';
+import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import { abilityName } from '../../domain/mechanics/abilityNames.ts';
 import type { SaveAct } from './actBody.ts';
-import type { ActContext, PlanReply } from './actContext.ts';
+import { type ActContext, mayMakeUp, type PlanReply } from './actContext.ts';
 import { areaLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
 import type { Fighter } from './ports.ts';
@@ -43,7 +44,7 @@ function areaOn(map: GridMap, area: AreaTemplate): { shape: AreaShape; cells: nu
 }
 
 /**
- * The saving throw of several creatures against one effect of the creature of the turn, for the game master: the
+ * The saving throw of several creatures against one effect of the creature of the turn, for the game master or a companion with its own spells: the
  * damage is rolled once and each target rolls its own save; a failure takes all of it, a success half or nothing.
  * A creature that fails without a roll (paralysed, say) takes the failure as it is. Nothing is written here.
  */
@@ -54,10 +55,11 @@ export async function planSave(
   const { state, member, policy, role } = ctx;
   const { board, combat } = state;
   const { token: caster, row } = member;
-  if (role !== 'gm') return { ok: false, error: 'forbidden' };
+  if (!mayMakeUp(ctx)) return { ok: false, error: 'forbidden' };
 
   const targets = act.targetIds.map((id) => board.tokens.find((token) => token.id === id));
-  if (targets.some((token) => !token)) return { ok: false, error: 'target_not_found' };
+  if (targets.some((token) => !token || (role === 'player' && !isShownToPlayers(token))))
+    return { ok: false, error: 'target_not_found' };
   const found = targets as NonNullable<(typeof targets)[number]>[];
   if (found.some((token) => token.copyOf !== null || !canFight(token))) {
     return { ok: false, error: 'invalid_target' };

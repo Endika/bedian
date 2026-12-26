@@ -11,6 +11,7 @@ import {
 import { describeDoors } from '../../application/ai/renderDoors.ts';
 import { describeGround } from '../../application/ai/renderGround.ts';
 import { describeRooms } from '../../application/ai/renderRooms.ts';
+import { readySpells } from '../../application/character/castSpell.ts';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript.ts';
 import {
   type BoardToken,
@@ -208,6 +209,9 @@ export function createServerCompanionSceneSource({
       return {
         tokenId: self.token.id,
         characterId: companionId,
+        cantrips: readySpells(self.character, profile)
+          .filter(({ level }) => level === 0)
+          .map(({ id }) => id),
         names: labelsOf(scene.tokens),
         blocks: buildCompanionContext(
           {

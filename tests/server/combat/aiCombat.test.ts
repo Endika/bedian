@@ -348,20 +348,48 @@ describe('acting in a combat', () => {
       });
     });
 
-    test('cannot reach a creature the group does not see, make up an attack, or play another seat’s creature', async () => {
+    test('strikes with a spell of its own', async () => {
+      const w = await liasTurn();
+      w.dice.naturals.push(15, 4);
+      const lia = w.aiAs(companionSeat('seat-lia'));
+      const bolt = { bonus: 7, damage: '4d6', damageTypeId: 'radiant', range: 'ranged' };
+      expect(
+        await lia.act(CAMPAIGN, 'b', LIA, {
+          kind: 'attack',
+          targetId: GOB1,
+          source: { custom: bolt },
+        }),
+      ).toMatchObject({ ok: true, attack: { outcome: 'hit' } });
+    });
+
+    test('makes the creatures it sees save against a spell, and none it does not see', async () => {
+      const w = await liasTurn();
+      const lia = w.aiAs(companionSeat('seat-lia'));
+      const flame = (targetId: string) => ({
+        kind: 'save',
+        targetIds: [targetId],
+        source: {
+          custom: { abilityId: 'dex', dc: 15, damage: '2d8', damageTypeId: 'radiant' },
+        },
+      });
+      expect(await lia.act(CAMPAIGN, 's', LIA, flame(SHADE))).toStrictEqual({
+        ok: false,
+        error: 'target_not_found',
+      });
+      w.dice.naturals.push(3, 9);
+      expect(await lia.act(CAMPAIGN, 't', LIA, flame(GOB1))).toMatchObject({
+        ok: true,
+        saves: [{ tokenId: GOB1 }],
+      });
+    });
+
+    test('cannot reach a creature the group does not see, or play another seat’s creature', async () => {
       const w = await liasTurn();
       const lia = w.aiAs(companionSeat('seat-lia'));
       expect(await lia.act(CAMPAIGN, 'a', LIA, weapon(SHADE))).toStrictEqual({
         ok: false,
         error: 'target_not_found',
       });
-      expect(
-        await lia.act(CAMPAIGN, 'b', LIA, {
-          kind: 'attack',
-          targetId: GOB1,
-          source: { custom: { bonus: 9, damage: '9', damageTypeId: 'fire', range: 'melee' } },
-        }),
-      ).toStrictEqual({ ok: false, error: 'forbidden' });
       expect(
         await w.aiAs(companionSeat('seat-other')).act(CAMPAIGN, 'c', LIA, weapon(GOB1)),
       ).toStrictEqual({ ok: false, error: 'not_your_turn' });
