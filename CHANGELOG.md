@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.332.1](https://github.com/Endika/bedian/compare/v0.332.0...v0.332.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* tell the AI game master at which edge of a turn each area acts ([0054b0f](https://github.com/Endika/bedian/commit/0054b0fe4a702965e8313994c984412fe70a59ea))
+
 ## [0.332.0](https://github.com/Endika/bedian/compare/v0.331.0...v0.332.0) (2026-12-26)
 
 
