@@ -1,8 +1,7 @@
 // Generated from src/server/ai/companionToolRunner.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CompanionSelf } from './companionPorts.ts';
 import type { ToolCall } from './gmPorts.ts';
-import type { ToolRunner } from './gmToolRunner.ts';
-import { fail } from './toolResult.ts';
+import { fail, type ToolRunner } from './toolResult.ts';
 
 /** Something a call must hold to be let through, and what the model is told when it does not. */
 type Rule = {

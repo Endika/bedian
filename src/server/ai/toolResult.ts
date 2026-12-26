@@ -41,3 +41,5 @@ export type ToolContext = {
    */
   callKey?: string | undefined;
 };
+
+export type ToolRunner = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;

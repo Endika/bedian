@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { ToolCall } from '../../../src/application/ai/toolSpec';
 import { webCryptoSha256 } from '../../../src/application/dice/verifyCommitment';
-import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToolRunner';
+import { createToolRunner } from '../../../src/server/ai/gmToolRunner';
+import type { ToolContext } from '../../../src/server/ai/toolResult';
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';

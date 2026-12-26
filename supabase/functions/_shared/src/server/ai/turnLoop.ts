@@ -10,7 +10,7 @@ import type {
   SpokeEvent,
   TurnRole,
 } from './gmPorts.ts';
-import type { ToolContext, ToolResult, ToolRunner } from './gmToolRunner.ts';
+import type { ToolContext, ToolResult, ToolRunner } from './toolResult.ts';
 import { type ShapedBlocks, shapeBlocks, supersede } from './turnShape.ts';
 
 type BudgetScope = 'daily' | 'monthly';

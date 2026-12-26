@@ -1,7 +1,6 @@
 import type { CompanionSelf } from './companionPorts';
 import type { ToolCall } from './gmPorts';
-import type { ToolRunner } from './gmToolRunner';
-import { fail } from './toolResult';
+import { fail, type ToolRunner } from './toolResult';
 
 /** Something a call must hold to be let through, and what the model is told when it does not. */
 type Rule = {

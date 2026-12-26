@@ -4,7 +4,7 @@ import { deriveStats } from '../../domain/character/deriveStats.ts';
 import { checkBonuses } from '../../domain/mechanics/checkBonuses.ts';
 import { skillBonuses } from '../../domain/mechanics/srd/skillBonuses.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
-import type { CheckBonusSource } from '../../server/ai/gmToolRunner.ts';
+import type { CheckBonusSource } from '../../server/ai/rollTools.ts';
 import type { SkillBonusSource } from '../../server/board/ports.ts';
 import { SHEET_COLUMNS, sheetCharacter } from './characterSheet.ts';
 import type { RuleProfiles } from './ruleProfiles.ts';
