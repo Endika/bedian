@@ -197,7 +197,7 @@ async function strikeWith(
       sheets: [...plan.sheets, ...sheetsOf(token.characterId as string, null, useOf(feature))],
       spent: plan.spent.map((spent) => ({
         ...spent,
-        marks: [...(spent.marks ?? []), ...flurry],
+        marks: [...(spent.marks as readonly TurnMark[]), ...flurry],
       })),
       events: [...said, ...plan.events],
       result: { attack: plan.result },
