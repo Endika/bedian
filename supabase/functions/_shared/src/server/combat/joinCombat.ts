@@ -35,6 +35,10 @@ export type JoinReply =
 /** What a creature that is in the order already is to the new one when they tie on everything: it goes first. */
 const TIEBREAK_MAX = 1_000_000;
 
+/** The creatures that are added; none is surprised when it does not say. */
+export type JoinRequest = Omit<StartRequest, 'surprised'> &
+  Partial<Pick<StartRequest, 'surprised'>>;
+
 type Entry = InitiativeEntry & ({ rolled: RolledGroup } | { rolled: null; rows: NewCombatant[] });
 
 /**
@@ -50,7 +54,7 @@ export function createCombatJoin(deps: BeginDeps) {
   return async (
     who: Pick<Beginner, 'actor'>,
     campaign: CombatCampaign,
-    request: StartRequest,
+    request: JoinRequest,
   ): Promise<JoinReply> => {
     const policy = combatFor(campaign.profileId);
     if (!policy) return { ok: false, error: 'unavailable' };
