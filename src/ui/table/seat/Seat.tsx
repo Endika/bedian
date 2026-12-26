@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import type { BoardSummary } from '../../../application/board/BoardGateway';
 import {
   GM_VIEWER,
@@ -8,11 +8,8 @@ import {
 import { currentEntry } from '../../../application/combat/combatTexts';
 import { fightOn } from '../../../application/effects/combatDice';
 import { storyBegun } from '../../../application/gamelog/storyBegun';
-import { withBase } from '../../../application/navigation/paths';
 import { mayAskForRest } from '../../../application/rest/askForRest';
 import { sessionClosed } from '../../../application/table/sessionClosed';
-import type { Split } from '../../../application/table/split';
-import { shownTab, type TableTab, visibleTabs } from '../../../application/table/tabs';
 import type { BoardToken } from '../../../domain/board/BoardToken';
 import { type BoardChoice, BoardMenu } from '../../board/BoardMenu';
 import { TableBoard } from '../../board/TableBoard';
@@ -25,7 +22,6 @@ import { CombatPanel } from '../../combat/CombatPanel';
 import { TurnBar } from '../../combat/TurnBar';
 import { useCombat } from '../../combat/useCombat';
 import { CopilotPanel } from '../../copilot/CopilotPanel';
-import { useTableRolls } from '../../dice/useTableRolls';
 import { MapWanted } from '../MapWanted';
 import { QuickStart } from '../QuickStart';
 import { SheetPanel } from '../SheetPanel';
@@ -35,14 +31,14 @@ import { TableTabs } from '../TableTabs';
 import { TurnBanner } from '../TurnBanner';
 import { useAiThinking } from '../useAiThinking';
 import { useChatUnread } from '../useChatUnread';
-import { useReading } from '../useReading';
-import { useSceneHold } from '../useSceneHold';
 import { useTurn } from '../useTurn';
 import { useWide } from '../useWide';
 import { withEffects } from '../withEffects';
 import '../../board/tableBoard.css';
 import '../../dice/dice.css';
 import '../layout.css';
+import { BoardArea } from './BoardArea';
+import { Gone } from './Gone';
 import { Panel } from './Panel';
 import { QuickHint } from './QuickHint';
 import { Rolling } from './Rolling';
@@ -50,22 +46,12 @@ import { SplitHandle } from './SplitHandle';
 import { ThrownDie } from './ThrownDie';
 import { useNames } from './useNames';
 import { useNewcomers } from './useNewcomers';
+import { useSeatDice } from './useSeatDice';
+import { useSeatLayout } from './useSeatLayout';
 import { useSheetShown } from './useSheetShown';
 import { useTableSettings } from './useTableSettings';
 
 const SEAT_REFRESH_MS = 5000;
-
-const Gone = () => (
-  <div class="panel" role="alert">
-    <p>
-      Ya no te sientas a esta mesa: la partida se ha borrado, has salido de ella o te han quitado la
-      plaza. Para volver, necesitarás una invitación nueva.
-    </p>
-    <p>
-      <a href={withBase('/campanas')}>Volver a tus campañas</a>
-    </p>
-  </div>
-);
 
 type SeatProps = {
   campaignId: string;
@@ -90,23 +76,17 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   const viewerOfTable = role === null ? null : isGm ? (lookingFrom ?? opening) : PARTY_VIEWER;
   const combat = useCombat(campaignId, viewerOfTable, turn.pushOn);
   const wide = useWide();
-  const [selectedTab, setSelectedTab] = useState<TableTab>('chat');
   const [boardTokens, setBoardTokens] = useState<readonly BoardToken[]>([]);
   const [cellFeet, setCellFeet] = useState<number | null>(null);
   const sheet = useSheetShown(boardTokens, { userId, isGm }, seats);
   const withCopilot = isGm && gmMode === 'copiloto';
-  const tabs = visibleTabs(withCopilot, sheet.target !== null);
-  const alone = tabs.length < 2;
-  const tab = shownTab(selectedTab, tabs);
-  const [asked, setSplit] = useState<Split>('half');
-  const split = wide ? 'half' : asked;
-  const boardVisible = split !== 'panel';
-  const panelVisible = split !== 'board';
-  const chatVisible = panelVisible && tab === 'chat';
-  const [reading, setReading] = useReading(wide);
-  // The map is needed whole in a fight; out of one it gives way to whoever reads on a small screen.
-  const [absorbed, setAbsorbed] = useState(false);
-  const mapGivesWay = absorbed && !wide && split === 'half' && chatVisible && combat.view === null;
+  const layout = useSeatLayout(wide, {
+    copilot: withCopilot,
+    sheet: sheet.target !== null,
+    fighting: combat.view !== null,
+  });
+  const { tabs, tab, alone, openTab, split, reading } = layout;
+  const { boardVisible, panelVisible, chatVisible, mapGivesWay } = layout;
   const [boardShown, setBoardShown] = useState(false);
   const [boards, setBoards] = useState<readonly BoardSummary[]>([]);
   const [boardChoice, setBoardChoice] = useState<BoardChoice | null>(null);
@@ -114,27 +94,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
   // Dice are thrown only where the board shows them; elsewhere the result goes straight to the chat.
   const animates = boardShown && boardVisible;
   const asGm = viewerOfTable === GM_VIEWER;
-  const hold = useSceneHold({ fresh: record.fresh, asGm, active: animates });
-  const rolls = useTableRolls({
-    campaignId,
-    userId,
-    isGm,
-    animates,
-    events: record.events,
-    fresh: record.fresh,
-    asGm,
-    fighting: fightOn(record.events),
-    waiting: hold.waiting,
-    onSettled: record.refresh,
-  });
-  // The chat tells a fight when its blow lands, not before.
-  const told = useMemo(
-    () =>
-      hold.withheld.size === 0
-        ? record
-        : { ...record, events: record.events.filter(({ seq }) => !hold.withheld.has(seq)) },
-    [record, hold.withheld],
-  );
+  const { hold, rolls, told } = useSeatDice({ campaignId, userId, isGm, asGm, animates, record });
   const unread = useChatUnread(told.events, told.loaded, chatVisible);
   const [selectedToken, setSelectedToken] = useState<string | null>(null);
   const [aim, setAim] = useState<Aim | null>(null);
@@ -153,15 +113,13 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
     .flatMap(({ characters }) => characters.map(({ id }) => id));
   const names = useNames(userId, seats, boardTokens, settings.gmId);
 
-  const openTab = (chosen: TableTab) => {
-    setSelectedTab(chosen);
-    setSplit((now) => (now === 'board' ? 'half' : now));
-  };
-  // A target is chosen on the board, so it has to be in sight.
-  const aimAt = useCallback((next: Aim | null) => {
-    setAim(next);
-    if (next !== null) setSplit((now) => (now === 'panel' ? 'half' : now));
-  }, []);
+  const aimAt = useCallback(
+    (next: Aim | null) => {
+      setAim(next);
+      if (next !== null) layout.showBoard();
+    },
+    [layout.showBoard],
+  );
 
   const arrive = (boardId: string) =>
     setArrival((last) => ({ boardId, seq: (last?.seq ?? 0) + 1 }));
@@ -252,27 +210,17 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             <button
               type="button"
               class="button button-quiet table-read"
-              onClick={() => setReading(!reading)}
+              onClick={() => layout.setReading(!reading)}
             >
               {reading ? 'Volver al mapa' : 'Leer'}
             </button>
           ) : null}
         </div>
-        <section
-          class="table-panel table-board-area"
-          id="table-panel-board"
-          aria-label="Tablero"
-          data-shown={boardVisible}
+        <BoardArea
+          shown={boardVisible}
           inert={reading}
+          onEnlarge={mapGivesWay ? () => layout.setAbsorbed(false) : null}
         >
-          {mapGivesWay ? (
-            <button
-              type="button"
-              class="table-map-back"
-              aria-label="Agrandar el mapa"
-              onClick={() => setAbsorbed(false)}
-            />
-          ) : null}
           <TableBoard
             tableSeats={seats}
             onTokens={setBoardTokens}
@@ -321,8 +269,8 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             aim={aim}
             start={quick ? <QuickStart campaignId={campaignId} onStarted={arrive} /> : undefined}
           />
-        </section>
-        {wide ? null : <SplitHandle split={split} unread={unread} onSplit={setSplit} />}
+        </BoardArea>
+        {wide ? null : <SplitHandle split={split} unread={unread} onSplit={layout.setSplit} />}
         <Panel of="chat" shown={chatVisible} alone={alone}>
           <ChatPanel
             campaignId={campaignId}
@@ -339,7 +287,7 @@ export function Seat({ campaignId, settingsPath, userId, quick = false }: SeatPr
             companions={companions}
             queued={gmMode !== 'humano' && turn.state.phase !== 'players'}
             thinking={thinking}
-            onReading={() => setAbsorbed(true)}
+            onReading={() => layout.setAbsorbed(true)}
             active={chatVisible}
             rolling={
               <Rolling
