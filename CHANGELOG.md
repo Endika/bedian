@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.336.0](https://github.com/Endika/bedian/compare/v0.335.1...v0.336.0) (2026-12-26)
+
+
+### Features
+
+* follow the turn on the map and tell what the rules ask for what is bought ([ba14dc7](https://github.com/Endika/bedian/commit/ba14dc73b65065b9e121e0b903d474f8a6dbf571))
+
+
+### Bug Fixes
+
+* drop only the wrong line of a story told twice and add the modifier to healing ([b323267](https://github.com/Endika/bedian/commit/b323267af55b05cfac115a4d96c3ef6076dcd1f5))
+
 ## [0.335.1](https://github.com/Endika/bedian/compare/v0.335.0...v0.335.1) (2026-12-26)
 
 
