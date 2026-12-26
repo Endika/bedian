@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.336.2](https://github.com/Endika/bedian/compare/v0.336.1...v0.336.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **ai:** tell the game master how the death saves of the dying go ([d32a8b9](https://github.com/Endika/bedian/commit/d32a8b96600ff436fddf949d7744bf3c7c43d9ce))
+
 ## [0.336.1](https://github.com/Endika/bedian/compare/v0.336.0...v0.336.1) (2026-12-26)
 
 
