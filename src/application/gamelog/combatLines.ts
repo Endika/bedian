@@ -1,4 +1,4 @@
-import { RAGING, SURRENDERED } from '../../domain/board/tokenConditions';
+import { CONCENTRATING, RAGING, SURRENDERED } from '../../domain/board/tokenConditions';
 import type { CombatEffect, CombatMarker, CombatRoll, Who } from './combatEvents';
 import { actionPhrase, conditionPhrase, damagePhrase, OUTCOME_WORDS } from './combatLabels';
 
@@ -81,12 +81,14 @@ function effectText(effect: CombatEffect): string {
     case 'condition_on':
       if (effect.conditionId === SURRENDERED) return 'se rinde';
       if (effect.conditionId === RAGING) return 'entra en furia';
+      if (effect.conditionId === CONCENTRATING) return 'se concentra en un conjuro';
       return effect.conditionId === undefined
         ? 'tiene una condición'
         : `tiene la condición «${conditionPhrase(effect.conditionId)}»`;
     case 'condition_off':
       if (effect.conditionId === SURRENDERED) return 'vuelve a la lucha';
       if (effect.conditionId === RAGING) return 'sale de su furia';
+      if (effect.conditionId === CONCENTRATING) return 'deja de concentrarse';
       return effect.conditionId === undefined
         ? 'se libra de una condición'
         : `se libra de la condición «${conditionPhrase(effect.conditionId)}»`;

@@ -1,4 +1,5 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { CONCENTRATING } from '../../domain/board/tokenConditions';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { BoardStore, LoadedBoard } from '../board/ports';
@@ -15,11 +16,13 @@ export type ConcentrationStore = {
   /** What each of the characters concentrates on; one that concentrates on nothing is left out. */
   of(characterIds: readonly string[]): Promise<Concentration[]>;
   end(characterId: string): Promise<void>;
+  /** Ends whatever the creature of a token concentrates on, be it a character or not. */
+  drop(tokenId: string): Promise<void>;
   /** Writes the lines of the save that damage asked for, once for each key, and ends the concentration that it did not keep. */
   tested(test: {
     campaignId: string;
     requestKey: string;
-    characterId: string;
+    tokenId: string;
     kept: boolean;
     events: readonly CombatEvent[];
   }): Promise<void>;
@@ -69,8 +72,11 @@ const canAct = (policy: CombatPolicy, { speedFeet, conditions, exhaustion }: Boa
   policy.allowance({ speedFeet, attacksPerAction: 1 }, { conditions, exhaustion, dodging: false })
     .canAct;
 
+/** How a spell is told when no sheet says which it is. */
+const SOME_SPELL = 'the spell it kept up';
+
 /**
- * Puts to the test the concentration of the characters that something has just happened to: one that can no longer act
+ * Puts to the test the concentration of the creatures that something has just happened to: one that can no longer act
  * loses it, and each blow asks the others for a Constitution save. What happened is written already, so a failure here is
  * logged and the spell goes on.
  */
@@ -80,7 +86,8 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
   async function test(
     { requestKey, tokens, events }: Written,
     board: LoadedBoard,
-    held: ReadonlyMap<string, string>,
+    bearers: readonly BoardToken[],
+    held: ReadonlyMap<string | null, string>,
   ): Promise<void> {
     const policy = combatFor(board.profileId);
     const campaign = await combats.campaignOf(board.campaignId);
@@ -88,16 +95,12 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
     const { campaignId } = board;
     const actor = (events[0] as CombatEvent).actor;
     const ids = idsFromKey(sha256, requestKey);
-    const bearers = board.tokens.filter(
-      ({ characterId, copyOf }) => copyOf === null && held.has(characterId as string),
-    );
     const lose = ({ label, characterId }: BoardToken) =>
-      deps.onLost(campaignId, `${label}: ${held.get(characterId as string)}`);
+      deps.onLost(campaignId, `${label}: ${held.get(characterId) ?? SOME_SPELL}`);
     const known = await fighters.of(board, bearers);
     for (const token of bearers) {
-      const characterId = token.characterId as string;
       if (!isUp(token) || !canAct(policy, token)) {
-        await concentrations.end(characterId);
+        await concentrations.drop(token.id);
         lose(token);
         continue;
       }
@@ -142,7 +145,7 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
         await concentrations.tested({
           campaignId,
           requestKey: key,
-          characterId,
+          tokenId: token.id,
           kept,
           events: saved.events,
         });
@@ -162,13 +165,18 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
     try {
       const board = await store.load(written.boardId);
       if (!board) return;
-      const characters = board.tokens.flatMap(({ id, characterId }) =>
-        touched.has(id) && characterId !== null ? [characterId] : [],
+      const hurt = board.tokens.filter(({ id, copyOf }) => touched.has(id) && copyOf === null);
+      const characters = hurt.flatMap(({ characterId }) => characterId ?? []);
+      const held = new Map<string | null, string>(
+        characters.length === 0
+          ? []
+          : (await concentrations.of(characters)).map((one) => [one.characterId, one.spellId]),
       );
-      if (characters.length === 0) return;
-      const held = await concentrations.of(characters);
-      if (held.length > 0)
-        await test(written, board, new Map(held.map((one) => [one.characterId, one.spellId])));
+      const bearers = hurt.filter(
+        ({ characterId, conditions }) =>
+          conditions.includes(CONCENTRATING) || held.has(characterId),
+      );
+      if (bearers.length > 0) await test(written, board, bearers, held);
     } catch {
       deps.log('concentration_threw');
     }

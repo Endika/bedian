@@ -1,5 +1,5 @@
 import type { BoardToken } from '../../../domain/board/BoardToken';
-import { RAGING, SURRENDERED } from '../../../domain/board/tokenConditions';
+import { CONCENTRATING, RAGING, SURRENDERED } from '../../../domain/board/tokenConditions';
 import { statusOf } from '../../../domain/board/vitalStatus';
 
 /** The conditions of the rules, in their order, each with its name and the short code its badge shows. */
@@ -20,11 +20,12 @@ export const CONDITION_IDS: readonly { id: string; name: string; code: string }[
   { id: 'petrified', name: 'Petrificado', code: 'Pe' },
 ];
 
-/** Everything a token may carry: the conditions of the rules, the surrender and the rage. */
+/** Everything a token may carry: the conditions of the rules, the surrender, the rage and the concentration. */
 export const TOKEN_CONDITIONS: typeof CONDITION_IDS = [
   ...CONDITION_IDS,
   { id: SURRENDERED, name: 'Rendido', code: 'Re' },
   { id: RAGING, name: 'En furia', code: 'Fu' },
+  { id: CONCENTRATING, name: 'Concentración', code: 'Co' },
 ];
 
 export const EXHAUSTION_NAME = 'Cansancio';

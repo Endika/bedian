@@ -61,7 +61,7 @@ describe('the form of the conditions', () => {
     expect(conditionsFormOf(orc(), { hp: 'set' })).toBeNull();
   });
 
-  test('lists the conditions in the order of the rules, the surrender and the rage, with the ones the token has ticked', () => {
+  test('lists the conditions in the order of the rules, the surrender, the rage and the concentration, with the ones the token has ticked', () => {
     const form = conditionsFormOf(
       orc({ id: 't9', conditions: ['prone', 'grappled'] }),
       'conditions',
@@ -85,6 +85,7 @@ describe('the form of the conditions', () => {
       'Petrificado',
       'Rendido',
       'En furia',
+      'Concentración',
     ]);
     expect(form?.options.filter(({ checked }) => checked).map(({ id }) => id)).toStrictEqual([
       'grappled',

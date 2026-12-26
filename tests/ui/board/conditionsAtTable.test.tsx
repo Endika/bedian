@@ -73,11 +73,11 @@ const badges = () =>
 const summary = () => document.querySelector('[id^="board-summary"]')?.textContent;
 
 describe('the conditions in the menu of the game master', () => {
-  test('are ticked in a form with the 14 conditions, the surrender, the rage and a level of exhaustion, and saved together', async () => {
+  test('are ticked in a form with the 14 conditions, the surrender, the rage, the concentration and a level of exhaustion, and saved together', async () => {
     const world = await table('gm');
     await openMenuAt(4, 4, 'Ficha de Orco');
     pick('Condiciones');
-    expect(within(form()).getAllByRole('checkbox')).toHaveLength(16);
+    expect(within(form()).getAllByRole('checkbox')).toHaveLength(17);
     expect(level().value).toBe('0');
     fireEvent.click(box('Derribado'));
     fireEvent.click(box('Cegado'));
