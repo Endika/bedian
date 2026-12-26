@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.329.0](https://github.com/Endika/bedian/compare/v0.328.0...v0.329.0) (2026-12-26)
+
+
+### Features
+
+* illustrate every spell ([065cccd](https://github.com/Endika/bedian/commit/065cccd5b327b32559b6b2211468d5afc672b223))
+
 ## [0.328.0](https://github.com/Endika/bedian/compare/v0.327.0...v0.328.0) (2026-12-26)
 
 
