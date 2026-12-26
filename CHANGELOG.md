@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.330.0](https://github.com/Endika/bedian/compare/v0.329.0...v0.330.0) (2026-12-26)
+
+
+### Features
+
+* mark on the board whoever keeps a spell up, creatures included ([8437d20](https://github.com/Endika/bedian/commit/8437d2057bec499ff1f6bedfcd665284428b9b40))
+
 ## [0.329.0](https://github.com/Endika/bedian/compare/v0.328.0...v0.329.0) (2026-12-26)
 
 
