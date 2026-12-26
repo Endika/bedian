@@ -343,6 +343,14 @@
   {
     "effects": [
       {
+        "kind": "endures"
+      }
+    ],
+    "id": "relentless-endurance"
+  },
+  {
+    "effects": [
+      {
         "kind": "reroll-ones"
       }
     ],

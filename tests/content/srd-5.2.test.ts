@@ -1056,6 +1056,7 @@ describe('classes', () => {
       'paladin-extra-attack',
       'ranger-extra-attack',
       'ranger-roving',
+      'relentless-endurance',
       'rogue-slippery-mind',
       'thaumaturge',
     ]);
@@ -1147,6 +1148,7 @@ describe('classes', () => {
       { kind: 'save-advantage', abilities: ['int', 'wis', 'cha'] },
     ]);
     expect(effects('luck')).toEqual([{ kind: 'reroll-ones' }]);
+    expect(effects('relentless-endurance')).toEqual([{ kind: 'endures' }]);
   });
 
   it.each(['dragonborn', 'tiefling'])('gives each lineage of the %s its resistance', (id) => {

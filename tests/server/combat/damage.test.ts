@@ -97,3 +97,34 @@ describe('damage to a character', () => {
     });
   });
 });
+
+describe('damage to a character that endures', () => {
+  const ENDURES = { ...NO_TEMP, endures: true };
+
+  test('leaves it at 1 and on its feet, and spends it', () => {
+    expect(hurt(srdCombat, hero(4), 6, { ...ENDURES, temporaryHitPoints: 1 })).toStrictEqual({
+      token: { id: 'hero', hpCurrent: 1, blows: [6] },
+      sheet: {
+        characterId: 'ch',
+        current: 1,
+        temporary: 0,
+        use: { counterId: 'relentless-endurance', max: 1 },
+      },
+      fell: null,
+      fainted: false,
+      endured: true,
+    });
+  });
+
+  test('is as any other when it does not drop, is killed outright or was down already', () => {
+    for (const [hp, amount] of [
+      [4, 3],
+      [4, 14],
+      [0, 2],
+    ] as const) {
+      expect(hurt(srdCombat, hero(hp), amount, ENDURES)).toStrictEqual(
+        hurt(srdCombat, hero(hp), amount, NO_TEMP),
+      );
+    }
+  });
+});

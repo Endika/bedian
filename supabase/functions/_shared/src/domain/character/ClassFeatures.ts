@@ -73,6 +73,9 @@ export type ClassFeature = {
   temporaryHitPoints?: number;
 };
 
+/** What keeps an orc at 1 hit point when it would drop to 0, by itself and once between long rests. */
+export const RELENTLESS_ENDURANCE = 'relentless-endurance';
+
 /** What a character has spent of each counter since it last rested; one it has not used is left out. */
 export type SpentFeatures = Readonly<Record<string, number>>;
 

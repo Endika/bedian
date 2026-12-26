@@ -28,6 +28,8 @@ export type CharacterCombatStats = {
   conditionSaveAdvantages: readonly string[];
   /** Whether it rolls again a 1 on a d20. */
   rerollsOnes: boolean;
+  /** Whether damage that would leave it at 0 may leave it at 1. */
+  endures: boolean;
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
@@ -74,6 +76,7 @@ export function srdCombatStats(
       ({ effect }) => effect.conditionId,
     ),
     rerollsOnes: effectsOfKind(innate, 'reroll-ones').length > 0,
+    endures: effectsOfKind(innate, 'endures').length > 0,
     resistances: [
       ...effectsOfKind(innate, 'resistance').map(({ effect }) => effect.damageTypeId),
       ...worn.flatMap((effect) => (effect.kind === 'resistance' ? [effect.damageTypeId] : [])),

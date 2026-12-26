@@ -1,6 +1,7 @@
 // Generated from src/server/combat/combatLog.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { AreaShape } from '../../domain/board/areaCells.ts';
 import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board/BoardToken.ts';
+import { RELENTLESS_ENDURANCE } from '../../domain/character/ClassFeatures.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import type { Hurt } from './damage.ts';
 import type { CombatEvent } from './ports.ts';
@@ -215,14 +216,18 @@ export function effectLines(
   );
 }
 
-/** How a creature is left by the damage it took: what it falls to, and whether it faints. */
+/** How a creature is left by the damage it took: what it falls to, and whether it faints or endures. */
 export async function fallLines(
   actor: EventActor,
-  { fell, fainted }: Pick<Hurt, 'fell' | 'fainted'>,
+  { fell, fainted, endured }: Pick<Hurt, 'fell' | 'fainted' | 'endured'>,
   token: BoardToken,
   by: BoardToken | null,
   nextId: () => Promise<string>,
 ): Promise<CombatEvent[]> {
+  if (endured) {
+    const effect = { what: 'action', actionId: RELENTLESS_ENDURANCE } as const;
+    return effectLines(actor, effect, token, null, nextId);
+  }
   const events = fell ? await effectLines(actor, { what: fell }, token, by, nextId) : [];
   if (!fainted) return events;
   const unconscious = { what: 'condition_on', conditionId: 'unconscious' } as const;

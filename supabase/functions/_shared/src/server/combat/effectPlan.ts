@@ -12,7 +12,7 @@ import { checkLines, effectLines, fallLines, groupSees } from './combatLog.ts';
 import type { CombatRollFailure, RollDice } from './combatRoller.ts';
 import { hurt } from './damage.ts';
 import { healed } from './healing.ts';
-import type { Fighters } from './ports.ts';
+import type { Fighter, Fighters } from './ports.ts';
 import { resolveSaves, type SaveResult } from './saveResolution.ts';
 import { isDying } from './standing.ts';
 
@@ -91,10 +91,12 @@ async function damage(
   damageTypeId: string | null,
 ): Promise<EffectPlanReply> {
   if (damageTypeId !== null && !isSlug(damageTypeId)) return refuse('invalid_damage_type');
-  const theirs = (await ctx.fighters.of(ctx.board, [token])).get(token.id);
+  const fighters = await ctx.fighters.of(ctx.board, [token]);
+  const { temporaryHitPoints = 0, endures }: Partial<Fighter> = fighters.get(token.id) ?? {};
   const harm = hurt(ctx.policy, token, amount, {
     crit: false,
-    temporaryHitPoints: theirs?.temporaryHitPoints ?? 0,
+    temporaryHitPoints,
+    endures,
   });
   const events = await effectLines(
     ctx.actor,
