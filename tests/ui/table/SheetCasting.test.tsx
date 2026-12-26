@@ -68,7 +68,9 @@ describe('casting from the sheet at a table that a person runs', () => {
   test('is offered only for what can be cast now, and says that it is done', async () => {
     const { rest } = await open();
     fireEvent.click(await button());
-    expect(await screen.findByText('Has lanzado Telaraña.')).toBeTruthy();
+    const note = await screen.findByText('Has lanzado Telaraña.');
+    const sheet = await screen.findByRole('heading', { name: 'Kaela' });
+    expect(note.compareDocumentPosition(sheet)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(rest.casts).toMatchObject([
       { campaignId: 't1', characterId: KAELA, spellId: 'web', level: 2 },
     ]);

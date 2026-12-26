@@ -9,8 +9,6 @@ export type Change = (edit: (character: Character) => Character) => void;
 /** Casting from the sheet, at a table that a person runs. */
 export interface Casting {
   readonly busy: boolean;
-  /** What came of the last spell, for the person to read. */
-  readonly note: string | null;
   readonly error: string | null;
   cast(spell: { readonly id: string; readonly name: string }, level: number): void;
 }

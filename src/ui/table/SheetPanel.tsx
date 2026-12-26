@@ -101,6 +101,9 @@ function RestedSheet({
           asks={asksRests}
         />
       ) : null}
+      <p class={casting.note === null ? 'visually-hidden' : 'compendium-notice'} role="status">
+        {casting.note}
+      </p>
       {behind ? (
         <div class="compendium-notice" role="status">
           <p>{RESTED_NOTE}</p>

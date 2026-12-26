@@ -159,9 +159,6 @@ export function Spells({ model, character, profile, change, casting, dirty }: Bl
       {casting === null ? null : (
         <>
           {dirty ? <p class="no-print">{CAST_AFTER_SAVING}</p> : null}
-          <p class="no-print" role="status">
-            {casting.note}
-          </p>
           {casting.error === null ? null : (
             <p class="form-error no-print" role="alert">
               {casting.error}
