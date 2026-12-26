@@ -33,17 +33,14 @@ export async function breatheOut(
   if (aimed.id === token.id || !canFight(aimed)) return { ok: false, error: 'invalid_target' };
   const { shape, feet, dc, dice, damageTypeId } = breath;
   const cells = areaCells({ shape, x: token.x, y: token.y, feet, aim: aimed }, map);
-  const caught = tokens.filter(
+  const inReach = tokens.filter(
     (one) =>
       one.id !== token.id &&
-      cells.some((code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, one) === 0) &&
-      clearLine(map, token, one),
+      cells.some((code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, one) === 0),
   );
-  if (!caught.includes(aimed)) {
-    const near = distanceFeet(map, token, aimed) <= feet;
-    const error = near && !clearLine(map, token, aimed) ? 'no_line_of_sight' : 'out_of_range';
-    return { ok: false, error };
-  }
+  if (!inReach.includes(aimed)) return { ok: false, error: 'out_of_range' };
+  const caught = inReach.filter((one) => clearLine(map, token, one));
+  if (!caught.includes(aimed)) return { ok: false, error: 'no_line_of_sight' };
   const drawn = await areaLines(
     ctx.actor,
     { shape, damageTypeId, cells, seen: ctx.seenNow() },
