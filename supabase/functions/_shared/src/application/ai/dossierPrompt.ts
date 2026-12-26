@@ -3,7 +3,7 @@ import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits.ts';
 import { DOSSIER_SECTIONS, DOSSIER_TEXT_BOUNDS } from '../../domain/campaign/dossier/parseDossier.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
 import type { MonsterIndexEntry } from '../../domain/rules/RuleProfile.ts';
-import { renderTableSettings } from './renderContext.ts';
+import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
 /** The creatures the writer may use: what the compendium of the profile lists. */

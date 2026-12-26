@@ -1,15 +1,13 @@
 import { buildContext, type ContextBudget } from '../../application/ai/buildContext';
 import { buildCompanionContext } from '../../application/ai/companionInstructions';
+import { speaksOf } from '../../application/ai/creatureTongue';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient';
-import {
-  type FoundView,
-  type PartyMember,
-  speaksOf,
-  type Turn,
-} from '../../application/ai/renderContext';
 import { describeDoors } from '../../application/ai/renderDoors';
 import { describeGround } from '../../application/ai/renderGround';
+import type { PartyMember } from '../../application/ai/renderParty';
 import { describeRooms } from '../../application/ai/renderRooms';
+import type { Turn } from '../../application/ai/renderTurns';
+import type { FoundView } from '../../application/ai/SceneView';
 import { readySpells } from '../../application/character/castSpell';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import {

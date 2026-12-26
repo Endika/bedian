@@ -9,21 +9,16 @@ import { GM_INSTRUCTIONS } from './gmInstructions';
 import { renderCombat } from './renderCombat';
 import {
   DOSSIER_UNREADABLE,
-  type PartyMember,
   renderCurrentPlace,
   renderDossier,
   renderElsewhere,
-  renderParty,
-  renderReplyLength,
-  renderRules,
-  renderScene,
-  renderSummaries,
-  renderTableSettings,
-  renderTurns,
-  type SceneView,
-  type SessionSummary,
-  type Turn,
-} from './renderContext';
+} from './renderDossier';
+import { type PartyMember, renderParty } from './renderParty';
+import { renderRules } from './renderRules';
+import { renderScene } from './renderScene';
+import { renderReplyLength, renderTableSettings } from './renderTableSettings';
+import { renderSummaries, renderTurns, type SessionSummary, type Turn } from './renderTurns';
+import type { SceneView } from './SceneView';
 import { estimateTokens, newestThatFit } from './tokenEstimate';
 
 /** Said again at the end of the scene, for the model tends to tell a walk without the call when it is only in the instructions. */

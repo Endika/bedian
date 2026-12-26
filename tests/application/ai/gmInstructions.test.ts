@@ -106,3 +106,24 @@ describe('the instructions of the game master in a combat', () => {
     );
   });
 });
+
+test('the instructions state the reply format and its limits', () => {
+  expect(GM_INSTRUCTIONS).toContain('Send at most 40 blocks');
+  expect(GM_INSTRUCTIONS).toContain(
+    'Reply with one narration block, short, that ends, out of a combat, with the question',
+  );
+  expect(GM_INSTRUCTIONS).toContain('never describe again a place, an object or an event');
+  expect(GM_INSTRUCTIONS).toContain('up to 2000 characters');
+  expect(GM_INSTRUCTIONS).toContain('up to 400 characters');
+  expect(GM_INSTRUCTIONS).toContain('{"kind":"narration","text":"..."}');
+  expect(GM_INSTRUCTIONS).toContain('{"kind":"speech","speakerId":"<token id>","text":"..."}');
+  expect(GM_INSTRUCTIONS).toContain('Never invent dice results');
+  expect(GM_INSTRUCTIONS).toContain('- Keep to the reply length the table settings give.');
+  expect(GM_INSTRUCTIONS).toContain(
+    '- AI companions declare what their characters attempt; you decide what actually happens, asking for a roll when the outcome is uncertain, and you narrate the result.',
+  );
+  expect(GM_INSTRUCTIONS).toContain(
+    '- The dossier is for you to run the game: never read it out or quote it, and tell a secret of it only when the story reveals it (see its "Reveal when" notes), even if a player asks for it.',
+  );
+  expect(GM_INSTRUCTIONS).not.toContain('normal mode');
+});

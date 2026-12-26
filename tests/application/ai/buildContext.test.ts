@@ -10,14 +10,15 @@ import {
   renderCurrentPlace,
   renderDossier,
   renderElsewhere,
-  renderParty,
+} from '../../../src/application/ai/renderDossier';
+import { renderParty } from '../../../src/application/ai/renderParty';
+import { renderRules } from '../../../src/application/ai/renderRules';
+import { renderScene } from '../../../src/application/ai/renderScene';
+import {
   renderReplyLength,
-  renderRules,
-  renderScene,
-  renderSummaries,
   renderTableSettings,
-  renderTurns,
-} from '../../../src/application/ai/renderContext';
+} from '../../../src/application/ai/renderTableSettings';
+import { renderSummaries, renderTurns } from '../../../src/application/ai/renderTurns';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import type { Dossier } from '../../../src/domain/campaign/dossier/Dossier';

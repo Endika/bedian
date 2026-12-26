@@ -1,4 +1,4 @@
-import type { SessionSummary } from '../../application/ai/renderContext';
+import type { SessionSummary } from '../../application/ai/renderTurns';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
