@@ -22,13 +22,9 @@ import { isDying, isUp } from './standing';
 import type { FlowContext, FlowReply, TurnFlow } from './turnFlow';
 import { idsFromKey } from './uuidFromKey';
 
-/**
- * The most groups of creatures that roll at the start of a combat. A person may make 60 rolls a minute and the
- * start of a combat takes one per group, so this leaves the table room for what it rolls around it.
- */
+/** A person may make 60 rolls a minute and each group takes one, leaving room for others. */
 export const MAX_GROUPS = 40;
 
-/** What is drawn to break a tie that nothing else breaks. */
 const TIEBREAK_MAX = 1_000_000;
 
 export type StartError =
@@ -66,7 +62,7 @@ export type StartHandlerDeps = BeginDeps & {
   flow: TurnFlow;
 };
 
-/** Who starts the combat: the lines name `actor`, and `startedBy` is the person, none when the AI does. */
+/** `startedBy` is null when the AI starts it. */
 export type Beginner = { actor: EventActor; startedBy: string | null };
 
 export type BeginReply =
@@ -74,7 +70,6 @@ export type BeginReply =
 
 export type StartRequest = Pick<StartBody, 'campaignId' | 'requestKey' | 'tokenIds' | 'surprised'>;
 
-/** Who plays each token of a campaign: a companion from its seat, a character with an owner, and the game master the rest. */
 export async function playingOf(
   seats: CastSeats,
   campaignId: string,
@@ -92,7 +87,7 @@ export async function playingOf(
   };
 }
 
-/** Each group rolls its initiative as the owner of the campaign, under the next keys of the request. */
+/** Rolled as the campaign owner under the request's next keys. */
 export async function rollGroups(
   { fighters, roller }: Pick<BeginDeps, 'fighters' | 'roller'>,
   policy: CombatPolicy,
@@ -124,17 +119,7 @@ export async function rollGroups(
   return { ok: true, groups: rolled };
 }
 
-/**
- * Begins the combat of a table without settling its first turn: the creatures named, which must be on the active
- * board, roll initiative (identical creatures once, together), the order is kept, and the answer carries what the
- * first turn is settled with, which the caller does when it is ready (see `createStartHandler`). The dice are the
- * server's, rolled as the owner of the campaign with keys that come from the request, so asking again meets the same
- * rolls and the same combat. Nothing is taken from the request but the ids of the tokens and which of them are
- * surprised.
- *
- * A token that is fallen or dead is refused, not left out: the game master said who fights. There must be a foe
- * on its feet. A character that is dying or stable may be in the order, and takes no turn until it is up.
- */
+/** Keyed dice, so a retry meets the same combat. A fallen token is refused. */
 export function createCombatBegin(deps: BeginDeps) {
   const { store, combats, seats, combatFor, rng, sha256 } = deps;
 
@@ -216,10 +201,6 @@ export function createCombatBegin(deps: BeginDeps) {
   };
 }
 
-/**
- * Starts the combat of a table, for its game master, and passes the turn to whoever is first, settling a character
- * that begins its turn dying. See `createCombatBegin` for the rest.
- */
 export function createStartHandler(deps: StartHandlerDeps) {
   const { roles, combats, flow } = deps;
   const begin = createCombatBegin(deps);

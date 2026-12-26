@@ -2,7 +2,7 @@ import type { RollOutcome } from '../../domain/dice/RollOutcome';
 import type { RollEvents, RollSecrets } from '../dice/ports';
 import type { RollError, RollReply } from '../dice/rollHandler';
 
-/** The rolls of a combat leave nothing in the record: the line of the combat says it all. */
+/** The combat line says it all. */
 export const silentRollEvents: RollEvents = {
   rolled: async () => {},
   revealed: async () => {},
@@ -12,19 +12,19 @@ export type CombatRoll = {
   id: string;
   spec: string;
   total: number;
-  /** What the kept d20 showed, or 0 when the roll has none. */
+  /** 0 when the roll has no d20. */
   natural: number;
 };
 
 export type CombatRollRequest = {
   campaignId: string;
-  /** The person who rolls; the owner of the campaign, so the same action always meets the same roll. */
+  /** The campaign owner, so the same action always rolls the same. */
   rollerId: string;
   requestKey: string;
   spec: string;
-  /** What the group reads in the dice log: nothing that gives away a creature it cannot see. */
+  /** Must give away no creature the group cannot see. */
   purpose: string;
-  /** Whether the group reads the roll; a roll only the game master reads is sealed. */
+  /** A 'gm' roll is sealed. */
   visibility: 'public' | 'gm';
 };
 
@@ -45,11 +45,7 @@ type RollHandler = (userId: string, body: unknown) => Promise<RollReply>;
 const naturalOf = (outcome: RollOutcome): number =>
   outcome.dice.find(({ sides, discarded }) => sides === 20 && !discarded)?.value ?? 0;
 
-/**
- * Rolls for a combat through the roll handler and gives back what the combat needs: the total and the
- * natural d20. A sealed roll is read from its secret. Asking again with the same key gives the same roll,
- * but one that was made for another notation is a `conflict`.
- */
+/** The same key with another notation is a `conflict`. */
 export function createCombatRoller(deps: {
   roll: RollHandler;
   secrets: RollSecrets;
@@ -71,7 +67,6 @@ export function createCombatRoller(deps: {
   };
 }
 
-/** Rolls for one act, under the next key of it. */
 export type RollDice = (request: {
   spec: string;
   purpose: string;

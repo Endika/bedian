@@ -2,7 +2,6 @@ import type { GridMap } from '../../domain/board/GridMap';
 import { propById } from '../../domain/board/propCatalog';
 import type { NarrationBlock, ToolCall } from './gmPorts';
 
-/** The objects of a map as something to name, for a proposal that sends somebody beside one. */
 export const namedObjects = ({ props = [] }: Pick<GridMap, 'props'>) =>
   props.map(({ id, propId }) => ({
     id,
@@ -10,10 +9,7 @@ export const namedObjects = ({ props = [] }: Pick<GridMap, 'props'>) =>
     characterId: null,
   }));
 
-/**
- * The names, by token id, of the tokens that a proposal has speak or move, and by character id of who it gives something to, so that the gm reads
- * who is who and the table reads who spoke.
- */
+/** Names by token id of who speaks or moves, and by character id of who is given something. */
 export function namesOf(
   tokens: readonly { id: string; label: string; characterId: string | null }[],
   blocks: readonly NarrationBlock[],

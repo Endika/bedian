@@ -27,35 +27,30 @@ import { isUp } from './standing';
 import type { FlowContext, FlowFailure, State } from './turnFlow';
 import { idsFromKey } from './uuidFromKey';
 
-/** The farthest an effect reaches around its caster or beyond its area, in feet. */
 const MAX_REACH_FEET = 60;
 
-/** When a turn is hit by an effect that lasts: as it begins or as it ends. */
 export type TurnEdge = 'start' | 'end';
 
-/** Whom an effect reaches: some creatures by name, those in an area or this near to it, or those this near to its caster. */
 type Reach =
   | { targetIds: readonly string[] }
   | { area: AreaTemplate; beyondFeet: number }
   | { aroundFeet: number };
 
-/** What a spell that is kept up does, turn after turn, to whoever begins or ends a turn within its reach. */
 export type LastingEffect = {
-  /** What it is called in the record. */
+  /** The name in the record. */
   name: string;
   when: TurnEdge;
-  /** The save it asks for; null for one that hurts with none. */
+  /** Null hurts with no save. */
   save: { abilityId: 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha'; dc: number } | null;
   damage: { dice: string; damageTypeId: string } | null;
   halfOnSuccess: boolean;
-  /** The condition a failure gives. */
+  /** Given on a failure. */
   conditionId: string | null;
   reach: Reach;
-  /** Whom it never touches. */
+  /** Never touched. */
   spares: readonly string[];
 };
 
-/** An effect with the token of the creature that keeps it up. */
 export type KeptEffect = { casterId: string; effect: LastingEffect };
 
 const named = fields({ targetIds: between(1, MAX_TARGETS, uuid) });
@@ -85,17 +80,15 @@ const lastingEffect: Parser<LastingEffect> = where(
   ({ damage, conditionId }) => damage !== null || conditionId !== null,
 );
 
-/** An effect as it is sent or stored, or null when it is not one. */
+/** Null when it is not one. */
 export const readLastingEffect = reader(lastingEffect);
 
 export type LastingStore = {
-  /** What the creatures of a board keep up. */
   of(tokenIds: readonly string[]): Promise<KeptEffect[]>;
-  /** Leaves `effect` as the one its caster keeps up, in place of the one before; says whether it concentrates on a spell. */
+  /** Replaces the caster's effect; true if it concentrates on a spell. */
   keep(kept: KeptEffect): Promise<boolean>;
 };
 
-/** Whether an effect reaches a creature where it stands now. */
 export function reaches(
   map: GridMap,
   { reach: whom, spares }: LastingEffect,
@@ -121,19 +114,15 @@ export type LastingDeps = {
   effects: Pick<LastingStore, 'of'>;
 };
 
-/** For an effect that asks for no save: nobody rolls, so its ability is never looked at. */
+/** With no save nobody rolls, so the ability is never looked at. */
 const NO_SAVE = { abilityId: 'con', dc: null } as const;
 
-/** The most an effect is tried again when the board moved under it. */
+/** When the board moved under it. */
 const ATTEMPTS = 2;
 
 type Hit = 'none' | 'done' | 'moved' | FlowFailure;
 
-/**
- * What the spells that are kept up do as the turn of some creatures begins or ends. Each is worked out on its own, on the
- * board as it is then, with keys that come from the combat, the round, the caster and the creature and not from the
- * request, so a turn that is passed again never hurts twice.
- */
+/** Keys come from combat and round, so a turn passed again never hurts twice. */
 export function createLastingEffects(deps: LastingDeps) {
   const { store, combats, fighters, roller, sha256, effects } = deps;
 
@@ -204,7 +193,6 @@ export function createLastingEffects(deps: LastingDeps) {
     return 'unavailable';
   }
 
-  /** Whether anything was done to the creatures of the slot, or that the turn is no longer that one, or why it could not be. */
   return async (
     ctx: FlowContext,
     combat: State['combat'],

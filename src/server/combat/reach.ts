@@ -7,11 +7,7 @@ import { shadowcast } from '../../domain/board/visibility/shadowcast';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import { isUp } from './standing';
 
-/**
- * Whether one creature can see a cell of the other along a line the walls leave open: closed, locked and secret
- * doors block it as walls do, and windows, open doors, terrain and other creatures do not. The map is the whole one, so
- * a secret door stops it whether the group knows of it or not.
- */
+/** A secret door blocks too, even one the group does not know. */
 export function clearLine(map: GridMap, from: Footprint, to: Footprint): boolean {
   const opacity = buildOpacity(map, SIGHT_SCALE);
   const targets = footprintCells(to);
@@ -21,10 +17,7 @@ export function clearLine(map: GridMap, from: Footprint, to: Footprint): boolean
   });
 }
 
-/**
- * Whether a hostile creature that can act stands within 5 feet of `of`: what makes a shot with a bow clumsy. Copies
- * and the scenery are not creatures that fight, and a creature is hostile to the other side.
- */
+/** Makes a bow shot clumsy (5 feet); copies and scenery do not count. */
 export function hostileNearby(
   map: Pick<GridMap, 'cellFeet'>,
   of: BoardToken,

@@ -20,11 +20,7 @@ export type RevealHandlerDeps = {
   visionFor: ByProfile<VisionPolicy>;
 };
 
-/**
- * Uncovers a disguised token for the game master of its campaign: from then on the group is shown its
- * truth and the server keeps no secret of it. A token with no disguise has nothing to uncover
- * (`invalid_request`). The sight of the party is worked out again with the token as it is.
- */
+/** The server then keeps no secret of it; no disguise is `invalid_request`. */
 export function createRevealHandler({ store, roles, visionFor }: RevealHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RevealReply> => {
     const request = parseRemoveBody(body);

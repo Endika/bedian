@@ -20,18 +20,11 @@ export type PlaceManyHandlerDeps = {
   roster: CastRoster;
   bestiary: Bestiary;
   visionFor: ByProfile<VisionPolicy>;
-  /** The slugs of the ambient scripts a token may carry. */
   ambientScripts: ReadonlySet<string>;
-  /** The id of a token that is new. */
   newId(): string;
 };
 
-/**
- * Puts several new tokens on a board for the game master of its campaign, as a paste does: all of them
- * or none. Each is made as `createPlaceHandler` makes one, and none may lie on a token of the board or
- * on another of the batch. The party's sight is worked out once with all of them there, so that the
- * fog clears at one stroke, and saved with them in one write that moves the version once.
- */
+/** All or nothing, with no overlap, one sight update and one version move. */
 export function createPlaceManyHandler({
   store,
   roles,

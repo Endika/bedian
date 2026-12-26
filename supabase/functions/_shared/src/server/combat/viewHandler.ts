@@ -15,27 +15,23 @@ import { type Member, type Slot, slotsOf } from './turnOrder.ts';
 export type ViewError =
   'invalid_request' | 'campaign_not_found' | 'forbidden' | 'player_not_found' | 'unavailable';
 
-/** What a creature has left of its turn; the game master and the one who plays it are told. */
 export type Resources = TurnResources;
 
-/**
- * A slot of the order as one viewer is told it. What the viewer does not see is a bare slot: no name, no side, no
- * ids, no count and no number of initiative.
- */
+/** An unseen slot is bare: no name, side, ids, count or initiative. */
 export type CombatEntry = {
   position: number;
   initiative: number | null;
   current: boolean;
-  /** Null for a slot the viewer does not see: «Desconocido». */
+  /** Null for an unseen slot, shown as «Desconocido». */
   label: string | null;
   side: TokenSide | null;
   tokenIds: string[];
-  /** How many of the slot the viewer sees. */
+  /** How many the viewer sees. */
   count: number;
   mine: boolean;
-  /** Who plays the slot; null for one the viewer does not see. */
+  /** Null for an unseen slot. */
   controller: Controller | null;
-  /** What the first creature of the slot has left; `creatures` says it of each. */
+  /** The first creature's; `creatures` has each one's. */
   resources?: Resources;
   creatures?: { tokenId: string; resources: Resources }[];
 };
@@ -65,13 +61,7 @@ const unseen = (slot: Slot, current: boolean): CombatEntry => ({
   controller: null,
 });
 
-/**
- * What the server tells a person of the combat of a table: the order, who has the turn, and what the person's own
- * creatures have left of theirs. Anyone of the table may ask. The game master may ask as `'gm'` for the truth, as
- * the group, or as any player or seat holder; a player is told what the group sees and nothing else. What the
- * group does not see is a bare slot, and what is seen goes under the face of the creature (its disguise's name
- * and side). It writes nothing.
- */
+/** Only the game master may ask as anyone but themselves. */
 export function createViewHandler(deps: ViewHandlerDeps) {
   const { store, roles, seats, combats, fighters, combatFor } = deps;
 

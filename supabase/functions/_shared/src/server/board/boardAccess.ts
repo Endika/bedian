@@ -4,10 +4,7 @@ import type { BoardReader, CampaignRoles, LoadedBoard, SeatHolders } from './por
 
 type Deps = { store: BoardReader; roles: CampaignRoles };
 
-/**
- * A board and the role of the person in its campaign, or null when there is none for them: they are not of the
- * campaign, or play in it and the board is not the active one.
- */
+/** Null when they are not of the campaign, or play in it and the board is not the active one. */
 export async function boardFor(
   { store, roles }: Deps,
   userId: string,
@@ -18,7 +15,6 @@ export async function boardFor(
   return board && role && (role === 'gm' || board.active) ? { board, role } : null;
 }
 
-/** The board, if the person is the game master of its campaign. */
 export async function boardOfGm(
   { store, roles }: Deps,
   userId: string,
@@ -28,10 +24,7 @@ export async function boardOfGm(
   return board && (await roles.roleOf(board.campaignId, userId)) === 'gm' ? board : null;
 }
 
-/**
- * The board a game master works on, if the person is the game master of its campaign and the board is
- * still at `version`. Anyone else is told the board is not there, so a player learns nothing from the answer.
- */
+/** Anyone else is told the board is not there, so a player learns nothing. */
 export async function loadBoardForGm(
   store: BoardReader,
   roles: CampaignRoles,
@@ -46,7 +39,7 @@ export async function loadBoardForGm(
   return board.version === version ? { ok: true, board } : { ok: false, error: 'stale_version' };
 }
 
-/** Whether a board can be seen as `viewer`: the game master, the party, or a person of the campaign who plays in it or holds a seat. */
+/** `viewer`: the game master, the party, or a person who plays in the campaign or holds a seat. */
 export const canBeSeenAs = async (
   { roles, seats }: { roles: CampaignRoles; seats: SeatHolders },
   campaignId: string,

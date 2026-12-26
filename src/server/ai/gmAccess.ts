@@ -1,6 +1,5 @@
 import type { BoardReader, CampaignRoles } from '../board/ports';
 
-/** Whether the person is a game master of the campaign and the board is the campaign's. */
 export async function isGameMasterOfBoard(
   deps: { roles: CampaignRoles; boards: BoardReader },
   userId: string,

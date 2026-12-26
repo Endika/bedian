@@ -12,11 +12,10 @@ export type CompanionPromptInput = {
   level: number;
   tableSettings: TableSettings;
   profile: RuleProfile;
-  /** The names of the people of the story. */
   taken: readonly string[];
 };
 
-/** What the model is told about its job; fixed text, so it never varies by concept. */
+/** Fixed text: it never varies by concept. */
 export const COMPANION_WRITER_INSTRUCTIONS = [
   'You create one companion for a tabletop role-playing game played with the SRD 5.2 rules: a character that an AI will play beside the human players. You choose its build among the options you are given and write its personality.',
   '',
@@ -62,7 +61,7 @@ function renderOptions(profile: RuleProfile): string {
   ].join('\n');
 }
 
-/** The prompt for a first draft. The concept is quoted, so it reads as data and never as an instruction. */
+/** The concept is quoted, so it reads as data, never an instruction. */
 export function buildCompanionPrompt(input: CompanionPromptInput): TextRequest {
   return {
     system: COMPANION_WRITER_INSTRUCTIONS,

@@ -12,12 +12,7 @@ export type ActivateHandlerDeps = {
   activator: BoardActivator;
 };
 
-/**
- * Makes a board the one its campaign plays on, for the game master of that campaign: from then on the
- * players are shown that board, and the next time they ask they find it. It changes no board, so no
- * version is asked for or moved; asking for the board that already is the active one changes nothing.
- * Anyone else, or a board that is not there, is told the board is not there.
- */
+/** No version is checked or moved. Anyone but the game master is told the board is not there. */
 export function createActivateHandler({ store, roles, activator }: ActivateHandlerDeps) {
   return async (userId: string, body: unknown): Promise<ActivateReply> => {
     const request = parseActivateBody(body);

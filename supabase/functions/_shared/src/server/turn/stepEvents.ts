@@ -2,10 +2,7 @@
 import type { NarrationBlock } from '../ai/gmPorts.ts';
 import type { StepActor, StepEvent } from './turnPorts.ts';
 
-/**
- * The lines of the record that the blocks of a step make. A voice is a `speech` line with the token
- * that speaks and its name; one whose token has no name to show is kept as narration, never lost.
- */
+/** A speaker with no name to show is kept as narration. */
 export function eventsOf(
   blocks: readonly NarrationBlock[],
   actor: StepActor,

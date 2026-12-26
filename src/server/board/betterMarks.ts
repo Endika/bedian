@@ -8,14 +8,11 @@ const marksBy = (stored: readonly StoredMark[], tokenId: string): Map<string, St
 const placesOf = (hiders: readonly Zone[]): Map<string, readonly number[]> =>
   new Map(hiders.map(({ id, cells }) => [id, cells]));
 
-/** Whether a creature that hides stands now where the token did not notice it; a zone of the map has no place to compare. */
+/** A zone of the map has no place to compare. */
 const isElsewhere = (mark: StoredMark, place: readonly number[] | undefined): boolean =>
   place !== undefined && String(place) !== String(mark.cells);
 
-/**
- * What of `noticed` is worth writing for a token: each zone it scored better in than the mark it already has for it, if
- * any, and each of `hiders` that it notices in another place, whose mark keeps the best score and takes the new place.
- */
+/** A hider seen elsewhere keeps its best score. */
 export function betterMarks(
   noticed: readonly ZoneNotice[],
   stored: readonly StoredMark[],
@@ -32,7 +29,6 @@ export function betterMarks(
   });
 }
 
-/** Whether any of `noticed` is a zone the token meets the difficulty of now and had not before, or one of `hiders` in another place. */
 export function foundNew(
   noticed: readonly ZoneNotice[],
   stored: readonly StoredMark[],

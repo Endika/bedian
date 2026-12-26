@@ -16,12 +16,7 @@ export type SecretActHandlerDeps = {
   finish: TrapFinisher;
 };
 
-/**
- * What the game master does to a zone that hides something: rearms or disarms a trap, marks a zone as found by the
- * tokens of the party, or finishes the effect of a trap that went off and was not written (a server that fell
- * between the two). A trap is only a zone that says what it does; marking needs a zone with a difficulty. Nobody
- * but the game master of the board's campaign may, and nobody else is told that the board is there.
- */
+/** `finish` recovers an effect lost when a server fell between the two writes. */
 export function createSecretActHandler({ store, roles, states, finish }: SecretActHandlerDeps) {
   return async (userId: string, body: unknown): Promise<SecretActReply> => {
     const request = parseSecretActBody(body);

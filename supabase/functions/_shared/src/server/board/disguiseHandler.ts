@@ -23,18 +23,10 @@ export type DisguiseHandlerDeps = {
   store: BoardReader & TokenWriter;
   roles: CampaignRoles;
   visionFor: ByProfile<VisionPolicy>;
-  /** The names of the stock portraits a cover may show. */
   portraits: ReadonlySet<string>;
 };
 
-/**
- * Makes a token show the group another name, side and portrait (the innkeeper who is a doppelganger) for the game
- * master of its campaign. The truth stays with the token on the server and in the answer to the game
- * master; what players read is the cover alone. Only a foe or a neutral wears one, and only a token
- * that is no character, has no copies and is no copy: the sight of the party is worked out again, as a
- * cover of another side is a different thing to watch. Covering what is covered already changes the cover,
- * and asking for the cover it has writes nothing.
- */
+/** Players read only the cover; the truth stays with the server and the GM. */
 export function createDisguiseHandler({ store, roles, visionFor, portraits }: DisguiseHandlerDeps) {
   return async (userId: string, body: unknown): Promise<DisguiseReply> => {
     const request = parseDisguiseBody(body, portraits);

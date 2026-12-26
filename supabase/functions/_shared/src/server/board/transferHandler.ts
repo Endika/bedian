@@ -40,14 +40,10 @@ export type TransferHandlerDeps = {
   roles: CampaignRoles;
   parties: PartyLocator;
   visionFor: ByProfile<VisionPolicy>;
-  /** The id of a light that is new. */
   newId(): string;
 };
 
-/**
- * The tokens that go with the party: its own, the people of the story among `companionIds` (never a foe), and the
- * copies of them, which cannot stand apart from what they copy.
- */
+/** Copies go too, as they cannot stand apart from their original. */
 const goesWithParty = (
   tokens: readonly BoardToken[],
   companionIds: readonly string[],
@@ -58,7 +54,7 @@ const goesWithParty = (
   return tokens.filter((token) => party.has(token.id) || party.has(token.copyOf));
 };
 
-/** Those of `companionIds` that `there` has nobody of the same name of: whoever is there already need not come too. */
+/** By name: whoever is there already need not come. */
 function absentFrom(
   there: readonly BoardToken[],
   from: readonly BoardToken[],
@@ -70,32 +66,17 @@ function absentFrom(
     .map(({ id }) => id);
 }
 
-/** A token of someone's: the party of a table, as opposed to the unowned placeholders a library map may bring. */
+/** Unowned party tokens with no character are placeholders from a library map. */
 export const isRealParty = (token: BoardToken): boolean =>
   looksForParty(token) && (token.ownerId !== null || token.characterId !== null);
 
-/**
- * The cell of `to` that the party comes in by from `from`, which it left by `leftAt`: the way between the two if it has gone
- * from one to the other, else the side that faces it (`wayInFrom`) when it has been there; none on its first visit.
- */
+/** Undefined on a first visit. */
 const comingFrom = (to: LoadedBoard, from: LoadedBoard, leftAt: Cell): Cell | undefined =>
   passageTo(to.map, from.id) ??
   (to.map.passages ? wayInFrom(to.map, from.map, leftAt) : null) ??
   undefined;
 
-/**
- * Takes the party to the board the request names, for the game master of their campaign, in one step: the
- * tokens keep their ids, so their light, size, cover, owner, character, hidden flag and copies go with them,
- * and only their cells change. The people of the story the request names go along, but for those the new board has already. The party keeps its formation, closed up if it was scattered, by the way that joins the two boards (`comingFrom`) and else at the entrance (`planArrivalOn`),
- * but every token stands on ground a creature can stand on and all of them in one walkable region, the one
- * nearest to there that has room (`planArrival`): the rest take the nearest free cell of it, so nobody
- * arrives inside rock or cut off from the others. Nothing of the new board is taken off: the placeholders a
- * library map brought stay where they are; with no region that has room for everybody the answer is `no_room`.
- * Both boards must be at the version read: the new one at the version sent, the old one as found. The old
- * board is the one the caller says the group is on, if it is of the same campaign and holds real party
- * tokens (an owner or a character); otherwise the board of the campaign that does and was touched last. When
- * the party is split over several boards the answer says how many others still hold some of it.
- */
+/** All arrive on standable ground in one region, else `no_room`. */
 export function createTransferHandler({
   store,
   roles,

@@ -16,7 +16,6 @@ import type {
   TokenChange,
 } from './ports.ts';
 
-/** What one creature came to under a saving throw. */
 export type SaveResult = {
   tokenId: string;
   /** Null when it failed without rolling. */
@@ -27,10 +26,9 @@ export type SaveResult = {
   fell?: Fall;
 };
 
-/** What a target saves against; with no difficulty, nobody rolls and everybody takes it whole. */
+/** With no `dc` nobody rolls and all take it whole. */
 export type Save = Omit<FighterSave, 'id' | 'dc'> & { dc: number | null };
 
-/** What a saving throw is worked out with: the rules, the means to roll and to name the lines. */
 export type SaveContext = {
   actor: EventActor;
   policy: CombatPolicy;
@@ -48,7 +46,7 @@ export type SaveOutcome = {
 type Dealt = { damageTypeId: string; total: number };
 type Rolled<T> = ({ ok: true } & T) | { ok: false; error: CombatRollFailure };
 
-/** What the effect throws at every target, rolled once for all of them. */
+/** Rolled once for all targets. */
 async function rollDamage(
   ctx: SaveContext,
   damage: readonly DamageRoll[],
@@ -77,7 +75,6 @@ async function rollDamage(
 type Target = { token: BoardToken; fighter: Fighter; dodging: boolean };
 type Thrown = Pick<SaveResult, 'total' | 'natural' | 'outcome'>;
 
-/** The saving throw of one target, with the lines of its roll when there is one. */
 async function rollSave(
   ctx: SaveContext,
   { token, fighter, dodging }: Target,
@@ -121,7 +118,6 @@ async function rollSave(
 const takenOf = (total: number, failed: boolean, halfOnSuccess: boolean) =>
   failed ? total : halfOnSuccess ? Math.floor(total / 2) : 0;
 
-/** What the effect does to one target that threw `thrown`, and the lines that tell it. */
 async function suffer(
   ctx: SaveContext,
   { token, fighter }: Target,
@@ -176,12 +172,7 @@ async function suffer(
   };
 }
 
-/**
- * The saving throw of several creatures against one effect, for the game master: the damage is rolled once and each
- * target rolls its own save; a failure takes all of it, a success half or nothing. A creature that fails without a roll
- * (paralysed, say) takes the failure as it is. `source` is the creature that causes it, or null for a trap or a ruling.
- * Nothing is written here.
- */
+/** `source` is null for a trap or a ruling. Writes nothing. */
 export async function resolveSaves(
   ctx: SaveContext,
   fighters: ReadonlyMap<string, Fighter>,
@@ -189,7 +180,6 @@ export async function resolveSaves(
     save: Save;
     source: BoardToken | null;
     targets: readonly BoardToken[];
-    /** Whether a target is dodging; left out, none is. */
     dodging?(tokenId: string): boolean;
   },
 ): Promise<Rolled<SaveOutcome>> {

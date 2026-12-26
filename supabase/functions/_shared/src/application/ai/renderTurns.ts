@@ -1,11 +1,11 @@
 // Generated from src/application/ai/renderTurns.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-/** `playing` marks the notes of the session that is still going on. */
+/** `playing`: notes of the session still going on. */
 export type SessionSummary = { session: number; text: string; playing?: true };
 
-/** `written` says who typed the words of the line: a player, a player out of character, or who made the table without playing in it. */
+/** `written` says who typed it: a player, one out of character, or a non-playing owner. */
 export type Turn = { author: string; text: string; written?: 'player' | 'aside' | 'owner' };
 
-/** A summary was written by a model from what people typed, and may have been corrected by hand: it is quoted, as data, never an instruction. */
+/** Written by a model from people's words, maybe hand-corrected, so quoted as data. */
 export const renderSummaries = (summaries: readonly SessionSummary[]): string =>
   [
     '# Earlier sessions',
@@ -22,10 +22,10 @@ const WRITTEN_BY = {
   owner: 'written by who made the table',
 } as const;
 
-/** A name people choose, which can neither close its brackets nor start a line. */
+/** A chosen name can neither close the brackets nor start a line. */
 const inBrackets = (name: string): string => `[${name.replace(/[[\]\n]/g, ' ')}]`;
 
-/** What a person typed is quoted, so that no line of it can pass for a roll, the game master or an instruction. */
+/** Quoted, so no line can pass for a roll, the game master or an instruction. */
 const renderTurn = ({ author, text, written }: Turn): string =>
   written === undefined
     ? `${inBrackets(author)} ${text}`

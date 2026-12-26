@@ -11,10 +11,7 @@ import type { BoardReader, CampaignRoles, FogStore, SeatHolders } from './ports.
 
 export type ViewError = 'invalid_request' | 'board_not_found' | 'player_not_found' | 'unavailable';
 
-/**
- * What a player is sent of a board. `map` and `fog` are written by `encode`, as the web app reads them
- * back; `viewer` is `'party'` or the id of the player the view was asked for.
- */
+/** `map` and `fog` are encoded as the web app reads them; `viewer` is `'party'` or a player id. */
 export type ViewReply =
   | {
       ok: true;
@@ -36,15 +33,7 @@ export type ViewHandlerDeps = {
   encode: { map(map: GridMap): unknown; fog(fog: FogMemory): string };
 };
 
-/**
- * Answers with what the server sends a player of a campaign: the map as players hold it
- * (`projectMapForPlayers`) with the lights of what the party has explored, the fog the party remembers and the tokens a player is shown
- * (`tokensFor`), the same functions the move and the door answer with. The game master may ask as the
- * party or as any player of the campaign, or anyone holding a person seat of it, the game master included; a player may ask only as the party, which is what they see,
- * and only of the active board of the campaign: the others are the game master's to prepare.
- * The game master may also ask as `'gm'`: the whole map, secrets included, and every token, over the
- * fog of the party. Anyone else, or a board that is not there, gets `board_not_found`. It writes nothing.
- */
+/** A player only as the party, of the active board; `'gm'` sees everything. */
 export function createViewHandler({ store, roles, seats, visionFor, encode }: ViewHandlerDeps) {
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
@@ -60,7 +49,7 @@ export function createViewHandler({ store, roles, seats, visionFor, encode }: Vi
     }
     const vision = visionFor(board.profileId);
     if (!vision) return { ok: false, error: 'unavailable' };
-    // Neither 'party' nor 'gm' is anyone's id, so a view as one of them carries no token.
+    // 'party' and 'gm' are nobody's id, so those views carry no token.
     const viewerPerson = role === 'player' ? userId : request.viewer;
     const fog = await store.loadFog(board.id, board.map.width, board.map.height);
     return {

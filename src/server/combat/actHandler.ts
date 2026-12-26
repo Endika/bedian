@@ -23,7 +23,7 @@ export type ActReply =
       ok: true;
       round: number;
       position: number;
-      /** Set when the same request had been made before, which is not made again. */
+      /** Set when the same request was made before and is not redone. */
       replayed?: true;
       attack?: AttackResult;
       saves?: SaveResult[];
@@ -42,7 +42,7 @@ export type ActCoreDeps = {
 
 export type ActHandlerDeps = ActCoreDeps & { roles: CampaignRoles };
 
-/** Who acts and how it is written down: the lines name `actor`, and a seat that is not the game master's reaches only the creatures it `controls`. */
+/** A seat that is not the game master's reaches only the creatures it `controls`. */
 export type ActSeat =
   | { role: 'gm'; actor: EventActor }
   | { role: 'player'; actor: EventActor; controls(member: Member): boolean };
@@ -58,18 +58,10 @@ async function planOf(context: SaveContext, act: Act): Promise<PlanReply<Planned
     : planned;
 }
 
-/** The most times an act is worked out again because the board moved while it was. */
+/** When the board moves during the act. */
 const ATTEMPTS = 2;
 
-/**
- * What a creature does in its turn, for the seat that plays it (a person who owns it, the game master, the AI or a
- * companion): the creature must be of the slot whose turn it is, so a seat that is not the game master's and
- * names a creature it does not control, or that is not in turn, is told `not_your_turn` and nothing else. The whole
- * act is worked out against the combat as it is, rolled as the owner of the campaign with keys that come from the
- * request, and written once with what it spends of the turn: asking again with the same key writes nothing and says
- * so, and if the board moved while it was worked out it is worked out again from the start, with the same keys and
- * so the same dice.
- */
+/** Dice are keyed by the request, so a retry or a moved board rolls the same. */
 export function createActCore(deps: ActCoreDeps) {
   const { combats, fighters, flow, roller, combatFor, visionFor, sha256 } = deps;
 
@@ -142,7 +134,6 @@ export function createActCore(deps: ActCoreDeps) {
   };
 }
 
-/** What a creature does in its turn, for the person who owns it or the game master; see `createActCore`. */
 export function createActHandler(deps: ActHandlerDeps) {
   const { roles, combats } = deps;
   const act = createActCore(deps);

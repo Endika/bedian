@@ -14,14 +14,7 @@ export type NewTokensError =
 
 const REFUSALS = { out_of_bounds: 'out_of_bounds', occupied: 'cell_occupied' } as const;
 
-/**
- * The tokens a game master asks to put on a board, as the server makes them: with an id of its own, the
- * size of the category, no light and not seen by the party, which is for the sight to
- * say. Every owner must be a player of the campaign, the board must have room for all of them, and
- * each must lie wholly on the map and on neither a token of the board nor one of the others: one that
- * cannot refuses them all. A token may be made from a character (`readyTokens`). The tokens of the board named in `ignoring` (the ones a cut takes away
- * once these are placed) are not in the way. The ground under them is the game master's to choose.
- */
+/** All or nothing; tokens in `ignoring` (about to be cut) are not in the way. */
 export async function makeNewTokens(
   board: LoadedBoard,
   { roles, roster, bestiary }: { roles: CampaignRoles; roster: CastRoster; bestiary: Bestiary },
@@ -35,7 +28,7 @@ export async function makeNewTokens(
   for (const token of wanted) {
     if (token.ownerId === null) continue;
     const role = await roles.roleOf(board.campaignId, token.ownerId);
-    // The owner of a token made from a character is the one the server found in its seat: the game master for a seat of the AI.
+    // A character token's owner is its seat's, the GM for an AI seat.
     const fits = role === 'player' || (role === 'gm' && token.characterId !== null);
     if (!fits) return { ok: false, error: 'owner_not_player' };
   }

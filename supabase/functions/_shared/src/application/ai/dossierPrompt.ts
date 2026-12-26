@@ -6,7 +6,6 @@ import type { MonsterIndexEntry } from '../../domain/rules/RuleProfile.ts';
 import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
-/** The creatures the writer may use: what the compendium of the profile lists. */
 export type CreatureRef = Pick<MonsterIndexEntry, 'name' | 'challengeRating'>;
 
 export type DossierPromptInput = {
@@ -16,7 +15,7 @@ export type DossierPromptInput = {
   creatures: readonly CreatureRef[];
 };
 
-/** A thing wrong with a draft, said so that the model can fix it. */
+/** Said so the model can fix it. */
 export type DraftIssue = { path: string; reason: string; detail?: string };
 
 const range = ({
@@ -41,7 +40,6 @@ const SECTION_ABOUT = {
   secrets: 'what the group can find out, and "revealWhen" says what makes them find it',
 } as const satisfies Record<keyof typeof DOSSIER_SECTIONS, string>;
 
-/** What the model links in each section, besides its texts. */
 const SECTION_LINKS: Partial<Record<keyof typeof DOSSIER_SECTIONS, string>> = {
   scenes: ', "placeIds", "npcIds", "treasureIds"',
   npcs: ', "portrait"',
@@ -58,7 +56,7 @@ const sectionLine = (name: keyof typeof DOSSIER_SECTIONS): string => {
 
 const SECTION_NAMES = Object.keys(DOSSIER_SECTIONS) as (keyof typeof DOSSIER_SECTIONS)[];
 
-/** What the model is told about its job; fixed text, so it never varies by request. */
+/** Fixed text: it never varies by request. */
 export const DOSSIER_INSTRUCTIONS = [
   'You write the dossier of a campaign for a tabletop role-playing game played with the SRD 5.2 rules: what the game master knows and the players do not. The game master will read and change it before the group plays.',
   '',
@@ -84,17 +82,17 @@ const FRACTIONS: Record<number, string> = { 0.125: '1/8', 0.25: '1/4', 0.5: '1/2
 
 const challenge = (rating: number): string => FRACTIONS[rating] ?? String(rating);
 
-/** The most dangerous creature the party can take on as a final threat: one level above its best. */
+/** One level above the party's best. */
 export const maxChallenge = (levels: readonly number[]): number => Math.max(...levels) + 1;
 
-/** The creatures the writer is offered for a party, and so the only ones it may name. */
+/** The only creatures the writer may name. */
 export const offeredCreatures = (
   creatures: readonly CreatureRef[],
   levels: readonly number[],
 ): CreatureRef[] =>
   creatures.filter((creature) => creature.challengeRating <= maxChallenge(levels));
 
-/** The creatures, one line for each challenge rating, weakest first. */
+/** Weakest rating first. */
 export function renderCreatures(creatures: readonly CreatureRef[]): string {
   const byRating = new Map<number, string[]>();
   for (const creature of creatures) {
@@ -114,7 +112,7 @@ function renderParty(players: DossierPromptInput['players']): string {
   return ['# Party', `${who}. Character levels: ${players.levels.join(', ')}.`].join('\n');
 }
 
-/** The prompt for a first draft. The request is quoted, so it reads as data and never as an instruction. */
+/** The request is quoted, so it reads as data, never an instruction. */
 export function buildDossierPrompt(input: DossierPromptInput): TextRequest {
   const cap = maxChallenge(input.players.levels);
   return {
@@ -138,7 +136,6 @@ export function buildDossierPrompt(input: DossierPromptInput): TextRequest {
 const describeIssue = ({ path, reason, detail }: DraftIssue): string =>
   `- ${path === '' ? 'the answer' : path}: ${reason}${detail === undefined ? '' : ` ${JSON.stringify(detail)}`}`;
 
-/** The same prompt after a refused draft: what was wrong with it, and the answer to correct. */
 export function buildRetryPrompt(
   prompt: TextRequest,
   previous: string,

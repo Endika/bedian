@@ -9,14 +9,12 @@ const HELPLESS: readonly string[] = [
   'unconscious',
 ];
 
-/** A foe held by any of these is out of the fight until somebody says otherwise: a prisoner, or one asleep. */
+/** These take a foe out of the fight, like a prisoner or a sleeper. */
 const OUT_OF_THE_FIGHT: readonly string[] = [...HELPLESS, 'grappled', 'restrained'];
 
-/** Whether a creature has a condition that takes its actions away. */
 export const isHelpless = ({ conditions }: BoardToken): boolean =>
   conditions.some((id) => HELPLESS.includes(id));
 
-/** Whether a token is a foe on its feet, free to fight, that the party sees. */
 export const isFoeInSight = (token: BoardToken): boolean =>
   token.side === 'foe' &&
   token.copyOf === null &&
@@ -25,7 +23,7 @@ export const isFoeInSight = (token: BoardToken): boolean =>
   isUp(token) &&
   !token.conditions.some((id) => OUT_OF_THE_FIGHT.includes(id));
 
-/** The foes in sight that are not among `named`: nobody watches a fight from three steps away. */
+/** Those not in `named` fight too: nobody watches a fight from three steps away. */
 export const foesInSight = (
   tokens: readonly BoardToken[],
   named: readonly (string | null)[],

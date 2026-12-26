@@ -5,7 +5,7 @@ import type { DossierFoe } from '../../domain/campaign/dossier/Dossier';
 import type { PlaceManyReply } from './placeManyHandler';
 import type { BoardReader } from './ports';
 
-/** How many foes, which stand hidden, and how many people were put on the board, with how many of each are missing from it. */
+/** Foes stand hidden; also how many of each are missing. */
 export type PreparedPlace = {
   hiddenFoes: number;
   missingFoes: number;
@@ -15,16 +15,12 @@ export type PreparedPlace = {
 
 export type PlacePreparerDeps = {
   boards: BoardReader;
-  /** The creatures of the bestiary of a rule profile; none for a profile this server does not know. */
+  /** Empty for an unknown profile. */
   creaturesOf(profileId: string): Promise<readonly Creature[]>;
-  /** The use case that puts several tokens on a board. */
   placeMany(userId: string, body: unknown): Promise<PlaceManyReply>;
 };
 
-/**
- * Puts the foes and the people of a place on its board, where `placeCast` chooses. Those that have no room and the
- * creatures the bestiary lacks are counted as missing: the place can be played without them.
- */
+/** What cannot be placed counts as missing. */
 export function createPlacePreparer({ boards, creaturesOf, placeMany }: PlacePreparerDeps) {
   return async (
     userId: string,

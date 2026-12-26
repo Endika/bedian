@@ -3,12 +3,7 @@ import type { RollReply } from './rollHandler';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Reveals a gm roll: copies its result and salt, which the function never takes from the request,
- * into the public row. Only a gm of the campaign may; a roll that does not exist, one that is not
- * a gm roll and one in another campaign all answer `forbidden`, so the answer says nothing about
- * which. Revealing again returns the same row.
- */
+/** All refusals answer `forbidden`, so they tell nothing about the roll. */
 export function createRevealHandler({ store, events }: { store: RevealStore; events: RollEvents }) {
   return async (userId: string, body: unknown): Promise<RollReply> => {
     const rollId =

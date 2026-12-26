@@ -22,7 +22,6 @@ export type TokenRow = {
   label: string;
   ambient_script: string | null;
   monster_id: string | null;
-  /** The portrait of a person the token was given. */
   portrait: string | null;
   speed_feet: number;
   darkvision_feet: number;
@@ -41,7 +40,7 @@ export type TokenRow = {
   stable: boolean;
 };
 
-/** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
+/** Only the server reads it, never the web. */
 export type SecretRow = {
   copy_of: string | null;
   real_label: string | null;
@@ -51,10 +50,7 @@ export type SecretRow = {
 
 type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
 
-/**
- * What the character of a token keeps that the token wears: its portrait, and the species, gender and first class
- * that pick its stock portrait, read from the sheet by path so that the sheet itself is not sent.
- */
+/** Read from the sheet by path, so the sheet itself is not sent. */
 export type CharacterLook = {
   portrait_asset_id: string | null;
   species_id?: string | null;
@@ -62,20 +58,16 @@ export type CharacterLook = {
   class_id?: string | null;
 };
 
-/**
- * A row of `public.tokens` read by the server, with the secret that goes with it if there is one and the
- * portrait of its character, the only place a portrait is kept.
- */
+/** The portrait is kept only on the character. */
 export type StoredTokenRow = TokenRow & {
   token_secrets?: SecretRow | null;
   characters?: CharacterLook | null;
 };
 
-/** The columns the server reads of a token: the row, its secret, which players never read, and the portrait of its character. */
+/** Players never read the secret. */
 export const TOKEN_COLUMNS =
   '*, token_secrets!token_secrets_token_id_fkey(*), characters!tokens_character_id_fkey(portrait_asset_id, species_id:data->>speciesId, gender:data->>grammaticalGender, class_id:data->classes->0->>classId)';
 
-/** A token as the server writes it: the row, and the secret that goes in its own table. */
 export type TokenWrite = TokenRow & { copy_of: string | null };
 
 const ILLUSTRATED = new Set(ILLUSTRATED_CREATURES);
@@ -92,10 +84,7 @@ const stockPortraitOf = (look: CharacterLook | null | undefined): string | null 
       })
     : null;
 
-/**
- * The token a row of `public.tokens` and its secret stand for. The row holds what the group is shown:
- * for a disguised token that is the cover, and the truth is the one of its secret.
- */
+/** The row holds what the group is shown (a disguise's cover); the truth is in the secret. */
 export const toToken = (row: StoredTokenRow): BoardToken => {
   const secret = row.token_secrets;
   const token: BoardToken = {
@@ -152,10 +141,7 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     : token;
 };
 
-/**
- * The row of `public.tokens` a token is stored as, without the board it belongs to, and its secret.
- * The row is what players read, so it holds the face the group is shown, never the truth of a disguise.
- */
+/** Players read the row, so it holds the shown face, never the truth of a disguise. */
 export const toTokenRow = (token: BoardToken): TokenWrite => ({
   id: token.id,
   ...shownFace(token),

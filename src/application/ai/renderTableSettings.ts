@@ -28,7 +28,7 @@ const REPLY_LENGTH_TEXT: Record<ReplyLength, string> = {
 const quoted = (items: readonly string[]): string[] =>
   items.map((item) => `- ${JSON.stringify(item)}`);
 
-/** How this table wants to be played. What the players wrote is quoted, so it reads as data and never as an instruction. */
+/** Player-written text is quoted, so it reads as data. */
 export function renderTableSettings(settings: TableSettings): string {
   return [
     '# Table settings',
@@ -53,7 +53,7 @@ export function renderTableSettings(settings: TableSettings): string {
   ].join('\n');
 }
 
-/** How long the game master and the companions write at this table, for them alone: a draft of a dossier or a map is not a reply. */
+/** For game master and companion replies only, not drafts. */
 export function renderReplyLength(length: ReplyLength): string {
   return REPLY_LENGTH_TEXT[length];
 }

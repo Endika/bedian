@@ -4,7 +4,6 @@ export type BedrockEnv = {
   accessKeyId: string;
   secretAccessKey: string;
   sessionToken?: string;
-  /** The application inference profile ARN the game master invokes. */
   modelId: string;
 };
 
@@ -16,11 +15,7 @@ const PROFILE = 'BEDROCK_GM_PROFILE_ARN';
 const PROFILE_ARN =
   /^arn:aws:bedrock:([a-z]{2}(?:-[a-z]+)+-\d):\d{12}:application-inference-profile\/[A-Za-z0-9]+$/;
 
-/**
- * Reads the Bedrock secrets of the game master. `null` means Bedrock is not configured (none of the
- * variables is set); a partial or malformed setting throws naming the variables, never a value.
- * The region comes from the profile ARN, as a system profile id carries none.
- */
+/** `null`: not configured. Errors name variables, never values. */
 export function readBedrockEnv(get: (name: string) => string | undefined): BedrockEnv | null {
   const read = (name: string) => get(name)?.trim() || undefined;
   const accessKeyId = read(ACCESS_KEY);

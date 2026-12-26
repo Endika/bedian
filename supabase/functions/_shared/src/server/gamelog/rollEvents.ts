@@ -2,7 +2,7 @@
 import type { RollEvents, RollRow } from '../dice/ports.ts';
 import type { EventActor, GameEventStore, NewGameEvent } from './ports.ts';
 
-/** A slow record never holds a roll back: after this long the roll is answered without waiting. */
+/** After this the roll is answered without waiting for the record. */
 export const WRITE_TIMEOUT_MS = 2000;
 
 const base = (roll: RollRow, userId: string, actor: EventActor | undefined) => ({
@@ -12,13 +12,7 @@ const base = (roll: RollRow, userId: string, actor: EventActor | undefined) => (
   audienceUserId: null,
 });
 
-/**
- * Writes the rolls into the record of the game: a roll that is still sealed shows only that it
- * exists, an open one its result, and a reveal says what the sealed one came to. The roll is already
- * stored when this runs and its row stays the source, so an event that fails to be written is not
- * worth failing the roll for. A reveal has no key: the database keeps one reveal per roll. Every
- * line is written by `actor` when there is one, instead of the person who rolled or revealed.
- */
+/** A failed event never fails the roll, which is already stored. */
 export function createRollEvents(store: GameEventStore, actor?: EventActor): RollEvents {
   const write = async (event: NewGameEvent): Promise<void> => {
     let timer: ReturnType<typeof setTimeout> | undefined;

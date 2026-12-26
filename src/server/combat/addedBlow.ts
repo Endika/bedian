@@ -13,11 +13,10 @@ import {
   type TokenChange,
 } from './ports';
 
-/** Whether a blow of the turn has landed that nothing has been added to. */
 export const hasBareBlow = (row: CombatantRow): boolean =>
   hitIn(row).length > row.marks.filter((mark) => mark === 'added-blow').length;
 
-/** What a feature adds to the last blow of the turn that landed, on whoever took it. */
+/** To the last landed blow, on whoever took it. */
 export async function addToBlow(
   ctx: ActContext,
   feature: Own,

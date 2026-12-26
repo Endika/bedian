@@ -60,5 +60,5 @@ const answer: Parser<GmTurnAnswer> = shape({
   refused: boolean,
 });
 
-/** The answer of a turn as the function sends it, or null if it is not exactly that. It says `refused` only when it is so. */
+/** `refused` is present only when true. */
 export const gmAnswerFromJson = reader(filled({ refused: false }, answer));

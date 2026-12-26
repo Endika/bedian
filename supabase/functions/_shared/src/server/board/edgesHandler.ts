@@ -12,7 +12,7 @@ import { BOARD_WRITE_ERRORS } from './tokenControl.ts';
 export type EdgesError =
   'invalid_request' | 'board_not_found' | 'out_of_bounds' | 'stale_version' | 'unavailable';
 
-/** `changed` is how many edges were not already as asked. */
+/** Edges that were not already as asked. */
 export type EdgesReply =
   { ok: true; version: number; changed: number } | { ok: false; error: EdgesError };
 
@@ -22,15 +22,7 @@ export type EdgesHandlerDeps = {
   visionFor: ByProfile<VisionPolicy>;
 };
 
-/**
- * Changes walls, windows and doors of a board for the game master of its campaign, judged against the
- * version the screen saw: a batch of edges, each to become nothing, a wall, a window, a door or a secret
- * door. Everything is stored or nothing is, and an edge off the map refuses the batch. The map is saved
- * with what players are shown of it (a secret door is still a wall to them) and with what the party sees
- * through the edges as they now are, as when a door is worked. A batch that changes nothing is
- * answered with the version it found. Anyone else, or a board that is not there, is told the board is
- * not there.
- */
+/** All or nothing. A secret door stays a wall to players. */
 export function createEdgesHandler({ store, roles, visionFor }: EdgesHandlerDeps) {
   return async (userId: string, body: unknown): Promise<EdgesReply> => {
     const request = parseEdgesBody(body);

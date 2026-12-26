@@ -1,7 +1,7 @@
 import type { AssetStore, ObjectStorage, ServerClock } from './ports';
 import { PENDING_TTL_MS, UNUSED_GRACE_MS } from './rules';
 
-/** Forgets the person's uploads that were never confirmed in time: the object first, then its row. */
+/** The object goes first, then its row. */
 export async function cleanStalePending(
   { store, storage, now }: { store: AssetStore; storage: ObjectStorage; now: ServerClock },
   ownerId: string,
@@ -10,7 +10,6 @@ export async function cleanStalePending(
   await forget({ store, storage }, stale);
 }
 
-/** Forgets the person's files that no map, board or character uses any more, once they are old enough. */
 export async function forgetUnused(
   { store, storage, now }: { store: AssetStore; storage: ObjectStorage; now: ServerClock },
   ownerId: string,
@@ -19,10 +18,7 @@ export async function forgetUnused(
   await forget({ store, storage }, unused);
 }
 
-/**
- * Forgets at once those of the files the person has just stopped using that nothing else uses. There is no grace
- * period: the person names them because they took them off a map or a character a moment ago.
- */
+/** No grace period: the person just took them off a map or character. */
 export async function forgetDropped(
   { store, storage }: { store: AssetStore; storage: ObjectStorage },
   ownerId: string,

@@ -26,7 +26,6 @@ export type CopyHandlerDeps = {
   store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   visionFor: ByProfile<VisionPolicy>;
-  /** The id of a token that is new. */
   newId(): string;
 };
 
@@ -37,15 +36,7 @@ const WRITE_ERRORS = {
   unavailable: 'unavailable',
 } as const satisfies Record<PlaceFailure, CopyError>;
 
-/**
- * Makes illusory copies of a token for the game master of its campaign: Mirror Image, a Simulacrum, a
- * double. Each copy is the token again in everything a player can read (name, side, size, owner,
- * character, speed, senses, whether it is hidden) and stands on the free cell nearest to it. The
- * server alone keeps which is the original, apart from the tokens: the answer is for the game
- * master, and a player is never told. A copy cannot be made of a copy, of a disguised token or of scenery, and the board
- * must have the room for all of them, in tokens and in cells. The copies do not look: the sight of the
- * party is worked out as before, from the original alone.
- */
+/** Which one is the original stays on the server, never told to a player. */
 export function createCopyHandler({ store, roles, visionFor, newId }: CopyHandlerDeps) {
   return async (userId: string, body: unknown): Promise<CopyReply> => {
     const request = parseCopyBody(body);

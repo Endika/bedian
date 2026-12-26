@@ -7,11 +7,7 @@ import { clampCorner, extentOf, type Formation } from '../../domain/board/format
 import type { GridMap } from '../../domain/board/GridMap.ts';
 import type { PastePlan } from '../../domain/board/pastePlan.ts';
 
-/**
- * Where a group arrives on a map: around `beside` when it is given, else at its entrance (`entranceOf`), and
- * around the middle of a map that has none. Everybody stands on ground a creature
- * can stand on and in one walkable region, clear of the tokens that already stand there (`planArrival`).
- */
+/** Around `beside`, else the entrance, else the middle of the map. */
 export function planArrivalOn(
   map: GridMap,
   formation: Formation,

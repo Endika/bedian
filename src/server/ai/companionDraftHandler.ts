@@ -9,11 +9,7 @@ import type {
 import type { CampaignTables, TextModelPort } from './dossierPorts';
 import { createMeteredModel, type MeteredModelDeps } from './meteredModel';
 
-/**
- * A companion is written in at most two calls (the second only after a draft that did not pass) with
- * the model of the dossier, which writes at most 3 000 tokens and gives up after 70 s: the JSON of a
- * build is about 600 tokens, and about 4 000 are read, so 0.03 USD, estimated at 0.05.
- */
+/** At most two model calls: about 0.03 USD, estimated at 0.05. */
 export const COMPANION_ESTIMATE_MICROUSD = 50_000;
 
 export type CompanionDraftReply =
@@ -24,14 +20,10 @@ export type CompanionDraftHandlerDeps = Omit<MeteredModelDeps, 'estimateMicrousd
   tables: CampaignTables;
   profiles: CompanionProfiles;
   cast: StoryCast;
-  /** Writes and checks the companion with the model it is given; the application layer's `draftCompanion`. */
   draft(model: TextModelPort, input: CompanionDraftInput): Promise<CompanionDraftAnswer>;
 };
 
-/**
- * The draft of a companion. Only a game master of the campaign may ask for it: anyone else gets
- * `not_found`. The calls to the model are reserved under the same caps as the game master's turns.
- */
+/** Non game masters get `not_found`; calls count under the GM's spend caps. */
 export function createCompanionDraftHandler(deps: CompanionDraftHandlerDeps) {
   return async (userId: string, body: unknown): Promise<CompanionDraftReply> => {
     const request = parseCompanionDraftBody(body);

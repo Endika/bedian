@@ -7,15 +7,13 @@ export type TownResult<T> = { ok: true; value: T } | { ok: false; error: TownErr
 
 export type ExportedTown = { campaignId: string; placeId: string; town: unknown };
 
-/** The people of each place of a campaign, which only its game master reads and writes. */
+/** Only the game master reads and writes them. */
 export type TownGateway = {
-  /** The people of a place, or null when nobody was written for it yet. */
+  /** Null when nobody was written for it yet. */
   load(campaignId: string, placeId: string): Promise<TownResult<Town | null>>;
   save(campaignId: string, placeId: string, town: Town): Promise<TownResult<null>>;
-  /** Everybody the game master wrote for the campaign, wherever they live. */
   everybody(campaignId: string): Promise<TownResult<Townsperson[]>>;
-  /** What anybody at the table is told of the people who are in sight on a board. */
+  /** What anybody at the table is told of those in sight. */
   onBoard(boardId: string): Promise<TownResult<BoardTown>>;
-  /** The people of every place of the campaigns the person runs, for the export of their data. */
   exportMine(): Promise<TownResult<ExportedTown[]>>;
 };

@@ -6,7 +6,6 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 const OWNED_COLUMNS = `${SHEET_COLUMNS}, owner_id` as const;
 const SEAT_COLUMNS = 'character_id, campaign_seats!inner(campaign_id)';
 
-/** The slice of a service-role Supabase client that writes what a character of a table carries. */
 export type ServerAwardApi = {
   from(table: 'seat_characters'): {
     select(columns: typeof SEAT_COLUMNS): {

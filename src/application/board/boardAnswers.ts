@@ -72,7 +72,6 @@ export const moveAnswerFromJson = reader(shape({ version, cost: integer, tokens 
 
 export const placeAnswerFromJson = reader(shape({ version, tokenId: string, tokens }));
 
-/** The answer of several tokens placed or copied at once. */
 export const tokensMadeFromJson = reader(shape({ version, tokenIds: list(string), tokens }));
 
 export const tokensAnswerFromJson = reader(shape({ version, tokens }));
@@ -91,14 +90,13 @@ export const searchAnswerFromJson = reader(
   }),
 );
 
-/** The cells of the route of a patrol, in order. */
+/** In order. */
 export const routeAnswerFromJson = reader(
   fields({ route: list(shape({ x: integer, y: integer })) }),
 );
 
 const newVersion = whole(1, Number.POSITIVE_INFINITY);
 
-/** The answer of a fog stroke, or of a press that sets the townsfolk walking. */
 export const fogAnswerFromJson = reader(fields({ version: newVersion }));
 
 export const edgesAnswerFromJson = reader(
@@ -115,10 +113,6 @@ const viewAnswer = shape({
   viewers: list(string),
 });
 
-/**
- * The answer of a view as the function sends it, or null if it is not exactly that: the map must read
- * back as a map of the current version and the fog as exactly the memory of a map of that size.
- */
 export function viewAnswerFromJson(raw: unknown): ViewAnswer | null {
   const answer = readOrNull(viewAnswer, raw);
   if (!answer) return null;
@@ -164,7 +158,6 @@ const boardRow = shape({
   campaigns: nullable(shape({ active_board_id: nullable(string) })),
 });
 
-/** The boards as the table sends them, or null if any row is not exactly a board. */
 export function boardSummariesFromRows(raw: unknown): BoardSummary[] | null {
   const rows = readOrNull(list(boardRow), raw);
   return (
@@ -186,7 +179,7 @@ const zoneKind = literal('trap', 'secret', 'trigger', 'area');
 
 const clueSense = literal(...CLUE_SENSES);
 
-/** The clue is not in what a function from before clues sends, and then the zone is read as it always was. */
+/** A zone with no clue is sent without the field. */
 const foundZone = withOptional(shape({ id: string, kind: zoneKind, cells: list(integer) }), {
   clue: shape({ text: string, sense: clueSense }),
 });
@@ -210,7 +203,7 @@ const secretZone = withOptional(
   },
 );
 
-/** The creatures that hide, and what stirs where one does, are not in what a function from before them sends, and then there are none. */
+/** `hiding` and `stirs` are left out when there are none. */
 const secretsAnswer = tagged<SecretsAnswer>('view', {
   gm: withOptional(
     shape({
@@ -242,9 +235,7 @@ const secretsAnswer = tagged<SecretsAnswer>('view', {
   ),
 });
 
-/** The answer of an action on a zone: nothing but that it was done. */
 export const secretActAnswerFromJson = (raw: unknown): Record<string, never> | null =>
   isObject(raw) ? {} : null;
 
-/** The answer of a secrets request, or null if it is not exactly one of its two views. */
 export const secretsAnswerFromJson = reader(secretsAnswer);

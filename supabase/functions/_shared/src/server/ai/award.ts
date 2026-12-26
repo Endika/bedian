@@ -10,7 +10,6 @@ import { fail, succeed, type ToolContext, type ToolResult } from './toolResult.t
 export type AwardSheet = {
   readonly character: Character;
   readonly profileId: string;
-  /** The person it belongs to. */
   readonly ownerId: string;
   readonly updatedAt: string;
 };
@@ -19,25 +18,22 @@ type Held = { readonly spellId: string; readonly level: number };
 
 export type AwardWrite = Pick<AwardSheet, 'character' | 'updatedAt'> & {
   readonly campaignId: string;
-  /** Names the award: the same one twice is written once. */
+  /** The same key twice is written once. */
   readonly requestKey: string;
   readonly line: AwardLine;
-  /** The spell that the character concentrates on from now on, in place of the one before. */
+  /** Replaces the spell concentrated on before. */
   readonly concentrates?: Held | undefined;
-  /** The person who casts it from their sheet; without one the line is of the AI game master. */
+  /** Absent: the line is the AI game master's. */
   readonly castBy?: string | undefined;
 };
 
 export type AwardStore = {
-  /** The sheet of a character that plays in the campaign, or null. */
   sheet(campaignId: string, characterId: string): Promise<AwardSheet | null>;
-  /** Whether the award of this key was written. */
   done(campaignId: string, requestKey: string): Promise<boolean>;
-  /** Writes what the character carries and the line that tells it, both or neither; `stale` when the sheet changed since it was read. */
+  /** Both or neither; `stale` when the sheet changed since it was read. */
   write(award: AwardWrite): Promise<'written' | 'stale'>;
 };
 
-/** What a call makes of a sheet, or why it cannot. */
 export type ReadAwardCall = (
   call: Pick<ToolCall, 'name' | 'args'>,
   character: Character,
@@ -65,14 +61,12 @@ export type GiveAward = (
   context: ToolContext,
   call: ToolCall,
   requestKey: string,
-  /** Whether foes stand in sight and no combat runs yet. */
+  /** Foes stand in sight and no combat runs yet. */
   beforeCombat?: boolean,
 ) => Promise<ToolResult>;
 
-/** The times an award is worked out again because the sheet changed meanwhile. */
 const ATTEMPTS = 3;
 
-/** Gives a character coins or things, or takes them away, on its sheet and with a line in the record. */
 export const createAward =
   ({ readCall, awards, concentrations, profiles }: AwardDeps): GiveAward =>
   async ({ campaignId }, call, requestKey, beforeCombat) => {

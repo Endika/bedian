@@ -5,12 +5,11 @@ import type { BudgetScope } from './dossierPorts.ts';
 import type { AiErrorCode } from './gmPorts.ts';
 
 export type CompanionProfiles = {
-  /** The rules of a profile, or null if there is no such profile. */
   load(profileId: string): Promise<RuleProfile | null>;
 };
 
 export type StoryCast = {
-  /** The names of the people of the story, whom nobody new may be mistaken for. */
+  /** Story people, whom nobody new may be mistaken for. */
   names(campaignId: string): Promise<readonly string[]>;
 };
 

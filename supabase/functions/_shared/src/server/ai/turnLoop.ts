@@ -19,7 +19,7 @@ export type TurnStop = 'done' | 'max_steps' | 'time_budget' | AiErrorCode;
 
 export type TurnError = 'invalid_request' | 'not_found' | AiErrorCode;
 
-/** What the person is told of a tool call: `detail`, which is for the model, stays on the server. */
+/** `detail` is for the model only and stays on the server. */
 export type ToolReport =
   Extract<ToolResult, { ok: true }> | Omit<Extract<ToolResult, { ok: false }>, 'detail'>;
 
@@ -33,19 +33,19 @@ export const toolReport = (result: ToolResult): ToolReport => {
 export type TurnReply =
   | {
       ok: true;
-      /** Every action of the turn is the AI's; a person at the game master's seat is a different mode. */
+      /** Only the AI plays through here; a person as game master is another mode. */
       actor: 'ia';
       steps: number;
       stop: TurnStop;
       blocks: NarrationBlock[];
-      /** Whether the code refused the narration of any step: a turn with no blocks that did, did not choose to be silent. */
+      /** A turn with no blocks that was refused did not choose to be silent. */
       refused?: true;
       spoke: SpokeEvent[];
       tools: ToolReport[];
     }
   | { ok: false; error: TurnError; scope?: BudgetScope };
 
-/** What the loop shares between the game master and the companions: everything but who is asking. */
+/** Everything but who is asking. */
 export type TurnLoopDeps<Tool extends { name: string }> = Pick<
   GmTurnDeps<Tool>,
   | 'gm'
@@ -60,37 +60,32 @@ export type TurnLoopDeps<Tool extends { name: string }> = Pick<
   | 'log'
 >;
 
-/** One turn to play, once the caller is known to be allowed to ask for it. */
 export type TurnPlay = ToolContext & {
-  /** Who plays: the role the calls are recorded under in the ledger, and how strictly the model's text is read. */
+  /** The role the ledger records, which also sets how strictly the model's text is read. */
   role: TurnRole;
   blocks: readonly ContextBlock[];
   validateNarration(raw: unknown): NarrationVerdict;
   run: ToolRunner;
-  /** The names of the tokens of the scene by id, to tell the model who its calls were about. */
+  /** By token id. */
   names?: Readonly<Record<string, string>> | undefined;
-  /** What the table read lately, to drop a narration that only says it again. */
+  /** A narration that only repeats one of these is dropped. */
   earlier?: readonly string[] | undefined;
-  /**
-   * For a turn that only proposes: the first step whose narration is accepted ends the turn, calls
-   * or not, and a step whose narration is refused is thrown away whole, its calls too, so that
-   * nothing of it is validated, run or kept.
-   */
+  /** Propose-only: the first accepted narration ends the turn; refused steps are dropped. */
   endsAtAcceptedNarration?: boolean;
-  /** Whether nobody waits for an answer, as in the turn of a creature: then what did not happen is never told. */
+  /** When nobody waits for an answer (a creature's turn), what did not happen is never told. */
   maySayNothing?: boolean;
-  /** What to say, once, to a turn that did nothing at all; nothing to let it be. */
+  /** Said once to a turn that did nothing; undefined lets it be. */
   ifIdle?(): Promise<string | undefined>;
-  /** Whether what came of the calls of a step leaves nothing to tell that its narration did not know: the step ends the turn. */
+  /** True ends the turn: the results hold nothing the narration did not know. */
   closes?(results: readonly ToolResult[]): boolean;
-  /** Names the step: the keys of what its calls roll and write come from it and from the place of each call. */
+  /** The keys of what its calls roll and write come from it and each call's place. */
   stepKey?: string | undefined;
 };
 
 const FEEDBACK_HEADER =
   'What happened to your calls so far in this turn. Fix every error and go on, or answer without tool calls when the scene is done.';
 
-/** What a spell does to somebody: sent with one that was refused, it has nothing to come from. */
+/** Effects of a spell: sent along with a refused one, they have nothing to come from. */
 const OF_A_SPELL = new Set(['heal', 'force_save', 'apply_damage', 'set_condition']);
 const SPELL_REFUSED =
   'the spell sent before it in this answer was refused, so it does nothing: send it again only if it comes from something else';
@@ -105,7 +100,7 @@ const DISCARDED_CALLS =
 const CALLS_STAND =
   '- the calls of this step that went well are done: send the narration again, and none of those calls';
 
-/** Who a call was about: the model no longer sees what it called, and what came of it says nothing of whom. */
+/** The model no longer sees its own calls, and the results do not say whom they were about. */
 const whoOf = (call: RawToolCall, names: Readonly<Record<string, string>>): string => {
   const told = Object.entries(call.arguments ?? {}).flatMap(([field, value]) => {
     const known = [value].flat().filter((id) => Object.hasOwn(names, id));
@@ -123,7 +118,6 @@ const describe = (result: ToolResult, who: string): string => {
   return `- ${result.id} ${name}: error ${result.code} ${data}${result.detail === undefined ? '' : ` (${result.detail})`}`;
 };
 
-/** The context of the next step: the one of the turn and, once something was called or refused, what came of it. */
 const contextWith = (
   blocks: readonly ContextBlock[],
   feedback: readonly string[],
@@ -135,7 +129,7 @@ const contextWith = (
         { kind: 'turns', content: [FEEDBACK_HEADER, ...feedback].join('\n'), cacheable: false },
       ];
 
-/** Settles what was booked for a model call with what it really cost; a failure only leaves the estimate booked. */
+/** A failure only leaves the estimate booked. */
 async function settle<Tool extends { name: string }>(
   { reserver, prices, log }: TurnLoopDeps<Tool>,
   { userId, campaignId, role }: TurnPlay,
@@ -157,7 +151,7 @@ async function settle<Tool extends { name: string }>(
   if (!settled.ok) log(`ledger_${settled.error}`);
 }
 
-/** Validates and runs the calls of one step, one after another; those over the most a step may make are refused. */
+/** Calls run one after another; those over the step's maximum are refused. */
 async function runCalls<Tool extends { name: string }>(
   { limits, tools, validateToolCall }: TurnLoopDeps<Tool>,
   { userId, campaignId, boardId, stepKey, run }: TurnPlay,
@@ -188,7 +182,7 @@ async function runCalls<Tool extends { name: string }>(
       continue;
     }
     const { name, args } = verdict.call;
-    // These blows were chosen together, before anybody knew that the first would be enough.
+    // These blows were chosen together, before anyone knew the first would be enough.
     if (felled.has(args.targetId)) {
       results.push(refused(raw.id, 'target_fell', TARGET_FELL));
       continue;
@@ -198,7 +192,7 @@ async function runCalls<Tool extends { name: string }>(
       continue;
     }
     const result = await run({ userId, campaignId, boardId, callKey }, verdict.call);
-    // A cantrip is refused for needing no call, and it is cast all the same.
+    // A cantrip is refused for needing no slot, yet it is cast all the same.
     if (name === 'cast_spell') fizzled = !result.ok && result.code !== 'no_slot_needed';
     if (name === 'attack' && result.data.fell !== undefined) felled.add(args.targetId);
     results.push(result);
@@ -206,13 +200,7 @@ async function runCalls<Tool extends { name: string }>(
   return results;
 }
 
-/**
- * The loop of a turn of the AI, whoever plays it. Before each model call its estimate is booked
- * against the spend caps, and after it the booking is settled with what the call really cost. Each answer is checked by the code: narration that does not fit
- * is refused, and every tool call is validated and then run. Whatever is wrong goes back to the model
- * in the next step, which is bounded by the number of steps and by the time. Effects are saved as
- * they happen, so a turn that stops early still answers with what was done.
- */
+/** Estimates are booked before each call; effects are saved as they happen. */
 export async function playTurn<Tool extends { name: string }>(
   deps: TurnLoopDeps<Tool>,
   play: TurnPlay,
@@ -227,16 +215,16 @@ export async function playTurn<Tool extends { name: string }>(
   const feedback: string[] = [];
   let refused = false;
   let askedAgain = false;
-  /** What was told of calls that were all refused: it did not happen, so it is only better than leaving a player without an answer. */
+  /** What did not happen is told only when the player would otherwise get no answer. */
   let undone: readonly NarrationBlock[] = [];
   const startedAt = now();
   let steps = 0;
 
-  /** Whether all that a game master has to say was told already, in a turn that did nothing either. */
+  /** All the GM had to say was already told, and the turn did nothing. */
   const isSilent = (shaped: ShapedBlocks): boolean =>
     play.role === 'gm' && tools.length === 0 && shaped.repeated > 0 && shaped.blocks.length === 0;
 
-  /** Reads what is told. The model is asked once to put it right; from then on what is wrong is left out and the rest stands, for the table waits. */
+  /** After one request to fix it, the wrong parts are dropped, for the table waits. */
   const read = (raw: unknown): NarrationVerdict => {
     const verdict = play.validateNarration(raw);
     if (!refused || !Array.isArray(raw)) return verdict;
@@ -247,7 +235,7 @@ export async function playTurn<Tool extends { name: string }>(
   const finish = (stop: TurnStop): TurnReply => {
     const told = blocks.length > 0 || play.maySayNothing ? blocks : undone;
     const shaped = shapeBlocks(play.role, told, earlier);
-    // A table that is answered with an old line is better off than one that is not answered.
+    // An old line is better than no answer.
     const heard = isSilent(shaped) ? told.slice(-1) : shaped.blocks;
     if (shaped.repeated > 0) deps.log('narration_repeat_dropped');
     if (shaped.surplus > 0) deps.log('narration_surplus_dropped');
@@ -299,7 +287,7 @@ export async function playTurn<Tool extends { name: string }>(
     const results =
       // Stryker disable next-line ArrayDeclaration: equivalent, a refused proposal is dropped before its results are read
       proposed === null || proposed.ok ? await runCalls(deps, play, turn.toolCalls, steps) : [];
-    // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
+    // Read after the calls run, as one may have brought in the speaker.
     const narration = proposed ?? read(turn.narration);
     if (narration.ok) {
       if (results.length === 0 || results.some(({ ok }) => ok)) {

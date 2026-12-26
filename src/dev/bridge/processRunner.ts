@@ -4,14 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { ClaudeRun } from '../../infrastructure/ai/claudeCodeGameMaster';
 
-/** The model of production answers without thinking first, so the one of the bridge must not either. */
+/** The production model answers without thinking, so the bridge's must too. */
 const NO_THINKING = { MAX_THINKING_TOKENS: '0' };
 
-/**
- * Runs a command with the prompt on its standard input, in a fresh empty folder so that it finds no
- * project, no memory and no settings of the machine's. It is killed when the time is up. What it
- * writes on its error output is dropped: it may repeat the prompt.
- */
+/** Empty folder: no project or settings. Stderr is dropped, as it may repeat the prompt. */
 export function createProcessRunner(command: string, timeoutMs: number): ClaudeRun {
   return (args, stdin) => {
     const cwd = mkdtempSync(path.join(tmpdir(), 'gm-bridge-'));

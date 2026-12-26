@@ -15,7 +15,7 @@ export type SupabaseTurnApi = {
   functions: { invoke(name: 'gm', options: { body: object }): Reply<unknown> };
   rpc(fn: 'end_gm_answer', args: { p_campaign: string; p_round: number }): Reply<boolean>;
   rpc(fn: 'retry_turn', args: { p_campaign: string }): Reply<boolean>;
-  /** Row level security decides who reads it: the members of the campaign. */
+  /** Row level security: campaign members only. */
   from(table: 'turn_states'): {
     select(columns: typeof TURN_COLUMNS): {
       eq(column: 'campaign_id', value: string): { maybeSingle(): Reply<unknown> };
@@ -32,7 +32,7 @@ const CODES = codesOf<TurnError>({
 const ran = literal<Advanced['ran']>('gm', 'proposal', 'companion', 'none');
 const next = literal<Advanced['next']>('run', 'wait', 'idle', 'ask');
 
-/** Only the two fields are read: the server may say more in a later version. */
+/** Extra fields are ignored: the server may say more later. */
 const advanced: Parser<Advanced> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return { ran: ran(value.ran), next: next(value.next) };
@@ -40,10 +40,7 @@ const advanced: Parser<Advanced> = (value) => {
 
 const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
-/**
- * The round of a table over the database and the `gm` function. The function is the one the app was
- * given, so that the local bridge answers `advance` when the app plays against it.
- */
+/** `functions` is injected so the local bridge can answer `advance`. */
 export function createSupabaseTurn(api: SupabaseTurnApi): TurnGateway {
   const failed = async (error: unknown): Promise<TurnResult<never>> => ({
     ok: false,

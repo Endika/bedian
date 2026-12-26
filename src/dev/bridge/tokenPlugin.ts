@@ -6,17 +6,12 @@ function isLoopback(address: string | undefined): boolean {
   return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(address as string);
 }
 
-/** Whether the page asked for this machine by its own name: a page on a rebound domain would not. */
+/** A page on a rebound domain would not ask by a local name. */
 function isLocalHost(host: string | undefined): boolean {
   return ['localhost', '127.0.0.1', '[::1]'].includes(new URL(`http://${host ?? '.'}`).hostname);
 }
 
-/**
- * Serves the bridge's token to the page, from the dev server only (the plugin does not exist in a
- * build) and only to a client on this machine that asks for it by this machine's name, so a page
- * on another domain pointed at this machine (DNS rebinding) gets nothing. The token never goes
- * through `import.meta.env`.
- */
+/** Only for local names, against DNS rebinding; never through `import.meta.env`. */
 export function gmBridgeToken(tokenFile: string): Plugin {
   return {
     name: 'gm-bridge-token',

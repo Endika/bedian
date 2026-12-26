@@ -5,7 +5,7 @@ export type Result = { ok: true } | { ok: false; error: AccountError };
 type Profile = {
   displayName: string;
   createdAt: string;
-  /** The id of the colour of the person's dice, or null for the default die. */
+  /** Null is the default die. */
   dieColor: string | null;
 };
 

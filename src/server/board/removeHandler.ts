@@ -19,11 +19,7 @@ export type RemoveHandlerDeps = {
   visionFor: ByProfile<VisionPolicy>;
 };
 
-/**
- * Takes a token off a board for the game master of its campaign. The light the token carried goes
- * with it, and so do its illusory copies, which cannot outlast it; the party's sight is worked out
- * again without them, all saved in one step.
- */
+/** Its light and illusory copies go with it, in one step. */
 export function createRemoveHandler({ store, roles, visionFor }: RemoveHandlerDeps) {
   return async (userId: string, body: unknown): Promise<RemoveReply> => {
     const request = parseRemoveBody(body);

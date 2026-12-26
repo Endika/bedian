@@ -11,18 +11,12 @@ export type AmbientReply = { ok: true; version: number } | { ok: false; error: A
 export type AmbientHandlerDeps = {
   store: BoardReader;
   roles: CampaignRoles;
-  /** Walks the townsfolk of a loaded board; `again` walks them although the answer of the turn was walked for. */
+  /** `again` walks even if the turn's answer was already walked for. */
   walk(board: LoadedBoard, again: boolean): Promise<WriteResult>;
-  /** Whether the campaign is in a combat. */
   fighting(campaignId: string): Promise<boolean>;
 };
 
-/**
- * Sets the townsfolk of a board walking for the game master of its campaign, once for each press: the walk is
- * judged against the version the screen shows, so a second press with the same version finds the board moved
- * and walks nobody. Anyone else, a player included, is told the board is not there. In a combat nobody moves.
- * The board moves exactly one version, whether somebody walks or not, as at the step of a turn.
- */
+/** Judged against the screen's version, so a double press walks once. GM only. */
 export function createAmbientHandler({ store, roles, walk, fighting }: AmbientHandlerDeps) {
   return async (userId: string, body: unknown): Promise<AmbientReply> => {
     const request = parseAmbientBody(body);

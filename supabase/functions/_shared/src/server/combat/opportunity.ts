@@ -39,7 +39,7 @@ export type OpportunityDeps = {
 
 type Reactor = { token: BoardToken; row: CombatantRow; fighter: Fighter; attack: FighterAttack };
 
-/** The walk and the combat it happens in, as they stand before the first attack. */
+/** As they stand before the first attack. */
 type Scene = {
   board: LoadedBoard;
   combat: StoredCombat;
@@ -49,7 +49,7 @@ type Scene = {
   disengaged: boolean;
 };
 
-/** The token as it is after what the database will write of it; an attack always says the hit points it leaves. */
+/** An attack always says the hit points it leaves. */
 const changed = (token: BoardToken, change: TokenChange): BoardToken => ({
   ...token,
   hpCurrent: change.hpCurrent as number,
@@ -64,10 +64,9 @@ const changed = (token: BoardToken, change: TokenChange): BoardToken => ({
 const inOrder = (a: Reactor, b: Reactor): number =>
   a.row.position - b.row.position || a.token.id.localeCompare(b.token.id);
 
-/** What the attacks of a walk have done so far, which is what the next one is worked out against. */
 function createCourse({ board, combat, walker: first }: Scene) {
   let walker = first;
-  /** The temporary hit points the walker has left, once an attack has told; before, the sheet says. */
+  /** Set once an attack tells it; before that, the sheet says. */
   let temporary: number | undefined;
   const reacted = new Map<string, CombatantRow>();
   const tokens = new Map<string, TokenChange>();
@@ -81,12 +80,11 @@ function createCourse({ board, combat, walker: first }: Scene) {
     walker: () => walker,
     events: () => events.length,
     rowOf,
-    /** The combat with the walker about to leave `cell`. */
     stateAt: ({ x, y }: Cell): State => ({
       combat,
       board: { ...board, tokens: withWalker(board.tokens, { ...walker, x, y }) },
     }),
-    /** The fighters as the sheets have them, but for what the walker has lost or spent on the way. */
+    /** The sheets, minus what the walker has lost or spent on the way. */
     fightersFrom: (known: Fighters): Fighters => ({
       of: async (table, asked) => {
         const found = await known.of(table, asked);
@@ -131,7 +129,6 @@ type Course = ReturnType<typeof createCourse>;
 const withWalker = (tokens: readonly BoardToken[], walker: BoardToken): BoardToken[] =>
   tokens.map((token) => (token.id === walker.id ? walker : token));
 
-/** Whether a step of the walker, from `before` to `after`, provokes the attack of `reactor`. */
 function provokes(
   { board: { map }, policy, walker, disengaged }: Scene,
   course: Course,
@@ -169,14 +166,7 @@ function provokes(
 const sourceOf = ({ source, id }: FighterAttack) =>
   source === 'entry' ? { entry: id } : { weaponId: id };
 
-/**
- * What a walk provokes. The creatures of the combat that are hostile to the one that walks and have a melee attack are
- * asked, in the order of the initiative, at each step of the path, with the footprints of both and the walker standing
- * on the cell it leaves; each one that the rules say reacts makes the first melee attack it has, with the rules and the
- * lines of an attack of the combat, and the next step meets what the attack did. A walker that falls goes no further.
- * Nothing is written here. The dice are rolled with keys that come from the move, or from `key`, the one of the step
- * of the AI that asks for it, so asking again meets the same rolls and the same lines.
- */
+/** Writes nothing; keyed dice, so a retry rolls the same. */
 export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
   const { combats, fighters, roller, combatFor, sha256 } = deps;
 
@@ -211,7 +201,6 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
       .sort(inOrder);
   }
 
-  /** The attack of `reactor` on the walker as it leaves `cell`, its dice and its lines named from `key`. */
   function attackOf(scene: Scene, course: Course, reactor: Reactor, cell: Cell, key: string) {
     const nextId = idsFromKey(sha256, key);
     const context: ActContext = {
@@ -246,7 +235,7 @@ export function createWalkReactions(deps: OpportunityDeps): WalkReactions {
       const base = `opportunity:${key ?? `${combat.id}:${combat.round}:${board.version}:${token.id}`}`;
       const course = createCourse(scene);
 
-      /** The steps walked: all of them, or those before the one it falls on; null when an attack cannot be worked out. */
+      /** Null when an attack cannot be worked out; else the steps before it falls. */
       const walk = async (): Promise<number | null> => {
         let before: Cell = token;
         for (const [step, after] of cells.entries()) {

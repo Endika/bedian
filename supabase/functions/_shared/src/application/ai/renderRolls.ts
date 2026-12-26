@@ -3,11 +3,7 @@ import { isOpen, type RollMessage } from '../dice/RollMessage.ts';
 import { quote } from './promptText.ts';
 import type { SceneView } from './SceneView.ts';
 
-/**
- * Who rolled, as the party knows them: the label of the token they rolled for when the party sees it,
- * and for a roll with no token the character the person plays, when it is only one. A token out of
- * sight, one with no label, or a person with no single character is someone's, never a person's id.
- */
+/** The token's label if the party sees it, or the person's only character; never a person's id. */
 function rollerOf(
   roll: RollMessage,
   shown: ReadonlyMap<string | null, string>,
@@ -33,7 +29,7 @@ function renderRoll(
   return `- ${rollerOf(roll, shown, rollers)} rolled ${roll.spec} for ${quote(roll.purpose)}: ${roll.result.total}${verdict}${unasked}`;
 }
 
-/** The public rolls that are open. `shown` is the label of each token the party sees. */
+/** `shown` maps each token the party sees to its label. */
 export function renderRolls(
   { rolls, rollers }: Pick<SceneView, 'rolls' | 'rollers'>,
   shown: ReadonlyMap<string | null, string>,

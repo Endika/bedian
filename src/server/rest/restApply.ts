@@ -29,10 +29,10 @@ import {
 export type ApplyReply =
   { ok: true; day: number; replayed?: true } | { ok: false; error: RestError };
 
-/** The attempts a rest is made again from the start because a board or a sheet moved while it was worked out. */
+/** When a board or a sheet moved meanwhile. */
 const ATTEMPTS = 2;
 
-/** How a rest went: it was made, it had been made, it was refused, or, as null, it must be made again from the start. */
+/** Null: redo from the start. */
 type Made =
   | { made: 'done'; day: number }
   | { made: 'replayed' }
@@ -50,18 +50,12 @@ const eventOf = (userId: string, body: RestEvent['body']): RestEvent => ({
   body,
 });
 
-/**
- * Rests the table: a night that ends the day, or several in a row, each with a long rest or with none; and the
- * others, which do not move the day and leave open who may spend hit dice. `requestKey` names the rest, so asking
- * again with it changes nothing; and if something moved meanwhile it is made again from the start with the same
- * keys, so the same dice. `day` is the day the person saw: if the table is on another one, nobody rests twice. A
- * journey is one write: all its days or none, under one line of the record.
- */
+/** `day` is the day the person saw, so nobody rests twice. */
 export function createApplyHandler(deps: ApplyDeps) {
   const { roles, store, roller, sha256 } = deps;
   const spendForCompanions = createCompanionSpender(deps);
 
-  /** The dice of each night of the person, under keys of their own: the same night of the same person, the same roll. */
+  /** Keyed by night and person, so they roll the same again. */
   const rollsOf = ({ requestKey, campaignId }: ApplyBody, campaign: RestCampaign): Rolls => {
     const rolled = async (
       member: Readable,
@@ -98,7 +92,6 @@ export function createApplyHandler(deps: ApplyDeps) {
     };
   };
 
-  /** The nights that end the day, for the characters that can take them. */
   const endDay = async (
     request: ApplyBody,
     table: Table,
@@ -123,7 +116,7 @@ export function createApplyHandler(deps: ApplyDeps) {
     const { travel } = nights;
     if (travel.nights === 0) return { made: 'refused', error: 'would_die' };
     const journey = travel.nights > 1;
-    // Whoever is got up from the ground by the first night sleeps the next.
+    // Whoever the first night got up sleeps the next.
     const recovered =
       trip.kind === 'long'
         ? chosen
@@ -150,7 +143,7 @@ export function createApplyHandler(deps: ApplyDeps) {
     return applied.applied ? { made: 'done', day: applied.day } : refusedBy(applied.reason);
   };
 
-  /** A short rest, or a long one that was interrupted: the day stays and the characters may spend hit dice. */
+  /** Also a long rest that was interrupted. */
   const openShort = async (
     request: ApplyBody,
     table: Table,
@@ -187,7 +180,7 @@ export function createApplyHandler(deps: ApplyDeps) {
         ? null
         : { kind: request.kind, nights: request.days };
 
-    // Everything that leaves the day open opens the window of who may spend hit dice, except a short rest cut short.
+    // A rest that leaves the day open opens the hit dice window, except an interrupted short one.
     const opensWindow = request.kind === 'short' ? !request.interrupted : request.interrupted;
     const finish = async (reply: ApplyReply): Promise<ApplyReply> => {
       if (opensWindow) await spendForCompanions(request.campaignId, userId, lineKey);

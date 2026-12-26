@@ -11,13 +11,7 @@ import type { ProposalStore } from './proposalPorts';
 import { fail, succeed, type ToolResult, type ToolRunner } from './toolResult';
 import { playTurn, type TurnReply, type TurnStop } from './turnLoop';
 
-/**
- * Four steps are enough to move, ask for a roll, read the result and narrate; a model that needs more
- * is going in circles. 8 calls in one answer is a full round of a scene. 60 s of waiting for the
- * model is under half of the 150 s that an Edge Function may take to answer, which leaves room for
- * the one step that may start just before the limit (the Bedrock adapter must give up on a single
- * call within 30 s). 50 000 micro-USD is 0.05 USD, about 10 000 tokens read and 1 000 written.
- */
+/** Keeps a turn under an Edge Function's 150 s; the estimate is 10 000 tokens read, 1 000 written. */
 export const DEFAULT_TURN_LIMITS: TurnLimits = {
   maxSteps: 4,
   maxCallsPerStep: 8,
@@ -25,13 +19,13 @@ export const DEFAULT_TURN_LIMITS: TurnLimits = {
   estimateMicrousd: 50_000,
 };
 
-/** What one Bedrock call may write: the narration and its tool calls, about the 1 000 tokens the estimate counts. */
+/** Matches the 1 000 written tokens of the estimate. */
 export const GM_MAX_OUTPUT_TOKENS = 1_024;
 
-/** One Bedrock call gives up after 30 s, as `DEFAULT_TURN_LIMITS` expects, half of the turn's time budget. */
+/** Half of the turn's time budget, as `DEFAULT_TURN_LIMITS` expects. */
 export const GM_CALL_TIMEOUT_MS = 30_000;
 
-/** What a table with a copilot gets instead of a turn: a proposal that only its gm reads. */
+/** With a copilot, the turn is a proposal that only the GM reads. */
 export type ProposedReply = {
   ok: true;
   actor: 'ia';
@@ -41,17 +35,16 @@ export type ProposedReply = {
   stop: TurnStop;
 };
 
-/** The reply of a game master's turn. */
 export type GmTurnReply = TurnReply | ProposedReply | { ok: false; error: 'human_gm' };
 
 export type GmTurnHandlerDeps<Tool extends { name: string }> = GmTurnDeps<Tool> &
   Omit<ToolRunnerDeps, 'boards'> & {
     proposals: ProposalStore;
-    /** What the model is offered in a combat, in place of `tools`. */
+    /** Replaces `tools` in a combat. */
     combatTools: readonly Tool[];
   };
 
-/** The combat a step is played in: which turn it is, and whether the step plays that turn, so that it acts only with its creatures. */
+/** `plays`: the step plays that turn, so it acts only with its creatures. */
 export type CombatTurn = {
   combatId: string;
   round: number;
@@ -59,32 +52,29 @@ export type CombatTurn = {
   plays: boolean;
 };
 
-/** What a turn that is already allowed needs besides its scene: who plays it, where, and how far it may go. */
 export type GmTurnContext = {
   userId: string;
   campaignId: string;
   boardId: string;
-  /** What the person said or did to prompt the turn, kept with a proposal. */
+  /** Kept with a proposal. */
   input: string | null;
   limits: TurnLimits;
-  /** What the table read lately: a narration that repeats it is dropped. */
+  /** A narration that repeats one of these is dropped. */
   earlier?: readonly string[] | undefined;
-  /** Set for a step played in a combat, which is offered the tools of a combat. */
   combat?: CombatTurn | undefined;
-  /** Names the step, so that a step tried again makes the same keys. */
+  /** A retried step makes the same keys. */
   stepKey?: string | undefined;
-  /** What the players have written that this step answers: the turn is not given up unless they say so. */
+  /** What players wrote that this step answers: the turn is not given up unless they say so. */
   wrote?: string | undefined;
-  /** Asks for the turn of the player to pass when the step is over; set only for a step that answers a player in their turn. */
+  /** Only for a step that answers a player in their turn. */
   endTurn?: (() => void) | undefined;
 };
 
 const END_TURN = 'end_turn';
 
-/** What a character does in its turn: refused, it is put right before the turn ends. */
+/** A refused one is put right before the turn ends. */
 const ACTS: ReadonlySet<string> = new Set(['move_token', 'attack', 'force_save', 'take_action']);
 
-/** What makes a spell happen, once its slot is spent. */
 const RESOLVES: ReadonlySet<string> = new Set([
   'attack',
   'force_save',
@@ -101,11 +91,11 @@ const PUT_IT_RIGHT =
 const NOT_GIVEN_UP =
   'the player has not written that the turn is over: it goes on, so tell what has happened and ask what else the character does';
 
-/** The words a player gives the turn up with; the button of the table does it for whoever uses others. */
+/** Words a player gives up the turn with (the table's button does it otherwise). */
 const GIVES_UP =
   /(?<!\p{L})((termin|acab)(o|amos|ad[oa]|ar)(?! con)|finali(zo|zamos|zar)|(pas(o|amos)|cedo|list[oa]|fin)(?=\s*(\p{P}|$|(el|mi) turno))|nada m[aá]s|es todo|ya est[aá]|(end|pass) my turn|done)(?!\p{L})/iu;
 
-/** What a blow is played with by a model that has no attack at hand yet, in the answer that starts a combat. */
+/** A model with no attack at hand uses these as the blow that starts a combat. */
 const LOOSE_BLOWS = new Set(['request_roll', 'creature_roll', 'apply_damage']);
 const WAITS_ITS_TURN =
   'the combat has just begun and initiative says who acts first: the blow that started it is made in the turn of who strikes it. Roll nothing now: tell how the fight breaks out, and no result of any blow';
@@ -126,14 +116,14 @@ const stillStanding = (names: string): string =>
 const UP_AND_FIGHTING =
   ', on their feet and able to fight. If the recent turns told a fall, they were wrong: tell how they get up or show they were never beaten, and call attack, force_save or move_token now';
 
-/** What is handed over: the same call twice in a turn is the model sending it again, never a second one. */
+/** The same hand-over twice in a turn is the model resending it. */
 const HANDS_OVER = new Set(['give_item', 'take_item', 'change_coins', 'give_homebrew']);
 const ALREADY_DONE = 'this same call went well before in this turn: never send it again';
 
 const NOBODY_ROLLS =
   'no character rolls in the turn of a creature: it strikes with attack and asks for saving throws with force_save';
 
-/** The tools that do what they are asked and nothing else, so the model can narrate them before it reads the answer. */
+/** Tools with a predictable effect, which the model may narrate before reading the answer. */
 const FORESEEN = new Set<string | null>([
   'heal',
   'stabilize',
@@ -142,7 +132,7 @@ const FORESEEN = new Set<string | null>([
   END_TURN,
 ]);
 
-/** A turn given up with nothing to read in what came of it: asking the model again would only write it twice. */
+/** Asking the model again would only write the narration twice. */
 const closes = (results: readonly ToolResult[]): boolean =>
   results.some(({ name }) => name === END_TURN) &&
   results.every(({ ok, name }) => ok && FORESEEN.has(name));
@@ -163,10 +153,7 @@ const toolsOf = <Tool extends { name: string }>(
   return endTurn ? combatTools : withoutEndTurn(combatTools);
 };
 
-/**
- * Plays the turn of the game master in a scene, as `context.userId`. The caller has already decided
- * that this person may ask for it: nothing is checked here.
- */
+/** Nothing is authorised here: the caller has already decided this person may ask. */
 export function playGmTurn<Tool extends { name: string }>(
   deps: GmTurnHandlerDeps<Tool>,
   context: GmTurnContext,
@@ -301,10 +288,7 @@ export function playGmTurn<Tool extends { name: string }>(
   );
 }
 
-/**
- * The turn of a table with a copilot: nothing is shown or run, the model answers once, or twice if
- * the code refuses its narration, and its narration and its valid calls are kept as a proposal.
- */
+/** Nothing is shown or run; the model may retry once a refused narration. */
 export async function proposeGmTurn<Tool extends { name: string }>(
   deps: GmTurnHandlerDeps<Tool>,
   context: GmTurnContext,
@@ -357,12 +341,7 @@ export async function proposeGmTurn<Tool extends { name: string }>(
   };
 }
 
-/**
- * One turn of the game master. Only a game master of the campaign may ask for it, and the board must
- * be the campaign's: anyone else gets `not_found`. The turn itself is played by `playGmTurn`, or
- * proposed by `proposeGmTurn` with a copilot (`copiloto`), whose proposal the gm approves, corrected
- * or not, or discards.
- */
+/** Anyone but a game master of the campaign, on its board, gets `not_found`. */
 export function createGmTurnHandler<Tool extends { name: string }>(deps: GmTurnHandlerDeps<Tool>) {
   return async (userId: string, body: unknown): Promise<GmTurnReply> => {
     const request = parseGmBody(body);

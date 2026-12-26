@@ -9,7 +9,6 @@ import { fail, type ResultData, succeed, type ToolContext, type ToolResult } fro
 type Args = ToolCall['args'];
 type Fields = Record<string, string | number | boolean | null | undefined>;
 
-/** The fields that are there: a reply leaves out what it has nothing to say about. */
 const present = (fields: Fields): ResultData =>
   Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),
@@ -35,7 +34,7 @@ function attackAct(args: Args): unknown {
   return { kind: 'attack', targetId: args.targetId, source, ...given(args, 'economy') };
 }
 
-/** What the model is told when the use case recognised the call: the key of a call is its step and its place, so the first thing done there is the one that stands. */
+/** A call's key is its step and place, so what was done there first stands. */
 export const REPLAYED_NOTE =
   'this already happened in an earlier try: read the record, do not repeat it or tell something else';
 
@@ -43,7 +42,6 @@ const SAVE_EXTRAS = ['abilityId', 'dc', 'damage', 'damageType', 'halfOnSuccess',
 
 const AREA_ARGS = ['areaShape', 'areaX', 'areaY', 'areaFeet', 'aimX', 'aimY'];
 
-/** The area the arguments describe, left for the act to check; none when they do not mention one. */
 function areaOf(args: Args): { area: unknown } | Record<string, never> {
   if (!AREA_ARGS.some((name) => name in args)) return {};
   const aimed = 'aimX' in args || 'aimY' in args;
@@ -101,7 +99,7 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
 const CRITICAL_NOTE =
   'a critical hit: if its player asked for something more on this hit, such as a Divine Smite, cast it now, with twice its dice';
 
-/** What hurt and felled nobody says so out loud, for a model tells a great blow as a fall. */
+/** Harm that felled nobody says so, for a model tells a great blow as a fall. */
 const standing = (harm: { damage?: unknown; fell?: unknown } | undefined) =>
   typeof harm?.damage === 'number' && harm.fell === undefined ? { targetFell: false } : {};
 
@@ -171,12 +169,7 @@ const effectOf = (call: ToolCall): EffectRequest | null => {
   }
 };
 
-/**
- * The tools of the game master that fight and hurt, which go through the use cases of the combat as the AI and
- * never around them: the same rules, the same checks and the same lines of the record, written as the AI. Answers
- * `null` for a call that is not one of them. A call keeps its `callKey`, so a step that is tried again does not
- * make it twice.
- */
+/** Null for other tools. Goes through the use cases, so the combat rules hold. */
 export function createCombatTools(combat: AiCombat, newKey: () => string) {
   return async (context: ToolContext, call: ToolCall): Promise<ToolResult | null> => {
     const { args } = call;

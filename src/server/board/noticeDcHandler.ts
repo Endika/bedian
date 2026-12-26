@@ -18,13 +18,7 @@ export type NoticeDcHandlerDeps = NoticeDeps & {
   roles: CampaignRoles;
 };
 
-/**
- * Sets how hard it is for the party to notice a token while it hides, for the game master of its campaign, or takes it
- * away with null: a hidden token with none is never noticed. With `'stealth'` the difficulty is the one the Stealth of the
- * creature makes (`hidingDc`); a sheet that cannot be read, or a profile the server does not know, is `unavailable`, and
- * nothing is guessed. A token of the party is never hidden, so it has none (`invalid_request`). What the characters had
- * noticed of the token is forgotten with the write, and asking for the difficulty it has writes nothing and keeps the version.
- */
+/** `'stealth'` takes the difficulty from the creature; it is never guessed. */
 export function createNoticeDcHandler({
   store,
   roles,

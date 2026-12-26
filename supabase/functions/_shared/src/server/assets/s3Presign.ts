@@ -5,12 +5,11 @@ export type S3Credentials = { accessKeyId: string; secretAccessKey: string };
 
 export type PresignRequest = {
   method: 'GET' | 'PUT' | 'HEAD' | 'DELETE';
-  /** `https://host`, with no path. */
   endpoint: string;
-  /** The path as it is, unencoded, starting with a slash. */
+  /** Unencoded, starting with a slash. */
   path: string;
   query?: Record<string, string>;
-  /** Headers that must be sent exactly as signed, besides `host`. */
+  /** Sent exactly as signed; `host` is added. */
   headers?: Record<string, string>;
   expiresInSeconds: number;
   at: Date;
@@ -19,10 +18,7 @@ export type PresignRequest = {
   credentials: S3Credentials;
 };
 
-/**
- * A URL that lets whoever holds it make one request until it expires, signed with AWS Signature
- * Version 4 in the query string. The body is not signed, so it can be anything the signed headers allow.
- */
+/** AWS SigV4 in the query string; the body is not signed. */
 export async function presignUrl(request: PresignRequest): Promise<string> {
   const { host } = new URL(request.endpoint);
   const iso = amzDate(request.at);
@@ -36,8 +32,7 @@ export async function presignUrl(request: PresignRequest): Promise<string> {
   const names = [...headers.keys()].sort();
   const signedHeaders = names.join(';');
 
-  // Names are unique, so sorting them alone is enough; the default sort compares code units, which
-  // for the ASCII of an encoded name is the byte order AWS asks for.
+  // Names are unique, and the default sort gives the byte order AWS asks for on ASCII.
   const params = Object.fromEntries(
     Object.entries({
       ...request.query,

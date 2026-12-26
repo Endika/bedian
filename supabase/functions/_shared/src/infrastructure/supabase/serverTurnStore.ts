@@ -16,10 +16,7 @@ type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>
 
 const POSITION_COLUMNS = 'phase, gm_step, retry_at, busy_until';
 
-/**
- * The slice of a service-role Supabase client that works the round of a table. It bypasses row level
- * security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses row level security: server only, never in the browser bundle. */
 export type ServerTurnApi = {
   rpc(fn: 'claim_turn_step', args: { p_campaign: string; p_lease_seconds: number }): Reply<unknown>;
   rpc(
@@ -77,7 +74,6 @@ function positionOf(value: unknown, busy: boolean): TurnPosition {
 
 const readCombatKind = literal<CombatStepKind>('foe', 'answer', 'companion', 'close');
 
-/** The combat a step was handed out in; absent outside a combat, and refused if it is not exactly that. */
 function combatOf(value: unknown): ClaimedCombat | undefined {
   if (value === undefined) return undefined;
   if (
@@ -133,7 +129,7 @@ function claimOf(value: unknown): TurnClaim {
   return failed();
 }
 
-/** The shape `finish_turn_step` reads: the actor of a companion is its seat, and the AI game master has none. */
+/** A companion's actor is its seat; the AI game master has none. */
 function eventRow(event: StepEvent) {
   return {
     actor_kind: event.actor.kind,

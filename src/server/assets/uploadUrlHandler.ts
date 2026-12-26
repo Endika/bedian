@@ -18,7 +18,7 @@ export type UploadUrlReply =
       ok: true;
       assetId: string;
       url: string;
-      /** The headers the `PUT` must carry, besides the length the browser sets itself. */
+      /** Besides the length, which the browser sets itself. */
       headers: { 'Content-Type': StoredType; 'Cache-Control': string };
     }
   | { ok: false; error: UploadUrlError };
@@ -30,10 +30,7 @@ export type UploadUrlDeps = {
   newId: () => string;
 };
 
-/**
- * Reserves a place for one file of the person and gives the URL to upload it to. The server
- * decides the key and the limits; the body only says what kind of file it wants to send.
- */
+/** The server decides the key and the limits; the body only says what kind of file it sends. */
 export function createUploadUrlHandler(deps: UploadUrlDeps) {
   const { store, storage, now, newId } = deps;
   return async (userId: string, body: unknown): Promise<UploadUrlReply> => {

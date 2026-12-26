@@ -7,11 +7,11 @@ import { uuidFromKey } from '../combat/uuidFromKey.ts';
 
 const UNNAMED = 'Trampa';
 
-/** Whether a trap does anything to the creature that goes off in it: without damage or a condition it only goes off, and the game master decides. */
+/** Without damage or a condition the game master decides. */
 export const hasEffect = ({ damage, conditionId }: Trap): boolean =>
   damage !== null || conditionId !== null;
 
-/** The saving throw of `tokenId` against the trap of a zone, which nobody causes. */
+/** Nobody causes it. */
 export const trapEffect = (
   tokenId: string,
   zone: Pick<Zone, 'name'>,
@@ -28,7 +28,6 @@ export const trapEffect = (
   conditionId: trap.conditionId,
 });
 
-/** What the record says when a trap goes off, for everybody. */
 export const trapText = (who: BoardToken, zone: Pick<Zone, 'name'>): string => {
   const name = zone.name.trim();
   return name === ''
@@ -36,7 +35,7 @@ export const trapText = (who: BoardToken, zone: Pick<Zone, 'name'>): string => {
     : `${who.label} activa una trampa: ${name}.`;
 };
 
-/** The keys of the n-th time a zone goes off: the one its lines are written under and the one its effect is, the same however often the move is made again. */
+/** For the n-th time a zone goes off; the same however often the move is retried. */
 export async function trapKeys(
   sha256: Sha256,
   boardId: string,

@@ -6,7 +6,6 @@ import { fail, succeed, type ToolContext, type ToolResult } from './toolResult.t
 
 export type EndConcentration = (context: ToolContext, call: ToolCall) => Promise<ToolResult>;
 
-/** Lets go of the spell that a character of the table keeps up. */
 export const createEndConcentration =
   (deps: {
     awards: Pick<AwardStore, 'sheet'>;

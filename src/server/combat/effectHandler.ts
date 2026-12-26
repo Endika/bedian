@@ -25,15 +25,10 @@ export type EffectDeps = {
   sha256: Sha256;
 };
 
-/** The most times an effect is worked out again because the board moved, or a combat began, while it was. */
+/** When the board moves or a combat begins meanwhile. */
 const ATTEMPTS = 2;
 
-/**
- * What happens to a creature of the table, as `actor`, whether a combat is on or not: it is worked out against the
- * board as it is and written once, with its lines, through the combat when there is one (as part of its turn) and
- * on its own when there is none. `key` is a uuid that names the effect: asking again with it writes nothing and says so,
- * and if the board moved meanwhile the effect is worked out again from the start with the same keys and so the same dice.
- */
+/** The same `key` writes nothing; a moved board is redone with the same dice. */
 export function createEffectCore(deps: EffectDeps) {
   const { store, combats, fighters, conditions, roller, combatFor, sha256 } = deps;
 

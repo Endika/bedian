@@ -5,10 +5,7 @@ import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import type { BudgetLimits } from './budget.ts';
 import type { Clock, SpendReserver } from './ports.ts';
 
-/*
- * The server may not import the application layer, so the shapes it shares with `src/application/ai`
- * are declared here and the function wires the real validators in. A test checks that they fit.
- */
+/* The server may not import the application layer, so shared shapes live here. */
 
 export type ContextBlock = {
   kind: 'rules' | 'scene' | 'turns';
@@ -16,7 +13,7 @@ export type ContextBlock = {
   cacheable: boolean;
 };
 
-/** Who the model plays in a turn: the game master reads the dossier, a companion is one of the party. */
+/** Only the game master reads the dossier. */
 export type TurnRole = 'gm' | 'companion';
 
 export type RawToolCall = { id: string; name: string; arguments: unknown };
@@ -45,7 +42,7 @@ export type GameMasterAnswer =
       ok: true;
       turn: {
         narration: unknown;
-        /** How a text reply was read, as a code with no text of the model; logged. */
+        /** How a text reply was read: a code with no model text, logged. */
         read?: string;
         toolCalls: RawToolCall[];
         usage: TokenUsage & { model: string };
@@ -53,7 +50,6 @@ export type GameMasterAnswer =
     }
   | { ok: false; error: AiErrorCode };
 
-/** What the model is given: the context, and the catalogue of tools it may call. */
 export type GameMasterPort<Tool> = {
   takeTurn(request: {
     role: TurnRole;
@@ -62,50 +58,46 @@ export type GameMasterPort<Tool> = {
   }): Promise<GameMasterAnswer>;
 };
 
-/** The scene a turn is played in: what the model reads and who may speak. */
 export type GmScene = {
   blocks: readonly ContextBlock[];
   speakerIds: readonly string[];
-  /** The hidden tokens the model may speak for once it has revealed them. */
+  /** Hidden tokens the model may speak for once it has revealed them. */
   hiddenSpeakerIds?: readonly string[];
-  /** The tokens out of the party's sight that the model may speak for once a move brings them into it. */
+  /** Tokens out of sight that may speak once a move brings them into it. */
   unseenSpeakerIds?: readonly string[];
-  /** The names of the tokens the model reads about, by id. */
+  /** By token id. */
   names?: Readonly<Record<string, string>>;
-  /** Who runs the table; only the AI's turn is played here. */
+  /** Only the AI's turn is played here. */
   gmMode: GmMode;
-  /** Set when the mode of the table lets no foe strike a character who lies at 0 hit points. */
+  /** Foes may not strike a character at 0 hit points. */
   sparesFallen?: boolean;
 };
 
-/**
- * One line of what was said or done at the table, as the model reads it. `written` is set for the words a person typed,
- * which tell who typed them: they are read as a quote, never as something that happened.
- */
+/** `written`: typed by a person, so quoted to the model, never read as fact. */
 export type TurnLine = { author: string; text: string; written?: Written };
 
 export type Written = 'player' | 'aside' | 'owner';
 
 export type SceneSource = {
-  /** The scene of the board for this turn, or null if there is none to play. */
+  /** Null if there is no scene to play. */
   load(request: {
     campaignId: string;
     boardId: string;
     userId: string;
     input: string | null;
-    /** The recent turns to show instead of the ones `input` makes. */
+    /** Shown instead of the turns `input` makes. */
     turns?: readonly TurnLine[];
   }): Promise<GmScene | null>;
 };
 
 export type TurnLimits = {
-  /** The most model calls in one turn. */
+  /** Model calls. */
   maxSteps: number;
-  /** The most tool calls that are run from one answer; the rest are refused, not run. */
+  /** Tool calls past this in one answer are refused, not run. */
   maxCallsPerStep: number;
-  /** No new model call starts once this many milliseconds have passed since the turn began. */
+  /** No new model call starts after this. */
   timeBudgetMs: number;
-  /** What one call is expected to cost, in micro-USD, for the budget check before it. */
+  /** Per model call, checked against the budget before it. */
   estimateMicrousd: number;
 };
 
@@ -118,13 +110,12 @@ export type GmTurnDeps<Tool extends { name: string }> = {
   scenes: SceneSource;
   boards: BoardReader;
   roles: CampaignRoles;
-  /** Books the spend of each model call before it is made. */
+  /** Books each model call's spend before it is made. */
   reserver: SpendReserver;
   clock: Clock;
   budget: BudgetLimits;
   limits: TurnLimits;
-  /** Defaults to the committed price list. */
   prices?: PriceTable;
-  /** Called with a short fixed code, never with text from a person or a model. */
+  /** Short fixed code, never text from a person or a model. */
   log(code: string): void;
 };

@@ -11,11 +11,11 @@ import {
 import { NETWORK_MESSAGE, UNKNOWN_MESSAGE } from '../auth/messages';
 import type { GameSession, SessionError, SummaryReason, SummaryState } from './SessionGateway';
 
-/** The columns of a row of `game_sessions` the client reads: never `summary_gm`, which has no grant and fails a star. */
+/** Never `summary_gm`: it has no grant and would fail a star select. */
 export const SESSION_COLUMNS =
   'id, number, started_at, ended_at, summary, summary_state, summary_error, summary_by_hand';
 
-/** What the table keeps of a summary, in characters. */
+/** In characters. */
 export const SUMMARY_MAX_LENGTH = 8000;
 
 const state = literal<SummaryState>('none', 'pending', 'ready', 'failed', 'empty');
@@ -28,7 +28,6 @@ const reason = literal<SummaryReason>(
   'too_long',
 );
 
-/** A session as a row or as the functions answer it; what else they say is not read. */
 export const sessionOf: Parser<GameSession> = (value) => {
   if (!isObject(value)) throw new Mismatch();
   return {
@@ -43,11 +42,9 @@ export const sessionOf: Parser<GameSession> = (value) => {
   };
 };
 
-/** The session that is going on, if there is one. */
 export const openSession = (sessions: readonly GameSession[]): GameSession | null =>
   sessions.find((session) => session.endedAt === null) ?? null;
 
-/** The session that closed last, if any has. */
 export const lastClosed = (sessions: readonly GameSession[]): GameSession | null =>
   sessions.filter(({ endedAt }) => endedAt !== null).sort((a, b) => b.number - a.number)[0] ?? null;
 
@@ -72,15 +69,11 @@ const WHY: Record<SummaryReason, string> = {
   too_long: 'La sesión es demasiado larga para resumirla con la IA.',
 };
 
-/** What a person can do about the summaries of a session: ask for them, ask again, write them or read and correct them. */
 export type SummaryAction = 'ask' | 'retry' | 'write' | 'read';
 
 export type SummaryNotice = { text: string; actions: readonly SummaryAction[] };
 
-/**
- * What the game master is told of the summaries of a closed session, and what they may do. `working`
- * is whether this page is waiting for them. A session still open, or one nobody has closed, has none.
- */
+/** Null for an open session or one nobody closed; `working` is whether this page is waiting. */
 export function summaryNotice(session: GameSession, working: boolean): SummaryNotice | null {
   const { number } = session;
   switch (session.summaryState) {

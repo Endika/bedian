@@ -7,12 +7,10 @@ import type { ToolCall } from './gmPorts';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
 export type SpawnToolDeps = {
-  /** The creature of a rule profile that goes by that name, or null. */
   creatureCalled(
     profileId: string,
     name: string,
   ): Promise<{ id: string; sizes: readonly string[]; speaks: boolean } | null>;
-  /** The use case that puts several tokens on a board. */
   placeMany(userId: string, body: unknown): Promise<PlaceManyReply>;
 };
 
@@ -22,7 +20,7 @@ const NO_CREATURE =
   'the rules have no creature with that name: send the name of another one like it';
 const FOE_WITHOUT_CREATURE = 'a foe needs "creature", the rules it fights by';
 
-/** Puts somebody new on the board, as near as there is room to the cell the call names and on its side of the walls. */
+/** As near the named cell as there is room, on its side of the walls. */
 export function createSpawnTool({ creatureCalled, placeMany }: SpawnToolDeps) {
   return async (context: ToolContext, call: ToolCall, board: LoadedBoard): Promise<ToolResult> => {
     const { side, label, creature: called } = call.args;

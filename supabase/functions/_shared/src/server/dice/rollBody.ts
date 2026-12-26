@@ -17,14 +17,7 @@ const CONTROL = /\p{C}/u;
 
 export const MAX_PURPOSE_LENGTH = 80;
 
-/**
- * Only the known fields are read: a `seed` or a result of their own never reaches the roll.
- * A physical roll carries what each die showed, in the order of the notation, and nothing else may; it is always
- * public, since a value you have already typed cannot be committed to. Whether the faces fit the notation is the
- * handler's call.
- * A token is refused for now. When tokens exist (C11) it must be checked against the `tokens` table:
- * a foreign key, the same campaign, and controlled by the person who rolls.
- */
+/** Physical rolls are public: a typed value cannot be committed to. */
 export const parseRollBody = reader(
   mapped(
     where(
