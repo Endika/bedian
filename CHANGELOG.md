@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.323.5](https://github.com/Endika/bedian/compare/v0.323.4...v0.323.5) (2026-12-26)
+
+
+### Bug Fixes
+
+* drop the soft hyphens of a narration ([fe611ce](https://github.com/Endika/bedian/commit/fe611ce290dfb39d56a39079a0627384ae21001a))
+* name who spoke in the summary of a session, not the first of their characters ([bf99fa8](https://github.com/Endika/bedian/commit/bf99fa8d43c2092397130a237072af84de2b9254))
+
 ## [0.323.4](https://github.com/Endika/bedian/compare/v0.323.3...v0.323.4) (2026-12-26)
 
 
