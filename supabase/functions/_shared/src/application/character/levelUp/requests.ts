@@ -21,7 +21,6 @@ export type Picks = Readonly<Record<string, Readonly<Record<string, readonly str
 export const requestKey = ({ featureId, choice }: FeatureChoiceRequest): string =>
   `${featureId}.${choice.id}`;
 
-/** What the level asks for: the features of the class and, once the subclass is picked, those of the subclass. */
 export function requestsFor(
   option: ClassAdvancementOption,
   subclassId: string | null,
@@ -34,7 +33,6 @@ export function requestsFor(
   ];
 }
 
-/** The picks of one request in a set of picks. */
 export function picksOf(picks: Picks, { featureId, choice }: FeatureChoiceRequest): string[] {
   return Object.entries(picks)
     .filter(([key]) => key === featureId)
@@ -61,7 +59,7 @@ const grouped = (entries: readonly Entry[]): Picks =>
     ]),
   );
 
-/** The picks the character already holds for each request, which a choice that grows asks again in full. */
+/** A choice that grows asks for all of them again. */
 export function heldPicks(character: Character, option: ClassAdvancementOption): Picks {
   const requests = [
     ...option.featureChoices,
@@ -83,7 +81,7 @@ export function heldPicks(character: Character, option: ClassAdvancementOption):
   );
 }
 
-/** The picks kept for the requests that stand, none of the leftovers of a class or subclass picked and then dropped. */
+/** Drops leftovers of a class or subclass no longer picked. */
 export function standingPicks(requests: readonly FeatureChoiceRequest[], picks: Picks): Picks {
   return grouped(
     requests.map((request) => ({
@@ -117,7 +115,6 @@ export type RequestView =
       readonly alternatives: readonly Trait[];
     };
 
-/** What a request lets the person choose from, given what the character has and the other picks already made. */
 export function requestView(
   request: FeatureChoiceRequest,
   option: ClassAdvancementOption,
@@ -175,7 +172,6 @@ export function requestView(
 export const definitionOf = (profile: RuleProfile, classId: string): CharacterClass =>
   profile.classes.filter(({ id }) => id === classId)[0] as CharacterClass;
 
-/** The name of a feature of a class or of one of its subclasses. */
 export function featureNameOf(profile: RuleProfile, featureId: string): string {
   const found = profile.classes
     .flatMap(({ features, subclasses }) => [...features, ...subclasses.flatMap((s) => s.features)])

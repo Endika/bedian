@@ -2,7 +2,6 @@ import { type DistanceUnit, distanceText } from '../../../domain/campaign/distan
 import { PRONE_PREVIEW, provokeText, reachText } from '../../combat/combatTexts';
 import type { MovePlan } from './planMove';
 
-/** What the label of a route being carried says: what it costs, and that it does not reach or cannot be walked; null for no label. */
 export function previewText(plan: MovePlan, unit: DistanceUnit): string | null {
   if (plan.kind === 'prone') return PRONE_PREVIEW;
   if (plan.kind === 'far') {

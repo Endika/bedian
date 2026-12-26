@@ -16,7 +16,6 @@ const MOMENT: Record<Exclude<GmError, AvailabilityError>, string> = {
   unknown: UNKNOWN_MESSAGE,
 };
 
-/** What to tell the person when the narrator could not take its turn. */
 export const gmErrorMessage = (error: GmError, scope?: BudgetScope): string =>
   isMomentFailure(error)
     ? MOMENT[error]

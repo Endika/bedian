@@ -5,10 +5,7 @@ export type Segment = { readonly text: string; readonly spellId?: string };
 
 const LIST_SEPARATOR = ', ';
 
-/**
- * Finds the spells named in a line such as "1/día cada uno: bola de fuego, volar", the way the
- * stat blocks list them, so each can link to its page. Text that names no spell stays as it is.
- */
+/** For lines like "1/día cada uno: bola de fuego, volar"; other text stays. */
 export function createSpellLinker(
   spells: readonly { readonly id: string; readonly name: string }[],
 ): (line: string) => Segment[] {
@@ -31,7 +28,7 @@ export function createSpellLinker(
 
 const SPELLCASTING_ENTRY = 'Lanzamiento de conjuros';
 
-/** Whether a trait or action of a monster lists spells by name. */
+/** Lists spells by name. */
 export function listsSpells(entryName: string): boolean {
   return entryName === SPELLCASTING_ENTRY;
 }

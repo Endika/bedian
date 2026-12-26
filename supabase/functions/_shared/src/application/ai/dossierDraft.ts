@@ -34,7 +34,6 @@ export type Attempt =
       issues: readonly DraftIssue[];
     };
 
-/** The list with each of its items changed; what is not a list or an item stays, for `parseDossier` to refuse. */
 const eachItem = (
   list: unknown,
   change: (item: Record<string, unknown>) => Record<string, unknown>,
@@ -42,10 +41,8 @@ const eachItem = (
   Array.isArray(list) ? list.map((item) => (isObject(item) ? change(item) : item)) : list;
 
 /**
- * Gives a new id to every item whose id is not a UUID or repeats one before it, as the model cannot
- * make UUIDs, and points the scenes and the encounters to the new ids of what they name. A name that
- * is of nothing in its section is left out. `known` are the items the model was told of, by their
- * section and the short name it was given for them: `places:p1`.
+ * Models cannot make UUIDs: bad or repeated ids are replaced and references follow; an unknown name
+ * is left out. `known` maps `section:shortName`, such as `places:p1`, to the item.
  */
 export function withIds(
   draft: unknown,
@@ -86,7 +83,6 @@ export function withIds(
   };
 }
 
-/** Every foe that is not "N × Name" with the name of a creature it was offered. */
 export function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIssue[] {
   return dossier.encounters.flatMap((encounter, index) =>
     encounter.foes === ''
@@ -106,7 +102,6 @@ export function foeIssues(dossier: Dossier, known: ReadonlySet<string>): DraftIs
   );
 }
 
-/** The failure of an attempt without what only the retry needs: the text and the issues. */
 const failure = ({ error, scope }: Extract<Attempt, { ok: false }>): DraftOutcome =>
   scope === undefined ? { ok: false, error } : { ok: false, error, scope };
 
@@ -121,11 +116,8 @@ function check(text: string, known: ReadonlySet<string>, newId: () => string): A
 }
 
 /**
- * Asks the model for a dossier and checks it: it must fit the dossier's limits and name only the
- * creatures it was offered, those of the compendium up to the challenge the party can face. A draft
- * that does not is asked for again once, with what was wrong with it; if the second one fails too
- * the answer is `invalid_draft`. An error of the model is not asked again. The ids are made here, as
- * UUIDs, whenever the model's are not.
+ * Only creatures offered (compendium, up to the party's challenge). A bad draft is retried once; a
+ * model error is not.
  */
 export async function draftDossier(
   deps: { model: TextModel; newId: () => string },
@@ -137,7 +129,6 @@ export async function draftDossier(
   return askTwice(deps.model, buildDossierPrompt(input), (text) => check(text, known, deps.newId));
 }
 
-/** Asks the model, and once more with what was wrong when its answer does not pass the check. */
 export async function askTwice(
   model: TextModel,
   prompt: TextRequest,

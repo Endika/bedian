@@ -1,9 +1,8 @@
 import type { EdgeAddress } from '../../../domain/board/edges';
 
-/** An edge as a line on the map, in cells from its top left corner. */
 export type Segment = { x1: number; y1: number; x2: number; y2: number };
 
-/** Where an edge lies, which the index of a map of that width says: a row of `width` horizontal edges or of `width + 1` vertical ones. */
+/** A row has `width` horizontal edges or `width + 1` vertical ones. */
 export function edgeSegment(width: number, { axis, index }: EdgeAddress): Segment {
   if (axis === 'horizontal') {
     const x = index % width;

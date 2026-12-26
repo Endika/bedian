@@ -24,7 +24,6 @@ export const WALKING =
 const REPOSITIONING =
   ' With no combat on, a token walks as far as the story takes it, in one call. Send "free": true, with "x" and "y", only to reposition a token that stands where it should not (for example in rock after a change of map): it is put on that cell with no walk, no cost and no walls in the way, as long as the cell is free ground a creature can stand on. It is for repositioning, never for normal movement.';
 
-/** What happens to the creatures of the scene, in a fight or out of it. */
 export const SCENE_TOOLS: readonly GmTool[] = [
   {
     name: 'move_token',

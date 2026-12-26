@@ -4,7 +4,6 @@ import { CELL_FEET, type GridMap } from '../../../domain/board/GridMap.ts';
 
 const DEFAULT_CELL_PX = 64;
 
-/** A plain map on a smooth grid: no walls, normal terrain, no material, nothing on it, with fog. */
 export function blankMap(width: number, height: number): GridMap {
   return {
     width,

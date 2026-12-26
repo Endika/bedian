@@ -5,12 +5,11 @@ import { dossierErrorMessage } from '../dossier/dossierMessages';
 
 export type SceneSave = { ok: true; version: number } | { ok: false; message: string };
 
-/** Why the dossier could not be kept as it is, in words, or null if it can: so nothing is made for it before that is known. */
+/** Asked first, so nothing is made for a dossier that cannot be kept. Null if it can. */
 export function sceneProblem(dossier: Dossier): string | null {
   return parseDossier(dossier).ok ? null : dossierErrorMessage('invalid');
 }
 
-/** Keeps the dossier the play screen changed, at the version it read; a refusal says why in words. */
 export async function saveScenes(
   dossiers: DossierRepository,
   campaignId: string,

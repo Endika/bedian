@@ -5,7 +5,6 @@ import {
   NO_DOSSIER_VERSION,
 } from './DossierRepository';
 
-/** Saves the dossier over whatever is stored now, whoever wrote it: it takes the stored version first. */
 export async function overwriteDossier(
   dossiers: DossierRepository,
   campaignId: string,

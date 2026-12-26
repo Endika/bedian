@@ -3,20 +3,16 @@ import type { WriterFailure, WriterResult } from './dossier/CampaignWriter';
 export type RunOutcome<T> =
   | { kind: 'done'; value: T }
   | { kind: 'failed'; failure: WriterFailure }
-  /** The person cancelled while the writer worked: its answer, whatever it was, is dropped. */
+  /** The person cancelled: the answer is dropped. */
   | { kind: 'ignored' };
 
-/**
- * One request at a time. Cancelling frees the table to ask again, but cannot stop the writer: the
- * server keeps working and spending, and what it answers is dropped.
- */
+/** Cancelling cannot stop the writer: the server keeps working and spending. */
 export function createWriterRun<Input, Value>(ask: (input: Input) => Promise<WriterResult<Value>>) {
   let current: object | null = null;
   return {
     get busy(): boolean {
       return current !== null;
     },
-    /** `null` when a request is already running. */
     async start(input: Input): Promise<RunOutcome<Value> | null> {
       if (current !== null) return null;
       const mine = {};

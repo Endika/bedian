@@ -4,7 +4,6 @@ import { isObject } from '../../../domain/shared/schema';
 import { type DraftStorage, guarded } from '../../shared/draftStorage';
 import { ITEM_FIELDS, ITEM_SECTIONS, NO_LINKS } from './dossierEditor';
 
-/** What the editor keeps between visits: the dossier as written, even if not yet valid, and the version it started from. */
 export type DossierDraft = { dossier: Dossier; baseVersion: number };
 
 const KEY_PREFIX = 'bedian.dossierDraft.v1';
@@ -27,7 +26,6 @@ const isFoe = (value: unknown) =>
 
 const isIdList = isList((id) => typeof id === 'string');
 
-/** What a draft may hold in each link, as the editor keeps them: the checks are of shape, the limits are `parseDossier`'s. */
 const LINK_SHAPES: Record<string, (value: unknown) => boolean> = {
   placeIds: isIdList,
   npcIds: isIdList,
@@ -37,7 +35,7 @@ const LINK_SHAPES: Record<string, (value: unknown) => boolean> = {
   foeList: isList(isFoe),
 };
 
-/** The links of an item as the draft holds them: a draft from before they existed has none, which reads as none; null when one is not what it should be. */
+/** A draft from before links has none; null when one is malformed. */
 function readLinks(
   section: (typeof ITEM_SECTIONS)[number],
   item: Record<string, unknown>,
@@ -55,7 +53,6 @@ function pick(value: Record<string, string>, names: readonly string[]): Record<s
   return Object.fromEntries(names.map((name) => [name, value[name] as string]));
 }
 
-/** The dossier a draft holds, with only the fields it knows, or null when it is not one. */
 function readDossier(value: unknown): Dossier | null {
   if (!hasTexts(value, ['title', 'premise', 'hook'])) return null;
   const dossier: Record<string, unknown> = {
@@ -83,13 +80,12 @@ function readDossier(value: unknown): Dossier | null {
 }
 
 /**
- * The local draft of the dossier of each campaign of one person, in the storage of the browser.
- * What cannot be read back (corrupt, from another person or campaign) is ignored as if it were not
- * there, and a storage that refuses is not a reason to crash.
+ * What cannot be read back (corrupt, another person or campaign) is ignored, and a storage that
+ * refuses must not crash.
  */
 export type DossierDraftStore = {
   load(campaignId: string): DossierDraft | null;
-  /** Whether the draft was kept: false when the browser refused it or has no storage. */
+  /** False when the browser refused it or has no storage. */
   save(campaignId: string, draft: DossierDraft): boolean;
   clear(campaignId: string): void;
 };

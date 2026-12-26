@@ -44,7 +44,6 @@ const isEmpty = (value: unknown): boolean => {
   return typeof value === 'object' ? Object.values(value).every(isEmpty) : false;
 };
 
-/** The picks that held something before the change and no longer do; null when nothing was lost. */
 export function clearedBy(
   cause: RootChoice,
   before: WizardDraft,
@@ -65,7 +64,6 @@ const CAUSE: Readonly<Record<RootChoice, string>> = {
   species: 'especie',
 };
 
-/** The notice for what a change of class, background or species took out of the draft. */
 export function clearedMessage({ cause, fields }: Cleared): string {
   return `Al cambiar de ${CAUSE[cause]} se han quitado: ${andList(fields)}.`;
 }

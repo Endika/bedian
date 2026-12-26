@@ -23,7 +23,6 @@ type Reduce = (state: LevelUpState, action: LevelUpAction) => LevelUpState;
 const apply = (reduce: Reduce, state: LevelUpState, actions: readonly LevelUpAction[]) =>
   actions.reduce(reduce, state);
 
-/** The first ids of the offer that are not picked yet, as many as the request still lacks. */
 const firstMissing = (offered: readonly string[], held: readonly string[], count: number) =>
   offered.filter((id) => !held.includes(id)).slice(0, Math.max(0, count - held.length));
 
@@ -65,7 +64,6 @@ function pickRequests(
   }, start);
 }
 
-/** Spends the points of a feat that raises scores on the abilities it allows in which the character scores best. */
 function raiseScores(
   reduce: Reduce,
   start: LevelUpState,
@@ -117,7 +115,7 @@ function pickSpells(
     ['preparedIds', limits.prepared, spells],
   ];
   return lists.reduce((state, [list, max, offered]) => {
-    // A class that casts has its entry in the spells from level 1.
+    // A casting class has its spells entry from level 1.
     const own = state.spells.byClass[option.classId] as Character['spells']['byClass'][string];
     const pool =
       list === 'preparedIds' && limits.spellbook !== null
@@ -131,9 +129,8 @@ function pickSpells(
 }
 
 /**
- * The character with its next level, taking at every pick the first thing the rules offer, except the
- * spells, which go in their own order, and the subclass, which is `subclassId` when the level offers it. The level-up engine of the sheet decides
- * whether the result is valid; its issues come back as they are.
+ * Takes the first offer at each pick, except spells (their own order) and the subclass. The sheet's
+ * level-up engine validates it.
  */
 function levelOnce(
   character: Character,
@@ -175,7 +172,6 @@ function levelOnce(
   return previewLevelUp(ready, state, planOf(options, state, ready), profile);
 }
 
-/** Raises a character of the profile, level by level, to the level asked. */
 export function levelUpTo(
   character: Character,
   profile: RuleProfile,

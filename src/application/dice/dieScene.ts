@@ -5,13 +5,12 @@ import { orientDie, posePath, ROLL_DURATION_MS } from './posePath';
 import type { RolledDieMessage } from './RollMessage';
 import { dot, fromAxisAngle, multiply, type Quat, sub, type Vec3 } from './vector';
 
-/** A die that is drawn: its kind, the face the server gave and the seed of its path. */
+/** `seed` drives its path; the server gave the face. */
 export type StageDie = {
   sides: DieSides;
   value: number;
   seed: number;
   labels: LabelVariant;
-  /** The id of the colour of the die, always one of the palette. */
   color: string;
 };
 
@@ -19,12 +18,11 @@ export type DieFrame = {
   sides: DieSides;
   labels: LabelVariant;
   color: string;
-  /** Position in the play zone (x and y from 0 to 1) and height above the table. */
+  /** x and y 0 to 1 over the play zone; z is height. */
   position: Vec3;
   orientation: Quat;
 };
 
-/** What the scene needs from a renderer; a fake one stands in for WebGL in tests. */
 export type DieRenderer = {
   draw(frames: readonly DieFrame[]): void;
   resize(width: number, height: number): void;
@@ -36,15 +34,13 @@ export type FrameLoop = {
   cancel(id: number): void;
 };
 
-/** Told each frame that is drawn, for what travels with the die. */
 export type FrameListener = (frames: readonly DieFrame[]) => void;
 
 const SPACING = 0.16;
 
-/** The camera over the play zone, which the renderer and the token that follows the die both use. */
 export const ZONE_WIDTH = 6;
 export const ZONE_DEPTH = 4;
-/** The height that a die at `position[2] = 1` is lifted by, and how high its middle sits at rest. */
+/** Lift at `position[2] = 1`. */
 export const LIFT = 2.5;
 const REST_HEIGHT = 0.6;
 const CAMERA_HEIGHT = 9;
@@ -52,28 +48,25 @@ const CAMERA_BACK = 4;
 const BASE_FOV_DEGREES = 30;
 const ZONE_ASPECT = ZONE_WIDTH / ZONE_DEPTH;
 
-/** The most pixels the canvas of the die draws: a stage as big as a board costs no more than a small block would. */
+/** So a board sized stage costs no more than a small block. */
 const MAX_DRAWN_PIXELS = 450_000;
 const MIN_PIXEL_RATIO = 0.5;
 const MAX_PIXEL_RATIO = 2;
 
-/** How many drawn pixels per CSS pixel the die needs on a stage of this size: the screen's own, kept within a budget. */
+/** The device ratio, kept within the pixel budget. */
 export function pixelRatioFor(width: number, height: number, deviceRatio: number): number {
   const wanted = Math.min(deviceRatio || 1, MAX_PIXEL_RATIO);
   const budget = Math.sqrt(MAX_DRAWN_PIXELS / (width * height));
   return Math.max(MIN_PIXEL_RATIO, Math.min(wanted, budget));
 }
 
-/** The vertical field of view: the base one, widened on a stage narrower than the zone so the whole zone stays in. */
+/** Vertical; widened on a stage narrower than the zone so it all fits. */
 export function cameraFov(aspect: number): number {
   const half = Math.tan((BASE_FOV_DEGREES / 2) * (Math.PI / 180));
   return 2 * Math.atan(half * Math.max(1, ZONE_ASPECT / aspect)) * (180 / Math.PI);
 }
 
-/**
- * Where the middle of a die at `position` shows on a stage of this aspect, from 0 to 1 across and
- * down: the same projection the camera makes, so a piece can travel with the die.
- */
+/** 0 to 1 across and down, with the camera's projection. */
 export function projectDie(position: Vec3, aspect: number): { x: number; y: number } {
   const [x, y, lift] = position;
   const camera: Vec3 = [0, CAMERA_HEIGHT, CAMERA_BACK];
@@ -92,8 +85,8 @@ export function projectDie(position: Vec3, aspect: number): { x: number; y: numb
 }
 
 /**
- * The die that is animated for a roll: the first one that counts, and two d10 (tens and units,
- * 00 + 0 being 100) for a d100. A die with no 3D model gives an empty list, and the flat die takes over.
+ * The first that counts, two d10 for a d100 (00 + 0 is 100). Empty without a 3D model: the flat die
+ * takes over.
  */
 export function mainDie(dice: readonly RolledDieMessage[]): RolledDieMessage | undefined {
   return dice.find((die) => !die.discarded) ?? dice[0];
@@ -135,7 +128,6 @@ export function rollFrames(dice: readonly StageDie[], elapsedMs: number): DieFra
   });
 }
 
-/** The die rattling in the hand while the server answers: not part of the path. */
 export function shakeFrames(
   sides: DieSides,
   elapsedMs: number,
@@ -160,7 +152,6 @@ export function shakeFrames(
   ];
 }
 
-/** Plays a roll to its end, then calls `onDone`. Returns what stops it early. */
 export function playRoll(
   renderer: DieRenderer,
   dice: readonly StageDie[],
@@ -183,7 +174,6 @@ export function playRoll(
   return () => loop.cancel(frame);
 }
 
-/** Shakes the die until stopped. */
 export function playShake(
   renderer: DieRenderer,
   sides: DieSides,

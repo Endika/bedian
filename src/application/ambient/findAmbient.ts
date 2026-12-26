@@ -10,7 +10,7 @@ export const AMBIENT_CATEGORY_LABELS: Readonly<Record<AmbientCategory, string>> 
   templo: 'Templo',
 };
 
-/** The scripts of a category (every one with none) whose name or description has every word of the query. */
+/** No category means all; every word of the query must match. */
 export function findAmbient(
   scripts: readonly AmbientScript[],
   category: AmbientCategory | null,

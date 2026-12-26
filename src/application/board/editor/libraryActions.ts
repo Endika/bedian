@@ -21,9 +21,8 @@ export async function createMap(
 }
 
 /**
- * Changes the name only: the map is read again so that nothing but the name moves. A local draft that
- * started from the version being renamed starts from the renamed one afterwards, so that the rename
- * alone never makes its save a conflict; a draft from any other version stays as it is.
+ * A draft from the renamed version moves to the new one, so a rename alone never conflicts its
+ * save.
  */
 export async function renameMap(
   maps: MapRepository,
@@ -43,7 +42,6 @@ export async function renameMap(
   return { ok: true };
 }
 
-/** Stores the draft of a map that no longer exists as a new map, and forgets the old draft. */
 export async function saveDraftAsNewMap(
   maps: MapRepository,
   drafts: DraftStore,

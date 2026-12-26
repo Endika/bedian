@@ -16,7 +16,6 @@ const DRAFT: Record<Exclude<WriterFailure['error'], AvailabilityError>, string> 
   unknown: UNKNOWN_MESSAGE,
 };
 
-/** What to tell the game master when the AI could not draft the companion. */
 export const companionDraftMessage = ({ error, scope }: WriterFailure): string =>
   isMomentFailure(error) ? DRAFT[error] : aiFailureMessage({ error, scope }, INSTEAD);
 
@@ -30,7 +29,6 @@ const SAVE: Record<SeatError, string> = {
   unknown: UNKNOWN_MESSAGE,
 };
 
-/** What to tell the game master when the accepted companion could not be saved. */
 export const companionSaveMessage = (error: SeatError): string => SAVE[error];
 
 export const WORKING_MESSAGE = 'El máster está dando vida al compañero…';

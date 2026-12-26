@@ -18,10 +18,9 @@ type Named = { id: string; name: string };
 
 const MAX_BONUS = 100;
 const MAX_DC = 100;
-/** What the server takes at most for one saving throw. */
+/** Server limit. */
 export const MAX_SAVE_TARGETS = 20;
 
-/** An attack or a saving throw of the stat block of a creature, as it reads in a list. */
 export type EntryChoice = {
   id: string;
   name: string;
@@ -48,7 +47,7 @@ const damageText = (damage: readonly MonsterDamage[], types: readonly Named[]): 
 const spent = (economy: Economy): string =>
   economy === 'action' ? '' : ` (${lower(ECONOMY_LABELS[economy])})`;
 
-/** «Cimitarra +4, 1d6+2 cortante»: what the stat block makes an attack roll of, in the order it prints it. */
+/** «Cimitarra +4, 1d6+2 cortante», in stat block order. */
 export function entryAttacks(monster: Monster, types: readonly Named[]): EntryChoice[] {
   return SECTIONS.flatMap(([section, economy]) =>
     monster[section].flatMap(({ name, attack }) =>
@@ -68,7 +67,7 @@ export function entryAttacks(monster: Monster, types: readonly Named[]): EntryCh
   );
 }
 
-/** «Aliento: salvación de Destreza CD 13, 2d6 fuego, mitad si la supera»: what the stat block asks a saving throw of. */
+/** «Aliento: salvación de Destreza CD 13, 2d6 fuego, mitad si la supera». */
 export function entrySaves(
   monster: Monster,
   abilities: readonly Named[],
@@ -97,7 +96,6 @@ export type Checked<T> = { ok: true; value: T } | { ok: false; message: string }
 const whole = (text: string): number | null =>
   /^[+-]?\d+$/.test(text.trim()) ? Number(text) : null;
 
-/** What the form of an attack made up on the spot holds, as typed. */
 export type AttackForm = {
   bonus: string;
   damage: string;
@@ -107,7 +105,7 @@ export type AttackForm = {
 
 export const BLANK_ATTACK: AttackForm = { bonus: '', damage: '', damageTypeId: '', range: 'melee' };
 
-/** The attack that the form makes, or what is wrong with it, in Spanish. */
+/** Errors in Spanish. */
 export function customAttack(form: AttackForm): Checked<CustomAttack> {
   const bonus = whole(form.bonus);
   if (bonus === null || Math.abs(bonus) > MAX_BONUS) return { ok: false, message: BAD_BONUS };
@@ -120,7 +118,6 @@ export function customAttack(form: AttackForm): Checked<CustomAttack> {
   };
 }
 
-/** What the form of a saving throw made up on the spot holds, as typed. */
 export type SaveForm = {
   abilityId: AbilityId | '';
   dc: string;
@@ -139,7 +136,7 @@ export const BLANK_SAVE: SaveForm = {
   conditionId: '',
 };
 
-/** The saving throw that the form makes, or what is wrong with it, in Spanish. Without damage there is no half and no type. */
+/** Errors in Spanish. Without damage there is no half and no type. */
 export function customSave(form: SaveForm): Checked<CustomSave> {
   if (form.abilityId === '') return { ok: false, message: NO_ABILITY };
   const dc = whole(form.dc);
@@ -160,14 +157,12 @@ export function customSave(form: SaveForm): Checked<CustomSave> {
   };
 }
 
-/** The attack that `source` makes against `targetId`, spending what the entry says or the action. */
 export const attackAct = (
   targetId: string,
   source: Extract<Act, { kind: 'attack' }>['source'],
   economy: Economy,
 ): Act => ({ kind: 'attack', targetId, source, economy });
 
-/** The saving throw of `source` asked of `targetIds`, with the area it reaches when it has one. */
 export const saveAct = (
   targetIds: readonly string[],
   source: Extract<Act, { kind: 'save' }>['source'],
@@ -175,7 +170,6 @@ export const saveAct = (
   area: AreaTemplate | null = null,
 ): Act => ({ kind: 'save', targetIds, source, economy, ...(area && { area }) });
 
-/** What the game master is told at once of a saving throw, for the live region: each creature, how it went and what became of it. */
 export function saveResultText(
   saves: readonly SaveOutcome[],
   names: { save: string; targets: Readonly<Record<string, string>> },

@@ -43,50 +43,41 @@ export type Services = {
   characters: CharacterRepository;
   campaigns: CampaignAccess;
   seats: CampaignSeats;
-  /** What each game master decided about the homebrew items of the characters, and those they give. */
+  /** Rulings on homebrew items and gifts of them. */
   homebrew: HomebrewRulings & HomebrewGrants;
   dossiers: DossierRepository;
   towns: TownGateway;
-  /** Drafts the dossier of a campaign with the AI. */
   writer: CampaignWriter;
-  /** Creates the AI companions of a table from a free concept. */
   companions: CompanionWriter;
   maps: MapRepository;
   dice: DiceGateway;
-  /** The record of the game: what happened at a table, in order. */
   gameLog: GameLogGateway;
   board: BoardGateway;
-  /** What changes at a table, heard as it happens; the screens still ask now and then in case it is not heard. */
+  /** Screens still ask now and then in case a change is not heard. */
   tableEvents: TableEvents;
-  /** The round of the table: who it waits for, and the way to push it on. */
+  /** Who the round waits for, and pushing it on. */
   turn: TurnGateway;
-  /** The combat of the table: what each person is told of it, and how it starts, goes on and ends. */
   combat: CombatGateway;
-  /** The sessions of a table: when the game master opens and closes them. */
   sessions: SessionGateway;
-  /** The end of an adventure, with the experience of everybody. */
   ending: EndingGateway;
-  /** The day of the game and its long rests. */
   rest: RestGateway;
-  /** The background characters the game master places on the board. */
   ambient: AmbientLibrary;
-  /** How the rules of the table price a step, to show a route before the server judges it. */
+  /** To show a route before the server judges it. */
   movement: MovementPolicy;
-  /** How the rules of the table fight, to warn of the attack a route would provoke before the server works it out. */
+  /** To warn of the attack a route would provoke. */
   combatRules: CombatPolicy;
   gm: GmGateway;
-  /** The proposals of the AI for a table run by a person, and what the gm publishes from them. */
+  /** For a table run by a person. */
   copilot: CopilotGateway;
   assets: AssetGateway;
-  /** What the browser does to a file on its way to the bucket: shrinking it, cutting a portrait out of it and sending it. */
   uploads: { encoder: ImageEncoder; put: PutObject; cut: PortraitCutter };
   compendium: CompendiumRepository;
   illustrations: Illustrations;
   profiles: ProfileSource;
   random: RandomSource;
-  /** The sounds of the table, which the browser plays only after a gesture of the person. */
+  /** Plays only after a gesture. */
   sound: SoundPlayer;
-  /** What the person chose for the effects and sounds of a fight, on this device. */
+  /** Per device. */
   effectSettings: EffectSettingsStore;
   features: Features;
 };

@@ -9,14 +9,12 @@ import type { Seat } from '../CampaignSeats';
 import { principalOf } from '../seats';
 import type { DraftRequest } from './CampaignWriter';
 
-/** Ideas that fill in the request when picked, for a game master who does not know where to start. */
 export const SUGGESTIONS: readonly string[] = [
   'Aventura corta de 2 horas en un pantano',
   'Misterio en un monasterio en la nieve',
   'Rescate en una mina abandonada',
 ];
 
-/** The party as typed in the panel, not yet checked. */
 export type DraftForm = { count: string; levels: readonly string[] };
 
 export type DraftIssue =
@@ -33,9 +31,8 @@ const levelOf = (summary: CharacterSummary): number =>
   );
 
 /**
- * The table as it sits: one player for each seat, at the level of the character in it when the
- * person can read it (a game master only reads their own characters), and at level 1 otherwise.
- * With no seats, a lone player of level 1.
+ * A level the person cannot read is 1 (a game master reads only their own); no seats: one player of
+ * level 1.
  */
 export function defaultParty(seats: readonly Seat[], mine: readonly CharacterSummary[]): DraftForm {
   const levels = seats
@@ -57,7 +54,6 @@ const readCount = (text: string): number | null => {
   return count >= 1 && count <= MAX_PLAYERS ? count : null;
 };
 
-/** A new count resizes the levels: the new players start at the level of the last one. */
 export function withCount(form: DraftForm, count: string): DraftForm {
   const size = readCount(count);
   if (size === null) return { ...form, count };
@@ -87,10 +83,7 @@ const requestIssue = (request: string, optional: boolean): DraftIssue | null => 
     : { field: 'request', message: 'La petición lleva caracteres que no se admiten.' };
 };
 
-/**
- * The request ready to send, or the first thing in the way, in the order of the form. It may be
- * `optional`, as it is to complete a dossier that already says what the adventure is.
- */
+/** May be `optional` when completing a dossier. */
 export function checkDraft(
   request: string,
   form: DraftForm,

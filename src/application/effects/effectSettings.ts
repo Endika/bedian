@@ -1,10 +1,9 @@
 import { isObject } from '../../domain/shared/schema';
-/** What the person chose for the effects of a fight, for this device. */
 export type EffectSettings = {
-  /** From 0 to 1. */
+  /** 0 to 1. */
   volume: number;
   muted: boolean;
-  /** The still version of the effects, also when the system does not ask for less motion. */
+  /** Still effects, even when the system does not ask for less motion. */
   calm: boolean;
 };
 
@@ -14,7 +13,7 @@ export const DEFAULT_EFFECTS: EffectSettings = { volume: 0.6, muted: false, calm
 
 type Area = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** The storage of the device, asked for each time: some browsers throw when it is blocked, and that is read as no storage. */
+/** Asked each time: a throw on blocked storage reads as no storage. */
 export type Access = () => Area;
 
 export type EffectSettingsStore = {
@@ -37,7 +36,7 @@ const volumeOf = (value: unknown): number =>
 const flagOf = (value: unknown, fallback: boolean): boolean =>
   typeof value === 'boolean' ? value : fallback;
 
-/** What a text kept on the device says, field by field: what is missing or makes no sense is the default. */
+/** Missing or invalid fields are the default. */
 export function parseEffectSettings(raw: string | null): EffectSettings {
   const value = parsed(raw);
   const stored = isObject(value) ? value : {};
@@ -64,10 +63,7 @@ function writeTo(access: Access, settings: EffectSettings): void {
   }
 }
 
-/**
- * The settings of this device, kept as the theme is: read once, written at every change. Where the
- * browser gives no storage, they last until the page is closed.
- */
+/** Without storage they last until the page closes. */
 export function createEffectSettings(access: Access): EffectSettingsStore {
   let settings = readFrom(access);
   const listeners = new Set<(settings: EffectSettings) => void>();

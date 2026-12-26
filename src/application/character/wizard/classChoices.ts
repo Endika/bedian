@@ -20,7 +20,6 @@ const isKind =
   (request: FeatureChoiceRequest): request is Choice<K> =>
     request.choice.kind === kind;
 
-/** What the features of level 1 of the class ask the character to pick. */
 export function levelOneRequests(klass: CharacterClass): FeatureChoiceRequest[] {
   return choiceRequests(klass.features, klass, 1);
 }
@@ -30,7 +29,6 @@ export interface Selection {
   readonly offered: readonly string[];
 }
 
-/** A choice of the class features the wizard asks in its own step: an option or a feat. */
 export type FeatureChoiceView =
   | {
       readonly kind: 'options';
@@ -85,7 +83,6 @@ export function featureChoices(
   });
 }
 
-/** The skills the class gives to pick, with the picks its level 1 features add from any skill. */
 export function skillSelection(klass: CharacterClass, profile: RuleProfile): Selection {
   const extra = levelOneRequests(klass)
     .filter(isKind('skill'))
@@ -105,7 +102,7 @@ export function skillSelection(klass: CharacterClass, profile: RuleProfile): Sel
   };
 }
 
-/** The expertise the level 1 features give: how many, and in which skills if they narrow them. */
+/** `from` narrows the skills, if the feature does. */
 export function expertiseSelection(
   klass: CharacterClass,
   proficient: readonly string[],
@@ -131,7 +128,7 @@ export function toolSelection(klass: CharacterClass, profile: RuleProfile): Sele
   return { max: sum(choices.map(({ count }) => count)), offered: [...new Set(offered)] };
 }
 
-/** The tools of a category that the background gives instead of a given one; null when it gives a given tool. */
+/** Null when the background gives a fixed tool. */
 export function backgroundToolOptions(
   toolProficiency: RuleProfile['backgrounds'][number]['toolProficiency'],
   profile: RuleProfile,
@@ -142,7 +139,7 @@ export function backgroundToolOptions(
 }
 
 export interface LanguageSelection extends Selection {
-  /** How many may be outside the standard table, as the level 1 features allow. */
+  /** Outside the standard table, per level 1 features. */
   readonly outsideTable: number;
   readonly table: readonly string[];
 }
@@ -179,7 +176,6 @@ export function masterySelection(klass: CharacterClass, profile: RuleProfile): S
   return { max: count, offered: weaponIds };
 }
 
-/** What was picked for a choice of a class feature, when it is a single pick; null while nothing is. */
 export const pickedOption = (
   draft: WizardDraft,
   featureId: string,

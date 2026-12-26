@@ -31,7 +31,6 @@ type FeatChoice = Extract<SpeciesChoice, { kind: 'feat' }>;
 const speciesFeatChoice = (species: Species): FeatChoice | null =>
   (species.choices.find((choice) => choice.kind === 'feat') as FeatChoice | undefined) ?? null;
 
-/** The origin feats of the character: the one of its background and the one its species lets it pick. */
 export function originFeats(draft: WizardDraft, profile: RuleProfile): OriginFeat[] {
   const background = backgroundOf(profile, draft.backgroundId);
   const species = speciesOf(profile, draft.speciesId);
@@ -49,7 +48,6 @@ export function originFeats(draft: WizardDraft, profile: RuleProfile): OriginFea
   return found;
 }
 
-/** The lists a feat of spells may take its spells from, as the background narrows them. */
 export function listClassesOf(
   source: FeatSource,
   spec: Extract<FeatChoiceSpec, { kind: 'spells' }>,
@@ -69,7 +67,6 @@ export const skillOfSpecies = (species: Species | null, draft: WizardDraft): str
           : [],
       );
 
-/** Whether the species or its lineage gives spells, which then use an ability picked with the species. */
 export function speciesGivesSpells(
   species: Species | null,
   choices: WizardDraft['speciesChoices'],
@@ -85,14 +82,11 @@ export function speciesGivesSpells(
   );
 }
 
-/** The abilities the spells of a species may use. */
 export const SPECIES_SPELL_ABILITIES: readonly AbilityId[] = ['int', 'wis', 'cha'];
 
-/** What the draft picked for a choice of the species, or null while it has not. */
 export const speciesChoiceValue = (draft: WizardDraft, choiceId: string): string | null =>
   Object.hasOwn(draft.speciesChoices, choiceId) ? (draft.speciesChoices[choiceId] as string) : null;
 
-/** The skills the character is proficient in so far: its background, the species, its class picks and the feats. */
 export function proficientSkills(draft: WizardDraft, profile: RuleProfile): string[] {
   const background = backgroundOf(profile, draft.backgroundId);
   return [

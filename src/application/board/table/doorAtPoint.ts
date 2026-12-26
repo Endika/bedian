@@ -4,13 +4,11 @@ import type { Point } from '../editor/snapToEdge';
 import { edgeSegment } from './edgeSegment';
 import type { NearDoor } from './nearDoors';
 
-/** How near a touch must land to a door, in cells, to be for it. */
 const DOOR_REACH = 0.3;
 
 /**
- * The door a touch lands on, with its state: the nearest door edge within `DOOR_REACH` cells of the point, given in
- * map pixels at `cellPx` pixels a cell. Walls are not doors to touch, nor are secret doors unless `withSecret`
- * (the game master's) says so.
+ * `point` in map pixels. Walls are not touchable, nor secret doors unless `withSecret` (game
+ * master).
  */
 export function doorAtPoint(
   map: GridMap,

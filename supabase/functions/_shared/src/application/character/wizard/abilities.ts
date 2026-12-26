@@ -8,11 +8,10 @@ import type { AbilityId, RuleProfile } from '../../../domain/rules/RuleProfile.t
 import { seededRng } from '../../../domain/shared/seededRng.ts';
 import { ABILITY_IDS, type ByAbility, type WizardDraft } from './draft.ts';
 
-/** The dice of the draft: the same ones every time, as they come from its seed. */
+/** Always the same: they come from the draft's seed. */
 export const rolledOf = (draft: WizardDraft, profile: RuleProfile): RolledAbilityScores =>
   rollAbilityScores(profile.abilityScoreGeneration.random, seededRng(draft.seed));
 
-/** The scores the array or the dice give, to be assigned one to each ability; none for a point buy. */
 export function scoreValues(draft: WizardDraft, profile: RuleProfile): readonly number[] {
   switch (draft.method) {
     case 'standard-array':
@@ -24,7 +23,6 @@ export function scoreValues(draft: WizardDraft, profile: RuleProfile): readonly 
   }
 }
 
-/** The base score of each ability, or null where the method has not given one yet. */
 export function baseScores(draft: WizardDraft, profile: RuleProfile): ByAbility<number | null> {
   const values = scoreValues(draft, profile);
   return Object.fromEntries(
@@ -47,11 +45,9 @@ export interface PointBuyStatus {
 const pointBuyScores = (profile: RuleProfile): number[] =>
   profile.abilityScoreGeneration.pointBuy.costs.map(({ score }) => score).sort((a, b) => a - b);
 
-/** The score a point buy takes next above this one, or null at the top of the table. */
 export const nextPointBuyScore = (profile: RuleProfile, score: number): number | null =>
   pointBuyScores(profile).find((candidate) => candidate > score) ?? null;
 
-/** The score a point buy takes next below this one, or null at the bottom of the table. */
 export const previousPointBuyScore = (profile: RuleProfile, score: number): number | null =>
   pointBuyScores(profile)
     .reverse()
@@ -77,7 +73,7 @@ export function pointBuyStatus(draft: WizardDraft, profile: RuleProfile): PointB
   };
 }
 
-/** The standard array assigned as the class usually takes it, or null for a class the profile gives none for. */
+/** Null for a class the profile has none for. */
 export function suggestedSlots(
   classId: string | null,
   profile: RuleProfile,
@@ -94,13 +90,11 @@ export function suggestedSlots(
 
 export interface DieView {
   readonly value: number;
-  /** A die the method leaves out of the score, the lowest ones. */
   readonly dropped: boolean;
 }
 
-/** The dice of one roll in the order they fell, with the ones that do not count marked. */
 export function diceView(dice: readonly number[], keepHighest: number): DieView[] {
-  // The sort is stable, so among equal dice the earlier one is dropped first.
+  // Stable sort: among equal dice the earlier is dropped first.
   const order = dice.map((value, index) => ({ value, index })).sort((a, b) => a.value - b.value);
   const dropped = order.slice(0, dice.length - keepHighest).map(({ index }) => index);
   return dice.map((value, index) => ({ value, dropped: dropped.includes(index) }));

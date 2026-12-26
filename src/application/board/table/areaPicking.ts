@@ -7,13 +7,10 @@ import {
 } from '../../../domain/board/areaCells';
 import type { Cell } from '../../../domain/board/edges';
 
-/** Whether an area of this shape runs towards a second cell. */
 export const needsAim = (shape: AreaShape): boolean => shape === 'cone' || shape === 'line';
 
-/** Where the game master puts an area: the cell it starts on or is centred on and, for a cone or a line, the one it runs towards. */
 export type AreaPlace = { center: Cell; aim: Cell | null };
 
-/** The area being chosen on the board: the step it is at, the cell it starts on and the cell of the cursor. */
 export type AreaPicking = {
   shape: AreaShape;
   feet: number;
@@ -26,7 +23,7 @@ export type AreaPickRequest = { shape: AreaShape; feet: number; origin: Cell; at
 
 const sameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
-/** A cone or a line begins at the step of its aim, with the origin it was given; the others, at the cell of their centre. */
+/** A cone or line starts at the aim step. */
 export const startPicking = ({ shape, feet, origin, at }: AreaPickRequest): AreaPicking => ({
   shape,
   feet,
@@ -35,7 +32,7 @@ export const startPicking = ({ shape, feet, origin, at }: AreaPickRequest): Area
   at,
 });
 
-/** The template that the cursor would place, or null while a cone or a line has no aim other than its origin. */
+/** Null while a cone or line aims at its origin or nowhere. */
 export function templateOf(picking: AreaPicking): AreaTemplate | null {
   const { shape, feet, stage, origin, at } = picking;
   if (needsAim(shape)) {
@@ -45,7 +42,6 @@ export function templateOf(picking: AreaPicking): AreaTemplate | null {
   return { shape, feet, x: at.x, y: at.y };
 }
 
-/** The cells the cursor would cover on the map, inside it. */
 export const coveredCells = (picking: AreaPicking, map: AreaMap): Cell[] => {
   const template = templateOf(picking);
   return template === null ? [] : areaCells(template, map).map(cellOfCode);
@@ -54,7 +50,6 @@ export const coveredCells = (picking: AreaPicking, map: AreaMap): Cell[] => {
 export type Confirmation =
   { kind: 'next'; picking: AreaPicking } | { kind: 'same' } | { kind: 'done'; place: AreaPlace };
 
-/** What choosing the cell of the cursor does: it finishes the area, or moves a cone or a line on to its aim, or is refused for being the origin. */
 export function confirmPicking(picking: AreaPicking): Confirmation {
   const { shape, stage, origin, at } = picking;
   if (!needsAim(shape)) return { kind: 'done', place: { center: at, aim: null } };
@@ -64,7 +59,6 @@ export function confirmPicking(picking: AreaPicking): Confirmation {
   return { kind: 'done', place: { center: origin, aim: at } };
 }
 
-/** Back from the aim of a cone or a line to the cell it starts on. */
 export const backToOrigin = (picking: AreaPicking): AreaPicking => ({
   ...picking,
   stage: 'origin',

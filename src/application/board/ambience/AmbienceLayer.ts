@@ -22,13 +22,12 @@ export const INTENSITY_LABELS: Readonly<Record<number, string>> = {
 
 export const INTENSITIES: readonly number[] = [1, 2, 3];
 
-/** The id of the layer that holds the cells of a kind at an intensity: there is one for each pair. */
 export const ambienceId = (kind: AmbienceKind, intensity: number): string => `${kind}-${intensity}`;
 
 const isIntensity = (value: number): boolean =>
   Number.isInteger(value) && value >= MIN_INTENSITY && value <= MAX_INTENSITY;
 
-/** The square of `brush` by `brush` cells centred on `cell`, cut at the borders of the map, as indices; none when the centre is outside. */
+/** Cut at the map borders, as cell indices; none when the centre is outside. */
 export function brushCells(map: GridMap, cell: { x: number; y: number }, brush: number): number[] {
   const { width, height } = map;
   if (!Number.isInteger(cell.x) || !Number.isInteger(cell.y)) return [];
@@ -85,10 +84,7 @@ function reshape(
   return changed ? { ...map, ambience: layers } : map;
 }
 
-/**
- * Puts the cells under `kind` at `intensity`, taking them out of the same kind at any other
- * intensity. The same map when they are all there already, or when the kind or the intensity is not valid.
- */
+/** A cell has one intensity per kind. The same map when nothing changes or the input is invalid. */
 export const paintAmbience = (
   map: GridMap,
   cells: readonly number[],
@@ -96,14 +92,13 @@ export const paintAmbience = (
   intensity: number,
 ): GridMap => reshape(map, cells, kind, intensity);
 
-/** Takes the cells out of `kind` at any intensity; a layer left with none goes. The same map when none was in it. */
+/** An empty layer goes. The same map when no cell was in it. */
 export const eraseAmbience = (
   map: GridMap,
   cells: readonly number[],
   kind: AmbienceKind,
 ): GridMap => reshape(map, cells, kind, null);
 
-/** What the cell has, in words for people who cannot see it: nothing, or each kind with its strength. */
 export function describeAmbience(map: GridMap, index: number): string {
   const found = map.ambience
     .filter((layer) => layer.cells.includes(index))

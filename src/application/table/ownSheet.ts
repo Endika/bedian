@@ -2,8 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Seat } from '../campaign/CampaignSeats';
 
 /**
- * The token of the person that stands for a character, the first if they have several: its sheet is the person's own.
- * The characters an AI plays are of whoever made them too, so they come after those the person plays.
+ * The first. AI played characters also belong to their maker, so they come after the person's own.
  */
 export function ownCharacterToken(
   tokens: readonly BoardToken[],

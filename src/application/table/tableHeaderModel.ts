@@ -4,11 +4,10 @@ import type { CampaignRole } from '../campaign/CampaignAccess';
 export type HeaderItem = 'scenes' | 'day' | 'session' | 'ending' | 'sound' | 'manage';
 
 export type HeaderModel = {
-  /** The name of the menu, or null while the person's role is not known. */
   menu: 'Máster' | 'Mesa' | null;
-  /** The header names the scene and leads to the next one: only whoever holds the game master's role sees scenes. */
+  /** Only the game master's role sees scenes. */
   scenes: boolean;
-  /** The menu has «Ayudar al máster», to force the next scene of an adventure the AI runs. */
+  /** «Ayudar al máster» forces the next scene of an AI run adventure. */
   help: boolean;
   items: readonly HeaderItem[];
 };
@@ -22,7 +21,6 @@ const PLAYER: HeaderModel = {
   items: ['day', 'sound', 'session', 'manage'],
 };
 
-/** What the header of the table offers to a person, by their role and by who runs the game. */
 export function tableHeaderModel({ role, gmMode, quick }: Seating): HeaderModel {
   if (quick) return { ...PLAYER, items: ['sound'] };
   if (role === null) return { menu: null, scenes: false, help: false, items: [] };

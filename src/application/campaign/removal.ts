@@ -2,22 +2,19 @@ import type { CampaignAccess, CampaignStoreError, CampaignSummary } from './Camp
 import { campaignErrorMessage } from './messages';
 import { summaryTitle } from './summary';
 
-/** What the person can do to a campaign of theirs to take it off their shelf: the gm deletes it, a player leaves it. */
 export type RemovalAction = 'delete' | 'leave';
 
 export type Removal = {
   action: RemovalAction;
-  /** What the control that opens the question says. */
   buttonLabel: string;
   title: string;
   body: string;
   confirmLabel: string;
   cancelLabel: string;
-  /** What is told once it is done. */
   done: string;
 };
 
-/** The quick game is the person's own table, made again when they open it: it is not removed from here. */
+/** The quick game is the person's own, remade on open: not removable here. */
 export function removalOf(
   summary: Pick<CampaignSummary, 'kind' | 'role' | 'title'>,
 ): Removal | null {
@@ -54,7 +51,6 @@ export function removalErrorMessage(action: RemovalAction, error: CampaignStoreE
   return error === 'forbidden' ? FORBIDDEN[action] : campaignErrorMessage(error);
 }
 
-/** Asks for the removal and says how it went in words for the person. */
 export async function removeCampaign(
   campaigns: CampaignAccess,
   action: RemovalAction,

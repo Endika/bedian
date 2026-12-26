@@ -34,7 +34,7 @@ export type LevelUpAction =
   | {
       readonly type: 'select-subclass';
       readonly subclassId: string;
-      /** The spells the subclass always has prepared, which the prepared ones the character picked before no longer need. */
+      /** Picked before, they are no longer needed as prepared. */
       readonly granted: readonly string[];
     }
   | {
@@ -55,7 +55,7 @@ export type LevelUpAction =
       readonly rule: IncreaseRule;
       readonly abilityId: AbilityId;
       readonly delta: 1 | -1;
-      /** The scores of the character before the level, which the increase may not take past the maximum. */
+      /** Before the level; the increase may not pass the maximum. */
       readonly scores: Readonly<Record<AbilityId, number>>;
     }
   | {
@@ -124,10 +124,7 @@ function withoutPrepared(
   };
 }
 
-/**
- * The reducer of a level up for a character: choosing a class starts the picks over, with what the
- * character holds already as the starting point; the picks of every other action are kept in step.
- */
+/** Choosing a class restarts the picks from what the character holds. */
 export function createLevelUpReducer(
   character: Character,
   optionOf: (classId: string) => ClassAdvancementOption,

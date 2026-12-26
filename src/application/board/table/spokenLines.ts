@@ -1,7 +1,7 @@
 import type { GameEvent } from '../../gamelog/GameEvent';
 import type { Utterance } from './speechBubbles';
 
-/** What people say in character in the chat, which their character says aloud for all to see: the token a message names, else the first of theirs. */
+/** The token a message names, else the person's first. */
 export function speechMessages(events: readonly GameEvent[]): Utterance[] {
   return events.flatMap(({ seq, actor, visibility, content }): Utterance[] =>
     actor.kind === 'person' &&
@@ -21,7 +21,6 @@ export function speechMessages(events: readonly GameEvent[]): Utterance[] {
   );
 }
 
-/** What the events of kind speech make a token say: the token speaks, whoever wrote the event. */
 export function speechEvents(events: readonly GameEvent[]): Utterance[] {
   return events.flatMap(({ seq, content }): Utterance[] =>
     content.kind === 'speech'

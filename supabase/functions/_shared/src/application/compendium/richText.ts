@@ -10,7 +10,6 @@ function isCaption(line: string): boolean {
   return line.startsWith('(') && line.endsWith(')');
 }
 
-/** Turns the text of an entry, one paragraph or list line per line, into blocks to render. */
 export function parseText(text: string): TextBlock[] {
   const blocks: TextBlock[] = [];
   for (const line of text.split('\n')) {

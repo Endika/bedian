@@ -21,7 +21,7 @@ export const PROP_TAG_LABELS: Readonly<Record<PropTag, string>> = {
   castle: 'Castillo',
 };
 
-/** The props of the catalogue that carry the tag (every one when it is null) and whose name holds the words typed, whatever the accents or the case. */
+/** A null tag means every prop; accents and case are ignored. */
 export function propsMatching(tag: PropTag | null, query: string): PropDefinition[] {
   const tokens = searchTokens(query);
   return PROP_CATALOG.filter(
@@ -30,7 +30,6 @@ export function propsMatching(tag: PropTag | null, query: string): PropDefinitio
   );
 }
 
-/** «1×2 casillas», or «1 casilla» for a single one. */
 export const propSizeText = ({
   width,
   height,
@@ -43,7 +42,6 @@ export const COVER_LABELS: Readonly<Record<Cover, string>> = {
   three_quarters: 'Cobertura de tres cuartos (+5)',
 };
 
-/** What a prop does at the table, in a line: cover, and whether it stops steps and sight. */
 export function propRulesText({
   cover,
   blocksMove,
@@ -57,10 +55,8 @@ export function propRulesText({
     : `${COVER_LABELS[cover]}; bloquea ${andList(stops)}.`;
 }
 
-/** The prop in hand: a catalogue id and the turn it lies at. */
 export type HeldProp = { propId: string; rotation: PlacedProp['rotation'] };
 
-/** The cells a prop in hand would take with its top left cell on `cell`, and whether it fits; null when its id is unknown. */
 export function ghostOf(
   map: GridMap,
   held: HeldProp,

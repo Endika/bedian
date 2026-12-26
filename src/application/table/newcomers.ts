@@ -4,9 +4,8 @@ import { PARTY_VIEWER } from '../board/table/viewpoints';
 import type { Seat } from '../campaign/CampaignSeats';
 
 /**
- * The main characters with a seat and no token on this board, which the person looking may bring to it: their own, or
- * anybody's for whoever made the table. With no party here they wait for the story to have `begun`, which is what takes
- * the party to its first map.
+ * Own ones, or anybody's for the table's maker. With no party on the board they wait for the story
+ * to have `begun`.
  */
 export function newcomersOf(
   seats: readonly Pick<Seat, 'isMe' | 'characters'>[],
@@ -27,7 +26,7 @@ export function newcomersOf(
 
 const TRIES = 3;
 
-/** Asks for the characters that are on no board to be put beside the party, again if the board moved on meanwhile. */
+/** Retries if the board moved meanwhile. */
 export async function joinParty(
   board: Pick<BoardGateway, 'viewAs' | 'gather'>,
   boardId: string,

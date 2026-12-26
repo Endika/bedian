@@ -6,5 +6,4 @@ const LABELS: Record<GmMode, string> = {
   humano: 'A partir de aquí dirige quien hace de máster',
 };
 
-/** What the separator of the chat says where the mode of the game master changes. */
 export const gmModeLabel = (mode: GmMode): string => LABELS[mode];

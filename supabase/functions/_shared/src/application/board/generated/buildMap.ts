@@ -48,11 +48,9 @@ const lightOf = (
 };
 
 /**
- * The map of a plan, worked out and not drawn: the plan is moved to leave a cell of margin, the
- * floor of every room is normal terrain, or the material of the room with the rule it brings, and the rest solid rock, every border between a room and
- * anything else is a wall, each door takes the middle of the wall its two rooms share, and rooms joined by `none` have no wall between them. A room
- * is a zone of its own with its name, and a light stands in its room. The props of the plan are placed by `furnishRooms`, and a map with none has no `props` key. The map is checked with the
- * rules of every map, so what comes out is one the editor opens.
+ * The plan is moved to leave a margin cell; what is not a room is solid rock. Each door takes the
+ * middle of the shared wall; rooms joined by `none` have no wall. The map passes the rules of every
+ * map, so the editor opens it.
  */
 export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
   const left = Math.min(...plan.rooms.map((room) => room.x)) - MARGIN;
@@ -72,7 +70,7 @@ export function buildMapFromPlan(plan: RoomPlan, newId: () => string): GridMap {
       for (let x = room.x; x < room.x + room.width; x++) owner[y * width + x] = index;
     }
   });
-  // The margin leaves the first and last row and column empty, so a cell beside the map reads the same as one outside it.
+  // The margin is empty, so a cell beside the map reads the same as one outside it.
   const ownerAt = (x: number, y: number): number => owner[y * width + x] ?? NO_ROOM;
   const border = (a: number, b: number): Edge => (a === b ? NONE : WALL);
 

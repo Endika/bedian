@@ -11,28 +11,22 @@ export type OpenedDossier =
   | {
       kind: 'ready';
       campaignTitle: string;
-      /** What is stored. */
       stored: Dossier | null;
-      /** What is shown: the stored dossier, linked as far as its texts allow. */
       dossier: Dossier | null;
       version: number;
-      /** A dossier is stored but cannot be read; saving replaces it at `version`. */
+      /** Stored but unreadable; saving replaces it at `version`. */
       unreadable: boolean;
-      /** The paths of the links made to a dossier that had none; they are saved with the next save. */
       linked: readonly string[];
-      /** Why the links were left out of a dossier that could have had them, if they were. */
       linkSkipped: LinkedDossier['skipped'];
-      /** The paths of the links to places that were not there and were taken out on reading. */
       cleaned: readonly string[];
     }
   | { kind: 'not_gm'; campaignTitle: string }
   | { kind: 'campaign_error'; error: CampaignStoreError }
   | { kind: 'dossier_error'; error: DossierError };
 
-/** The creatures of the compendium, to find the ones a dossier names. */
 export type CreatureNames = () => Promise<readonly CreatureName[]>;
 
-/** The creatures, or none when they cannot be had: a dossier is still opened, only without those links. */
+/** Without them the dossier still opens, unlinked. */
 export async function creaturesOrNone(creatures: CreatureNames): Promise<readonly CreatureName[]> {
   try {
     return await creatures();
@@ -42,10 +36,8 @@ export async function creaturesOrNone(creatures: CreatureNames): Promise<readonl
 }
 
 /**
- * What the dossier page needs: the campaign, whether the person runs it and, if they do, its
- * dossier, linked as far as its texts allow (one that had links, even to places that were gone, is
- * left as it is). Nothing is saved: the links stay in the dossier until
- * the game master saves it.
+ * The dossier only for who runs it; one that had links is left as is. Nothing is saved until the
+ * game master saves.
  */
 export async function openDossier(
   campaigns: CampaignAccess,

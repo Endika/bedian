@@ -42,17 +42,11 @@ import {
 } from '../../domain/shared/schema';
 import { MAP_NAME_MAX_LENGTH, type MapSummary, type StoredMap } from './MapRepository';
 
-/** The newest version of the stored data; see `schemaVersionOf` for the one a map is written with. */
 export const MAP_SCHEMA_VERSION = 4;
 
-/** The version without a floor: what a client from before the materials reads. */
 const FLOORLESS_VERSION = 3;
 
-/**
- * The map without what has a column of its own, as `data` keeps it: edges, terrain and floor packed
- * in base64. The floor is left out while no cell has a material, so that a map that does not use them
- * is exactly what a client from before the floor reads.
- */
+/** Packed in base64. No floor while no cell has a material, so older clients read such maps. */
 export type MapData = {
   width: number;
   height: number;
@@ -67,7 +61,7 @@ export type MapData = {
   ambience: AmbienceLayer[];
   ambientLight: AmbientLight;
   fog: boolean;
-  /** Written only as `false`: a map that shows its grid is exactly what a client from before this field reads. */
+  /** Written only as `false`, so older clients read a map that shows its grid. */
   gridShown?: false;
   /** Written only as `false`, for the same reason as `gridShown`. */
   wallsShown?: false;
@@ -79,16 +73,12 @@ export type MapData = {
   passages?: Passage[];
 };
 
-/** What version 3 stored: the map before it had a floor. */
 type MapDataV3 = Omit<MapData, 'floor'>;
 
-/** What version 2 stored: the map before it had an ambient light. */
 type MapDataV2 = Omit<MapDataV3, 'ambientLight'>;
 
-/** What version 1 stored: the map before it had ambience. */
 type MapDataV1 = Omit<MapDataV2, 'ambience'>;
 
-/** A row as the store keeps it, before anything is read from `data`. */
 export type MapRecord = {
   id: string;
   name: string;
@@ -102,7 +92,6 @@ export type MapColumns = Pick<MapRecord, 'schemaVersion' | 'data' | 'backgroundA
 
 const DOOR_STATES: readonly DoorState[] = ['closed', 'open', 'locked'];
 
-/** The value of each edge in its four bits: its position in this list. */
 const EDGE_VALUES: readonly Edge[] = [
   { kind: 'none' },
   { kind: 'wall' },
@@ -111,13 +100,10 @@ const EDGE_VALUES: readonly Edge[] = [
   ...DOOR_STATES.map((state): Edge => ({ kind: 'secretDoor', state })),
 ];
 
-/** The value of each kind of terrain in its four bits: its position in this list. */
 const TERRAIN_VALUES: readonly Terrain[] = ['normal', 'difficult', 'water', 'impassable'];
 
-/** The value of each material in its four bits: its position in this list plus one, zero being no material. */
 const FLOOR_VALUES: readonly (Material | null)[] = [null, ...MATERIALS];
 
-/** The value of each diagonal in its four bits: its position in this list. */
 const DIAGONAL_VALUES: readonly Diagonal[] = DIAGONALS;
 
 const edgeKey = (edge: Edge): string =>
@@ -132,10 +118,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
 }
 
-/**
- * Two values per byte, the first in the high four bits. An odd last value has no partner: the
- * missing one reads as undefined, which a bitwise or takes as zero, so the low bits stay clear.
- */
+/** First value in the high four bits; a missing last partner counts as zero. */
 function packNibbles(values: readonly number[]): string {
   return toBase64(
     Uint8Array.from(
@@ -146,8 +129,8 @@ function packNibbles(values: readonly number[]): string {
 }
 
 /**
- * The `count` values packed in the text, or null when it is not exactly what `packNibbles` writes
- * for that many. The count must already be small: it comes from a checked size, never from the data.
+ * Null unless exactly what `packNibbles` writes. `count` must come from a checked size, never from
+ * the data.
  */
 function unpackNibbles(text: string, count: number): number[] | null {
   let binary: string;
@@ -173,9 +156,8 @@ const withDefaults = (
     : items;
 
 /**
- * Data written before tokens had a side, a hidden flag or a monster, and before lights had an id: the
- * side comes from the kind (a player is of the party, anything else a foe), nothing is hidden, the
- * monster is none and the id of a light is its place in the list. What is there is left as it is.
+ * Older data: the side comes from the kind (player is party, else foe), nothing is hidden, no
+ * monster, a light's id is its index. What is there is left as is.
  */
 function fillOlderFields(raw: Record<string, unknown>): Record<string, unknown> {
   return {
@@ -211,7 +193,7 @@ const parseTrap = shape({
   rearms: boolean,
 });
 
-/** A zone with the optional `clue` and `trap`, which a zone without them does not write and an older reader keeps as they are. */
+/** Zones without them do not write them, and an older reader keeps them as they are. */
 const parseZone: Parser<Zone> = withOptional(parseZoneBase, {
   clue: parseClue,
   trap: parseTrap,
@@ -304,11 +286,7 @@ type MapBody = Omit<GridMap, 'background'>;
 type Flags = Pick<GridMap, 'gridShown' | 'wallsShown'>;
 type VersionedBody = Omit<MapBody, keyof Flags | 'diagonals' | 'props'>;
 
-/**
- * The stored data in the shape of the current map. The edges are the horizontal ones followed by the
- * vertical ones, in one run of four-bit values; the sizes are known from the map, so the text must
- * be exactly as long as they say. Null when the data does not unpack.
- */
+/** Horizontal edges then vertical ones, four bits each. Null when the data does not unpack. */
 function unpack(data: MapData): VersionedBody | null {
   const { width, height } = data;
   // Only the upper bound guards the allocation below; a side too small is refused by the rules of a map.
@@ -348,11 +326,9 @@ function unpack(data: MapData): VersionedBody | null {
 }
 
 /**
- * The stored data of a schema version, in the shape of the current one; null when it cannot be read.
- * A new version of the map adds its case here, upgrading what the older cases read. Maps from
- * before the ambient light read as dark, as they were played: the snapshot players are shown has no
- * carried lights, so no rule on whether a map has any could give the same answer for both copies.
- * Maps from before the floor have no material anywhere, which draws them as they always were.
+ * Null when unreadable. A new version adds its case here, upgrading what older cases read. Maps
+ * from before the ambient light read as dark, as they were played: players get no carried lights,
+ * so no rule on a map's lights could give both copies the same answer.
  */
 function migrateVersioned(
   raw: Record<string, unknown>,
@@ -391,9 +367,8 @@ type Optionals = {
 const parsePassages = list(shape({ to: string, x: integer, y: integer }));
 
 /**
- * The data without its optional fields, which any version may carry; null when the data is no record,
- * a flag is not a boolean, the diagonals are not text, the props are not a list of props or the ways to
- * other boards are not a list of them. `leftAt` is what 0.307.10 kept in place of those ways, and it is not read.
+ * Null when the data or one of these fields is malformed. `leftAt` is what 0.307.10 wrote in place
+ * of the passages, and it is not read.
  */
 function splitFlags(raw: unknown): Optionals | null {
   if (!isObject(raw)) return null;
@@ -423,7 +398,7 @@ function splitFlags(raw: unknown): Optionals | null {
   };
 }
 
-/** The diagonal of each of `count` cells from their text, none anywhere when there is no text; null when it does not unpack. */
+/** No text means no diagonal anywhere; null when it does not unpack. */
 function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | null {
   if (text === undefined) return Array.from({ length: count }, () => 'none');
   const codes = unpackNibbles(text, count);
@@ -432,9 +407,7 @@ function unpackDiagonals(text: string | undefined, count: number): Diagonal[] | 
 }
 
 /**
- * The stored data of a schema version, in the shape of the current map; null when it cannot be read.
- * Data without `gridShown` or `wallsShown`, which is every map written before they could be hidden, shows them;
- * data without `diagonals` has none, and data without `props` or `passages` has none.
+ * Maps written before these fields show grid and walls and have no diagonals, props or passages.
  */
 export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | null {
   const split = splitFlags(raw);
@@ -453,7 +426,6 @@ export function migrateMapData(raw: unknown, schemaVersion: number): MapBody | n
   );
 }
 
-/** The data of the map as the column keeps it: its edges, terrain and floor packed, without the background. */
 export function packMap(map: GridMap): MapData {
   const painted = map.floor.some((material) => material !== null);
   const crossed = map.diagonals.some((diagonal) => diagonal !== 'none');
@@ -491,13 +463,12 @@ export function packMap(map: GridMap): MapData {
 }
 
 /**
- * The version to write a map with: the one with the floor only when some cell has a material, so a
- * client from before it keeps reading every map that has none, and refuses the ones that do.
+ * Version with floor only when a cell has a material: older clients read every map without one and
+ * refuse the others.
  */
 export const schemaVersionOf = (map: GridMap): number =>
   map.floor.some((material) => material !== null) ? MAP_SCHEMA_VERSION : FLOORLESS_VERSION;
 
-/** The map as a list of columns: the data, what version of the data it is, and the background, which has a column. */
 export function toColumns(map: GridMap): MapColumns {
   return {
     schemaVersion: schemaVersionOf(map),
@@ -516,10 +487,7 @@ function isPlayable(map: GridMap): boolean {
   }
 }
 
-/**
- * The columns to write for a map, or null when it is not a map the rules accept. The data is what
- * JSON will carry, read back with the strict parser: what would not read back is not stored.
- */
+/** Read back from JSON with the strict parser: what would not read back is not stored. */
 export function toValidColumns(map: GridMap): MapColumns | null {
   if (!isPlayable(map)) return null;
   const columns = toColumns(map);
@@ -529,16 +497,14 @@ export function toValidColumns(map: GridMap): MapColumns | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Whether the text can be the id of a map; anything else cannot exist, so it is never asked of the store. */
 export const isMapId = (id: string): boolean => UUID.test(id);
 
-/** Whether the name is acceptable: one to eighty characters (code points, as the database counts them), not only spaces, and clean text. */
+/** 1 to 80 code points, as the database counts them. */
 export const isMapName = (name: string): boolean => {
   const { length } = [...name];
   return length <= MAP_NAME_MAX_LENGTH && name.trim() !== '' && isCleanText(name);
 };
 
-/** The map of its columns, or null when its data does not fit its schema version or breaks the rules of a map. */
 export function mapOfColumns(columns: MapColumns): GridMap | null {
   const body = migrateMapData(columns.data, columns.schemaVersion);
   // Stryker disable next-line ConditionalExpression: without it a null body spreads into a map with no grid, which the rules refuse just the same
@@ -550,7 +516,6 @@ export function mapOfColumns(columns: MapColumns): GridMap | null {
   return isPlayable(map) ? map : null;
 }
 
-/** The map of a record, or null when its data does not fit its schema version or breaks the rules of a map. */
 export function fromRecord(record: MapRecord): StoredMap | null {
   const map = mapOfColumns(record);
   return map && { id: record.id, name: record.name, map, updatedAt: record.updatedAt };

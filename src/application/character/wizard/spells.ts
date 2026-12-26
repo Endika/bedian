@@ -13,7 +13,6 @@ import type { OriginFeat } from './origin';
 export interface ClassSpellOptions {
   readonly limits: ClassSpellLimits;
   readonly cantrips: readonly Spell[];
-  /** The spells of level 1 and higher the class can take, from its own list and up to the level its slots reach. */
   readonly spells: readonly Spell[];
 }
 
@@ -24,7 +23,6 @@ export interface FeatSpellOptions {
   readonly spells: readonly Spell[];
 }
 
-/** The draft as the rules work on it, or null while the profile cannot work it out yet. */
 export function resolveDraft(draft: WizardDraft, profile: RuleProfile): ResolvedCharacter | null {
   const character = buildCharacter(draft, profile);
   return character === null ? null : attempt(() => resolveCharacter(character, profile)).value;
@@ -33,7 +31,7 @@ export function resolveDraft(draft: WizardDraft, profile: RuleProfile): Resolved
 export const listOf = (profile: RuleProfile, classId: string): Spell[] =>
   profile.spells.filter(({ classes }) => classes.includes(classId));
 
-/** What the first class lets the character pick as spells; null for a class that does not cast. */
+/** First class only; null for one that does not cast. */
 export function classSpellOptions(
   resolved: ResolvedCharacter,
   profile: RuleProfile,
@@ -48,7 +46,7 @@ export function classSpellOptions(
   };
 }
 
-/** The spells an origin feat asks for, once the list it uses is picked; null for a feat that picks none. */
+/** Null for a feat that picks none; needs its list picked. */
 export function featSpellOptions(feat: OriginFeat, profile: RuleProfile): FeatSpellOptions | null {
   const { spec, draft } = feat;
   if (spec === null || spec.kind !== 'spells' || draft.listClassId === null) return null;
@@ -63,7 +61,6 @@ export function featSpellOptions(feat: OriginFeat, profile: RuleProfile): FeatSp
 
 export type CantripSource = 'class' | 'background' | 'species';
 
-/** The cantrips the species gives, from the species itself and from the lineage picked. */
 export function speciesCantripIds(draft: WizardDraft, profile: RuleProfile): string[] {
   const spellIds = profile.species
     .filter(({ id }) => id === draft.speciesId)
@@ -83,7 +80,7 @@ export function speciesCantripIds(draft: WizardDraft, profile: RuleProfile): str
   );
 }
 
-/** The cantrips the character has already from every source but the one asked, so that a pick can warn it repeats one. */
+/** So a pick can warn it repeats one. */
 export function cantripsFromOthers(
   draft: WizardDraft,
   profile: RuleProfile,

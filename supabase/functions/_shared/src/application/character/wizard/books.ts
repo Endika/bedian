@@ -2,7 +2,6 @@
 import type { RuleProfile } from '../../../domain/rules/RuleProfile.ts';
 import type { EquipmentBook } from '../../compendium/CompendiumRepository.ts';
 
-/** The equipment of the profile as the compendium texts read it, to describe packages and items the same way. */
 export const equipmentBookOf = (profile: RuleProfile): EquipmentBook => ({
   items: profile.items,
   weapons: profile.weapons,

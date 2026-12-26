@@ -22,16 +22,13 @@ import {
   distanceUnitWord,
 } from '../../../domain/campaign/distanceUnit';
 
-/** The map editor lives outside any campaign, so it counts distances in the default unit. */
 export const EDITOR_DISTANCE_UNIT = DEFAULT_DISTANCE_UNIT;
 
-/** What the editor has picked: a zone, a light, a token or a prop, by its id. */
 export type Selection = { type: 'zone' | 'light' | 'token' | 'prop'; id: string };
 
 export const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
   a === null || b === null ? a === b : a.type === b.type && a.id === b.id;
 
-/** Whether what is selected is still on the map. */
 export function selectionExists(map: GridMap, selection: Selection): boolean {
   switch (selection.type) {
     case 'zone':
@@ -45,7 +42,6 @@ export function selectionExists(map: GridMap, selection: Selection): boolean {
   }
 }
 
-/** A cell of what is picked that is worth bringing into view: the piece's own, or the first of a zone. */
 export function anchorOf(map: GridMap, { type, id }: Selection): Cell {
   if (type === 'light') return lightCell(map, map.lights.find((l) => l.id === id) as Light);
   if (type === 'zone') {
@@ -57,14 +53,12 @@ export function anchorOf(map: GridMap, { type, id }: Selection): Cell {
   return { x, y };
 }
 
-/** Whether the selection is a zone that the map `before` a stroke did not have: the stroke made it. */
 export const isNewZone = (before: GridMap, selection: Selection | null): boolean =>
   selection?.type === 'zone' && !selectionExists(before, selection);
 
 /**
- * Everything on a cell, the topmost first, in the order the canvas paints from the top down: the
- * lights (a light carried by a token stands on the token's cell), then the tokens, then the props,
- * then the zones.
+ * Topmost first, in the canvas paint order: lights (a carried one stands on its token's cell),
+ * tokens, props, zones.
  */
 export function entitiesAt(map: GridMap, cell: Cell): Selection[] {
   const found: Selection[] = [];
@@ -89,10 +83,9 @@ export function entitiesAt(map: GridMap, cell: Cell): Selection[] {
   return found;
 }
 
-/** `next`: the thing below the one already picked, so that stacked things can all be reached; `keep`: the one already picked while it is there. Either way, the topmost when nothing there is picked. */
+/** `next` picks below the current one; `keep` keeps it. Topmost when nothing there is picked. */
 export type PickMode = 'next' | 'keep';
 
-/** What a touch of a cell picks; null when the cell is empty. */
 export function pickAt(
   map: GridMap,
   cell: Cell,
@@ -112,7 +105,6 @@ export const ZONE_KIND_LABELS: Readonly<Record<ZoneKind, string>> = {
   area: 'Área',
 };
 
-/** What each ambient light is called, and what it means for sight at the table. */
 export const AMBIENT_LIGHT_LABELS: Readonly<
   Record<AmbientLight, { label: string; detail: string }>
 > = {
@@ -130,7 +122,7 @@ export const SIDE_LABELS: Readonly<Record<TokenSide, string>> = {
   ambient: 'Escenario',
 };
 
-/** The sides the editor places; the party arrives when the game starts. */
+/** The party arrives when the game starts. */
 export const PLACEABLE_SIDES = ['foe', 'neutral', 'ambient'] as const;
 export type PlaceableSide = (typeof PLACEABLE_SIDES)[number];
 
@@ -158,11 +150,10 @@ export type LightPreset = {
   flicker: FlickerKind;
 };
 
-/** A preset as its button says it: «Antorcha 6/6 m». */
 export const lightPresetText = (preset: LightPreset, unit: DistanceUnit): string =>
   `${preset.label} ${distanceAmount(preset.brightFeet, unit)}/${distanceAmount(preset.dimFeet, unit)} ${distanceUnitWord(unit)}`;
 
-/** The SRD lights: a torch and a lantern shed bright and dim light, as do a candle and the spell Light. */
+/** A candle and the spell Light shed the same as these. */
 export const LIGHT_PRESETS: readonly LightPreset[] = [
   {
     id: 'torch',
@@ -191,7 +182,7 @@ export const LIGHT_PRESETS: readonly LightPreset[] = [
   },
 ];
 
-/** «Puerta secreta 2»: `label` with the next number free among the names of the zones. */
+/** Numbered with the next free number. */
 export function nextNumberedZoneName(map: GridMap, label: string): string {
   const taken = new Set(map.zones.map((zone) => zone.name));
   for (let n = 1; ; n++) {
@@ -200,7 +191,6 @@ export function nextNumberedZoneName(map: GridMap, label: string): string {
   }
 }
 
-/** «Trampa 2»: the label of the kind with the next number free among the zones. */
 export const nextZoneName = (map: GridMap, kind: ZoneKind): string =>
   nextNumberedZoneName(map, ZONE_KIND_LABELS[kind]);
 
@@ -209,7 +199,6 @@ const propNameOf = (map: GridMap, id: string): string => {
   return placed ? (propById(placed.propId) as PropDefinition).name : '';
 };
 
-/** What the selection is called: the name of a zone, the label of a token, the name of a prop, «Luz» for a light. */
 export function selectionName(map: GridMap, selection: Selection): string {
   switch (selection.type) {
     case 'zone':
@@ -223,7 +212,6 @@ export function selectionName(map: GridMap, selection: Selection): string {
   }
 }
 
-/** What was picked, for the one who cannot see the canvas. */
 export function pickedMessage(map: GridMap, selection: Selection): string {
   const name = selectionName(map, selection);
   switch (selection.type) {

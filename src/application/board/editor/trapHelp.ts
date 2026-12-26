@@ -8,7 +8,6 @@ export const TRAP_ABILITY_OPTIONS = TRAP_ABILITIES.map((value) => ({
   label: ABILITY_NAMES[value],
 }));
 
-/** The types of damage of the rules, with the names the table gives them. */
 export const TRAP_DAMAGE_TYPES: readonly { value: string; label: string }[] = [
   { value: 'acid', label: 'Ácido' },
   { value: 'bludgeoning', label: 'Contundente' },
@@ -25,7 +24,7 @@ export const TRAP_DAMAGE_TYPES: readonly { value: string; label: string }[] = [
   { value: 'thunder', label: 'Trueno' },
 ];
 
-/** What a trap that is made by hand does until it is changed: a Dexterity save against 1d6 of damage. */
+/** Until changed: a Dexterity save against 1d6. */
 export const DEFAULT_TRAP: Trap = {
   abilityId: 'dex',
   dc: 12,
@@ -39,7 +38,6 @@ export const DEFAULT_TRAP: Trap = {
 export const NO_TRAP_CHOICE = '';
 export const CUSTOM_TRAP_CHOICE = 'custom';
 
-/** Which of the choices of the trap picker a trap is: none, one of the SRD or one made by hand. */
 export function trapChoice(trap: Trap | undefined): string {
   if (trap === undefined) return NO_TRAP_CHOICE;
   return SRD_TRAPS.find((srd) => sameTrap(srd.trap, trap))?.id ?? CUSTOM_TRAP_CHOICE;

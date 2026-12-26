@@ -12,12 +12,10 @@ export interface AddableItem {
   readonly label: string;
 }
 
-/** How many matches the list of items to add shows at most. */
 export const ADDABLE_PAGE = 30;
 
 export type Addables = { readonly items: readonly AddableItem[]; readonly total: number };
 
-/** The ones whose Spanish name matches the words typed, by name; `label` is what tells apart the names that repeat. */
 function addablesOf(
   found: readonly { readonly id: string; readonly name: string }[],
   query: string,
@@ -34,14 +32,12 @@ function addablesOf(
   };
 }
 
-/** The items of the equipment catalogue of the profile. */
 export function addableItems(profile: RuleProfile, query: string): Addables {
   const catalogue = catalogueOf(profile);
   const labels = disambiguate(catalogue, profile.itemCategories);
   return addablesOf(catalogue, query, (id) => labels.get(id) as string);
 }
 
-/** The spells of the profile, with their level. */
 export function addableSpells({ spells }: Pick<RuleProfile, 'spells'>, query: string): Addables {
   const labels = new Map(
     spells.map(({ id, name, level }) => [

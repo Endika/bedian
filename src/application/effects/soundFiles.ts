@@ -1,6 +1,6 @@
 import { CUES, type CueId } from './SoundPlayer';
 
-/** The recorded takes of each sound, by number: `public/sounds/<cue>-<take>.mp3`. One is chosen at random each time. */
+/** `public/sounds/<cue>-<take>.mp3`, picked at random. */
 export const TAKES: Record<CueId, readonly number[]> = {
   bow: [2],
   whistle: [3, 4],
@@ -18,7 +18,6 @@ export const TAKES: Record<CueId, readonly number[]> = {
 
 export const soundFile = (cue: CueId, take: number): string => `${cue}-${take}.mp3`;
 
-/** Every file of every sound. */
 export const SOUND_FILES: readonly string[] = CUES.flatMap((cue) =>
   TAKES[cue].map((take) => soundFile(cue, take)),
 );

@@ -1,9 +1,6 @@
 import { BASE_CELL_PX, fitView, keepInReach, type Size, type View } from '../editor/viewport';
 
-/**
- * The view that puts the middle of a token (its top left cell and its side in cells) in the middle of
- * the screen, as zoomed as it is. Where the token stands is on the map, so the map stays in reach.
- */
+/** `token` position is top left cell and side in cells; zoom unchanged. */
 export function centerOn(
   view: View,
   token: { x: number; y: number; size: number },
@@ -21,10 +18,7 @@ export function centerOn(
 const isPortrait = (screen: Size): boolean => screen.height > screen.width;
 
 /**
- * Where the table starts for whoever has a token on it or a small screen, and starts again when it turns or changes width: the whole
- * map when it shows with cells of a readable size or there is no token to look at, and otherwise the
- * token in the middle of the screen at that size. A change of height alone (the bar of a phone
- * browser hides and shows) is left to the view the person has, so null is answered for it.
+ * Used again on rotation or width change. Null for a height-only change (a phone's browser bar).
  */
 export function startView(
   map: Size,
@@ -40,12 +34,11 @@ export function startView(
   return keepInReach(centerOn({ cellPx: BASE_CELL_PX, x: 0, y: 0 }, token, screen), map, screen);
 }
 
-/** How many cells a token must keep from the edges of the screen to count as seen. */
 const EDGE_CELLS = 1;
 
 /**
- * The view that brings a token to the middle of the screen, or null when it is all in sight already, with a little
- * room around it, or there is no screen yet: whoever looks at the map is moved only when they would miss it.
+ * Null when already in sight or there is no screen: the view moves only if the token would be
+ * missed.
  */
 export function bringIntoView(
   view: View,

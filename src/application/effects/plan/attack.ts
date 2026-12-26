@@ -15,10 +15,7 @@ function weaponOf(range: AttackScene['range'], damageTypeId: string | undefined)
   return damageTypeId === 'bludgeoning' ? 'bash' : 'slash';
 }
 
-/**
- * How far from its target, and to which side (a negative distance), a miss goes by: the same in
- * every screen, from the last digit of the roll.
- */
+/** From the roll's last digit, so every screen agrees; negative is the other side. */
 function missOf(rollId: string): number {
   const digit = Number.parseInt(/[0-9a-f]$/i.exec(rollId)?.[0] ?? '0', 16);
   const away = 0.45 + Math.floor(digit / 2) * 0.03;

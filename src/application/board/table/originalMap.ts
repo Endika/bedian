@@ -5,11 +5,7 @@ import { sameEdge } from '../../../domain/board/edges';
 import type { GridMap } from '../../../domain/board/GridMap';
 import type { MapRepository, StoredMap } from '../MapRepository';
 
-/**
- * The map of the library that a board was made from, when edges can still be carried back to it: the
- * board names one, the person still has it, and it still has the size the board was made at, which is
- * what makes an edge address mean the same place in both. Otherwise null, and nothing is offered.
- */
+/** The size must be unchanged, so an edge address means the same place in both. Null otherwise. */
 export async function findOriginal(
   maps: MapRepository,
   sourceMapId: string | null | undefined,
@@ -22,11 +18,7 @@ export async function findOriginal(
   return map.width === board.width && map.height === board.height ? found.value : null;
 }
 
-/**
- * What the original lacks of the edges the game master touched at the table: for each of them that is
- * not the same on the original, the edge as the board has it now. An edge put back as it was, or that
- * the original already has, is not there.
- */
+/** Edges put back, or already in the original, are left out. */
 export function pendingForOriginal(
   board: GridMap,
   original: GridMap,
@@ -44,10 +36,7 @@ export function pendingForOriginal(
 export type OriginalSaved =
   { ok: true; stored: StoredMap } | { ok: false; error: 'conflict' | 'unreadable' | 'failed' };
 
-/**
- * Applies the changes to the original map and stores it, only if it is still the version that was read:
- * a map that was edited elsewhere in between is a conflict, and nothing is written.
- */
+/** An edit made elsewhere since the read is a conflict and nothing is written. */
 export async function saveToOriginal(
   maps: MapRepository,
   original: StoredMap,

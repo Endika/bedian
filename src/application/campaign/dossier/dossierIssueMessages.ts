@@ -20,7 +20,6 @@ const LINKED_LISTS: ReadonlySet<string | undefined> = new Set([
 const FOE_NAME = /\.foeList\[\d+\]\.name$/;
 const PATH = /^(\w+)(?:\[\d+\])?(?:\.(\w+))?$/;
 
-/** The limit of what the path points at: a general field, a section or a field of an item. */
 function maxAt(path: string): number {
   if (FOE_NAME.test(path)) return MAX_LABEL_LENGTH;
   const match = PATH.exec(path)!;
@@ -49,7 +48,6 @@ const MESSAGES: Record<DossierIssueReason, (path: string) => string> = {
     `El dosier entero pesa demasiado: no puede pasar de ${MAX_DOSSIER_BYTES / 1024} KB. Acorta textos o quita elementos.`,
 };
 
-/** What is wrong with the field `parseDossier` points at, to be shown next to it. */
 export function describeIssue(issue: DossierIssue): string {
   return MESSAGES[issue.reason](issue.path);
 }

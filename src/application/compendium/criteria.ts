@@ -5,7 +5,7 @@ export interface FacetOption {
   readonly label: string;
 }
 
-/** A filter of a list: a choice among options, or an on/off switch when it has none. */
+/** With no options it is an on/off switch. */
 export interface Facet<T> {
   readonly key: string;
   readonly label: string;

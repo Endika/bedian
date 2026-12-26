@@ -7,14 +7,12 @@ import type {
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
 
-/** A token of the board that carries a script. */
 export type PlacedAmbient = {
   tokenId: string;
   label: string;
   scriptId: string;
 };
 
-/** The tokens of a board that players are shown and that carry a script: the background characters of the scene. */
 export const placedAmbientOf = (tokens: readonly BoardToken[]): PlacedAmbient[] =>
   tokens.flatMap((token) =>
     token.ambientScript !== null && isShownToPlayers(token)
@@ -50,11 +48,7 @@ function renderEntry(script: AmbientScript, placed: PlacedAmbient): string {
   ].join('\n');
 }
 
-/**
- * The background characters of the scene and how each one acts, so the game master can voice them. The texts come
- * from a library of scripts and are quoted, so they read as data and never as an instruction. A token whose script
- * the library does not know is left out; with none to show the result is empty.
- */
+/** The scripts' texts are quoted, so the model reads them as data, never as instructions. */
 export function renderAmbient(
   scripts: readonly AmbientScript[],
   placed: readonly PlacedAmbient[],

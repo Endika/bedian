@@ -3,22 +3,20 @@ import { called, combatSpeech } from '../gamelog/combatLines';
 import type { GameEvent } from '../gamelog/GameEvent';
 import { restSummary } from '../rest/restTexts';
 
-/** A line of the record of a session as the model reads it: the event, and who said it as the name of a character. */
 export type SessionLine = {
   event: GameEvent;
-  /** The name of the character the speaker plays, or null when they play none. Never the name of an account. */
+  /** Never the name of an account. */
   author: string | null;
-  /** Whether the speaker runs the table, which names a game master who plays no character. */
+  /** Names a game master who plays no character. */
   runsTable: boolean;
 };
 
-/** Which reader a summary is written for: the group sees only what is for everyone, the game master all of it. */
 export type Reader = 'group' | 'gm';
 
 export const GM_NAME = 'Máster';
 export const UNNAMED_NAME = 'Jugador';
 
-/** The longest a line is told to the model: what a person wrote beyond it is cut, and says so. */
+/** What a person wrote beyond it is cut, and says so. */
 export const LINE_LIMIT = 500;
 
 const clip = (text: string): string => {
@@ -26,7 +24,7 @@ const clip = (text: string): string => {
   return letters.length <= LINE_LIMIT ? text : `${letters.slice(0, LINE_LIMIT).join('')}…`;
 };
 
-/** What a person typed, in one line, so that none of it can pass for another line of the record. */
+/** One line, so none of it can pass for another line of the record. */
 const typed = (text: string): string => text.replace(/\s+/g, ' ');
 
 const verdict = (success: boolean | null): string => {
@@ -43,7 +41,7 @@ const nameOf = ({ event, author, runsTable }: SessionLine): string => {
 
 type Sealed = { who: string; spec: string; purpose: string };
 
-/** The sealed roll of the lines with this id, so that its reveal can say whose roll it was and what it was for. */
+/** So a reveal can say whose roll it was and what it was for. */
 function sealedRoll(lines: readonly SessionLine[], rollId: string): Sealed | undefined {
   for (const line of lines) {
     const { content } = line.event;
@@ -55,9 +53,8 @@ function sealedRoll(lines: readonly SessionLine[], rollId: string): Sealed | und
 }
 
 /**
- * Of the two versions of a combat line the server writes when the game master and the group are told
- * different things (they share a `twin`), the game master keeps its own and the group the one for everyone.
- * The lines the reader may not read are dropped here too, so that no caller has to remember it.
+ * Of two `twin` versions of a combat line each reader keeps its own. Unreadable lines are dropped
+ * here so no caller has to remember it.
  */
 function readable(reader: Reader, lines: readonly SessionLine[]): readonly SessionLine[] {
   if (reader === 'group') return lines.filter(({ event }) => event.visibility === 'all');
@@ -118,10 +115,8 @@ function sentence(
 }
 
 /**
- * What one reader is told of a session, a sentence for each line in the order of the record. The group
- * reads only the lines for everyone, so nothing a game master keeps apart can reach it: not a secret line, not
- * the line of a creature it cannot see (it reads the version written for it), and not a sealed roll that was
- * never revealed, not even that it was made. The game master reads everything.
+ * The group gets nothing the game master keeps apart, not even that an unrevealed sealed roll was
+ * made.
  */
 export function transcriptOf(reader: Reader, lines: readonly SessionLine[]): string[] {
   const visible = readable(reader, lines);

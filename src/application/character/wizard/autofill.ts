@@ -22,11 +22,10 @@ import type { WizardAction } from './WizardAction';
 
 const STEP: StepId = 'class';
 
-/** The ability among those allowed in which the character scores best, so a spell or a feat uses its strong suit; the first when two tie. */
 const strongest = (ids: readonly AbilityId[], scores: ByAbility<number | null>): AbilityId =>
   ids.reduce((best, id) => ((scores[id] as number) > (scores[best] as number) ? id : best));
 
-/** Runs the actions through the wizard's own reducer, so the profile decides what takes effect. */
+/** Through the wizard's reducer, so the profile decides what takes effect. */
 function run(draft: WizardDraft, profile: RuleProfile, ...actions: WizardAction[]): WizardDraft {
   const reduce = createWizardReducer(profile);
   // Stryker disable next-line ArrayDeclaration: the visited steps only feed the indicator of the wizard, the draft does not depend on them
@@ -37,7 +36,6 @@ function run(draft: WizardDraft, profile: RuleProfile, ...actions: WizardAction[
 const missing = (held: readonly string[], offered: readonly string[]): string[] =>
   offered.filter((id) => !held.includes(id));
 
-/** Picks, in the order they are offered or the one `order` gives them, as many as the reducer lets the list hold. */
 function topUpList(
   draft: WizardDraft,
   profile: RuleProfile,
@@ -52,7 +50,6 @@ function topUpList(
   );
 }
 
-/** The skills the character is not proficient in yet go first, so the picks add proficiencies. */
 const newSkillsFirst =
   (proficient: readonly string[]) =>
   (ids: string[]): string[] => [
@@ -155,7 +152,7 @@ function fillFeatureChoices(start: WizardDraft, profile: RuleProfile): WizardDra
   return featureChoices(klass, start, profile).reduce((draft, first) => {
     const count = first.kind === 'options' ? first.count : 1;
     return Array.from({ length: count }).reduce<WizardDraft>((next) => {
-      // The choice was listed a step ago and picking an option does not remove it.
+      // Listed a step ago; picking an option does not remove it.
       const view = featureChoices(klass, next, profile).find(
         ({ featureId, choiceId }) => featureId === first.featureId && choiceId === first.choiceId,
       ) as FeatureChoiceView;
@@ -242,10 +239,8 @@ function fillSpells(start: WizardDraft, profile: RuleProfile): WizardDraft {
 }
 
 /**
- * Completes what a draft still lacks, with the first thing the profile offers for each pick: the
- * languages, the tools, the options of the class and the species, the equipment and the spells. What
- * is already picked is kept, and the wizard's own reducer decides what is allowed, so nothing outside
- * the profile can get in.
+ * First offer for each missing pick; picks made are kept and the reducer keeps out anything outside
+ * the profile.
  */
 export function fillDraft(draft: WizardDraft, profile: RuleProfile): WizardDraft {
   const species = fillSpecies(draft, profile);

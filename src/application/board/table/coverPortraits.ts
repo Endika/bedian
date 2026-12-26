@@ -10,7 +10,6 @@ export const COVER_GROUPS = [
 
 export type CoverGroup = (typeof COVER_GROUPS)[number]['id'];
 
-/** A portrait a disguise may show: its name in stock, what it shows, and how to call who wears it. */
 export type CoverOption = { id: string; name: string; called: string };
 
 const SPECIES: Readonly<Record<string, string>> = {
@@ -38,7 +37,6 @@ const ADVENTURERS: readonly CoverOption[] = STOCK_PORTRAITS.map((id) => {
   return { id, name: `${called}, ${GENDERS[gender]}, ${STYLES[style]}`, called };
 });
 
-/** The portraits of a group, given the creatures of the bestiary, whose names the stock does not know. */
 export function coverOptions(
   group: CoverGroup,
   creatures: readonly { id: string; name: string }[],
@@ -53,7 +51,6 @@ export function coverOptions(
     .map(({ id, name }) => ({ id: creatureStockName(id), name, called: name }));
 }
 
-/** The group to open the gallery at: the one of the portrait worn, and people when there is none. */
 export const coverGroupOf = (portrait: string | null): CoverGroup => {
   if (portrait?.startsWith(CREATURE_STOCK)) return 'creatures';
   return ADVENTURERS.some(({ id }) => id === portrait) ? 'adventurers' : 'people';

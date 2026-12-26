@@ -5,16 +5,13 @@ import type { Clipboard } from './clipboard';
 import { OUT_OF_DATE, type Outcome } from './tableActions';
 import { cutDoneMessage, cutFailedMessage, pastedMessage } from './tableMessages';
 
-/** What a paste came to: `pasted` says whether the tokens are on the board, which a cut needs to know to let go of its tokens. */
 export type PasteOutcome = Outcome & { pasted: boolean };
 
 type TakeOff = { removed: number; version: number; failure: string | null };
 
 /**
- * Takes the cut tokens off the board they came from, one by one with the version each answer gives. A
- * token that is no longer there is already off. A version that went stale in between (somebody else
- * touched the board) is looked up again and the token tried once more. The first failure stops it,
- * and says why.
+ * One by one with each answer's version. A missing token is already off; a stale version is read
+ * again and retried once. The first failure stops.
  */
 async function takeOff(
   gateway: BoardGateway,
@@ -46,9 +43,8 @@ async function takeOff(
 }
 
 /**
- * Puts the formation on the board in one request, all or none, judged against `version`. A cut takes
- * its tokens off the board of origin only after that has worked: if the paste fails nothing is taken
- * off, and if taking them off fails the paste stays and the message says how far it got.
+ * All or none. A cut removes its tokens only after the paste worked; if removing fails, the paste
+ * stays.
  */
 export async function sendPaste(
   gateway: BoardGateway,

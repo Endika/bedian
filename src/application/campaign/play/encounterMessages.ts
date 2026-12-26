@@ -6,14 +6,12 @@ export const ENCOUNTER_READY_MESSAGE = 'El encuentro ya estaba preparado: no hay
 export const ENCOUNTER_NOT_HERE_MESSAGE =
   'La mesa no está en el tablero de este lugar: lleva primero al grupo aquí.';
 
-/** `2 × Gul y 1 × Sombra`: how many of each name, in the order the names first come. */
 function tally(names: readonly string[]): string {
   const counts = new Map<string, number>();
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
   return andList([...counts].map(([name, count]) => `${count} × ${name}`));
 }
 
-/** What was done, said in one line: the foes and the people placed, those that did not fit and those the bestiary does not have. */
 export function encounterMessage(
   placed: readonly WantedPiece[],
   left: readonly WantedPiece[],

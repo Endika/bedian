@@ -12,15 +12,12 @@ import type { Trip } from './travel';
 
 export const PLACE_GONE_MESSAGE = 'Ese lugar ya no está en el dosier de la campaña.';
 
-/** That the story waits for the map of a place: `seq` tells one time it was asked for from another. */
 export type MapRequest = {
   seq: number;
   placeId: string;
-  /** The tokens of the people of the story who go with the party. */
   companionIds: readonly string[];
 };
 
-/** The last time the story asked for a map, or null when it has not since the session began. */
 export function lastMapRequest(events: readonly GameEvent[]): MapRequest | null {
   const last = events
     .filter(
@@ -33,7 +30,7 @@ export function lastMapRequest(events: readonly GameEvent[]): MapRequest | null 
     : null;
 }
 
-/** The place the story waits for, or null when it has a map by now or is no longer in the dossier. */
+/** Null when it has a map by now or is gone from the dossier. */
 export function placeWithoutMap(
   dossier: Dossier,
   placeId: string,
@@ -43,7 +40,6 @@ export function placeWithoutMap(
   return place && placeMapState(place.mapId, owned).kind !== 'linked' ? place : null;
 }
 
-/** The trip to a place of the dossier that is drawn by `mapId`: to the first scene that holds it, if any does. */
 function tripTo(
   dossier: Dossier,
   place: DossierPlace,
@@ -63,11 +59,9 @@ function tripTo(
 
 export type GiveMapDeps = {
   dossiers: DossierRepository;
-  /** Takes the table and the party to the place. */
   travel(trip: Trip): Promise<SceneOutcome>;
 };
 
-/** Gives a place its map in the dossier, as it is now, and takes the party there. */
 export async function giveMapAndGo(
   { dossiers, travel }: GiveMapDeps,
   campaignId: string,

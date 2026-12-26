@@ -3,11 +3,9 @@ import type { TokenSide } from '../../domain/board/GridMap';
 import { shownFaceKey } from '../assets/portraitFace';
 import type { Seat } from '../campaign/CampaignSeats';
 
-/** What the piece that follows the die shows of the roller. */
 export type RollerPiece = {
   label: string;
   side: TokenSide;
-  /** The key its picture is looked up by; null when it has none. */
   face: string | null;
 };
 
@@ -28,9 +26,8 @@ function ownPiece(
 type Roller = { actorId: string; actorTokenId?: string | null | undefined };
 
 /**
- * The piece of whoever rolls: the token the roll names, and no other when it is not in view; if it
- * names none, the main character of their seat, else the party token they move. A game master with
- * no seat, or a person with no piece on the board, has none.
+ * The token the roll names, none if not in view; if it names none, their seat's main character,
+ * else the party token they move.
  */
 export function rollerPiece(
   roller: Roller,

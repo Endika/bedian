@@ -26,7 +26,6 @@ import {
 const MAX_EFFECT_NAME = 80;
 const MAX_REACHED = 20;
 
-/** One thing of a bag: an item of the rules or a thing of the story, and how many. */
 const CARRIED = {
   itemId: id('The item of the rules, such as "rope"', false),
   name: text('The thing of the story, in the language of the table', MAX_KEEPSAKE_NAME, false),
@@ -34,7 +33,6 @@ const CARRIED = {
 };
 const ONE_THING = [['itemId'], ['name']];
 
-/** What the party gets: rest and treasure. */
 export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'rest',

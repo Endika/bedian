@@ -51,7 +51,6 @@ export interface PackageText {
   readonly text: string;
 }
 
-/** The alternatives of the starting equipment, lettered A, B... with their items and money. */
 export function packageTexts(
   packages: readonly EquipmentPackage[],
   book: EquipmentBook,

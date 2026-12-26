@@ -11,5 +11,4 @@ const MESSAGES: Record<SeatError, string> = {
   unknown: UNKNOWN_MESSAGE,
 };
 
-/** Why a homebrew item could not be decided on or given. */
 export const homebrewErrorMessage = (error: SeatError): string => MESSAGES[error];

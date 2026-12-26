@@ -1,6 +1,6 @@
 export type Vec3 = readonly [number, number, number];
 
-/** A unit quaternion as [x, y, z, w]. */
+/** Unit quaternion [x, y, z, w]. */
 export type Quat = readonly [number, number, number, number];
 
 export const UP: Vec3 = [0, 1, 0];
@@ -40,7 +40,7 @@ export function fromAxisAngle(axis: Vec3, angle: number): Quat {
   return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(half)];
 }
 
-/** The shortest rotation taking the unit vector `from` onto the unit vector `to`. */
+/** Both unit vectors; shortest rotation. */
 export function fromUnitVectors(from: Vec3, to: Vec3): Quat {
   const d = dot(from, to);
   if (d < -1 + 1e-12) {

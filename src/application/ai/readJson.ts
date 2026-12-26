@@ -7,6 +7,5 @@ const parse = (text: string): unknown => {
   return undefined;
 };
 
-/** The JSON of the text, or else the object between its first `{` and its last `}`, whatever surrounds it (a code fence, a sentence); undefined if there is none. */
 export const readJson = (text: string): unknown =>
   parse(text) ?? parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));

@@ -100,7 +100,7 @@ function rootChoiceOf(action: DraftAction): RootChoice | null {
   }
 }
 
-/** The wizard as a state machine: every change of the draft goes through here, and the profile decides what is allowed. */
+/** Every change of the draft goes through here; the profile decides what is allowed. */
 export function createWizardReducer(profile: RuleProfile) {
   return (state: WizardState, action: WizardAction): WizardState => {
     if (action.type === 'go') {

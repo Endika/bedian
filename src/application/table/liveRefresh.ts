@@ -1,12 +1,12 @@
 import type { TableLink, TableNotice } from './TableEvents';
 
-/** How long notices are gathered before the screen asks again: a burst of changes is one request. */
+/** A burst of changes is one request. */
 export const GATHER_MS = 150;
 
 type Options = {
   startTimer(run: () => void, ms: number): () => void;
   isHidden(): boolean;
-  /** Whether a notice is news to the screen; asked again when the time is up, as the screen may have caught up by then. */
+  /** Asked again after the wait: the screen may have caught up. */
   matters(notice: TableNotice): boolean;
   refresh(): void;
 };
@@ -18,11 +18,8 @@ export type LiveRefresh = {
 };
 
 /**
- * Decides when a screen asks for its view again. A notice that matters starts a short wait, and a burst
- * of them is one request if any of them still matters when the wait is over. Nothing is heard in a
- * hidden page, which refreshes when it is shown. A connection that comes back after being lost reads
- * everything at once, as the notices missed meanwhile are not sent again; the first connection reads
- * nothing, as the screen has just been loaded.
+ * A burst is one request. A hidden page hears nothing and refreshes when shown. A reconnection
+ * reads everything, as missed notices are not resent; the first connection reads nothing.
  */
 export function createLiveRefresh(options: Options): LiveRefresh {
   let cancel: (() => void) | null = null;

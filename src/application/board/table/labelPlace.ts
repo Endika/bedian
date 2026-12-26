@@ -2,13 +2,11 @@ import type { Size } from '../editor/viewport';
 
 export type Box = { x: number; y: number; width: number; height: number };
 
-/** The air kept between a label and what it names, or the edge of the screen. */
 export const LABEL_GAP = 6;
 
 /**
- * Where a label of `size` goes by a box on the screen, all in screen pixels: above it, left aligned,
- * or below when there is no room above, and always inside the screen. It never covers the box unless
- * the screen has no room for both.
+ * Screen pixels. Above, or below without room; inside the screen; covers the box only when neither
+ * fits.
  */
 export function placeLabel(by: Box, size: Size, screen: Size): { x: number; y: number } {
   const above = by.y - size.height - LABEL_GAP;

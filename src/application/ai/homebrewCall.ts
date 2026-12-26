@@ -12,10 +12,8 @@ import type { ArgValue } from './toolSpec';
 
 type Args = Readonly<Record<string, ArgValue>>;
 
-/** Who signs what the AI makes. */
 const MADE_BY = 'El máster';
 
-/** What the call says that the item does, in the order of its arguments. */
 function effectsOf(args: Args): readonly HomebrewEffect[] {
   const effects: HomebrewEffect[] = [];
   if (args.attackBonus !== undefined) {
@@ -59,7 +57,6 @@ function effectsOf(args: Args): readonly HomebrewEffect[] {
 
 const isSpell = (args: Args): boolean => args.madeFrom === 'spell';
 
-/** The first argument that names something the profile does not have, or null. */
 function unknownArg(args: Args, profile: RuleProfile): string | null {
   const known: Readonly<Record<string, readonly { readonly id: string }[]>> = {
     baseItemId: isSpell(args) ? profile.spells : catalogueOf(profile),
@@ -82,7 +79,7 @@ export type HomebrewCallReading =
       readonly detail: string;
     };
 
-/** The item a call of the game master asks to make, or why there is none: the AI never makes one beyond the rules. */
+/** The AI never makes an item beyond the rules. */
 export function homebrewOfCall(
   args: Args,
   profile: RuleProfile,

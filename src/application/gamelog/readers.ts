@@ -6,7 +6,7 @@ export const uuid: Parser<string> = (value) => {
   return value;
 };
 
-/** A string of `min` to `max` characters, counted as the database counts them: by code point. */
+/** In code points, as the database counts. */
 export const bounded =
   (min: number, max: number): Parser<string> =>
   (value) => {

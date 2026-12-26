@@ -20,20 +20,15 @@ import { type CONDITIONS_STEP, conditionsEntry } from './tokenConditionsMenu';
 import { clearHpCommand, type HpKind, hitPointsOf, keepsMaximum } from './tokenHp';
 import { NOTICE_STEP, type NoticeDcCommand, noticeChoices, noticeEntries } from './tokenNoticeMenu';
 
-/** What the game master changes of a token with one entry of its menu. */
 export type TokenPatch = Pick<
   PatchTokenRequest,
   'hidden' | 'side' | 'label' | 'ownerId' | 'hp' | 'conditions' | 'exhaustion'
 >;
 
-/** The steps of the menu where the game master makes a creature in turn attack, or asks a saving throw. */
 export const ATTACK_WITH_STEP = 'attack-with';
 export const SAVE_WITH_STEP = 'save-with';
 
-/**
- * `leave` asks, before a token of the party leaves it for `leave`; `cover` asks the name that the
- * group will see of a token that is shown as that side.
- */
+/** `leave` confirms a token leaving the party; `cover` asks the name the group will see. */
 export type MenuStep =
   | 'root'
   | 'side'
@@ -54,12 +49,10 @@ export type MenuStep =
 
 type CoverSide = (typeof COVER_SIDES)[number];
 
-/** The step that asks what the disguise shows, of the side already chosen. */
 export type CoverStep = { cover: CoverSide };
 
 export type DisguiseCommand = TypedCover & { kind: 'disguise'; side: CoverSide; done: string };
 
-/** What the form of a disguise gives: a name as it was typed, and a stock portrait or none. */
 export type TypedCover = Pick<TokenCover, 'label' | 'portrait'>;
 
 export type PatchCommand = { kind: 'patch'; patch: TokenPatch; done: string };
@@ -79,19 +72,17 @@ export type MenuCommand =
   | BorderCommand
   | NoticeDcCommand;
 
-/** What an entry asks of the server: every command but the ones that only move the menu, open a sheet or end the turn. */
 export type ServerCommand = Exclude<MenuCommand, { kind: 'step' | 'sheet' | 'endTurn' | 'route' }>;
 
 export type MenuEntry = { id: string; label: string; command: MenuCommand };
 
-/** Opens the sheet of the token at the table: anyone who may see the token has the entry. */
 export const sheetEntry: MenuEntry = {
   id: 'sheet',
   label: 'Ver ficha',
   command: { kind: 'sheet' },
 };
 
-/** The entries that change the hit points of a token: none for scenery, and only a sheet's current for a character. */
+/** None for scenery; only `current` for a character. */
 function hpEntries(token: BoardToken): MenuEntry[] {
   if (token.side === 'ambient') return [];
   if (hitPointsOf(token) === null) {
@@ -107,18 +98,14 @@ function hpEntries(token: BoardToken): MenuEntry[] {
   ];
 }
 
-/** The entry that opens the bars of a token, for the game master: none for scenery. */
 const barsEntries = (token: BoardToken): MenuEntry[] =>
   token.side === 'ambient' ? [] : [barsEntry];
 
-/** The entry that opens the conditions of a token, for the game master: none for scenery. */
 const conditionsEntries = (token: BoardToken): MenuEntry[] =>
   token.side === 'ambient' ? [] : [conditionsEntry];
 
-/** A person of the table who may carry a token of the party. */
 export type Person = { userId: string; label: string };
 
-/** The people sitting at the table, by their name or else by their seat. */
 export const seatPeople = (seats: readonly Seat[]): Person[] =>
   seats.flatMap((seat) =>
     seat.userId === null
@@ -134,16 +121,15 @@ const going = (id: string, label: string, step: MenuStep): MenuEntry => ({
 
 const quoted = (token: BoardToken): string => `La ficha «${token.label}»`;
 
-/** How many copies the menu offers to make at once: more are made in more goes. */
 const COPY_CHOICES = [1, 2, 3, 4] as const;
 
 const copiesWord = (count: number): string => counted(count, 'copia', 'copias');
 
-/** Whether the token is a copy or has copies: a difference between them would tell which is real. */
+/** Any difference between them would tell which is real. */
 export const isLinked = (token: BoardToken, tokens: readonly BoardToken[]): boolean =>
   token.copyOf !== null || tokens.some((other) => other.copyOf === token.id);
 
-/** The entries of the menu of a token with copies, or of a copy: it is not changed until the copies are gone. */
+/** Not changed until the copies are gone. */
 function linkedEntries(token: BoardToken): MenuEntry[] {
   return [
     sheetEntry,
@@ -163,7 +149,6 @@ const removeEntry = (token: BoardToken): MenuEntry => ({
   command: { kind: 'remove', done: `${quoted(token)} sale del tablero.` },
 });
 
-/** How many copies to make of a token, as many as the menu offers. */
 export const copiesEntries = (token: BoardToken): MenuEntry[] =>
   COPY_CHOICES.map((count) => ({
     id: `copies-${count}`,
@@ -175,15 +160,14 @@ export const copiesEntries = (token: BoardToken): MenuEntry[] =>
     },
   }));
 
-/** Whether the menu asks what the disguise shows, not for an entry. */
 export const asksCover = (step: MenuStep): step is CoverStep =>
   typeof step === 'object' && 'cover' in step;
 
-/** Whether a token may wear a disguise: a foe or a neutral that is nobody's character. */
+/** A foe or neutral that is nobody's character. */
 const canBeDisguised = (token: BoardToken): boolean =>
   (token.side === 'foe' || token.side === 'neutral') && token.characterId === null;
 
-/** The entries of a disguised token: its name and side are not changed, but its cover or the truth is. */
+/** Name and side stay; only the cover or the truth changes. */
 function disguisedEntries(token: BoardToken): MenuEntry[] {
   return [
     sheetEntry,
@@ -203,14 +187,12 @@ function disguisedEntries(token: BoardToken): MenuEntry[] {
   ];
 }
 
-/** Shows the token to the players, which changes nothing for one that is shown. */
 export const showCommand = (token: BoardToken): PatchCommand => ({
   kind: 'patch',
   patch: { hidden: false },
   done: `${quoted(token)} se muestra a los jugadores.`,
 });
 
-/** Hides the token from the players, or shows it to them if it is hidden. */
 const hiddenCommand = (token: BoardToken): PatchCommand =>
   token.hidden
     ? showCommand(token)
@@ -226,7 +208,6 @@ const hiddenEntry = (token: BoardToken): MenuEntry => ({
   command: hiddenCommand(token),
 });
 
-/** The sides a disguise may show, as the menu says them: the group will take the token for one of them. */
 const coverEntries = (): MenuEntry[] =>
   COVER_SIDES.map((side) => ({
     id: `cover-${side}`,
@@ -234,7 +215,7 @@ const coverEntries = (): MenuEntry[] =>
     command: { kind: 'step', step: { cover: side } },
   }));
 
-/** The disguise that a typed name and a portrait make, or null when there is no name or it is what the token is already. */
+/** Null when there is no name or it is what the token already is. */
 export function coverCommand(
   token: BoardToken,
   side: CoverSide,
@@ -253,9 +234,8 @@ export function coverCommand(
 }
 
 /**
- * The entries of the menu of a token. Hiding is not offered for a token of the party, which players
- * always see, and an owner only for one that is. A token that is a copy, or has copies, is only
- * copied again or has its copies taken away, or is removed. Scenery is not copied.
+ * No hiding for the party (players always see it), an owner only for the party. Linked tokens can
+ * only be copied, uncopied or removed. Scenery is not copied.
  */
 export function rootEntries(
   token: BoardToken,
@@ -266,7 +246,6 @@ export function rootEntries(
   return inTurn ? [sheetEntry, ...turnEntries(), ...entries.slice(1)] : entries;
 }
 
-/** What the game master may do with a creature that has the turn: attack, ask a saving throw, and pass the turn on. */
 const turnEntries = (): MenuEntry[] => [
   going('attack-with', ATTACK_WITH, ATTACK_WITH_STEP),
   going('save-with', SAVE_WITH, SAVE_WITH_STEP),
@@ -294,7 +273,7 @@ function ownEntries(token: BoardToken, tokens: readonly BoardToken[]): MenuEntry
   ];
 }
 
-/** What changing to `side` asks of the server: a hidden token that joins the party is shown at the same time, as the party is never hidden. */
+/** A hidden token joining the party is shown at once: the party is never hidden. */
 const sidePatch = (token: BoardToken, side: TokenSide): TokenPatch =>
   side === 'party' && token.hidden ? { side, hidden: false } : { side };
 
@@ -304,10 +283,7 @@ const sideCommand = (token: BoardToken, side: TokenSide): PatchCommand => ({
   done: `${quoted(token)} cambia de bando: ahora es ${SIDE_LABELS[side].toLowerCase()}.`,
 });
 
-/**
- * The sides a token may change to, all but its own. A token of the party that somebody carries asks
- * first: it leaves the party, loses its owner and its seat is left with no token.
- */
+/** A carried party token asks first: it loses its owner and its seat is left with no token. */
 export function sideEntries(token: BoardToken): MenuEntry[] {
   return TOKEN_SIDES.filter((side) => side !== token.side).map((side) => ({
     id: `side-${side}`,
@@ -319,11 +295,9 @@ export function sideEntries(token: BoardToken): MenuEntry[] {
   }));
 }
 
-/** The question before a token of the party that somebody carries leaves it. */
 export const leaveNotice = (token: BoardToken): string =>
   `${token.label} deja de ser del grupo y su plaza se queda sin ficha.`;
 
-/** Nobody, and each person of the table but the one who carries the token already. */
 export function ownerEntries(token: BoardToken, people: readonly Person[]): MenuEntry[] {
   return [
     ...(token.ownerId === null
@@ -354,8 +328,7 @@ export function ownerEntries(token: BoardToken, people: readonly Person[]): Menu
 }
 
 /**
- * The entries of a step of the menu; renaming, naming a disguise, the hit points and writing or spending a bar
- * have none, they ask for what to write. A player's menu holds the sheet and, for the token they carry, its bars and its border.
+ * Steps that ask for text have none. A player gets the sheet and, for their token, bars and border.
  */
 export function entriesOf(
   step: MenuStep,
@@ -387,7 +360,7 @@ export function entriesOf(
   return step === 'root' ? rootEntries(token, tokens, inTurn) : [];
 }
 
-/** The change that a typed name makes, or null when it is empty or the name it already has. */
+/** Null when empty or unchanged. */
 export function renameCommand(token: BoardToken, typed: string): PatchCommand | null {
   const label = [...typed.trim()].slice(0, MAX_LABEL_LENGTH).join('');
   return label === '' || label === token.label

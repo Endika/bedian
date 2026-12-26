@@ -13,7 +13,6 @@ import { speciesCantripIds } from './spells.ts';
 
 export type Fact = readonly [label: string, value: string];
 
-/** What the sheet of the draft says besides its numbers; only the facts the draft has so far. */
 export function summaryFacts(draft: WizardDraft, profile: RuleProfile, preview: Preview): Fact[] {
   const { stats, character } = preview;
   const klass = classOf(profile, draft.classId);

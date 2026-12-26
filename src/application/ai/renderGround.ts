@@ -6,16 +6,15 @@ import {
 } from '../../domain/board/groundRows';
 import { estimateTokens, newestThatFit } from './tokenEstimate';
 
-/** The most the ground takes in the scene, in estimated tokens. */
+/** In estimated tokens. */
 export const MAX_GROUND_TOKENS = 300;
 
-/** How far from the party and the creatures in sight the ground is told, in cells, when it fits. */
+/** In cells. */
 export const GROUND_RADIUS = 40;
 
 const rangeText = ([from, to]: readonly [number, number]): string =>
   from === to ? `${from}` : `${from}-${to}`;
 
-/** Row by row, `y: ranges of x`; nothing when there is no ground to tell of. */
 export const renderGround = (rows: readonly GroundRow[]): string =>
   rows.length === 0
     ? ''
@@ -26,11 +25,7 @@ export const renderGround = (rows: readonly GroundRow[]): string =>
 
 type Anchor = { x: number; y: number; size: number };
 
-/**
- * The ground around the anchors as far out as `MAX_GROUND_TOKENS` allow: the whole radius when it fits, a smaller one
- * when it does not and, at the least, one cell around them, cut from the top row down to fit. Nothing when every cell
- * looked at is ground, for then there is nothing to tell.
- */
+/** Nothing when every cell looked at is ground. */
 export function describeGround(
   map: GroundMap,
   anchors: readonly Anchor[],

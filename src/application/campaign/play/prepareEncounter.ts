@@ -14,18 +14,14 @@ import {
 
 export type EncounterToPrepare = {
   foeList: readonly DossierFoe[];
-  /** The names of the people who are there with them. */
   people?: readonly PersonOfStory[];
-  /** What the place is called: a room of the map with that name is where the foes stand. */
+  /** The foes stand in the map room of that name. */
   placeName: string;
-  /** The map of the game master's library the place is drawn on. */
   mapId: string;
 };
 
-/** What to tell the game master; `placed` is how many pieces went onto the board. */
 export type PrepareOutcome = { ok: boolean; message: string; placed: number };
 
-/** The board the table plays on, if it was made from the map of the place. */
 async function boardOfPlace(
   board: BoardGateway,
   campaignId: string,
@@ -39,10 +35,8 @@ async function boardOfPlace(
 }
 
 /**
- * Puts the foes of an encounter on a board, hidden, and the people who are there, where `placeCast` chooses. The tokens of a creature
- * that the board already holds count towards the encounter, so asking twice puts nothing twice. What does
- * not fit is said, never dropped. With no `boardId` the board is the one the table is on, if it is the
- * one made from the map of the place.
+ * Foes hidden. Tokens already there count, so asking twice duplicates nothing; what does not fit is
+ * said, never dropped. No `boardId`: the table's board, if made from the place's map.
  */
 export async function prepareEncounter(
   board: BoardGateway,
@@ -83,9 +77,8 @@ export async function prepareEncounter(
 }
 
 /**
- * With the AI as game master, nobody puts its foes or its people on the board: when the table has just made the
- * board of a place, they are put on it, once the group has crossed so that the foes keep away from it. A
- * board that was there already is left as it is, for what stands on it may be what is left of a fight.
+ * Only with an AI game master and a board just made, after the group crosses so foes keep away. An
+ * existing board may hold what is left of a fight.
  */
 export async function prepareOnArrival(
   board: BoardGateway,

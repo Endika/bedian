@@ -10,12 +10,12 @@ import type {
 export const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 export const MAX_INPUT_PIXELS = 40_000_000;
 
-/** Enough for the header of any JPEG that has a sane amount of metadata before its frame. */
+/** Enough for any JPEG with a sane amount of metadata before its frame. */
 const HEADER_BYTES = 256 * 1024;
 const QUALITY_MAX = 0.85;
 const QUALITY_MIN = 0.5;
 const SEARCH_STEPS = 4;
-/** If even the lowest quality is too heavy, the picture is shrunk by these factors in turn. */
+/** Tried in turn when even the lowest quality is too heavy. */
 const SHRINK_FACTORS = [1, 0.75, 0.5];
 
 export type CompressOptions = { maxSide?: number; targetBytes?: number };
@@ -46,7 +46,6 @@ const roundTo = (value: number, decimals: number): number => {
 
 const scaled = (side: number, factor: number): number => Math.max(1, Math.round(side * factor));
 
-/** `size` shrunk to fit `maxSide` on its longest side, never enlarged, keeping its proportions. */
 export function fitWithin(size: { width: number; height: number }, maxSide: number) {
   const factor = Math.min(1, maxSide / Math.max(size.width, size.height));
   return { width: scaled(size.width, factor), height: scaled(size.height, factor) };
@@ -54,7 +53,6 @@ export function fitWithin(size: { width: number; height: number }, maxSide: numb
 
 type Search = { type: OutputType; encoded: EncodedImage } | null;
 
-/** The best quality in the range that fits, found by bisection; null if even the lowest is too heavy. */
 async function searchQuality(image: DecodedImage, targetBytes: number): Promise<Search> {
   let type: OutputType = 'image/webp';
   let best = await image.encode(type, QUALITY_MAX);
@@ -87,10 +85,7 @@ async function searchQuality(image: DecodedImage, targetBytes: number): Promise<
 export type Inspected =
   { ok: true; size: { width: number; height: number } } | { ok: false; error: CompressError };
 
-/**
- * What a picked file is before anything decodes it: refused when it is too heavy, no JPEG, PNG or WebP by its
- * first bytes, unreadable or with too many pixels; otherwise the size its header declares.
- */
+/** Refused: too heavy, not JPEG/PNG/WebP by its first bytes, unreadable or too many pixels. */
 export async function inspectImage(source: ImageSource): Promise<Inspected> {
   if (source.size > MAX_INPUT_BYTES) return fail('too_heavy');
   const head = await source.head(HEADER_BYTES);
@@ -103,9 +98,7 @@ export async function inspectImage(source: ImageSource): Promise<Inspected> {
 }
 
 /**
- * Turns a picked file into the picture that is uploaded: the types are checked by their first bytes,
- * a file that is too heavy or declares too many pixels is refused before anything is decoded, and
- * the result is a new WebP (JPEG if the browser cannot write WebP) with no metadata of the original.
+ * Types are checked by first bytes and size limits before decoding; no original metadata is kept.
  */
 export async function compressImage(
   source: ImageSource,

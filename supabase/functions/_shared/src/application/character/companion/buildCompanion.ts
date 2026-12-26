@@ -23,7 +23,6 @@ import type { WizardAction } from '../wizard/WizardAction.ts';
 
 export const GENDERS: readonly GrammaticalGender[] = ['feminine', 'masculine', 'neutral'];
 
-/** What the model decides about a companion; everything else the profile offers is filled in by the code. */
 export type CompanionChoices = {
   name: string;
   gender: GrammaticalGender;
@@ -32,7 +31,6 @@ export type CompanionChoices = {
   subclassId: string | null;
   backgroundId: string;
   alignmentId: string;
-  /** The six abilities, from the one that gets the highest score of the standard array to the lowest. */
   abilityOrder: readonly AbilityId[];
   plusTwo: AbilityId;
   plusOne: AbilityId;
@@ -48,7 +46,7 @@ const notOffered = (path: string, detail: unknown): DraftIssue => ({
   detail: String(detail),
 });
 
-/** The id, when it is one of those offered; otherwise the issue, and an empty id the rest of the checks can skip. */
+/** On an issue the id is empty, which later checks skip. */
 function readId(value: unknown, path: string, offered: readonly string[]): Read<string> {
   return offered.includes(value as string)
     ? { value: value as string, issues: [] }
@@ -58,7 +56,7 @@ function readId(value: unknown, path: string, offered: readonly string[]): Read<
 function readName(value: unknown): Read<string> {
   const text =
     typeof value === 'string' ? trimSpaces(removeUncleanText(value.replace(/[\t\n]/g, ' '))) : '';
-  // Counted as the wizard counts it (UTF-16 units), so what is read here is never refused when it is validated.
+  // UTF-16 units, as the wizard counts, so validation never refuses what is read here.
   const long = text.length > MAX_NAME_LENGTH;
   return {
     value: text,
@@ -67,7 +65,7 @@ function readName(value: unknown): Read<string> {
   };
 }
 
-/** Its value is read only when there are no issues. */
+/** Read the value only when there are no issues. */
 function readAbilityOrder(value: unknown): Read<readonly AbilityId[]> {
   const valid =
     Array.isArray(value) &&
@@ -79,7 +77,7 @@ function readAbilityOrder(value: unknown): Read<readonly AbilityId[]> {
   };
 }
 
-/** Its value is read only when there are no issues. With no class there is nothing to check the skills against. */
+/** Read the value only when there are no issues. With no class, skills cannot be checked. */
 function readSkills(value: unknown, selection: Selection | null): Read<string[]> {
   const skills = Array.isArray(value) ? (value as unknown[]) : [];
   if (selection === null) return { value: skills as string[], issues: [] };
@@ -94,10 +92,7 @@ function readSkills(value: unknown, selection: Selection | null): Read<string[]>
   return { value: skills as string[], issues };
 }
 
-/**
- * Checks what the model answered against the rules of the profile: every id must be one of those
- * offered. It says what is wrong with each answer, so the model can be asked to fix it.
- */
+/** Every id must be one offered. Issues are worded so the model can fix them. */
 export function readChoices(
   raw: unknown,
   profile: RuleProfile,
@@ -174,7 +169,7 @@ export function readChoices(
 
 const STEP: StepId = 'class';
 
-/** The slot of the standard array each ability takes, the best score going to the first of the order. */
+/** The best score goes to the first of the order. */
 function slotsOf(order: readonly AbilityId[], array: readonly number[]): WizardAction[] {
   const best = [...array].sort((a, b) => b - a);
   return order.map((abilityId, rank) => ({
@@ -211,10 +206,8 @@ function draftOf(choices: CompanionChoices, profile: RuleProfile, id: string): W
 }
 
 /**
- * The companion the choices make: the choices go through the same reducer, validation and `build`
- * as the wizard of the character sheet, the rest of the wizard's picks are filled with what the
- * profile offers first, and the character rises to `level` taking the first option at every pick
- * but the subclass. Whatever the rules refuse is reported as an issue.
+ * Same reducer, validation and `build` as the sheet wizard; other picks take what is offered first,
+ * and levelling takes the first option but the subclass. What the rules refuse becomes an issue.
  */
 export function buildCompanion(
   choices: CompanionChoices,

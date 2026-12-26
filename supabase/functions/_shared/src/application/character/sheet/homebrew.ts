@@ -21,22 +21,17 @@ export interface HomebrewCard {
   readonly name: string;
   readonly baseItemId: string;
   readonly baseName: string;
-  /** How the spell it is made from is cast; null for an item. */
   readonly casting: string | null;
-  /** The file of its own picture; undefined for one that has none. */
   readonly imageAssetId: string | undefined;
   readonly offRules: boolean;
-  /** What it is worth at the table where it is seen, when it does not simply count; null when it does. */
+  /** Null when it simply counts. */
   readonly standing: string | null;
   readonly equipped: boolean;
-  /** Whether wearing or wielding it means something, which it does not once it has vanished. */
   readonly wearable: boolean;
   readonly effects: readonly string[];
   readonly cost: string;
-  /** What is left of its uses; null when it has no end. */
   readonly uses: string | null;
   readonly canSpend: boolean;
-  /** Whether spending a use gives hit points back here and now. */
   readonly canHeal: boolean;
   readonly canRecover: boolean;
   readonly story: readonly { readonly label: string; readonly text: string }[];
@@ -63,7 +58,6 @@ function rollText(roll: HomebrewRoll, profile: RuleProfile): string {
   }
 }
 
-/** What an effect does, as a person reads it. */
 export function effectText(effect: HomebrewEffect, profile: RuleProfile): string {
   switch (effect.kind) {
     case 'attack':
@@ -109,7 +103,6 @@ function usesText({ uses }: HomebrewItem): string | null {
   return `${left} ${WHEN_SPENT[uses.whenSpent]}`;
 }
 
-/** Whether a use can come back: the one of the day, or the charges of what recharges. */
 const canRecover = ({ uses }: HomebrewItem): boolean =>
   uses.kind === 'charges'
     ? uses.whenSpent === 'recharge' && uses.left < uses.maximum
@@ -122,7 +115,6 @@ const originText = ({ origin, madeOn }: HomebrewItem): string =>
 
 const WORN_EFFECTS: readonly HomebrewEffect['kind'][] = ['armor-class', 'resistance', 'advantage'];
 
-/** What it is where it does nothing special. */
 export const plainOf = ({ casting }: Pick<HomebrewCard, 'casting'>): string =>
   casting === null ? 'un objeto normal' : 'un conjuro normal';
 
@@ -178,7 +170,6 @@ function cardOf(
   };
 }
 
-/** The homebrew items of a character as its sheet shows them; `standingOf` says how each stands at the table where it is open. */
 export const homebrewCards = (
   { homebrew = [] }: Pick<Character, 'homebrew'>,
   profile: RuleProfile,

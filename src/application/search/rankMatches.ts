@@ -4,7 +4,7 @@ export const RESULT_LIMIT = 30;
 
 export type Ranked<T> = { shown: T[]; total: number };
 
-/** The items whose text has every word of the query, those that begin with it first and then alphabetically, cut at `limit`; `total` counts those before the cut. */
+/** Every word of the query; prefix matches first, then alphabetical. `total` is before `limit`. */
 export function rankMatches<T>(
   items: readonly T[],
   query: string,

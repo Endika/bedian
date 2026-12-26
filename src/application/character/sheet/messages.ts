@@ -18,19 +18,17 @@ export const SAVING = 'Guardando…';
 export const RELOAD_HINT = 'Recargar la ficha';
 export const RELOADED = 'Ficha recargada: ves de nuevo lo último que quedó guardado.';
 
-/** What is missing to level up, with the verb agreeing with the number: «Te falta 1 PX», «Te faltan 20 PX». */
+/** Verb agrees: «Te falta 1 PX», «Te faltan 20 PX». */
 export const experienceMissing = (missing: number): string =>
   missing === 1 ? 'falta 1 PX' : `faltan ${formatNumber(missing)} PX`;
 
 export const DELETE_TITLE = '¿Borrar este personaje?';
 export const DELETE_BODY =
   'El pergamino se quemará para siempre: la ficha y todo lo que contiene desaparecerán y no se podrán recuperar.';
-/** What a person hears when a character is deleted from the list. */
 export const burned = (label: string): string => `Pergamino quemado: ${label}.`;
 export const DELETE_FAILED =
   'El fuego no prende: no hemos podido borrar el pergamino. Inténtalo de nuevo.';
 
-/** What a person hears when the hit points change, for the screen reader. */
 export function hitPointsAnnouncement(current: number, maximum: number, temporary: number): string {
   const base = `Puntos de golpe: ${current} de ${maximum}.`;
   return temporary > 0 ? `${base} Temporales: ${temporary}.` : base;

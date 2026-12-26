@@ -26,10 +26,8 @@ function planAt(
 }
 
 /**
- * What to draw of a scene given what the person has in view now: a creature that is not among the
- * tokens drawn does not count as seen, and no flight is drawn across fog. Null when nobody of the
- * scene is in view, and when the scene was told from the other place (the game master's lines to the
- * group, or the group's to the game master) than the one the board is looking from.
+ * Creatures not drawn count as unseen and no flight crosses fog. Null when nobody is in view or the
+ * scene was told for the other side (game master vs group).
  */
 export function planScene(scene: Scene, frame: Frame, options: Options): Plan | null {
   if (scene.truth !== frame.whole) return null;

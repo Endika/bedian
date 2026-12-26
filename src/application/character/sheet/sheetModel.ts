@@ -55,9 +55,9 @@ export interface SheetCombat {
   readonly hitDice: string;
   readonly proficiencyBonus: string;
   readonly passivePerception: number;
-  /** Set when the armor worn is one the character is not trained with. */
+  /** Armor the character is not trained with. */
   readonly armorWarning: string | null;
-  /** Set when the armor worn gives disadvantage on Stealth checks. */
+  /** Armor that gives disadvantage on Stealth. */
   readonly stealthWarning: string | null;
 }
 
@@ -66,9 +66,7 @@ export interface SheetItem {
   readonly name: string;
   readonly quantity: number;
   readonly equipped: boolean;
-  /** Whether wearing or wielding it means something: armor, shields and weapons. */
   readonly wearable: boolean;
-  /** Whether it is a pack that holds other items, which the sheet opens. */
   readonly openable: boolean;
 }
 
@@ -86,7 +84,6 @@ export interface SheetPersonalityField {
   readonly text: string;
 }
 
-/** Whether the character can take its next level now, needs more experience, or has reached the last one. */
 export type SheetProgress =
   | { readonly kind: 'ready' }
   | { readonly kind: 'needs-experience'; readonly missing: number }
@@ -154,9 +151,8 @@ function progressOf({ blocked, xpRequired }: LevelUpOptions, xp: number): SheetP
 }
 
 /**
- * Everything the sheet shows, worked out from the character by the rules of its profile. A
- * character the profile cannot work out is refused with a `CharacterRulesError`. At a `table`, its homebrew items
- * count as its game master decided.
+ * Throws `CharacterRulesError` for a character the profile cannot work out. At a `table`, homebrew
+ * counts as its game master decided.
  */
 export function buildSheet(
   character: Character,

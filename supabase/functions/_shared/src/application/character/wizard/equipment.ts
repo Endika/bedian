@@ -44,7 +44,6 @@ type CategoryStack = ItemStack & { readonly categoryId: string };
 
 const isCategory = (stack: ItemStack): stack is CategoryStack => 'categoryId' in stack;
 
-/** What the packages ask the person to pick: an item of a category. */
 export interface CategoryPick {
   readonly categoryId: string;
   readonly options: readonly Item[];
@@ -61,12 +60,10 @@ export function categoryPicks(
   }));
 }
 
-/** The categories of item the packages ask the person to pick from. */
 export const packageCategories = (packages: readonly EquipmentPackage[]): string[] => [
   ...new Set(packages.flatMap(({ items }) => items.filter(isCategory).map((s) => s.categoryId))),
 ];
 
-/** How many tools of the class the packages take as equipment, such as the monk's. */
 const chosenToolCount = (packages: readonly EquipmentPackage[]): number =>
   sum(
     packages.flatMap(({ items }) =>
@@ -87,7 +84,6 @@ export function costOf(draft: WizardDraft, profile: RuleProfile): number {
   );
 }
 
-/** The coins left, in the denominations that prices and packages use, largest first. */
 export function coinsOf(
   remaining: number,
   packages: readonly EquipmentPackage[],
@@ -115,7 +111,7 @@ interface Line {
   readonly equipped: boolean;
 }
 
-/** The items the character holds: those of the packages as picked, and what it bought, each item once. Every weapon is at hand, and the armour of the packages worn. */
+/** Each item once. Every weapon is at hand and the packages' armour is worn. */
 export function equipmentOf(
   draft: WizardDraft,
   packages: readonly EquipmentPackage[],
@@ -153,7 +149,6 @@ export function equipmentOf(
   });
 }
 
-/** What is left of the money of the packages after the purchases, in base units. */
 export function remainingOf(
   draft: WizardDraft,
   packages: readonly EquipmentPackage[],
@@ -162,11 +157,10 @@ export function remainingOf(
   return budgetOf(packages, profile) - costOf(draft, profile);
 }
 
-/** The price of one bundle of an item, in base units; null for what is not sold. */
+/** One bundle, in base units; null for what is not sold. */
 export const bundlePrice = (item: Item, profile: RuleProfile): number | null =>
   item.cost === null ? null : worthOf(profile, item.cost);
 
-/** The coins as text, such as "18 po 5 pp"; "Sin monedas" when there are none. */
 export function coinsText(
   coins: Readonly<Record<string, number>>,
   currencies: readonly { id: string; abbreviation: string }[],
@@ -177,7 +171,6 @@ export function coinsText(
   return parts.length === 0 ? 'Sin monedas' : parts.join(' ');
 }
 
-/** What the person holds, one line for each item as it is written ("Libro de historia ×2"), the same item once. */
 export function equipmentLabels(
   draft: WizardDraft,
   packages: readonly EquipmentPackage[],

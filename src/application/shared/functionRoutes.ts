@@ -1,4 +1,4 @@
-// The routes of each Edge Function, as `<function>/<route>`: what the browser asks for is what the function answers.
+// `<function>/<route>`, shared by the browser and the function.
 
 export type BoardRoute =
   | 'move'

@@ -1,24 +1,21 @@
 import { type DieSides, dieShape } from './dieFaces';
 import { cross, dot, normalize, sub, type Vec3 } from './vector';
 
-/**
- * What a face shows: its value, or the digits of a percentile pair. On the tens die the faces read
- * 00, 10, ... 90 and on the units die 0 to 9; face 10 is the zero on both, so 00 + 0 is 100.
- */
+/** `tens` reads 00..90 and `units` 0..9; face 10 is zero on both, so 00 + 0 is 100. */
 export type LabelVariant = 'number' | 'tens' | 'units';
 
 export type FaceLabel = {
   text: string;
-  /** Position in the cell of the face, from -1 to 1, y up. */
+  /** In the face's cell, -1 to 1, y up. */
   x: number;
   y: number;
-  /** Clockwise turn of the text, in radians. */
+  /** Clockwise, in radians. */
   angle: number;
 };
 
 export type FaceLayout = {
   value: number;
-  /** The corners of the face in the cell of the face, from -1 to 1, y up, in the order of `corners`. */
+  /** In the face's cell, -1 to 1, y up, in the order of `corners`. */
   corners: readonly (readonly [number, number])[];
   labels: readonly FaceLabel[];
 };
@@ -32,7 +29,6 @@ export function labelText(value: number, variant: LabelVariant): string {
   return variant === 'units' ? String(digit) : `${digit}0`;
 }
 
-/** Where each face of the die is drawn in its cell, and what is written on it. */
 export function faceLayouts(sides: DieSides, variant: LabelVariant): FaceLayout[] {
   const shape = dieShape(sides);
   return shape.faces.map((face) => {

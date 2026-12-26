@@ -30,7 +30,6 @@ export const MAX_NAME_LENGTH = 60;
 export const MAX_PERSONALITY_LENGTH = 600;
 export const MAX_NOTES_LENGTH = 4000;
 
-/** What the wizard itself asks for, besides what the rules of the profile ask. */
 export type WizardOwnCode =
   | 'name-missing'
   | 'name-too-long'
@@ -46,7 +45,7 @@ export type WizardIssueCode = ValidationIssueCode | WizardOwnCode;
 export interface WizardIssue extends Omit<ValidationIssue, 'code'> {
   readonly code: WizardIssueCode;
   readonly severity: IssueSeverity;
-  /** Where to put it right when that is not where its code says: by where the pick that caused it was made. */
+  /** When not where its code says: where the pick that caused it was made. */
   readonly step?: StepId;
 }
 
@@ -100,7 +99,6 @@ type Count = (
   subject: string,
 ) => number | undefined;
 
-/** The count the rules of the class expect, for the problems whose rules do not say it. */
 const EXPECTED: Partial<Record<WizardIssueCode, Count>> = {
   'skill-count-mismatch': (klass, _draft, profile) => skillSelection(klass, profile).max,
   'expertise-count-mismatch': (klass, draft, profile) =>
@@ -121,7 +119,6 @@ const withExpected = (
   return expected === undefined ? found : { ...found, expected };
 };
 
-/** Which of the packages of the draft are not offered, in the order the rules report them: "class" and "background". */
 function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
   // The background comes last, so an extra name here is never read: only the class can shift the order.
   // Stryker disable next-line ArrowFunction,ConditionalExpression: equivalent, see above
@@ -145,7 +142,6 @@ function unknownPackages(draft: WizardDraft, profile: RuleProfile): string[] {
     .map(([which]) => which);
 }
 
-/** Whether the skill is repeated by the pick of the species alone, which is made in the origin step. */
 function repeatedBySpecies(draft: WizardDraft, profile: RuleProfile, skillId: string): boolean {
   const picked = skillOfSpecies(speciesOf(profile, draft.speciesId), draft);
   const elsewhere = [
@@ -155,7 +151,7 @@ function repeatedBySpecies(draft: WizardDraft, profile: RuleProfile, skillId: st
   return picked.includes(skillId) && !elsewhere.includes(skillId);
 }
 
-/** Says which package is missing, and sends a skill that only the species repeats to where it is picked. */
+/** A skill only the species repeats goes to where the species is picked. */
 function located(
   issues: readonly WizardIssue[],
   draft: WizardDraft,
@@ -175,7 +171,6 @@ function located(
   });
 }
 
-/** Everything that keeps the draft from being a valid new character, errors and warnings, by the rules of the profile. */
 export function validateDraft(draft: WizardDraft, profile: RuleProfile): WizardIssue[] {
   const character = buildCharacter(draft, profile);
   const klass = classOf(profile, draft.classId);

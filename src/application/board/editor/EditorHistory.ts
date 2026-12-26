@@ -1,6 +1,5 @@
 import type { GridMap } from '../../../domain/board/GridMap';
 
-/** How many steps can be undone. */
 export const HISTORY_LIMIT = 200;
 
 export type EditorHistory = {
@@ -15,7 +14,7 @@ export const startHistory = (map: GridMap): EditorHistory => ({
   future: [],
 });
 
-/** Makes `next` the present, forgetting what was undone. A command that changed nothing (the same map) leaves the history as it is. */
+/** A command that changed nothing (same map) leaves the history as it is. */
 export function commit(history: EditorHistory, next: GridMap): EditorHistory {
   if (next === history.present) return history;
   return {

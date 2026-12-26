@@ -8,7 +8,7 @@ import type { CharacterRepository, StoredCharacter, StoreResult } from './Charac
 
 const INVALID = { ok: false, error: 'invalid' } as const;
 
-/** Whether the profile can work the character out; a layer may have removed what it uses. */
+/** A layer may have removed what it uses. */
 function fitsProfile(character: Character, profile: RuleProfile): boolean {
   try {
     deriveStats(character, profile);
@@ -20,9 +20,8 @@ function fitsProfile(character: Character, profile: RuleProfile): boolean {
 }
 
 /**
- * The repository with the rules of the profile in front of it: a new character must be a valid one,
- * a changed character must still be worked out by the profile, and one read that no longer fits is
- * an error instead of a crash further on.
+ * New and changed characters must be valid; one read that no longer fits is an error, not a later
+ * crash.
  */
 export function withProfileCheck(
   repository: CharacterRepository,

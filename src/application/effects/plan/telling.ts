@@ -3,7 +3,6 @@ import { damageName } from '../effectWords';
 import type { Verdict } from '../scenes';
 import type { Kind } from './Plan';
 
-/** The types of damage that have a colour and a name of their own; the weapons are told apart by their shape. */
 const ELEMENTS: ReadonlySet<string | undefined> = new Set([
   'acid',
   'cold',
@@ -23,7 +22,7 @@ export function kindOf(damageTypeId: string | undefined): Kind {
   return { tint: id, typeName: damageName(id) };
 }
 
-/** A hit is told by its number; a hit with no number, a crit and a miss are told in words. */
+/** A hit is its number; without one, a crit or a miss, words. */
 export function wordsOf(verdict: Verdict | null, amount: number | null): string | null {
   if (verdict === null || (verdict === 'hit' && amount !== null)) return null;
   return VERDICT_WORDS[verdict];

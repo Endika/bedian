@@ -10,7 +10,6 @@ export type HealArrivalDeps = {
   seats: Pick<CampaignSeats, 'healArrival'>;
 };
 
-/** Gives all its hit points back to a character that came to the table with none left. */
 export async function healArrival(
   { characters, profiles, seats }: HealArrivalDeps,
   seatId: string,

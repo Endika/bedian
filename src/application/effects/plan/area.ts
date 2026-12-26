@@ -7,7 +7,7 @@ import { cellOf, centre, covered, degrees, distance, found } from './sight';
 import { kindOf, wordsOf } from './telling';
 import { timingOf, travelMs } from './timing';
 
-/** The blast of an area reaches this far past the creature that is farthest from its middle, and never less than the minimum. */
+/** In cells, past the farthest creature. */
 const BLAST_MARGIN = 0.75;
 const MIN_BLAST = 1.5;
 
@@ -16,12 +16,12 @@ const middleOf = (points: readonly Point[]): Point => ({
   y: points.reduce((sum, point) => sum + point.y, 0) / points.length,
 });
 
-/** The cell a point is in: a token of one cell has its middle half a cell in. */
+/** A one cell token has its middle half a cell in. */
 const cellAt = ({ x, y }: Point): Cell => ({ x: Math.floor(x), y: Math.floor(y) });
 
 /**
- * The shot of an area goes to the middle of what it covers and is stopped by fog on the way, up to and including
- * that middle. The middle is made of the cells that were told, or else of the creatures in view, and nothing else.
+ * Fog up to and including the middle stops it; the middle comes from the told cells, else the
+ * creatures in view.
  */
 function areaFlight(
   frame: Frame,
@@ -65,13 +65,12 @@ function groundOf(blast: Blast): Ground {
   };
 }
 
-/** The numbers of a creature hit are written above it, as far as a few cells; the type of damage goes beyond them. */
 const TAG_ROOM = 2;
 const BELOW_TOKEN = 0.75;
 
 /**
- * Where to write the type of damage so that it covers no number: under the area and the lowest creature hit, or,
- * when the map ends too near below and there is more room above, above the highest one, whose number is the highest of them.
+ * Below the area and lowest creature, or above the highest when there is more room up, so it covers
+ * no number.
  */
 function tagOf(frame: Frame, ground: Ground, struck: readonly Point[]): Tag {
   const lowest = Math.max(ground.bottom, ...struck.map(({ y }) => y + BELOW_TOKEN));

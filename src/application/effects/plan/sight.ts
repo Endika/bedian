@@ -15,8 +15,8 @@ export const found = (frame: Frame, who: Who): Placed | null =>
   who === null ? null : (frame.tokens.find((token) => token.id === who.tokenId) ?? null);
 
 /**
- * Whether the fog covers the cell for this viewer. Beyond the map nothing is seen: a cell above or
- * below it is read as covered by `isClearCell`, so only the sides have to be asked.
+ * Beyond the map nothing is seen; `isClearCell` already covers above and below, so only the sides
+ * are checked.
  */
 export function covered(frame: Frame, cell: Cell): boolean {
   const { fog } = frame;
@@ -30,7 +30,7 @@ export const degrees = (from: Point, to: Point): number =>
 export const distance = (from: Point, to: Point): number =>
   Math.hypot(to.x - from.x, to.y - from.y);
 
-/** Whether nothing between the two cells is covered: the ends are not asked, as each is seen. */
+/** The ends are not checked: both are seen. */
 export const clearBetween = (frame: Frame, a: Placed, b: Placed): boolean =>
   gridLine(cellOf(a), cellOf(b))
     .slice(1, -1)

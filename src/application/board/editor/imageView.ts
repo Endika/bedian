@@ -1,16 +1,14 @@
 import type { ImagePoint, ImageSize } from './calibration';
 import { KEEP_IN_VIEW } from './viewport';
 
-/** How a picture sits in the calibrator: screen pixels per picture pixel, and where its corner falls on the screen. */
+/** Screen pixels per picture pixel; x, y in screen pixels. */
 export type ImageView = { scale: number; x: number; y: number };
 
 export type ScaleLimits = { min: number; max: number };
 
-/** Room kept around the picture when it is fitted to the box. */
 export const IMAGE_PADDING = 16;
-/** The most the picture is magnified: eight screen pixels for each of its own, enough to place a line to the pixel. */
+/** Screen pixels per picture pixel: enough to place a line to the pixel. */
 export const MAX_IMAGE_SCALE = 8;
-/** The picture may be shown this much smaller than when it fits. */
 const MIN_SHARE_OF_FIT = 0.5;
 
 const middle = (a: ImagePoint, b: ImagePoint): ImagePoint => ({
@@ -24,13 +22,11 @@ const fitScale = (image: ImageSize, box: ImageSize): number =>
     (box.height - 2 * IMAGE_PADDING) / image.height,
   );
 
-/** The scales the picture may be shown at in the box: from half of what fits to eight to one. */
 export const scaleLimits = (image: ImageSize, box: ImageSize): ScaleLimits => ({
   min: Math.min(fitScale(image, box) * MIN_SHARE_OF_FIT, MAX_IMAGE_SCALE),
   max: MAX_IMAGE_SCALE,
 });
 
-/** The whole picture in the box, as big as it goes with `IMAGE_PADDING` around it, centred. */
 export function fitImage(image: ImageSize, box: ImageSize): ImageView {
   const scale = Math.min(fitScale(image, box), MAX_IMAGE_SCALE);
   return {
@@ -50,7 +46,6 @@ export const toScreenPoint = (view: ImageView, point: ImagePoint): ImagePoint =>
   y: point.y * view.scale + view.y,
 });
 
-/** The view magnified by `factor` (within the limits) keeping the picture point under `anchor` where it was. */
 export function zoomImage(
   view: ImageView,
   factor: number,
@@ -66,7 +61,7 @@ export function zoomImage(
   };
 }
 
-/** The view moved by `dx`, `dy`, never so far that less than `KEEP_IN_VIEW` pixels of the picture stay in the box (or all of it, when it is smaller). */
+/** At least `KEEP_IN_VIEW` pixels of the picture (or all of it) stay in the box. */
 export function panImage(
   view: ImageView,
   dx: number,
@@ -86,7 +81,6 @@ export function panImage(
   };
 }
 
-/** Two fingers that started at `from` and are now at `to`: the zoom follows their spread around where they met, and the pan follows their midpoint. */
 export function pinchImage(
   start: ImageView,
   from: readonly [ImagePoint, ImagePoint],

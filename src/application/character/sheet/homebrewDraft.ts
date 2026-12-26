@@ -15,10 +15,8 @@ export const MAX_HOMEBREW_CHARGES = 20;
 export const MAX_HOMEBREW_NAME = 80;
 export const MAX_HOMEBREW_TEXT = 300;
 
-/** What a person fills in to make an item. */
 export interface HomebrewDraft {
   readonly name: string;
-  /** Whether it is made from a spell instead of an item. */
   readonly isSpell: boolean;
   readonly baseItemId: string | null;
   readonly imageAssetId: string | null;
@@ -56,7 +54,7 @@ const SPELL_KINDS: readonly Kind[] = ['damage', 'healing', 'words'];
 const ITEM_KINDS: readonly Kind[] = ['armor-class', 'healing', 'resistance', 'advantage', 'words'];
 const WEAPON_KINDS: readonly Kind[] = ['attack', 'damage', ...ITEM_KINDS];
 
-/** What it can do, by what it is made from: only a weapon changes the attack, and a spell does something when it is cast. */
+/** Only a weapon changes the attack; a spell acts when cast. */
 export function effectKinds(
   { isSpell, baseItemId }: Pick<HomebrewDraft, 'isSpell' | 'baseItemId'>,
   profile: RuleProfile,
@@ -65,7 +63,6 @@ export function effectKinds(
   return profile.weapons.some(({ id }) => id === baseItemId) ? WEAPON_KINDS : ITEM_KINDS;
 }
 
-/** The draft made into a spell, or back into an item, without what it did as the other. */
 export const withSpell = (draft: HomebrewDraft, isSpell: boolean): HomebrewDraft => ({
   ...draft,
   isSpell,
@@ -74,17 +71,15 @@ export const withSpell = (draft: HomebrewDraft, isSpell: boolean): HomebrewDraft
   uses: EMPTY_DRAFT.uses,
 });
 
-/** The text as it is kept, or null for one that says nothing or too much. */
+/** Null when empty or too long. */
 export function effectWords(text: string): string | null {
   const words = text.trim();
   return words === '' || words.length > MAX_HOMEBREW_TEXT ? null : words;
 }
 
-/** The amounts offered for extra damage and for healing, from the smallest. */
 export const DAMAGE_DICE = ['1d4', '1d6', '1d8', '1d10', '2d6', '3d6', '4d6'] as const;
 export const HEALING_DICE = ['1d4', '1d8', '2d4+2', '4d4+4', '8d4+8'] as const;
 
-/** Every roll an item can give advantage on, with the text it is chosen by. */
 export const advantageChoices = (
   profile: RuleProfile,
 ): readonly { readonly id: string; readonly label: string; readonly on: HomebrewRoll }[] =>
@@ -97,7 +92,6 @@ export const advantageChoices = (
     return { id: label, label, on };
   });
 
-/** Adds an effect to the end, unless the item does the same already. */
 export const withEffect = (
   draft: HomebrewDraft,
   effect: HomebrewEffect,
@@ -107,7 +101,6 @@ export const withEffect = (
     ? draft
     : { ...draft, effects: [...draft.effects, effect] };
 
-/** What is still to be filled in before the item can be made, as a person reads it. */
 export function draftProblems(draft: HomebrewDraft, profile: RuleProfile): readonly string[] {
   const problems: readonly (readonly [boolean, string])[] = [
     [draft.name.trim() === '', 'Ponle un nombre.'],
@@ -159,7 +152,7 @@ const measureOf = (
 
 const breaks = ({ total, allowance }: HomebrewMeasure): boolean => total > allowance;
 
-/** The effect that weighs the most, with its weight; null when none can be weighed. */
+/** Null when none can be weighed. */
 function heaviest(draft: HomebrewDraft, { weights }: HomebrewMeasure) {
   return draft.effects
     .flatMap((effect, index) => {
@@ -179,7 +172,7 @@ const WORDS_NOTE = 'Lo escrito con palabras lo valora el máster.';
 const isWorded = ({ effects }: HomebrewDraft): boolean =>
   effects.some(({ kind }) => kind === 'words');
 
-/** A spell is told by the level it is worth, which is how the rules tell one from another. */
+/** A spell is rated by the level it is worth. */
 function spellVerdict(
   draft: HomebrewDraft,
   measure: HomebrewMeasure,
@@ -197,7 +190,7 @@ function spellVerdict(
       };
 }
 
-/** Says whether an item is within the rules for a level, and what it is most like; null while it does nothing. */
+/** Null while it does nothing. */
 export function homebrewVerdict(
   draft: HomebrewDraft,
   profile: RuleProfile,
@@ -240,7 +233,6 @@ export function homebrewVerdict(
   };
 }
 
-/** The item a draft without problems makes, brought from before Bedian. */
 export function homebrewFrom(
   draft: HomebrewDraft & { readonly baseItemId: string },
   profile: RuleProfile,

@@ -4,7 +4,7 @@ import { actionPhrase, conditionPhrase, damagePhrase, OUTCOME_WORDS } from './co
 
 export const UNKNOWN_NAME = 'Desconocido';
 
-/** How a combat line calls someone: by name, or as «Desconocido» when the viewer cannot see who it is. */
+/** Unseen is «Desconocido». */
 export const called = (who: Who): string => (who === null ? UNKNOWN_NAME : who.name);
 
 const crowd = (group: number | undefined): string =>
@@ -103,7 +103,6 @@ const on = (roll: CombatRoll): string =>
 const harmGist = (roll: CombatRoll): string =>
   roll.damage === undefined ? '' : `: ${roll.damage.total} de daño`;
 
-/** What came of a roll, without its numbers. */
 function rollGist(roll: CombatRoll): string {
   const { total, outcome } = roll;
   switch (roll.what) {
@@ -130,15 +129,15 @@ function rollGist(roll: CombatRoll): string {
   }
 }
 
-/** What a combat line says and who it is about: nobody for a marker, whoever acts for the rest (null if unseen). */
+/** `who` is nobody for a marker; null if unseen. */
 export type CombatSpeech = {
   subject: Who | undefined;
   text: string;
-  /** What is left of it told with others in one line: nothing for whose turn it is, and undefined when it is told on its own. */
+  /** Folded line text: nothing for turn changes; undefined when told on its own. */
   gist?: string;
 };
 
-/** The lines of a combat that are told in words: an area is only drawn. */
+/** An area is only drawn. */
 export type SpokenCombat = CombatMarker | CombatRoll | CombatEffect;
 
 export function combatSpeech(content: SpokenCombat): CombatSpeech {

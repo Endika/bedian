@@ -1,7 +1,6 @@
 // Generated from src/application/gamelog/combatLabels.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { CombatActionId, CombatOutcome } from './combatEvents.ts';
 
-/** What follows «daño» for each type of damage: an adjective for some, «de» and a noun for the rest. */
 const DAMAGE_PHRASES: ReadonlyMap<string, string> = new Map([
   ['acid', 'ácido'],
   ['bludgeoning', 'contundente'],
@@ -18,7 +17,6 @@ const DAMAGE_PHRASES: ReadonlyMap<string, string> = new Map([
   ['thunder', 'de trueno'],
 ]);
 
-/** The conditions of the SRD profile as they are named, whoever has them. */
 const CONDITION_PHRASES: ReadonlyMap<string, string> = new Map([
   ['blinded', 'cegado'],
   ['charmed', 'hechizado'],
@@ -72,7 +70,6 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
     'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
 };
 
-/** What the result of an attack is called in words. */
 export const VERDICT_WORDS = { hit: 'Impacta', miss: 'Falla', crit: '¡Crítico!' } as const;
 
 export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new Map([
@@ -83,10 +80,10 @@ export const OUTCOME_WORDS: ReadonlyMap<CombatOutcome | undefined, string> = new
   ['failure', 'Falla'],
 ]);
 
-/** What a type of damage is called after «de daño»; a type the table does not know shows as its id. */
+/** An unknown type shows as its id. */
 export const damagePhrase = (id: string): string => DAMAGE_PHRASES.get(id) ?? id;
 
-/** What a condition is called; a condition the table does not know shows as its id. */
+/** An unknown condition shows as its id. */
 export const conditionPhrase = (id: string): string => CONDITION_PHRASES.get(id) ?? id;
 
 export const actionPhrase = (id: CombatActionId): string => ACTION_PHRASES[id];

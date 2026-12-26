@@ -8,7 +8,7 @@ export type SaveOutcome =
   | { readonly kind: 'conflict'; readonly message: string }
   | { readonly kind: 'failed'; readonly message: string };
 
-/** Writes the character over the version it was read at; a change made elsewhere meanwhile is a conflict, never overwritten. */
+/** A change made elsewhere is a conflict, never overwritten. */
 export async function saveCharacter(
   repository: CharacterRepository,
   character: Character,

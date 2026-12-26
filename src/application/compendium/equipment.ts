@@ -49,7 +49,6 @@ export interface WeaponTerm {
   readonly mastery: boolean;
 }
 
-/** The properties of a weapon and its mastery, with their rules text. */
 export function weaponTerms(weapon: Weapon, book: EquipmentBook): WeaponTerm[] {
   const properties = weapon.properties.flatMap((id) => {
     const term = book.properties.find((candidate) => candidate.id === id);
@@ -69,7 +68,6 @@ export interface PackLine {
   readonly quantity: number;
 }
 
-/** What a pack holds, with the names the compendium gives. */
 export function packLines(book: EquipmentBook, item: Item): PackLine[] {
   return (item.contents ?? []).map(({ itemId, quantity }) => ({
     id: itemId,

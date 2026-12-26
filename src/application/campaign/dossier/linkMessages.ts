@@ -6,7 +6,7 @@ import { counted } from '../../shared/plural';
 
 const CLEANED_PATH = /^(encounters|scenes)\[(\d+)\]/;
 
-/** The notice for the encounters whose creatures were linked by their text, one path each, or null when none were. */
+/** One path each; null when none. */
 export function linkedNotice(paths: readonly string[]): string | null {
   if (paths.length === 0) return null;
   return `Hemos enlazado ${counted(paths.length, 'encuentro', 'encuentros')} con sus enemigos a partir del texto. Revisa y guarda.`;
@@ -21,7 +21,7 @@ export function skippedNotice(skipped: LinkedDossier['skipped']): string | null 
   return `No hemos enlazado los encuentros a partir del texto porque el dosier pasaría de ${MAX_DOSSIER_BYTES / 1024} KB. Puedes enlazarlos a mano.`;
 }
 
-/** Where a dropped link was: the encounter or scene, by its title or its number. */
+/** By title or number. */
 function whereCleaned(dossier: Dossier, path: string): string {
   const [, section, at] = CLEANED_PATH.exec(path)!;
   const index = Number(at);
@@ -31,7 +31,7 @@ function whereCleaned(dossier: Dossier, path: string): string {
   return title ? `${noun} «${title}»` : `${noun} ${index + 1}`;
 }
 
-/** What was taken out when saving: links to what the dossier no longer has, and where they were. */
+/** Links to what the dossier no longer has. */
 export function cleanedNotice(dossier: Dossier, cleaned: readonly string[]): string | null {
   if (cleaned.length === 0) return null;
   const places = [...new Set(cleaned.map((path) => whereCleaned(dossier, path)))].join('; ');
@@ -42,7 +42,6 @@ export function cleanedNotice(dossier: Dossier, cleaned: readonly string[]): str
   return `${what} (${places}).`;
 }
 
-/** What to ask before a place that encounters or scenes point at is taken out. */
 export function removePlaceQuestion(place: {
   name: string;
   encounters: number;
@@ -56,14 +55,12 @@ export function removePlaceQuestion(place: {
   return `${which} está enlazado con ${used}. Si lo quitas, se quedan sin ese lugar; sus textos no cambian. ¿Quitarlo?`;
 }
 
-/** What a search of the bestiary found: how many, or that it cut the list. */
 export function monsterResultsText(shown: number, total: number): string {
   if (total === 0) return 'Ningún monstruo se llama así.';
   if (total > shown) return `Mostrando ${shown} de ${total}: escribe más para acotar.`;
   return `${counted(total, 'resultado', 'resultados')}.`;
 }
 
-/** The same, for a dossier that was opened with them already gone. */
 export function openedCleanedNotice(dossier: Dossier, cleaned: readonly string[]): string | null {
   const notice = cleanedNotice(dossier, cleaned);
   return notice && `${notice} Se guardará con tu próximo cambio.`;

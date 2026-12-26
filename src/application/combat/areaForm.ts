@@ -17,10 +17,9 @@ import { needsAim } from '../board/table/areaPicking';
 import { NO_AREA_PLACED } from './areaTexts';
 import type { Checked } from './gmActs';
 
-/** The smallest reach of an area: a cell of the rules. */
+/** One cell of the rules. */
 export const MIN_AREA_FEET = 5;
 
-/** What the saving throw says of its area, as typed and chosen: no shape is no area. */
 export type AreaForm = {
   shape: AreaShape | '';
   reach: string;
@@ -30,17 +29,16 @@ export type AreaForm = {
 
 export const BLANK_AREA: AreaForm = { shape: '', reach: '', center: null, aim: null };
 
-/** The reach typed, in feet, or null when it is not one the server takes. */
+/** Null when the server would not take it. */
 export function reachFeet(reach: string, unit: DistanceUnit): number | null {
   const feet = parseDistance(reach.trim(), unit) ?? 0;
   return feet >= MIN_AREA_FEET && feet <= MAX_AREA_FEET ? feet : null;
 }
 
-/** What to say when the reach is not one, with the range that is allowed. */
 export const reachMessage = (unit: DistanceUnit): string =>
   distanceRangeMessage(MIN_AREA_FEET, MAX_AREA_FEET, unit);
 
-/** The area the form makes, null for none, or what is wrong with it, in Spanish. */
+/** Null for none; errors in Spanish. */
 export function areaOf(form: AreaForm, unit: DistanceUnit): Checked<AreaTemplate | null> {
   if (form.shape === '') return { ok: true, value: null };
   const feet = reachFeet(form.reach, unit);
@@ -55,7 +53,6 @@ export function areaOf(form: AreaForm, unit: DistanceUnit): Checked<AreaTemplate
   return aim === null ? unplaced : { ok: true, value: { ...template, aim } };
 }
 
-/** The tokens, of those given, that stand on a cell of the area, whole or in part. */
 export function creaturesIn(
   template: AreaTemplate,
   map: AreaMap,

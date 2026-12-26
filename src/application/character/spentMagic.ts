@@ -12,7 +12,7 @@ import type { MagicRecovery, Sorcery } from '../../domain/mechanics/SheetLayout'
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import { factsOf } from './castSpell';
 
-/** The highest slot that Arcane Recovery gives back. */
+/** Highest slot Arcane Recovery gives back. */
 const MAX_RECOVERED_LEVEL = 5;
 
 export type MagicRefusal =
@@ -33,11 +33,9 @@ const refused = (code: MagicRefusal): MagicUse => ({ ok: false, code });
 
 const spentOf = (character: Character, key: string): number => character.spentSlots?.[key] ?? 0;
 
-/** The features of a character that can still give back some magic before a long rest. */
 export const recoveriesLeft = (character: Character, profile: RuleProfile): MagicRecovery[] =>
   factsOf(character, profile).recoveries.filter(({ id }) => spentOf(character, id) === 0);
 
-/** The points of a sorcerer with how many are left, or null for whoever has none. */
 export function sorceryLeft(
   character: Character,
   profile: RuleProfile,
@@ -54,7 +52,7 @@ export function sorceryLeft(
 const poolsOf = (character: Character, profile: RuleProfile): SlotPool[] =>
   slotsOf(deriveStats(character, profile), character.spentSlots);
 
-/** The character with the highest slots it has spent back, as many as fit in so many levels. */
+/** Highest first, within `levels` total levels. */
 function withSlotsBack(character: Character, pools: readonly SlotPool[], levels: number) {
   let budget = levels;
   let after = character;
@@ -82,7 +80,6 @@ function given(
   return { after: withSpentSlots(character, key, spentOf(character, key) - amount), amount };
 }
 
-/** The character after a feature of its class gives it back some of its magic, the first that has something to give. */
 export function recoverMagic(character: Character, profile: RuleProfile): MagicUse {
   const recoveries = recoveriesLeft(character, profile);
   if (recoveries.length === 0) return refused('no_recovery');
@@ -99,7 +96,6 @@ export function recoverMagic(character: Character, profile: RuleProfile): MagicU
   return refused('nothing_to_recover');
 }
 
-/** What a sorcerer does with its points: an option of Metamagic, a slot it makes, or a slot it turns into points. */
 export type SorceryAsk =
   { readonly option: string } | { readonly makeSlot: number } | { readonly burnSlot: number };
 
@@ -107,7 +103,7 @@ const slotName = (level: number): string => `espacio de nivel ${level}`;
 
 const told = (what: string, amount: number): AwardLine => ({ of: 'sorcery', what, amount });
 
-/** The character after it uses its sorcery points; a slot it makes takes the place of one it has spent. */
+/** A slot it makes replaces a spent one. */
 export function useSorcery(character: Character, profile: RuleProfile, ask: SorceryAsk): MagicUse {
   const sorcery = sorceryLeft(character, profile);
   if (sorcery === null) return refused('no_sorcery');

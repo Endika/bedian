@@ -4,7 +4,6 @@ import { STEP_IDS, type StepId, type WizardDraft, type WizardState } from './dra
 import { originFeats } from './origin';
 import type { WizardIssue, WizardIssueCode } from './validate';
 
-/** The step each kind of problem is put right in. */
 export const STEP_OF_ISSUE: Readonly<Record<WizardIssueCode, StepId>> = {
   'no-class': 'class',
   'invalid-level': 'class',
@@ -113,14 +112,13 @@ export const STEP_OF_ISSUE: Readonly<Record<WizardIssueCode, StepId>> = {
   'hit-points-roll-out-of-range': 'identity',
 };
 
-/** Problems that go to another step than their code says, by what they are about. */
 const STEP_OF_SUBJECT: Readonly<
   Partial<Record<WizardIssueCode, Readonly<Record<string, StepId>>>>
 > = {
   'feat-choice-count-mismatch': { cantrips: 'spells', spells: 'spells' },
 };
 
-/** Where to send someone to put a problem right, in a step that exists for this draft. */
+/** Always a step that exists for this draft. */
 export function stepOfIssue(
   { code, subject, step: own }: Pick<WizardIssue, 'code' | 'subject' | 'step'>,
   steps: readonly StepId[],
@@ -134,7 +132,7 @@ export function stepOfIssue(
   return steps.includes(step) ? step : 'proficiencies';
 }
 
-/** Steps a character can be made in: the spells step is for a class that casts or a feat that gives spells. */
+/** The spells step only for a casting class or a feat that gives spells. */
 export function stepsFor(draft: WizardDraft, profile: RuleProfile): readonly StepId[] {
   const klass = classOf(profile, draft.classId);
   const casts =
@@ -145,7 +143,6 @@ export function stepsFor(draft: WizardDraft, profile: RuleProfile): readonly Ste
 
 export type StepStatus = 'current' | 'invalid' | 'complete' | 'pending';
 
-/** How each step looks in the indicator: the one open, one visited with errors, one visited without, or one not visited yet. */
 export function stepStatuses(
   state: WizardState,
   steps: readonly StepId[],

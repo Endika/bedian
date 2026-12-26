@@ -4,7 +4,6 @@ import { SCENE_TOOLS, WALKING } from './sceneTools';
 import { TABLE_TOOLS } from './tableTools';
 import { DICE, type GmTool, id } from './toolSpec';
 
-/** The tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
   ...SCENE_TOOLS,
   ...COMBAT_TOOLS,
@@ -34,26 +33,23 @@ const IN_PLAY = new Set([
   'change_coins',
 ]);
 
-/** The tools that only make sense in a combat that is running. */
 const COMBAT_ONLY = new Set(['attack', 'force_save', 'take_action', 'end_combat']);
 
-/** The tools that are offered only while there is no combat: nobody rests or is given a treasure in the middle of one. */
+/** Nobody rests or is given a treasure in the middle of a combat. */
 const OUT_OF_COMBAT = new Set(['rest', 'give_homebrew', 'give_item']);
 
-/** The tools the game master is offered when there is no combat. `start_combat` is one of them, and in a combat it adds creatures to it. */
 export const GM_TOOLS_IN_PLAY: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name),
 );
 
 /**
- * Every tool a call of the game master may name when it is approved, which may be after the table went into a combat:
- * the server still refuses what the table cannot do then.
+ * Approval may come after a combat started: the server still refuses what the table cannot do then.
  */
 export const GM_PROPOSABLE_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   (tool) => IN_PLAY.has(tool.name) || OUT_OF_COMBAT.has(tool.name) || COMBAT_ONLY.has(tool.name),
 );
 
-/** What the game master is offered in a combat: the same, and what only a combat has use for. `end_turn` is left out of a step that answers nobody. */
+/** `end_turn` is left out of a step that answers nobody. */
 export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
   ({ name }) => IN_PLAY.has(name) || COMBAT_ONLY.has(name) || name === 'end_turn',
 );
@@ -63,7 +59,6 @@ const CASTING =
 const HEALING =
   'Give back the hit points of the healing spell you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
 
-/** What a companion of the party may do: move itself, look around, roll for itself, cast its own spells and heal with them, nothing of the game master's. */
 export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   ['move_token', 'search', 'request_roll', 'heal', 'cast_spell'].includes(tool.name),
 ).map((tool) => {
@@ -95,7 +90,7 @@ const FORCING =
 const HURTING =
   'Take from a creature the hit points of a spell of yours, named in "spellId", whose dice always hit, with no attack and no save (magic missile): "dice" are all those that reach that creature, and the server rolls them. Send "take_action" with "other" too, for the action it spends.';
 
-/** What a companion is offered in a combat: its own walk and roll, an attack with a weapon or a spell of its sheet, what its spells do to others and the plain actions. */
+/** Attacks only with a weapon or a spell of its sheet. */
 export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [
   ...COMPANION_TOOLS,
   ...GM_TOOLS.filter((tool) => tool.name === 'take_action'),

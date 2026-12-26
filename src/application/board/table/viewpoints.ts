@@ -3,9 +3,7 @@ import type { CampaignRole } from '../../campaign/CampaignAccess';
 import type { Seat } from '../../campaign/CampaignSeats';
 import { principalOf, sitsAtTable } from '../../campaign/seats';
 
-/** The whole board, as only the game master sees it. */
 export const GM_VIEWER = 'gm';
-/** What the whole party sees: the view of every player at the table. */
 export const PARTY_VIEWER = 'party';
 
 export type ViewpointOption = { value: string; label: string };
@@ -13,7 +11,6 @@ export type ViewpointOption = { value: string; label: string };
 const GM_VIEWPOINT_LABEL = 'Máster';
 const PARTY_VIEWPOINT_LABEL = 'El grupo';
 
-/** Where the game master may look from: the whole board, the party, and each person with a character at the table. */
 export function viewpointOptions(seats: readonly Seat[]): ViewpointOption[] {
   const people = seats.flatMap((seat) => {
     const principal = principalOf(seat);
@@ -33,16 +30,12 @@ export function viewpointOptions(seats: readonly Seat[]): ViewpointOption[] {
   ];
 }
 
-/** One letter that says where the table is looked from, for the icon of a screen with no room for the name: G for the party, the initial of the label otherwise, none for a place that is not there. */
+/** G for the party, else the label's initial; empty when not there. */
 export function viewpointInitial(options: readonly ViewpointOption[], viewer: string): string {
   if (viewer === PARTY_VIEWER) return 'G';
   return (options.find((option) => option.value === viewer)?.label ?? '').charAt(0).toUpperCase();
 }
 
-/**
- * Who the table asks the board as: the game master looks from where they chose, if they still can, and
- * from the master's place when the person they chose has left the table; everyone else asks as the party.
- */
 export function activeViewer(
   role: CampaignRole | null,
   chosen: string,
@@ -53,10 +46,8 @@ export function activeViewer(
 }
 
 /**
- * Where the table opens, before the person has chosen: the master's place for whoever runs the game, and
- * what the party sees for the person who plays a solo game, with an AI game master and a seat of their own,
- * so that the table does not open on what only a game master may know. `null` while it cannot be told yet:
- * the role is not known, or the game master is the AI and the seats have not answered.
+ * Game master view for who runs the game; party view in a solo AI game, so it does not open on
+ * secrets. Null while the role or, with an AI master, the seats are unknown.
  */
 export function openingViewer(
   role: CampaignRole | null,

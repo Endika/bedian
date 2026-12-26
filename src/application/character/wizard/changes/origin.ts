@@ -27,7 +27,7 @@ export function selectBackground(
   };
 }
 
-/** The ability of the species spells is kept only while the species or its lineage gives any. */
+/** Kept only while the species or lineage gives spells. */
 function withSpeciesAbility(draft: WizardDraft, profile: RuleProfile): WizardDraft {
   const gives = speciesGivesSpells(speciesOf(profile, draft.speciesId), draft.speciesChoices);
   return {

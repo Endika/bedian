@@ -2,9 +2,8 @@ import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import type { BoardSummary } from '../../board/BoardGateway';
 
 /**
- * The boards of the campaign that no scene of the dossier takes the group to: those not made from the map
- * of one of its places. They are the scenes made up at the table, such as a particular battle, which the
- * dossier never hears of.
+ * Boards not made from any place's map, such as a particular battle: the dossier never hears of
+ * them.
  */
 export function improvisedBoards(
   boards: readonly BoardSummary[],
