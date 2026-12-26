@@ -1,16 +1,14 @@
 // Generated from src/infrastructure/supabase/serverSceneSource.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { buildContext, type ContextBudget } from '../../application/ai/buildContext.ts';
 import { buildCompanionContext } from '../../application/ai/companionInstructions.ts';
+import { speaksOf } from '../../application/ai/creatureTongue.ts';
 import { placedAmbientOf, renderAmbient } from '../../application/ai/renderAmbient.ts';
-import {
-  type FoundView,
-  type PartyMember,
-  speaksOf,
-  type Turn,
-} from '../../application/ai/renderContext.ts';
 import { describeDoors } from '../../application/ai/renderDoors.ts';
 import { describeGround } from '../../application/ai/renderGround.ts';
+import type { PartyMember } from '../../application/ai/renderParty.ts';
 import { describeRooms } from '../../application/ai/renderRooms.ts';
+import type { Turn } from '../../application/ai/renderTurns.ts';
+import type { FoundView } from '../../application/ai/SceneView.ts';
 import { readySpells } from '../../application/character/castSpell.ts';
 import type { AmbientScript } from '../../domain/ambient/AmbientScript.ts';
 import {

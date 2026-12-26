@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { WALKS_ARE_MOVES } from '../../../src/application/ai/buildContext';
 import { validateNarration } from '../../../src/application/ai/narration';
-import { renderDossier } from '../../../src/application/ai/renderContext';
+import { renderDossier } from '../../../src/application/ai/renderDossier';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';

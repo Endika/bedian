@@ -3,7 +3,7 @@ import type { Personality } from '../../domain/character/Character.ts';
 import { buildContext, type ContextBudget, type ContextInput } from './buildContext.ts';
 import type { ContextBlock } from './GameMasterAI.ts';
 import { MAX_NARRATION_LENGTH, MAX_SPEECH_LENGTH } from './narration.ts';
-import { type PartyMember, renderSheet } from './renderContext.ts';
+import { type PartyMember, renderSheet } from './renderParty.ts';
 import { estimateTokens } from './tokenEstimate.ts';
 
 /** What a companion is told about its job. Fixed text: it is the start of the cached prefix, so it must never vary by turn. */

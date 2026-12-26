@@ -7,7 +7,7 @@ import {
 } from '../../domain/ambient/Town';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
-import { renderTableSettings } from './renderContext';
+import { renderTableSettings } from './renderTableSettings';
 import type { TextRequest } from './TextModel';
 
 /** A stock portrait the writer may give: its name and what it shows. */

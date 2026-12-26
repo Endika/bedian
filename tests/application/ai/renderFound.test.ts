@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import {
-  type FoundView,
-  MAX_SCENE_FOUND,
-  renderScene,
-} from '../../../src/application/ai/renderContext';
+import { MAX_SCENE_FOUND } from '../../../src/application/ai/renderFound';
+import { renderScene } from '../../../src/application/ai/renderScene';
+import type { FoundView } from '../../../src/application/ai/SceneView';
 import { baseInput, full } from './contextFixtures';
 
 const sceneWith = (found?: readonly FoundView[]) => ({

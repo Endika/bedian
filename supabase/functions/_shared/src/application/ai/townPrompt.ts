@@ -8,7 +8,7 @@ import {
 } from '../../domain/ambient/Town.ts';
 import { MAX_LABEL_LENGTH } from '../../domain/board/GridMap.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
-import { renderTableSettings } from './renderContext.ts';
+import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
 /** A stock portrait the writer may give: its name and what it shows. */

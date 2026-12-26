@@ -1,5 +1,5 @@
-import type { SceneView } from '../../application/ai/renderContext';
 import { describeDoors, hasDoors } from '../../application/ai/renderDoors';
+import type { SceneView } from '../../application/ai/SceneView';
 import { migrateMapData } from '../../application/board/mapCodec';
 import type { RollMessage } from '../../application/dice/RollMessage';
 import { type BoardToken, looksForParty } from '../../domain/board/BoardToken';

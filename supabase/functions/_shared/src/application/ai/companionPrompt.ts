@@ -5,7 +5,7 @@ import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import { GENDERS } from '../character/companion/buildCompanion.ts';
 import { skillSelection } from '../character/wizard/classChoices.ts';
 import { MAX_NAME_LENGTH } from '../character/wizard/validate.ts';
-import { renderTableSettings } from './renderContext.ts';
+import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
 export type CompanionPromptInput = {

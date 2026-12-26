@@ -1,6 +1,6 @@
 // Generated from src/infrastructure/supabase/readScene.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { SceneView } from '../../application/ai/renderContext.ts';
 import { describeDoors, hasDoors } from '../../application/ai/renderDoors.ts';
+import type { SceneView } from '../../application/ai/SceneView.ts';
 import { migrateMapData } from '../../application/board/mapCodec.ts';
 import type { RollMessage } from '../../application/dice/RollMessage.ts';
 import { type BoardToken, looksForParty } from '../../domain/board/BoardToken.ts';

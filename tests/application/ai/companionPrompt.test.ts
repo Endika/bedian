@@ -4,7 +4,7 @@ import {
   COMPANION_WRITER_INSTRUCTIONS,
 } from '../../../src/application/ai/companionPrompt';
 import { buildRetryPrompt } from '../../../src/application/ai/dossierPrompt';
-import { renderTableSettings } from '../../../src/application/ai/renderContext';
+import { renderTableSettings } from '../../../src/application/ai/renderTableSettings';
 import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettings';
 import { profile } from '../character/wizard/wizardHarness';
 

@@ -1,6 +1,6 @@
 import type { Monster } from '../../domain/rules/RuleProfile';
 import { normalizeText } from '../compendium/normalize';
-import { tongueOfCreature } from './renderContext';
+import { tongueOfCreature } from './creatureTongue';
 
 /** The creature of the rules that goes by a name or an id, whatever its capitals and accents, and whether it can speak. */
 export function creatureCalled(monsters: readonly Monster[], called: string) {
