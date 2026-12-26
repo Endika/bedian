@@ -2,8 +2,8 @@ import type { Dossier } from '../../../domain/campaign/dossier/Dossier';
 import {
   type CreatureName,
   type LinkedDossier,
-  linkLegacyDossier,
-} from '../../../domain/campaign/dossier/linkLegacyDossier';
+  linkUnlinked,
+} from '../../../domain/campaign/dossier/linkFoes';
 import type { CampaignAccess, CampaignStoreError } from '../CampaignAccess';
 import { type DossierError, type DossierRepository, NO_DOSSIER_VERSION } from './DossierRepository';
 
@@ -62,20 +62,20 @@ export async function openDossier(
   if (!stored.ok) return { kind: 'dossier_error', error: stored.error };
   const opened = stored.value?.dossier ?? null;
   const cleaned = stored.value?.cleaned ?? [];
-  const legacy =
+  const shown =
     opened &&
     (cleaned.length > 0
       ? { dossier: opened, linked: [], skipped: null }
-      : linkLegacyDossier(opened, await creaturesOrNone(creatures)));
+      : linkUnlinked(opened, await creaturesOrNone(creatures)));
   return {
     kind: 'ready',
     campaignTitle: campaign.title,
     stored: opened,
-    dossier: legacy?.dossier ?? null,
+    dossier: shown?.dossier ?? null,
     version: stored.value?.version ?? NO_DOSSIER_VERSION,
     unreadable: stored.value !== null && stored.value.dossier === null,
-    linked: legacy?.linked ?? [],
-    linkSkipped: legacy?.skipped ?? null,
+    linked: shown?.linked ?? [],
+    linkSkipped: shown?.skipped ?? null,
     cleaned,
   };
 }

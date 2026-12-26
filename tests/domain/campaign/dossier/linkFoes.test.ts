@@ -2,10 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { catalog } from '../../../../src/content/catalog';
 import { loadMonsterIndex } from '../../../../src/content/srd-5.2';
 import type { Dossier, DossierEncounter } from '../../../../src/domain/campaign/dossier/Dossier';
-import {
-  linkFoes,
-  linkLegacyDossier,
-} from '../../../../src/domain/campaign/dossier/linkLegacyDossier';
+import { linkFoes, linkUnlinked } from '../../../../src/domain/campaign/dossier/linkFoes';
 import {
   compactDossier,
   MAX_DOSSIER_BYTES,
@@ -27,7 +24,7 @@ const encounter = (patch: Partial<DossierEncounter>): DossierEncounter => ({
 
 const withEncounters = (...encounters: DossierEncounter[]): Dossier => makeDossier({ encounters });
 
-const link = (dossier: Dossier) => linkLegacyDossier(dossier, creatures);
+const link = (dossier: Dossier) => linkUnlinked(dossier, creatures);
 const first = (dossier: Dossier) => link(dossier).dossier.encounters[0]!;
 
 describe('the creatures of an encounter', () => {
@@ -68,7 +65,7 @@ describe('the creatures of an encounter', () => {
     ['letters that only match in capitals', 'Groß', 'Gross'],
   ])('are not matched by %s', (_, name, said) => {
     const dossier = withEncounters(encounter({ foes: `1 × ${said}` }));
-    const result = linkLegacyDossier(dossier, [{ id: 'creature', name }]);
+    const result = linkUnlinked(dossier, [{ id: 'creature', name }]);
     expect(result.dossier.encounters[0]!.foeList).toEqual([]);
   });
 
@@ -85,7 +82,7 @@ describe('the creatures of an encounter', () => {
 
   test('a creature is matched whatever the accents of its name', () => {
     const gargoyle = [{ id: 'gargoyle', name: 'Gárgola' }];
-    const result = linkLegacyDossier(withEncounters(encounter({ foes: '1 × Gargola' })), gargoyle);
+    const result = linkUnlinked(withEncounters(encounter({ foes: '1 × Gargola' })), gargoyle);
     expect(result.dossier.encounters[0]!.foeList).toEqual([{ monsterId: 'gargoyle', count: 1 }]);
   });
 
@@ -94,20 +91,20 @@ describe('the creatures of an encounter', () => {
       { id: 'a', name: 'Gul' },
       { id: 'b', name: 'gul' },
     ];
-    const result = linkLegacyDossier(withEncounters(encounter({ foes: '1 × Gul' })), twins);
+    const result = linkUnlinked(withEncounters(encounter({ foes: '1 × Gul' })), twins);
     expect(result.dossier.encounters[0]!.foeList).toEqual([]);
   });
 
   test('a creature without a name is never matched', () => {
     const nameless = [{ id: 'a', name: '' }];
-    const result = linkLegacyDossier(withEncounters(encounter({ foes: '1 × ?' })), nameless);
+    const result = linkUnlinked(withEncounters(encounter({ foes: '1 × ?' })), nameless);
     expect(result.dossier.encounters[0]!.foeList).toEqual([]);
   });
 
   test('stop at the most a list takes', () => {
     const many = Array.from({ length: 13 }, (_, n) => ({ id: `monster-${n}`, name: `Bicho ${n}` }));
     const foes = many.map((creature) => `1 × ${creature.name}`).join('; ');
-    const result = linkLegacyDossier(withEncounters(encounter({ foes })), many);
+    const result = linkUnlinked(withEncounters(encounter({ foes })), many);
     expect(result.dossier.encounters[0]!.foeList).toHaveLength(12);
   });
 });
@@ -214,7 +211,7 @@ describe('the example adventures', () => {
   test('ship linked to their places and creatures, so there is nothing left to link', async () => {
     const index = await loadMonsterIndex();
     const report = catalog.map((entry) => {
-      const { dossier, linked, skipped } = linkLegacyDossier(entry.dossier, index);
+      const { dossier, linked, skipped } = linkUnlinked(entry.dossier, index);
       expect(skipped).toBeNull();
       expect(dossier).toBe(entry.dossier);
       return {
