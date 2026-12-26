@@ -489,7 +489,7 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   return [
     ...stats.spellcasting.map(
       ({ attackBonus, saveDc, abilityId }) =>
-        `Spellcasting (${abilityId}): spell attack ${signed(attackBonus)}, save DC ${saveDc}`,
+        `Spellcasting (${abilityId}): spell attack ${signed(attackBonus)}, save DC ${saveDc}, and ${signed(attackBonus - stats.proficiencyBonus)} to the dice of a spell that heals`,
     ),
     ...(cantrips.length > 0 ? [list('Cantrips (attack or save, dice)', cantrips)] : []),
     ...(leveled.length > 0 ? [list('Spells ready (level, attack or save, dice)', leveled)] : []),

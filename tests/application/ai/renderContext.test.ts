@@ -329,7 +329,7 @@ describe('rendering the context', () => {
         'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
         `${TRAITS}Ingenioso, Diestro, Versátil`,
-        'Spellcasting (int): spell attack +5, save DC 13',
+        'Spellcasting (int): spell attack +5, save DC 13, and +3 to the dice of a spell that heals',
         'Cantrips (attack or save, dice): acid-splash (save, 1d6), fire-bolt (attack, 1d10), light, mage-hand, prestidigitation',
         'Spells ready (level, attack or save, dice): detect-magic (1), magic-missile (1, no roll to hit: apply its dice, never attack, 1d4), shield (1), sleep (1, save)',
         'Spell slots left: level 1: 2 of 2',

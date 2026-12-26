@@ -235,6 +235,14 @@ export async function playTurn<Tool extends { name: string }>(
   const isSilent = (shaped: ShapedBlocks): boolean =>
     play.role === 'gm' && tools.length === 0 && shaped.repeated > 0 && shaped.blocks.length === 0;
 
+  /** Reads what is told. The model is asked once to put it right; from then on what is wrong is left out and the rest stands, for the table waits. */
+  const read = (raw: unknown): NarrationVerdict => {
+    const verdict = play.validateNarration(raw);
+    if (!refused || !Array.isArray(raw)) return verdict;
+    const sound = raw.filter((block) => play.validateNarration([block]).ok);
+    return sound.length === 0 ? verdict : play.validateNarration(sound);
+  };
+
   const finish = (stop: TurnStop): TurnReply => {
     const told = blocks.length > 0 || play.maySayNothing ? blocks : undone;
     const shaped = shapeBlocks(play.role, told, earlier);
@@ -286,12 +294,12 @@ export async function playTurn<Tool extends { name: string }>(
 
     if (turn.read !== undefined) deps.log(`narration_read: ${turn.read}`);
     feedback.push(`Step ${steps}:`);
-    const proposed = play.endsAtAcceptedNarration ? play.validateNarration(turn.narration) : null;
+    const proposed = play.endsAtAcceptedNarration ? read(turn.narration) : null;
     const results =
       // Stryker disable next-line ArrayDeclaration: equivalent, a refused proposal is dropped before its results are read
       proposed === null || proposed.ok ? await runCalls(deps, play, turn.toolCalls, steps) : [];
     // A turn that acts is read once its calls have run: one of them may have brought in whoever speaks.
-    const narration = proposed ?? play.validateNarration(turn.narration);
+    const narration = proposed ?? read(turn.narration);
     if (narration.ok) {
       if (results.length === 0 || results.some(({ ok }) => ok)) {
         blocks = supersede(blocks, narration.blocks, earlier);
