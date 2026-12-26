@@ -7,7 +7,7 @@ import {
   townsfolk,
 } from '../../domain/ambient/Town';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
-import { fields, optional, reader, whole } from '../../domain/shared/schema';
+import { fields, reader, whole } from '../../domain/shared/schema';
 import type { CampaignRoles } from '../board/ports';
 import { uuid, written } from '../body';
 import type { BudgetScope, CampaignTables, TextModelPort } from './dossierPorts';
@@ -23,8 +23,7 @@ const parseTownDraftBody = reader(
     request: written(MAX_TOWN_REQUEST_LENGTH),
     count: whole(1, MAX_TOWNSFOLK),
     people: townsfolk,
-    // Older versions of the app send none.
-    cast: optional(castNames, []),
+    cast: castNames,
   }),
 );
 
