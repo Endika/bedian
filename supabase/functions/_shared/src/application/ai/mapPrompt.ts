@@ -6,7 +6,7 @@ import { PLAN_MATERIALS } from '../../domain/board/plan/roomMaterial.ts';
 import { PROP_CATALOG } from '../../domain/board/propCatalog.ts';
 import { SRD_TRAPS } from '../../domain/board/secrets/srdTraps.ts';
 import type { TableSettings } from '../../domain/campaign/tableSettings.ts';
-import { renderTableSettings } from './renderContext.ts';
+import { renderTableSettings } from './renderTableSettings.ts';
 import type { TextRequest } from './TextModel.ts';
 
 export type MapPromptInput = {

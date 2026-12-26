@@ -5,7 +5,7 @@ import {
   renderPropCatalog,
   renderTrapCatalog,
 } from '../../../src/application/ai/mapPrompt';
-import { renderTableSettings } from '../../../src/application/ai/renderContext';
+import { renderTableSettings } from '../../../src/application/ai/renderTableSettings';
 import { buildMapFromPlan } from '../../../src/application/board/generated/buildMap';
 import { MAX_CLUE_LENGTH, MAX_DC, MIN_DC } from '../../../src/domain/board/GridMap';
 import { parseRoomPlan } from '../../../src/domain/board/plan/parseRoomPlan';

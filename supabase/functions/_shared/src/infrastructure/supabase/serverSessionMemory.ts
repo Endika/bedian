@@ -1,5 +1,5 @@
 // Generated from src/infrastructure/supabase/serverSessionMemory.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-import type { SessionSummary } from '../../application/ai/renderContext.ts';
+import type { SessionSummary } from '../../application/ai/renderTurns.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 

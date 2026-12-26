@@ -6,11 +6,11 @@ import {
   renderCompanionPersonality,
 } from '../../../src/application/ai/companionInstructions';
 import { GM_INSTRUCTIONS } from '../../../src/application/ai/gmInstructions';
+import { renderSheet } from '../../../src/application/ai/renderParty';
 import {
   renderReplyLength,
-  renderSheet,
   renderTableSettings,
-} from '../../../src/application/ai/renderContext';
+} from '../../../src/application/ai/renderTableSettings';
 import { estimateTokens } from '../../../src/application/ai/tokenEstimate';
 import { sheetPersonality } from '../../../src/domain/character/companionPersonality';
 import { makeCharacter } from '../../domain/character/characterFixtures';
