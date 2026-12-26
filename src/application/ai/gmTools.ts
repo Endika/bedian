@@ -2,8 +2,7 @@ import { COMBAT_TOOLS } from './combatTools';
 import { PARTY_TOOLS } from './partyTools';
 import { SCENE_TOOLS, WALKING } from './sceneTools';
 import { TABLE_TOOLS } from './tableTools';
-import type { GmTool } from './toolSpec';
-import { DICE } from './toolSpec';
+import { DICE, type GmTool, id } from './toolSpec';
 
 /** The tools the game master may use; humans and the AI go through the same ones. */
 export const GM_TOOLS: readonly GmTool[] = [
@@ -60,7 +59,7 @@ export const GM_COMBAT_TOOLS: readonly GmTool[] = GM_TOOLS.filter(
 );
 
 const CASTING =
-  'Cast a spell of level 1 or more, or a cantrip that needs concentration, that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "take_action" with "other" and its economy. Any other cantrip needs no call.';
+  'Cast a spell of level 1 or more, or a cantrip that needs concentration, that your sheet lists as ready: it spends the slot and is refused when none is left. Send in the same reply what it does: "heal" for one that heals and, in a combat, "attack" or "force_save" with its "spellId" for one that strikes or asks for a save, "apply_damage" for one whose dice always hit, or "take_action" with "other" and its economy for any other. Before you cast one at a creature, be near enough and see it: the slot is spent even when it reaches nobody. Any other cantrip needs no call.';
 const HEALING =
   'Give back the hit points of the healing spell you cast in this same reply, before this call: "dice" are those of the spell with your modifier, such as "2d8+3", and the server rolls them.';
 
@@ -87,26 +86,48 @@ export const COMPANION_TOOLS: readonly GmTool[] = GM_TOOLS.filter((tool) =>
   return tool;
 });
 
-/** What a companion is offered in a combat: its own walk and roll, an attack with a weapon of its sheet and the plain actions. */
+const SPELL = id('The id of the spell of your sheet: a cantrip, or one you have just cast', false);
+
+const ATTACKING =
+  'Attack a creature that you see: the server rolls to hit and for damage and spends your action. Name a weapon of your sheet with "weaponId", or give a spell that strikes with an attack roll: "spellId", its "bonus" (the spell attack of your sheet), its "damage", "damageType" and "range".';
+const FORCING =
+  'Make creatures that you see roll the saving throw of a spell of yours, named in "spellId": "dc" is the save DC of your sheet and "abilityId" the ability the spell says. The server rolls the damage once and the save of each target, and spends your action. To have the board draw the area, also give "areaShape", "areaX", "areaY" and "areaFeet" (a cone and a line, also "aimX" and "aimY").';
+const HURTING =
+  'Take from a creature the hit points of a spell of yours, named in "spellId", whose dice always hit, with no attack and no save (magic missile): "dice" are all those that reach that creature, and the server rolls them. Send "take_action" with "other" too, for the action it spends.';
+
+/** What a companion is offered in a combat: its own walk and roll, an attack with a weapon or a spell of its sheet, what its spells do to others and the plain actions. */
 export const COMPANION_COMBAT_TOOLS: readonly GmTool[] = [
   ...COMPANION_TOOLS,
   ...GM_TOOLS.filter((tool) => tool.name === 'take_action'),
   ...GM_TOOLS.filter((tool) => tool.name === 'attack').map((tool) => {
-    const {
-      entry: _entry,
-      bonus: _bonus,
-      damage: _damage,
-      damageType: _type,
-      range: _range,
-      weaponId,
-      ...args
-    } = tool.args;
-    const { exactlyOne: _groups, settles: _settles, ...rest } = tool;
+    const { entry: _entry, ...args } = tool.args;
     return {
-      ...rest,
-      description:
-        'Attack with a weapon of your sheet a creature that you see: the server rolls to hit and for damage and spends your action. "weaponId" is the id of the weapon.',
-      args: { ...args, weaponId: { ...weaponId, required: true } },
-    } as GmTool;
+      name: tool.name,
+      description: ATTACKING,
+      args: { ...args, spellId: SPELL },
+      settles: { weaponId: ['range'] },
+      exactlyOne: [['weaponId'], ['spellId', 'bonus', 'damage', 'damageType', 'range']],
+    };
+  }),
+  ...GM_TOOLS.filter((tool) => tool.name === 'force_save').map((tool) => {
+    const { entry: _entry, ...args } = tool.args;
+    return {
+      name: tool.name,
+      description: FORCING,
+      args: { ...args, spellId: { ...SPELL, required: true } },
+      exactlyOne: [['abilityId', 'dc']],
+    };
+  }),
+  ...GM_TOOLS.filter((tool) => tool.name === 'apply_damage').map((tool) => {
+    const { amount: _fixed, ...args } = tool.args;
+    return {
+      name: tool.name,
+      description: HURTING,
+      args: {
+        ...args,
+        dice: { ...DICE, required: true },
+        spellId: { ...SPELL, required: true },
+      },
+    };
   }),
 ];

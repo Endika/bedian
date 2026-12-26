@@ -1414,7 +1414,11 @@ describe('the turns of a combat', () => {
       name: 'heal',
       arguments: { tokenId: T2, amount: 5 },
     };
-    const over: RawToolCall = { id: 'e1', name: 'end_turn', arguments: { tokenId: T1 } };
+    const over: RawToolCall = {
+      id: 'e1',
+      name: 'end_turn',
+      arguments: { tokenId: T1 },
+    };
     const told = [{ kind: 'narration', text: 'Ana cierra la herida y baja el arma.' }];
 
     test.each([
@@ -1435,6 +1439,58 @@ describe('the turns of a combat', () => {
       const reply = await playGmTurn(deps, answering(vi.fn()), scene);
       expect(requests).toHaveLength(calls);
       expect(reply).toMatchObject({ ok: true, stop: 'done', steps: calls });
+    });
+
+    test.each([
+      ['Corro hasta Keth.', 0],
+      ['Busco la muralla inacabada.', 0],
+      ['Doy un repaso a la sala.', 0],
+      ['Doy un paso atrás y golpeo.', 0],
+      ['Pasamos la puerta.', 0],
+      ['Acabo con la sombra.', 0],
+      ['Termino con ella.', 0],
+      ['Estoy lista para golpear.', 0],
+      ['El fin de la sombra ha llegado, golpeo.', 0],
+      ['Golpeo y TERMINO mi turno.', 1],
+      ['Terminamos.', 1],
+      ['Con eso he terminado.', 1],
+      ['Doy por terminada la jugada.', 1],
+      ['Quiero terminar.', 1],
+      ['Acabo mi turno.', 1],
+      ['Acabamos aquí.', 1],
+      ['He acabado.', 1],
+      ['Jugada acabada.', 1],
+      ['Voy a acabar.', 1],
+      ['Finalizo.', 1],
+      ['Finalizamos.', 1],
+      ['Quiero finalizar.', 1],
+      ['Me escondo, paso.', 1],
+      ['Paso', 1],
+      ['Paso el turno.', 1],
+      ['Pasamos.', 1],
+      ['Cedo mi turno.', 1],
+      ['¡Listo!', 1],
+      ['Lista.', 1],
+      ['Fin.', 1],
+      ['Nada mas.', 1],
+      ['No hago nada más.', 1],
+      ['Eso es todo.', 1],
+      ['Ya está.', 1],
+      ['Ya esta', 1],
+      ['I end my turn.', 1],
+      ['I pass my turn', 1],
+      ['Done', 1],
+      ['', 1],
+      [undefined, 1],
+    ])('is over only when the player has said so: %j', async (wrote, ends) => {
+      const { deps, combat, requests } = setup({ steps: [{ toolCalls: [over] }, {}] });
+      combat.answers.turn = { combatId: 'k1', round: 1, position: 1, tokenIds: [T1] };
+      const endTurn = vi.fn();
+      await playGmTurn(deps, { ...answering(endTurn), wrote }, scene);
+      expect(endTurn).toHaveBeenCalledTimes(ends);
+      expect(JSON.stringify(requests[1]).includes('error not_given_up {} (the player')).toBe(
+        ends === 0,
+      );
     });
 
     test('wait for what was refused to be put right, once', async () => {
@@ -1810,6 +1866,43 @@ describe('the turns of a combat', () => {
       const surrendered = { ...foe, conditions: ['surrendered'] };
       expect((await ending([surrendered], end('e1'))).ends).toBe(1);
       expect((await ending([], end('e1'))).ends).toBe(1);
+    });
+  });
+
+  describe('healing with dice', () => {
+    const heal = (id: string, more: object = { dice: '2d8' }) => ({
+      id,
+      name: 'heal',
+      arguments: { tokenId: T2, ...more },
+    });
+    const casting: RawToolCall = {
+      id: 'c1',
+      name: 'cast_spell',
+      arguments: { characterId: 'c1', spellId: 'cure-wounds' },
+    };
+    const healed = async (toolCalls: RawToolCall[], spell = true) => {
+      const award: GiveAward = async (_context, call) =>
+        spell ? succeed(call, { what: 'Curar heridas' }) : fail(call, 'no_slot');
+      const { deps, combat, requests } = setup({ steps: [{ toolCalls }, {}] });
+      combat.answers.effect = { ok: true, result: { healed: 5 } };
+      await playGmTurn({ ...deps, award }, context(), scene);
+      return {
+        times: combat.calls.filter(({ method }) => method === 'effect').length,
+        read: JSON.stringify(requests[1]),
+      };
+    };
+
+    test('is stopped once when no spell was cast, for its slot may be left unspent', async () => {
+      const once = await healed([heal('h1')]);
+      expect(once.times).toBe(0);
+      expect(once.read).toContain('error maybe_uncast {} (no spell has been cast');
+      expect((await healed([heal('h1'), heal('h2')])).times).toBe(1);
+      expect((await healed([casting, heal('h1')], false)).times).toBe(0);
+    });
+
+    test('goes on after a spell, or when what it gives back is fixed', async () => {
+      expect((await healed([casting, heal('h1')])).times).toBe(1);
+      expect((await healed([heal('h1', { amount: 5 })])).times).toBe(1);
     });
   });
 

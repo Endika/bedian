@@ -171,14 +171,17 @@ describe('what a companion may call', () => {
 });
 
 describe('a companion in a combat', () => {
-  const inCombat = () => {
+  const inCombat = (self: Parameters<typeof restrictToCompanion>[1] = SELF, refusing = '') => {
     const ran: ToolCall[] = [];
     const run = restrictToCompanion(
       async (_context, call): Promise<ToolResult> => {
         ran.push(call);
-        return { id: call.id, name: call.name, ok: true, data: {} };
+        const { id, name } = call;
+        return name === refusing
+          ? { id, name, ok: false, code: 'refused', data: {} }
+          : { id, name, ok: true, data: {} };
       },
-      SELF,
+      self,
       true,
     );
     return { run, ran };
@@ -224,7 +227,7 @@ describe('a companion in a combat', () => {
     expect(await run(context, attack('token-own', { entry: 'Garras' }))).toMatchObject({
       ok: false,
       code: 'not_a_weapon',
-      detail: 'you may only attack with a weapon of your sheet',
+      detail: 'you may only attack with a weapon or a spell of your sheet',
     });
     expect(ran).toStrictEqual([]);
   });
@@ -238,11 +241,70 @@ describe('a companion in a combat', () => {
     expect(
       await run(context, {
         id: 'h',
-        name: 'apply_damage',
-        args: { tokenId: 'token-own', amount: 3 },
+        name: 'set_condition',
+        args: { tokenId: 'token-own', conditionId: 'prone', on: true },
       }),
     ).toMatchObject({ code: 'not_a_companion_tool' });
     expect(ran).toHaveLength(2);
+  });
+
+  describe('with a spell', () => {
+    const cast = (spellId: string): ToolCall => ({
+      id: 'c',
+      name: 'cast_spell',
+      args: { characterId: 'char-own', spellId },
+    });
+    const save = (tokenId: string, spellId: string): ToolCall => ({
+      id: 'f',
+      name: 'force_save',
+      args: { tokenId, targetIds: ['foe'], spellId },
+    });
+    const harm = (spellId: string): ToolCall => ({
+      id: 'd',
+      name: 'apply_damage',
+      args: { tokenId: 'foe', dice: '3d4+3', spellId },
+    });
+    const refused = {
+      ok: false,
+      code: 'no_spell_cast',
+      detail:
+        '"spellId" must be a cantrip of your sheet or a spell you have cast in this same turn, with cast_spell',
+    };
+
+    test.each([
+      ['an attack', attack('token-own', { spellId: 'guiding-bolt' })],
+      ['a saving throw', save('token-own', 'guiding-bolt')],
+      ['damage that always hits', harm('guiding-bolt')],
+    ])('makes %s once it has cast it, and not before nor with another', async (_what, call) => {
+      const { run, ran } = inCombat();
+      expect(await run(context, call)).toMatchObject(refused);
+      await run(context, cast('bless'));
+      expect(await run(context, call)).toMatchObject(refused);
+      await run(context, cast('guiding-bolt'));
+      expect(await run(context, call)).toMatchObject({ ok: true });
+      expect(ran.at(-1)).toStrictEqual(call);
+      expect(ran).toHaveLength(3);
+    });
+
+    test('uses a cantrip of its sheet with no casting', async () => {
+      const { run } = inCombat({ ...SELF, cantrips: ['sacred-flame'] });
+      expect(await run(context, save('token-own', 'sacred-flame'))).toMatchObject({ ok: true });
+      expect(await run(context, save('token-own', 'fire-bolt'))).toMatchObject(refused);
+    });
+
+    test('does not count one whose casting was refused', async () => {
+      const { run } = inCombat(SELF, 'cast_spell');
+      await run(context, cast('guiding-bolt'));
+      expect(await run(context, harm('guiding-bolt'))).toMatchObject(refused);
+    });
+
+    test('forces no save with the token of another', async () => {
+      const { run } = inCombat({ ...SELF, cantrips: ['sacred-flame'] });
+      expect(await run(context, save('token-other', 'sacred-flame'))).toMatchObject({
+        code: 'not_own_token',
+        detail: 'you may only act with your own token',
+      });
+    });
   });
 
   test('may not do either of them outside a combat', async () => {

@@ -250,6 +250,31 @@ describe('an answer', () => {
     ]);
   });
 
+  test.each([
+    ['in the lines nobody has answered', [], ['Golpeo.', 'Termino mi turno.'], 1],
+    ['only before the last answer', ['Termino mi turno.'], ['Corro.'], 0],
+  ])(
+    'looks for the words that give the turn up in what was just written: %s',
+    async (_where, old, now, passes) => {
+      const { call, combat, roundLog } = run({
+        claim: answer(),
+        steps: [enough, { narration: say('Las ranas saltan.') }],
+        after: players,
+        position: onAi,
+      });
+      const typed = (text: string) => ({ author: 'Ana', text, written: 'player' as const });
+      roundLog.lines = [
+        ...old.map(typed),
+        { author: 'GM', text: 'La rana espera.' },
+        ...now.map(typed),
+        { author: 'GM', text: 'Lía asiente.' },
+      ];
+      combat.answers.turn = { combatId: COMBAT, round: 2, position: 3, tokenIds: [T1] };
+      await call();
+      expect(endTurnCalls(combat.calls)).toHaveLength(passes);
+    },
+  );
+
   test('does not pass it when the step lost its lease', async () => {
     const { call, combat } = run({
       claim: answer(),

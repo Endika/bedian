@@ -3,7 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { boolean, fields, optional, reader } from '../../domain/shared/schema.ts';
 import type { CompanionSceneSource } from '../ai/companionPorts.ts';
 import { type CompanionTurnPlayDeps, playCompanionTurn } from '../ai/companionTurnHandler.ts';
-import type { SceneSource } from '../ai/gmPorts.ts';
+import type { SceneSource, TurnLine } from '../ai/gmPorts.ts';
 import { type GmTurnHandlerDeps, playGmTurn, proposeGmTurn } from '../ai/gmTurnHandler.ts';
 import type { Clock } from '../ai/ports.ts';
 import { namesOf } from '../ai/proposalNames.ts';
@@ -108,6 +108,16 @@ const ranOf = (claim: TurnClaim): AdvanceRan => {
   return claim.gmMode === 'copiloto' ? 'proposal' : 'gm';
 };
 
+/** What people wrote last, all together: the lines up to the one before that nobody typed. */
+function lastWritten(turns: readonly TurnLine[]): string {
+  const said: string[] = [];
+  for (const { text, written } of [...turns].reverse()) {
+    if (written !== undefined) said.unshift(text);
+    else if (said.length > 0) break;
+  }
+  return said.join(' ');
+}
+
 /**
  * Runs one step of the round of a table: the next one the database hands out, as the owner of the
  * campaign and with their budget, whoever asks. Any member of the campaign may ask for it; the
@@ -201,6 +211,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       stepKey,
       combat: claim.combat && { ...turnRefOf(claim.combat), plays: claim.combat.kind === 'foe' },
       endTurn: claim.combat?.kind === 'answer' ? endTurn : undefined,
+      wrote: lastWritten(turns),
     };
     if (claim.gmMode === 'copiloto') {
       const proposed = await proposeGmTurn(gmDeps, context, scene);

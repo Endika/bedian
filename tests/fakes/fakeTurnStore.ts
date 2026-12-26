@@ -1,3 +1,4 @@
+import type { TurnLine } from '../../src/server/ai/gmPorts';
 import type {
   RoundLog,
   RoundLogQuery,
@@ -65,14 +66,15 @@ export function createFakeTurnStore(options: Options): FakeTurnStore {
   return fake;
 }
 
-export type FakeRoundLog = RoundLog & { queries: RoundLogQuery[] };
+export type FakeRoundLog = RoundLog & { queries: RoundLogQuery[]; lines: TurnLine[] };
 
-export function createFakeRoundLog(lines: { author: string; text: string }[] = []): FakeRoundLog {
+export function createFakeRoundLog(lines: TurnLine[] = []): FakeRoundLog {
   const fake: FakeRoundLog = {
+    lines,
     queries: [],
     async recent(query) {
       fake.queries.push(query);
-      return lines;
+      return fake.lines;
     },
   };
   return fake;

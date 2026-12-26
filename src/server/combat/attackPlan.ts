@@ -3,7 +3,7 @@ import { canFight } from '../../domain/board/vitalStatus';
 import { isFixedDamage } from '../../domain/dice/plainDamage';
 import type { AttackMode } from '../../domain/mechanics/CombatPolicy';
 import type { AttackAct, CustomAttack, Economy } from './actBody';
-import type { ActContext, PlanReply } from './actContext';
+import { type ActContext, mayMakeUp, type PlanReply } from './actContext';
 import { criticalDamage, rollD20 } from './attackDice';
 import {
   type AttackFacts,
@@ -298,8 +298,8 @@ export async function planAttack(
   ctx: ActContext,
   act: AskedAttack,
 ): Promise<PlanReply<AttackResult>> {
-  const { policy, role } = ctx;
-  if ('custom' in act.source && role !== 'gm') return { ok: false, error: 'forbidden' };
+  const { policy } = ctx;
+  if ('custom' in act.source && !mayMakeUp(ctx)) return { ok: false, error: 'forbidden' };
   const chosen = targetOf(ctx, act.targetId);
   if (!chosen.ok) return chosen;
   const duel = await duelOf(ctx, chosen.target);
