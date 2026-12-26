@@ -134,13 +134,13 @@
     display: inline-flex;
   }
 
-  /* «Atacar» and the first of the others; the rest, behind «Más…». */
+  /* Only «Atacar» and the next action show; the rest are behind «Más…». */
   .turn-bar-actions[data-more='false'] > .button-quiet:not(.turn-bar-more) ~ .button-quiet:not(.turn-bar-more) {
     display: none;
   }
 }
 
-/* The movement left already says it. */
+/* The movement left already says what the note does. */
 @media (max-width: 40rem) {
   .turn-bar-note {
     display: none;

@@ -13,7 +13,6 @@ type Props = {
   whoOf(roll: RollMessage): string;
 };
 
-/** The dice of the table, with their settings and the detail of what was rolled. */
 export function Rolling({ campaignId, settingsPath, settings, rolls, whoOf }: Props) {
   const { role, allowPhysicalDice } = settings;
   const isGm = role === 'gm';

@@ -21,47 +21,38 @@ const FRESH_LABEL = 'Nuevo';
 
 type Props = {
   campaignId: string;
-  /** The record the chat shows and writes to, held by the table. */
   log: GameLogView;
   userId: string;
-  /** The name to show for whoever wrote or did something. */
   whoOf: (actor: GameActor) => string;
-  /** Whether the round is past the players: what is said now waits for the game master's next answer. */
+  /** The round is past the players: what is said now waits for the game master's next answer. */
   queued?: boolean;
-  /** What the table waits for while the AI answers, when nobody may write, or null. */
+  /** While the AI answers nobody may write; null when nothing is awaited. */
   thinking?: string | null;
-  /** The person has turned to the chat, to read it or to write. */
   onReading?(): void;
-  /** Whether the chat is on screen: a chat that was hidden goes back to the newest line when it shows. */
+  /** A hidden chat goes back to the newest line when it shows. */
   active?: boolean;
-  /** What the «Tirada» mode shows in place of the box: the dice and their options. */
   rolling?: ComponentChildren;
-  /** The tokens of the board on screen: who the viewer may speak as, and what a line said through one is called. */
+  /** Who the viewer may speak as, and what such a line is called. */
   tokens?: readonly (Pick<BoardToken, 'id' | 'side' | 'ownerId' | 'characterId' | 'label'> &
     PortraitFace)[];
-  /** Whether the viewer is the game master, who may speak through any party token. */
+  /** A game master may speak through any party token. */
   isGm?: boolean;
-  /** The AI is the game master of the table. */
   aiRuns?: boolean;
-  /** The token the viewer has selected on the board, which speaks unless another is picked. */
+  /** Speaks unless another token is picked. */
   selectedId?: string | null;
-  /** The tokens of the turn of a combat, or none out of one. */
+  /** Empty out of a combat. */
   turnOf?: readonly string[];
-  /** The characters the AI plays. */
   companions?: readonly string[];
-  /** The colour of each speaker, and which lines are the viewer's own. */
   speakers: Speakers;
-  /** Whether the viewer is the game master looking from the master's place, who then reads the true combat lines. */
   asGm?: boolean;
-  /** The moment the day separators count from; replaced in tests. */
+  /** Replaced in tests. */
   now?: () => Date;
-  /** A fresh key for each message; replaced in tests. */
+  /** Replaced in tests. */
   newKey?: () => string;
 };
 
 const currentTime = () => new Date();
 
-/** The chat of the table: what each person does, says or comments, and the rolls, in order. */
 export function ChatPanel({
   campaignId,
   log,

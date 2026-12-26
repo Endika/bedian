@@ -2,10 +2,7 @@ import { useState } from 'preact/hooks';
 
 type Props = { name: string; url: string | undefined };
 
-/**
- * The round face of a character in the list: its portrait, or its initial when it has none or the file cannot be
- * read. The name is written right beside it, so the picture is decoration.
- */
+/** The name is beside it, so the picture is decoration. */
 export function RosterFace({ name, url }: Props) {
   const [broken, setBroken] = useState(false);
   if (url === undefined || broken) {

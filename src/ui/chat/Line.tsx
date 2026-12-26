@@ -10,7 +10,6 @@ import { Icon } from '../layout/icons';
 const timeOf = (iso: string): string =>
   new Date(iso).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' });
 
-/** What parts the chat in two: its name across the list, and what is told under it. */
 const Separator = ({
   label,
   seq,
@@ -35,11 +34,9 @@ type LineProps = {
   line: ChatLine;
   speakers: Speakers;
   now: () => Date;
-  /** The picture of whoever speaks, when the line was said through a token that has one. */
   face?: HTMLImageElement | undefined;
 };
 
-/** One line of the chat, told as what it is: something done, said, rolled or begun. */
 export function Line({ line, speakers, now, face }: LineProps) {
   const look = speakers.ofAuthor({ ...line.by, acts: line.kind === 'combat' });
   const portrait = (

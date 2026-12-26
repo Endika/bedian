@@ -12,9 +12,8 @@ import './attackPicker.css';
 type Props = {
   name: string;
   targets: readonly TargetChoice[];
-  /** The hit points it may give, or null for a feature that gives none. */
+  /** Null for a feature that gives no hit points. */
   pool: number | null;
-  /** What is said when there is nobody. */
   nobody: string;
   amount: string;
   onAmount(amount: string): void;
@@ -22,7 +21,6 @@ type Props = {
   onLeave(): void;
 };
 
-/** Under the bar of the turn: whom a feature is for, and how many hit points it gives if it gives any. */
 export function TouchPicker({
   name,
   targets,

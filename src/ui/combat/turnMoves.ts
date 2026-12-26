@@ -28,10 +28,6 @@ type Turn = {
   focusAttack(): void;
 };
 
-/**
- * What the creature in turn may do to others with the step the person is at, and whom it may do it to. A
- * creature picked on the board from now on goes through the same.
- */
 export function turnMoves(
   { flow, setFlow, sure, setSure, amount, choose }: TurnFlow,
   { combat, actor, tokens, unit, cellFeet, setSaid, focusAttack }: Turn,
@@ -39,7 +35,7 @@ export function turnMoves(
   const targets: readonly TargetChoice[] =
     cellFeet === null ? [] : targetChoices(actor, tokens, unit, cellFeet);
 
-  /** Sends a blow at a creature, once the person is sure when it is of their own side, and says what came of it. */
+  /** A creature of their own side is only struck once the person is sure. */
   const strikeAt = async (target: TargetChoice, act: Act, name: string) => {
     if (target.allied && sure !== target.id) {
       setSure(target.id);

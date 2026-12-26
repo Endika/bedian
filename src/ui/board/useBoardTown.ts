@@ -11,10 +11,7 @@ import type { Utterance } from '../../application/board/table/speechBubbles';
 import { isTownspersonId } from '../../domain/ambient/Town';
 import { useServices } from '../services/ServicesProvider';
 
-/**
- * The people of a place on a board: the view with their faces, and what they are saying. They are asked for only when some
- * are there, and again when others come into sight. Without an answer they are pieces like any other.
- */
+/** Asked for only when some are in sight; without an answer they are pieces like any other. */
 export function useBoardTown(boardId: string, given: ViewAnswer, quiet: boolean) {
   const { towns } = useServices();
   const [town, setTown] = useState<BoardTown>(QUIET_TOWN);

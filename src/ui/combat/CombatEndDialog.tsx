@@ -9,12 +9,11 @@ import {
 import { ConfirmDialog } from '../pages/characters/ConfirmDialog';
 
 type Props = {
-  /** Ends the combat; says what went wrong, or null when it ended. */
+  /** Resolves to what went wrong, or null when it ended. */
   onEnd(): Promise<string | null>;
   onClose(): void;
 };
 
-/** Asks the game master to confirm the end of the combat. */
 export function CombatEndDialog({ onEnd, onClose }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);

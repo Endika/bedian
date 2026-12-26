@@ -4,17 +4,17 @@ import type { Character } from '../../../../domain/character/Character';
 import { useServices } from '../../../services/ServicesProvider';
 
 export interface Gifts {
-  /** What waits to be taken and is not on the sheet yet. */
+  /** Not on the sheet yet. */
   readonly waiting: readonly HomebrewGrant[];
   readonly failed: boolean;
-  /** Whether it is gone: a refusal that does not get through leaves it there. */
+  /** False when the refusal did not get through, so the gift stays. */
   readonly refuse: (gift: HomebrewGrant) => Promise<boolean>;
 }
 
 const has = ({ homebrew = [] }: Character, { item }: HomebrewGrant): boolean =>
   homebrew.some(({ id }) => id === item.id);
 
-/** What a game master gave to the character. One that is taken is closed once the sheet that has it is saved, so that it is never lost. */
+/** A taken gift is closed only once the sheet holding it is saved, so it is never lost. */
 export function useGifts(saved: Character, current: Character, reading: boolean): Gifts {
   const { homebrew } = useServices();
   const [grants, setGrants] = useState<readonly HomebrewGrant[]>([]);

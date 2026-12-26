@@ -33,25 +33,19 @@ import './tableHeader.css';
 const FALLBACK_TITLE = 'Mesa';
 
 type Props = {
-  /** Null for the quick game, which has nothing to manage: its settings are the table's own. */
+  /** Null for the quick game, whose settings are the table's own. */
   campaignId: string | null;
   campaignRole: CampaignRole | null;
   gmMode: GmMode | null;
-  /** The boards of the table, to know which map it is on: needed wherever the person directs scenes. */
+  /** Needed wherever the person directs scenes. */
   boards?: readonly BoardSummary[];
-  /** The table went to this board with the group. */
   onArrived?(boardId: string): void;
-  /** What the person may do about the table, beside its menu. */
   children?: ComponentChildren;
 };
 
 type ViewProps = Omit<Props, 'boards' | 'onArrived'> & { director: SceneDirector | null };
 
-/**
- * The one header of the table: the title of the game, and what its person may do from here. Whoever holds the
- * game master's role (a person, or a person with the AI as copilot) also reads the scene the group is in and can
- * take it to the next; the rest never sees a scene. With the AI as game master nobody reads scenes at all.
- */
+/** Only a game master who is a person (alone or with the AI as copilot) sees scenes; with an AI game master nobody does. */
 export function TableHeader(props: Props) {
   const { boards, onArrived, ...rest } = props;
   const model = tableHeaderModel({

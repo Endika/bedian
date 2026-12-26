@@ -33,10 +33,7 @@ const SPENT_COLUMNS = 'character_id, spent_features' as const;
 
 type SpentRow = { character_id: string; spent_features: SpentFeatures };
 
-/**
- * The slice of a service-role Supabase client that reads the sheets of the characters in a fight. It bypasses
- * row level security: only the combat function builds it.
- */
+/** Bypasses RLS: only the combat function builds it. */
 export type ServerFightersApi = ServerHomebrewApi & {
   from(table: 'characters'): {
     select(columns: typeof SHEET_COLUMNS): {
@@ -53,7 +50,7 @@ export type ServerFightersApi = ServerHomebrewApi & {
   };
 };
 
-/** How a rule profile reads a character for a fight, or null for a profile this server does not know. */
+/** Null for a profile this server does not know. */
 export type CombatStatsOf = (
   profileId: string,
 ) =>
@@ -91,7 +88,6 @@ const entrySave = ({ name, save }: MonsterEntry): FighterSave[] =>
         },
       ];
 
-/** What its stat block gives a creature of the bestiary: its armour class, its attacks and its defences. */
 function creatureOf(monster: Monster): Fighter {
   const entries = [...monster.actions, ...monster.bonusActions, ...monster.reactions];
   const defences: Defences = {
@@ -115,16 +111,16 @@ function creatureOf(monster: Monster): Fighter {
   };
 }
 
-/** A creature the rules know nothing of rolls its d20 as it comes and makes one attack. */
+/** A creature the rules do not know makes one plain attack. */
 const PLAIN: Fighter = { initiativeModifier: 0, attacksPerAction: 1 };
 
-/** What is against something in words waits for the game master, who says when it counts. */
+/** A condition written in words is left to the game master to apply. */
 const extraDamage = ({ dice, damageTypeId, against }: ExtraDamageStats): AttackDamage[] => {
   if (against === null) return [{ dice, damageTypeId }];
   return against.kind === 'type' ? [{ dice, damageTypeId, against: against.creatureTypeId }] : [];
 };
 
-/** What a barbarian takes half of in its rage. */
+/** Halved while a barbarian rages. */
 const RAGE_RESISTANCES = ['bludgeoning', 'piercing', 'slashing'];
 
 const characterOf = (
@@ -181,10 +177,7 @@ const characterOf = (
   ),
 });
 
-/**
- * The fighters of a campaign: a character from its sheet, a creature of the bestiary from its stat block, and any
- * other token plain. A sheet that cannot be read leaves its character plain.
- */
+/** Other tokens are plain, and so is a character whose sheet cannot be read. */
 export function createServerFighters(
   api: ServerFightersApi,
   profiles: RuleProfiles,

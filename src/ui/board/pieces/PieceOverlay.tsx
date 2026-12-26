@@ -14,7 +14,7 @@ import { footprint, grown, type Mark, place } from './geometry';
 import { CarryMark, Ghost } from './Moving';
 import { BarStack, ConditionBadges, HpBar, ScriptMark } from './TokenMarks';
 
-/** How far the ring of a turn stands from the token. */
+/** In pixels. */
 const RING_GAP = 3;
 
 type Props = {
@@ -23,43 +23,35 @@ type Props = {
   unit: DistanceUnit;
   mapWidth: number;
   selected: { x: number; y: number; size: number } | null;
-  /** The creatures whose turn it is in a combat, as far as the person sees them. */
+  /** As far as the person sees them. */
   inTurn: readonly (Mark & { id: string })[];
   doors: readonly NearDoor[];
   carry: Carry | null;
   sent: Sent | null;
   placing: Placing | null;
-  /** The background characters that carry a script: only the game master is shown them, as a hint. */
+  /** Shown only to the game master. */
   scripted: readonly (Mark & { id: string })[];
-  /** The tokens that are not what they seem to the group, which only the game master is shown. */
+  /** Shown only to the game master. */
   secrets: readonly (Mark & { id: string; kind: string })[];
-  /** The tokens chosen for a copy or a cut. */
   chosen: readonly (Mark & { id: string })[];
-  /** The box being drawn to choose tokens, in screen pixels. */
+  /** In screen pixels. */
   marquee: { x: number; y: number; width: number; height: number } | null;
-  /** Where the tokens being pasted would land, and which of them are not where the formation has them. */
+  /** `moved`: not where the formation has it. */
   landing: readonly (Mark & { moved: boolean })[];
-  /** The fog brush: the cells marked by the stroke and those it would paint where it is. */
   fog: {
     mode: 'cover' | 'reveal';
     marked: readonly Cell[];
     under: readonly Cell[];
   };
-  /** The route being marked for a patrol: its points in order, the cell of the keyboard cursor and the size of the patrol. */
   route: RouteMarks | null;
-  /** The area being placed for a saving throw: the cells it would cover, the cell of the cursor and the one it starts on. */
   area: AreaMarks | null;
-  /** The hit points to show, as far as the person may read them. */
+  /** As far as the person may read them. */
   hp: readonly HpMark[];
   bars: readonly BarMark[];
-  /** The conditions and the exhaustion to show, as far as the person may read them. */
+  /** As far as the person may read them. */
   conditions: readonly ConditionMark[];
 };
 
-/**
- * What is drawn over the map while pieces are handled: the token in hand with its route and cost, the
- * one waiting for the server's answer, the one chosen, and the doors that it stands against.
- */
 export function PieceOverlay({
   view,
   screen,

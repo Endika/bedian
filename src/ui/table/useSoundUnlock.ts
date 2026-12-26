@@ -3,10 +3,7 @@ import { useServices } from '../services/ServicesProvider';
 
 const GESTURES = ['pointerup', 'keydown', 'click'] as const;
 
-/**
- * Wakes the audio at the gestures of the person, which is the only time the browser lets it start,
- * and again after a call or a visit to another page has put it to sleep. Before the first one nothing sounds.
- */
+/** Browsers let audio start only on a gesture, and put it to sleep after a call or leaving the page. */
 export function useSoundUnlock(): void {
   const { sound } = useServices();
   useEffect(() => {

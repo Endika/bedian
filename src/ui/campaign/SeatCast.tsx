@@ -13,21 +13,16 @@ const NOTHING_TO_ADD =
 export type CastActions = {
   readonly disabled: boolean;
   readonly options: readonly Castable[];
-  /** Where the person makes a character for a seat of their own, or null for the seat of anybody else. */
+  /** Null for the seat of anybody else. */
   readonly createPath: string | null;
-  /** The character just made for it, which comes already chosen. */
   readonly suggested: string | null;
   readonly onAssign: (characterId: string) => void;
   readonly onUnassign: (characterId: string, name: string) => void;
   readonly onPrincipal: (characterId: string, name: string) => void;
-  /** Heals a character that came with no hit points. */
   readonly onHeal: (characterId: string, name: string) => void;
 };
 
-/**
- * The characters that play a seat, the principal marked in words and not only by position. Everyone
- * reads them; the gm, who is the only one to cast, also gets the controls in `actions`.
- */
+/** Only the gm casts, so only the gm gets the controls in `actions`. */
 export function SeatCast({
   seat,
   actions,

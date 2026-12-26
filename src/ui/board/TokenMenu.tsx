@@ -9,15 +9,15 @@ import type { OpenMenu } from './useTokenMenu';
 
 type Props = {
   menu: OpenMenu;
-  /** Where the menu opens, in pixels of the stage. */
+  /** In pixels of the stage. */
   at: { left: number; top: number };
   /** Escape: back to the first step, or out of the menu from there. */
   onBack(): void;
-  /** Tab from the entries, or a press elsewhere: out of the menu. */
+  /** Tab from the entries, or a press elsewhere. */
   onDismiss(): void;
 };
 
-/** What the step starts from. A form begins again when it changes, but not when it only says what is wrong. */
+/** A form starts again when this changes, but not when only its problem does. */
 const startOf = ({ token, step, ...menu }: OpenMenu): string =>
   JSON.stringify([
     token.label,
@@ -25,7 +25,6 @@ const startOf = ({ token, step, ...menu }: OpenMenu): string =>
     { ...(menu.amountForm ?? menu.barForm ?? menu.borderForm ?? menu.conditionsForm), error: null },
   ]);
 
-/** What the step offers or asks. */
 function Step({ menu, start, onBack, onDismiss }: Omit<Props, 'at'> & { start: string }) {
   const { acts, amountForm, barForm, conditionsForm, borderForm, step, token } = menu;
   if (acts) return <ActsPanel {...acts} />;
@@ -71,12 +70,7 @@ function Step({ menu, start, onBack, onDismiss }: Omit<Props, 'at'> & { start: s
   );
 }
 
-/**
- * The menu of a token, opened where the game master pointed or beside the token. It holds the focus
- * while it is open and moves it with the arrows, one entry at a time as a menu does: Tab leaves it and
- * gives the focus back to the map, as Escape does. A form is asked in the same place, not in a window, and there Tab
- * goes from one field to the next as in any other.
- */
+/** Holds the focus; arrows move it one entry at a time, Tab and Escape give it back to the map. A form is asked in place, where Tab moves between fields. */
 export function TokenMenu({ menu, at, onBack, onDismiss }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const picking = menu.acts?.area.picking ?? false;

@@ -10,7 +10,7 @@ import { EditorIcon } from './icons';
 import { readPalette } from './palette';
 import { useThemeVersion } from './useThemeVersion';
 
-/** The box the minimap fits the map into, in CSS pixels. */
+/** In CSS pixels. */
 export const MINIMAP_BOX: Size = { width: 192, height: 136 };
 
 type Props = {
@@ -18,15 +18,10 @@ type Props = {
   view: View;
   screen: Size;
   onView(view: View): void;
-  /** What the party has not seen, kept off the minimap. */
   fog?: FogShade | null;
 };
 
-/**
- * The whole map in a corner, with the part on the screen framed in gold: a click or a drag on it brings
- * that part into the middle of the screen. It is a shortcut for the pointer, so it is hidden from screen
- * readers; the arrows already move the cursor, and the view follows it. It can be folded away.
- */
+/** A pointer shortcut, hidden from screen readers: the arrows already move the cursor and the view follows. */
 export function Minimap({ map, view, screen, onView, fog }: Props) {
   const [open, setOpen] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null);

@@ -11,7 +11,6 @@ export type { MakeSurface, Surface } from './tileKit';
 
 type Painter = (ctx: DrawContext, size: number, palette: Palette, next: () => number) => void;
 
-/** Parchment: a fine grain and short fibres, dark and light, faint enough to read as paper and not as dirt. */
 const paintParchment: Painter = (ctx, size, palette, next) => {
   ctx.fillStyle = palette.ground;
   ctx.fillRect(0, 0, size, size);
@@ -41,15 +40,11 @@ const paintParchment: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-/** The texture is drawn at this many pixels a cell, so that each flagstone is one cell of the grid. */
+/** Pixels a cell, so each flagstone is one grid cell. */
 const STONE = 32;
 const JOINT = 1.5;
 const JITTER = 1.2;
 
-/**
- * Flagstones: one stone a cell, each a little lighter or darker than the next, set in dark joints with
- * corners that are not quite square, and a few pits on its face.
- */
 const paintFlagstones: Painter = (ctx, size, palette, next) => {
   ctx.fillStyle = palette.groundDark;
   ctx.fillRect(0, 0, size, size);
@@ -88,13 +83,11 @@ const paintFlagstones: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-/** Parchment by day; flagstones by night, on warm charcoal. */
 const paintGround: Painter = (ctx, size, palette, next) =>
   isDark(palette.ground)
     ? paintFlagstones(ctx, size, palette, next)
     : paintParchment(ctx, size, palette, next);
 
-/** Rubble: scattered stones, each with a lit side. */
 const paintRubble: Painter = (ctx, size, palette, next) => {
   ctx.fillStyle = palette.difficult;
   ctx.fillRect(0, 0, size, size);
@@ -112,7 +105,6 @@ const paintRubble: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-/** Water: deep patches under a few bright ripples. */
 const paintWater: Painter = (ctx, size, palette, next) => {
   ctx.fillStyle = palette.water;
   ctx.fillRect(0, 0, size, size);
@@ -136,7 +128,6 @@ const paintWater: Painter = (ctx, size, palette, next) => {
   ctx.globalAlpha = 1;
 };
 
-/** Bare rock: dark, blotched, with cracks. */
 const paintRock: Painter = (ctx, size, palette, next) => {
   ctx.fillStyle = palette.impassable;
   ctx.fillRect(0, 0, size, size);
@@ -180,11 +171,7 @@ const TILES: readonly [
   ['impassable', 64, paintRock, 'impassable'],
 ];
 
-/**
- * The fills of the map, made once per theme: each is a small tile painted with a fixed sequence of blots
- * and grains and repeated as a pattern, so no image is downloaded and a frame costs one fill per terrain.
- * Without an offscreen canvas or a pattern, the plain colour stands in.
- */
+/** Painted with a fixed sequence, so no image is downloaded. The plain colour stands in without an offscreen canvas. */
 export function makeTextures(target: DrawContext, make: MakeSurface, palette: Palette): Textures {
   const textures = {
     floor: makeFloor(target, make, isDark(palette.ground)),
@@ -199,7 +186,6 @@ export function makeTextures(target: DrawContext, make: MakeSurface, palette: Pa
   return textures;
 }
 
-/** An offscreen canvas of the page, or null when it has no 2D context. */
 export const browserSurface: MakeSurface = (width, height) => {
   const canvas = document.createElement('canvas');
   canvas.width = width;

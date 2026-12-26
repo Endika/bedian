@@ -1,7 +1,6 @@
 import { fromRecord } from '../../application/character/characterDto';
 import type { Character } from '../../domain/character/Character';
 
-/** What a service-role read of the sheets of characters asks for. */
 export const SHEET_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
 
 export type SheetRow = {
@@ -12,7 +11,7 @@ export type SheetRow = {
   updated_at: string;
 };
 
-/** The character a sheet row holds, or null when it cannot be read. */
+/** Null when it cannot be read. */
 export function sheetCharacter(row: SheetRow): Character | null {
   return (
     fromRecord({

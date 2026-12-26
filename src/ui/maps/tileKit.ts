@@ -1,12 +1,11 @@
 import type { DrawContext, Paint } from './drawContext';
 
-/** A small offscreen canvas and its context; null when the browser cannot make one. */
 export type Surface = { canvas: CanvasImageSource; ctx: DrawContext };
 export type MakeSurface = (width: number, height: number) => Surface | null;
 
 const FULL = Math.PI * 2;
 
-/** A fixed sequence of numbers from 0 to 1, so that the textures are the same on every load. */
+/** In [0, 1]; fixed, so textures are the same on every load. */
 export function sequence(seed: number): () => number {
   let state = seed;
   return () => {
@@ -15,7 +14,7 @@ export function sequence(seed: number): () => number {
   };
 }
 
-/** A soft blot repeated across the borders of the tile, so the tile repeats without a seam. */
+/** Wraps across the tile borders, so there is no seam. */
 export function blot(ctx: DrawContext, size: number, x: number, y: number, radius: number) {
   ctx.beginPath();
   for (const dx of [-size, 0, size]) {
@@ -27,14 +26,14 @@ export function blot(ctx: DrawContext, size: number, x: number, y: number, radiu
   ctx.fill();
 }
 
-/** Calls `draw` at the point and at its copies across each border of the tile, so the tile repeats without a seam. */
+/** Also draws the copies across each border, so there is no seam. */
 export function wrapped(size: number, draw: (dx: number, dy: number) => void) {
   for (const dx of [-size, 0, size]) {
     for (const dy of [-size, 0, size]) draw(dx, dy);
   }
 }
 
-/** A fill scaled with the zoom, over a path in map pixels divided by the scale. */
+/** The path is in map pixels divided by the scale. */
 export function fillScaled(
   ctx: DrawContext,
   paint: Paint,
@@ -50,7 +49,7 @@ export function fillScaled(
   ctx.restore();
 }
 
-/** The red, green and blue of a colour written as `#rrggbb` or as `rgb(…)`, each from 0 to 255. */
+/** Accepts `#rrggbb` or `rgb(…)`. */
 export function channelsOf(colour: string): number[] {
   if (colour.startsWith('#')) {
     return [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16));

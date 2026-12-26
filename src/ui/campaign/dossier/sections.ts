@@ -16,7 +16,7 @@ export type FieldSpec<Name extends string = string> = {
   long?: true;
   secret?: true;
   hint?: string;
-  /** Characters at most. */
+  /** In characters. */
   max: number;
   required: boolean;
 };
@@ -24,17 +24,16 @@ export type FieldSpec<Name extends string = string> = {
 export type SectionSpec = {
   key: ItemSection;
   title: string;
-  /** What one item is called, and the article that goes with it: "la escena". */
+  /** The noun of one item and its article, as in "la escena". */
   noun: string;
-  /** What an item with no name is called: "Escena sin título". */
   unnamed: string;
   plural: string;
   article: 'el' | 'la';
   add: string;
   none: string;
-  /** Items at most. */
+  /** In items. */
   max: number;
-  /** Every field of the section is for the game master's eyes only. */
+  /** Every field of the section is for the game master only. */
   secret?: true;
   fields: readonly FieldSpec[];
 };
@@ -53,7 +52,6 @@ const general = (
   required: DOSSIER_TEXT_BOUNDS[name].required,
 });
 
-/** A field of a section; the name must be one the items of that section have. */
 function field<S extends ItemSection>(
   section: S,
   name: ItemField<S>,
@@ -198,11 +196,9 @@ export const SECTIONS: readonly SectionSpec[] = [
 
 export const SECRET_MARK = 'Solo el máster';
 
-/** The id of a general field, or of one field of an item. */
 export const fieldId = (name: string, itemId?: string): string =>
   itemId === undefined ? `dossier-${name}` : `dossier-${itemId}-${name}`;
 
-/** What an item is called in its own words: the first of its fields, which is its name. */
 export const itemName = (spec: SectionSpec, item: Record<string, unknown>): string =>
   (item[spec.fields[0]!.name] as string).trim();
 
@@ -210,10 +206,9 @@ export const itemName = (spec: SectionSpec, item: Record<string, unknown>): stri
 export const itemRef = (spec: SectionSpec, index: number): string =>
   `${spec.article} ${spec.noun} ${index + 1}`;
 
-/** The id of the section's own heading, which the index takes the focus to. */
 export const sectionId = (section: ItemSection): string => `dossier-section-${section}`;
 
-/** What to put the focus on for something pending: its field, or the first one of its item. */
+/** A field id, or that of the first field of its item. */
 export function targetFieldId(target: DossierTarget): string {
   if (target.section === null) return fieldId(target.field!);
   const name =
@@ -221,15 +216,12 @@ export function targetFieldId(target: DossierTarget): string {
   return fieldId(name, target.itemId!);
 }
 
-/** The id of the card of an item, which the jumps open. */
 export const cardId = (itemId: string): string => `dossier-card-${itemId}`;
-/** The id of the region that an item's card opens. */
 export const cardBodyId = (itemId: string): string => `dossier-card-body-${itemId}`;
 
-/** What tells the editor of a place inside a scene from the same place in its own section. */
 export const sceneKey = (sceneId: string, placeId: string): string => `${sceneId}-${placeId}`;
 
-/** The card that holds the place editor with that key, or null when the dossier has it no more. */
+/** Null when the dossier no longer has it. */
 export function placeEditorCard(
   { scenes, places }: Dossier,
   key: string,

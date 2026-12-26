@@ -16,13 +16,10 @@ import type { DistanceUnit } from '../../../domain/campaign/distanceUnit';
 type Props = {
   unit: DistanceUnit;
   form: AreaForm;
-  /** Whether the area is being placed on the board, which hides the form. */
   picking: boolean;
-  /** Where the area was put, in words, or null while it was not. */
+  /** Null while it was not placed. */
   placed: string | null;
-  /** What was said of the creatures on the area, or null. */
   note: string | null;
-  /** A hidden creature that the area reaches, in words, or null. */
   hidden: string | null;
   onShape(shape: AreaShape | ''): void;
   onReach(reach: string): void;
@@ -30,7 +27,6 @@ type Props = {
   onTick(): void;
 };
 
-/** The area of a saving throw: its shape and reach in the unit of the table, a button to put it on the board and another to tick those who stand on it. */
 export function AreaFields({
   unit,
   form,

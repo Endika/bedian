@@ -15,9 +15,8 @@ const specOf = (section: ItemSection) => SECTIONS.find((candidate) => candidate.
 
 const capitalized = (text: string): string => `${text[0]?.toUpperCase()}${text.slice(1)}`;
 
-/** Adds, takes out and moves the items of a section, and says what has been done. */
 export function useItemEdits(desk: Desk, openCard: (section: ItemSection, id: string) => void) {
-  /** A place that is used somewhere is asked about before it is taken out. */
+  /** A place that is used somewhere is asked about before it is removed. */
   const [removing, setRemoving] = useState<PlaceRemoval | null>(null);
   const { draft, busy, change, announce, focusOn } = desk;
 

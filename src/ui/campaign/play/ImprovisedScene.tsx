@@ -2,12 +2,10 @@ import { useId, useState } from 'preact/hooks';
 import type { MapSummary } from '../../../application/board/MapRepository';
 import { IMPROVISED_NAME_MESSAGE } from '../../../application/campaign/play/playMessages';
 
-/** What the person chose for the map of the scene: a new blank one, or one of the library. */
 export type ImprovisedMap = { kind: 'basic' } | { kind: 'library'; mapId: string };
 
 type Props = {
   maps: readonly MapSummary[];
-  /** What the scene is called unless the person writes another name. */
   defaultName: string;
   busy: boolean;
   onMake(name: string, map: ImprovisedMap): Promise<boolean>;
@@ -18,7 +16,7 @@ const BASIC = 'basic';
 const choiceOf = (value: string): ImprovisedMap =>
   value === BASIC ? { kind: 'basic' } : { kind: 'library', mapId: value };
 
-/** A scene that is not in the dossier, such as a particular battle: a name and a map, and it becomes a board of the campaign. */
+/** A scene that is not in the dossier; it becomes a board of the campaign. */
 export function ImprovisedScene({ maps, defaultName, busy, onMake }: Props) {
   const nameId = 'play-improvised-name';
   const mapId = useId();

@@ -32,10 +32,7 @@ const nobody = (): Townsperson => ({
   lines: [],
 });
 
-/**
- * The people of a place while the game master writes them. They are kept apart from the dossier, with a button of their
- * own; what the AI writes is kept at once, for it was paid for, even if nobody is looking when it arrives.
- */
+/** Kept apart from the dossier; what the AI writes is saved at once, since it was paid for. */
 export function useTown(campaignId: string, place: DossierPlace, cast: readonly string[]) {
   const { towns, writer } = useServices();
   const [town, setTown] = useState<Town | null>(null);
@@ -73,7 +70,7 @@ export function useTown(campaignId: string, place: DossierPlace, cast: readonly 
     );
   };
 
-  /** What is written, tidy, or null when somebody has no name, which the screen says. */
+  /** Null when somebody has no name. */
   const tidied = (written: Town): Town | null => {
     const tidy = parseTown(written);
     if (tidy === null) setNotice({ kind: 'failed', text: TOWN_NEEDS_NAMES_MESSAGE });

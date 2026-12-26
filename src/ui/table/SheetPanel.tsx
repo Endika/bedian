@@ -16,30 +16,25 @@ import { useCasting } from './useCasting';
 
 type Props = {
   target: SheetTarget;
-  /** What the person can go back to: their own sheet, or nothing but closing this one. */
+  /** Null when closing is the only way back. */
   back: { label: string; run(): void } | null;
-  /** The table whose days end with a rest that changes the sheets. */
   campaignId: string;
-  /** Whether the table rests, and so its characters have hit dice to spend: the quick game has no days. */
+  /** The quick game has no days, so no hit dice to spend. */
   rests: boolean;
-  /** Whether an AI runs or advises the table, so that its people may ask it for a rest. */
+  /** The table's people may ask the AI for a rest. */
   asksRests?: boolean;
-  /** Told when a sheet is saved from here. */
   onSaved?: ((updatedAt: string) => void) | undefined;
 };
 
 const RESTED_NOTE =
   'La ficha ha cambiado en la partida, pero tienes cambios sin guardar. Guárdalos o recarga la ficha para ver lo nuevo.';
 const RELOAD = 'Recargar la ficha';
-/** What stands for the name of the campaign when it cannot be read. */
+/** Used when the campaign's name cannot be read. */
 const NAMELESS = 'Esta campaña';
 const NO_RULINGS =
   'No he podido comprobar qué creaciones cuentan en esta mesa: la ficha las muestra todas como válidas.';
 
-/**
- * A character's sheet that is read again when the day of the table ends and when the game changes it (a blow, a cure),
- * unless it holds changes that are not saved: those are never replaced unasked.
- */
+/** Read again when the day ends or the game changes it, but unsaved changes are never replaced unasked. */
 function RestedSheet({
   campaignId,
   rests,
@@ -57,7 +52,6 @@ function RestedSheet({
   const [revision, setRevision] = useState(0);
   const [behind, setBehind] = useState(false);
   const dirty = useRef(false);
-  /** The newest version the sheet has shown or saved. */
   const known = useRef('');
   const knows = (updatedAt: string) => {
     if (updatedAt > known.current) known.current = updatedAt;
@@ -190,7 +184,6 @@ function MonsterSheet({ monsterId, label }: { monsterId: string; label: string }
   );
 }
 
-/** What «Ver ficha» opens in the table: a character's sheet, a creature's stat block, or what little is known of a token. */
 export function SheetPanel({ target, back, campaignId, rests, asksRests = false, onSaved }: Props) {
   return (
     <div class="table-sheet-body">

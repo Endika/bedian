@@ -26,7 +26,6 @@ type Props = {
   onCreateNpc(name: string, role: string): void;
 };
 
-/** Who and what appears in a scene: the people and the treasures of the dossier to tick, and a way to make a new person. */
 export function SceneCast({ scene, dossier, busy, onToggle, onCreateNpc }: Props) {
   const [creating, setCreating] = useState(false);
   const [giveBack, setGiveBack] = useState(false);

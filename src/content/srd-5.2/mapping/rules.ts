@@ -6,16 +6,12 @@ import { type Glossary, translate } from './glossary.ts';
 const CROSS_REFERENCE = 'Consulta también';
 const CONDITION_TAG = 'condition';
 
-/** The reference to a chapter or a part of one, which is no entry of the glossary. */
+/** A chapter reference is not a glossary entry. */
 const CHAPTER_REFERENCE = /el (?:capítulo|apartado) “[^”]*”(?: \([^)]*\))?/g;
 const QUOTED_NAME = /“([^“”]+)/g;
 const TRAILING_SEPARATORS = /[,\s]+$/;
 
-/**
- * The names a text points to in order of appearance: the lines that are one alone (the lists of
- * the glossary) and the quoted names after "Consulta también". The chapters and parts of a chapter
- * that the same sentence points to are not entries.
- */
+/** Lines that are a name alone and quoted names after "Consulta también", not chapters. */
 function referencedNames(description: string): string[] {
   return description.split('\n').flatMap((line) => [
     line,
@@ -30,7 +26,7 @@ function referencedNames(description: string): string[] {
   ]);
 }
 
-/** The ids of the entries a text points to, once each and never its own. */
+/** Once each, never its own. */
 export function linkedIds(
   ownId: string,
   description: string,
@@ -42,10 +38,7 @@ export function linkedIds(
   return [...new Set(ids)];
 }
 
-/**
- * The entries of the rules glossary in the order of the Spanish alphabet. The aliases are names
- * the texts use for an entry that the glossary names otherwise, such as an abbreviation.
- */
+/** In Spanish alphabetical order. Aliases are names the texts use for an entry, such as an abbreviation. */
 export function mapRuleEntries(
   glossary: Glossary,
   aliases: Readonly<Record<string, string>>,
@@ -66,7 +59,6 @@ export function mapRuleEntries(
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
-/** The parts of the core rules chapter, in the order of the chapter. */
 export function mapRuleSections(
   glossary: Glossary,
   fixes: readonly RuleSectionFix[],
@@ -79,7 +71,7 @@ export function mapRuleSections(
   }));
 }
 
-/** Refuses what the glossary of rules could not tell apart or no longer needs: the data changed. */
+/** Throws when the glossary is ambiguous or has what nothing needs. */
 export function assertRuleTextsUsed(
   glossary: Glossary,
   sections: readonly RuleSectionFix[],

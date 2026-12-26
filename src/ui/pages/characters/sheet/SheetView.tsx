@@ -71,7 +71,6 @@ const LevelUpLink = ({
 }: {
   readonly id: string;
   readonly dirty: boolean;
-  /** The table it is offered at, to come back to. */
   readonly campaignId?: string | null;
 }) =>
   dirty ? (
@@ -137,10 +136,7 @@ function Progress({
   );
 }
 
-/**
- * How the sheet is shown: as a page of its own, at the table for its owner (everything but what leaves
- * the table: renaming, experience, printing, deleting), or to the game master, who may read it and nothing else.
- */
+/** `table` is for the owner, without renaming, experience, printing or deleting; `viewing` is the game master, read only. */
 export type SheetMode = 'page' | 'table' | 'viewing';
 
 export function SheetView({
@@ -157,15 +153,12 @@ export function SheetView({
   casting = null,
 }: Opened & {
   readonly mode?: SheetMode;
-  /** Told whenever the sheet gains or loses changes that are not saved. */
   readonly onDirty?: (dirty: boolean) => void;
-  /** Told the new version of the character once its changes are saved. */
   readonly onSaved?: (updatedAt: string) => void;
-  /** The table where it is open, whose game master decides on its homebrew items. */
+  /** Its game master decides on the homebrew items. */
   readonly table?: HomebrewTable | null;
-  /** Where what is made up on it comes from: outside a campaign, from earlier games. */
+  /** Outside a campaign, from earlier games. */
   readonly origin?: HomebrewOrigin;
-  /** Casting from the sheet, where the table lets it. */
   readonly casting?: Casting | null;
 }) {
   const { route } = useLocation();

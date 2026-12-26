@@ -73,7 +73,7 @@ const isController = (value: unknown): value is SeatController =>
 const isPosition = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
 
-/** Reads the characters the database lists for a seat; one that does not fit makes the whole list unusable. */
+/** One item that does not fit makes the whole list unusable. */
 function toCast<Out>(value: unknown, convert: (item: Record<string, unknown>) => Out | null) {
   if (!Array.isArray(value)) return null;
   const cast: Out[] = [];
@@ -155,7 +155,6 @@ function mapRows<Row, Out>(rows: readonly Row[], convert: (row: Row) => Out | nu
 }
 
 export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
-  /** A call that answers with nothing but whether it worked. */
   const done = (
     run: () => Reply<unknown>,
   ): Promise<{ ok: true; value: null } | Failure<SeatError>> =>
@@ -164,7 +163,6 @@ export function createSupabaseSeats(api: SupabaseSeatsApi): CampaignSeats {
       return error ? failure(error) : { ok: true, value: null };
     });
 
-  /** A call that answers with one text: an id or a token. */
   const text = (
     run: () => Reply<string>,
     map: (error: unknown) => SeatError,

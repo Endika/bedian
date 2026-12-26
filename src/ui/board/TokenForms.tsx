@@ -17,9 +17,7 @@ type MenuFormProps = {
   class?: string;
   error?: string | null;
   submit?: string;
-  /** Whether there is nothing to send yet. */
   empty?: boolean;
-  /** Another way out, between sending and leaving. */
   other?: ComponentChildren;
   onSubmit(): void;
   onBack(): void;

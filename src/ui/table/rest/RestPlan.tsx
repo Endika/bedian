@@ -10,7 +10,6 @@ import type { RestDesk } from './useRest';
 
 const PLANS: readonly Plan[] = ['long', 'short', 'journey'];
 
-/** The kind of rest, and for a journey the days and whether the group sleeps. */
 export function RestPlan({ desk: { form, asked, change } }: { desk: RestDesk }) {
   return (
     <>

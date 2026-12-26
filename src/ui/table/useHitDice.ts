@@ -7,10 +7,7 @@ import { useServices } from '../services/ServicesProvider';
 
 const REFRESH_MS = 10000;
 
-/**
- * The hit dice of a character of a table, read again when the table says its days or its rests moved. It is null
- * until they are read, and for whoever may not see them.
- */
+/** Null until read, and for whoever may not see them. */
 export function useHitDice(
   campaignId: string,
   characterId: string,

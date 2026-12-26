@@ -2,10 +2,7 @@ import type { StoryLog } from '../../server/turn/turnPorts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/**
- * The slice of a service-role Supabase client that asks how far a story has gone. It bypasses row
- * level security, so it must only ever be built inside a server host, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside a server host, never in the browser bundle. */
 export type ServerStoryApi = {
   from(table: 'game_events'): {
     select(columns: 'seq'): {
@@ -32,7 +29,7 @@ export type ServerStoryApi = {
   };
 };
 
-/** What the story is made of: what the game master tells, and what a person does or says in character. */
+/** What counts as the story having begun. */
 export const BEGUN_FILTER =
   'kind.in.(narration,speech),and(kind.eq.message,body->>style.in.(action,speech))';
 

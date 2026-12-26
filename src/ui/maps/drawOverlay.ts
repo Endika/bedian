@@ -9,11 +9,11 @@ import { circle, type DrawContext, type Frame, type Palette, wallWidth } from '.
 import { drawZoneLabel, labelSpots, outlinePath } from './drawZones';
 
 const HANDLE = 7;
-/** The cursor is two rings, so that it shows on the ground and on every terrain: accent outside, paper inside. */
+/** Two rings, so the cursor shows on every ground. */
 const CURSOR_OUTER = 3;
 const CURSOR_INNER = 2;
 
-/** The colour and the dash of a run being drawn, by tool: they differ in both, so they tell apart without colour. */
+/** Colour and dash both differ, so tools are told apart without colour. */
 export const PREVIEW_STYLE: Readonly<
   Record<
     'wall' | 'door' | 'window' | 'secretDoor' | 'eraser',
@@ -29,7 +29,6 @@ export const PREVIEW_STYLE: Readonly<
 
 type Box = { x: number; y: number; width: number; height: number };
 
-/** A gold frame with a square handle at each corner, over a halo that keeps it apart from what it frames. */
 function framed(ctx: DrawContext, box: Box, palette: Palette) {
   ctx.strokeStyle = palette.wallCase;
   ctx.lineWidth = 4.5;
@@ -52,7 +51,6 @@ function handles(ctx: DrawContext, box: Box, palette: Palette) {
   }
 }
 
-/** The box around the cells of a zone. */
 function zoneBox(zone: Zone, width: number, cellPx: number): Box {
   const columns = zone.cells.map((index) => index % width);
   const rows = zone.cells.map((index) => Math.floor(index / width));
@@ -66,7 +64,6 @@ function zoneBox(zone: Zone, width: number, cellPx: number): Box {
   };
 }
 
-/** The selection in gold: a zone's own outline, solid, with handles on its box; a token or a light framed with handles. */
 function drawSelection(
   ctx: DrawContext,
   map: GridMap,
@@ -133,7 +130,7 @@ function drawCursor(ctx: DrawContext, cursor: Cell, { cellPx }: Frame, palette: 
   ctx.strokeRect(x + 5, y + 5, cellPx - 10, cellPx - 10);
 }
 
-/** A node at a grid point: a disc of the colour, edged so it reads on any ground. */
+/** Edged so it reads on any ground. */
 function node(
   ctx: DrawContext,
   x: number,
@@ -152,7 +149,6 @@ function node(
 
 type EdgeTool = keyof typeof PREVIEW_STYLE;
 
-/** The edge a click would take: a wide translucent band in the colour of the tool, with its two nodes. */
 function drawHover(
   ctx: DrawContext,
   edge: EdgeAddress,
@@ -176,7 +172,6 @@ function drawHover(
   node(ctx, s.x2 * cellPx, s.y2 * cellPx, radius, colour, palette);
 }
 
-/** The run a stroke has taken so far, in the colour and dash of its tool, with a node at each end of it. */
 function drawRun(
   ctx: DrawContext,
   run: readonly EdgeAddress[],
@@ -208,7 +203,6 @@ function drawRun(
   for (const point of nodes) node(ctx, point.x * cellPx, point.y * cellPx, radius, colour, palette);
 }
 
-/** Where the prop in hand would lie under the pointer, and whether it fits there. */
 export type Ghost = { box: Box; fits: boolean };
 
 function drawGhost(ctx: DrawContext, ghost: Ghost, { cellPx }: Frame, palette: Palette) {
@@ -229,19 +223,15 @@ export type Overlay = {
   selection: Selection | null;
   cursor: Cell | null;
   tool: ToolId;
-  /** The edge under the pointer that a wall tool would take. */
   hover: EdgeAddress | null;
-  /** The edges of the stroke in progress. */
   run: readonly EdgeAddress[];
-  /** The zone under the pointer, whose whole name is shown. */
   zone: string | null;
-  /** The prop in hand, where the pointer would put it. */
   ghost?: Ghost | null;
 };
 
 const isEdgeStyle = (tool: ToolId): tool is EdgeTool => tool in PREVIEW_STYLE;
 
-/** The whole name of a zone over its label, or over its first cell when it has no room for a label. */
+/** Over the label, or over the first cell when there is no room for one. */
 function drawFullName(
   ctx: DrawContext,
   map: GridMap,
@@ -260,7 +250,7 @@ function drawFullName(
   drawZoneLabel(ctx, map, zone, spot, cellPx, palette, true);
 }
 
-/** What sits over the map and changes with every move of the pointer: the selection, the whole name of the zone under the pointer or picked, the run being drawn, the edge under the pointer and the keyboard cursor, last. */
+/** The keyboard cursor is drawn last. */
 export function drawOverlay(
   ctx: DrawContext,
   map: GridMap,

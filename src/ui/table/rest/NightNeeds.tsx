@@ -32,7 +32,6 @@ type NameOf = (characterId: string) => string;
 
 const SHARES = Object.keys(SHARE_LABELS) as Share[];
 
-/** What the game master may say somebody really ate or drank. */
 function Corrector({ desk, diner, name }: { desk: RestDesk; diner: NeedsDiner; name: string }) {
   const { characterId } = diner;
   return (
@@ -125,7 +124,6 @@ function CountedNeeds({
   );
 }
 
-/** The food and the water of the day, for a table that counts them or may start to. */
 export function FoodAndWater({
   desk,
   needs,
@@ -157,7 +155,7 @@ export function FoodAndWater({
   );
 }
 
-/** Whether the table asks a save for the nights without a long rest. */
+/** Whether the table asks a save for nights without a long rest. */
 export function SleepSaves({ desk, sleep }: { desk: RestDesk; sleep: SleepPreview }) {
   return (
     <section class="rest-needs" aria-labelledby="rest-sleep-title">

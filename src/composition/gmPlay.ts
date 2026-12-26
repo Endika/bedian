@@ -33,7 +33,6 @@ import type { Spend } from './aiSpend';
 import type { GmCompositionDeps } from './GmCompositionDeps';
 import { movementFor, visionFor } from './ruleProfiles';
 
-/** What the model does at the table: the turns of the game master and of the companions, the round and the proposals. */
 export function composePlay(deps: GmCompositionDeps, spend: Spend) {
   const { admin } = deps;
   const { playing, writing, clock, log } = spend;

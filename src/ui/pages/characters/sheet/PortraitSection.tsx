@@ -40,14 +40,11 @@ type Props = {
   repository: CharacterRepository;
   characterId: string;
   name: string;
-  /** The stock portrait the character wears while it has none of its own. */
+  /** Worn while the character has no portrait of its own. */
   defaultPortrait: string | null;
 };
 
-/**
- * The portrait of a character, which every token of it wears at the table in place of its initial: pick a
- * photo, choose with three sliders what the round window shows of it, and keep it, change it or take it away.
- */
+/** Every token of the character wears it in place of the initial. */
 export function PortraitSection({ repository, characterId, name, defaultPortrait }: Props) {
   const { assets, illustrations, uploads } = useServices();
   const picker = useRef<HTMLInputElement>(null);

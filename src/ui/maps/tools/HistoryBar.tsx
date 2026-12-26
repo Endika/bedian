@@ -2,7 +2,7 @@ import { EditorIcon } from '../icons';
 
 type Props = { canUndo: boolean; canRedo: boolean; onUndo(): void; onRedo(): void };
 
-/** Disabled with `aria-disabled`, not `disabled`, so that the button keeps the focus when it runs out of steps. */
+/** `aria-disabled`, not `disabled`, so the button keeps the focus when it runs out of steps. */
 export function HistoryBar({ canUndo, canRedo, onUndo, onRedo }: Props) {
   return (
     <fieldset class="bar-group">

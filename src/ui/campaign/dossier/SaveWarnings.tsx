@@ -7,7 +7,6 @@ type Props = {
   onReview(): void;
 };
 
-/** What the dossier still lacks, said before saving it: saving is allowed, but not without having been told. */
 export function SaveWarnings({ lines, more, onSave, onReview }: Props) {
   return (
     <section class="dossier-save-warnings" aria-labelledby={WARNINGS_TITLE_ID}>

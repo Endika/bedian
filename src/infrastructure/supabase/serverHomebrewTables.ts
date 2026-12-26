@@ -11,7 +11,6 @@ export type RulingRow = {
   verdict: HomebrewRuling['verdict'];
 };
 
-/** The slice of a service-role Supabase client that reads what a table decided on the homebrew items. */
 export type ServerHomebrewApi = {
   from(table: 'homebrew_rulings'): {
     select(columns: typeof RULING_COLUMNS): {
@@ -28,7 +27,6 @@ export type ServerHomebrewApi = {
   };
 };
 
-/** Says, for each of the characters, how its homebrew items stand at the table. */
 export async function homebrewTables(
   api: ServerHomebrewApi,
   campaignId: string,

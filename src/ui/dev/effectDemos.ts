@@ -20,7 +20,6 @@ export const DEMO_TOKENS: readonly DemoToken[] = [archer, fighter, orc, goblinNo
 
 const who = ({ tokenId, name }: DemoToken): Signature => ({ tokenId, name });
 
-/** The lines of one effect, numbered from `seq`, as the table's record would hold them. */
 export type Demo = {
   id: string;
   label: string;
@@ -81,7 +80,7 @@ function effect(
   return line(seq, { kind: 'combat_effect', what, who: who(target), ...rest });
 }
 
-/** Damage to each creature by the caster, which the table reads as one area. */
+/** Damage to several creatures by one caster reads as one area. */
 function area(type: string): Demo['lines'] {
   return (seq) =>
     [orc, goblinNorth, goblinSouth].map((target, index) =>

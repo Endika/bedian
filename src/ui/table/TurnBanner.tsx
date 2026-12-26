@@ -11,11 +11,9 @@ type Props = {
   turn: TurnView;
   isGm: boolean;
   seats: readonly Pick<Seat, 'id' | 'characters'>[];
-  /** The combat of the table: while there is one the banner says whose turn it is in it. */
   combat: CombatState;
   /** The last session is over and nobody has gone on playing. */
   closed?: boolean;
-  /** What goes under the text and the button: the bar of the turn of the person's own creature. */
   children?: ComponentChildren;
 };
 
@@ -25,7 +23,6 @@ const LABELS = {
   'end-turn': END_TURN,
 } as const satisfies Record<NonNullable<Banner['action']>, string>;
 
-/** Above the chat: whose turn it is at the table, and the button that fits when something is asked of the person. */
 export function TurnBanner({ turn, isGm, seats, combat, closed = false, children }: Props) {
   const banner = turnBanner(turn.state, { isGm }, seats, turn.aiAvailable, combat.view, closed);
   const busy = banner.action === 'end-turn' ? combat.busy : turn.busy;

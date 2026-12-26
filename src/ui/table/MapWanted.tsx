@@ -33,13 +33,10 @@ const TELLING_MESSAGE = 'El máster está contando la llegada…';
 type Props = {
   campaignId: string;
   gmMode: GmMode | null;
-  /** What has been told at the table. */
   events: readonly GameEvent[];
-  /** The table was taken to this board. */
   onArrived(boardId: string): void;
 };
 
-/** What whoever runs the table reads when the story wants to go to a place that has no map: the ways to give it one and go. */
 export function MapWanted({ events, ...rest }: Props) {
   const request = lastMapRequest(events);
   return request === null ? null : <Asked key={request.seq} request={request} {...rest} />;
@@ -105,16 +102,14 @@ type ChoicesProps = Pick<Props, 'campaignId' | 'gmMode'> & {
   place: DossierPlace;
   library: ReturnType<typeof useMapShelf>;
   note: string;
-  /** The tokens of the people of the story who go with the party. */
   companionIds?: readonly string[];
-  /** The party goes there from the place it is at now. */
+  /** The party goes there from where it is now. */
   arriving?: boolean;
-  /** The party is there; null when the table did not have to change its board. */
+  /** Null when the table did not have to change its board. */
   onArrived(boardId: string | null): void;
   onClose(): void;
 };
 
-/** The ways to give a place its map and take the party there. */
 export function MapChoices({
   campaignId,
   gmMode,
@@ -135,7 +130,7 @@ export function MapChoices({
   const { shelf } = library;
   const owned: readonly MapSummary[] = shelf.status === 'ready' ? shelf.maps : [];
 
-  /** Runs one trip at a time; `mapOf` says the map to go to, or null when it has said why there is none. */
+  /** One trip at a time; `mapOf` returns null when it has already said why there is no map. */
   const go = async (mapOf: () => Promise<string | null>) => {
     if (running.current) return;
     running.current = true;

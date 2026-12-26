@@ -60,7 +60,7 @@ const ticket = shape({
 const signed = shape({ urls: dictionary(string), expiresAt: string });
 
 export function createSupabaseAssets(api: SupabaseAssetsApi): AssetGateway {
-  // A reply that does not have the expected shape throws `Mismatch`, which `mapFunctionError` reads as `unknown`.
+  // A reply of the wrong shape throws `Mismatch`, which `mapFunctionError` reads as `unknown`.
   const guarded = async <T>(run: () => Promise<T>): Promise<AssetResult<T>> => {
     try {
       return { ok: true, value: await run() };

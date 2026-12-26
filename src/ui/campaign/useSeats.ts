@@ -6,11 +6,10 @@ export type SeatsState =
   | { readonly status: 'failed'; readonly error: SeatError }
   | { readonly status: 'ready'; readonly seats: readonly Seat[] };
 
-/** The seats of a table. Reloading keeps showing the old ones until the new ones arrive, so the page does not jump. */
+/** Reloading keeps the old seats until the new ones arrive, so the page does not jump. */
 export function useSeats(
   api: CampaignSeats,
   campaignId: string,
-  /** Changes when the seats were changed from outside this hook, so they are read again. */
   changed = 0,
 ): { state: SeatsState; reload: () => Promise<void> } {
   const [state, setState] = useState<SeatsState>({ status: 'loading' });

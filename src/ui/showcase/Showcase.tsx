@@ -78,7 +78,7 @@ function Board({
   const speaker = tokenOf(voice?.by);
   const roller = tokenOf(frame.roll?.by);
   const tag = (landed ? frame.roll : voice)?.tag;
-  // Only a die on the board lands, so there is a roll whenever this runs.
+  // Only a die on the board lands, so there is always a roll here.
   const onSettled = () => {
     for (const { sides, value } of (roll as OpenRoll).result.dice)
       playAll(sound, dieSound(sides, value, settings));
@@ -145,9 +145,8 @@ function Board({
 }
 
 /**
- * Short examples of a game, played by the board, the fog, the effects, the dice and the bubbles of the table from a fixed
- * script, with no server. They stop off the screen, and start stopped for who asks for less motion. What moves is
- * hidden from a screen reader, which reads the whole scene as text instead.
+ * A fixed script with no server. Stopped off screen and, to start with, for reduced motion.
+ * Moving parts are hidden from screen readers, which read the scene as text instead.
  */
 export function Showcase({ loadRenderer }: { loadRenderer?: LoadRenderer }) {
   const services = useServices();

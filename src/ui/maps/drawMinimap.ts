@@ -18,7 +18,7 @@ const TERRAIN_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>
 
 type Run = readonly [x1: number, y1: number, x2: number, y2: number];
 
-/** The share of a door's edge kept as wall at each end, as the board draws it; the rest is the doorway. */
+/** Share of a door's edge kept as wall at each end, as on the board. */
 const DOOR_STUB = 0.25;
 
 function strokeRuns(ctx: DrawContext, runs: readonly Run[], scale: number) {
@@ -28,12 +28,7 @@ function strokeRuns(ctx: DrawContext, runs: readonly Run[], scale: number) {
   }
 }
 
-/**
- * The whole map, small: ground, terrain, materials and zones as flat colour, the walls as one line, a door as two stubs of wall with a gap between them that a closed one bridges in the colour of doors, tokens and
- * lights as dots, and the part on the screen, when there is one, as a gold frame. No textures or grid: at a few pixels a
- * cell they would only be noise. With a fog, what the party has not seen stays hidden here too, one
- * square a cell.
- */
+/** No textures or grid: at a few pixels a cell they are noise. Unseen parts stay hidden here too. */
 export function drawMinimap(
   ctx: DrawContext,
   map: GridMap,

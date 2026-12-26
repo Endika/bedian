@@ -7,16 +7,13 @@ import type {
 } from '../../server/board/ports.ts';
 import { done, type Reply } from './boardReply.ts';
 
-// The key is named because the marks of what was noticed relate boards and tokens too.
+// The key is named because noticed marks also relate boards and tokens.
 const PARTY_COLUMNS = 'id, tokens!tokens_board_id_fkey!inner(id)';
 const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id)';
 const PLACED_COLUMNS = 'tokens!tokens_board_id_fkey(character_id)';
 const REAL_PARTY = 'owner_id.not.is.null,character_id.not.is.null';
 
-/**
- * The slice of a service-role Supabase client it uses. It bypasses row level security, so it must
- * only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerCampaignBoardsApi = {
   from(table: 'boards'): {
     select(columns: typeof PLACED_COLUMNS): {

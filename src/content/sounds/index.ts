@@ -7,7 +7,7 @@ export type SoundPack = {
   title: string;
   author: { name: string; url: string };
   page: string;
-  /** What it is used for in Bedian, in Spanish. */
+  /** In Spanish. */
   usedFor: string;
 };
 

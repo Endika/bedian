@@ -1,15 +1,14 @@
 import type { NarrationRead, TurnRole } from '../../application/ai/GameMasterAI';
 import { isObject } from '../../domain/shared/schema';
 
-/** What a text reply was read as: the narration to validate, and how it was read. */
 export type NarrationReading = { narration: unknown; read: NarrationRead };
 
 const WHOLE_FENCE = /^```[a-z]*\s*([\s\S]*?)\s*```$/i;
 const CLOSERS: Readonly<Record<string, string>> = { '[': ']', '{': '}' };
-/** Text that shows it means to be blocks, so that if it cannot be read as them it is not shown as prose. */
+/** Text like this that cannot be read as blocks is not shown as prose. */
 const LOOKS_LIKE_BLOCKS = /\{|"kind"/;
 
-/** What `parse` gives for a text that is not JSON: no JSON value is this. */
+/** No JSON value can equal this. */
 const NOT_JSON = Symbol('not json');
 
 function parse(text: string): unknown {
@@ -23,19 +22,15 @@ function parse(text: string): unknown {
 const isBlock = (value: unknown): value is Record<string, unknown> =>
   isObject(value) && typeof value.kind === 'string';
 
-/** A lone block object is a list of one; a list is blocks only if it has some and all are. */
+/** A lone block counts as a list of one; a list only if all its items are blocks. */
 function blocksOf(value: unknown): unknown[] | null {
   if (isBlock(value)) return [value];
   return Array.isArray(value) && value.length > 0 && value.every(isBlock) ? value : null;
 }
 
 /**
- * Every span of the text that is a list of blocks or a block, in its order, read in one pass: a
- * span is what a bracket opens to the one that closes it, looking at strings so that a bracket
- * inside one is no bracket, and a span that is not blocks is skipped whole. `rest` is the text
- * outside the blocks found. Null when there are none, or when a span never closes, since what
- * follows it may be the middle of a list that was cut off, and a part of it must never be shown
- * as the whole.
+ * Skips non-block spans whole and ignores brackets inside strings. Null when there are none, or when a span never closes:
+ * it may be a cut off list, and part of one must never be shown as the whole.
  */
 function findBlocks(text: string): { blocks: unknown[]; rest: string } | null {
   const blocks: unknown[] = [];
@@ -87,11 +82,8 @@ function readCompanion(text: string): NarrationReading {
 }
 
 /**
- * What the model said as plain text, as the narration to validate. A companion often says a few words
- * before a tool call, or fences its list, so for it the list is looked for inside the text, and text
- * that has no JSON in it is what it does or says, which is narration. Text that looks like blocks
- * but cannot be read as them is left as it is, for the validation to refuse. The game master reads
- * the dossier, so its text is never taken for narration: it is a list, or it is refused.
+ * A companion may talk around or fence its list, and its text without JSON is narration.
+ * The game master reads the dossier, so its text is never taken for narration: it is a list or it is refused.
  */
 export function readNarration(text: string, role: TurnRole): NarrationReading {
   const trimmed = text.trim();

@@ -5,7 +5,6 @@ import { measuredCall, measuredLog, measuredReserver } from '../server/telemetry
 import type { AiTask } from '../server/telemetry/Telemetry.ts';
 import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 
-/** What each job of the model spends, and what is told of it: every call is booked, measured and logged under its task. */
 export function composeSpend(deps: GmCompositionDeps) {
   const { telemetry } = deps;
   const log = measuredLog(deps.log, telemetry);

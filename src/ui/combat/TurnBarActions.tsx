@@ -6,20 +6,18 @@ import type { BarAction, TurnBar } from '../../application/combat/turnBar';
 type Props = {
   bar: TurnBar;
   canAttack: boolean;
-  /** Why the creature cannot attack now, or null. */
   blockedAttack: string | null;
   attackButton: RefObject<HTMLButtonElement | null>;
-  /** Whether an attack or a touch is being chosen. */
   choosing: boolean;
   busy: boolean;
-  /** Whether all the actions are shown on a small screen. */
+  /** Only matters on a small screen. */
   more: boolean;
   onMore(): void;
   onAttack(): void;
   onAction(action: BarAction): unknown;
 };
 
-/** The buttons of the turn. One that cannot be used says why, and stays within reach of the keyboard. */
+/** A button that cannot be used says why and stays reachable by keyboard. */
 export function TurnBarActions({
   bar,
   canAttack,

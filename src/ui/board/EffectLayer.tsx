@@ -41,11 +41,7 @@ function Scene({ plan }: { plan: Plan }) {
   }
 }
 
-/**
- * The fight of the table, over the board: one plane that sits where the map does and is as big as a cell
- * is, so everything inside is measured in cells and follows the map as it is moved or zoomed. It tells
- * nothing the chat does not say, so it is hidden from a screen reader.
- */
+/** Measured in cells, so it follows the map. Hidden from screen readers: it says nothing the chat does not. */
 export function EffectLayer({ frame, ...source }: SceneSource & { frame: BoardFrame }) {
   const plays = useCombatScenes(source, frame);
   const { view } = frame;

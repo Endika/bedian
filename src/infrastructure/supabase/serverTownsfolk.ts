@@ -6,7 +6,6 @@ type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 type TownRow = { place_id: string; data: unknown };
 
-/** The slice of a service-role Supabase client that reads the people of the places of a campaign. */
 export type ServerTownsfolkApi = {
   from(table: 'campaign_dossiers'): {
     select(columns: 'data'): {
@@ -20,7 +19,7 @@ export type ServerTownsfolkApi = {
   };
 };
 
-/** The people of the places of a campaign. Those of a place that cannot be read are as if nobody had written them. */
+/** An unreadable place counts as not written. */
 export function createServerTownsfolk(api: ServerTownsfolkApi): Townsfolk {
   async function townsOf(campaignId: string): Promise<{ placeId: string; town: Town }[]> {
     const { data, error } = await api

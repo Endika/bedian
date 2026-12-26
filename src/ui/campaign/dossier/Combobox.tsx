@@ -8,14 +8,12 @@ type Props = {
   hint?: string;
   query: string;
   options: readonly ComboOption[];
-  /** What is said below the list when the query is not empty: how many there are, or that none are. */
   summary: string;
   disabled?: boolean;
   onQuery(query: string): void;
   onPick(option: ComboOption): void;
 };
 
-/** A search box with a list of results to pick from, driven by the keyboard (arrows, enter, escape). */
 export function Combobox({
   id,
   label,

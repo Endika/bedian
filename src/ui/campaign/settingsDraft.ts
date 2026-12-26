@@ -19,7 +19,7 @@ export function pickTableSettings(settings: TableSettings): TableSettings {
   };
 }
 
-/** What would be saved: the same settings with both lists cleaned the way the database cleans them. */
+/** Cleans both lists the way the database does. */
 export function cleanSettings(settings: TableSettings): TableSettings {
   return {
     ...pickTableSettings(settings),

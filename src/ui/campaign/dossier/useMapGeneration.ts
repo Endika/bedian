@@ -15,10 +15,9 @@ import { useServices } from '../../services/ServicesProvider';
 export const CANCELLED_MESSAGE =
   'Has cancelado la espera. La IA puede seguir trabajando en el servidor, y su respuesta se descarta.';
 
-/** Why the screen has something to say about a map: it failed, the wait was cancelled, or it is drawn and this is what it hides. */
+/** `hidden`: the map is drawn and the text says what it hides. */
 export type MapNotice = { kind: 'failed' | 'cancelled' | 'hidden'; text: string };
 
-/** A map the AI drew that the library has not kept yet. */
 type Unsaved = {
   placeId: string;
   placeName: string;
@@ -29,17 +28,14 @@ type Unsaved = {
 };
 
 type Handlers = {
-  /** The map is in the library: it belongs to `placeId`. */
   onMade(placeId: string, map: MapSummary): void;
   /** The map is in the library but nobody is waiting for it any more. */
   onStray(map: MapSummary): void;
 };
 
 /**
- * Asks the AI for the map of a place and, when it arrives, keeps it in the map library and says which
- * map it is. One request at a time; the person may stop waiting. Nothing is asked when the library is
- * full, so that a map that would not fit is never paid for, and a map that was drawn but could not
- * be kept stays here to try again.
+ * One request at a time. Nothing is asked when the library is full, so that a map that would not fit is never paid for;
+ * one that was drawn but could not be saved stays here to try again.
  */
 export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onStray }: Handlers) {
   const { writer, maps } = useServices();
@@ -54,7 +50,7 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
   const [seconds, setSeconds] = useState(0);
   const [notice, setNotice] = useState<MapNotice | null>(null);
   const [unsaved, setUnsaved] = useState<Unsaved | null>(null);
-  /** The call in charge of the screen; a call that is no longer it has been cancelled and must change nothing. */
+  /** A call that is no longer the current one has been cancelled and must change nothing. */
   const current = useRef<object | null>(null);
 
   useEffect(
@@ -81,7 +77,6 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
     return mine;
   };
 
-  /** Frees the screen if `mine` still has it. */
   const end = (mine: object, text: string | null): boolean => {
     if (current.current !== mine) return false;
     current.current = null;
@@ -125,11 +120,9 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
   };
 
   return {
-    /** The id of the place being drawn, if there is one. */
     working,
     seconds,
     notice,
-    /** Whether a map was drawn that the library has not kept. */
     unsaved: unsaved !== null,
     say: (text: string) => setNotice({ kind: 'failed', text }),
     /** With `arriving` the party is about to go to the place from where it stands. */
@@ -168,7 +161,6 @@ export function useMapGeneration(campaignId: string, shelf: Shelf, { onMade, onS
       const mine = begin(unsaved.placeId);
       await guarded(mine, () => keep(mine, unsaved));
     },
-    /** Gives up the map that was drawn and could not be kept. */
     discard() {
       setUnsaved(null);
       setNotice(null);

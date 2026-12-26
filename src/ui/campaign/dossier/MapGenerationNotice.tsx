@@ -13,14 +13,12 @@ type Props = {
   working: boolean;
   seconds: number;
   notice: MapNotice | null;
-  /** A map was drawn that the library has not kept. */
   unsaved: boolean;
   onCancel(): void;
   onRetry(): void;
   onDiscard(): void;
 };
 
-/** What the screen shows besides its status line while the AI draws a map: the wait, why it stopped if it failed, and how many traps and secrets a finished map hides. */
 export function MapGenerationNotice({
   working,
   seconds,

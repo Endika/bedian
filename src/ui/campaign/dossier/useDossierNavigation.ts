@@ -15,13 +15,12 @@ import { fieldId, placeEditorCard, sectionId, targetFieldId } from './sections';
 
 type Options = {
   draft: Dossier;
-  /** The place editor to open, by its key, for who comes back from its map. */
+  /** Key of the place editor to open for someone coming back from its map. */
   returnTo: string | undefined;
-  /** What was left unsaved is still asked about, and the place to return to may only be there. */
+  /** What was left unsaved is still being asked about, and the place to return to may only be there. */
   asking: boolean;
 };
 
-/** Which section and cards of the dossier are open, and where the focus goes. */
 export function useDossierNavigation({ draft, returnTo, asking }: Options) {
   const [current, setCurrent] = useState<Place | null>(null);
   const [openCards, setOpenCards] = useState<Partial<Record<ItemSection, string | null>>>({});
@@ -64,7 +63,6 @@ export function useDossierNavigation({ draft, returnTo, asking }: Options) {
   return {
     current,
     openCards,
-    /** The place whose map the person comes back from. */
     returned,
     openCard,
     focusOn: (id: string) => setFocus({ id }),
@@ -73,7 +71,6 @@ export function useDossierNavigation({ draft, returnTo, asking }: Options) {
     toggle: (section: ItemSection, shown: boolean) =>
       setCurrent((now) => (shown ? section : now === section ? null : now)),
     jump: (place: Place) => go(place, place === 'general' ? fieldId('title') : sectionId(place)),
-    /** The way to what is still to be done after what was last gone to, or null when nothing is. */
     toNext: (pending: readonly DossierPending[]) =>
       hasPending(pending)
         ? () => {

@@ -3,11 +3,11 @@ import type { Capture } from './posthogCapture';
 
 type Signals = { globalPrivacyControl?: unknown; doNotTrack?: unknown };
 
-/** Whoever has the browser ask not to be tracked, in either of its ways, is never measured. */
+/** A browser that asks not to be tracked, in either way, is never measured. */
 export const asksNotToBeTracked = ({ globalPrivacyControl, doNotTrack }: Signals): boolean =>
   globalPrivacyControl === true || doNotTrack === '1';
 
-/** Tells each error of the web that nothing caught, once each: an error that repeats is one problem. */
+/** Each distinct error once. */
 export function watchCrashes(target: Window, capture: Capture, version: string): void {
   const told = new Set<string>();
   const tell = (error: unknown) => {

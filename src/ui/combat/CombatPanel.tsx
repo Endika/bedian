@@ -16,14 +16,12 @@ import './combat.css';
 
 type Props = {
   combat: CombatView;
-  /** The tokens of the board the person looks at, which tell what the combat does not: hit points, conditions and portraits. */
   tokens: readonly BoardToken[];
-  /** Whether the person looks as the game master, who reads everyone's numbers. */
+  /** The game master reads everyone's numbers. */
   whole: boolean;
   speakers: Speakers;
 };
 
-/** The order of a combat: the round, who has the turn, and how each creature stands, as far as the person is told. */
 export function CombatPanel({ combat, tokens, whole, speakers }: Props) {
   const rows = combatRows(combat, tokens, whole);
   const portraits = usePortraits(rows.map(faceKey));

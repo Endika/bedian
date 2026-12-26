@@ -15,7 +15,7 @@ type Props = {
 
 const MODES: readonly FogMode[] = ['cover', 'reveal'];
 
-/** The controls of the fog brush: what it does, how wide it is, and a button for those who cannot drag. The explanation is one tap away so the panel leaves the board free. */
+/** The button is for those who cannot drag. */
 export function FogPanel({ mode, size, marked, onMode, onSize, onApply, onClose }: Props) {
   const [explained, setExplained] = useState(false);
   return (

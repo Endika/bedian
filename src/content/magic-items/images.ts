@@ -1,4 +1,4 @@
-/** The SRD magic items that have an illustration in `public/magic-items`, named after their id. */
+/** Files in `public/magic-items` are named after the id. */
 export const ILLUSTRATED_MAGIC_ITEMS: readonly string[] = [
   'adamantine-armor',
   'ammunition',

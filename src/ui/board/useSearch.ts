@@ -6,22 +6,18 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { useServices } from '../services/ServicesProvider';
 import { useTransient } from './useTransient';
 
-/** How long the words of a search stay on screen; the screen reader has them already by then. */
+/** The screen reader has the words already by then. */
 const SAID_MS = 5000;
 
 export type Search = {
-  /** What the last search said, for a short while; empty when nothing was said. */
+  /** Empty when nothing was said. */
   said: string;
-  /** Whether a search is on its way. */
   busy: boolean;
-  /** Searches with the token: the roll is made by the server, and so is the answer to what was there. */
+  /** The server makes the roll and says what was there. */
   search(token: BoardToken): void;
 };
 
-/**
- * A character looking on purpose for what the board hides. One search is on its way at a time. Asking again after
- * an answer that was not heard makes the same search, with the same roll; after any other answer it is a new one.
- */
+/** One search at a time. Asking again after an answer that was not heard repeats the same roll; otherwise it is a new one. */
 export function useSearch(
   boardId: string,
   newKey: () => string = () => crypto.randomUUID(),

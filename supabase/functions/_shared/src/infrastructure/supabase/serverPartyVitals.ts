@@ -8,10 +8,7 @@ import type { RuleProfiles } from './ruleProfiles.ts';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/**
- * The slice of a service-role Supabase client that reads the sheets of the party and writes what is
- * left of their hit points. It bypasses row level security: only the board function builds it.
- */
+/** Bypasses RLS: only the board function builds it. */
 export type ServerVitalsApi = {
   from(table: 'characters'): {
     select(columns: typeof SHEET_COLUMNS): {
@@ -21,14 +18,14 @@ export type ServerVitalsApi = {
       ): { eq(column: 'profile_id', value: string): Reply<SheetRow[]> };
     };
   };
-  /** Answers whether the character was there. */
+  /** Returns whether the character was there. */
   rpc(
     fn: 'character_set_hit_points',
     args: { p_character_id: string; p_current: number },
   ): Reply<boolean>;
 };
 
-/** How a rule profile works out the most hit points of a character, or null for a profile this server does not know. */
+/** Null for a profile this server does not know. */
 export type MaxHitPointsOf = (
   profileId: string,
 ) => ((character: Character, profile: RuleProfile) => number) | null;

@@ -9,7 +9,6 @@ export type Fetch = (
   init?: { method?: string; headers?: Record<string, string> },
 ) => Promise<Response>;
 
-/** How long the URLs the function signs for itself stay valid. */
 const OWN_REQUEST_SECONDS = 60;
 const MAX_LIST_PAGES = 100;
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -22,10 +21,7 @@ const tagValues = (xml: string, tag: string): string[] =>
     unescapeXml(match[1] as string),
   );
 
-/**
- * A private R2 bucket, spoken to over its S3 API with URLs signed per request. Errors say that
- * the storage failed and never what the service answered: that may carry names and addresses.
- */
+/** Errors never carry what the service answered, which may hold names and addresses. */
 export function createR2ObjectStorage(env: R2Env, fetchUrl: Fetch, now: () => Date): ObjectStorage {
   const endpoint = `https://${env.accountId}.eu.r2.cloudflarestorage.com`;
   const credentials = { accessKeyId: env.accessKeyId, secretAccessKey: env.secretAccessKey };

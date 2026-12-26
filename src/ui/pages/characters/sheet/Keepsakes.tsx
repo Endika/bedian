@@ -6,7 +6,6 @@ import {
 } from '../../../../application/character/sheet/edits';
 import type { BlockProps } from './blocks';
 
-/** What the character carries that is in no book of rules: a key, a letter, a promise in writing. */
 export function Keepsakes({ character, change }: Pick<BlockProps, 'character' | 'change'>) {
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');

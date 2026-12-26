@@ -6,23 +6,19 @@ import { viewRequestFor } from '../../application/board/table/viewRequest';
 import { useServices } from '../services/ServicesProvider';
 
 export type BoardView = {
-  /** The newest view received of the board, kept while a later request fails. */
+  /** Kept while a later request fails. */
   view: ViewAnswer | null;
-  /** Why the last request failed, or null once one has worked. */
+  /** Null once one has worked. */
   error: string | null;
   reload(): Promise<void>;
 };
 
-/**
- * Loads a board as the table shows it, from `viewer`, and keeps the newest answer: one that comes back
- * late, from an older request, another viewer or a board the person has left, never replaces a newer
- * view. Changing the viewer keeps the view on screen until the new one arrives.
- */
+/** A late answer (older request, other viewer, board left) never replaces a newer view; a new viewer keeps the old one until its own arrives. */
 export function useBoardView(boardId: string, viewer: string): BoardView {
   const { board } = useServices();
   const [view, setView] = useState<ViewAnswer | null>(null);
   const [error, setError] = useState<string | null>(null);
-  /** Moves on when the board changes or the page is left, so that what was asked before is ignored. */
+  /** Moves on when the board changes or the page is left, so earlier requests are ignored. */
   const generation = useRef(0);
 
   const reload = useCallback(async () => {

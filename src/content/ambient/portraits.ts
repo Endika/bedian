@@ -1,4 +1,3 @@
-/** The stock portrait each background character wears, by the id of its script. */
 export const AMBIENT_PORTRAITS: ReadonlyMap<string | null, string> = new Map(
   Object.entries({
     'persona-compradora': 'gente-campesina',

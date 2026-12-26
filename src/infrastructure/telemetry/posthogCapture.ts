@@ -1,19 +1,19 @@
 const CAPTURE_URL = 'https://eu.i.posthog.com/i/v0/e/';
 
-/** The project is shared with other apps, so every event says which one it is of. */
+/** The project is shared with other apps. */
 const APP = 'bedian';
 
 type Options = {
-  /** The key of the project, which can only send events. */
+  /** A key that can only send events. */
   key: string;
-  /** Who reports: a function of the server, or the web. */
+  /** A server function or the web. */
   source: string;
   send: typeof fetch;
 };
 
 export type Capture = (event: string, properties: object) => Promise<void>;
 
-/** Sends events to PostHog, in the European Union, with no person or address behind them. It never throws. */
+/** No person or address is attached; EU hosting. Never throws. */
 export function posthogCapture({ key, source, send }: Options): Capture {
   return async (event, properties) => {
     try {

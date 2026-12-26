@@ -5,14 +5,13 @@ type Props = {
   tabs: readonly TableTab[];
   selected: TableTab;
   onSelect: (tab: TableTab) => void;
-  /** Lines of the chat not yet read, shown on its tab. */
   unread: number;
 };
 
 export const tabId = (tab: TableTab) => `table-tab-${tab}`;
 export const panelId = (tab: TableTab) => `table-panel-${tab}`;
 
-/** The tabs of the table: the panels they open stay mounted, so each keeps its own state. */
+/** Panels stay mounted, so each keeps its state. */
 export function TableTabs({ tabs, selected, onSelect, unread }: Props) {
   const list = useRef<HTMLDivElement>(null);
   const go = (event: KeyboardEvent, from: TableTab) => {

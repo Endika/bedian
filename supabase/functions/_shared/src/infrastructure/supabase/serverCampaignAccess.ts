@@ -3,10 +3,7 @@ import type { BoardRole } from '../../server/board/playerView.ts';
 import type { CampaignProfiles, CampaignRoles, SeatHolders } from '../../server/board/ports.ts';
 import type { Reply } from './boardReply.ts';
 
-/**
- * The slice of a service-role Supabase client it uses. It bypasses row level security, so it must
- * only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerCampaignAccessApi = {
   from(table: 'campaign_members'): {
     select(columns: 'role'): {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-/** A number that goes up each time the colours of the page may have changed: the theme, the system scheme, or the fonts once loaded. */
+/** Goes up when the theme, system scheme or loaded fonts may have changed the colours. */
 export function useThemeVersion(): number {
   const [version, setVersion] = useState(0);
   useEffect(() => {

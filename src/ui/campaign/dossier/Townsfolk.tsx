@@ -220,13 +220,12 @@ function TownEditor({ campaignId, place, cast }: Omit<Props, 'name'>) {
 type Props = {
   campaignId: string;
   place: DossierPlace;
-  /** The names of the people of the story, for the AI to give nobody else the same. */
+  /** Names of the story's people, so the AI gives them to nobody else. */
   cast: readonly string[];
-  /** How the place is named in the labels, such as "Lugar 1: El pozo". */
   name: string;
 };
 
-/** The ordinary people of a place, read from the server only once they are asked for. */
+/** Read from the server only once asked for. */
 export function Townsfolk({ campaignId, place, cast, name }: Props) {
   const [shown, setShown] = useState(false);
   return (

@@ -10,7 +10,6 @@ import type { ClassFixes } from './fixes.ts';
 import { type Glossary, translate } from './glossary.ts';
 import type { RawRef, RawSpecies, RawTrait } from './raw.ts';
 
-/** The trait of each species that opens its lineage, ancestry or legacy choice. */
 const LINEAGE_TRAITS: Readonly<Record<string, string>> = {
   dragonborn: 'draconic-ancestry',
   elf: 'elven-lineage',
@@ -19,10 +18,7 @@ const LINEAGE_TRAITS: Readonly<Record<string, string>> = {
   tiefling: 'fiendish-legacy',
 };
 
-/**
- * The 5e-bits data splits these two traits per dragon type; the Spanish SRD
- * has one of each, so they are added here, right after the trait they follow.
- */
+/** The 5e-bits data splits these per dragon type; the Spanish SRD has one of each, added after the trait they follow. */
 const EXTRA_TRAITS: Readonly<Record<string, { after: string; ids: readonly string[] }>> = {
   dragonborn: {
     after: 'draconic-ancestry',
@@ -30,7 +26,6 @@ const EXTRA_TRAITS: Readonly<Record<string, { after: string; ids: readonly strin
   },
 };
 
-/** Traits that grant a feat of a category to pick. */
 const FEAT_CHOICE_TRAITS: Readonly<Record<string, FeatCategory>> = { versatile: 'origin' };
 
 const SIZES: readonly Size[] = ['small', 'medium'];
@@ -122,7 +117,7 @@ export function mapSpecies(
   });
 }
 
-/** Spells given to a species or lineage the data no longer has: the data changed. */
+/** Throws when the data no longer has a species or lineage given spells. */
 export function assertSpeciesSpellsUsed(
   rawSpecies: readonly RawSpecies[],
   { lineageSpells, speciesSpells }: SpeciesFixes,

@@ -3,7 +3,6 @@ import { DISTANCE_UNITS } from '../../domain/campaign/distanceUnit';
 import { REPLY_LENGTHS } from '../../domain/campaign/replyLength';
 import { GM_MODES, PLAY_MODES, type TableSettings } from '../../domain/campaign/tableSettings';
 
-/** The table settings columns of a `public.campaigns` row, as the database sends them. */
 export type TableSettingsColumns = {
   play_mode: unknown;
   gm_mode: unknown;
@@ -18,7 +17,7 @@ export type TableSettingsColumns = {
 const isTextList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === 'string');
 
-/** The settings a row holds, or null when it is not the shape the table enforces. */
+/** Null when the row is not the shape the table enforces. */
 export function tableSettingsFromRow(row: TableSettingsColumns): TableSettings | null {
   const {
     play_mode: playMode,

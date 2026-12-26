@@ -8,9 +8,8 @@ import { type ImageView, toScreenPoint } from '../../../application/board/editor
 import type { Size } from '../../../application/board/editor/viewport';
 import type { BackgroundLayer, DrawContext, Palette } from '../drawContext';
 
-/** Grid lines closer than this on the screen are a haze, not a guide: they are left out until the picture is magnified. */
+/** In screen pixels; closer lines are a haze, not a guide. */
 export const MIN_LINE_GAP = 4;
-/** How much the picture outside the map is dimmed. */
 const DIM = 0.45;
 
 export type CalibratorScene = {
@@ -19,13 +18,13 @@ export type CalibratorScene = {
   screen: Size;
   pixelRatio: number;
   grid: Grid;
-  /** The size of the map in cells. */
+  /** In cells. */
   map: ImageSize;
-  /** The box being dragged or last dragged, in picture pixels. */
+  /** In picture pixels. */
   box: Rect | null;
 };
 
-/** A line on the middle of a device pixel, so that it is sharp. */
+/** On the middle of a device pixel, so the line is sharp. */
 const crisp = (value: number, ratio: number): number => (Math.round(value * ratio) + 0.5) / ratio;
 
 function gridLines(ctx: DrawContext, scene: CalibratorScene) {
@@ -65,11 +64,7 @@ function boxGuides(ctx: DrawContext, box: Rect, view: ImageView) {
   ctx.strokeRect(from.x, from.y, width, height);
 }
 
-/**
- * The picture with the grid over it as it would sit under the map: the part the map covers shows at
- * full strength with its border, what is left over is dimmed, the grid lines have a light case so that
- * they read on any picture, and the box being dragged shows its thirds, which are the cells it must hold.
- */
+/** The box being dragged shows its thirds, which are the cells it must hold. */
 export function drawCalibrator(ctx: DrawContext, scene: CalibratorScene, palette: Palette): void {
   const { image, view, screen, pixelRatio, grid, map, box } = scene;
   const corner = toScreenPoint(view, { x: 0, y: 0 });

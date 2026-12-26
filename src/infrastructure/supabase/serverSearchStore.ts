@@ -6,7 +6,7 @@ import { type MarkJson, toMarkJson } from './markJson';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
-/** The slice of a service-role Supabase client that writes a search. It bypasses row level security: only for an Edge Function. */
+/** Bypasses RLS: only for an Edge Function. */
 export type ServerSearchApi = {
   rpc(
     fn: 'board_search',

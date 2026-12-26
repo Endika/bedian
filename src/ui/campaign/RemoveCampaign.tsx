@@ -6,16 +6,12 @@ import { useServices } from '../services/ServicesProvider';
 import '../pages/characters/sheet/sheet.css';
 import '../auth/forms.css';
 
-/**
- * The control that takes a campaign off the person's shelf, with its question: the gm deletes it for
- * everyone, a player only leaves it. Says nothing for the quick game, which is not removed from here.
- */
+/** The gm deletes the campaign for everyone, a player only leaves it; renders nothing for the quick game. */
 export function RemoveCampaign({
   campaign,
   onRemoved,
 }: {
   readonly campaign: Pick<CampaignSummary, 'id' | 'kind' | 'role' | 'title'>;
-  /** Called with what to tell the person once the campaign is gone from their side. */
   readonly onRemoved: (done: string) => void;
 }) {
   const { campaigns } = useServices();

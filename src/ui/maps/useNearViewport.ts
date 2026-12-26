@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 
 const MARGIN = '300px';
 
-/** Turns true, for good, once the element is near the screen; with no IntersectionObserver it is true from the start. */
+/** Stays true once near; true from the start without IntersectionObserver. */
 export function useNearViewport<T extends Element>() {
   const ref = useRef<T>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === 'undefined');

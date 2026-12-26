@@ -5,9 +5,9 @@ export type BedrockConfig = {
   accessKeyId: string;
   secretAccessKey: string;
   sessionToken?: string;
-  /** The model or inference profile to call, as an id or an ARN. */
+  /** A model or inference profile, as an id or an ARN. */
   modelId: string;
-  /** The name the ledger prices the usage by, which an inference profile ARN does not say. */
+  /** Name the ledger prices by, which an inference profile ARN does not say. */
   model: string;
   maxOutputTokens: number;
   timeoutMs: number;
@@ -23,15 +23,12 @@ const parse = (text: string): unknown => {
   try {
     payload = JSON.parse(text);
   } catch {
-    // Not JSON: there is no payload, and the caller refuses it as invalid.
+    // Not JSON: no payload, and the caller refuses it.
   }
   return payload;
 };
 
-/**
- * One signed call to the Converse API: the JSON the service answered, or a short code. Nothing the
- * service said, no key and no prompt is kept in an error.
- */
+/** Nothing the service said, no key and no prompt is kept in an error. */
 export async function callConverse(
   config: BedrockConfig,
   fetchUrl: BedrockFetch,

@@ -1,9 +1,6 @@
 import { useEffect, useRef } from 'preact/hooks';
 
-/**
- * Calls `refresh` every `everyMs` while the page is on screen. Coming back to a hidden tab calls it
- * at once and starts the clock again; hiding the tab, or leaving the page, stops it.
- */
+/** A hidden tab stops it; coming back calls at once and restarts the clock. */
 export function useRefreshWhileVisible(refresh: () => void, everyMs: number) {
   const latest = useRef(refresh);
   latest.current = refresh;

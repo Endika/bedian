@@ -23,7 +23,6 @@ const FEATURES = [
   },
 ] as const;
 
-/** The room the played example takes, while it loads. */
 function ExampleSpace() {
   return (
     <figure class="turn">
@@ -33,7 +32,7 @@ function ExampleSpace() {
   );
 }
 
-/** The example as text, which stands in for the played one when it cannot load. */
+/** Stands in for the played example when it cannot load. */
 function ExampleTurn() {
   return (
     <figure class="turn">
@@ -61,7 +60,7 @@ function ExampleTurn() {
 
 type Played = typeof import('../showcase/Showcase').Showcase;
 
-/** The played example, once it has loaded: undefined until then, and null when it cannot be. */
+/** Undefined until loaded, null when it cannot be. */
 function useShowcase(): Played | null | undefined {
   const [showcase, setShowcase] = useState<{ part: Played | null }>();
   useEffect(() => {

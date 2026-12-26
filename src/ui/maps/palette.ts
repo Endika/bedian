@@ -1,10 +1,8 @@
 import type { Palette } from './drawContext';
 
 /**
- * Each colour of the canvas as CSS: the design tokens where there is one, light-dark pairs where there is
- * not. By day the map is parchment, by night warm charcoal flagstones. Grid, walls, marks and rings are at least 3:1 against
- * the ground they sit on in both themes (WCAG 1.4.11), and the text of the chips 4.5:1. The edge of a
- * token is light by night, so that a dark ring of blood red still stands 3:1 off the charcoal.
+ * Grid, walls, marks and rings are at least 3:1 on their ground in both themes (WCAG 1.4.11), chip text 4.5:1.
+ * The token rim is light by night so a blood red ring stands 3:1 off charcoal.
  */
 const SOURCES: Readonly<Record<keyof Palette, string>> = {
   ground: 'light-dark(#ecdfbe, #221f1c)',
@@ -48,13 +46,9 @@ const SOURCES: Readonly<Record<keyof Palette, string>> = {
   previewEraser: 'light-dark(#b3261e, #ff8a80)',
 };
 
-/** A colour of the canvas as CSS, for markup that shows the same thing, such as the token preview. */
 export const cssColour = (name: keyof Palette): string => SOURCES[name];
 
-/**
- * The colours the canvas draws with, as the page shows them now (so they follow the theme). A canvas does
- * not read CSS variables, so a probe element lets the browser resolve each one to a plain colour.
- */
+/** A canvas does not read CSS variables, so a probe element lets the browser resolve them. */
 export function readPalette(host: HTMLElement): Palette {
   const probe = document.createElement('span');
   probe.hidden = true;
@@ -68,7 +62,7 @@ export function readPalette(host: HTMLElement): Palette {
   return palette;
 }
 
-/** Whether a resolved `rgb(…)` colour is dark: the glows are added as light on a dark ground and laid as a wash on a light one. */
+/** Takes a resolved `rgb(…)`. */
 export function isDark(colour: string): boolean {
   const [r = 255, g = 255, b = 255] = (colour.match(/\d+(\.\d+)?/g) ?? []).map(Number);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;

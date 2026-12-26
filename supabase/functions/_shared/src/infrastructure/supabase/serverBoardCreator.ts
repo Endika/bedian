@@ -12,10 +12,7 @@ const CREATE_FAILURES = new Map<string | undefined, 'limit' | 'not_found'>([
 
 const createdBoard = shape({ id: string, version: integer });
 
-/**
- * The slice of a service-role Supabase client it uses. It bypasses row level security, so it must
- * only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerBoardCreatorApi = {
   rpc(
     fn: 'board_create',

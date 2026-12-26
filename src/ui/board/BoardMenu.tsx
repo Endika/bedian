@@ -2,18 +2,15 @@ import { useRef } from 'preact/hooks';
 import type { BoardSummary } from '../../application/board/BoardGateway';
 import { DeleteBoard } from './DeleteBoard';
 
-/** What the board tells the header of the table, for whoever runs it to change from one map to another. */
 export type BoardChoice = {
   boards: readonly BoardSummary[];
   shown: BoardSummary;
   choose(boardId: string): void;
-  /** Called once the board is gone. */
   deleted(board: BoardSummary): void;
 };
 
 type Props = { choice: BoardChoice; combatOn: boolean };
 
-/** Says which map is on the table and opens the others. */
 export function BoardMenu({ choice, combatOn }: Props) {
   const { boards, shown, choose, deleted } = choice;
   const menu = useRef<HTMLDetailsElement>(null);

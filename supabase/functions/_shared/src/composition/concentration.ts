@@ -12,7 +12,7 @@ import {
 } from '../server/combat/concentration.ts';
 import { combatFor } from './ruleProfiles.ts';
 
-/** The combats and the boards, wired the same way wherever a character can be hurt: what it concentrates on is put to the test. */
+/** Wherever a character can be hurt, its concentration is tested. */
 export function composeConcentration(
   admin: ServerConcentrationApi,
   deps: Omit<ConcentrationDeps, 'store' | 'concentrations' | 'combatFor'> & { store: BoardStore },

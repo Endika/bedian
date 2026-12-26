@@ -11,7 +11,6 @@ import {
 
 const DASH = [6, 4];
 
-/** The point at `share` of the way along a segment. */
 const lerp = (s: Segment, share: number) => ({
   x: s.x1 + (s.x2 - s.x1) * share,
   y: s.y1 + (s.y2 - s.y1) * share,
@@ -24,7 +23,7 @@ function pathBetween(ctx: DrawContext, s: Segment, from: number, to: number): vo
   ctx.lineTo(b.x, b.y);
 }
 
-/** Strokes the path twice, a wide case under a narrow core, so that the line reads on any ground. */
+/** A wide case under a narrow core, so the line reads on any ground. */
 function cased(ctx: DrawContext, width: number, palette: Palette, core: string) {
   ctx.strokeStyle = palette.wallCase;
   ctx.lineWidth = width + 3;
@@ -36,10 +35,6 @@ function cased(ctx: DrawContext, width: number, palette: Palette, core: string) 
 
 type DoorEdge = Extract<Edge, { kind: 'door' | 'secretDoor' }>;
 
-/**
- * The glyph of a door inside its badge, in ink: a door with its knob when closed, filled with a light
- * keyhole when locked, and standing ajar in its frame when open.
- */
 function doorGlyph(
   ctx: DrawContext,
   state: DoorEdge['state'],
@@ -83,13 +78,7 @@ function doorGlyph(
   ctx.fill();
 }
 
-/**
- * The doorways, windows and secret doors (the walls go in one path elsewhere). With `stubs` false only
- * the badge of a door is drawn, without the wall it sits in. Each kind has its own
- * shape, so they tell apart without colour: a window is two stubs of wall bridged by a thin pane; a door
- * is two stubs and a round badge in the gap with a door in it, closed, locked or ajar; a secret door is
- * the same with dashed stubs and a dashed badge. The badge is drawn as paths, so it is sharp at any zoom.
- */
+/** Each kind has its own shape, so they are told apart without colour. With `stubs` false only a door's badge is drawn, without the wall. */
 function drawOpening(
   ctx: DrawContext,
   edge: Exclude<Edge, { kind: 'none' } | { kind: 'wall' }>,
@@ -130,7 +119,6 @@ function drawOpening(
   doorGlyph(ctx, edge.state, x, y, r, palette);
 }
 
-/** Calls `visit` with every edge in the range and its segment in map pixels. */
 function eachEdge(map: GridMap, frame: Frame, visit: (edge: Edge, s: Segment) => void) {
   const { cellPx } = frame;
   const { column0, column1, row0, row1 } = frame.range;
@@ -156,7 +144,6 @@ function eachEdge(map: GridMap, frame: Frame, visit: (edge: Edge, s: Segment) =>
   }
 }
 
-/** Calls `visit` with the segment, in map pixels, of every diagonal wall in the range, from corner to corner of its cell. */
 function eachDiagonal(map: GridMap, frame: Frame, visit: (s: Segment) => void) {
   const { cellPx } = frame;
   const { column0, column1, row0, row1 } = frame.range;
@@ -175,15 +162,10 @@ function eachDiagonal(map: GridMap, frame: Frame, visit: (s: Segment) => void) {
   }
 }
 
-/** How much the walls step back while another layer is being worked on; they stay well over 3:1. */
+/** Walls stay well over 3:1 while stepped back. */
 const QUIET_WALLS = 0.72;
 
-/**
- * All the walls in one cased path, so that runs join cleanly at corners, then the openings one by one.
- * With `focus` (a wall tool is in hand) they are at full strength and their joints and loose ends are
- * marked with nodes, as Foundry shows them; otherwise they step back a little. Without `walls` only
- * the badges of the doors are drawn, as a door is always there to be seen and clicked.
- */
+/** With `focus` (a wall tool in hand) joints and loose ends get nodes. Without `walls` only the door badges are drawn: a door is always there to click. */
 export function drawEdges(
   ctx: DrawContext,
   map: GridMap,
@@ -219,10 +201,7 @@ export function drawEdges(
   if (focus && walls) drawNodes(ctx, map, frame, palette);
 }
 
-/**
- * The nodes of the walls in range: every point where an edge ends, turns or branches, not where a
- * straight run just passes through.
- */
+/** Every point where an edge ends, turns or branches. */
 function drawNodes(ctx: DrawContext, map: GridMap, frame: Frame, palette: Palette) {
   const { cellPx } = frame;
   const across = new Map<string, number>();

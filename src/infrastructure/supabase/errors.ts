@@ -38,7 +38,6 @@ export function mapAuthError(error: unknown): AuthError {
   return 'unknown';
 }
 
-/** What a failure is when the request has no codes of its own: the connection, or anything else. */
 export function mapNetworkError(error: unknown): AccountError {
   return isNetworkError(error) ? 'network' : 'unknown';
 }
@@ -76,7 +75,7 @@ function mapStoreError(error: unknown): StoreError {
   return 'unknown';
 }
 
-/** `P0002` is a board that is not there, or one the person does not run: the same answer to both. */
+/** `P0002`: a board that is missing or that the person does not run, one answer for both. */
 export function mapBoardDeleteError(error: unknown): 'board_not_found' | 'network' | 'unknown' {
   if (isNetworkError(error)) return 'network';
   return field(error, 'code') === 'P0002' ? 'board_not_found' : 'unknown';
@@ -110,10 +109,7 @@ export function mapDossierError(error: unknown): DossierError {
   return 'unknown';
 }
 
-/**
- * Whatever refuses an invitation is the same answer, so that a token cannot be probed; only the gm
- * of the table, who needs no probing, is told the invitation is to their own.
- */
+/** One answer for every refusal, so a token cannot be probed; only the gm of that table is told it is their own. */
 export function mapInviteError(error: unknown): SeatError {
   if (field(error, 'code') === OWN_CAMPAIGN_CODE) return 'own_campaign';
   const mapped = mapSeatError(error);
@@ -122,7 +118,7 @@ export function mapInviteError(error: unknown): SeatError {
 
 export const mapCharacterError: (error: unknown) => CharacterStoreError = mapStoreError;
 
-/** What is refused to the person over a portrait is a character they do not see: the same as one that does not exist. */
+/** A portrait refusal means a character they do not see: same answer as a missing one. */
 export const mapPortraitError = (error: unknown): CharacterStoreError =>
   field(error, 'code') === '42501' ? 'not_found' : mapCharacterError(error);
 

@@ -21,10 +21,7 @@ import type { Edits, Refusal } from './useEdits';
 
 const DEFAULT_CLUE: Pick<Clue, 'sense' | 'feet'> = { sense: 'sight', feet: DEFAULT_CLUE_FEET };
 
-/**
- * The words a trap or a secret gives to whoever finds it, the sense that catches them and how far from the zone it
- * does. Without words there is no clue, so the sense and the distance wait, and are used when the words come.
- */
+/** Without words there is no clue, so the sense and distance are kept until words come. */
 export function ClueFields({ map, zone, put }: { map: GridMap; zone: Zone; put: Edits['put'] }) {
   const [waiting, setWaiting] = useState(DEFAULT_CLUE);
   useEffect(() => setWaiting(DEFAULT_CLUE), [zone.id]);

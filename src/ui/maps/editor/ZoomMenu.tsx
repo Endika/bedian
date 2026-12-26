@@ -8,7 +8,6 @@ type Props = {
   onFit(): void;
 };
 
-/** Closer, further and the whole plan; on a small screen, behind a button. */
 export function ZoomMenu({ cellPx, onStep, onFit }: Props) {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);

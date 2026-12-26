@@ -31,15 +31,11 @@ const WEAPON_CATEGORIES: Readonly<Record<string, WeaponCategory>> = {
   'martial-weapons': 'martial',
 };
 
-/**
- * Mistakes of the 5e-bits data against the SRD, by item id. The SRD lists the
- * hide armor with the medium armors.
- */
+/** Mistakes of the 5e-bits data against the SRD, by item id (the SRD lists hide armor as medium). */
 const CATEGORY_FIXES: Readonly<Record<string, { readonly from: string; readonly to: string }>> = {
   'hide-armor': { from: 'light-armor', to: 'medium-armor' },
 };
 
-/** Anything in one of these categories is also a tool. */
 const TOOL_CATEGORIES: readonly string[] = [
   'artisans-tools',
   'other-tools',
@@ -47,7 +43,6 @@ const TOOL_CATEGORIES: readonly string[] = [
   'musical-instruments',
 ];
 
-/** The Dexterity cap the SRD gives to each armor category. */
 const DEX_CAP: Readonly<Record<ArmorCategory, number | null>> = {
   light: null,
   medium: 2,

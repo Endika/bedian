@@ -2,13 +2,10 @@ import { assertRngRange, type Rng, RngRangeError } from '../../domain/shared/Rng
 
 const UINT32 = 2 ** 32;
 
-/** `crypto.getRandomValues`, injected so the edge values can be tested. */
+/** Injected so edge values can be tested. */
 export type FillRandomValues = (array: Uint32Array<ArrayBuffer>) => unknown;
 
-/**
- * An `Rng` over secure random 32 bit words. Words from the incomplete last block of the range are
- * thrown away and drawn again, so no value is more likely than another (a plain `%` would bias).
- */
+/** Words from the incomplete last block are drawn again, so there is no modulo bias. */
 export function cryptoRng(fillRandomValues: FillRandomValues): Rng {
   const word = new Uint32Array(1);
   return {

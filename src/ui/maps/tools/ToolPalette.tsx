@@ -22,7 +22,6 @@ import { ZoneTool } from './ZoneTool';
 const EDGE_HINT =
   'Arrastra sobre las líneas de la cuadrícula; el trazo sigue la primera dirección que tome.';
 
-/** What each tool does, said in the tooltip of the rail and in the status line at the foot of the plan. */
 const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   select: 'Toca una zona, una luz, una ficha o un objeto para editarlo; arrástralo para moverlo.',
   wall: EDGE_HINT,
@@ -42,7 +41,6 @@ const TOOL_HINTS: Readonly<Record<ToolId, string>> = {
   ambience: 'Arrastra por las casillas para pintar agua, niebla, lluvia o polvo.',
 };
 
-/** The id of the status line that says what the tool in hand does. */
 const TOOL_HINT_ID = 'map-tool-hint';
 
 const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
@@ -60,9 +58,8 @@ const WITH_OPTIONS: ReadonlySet<ToolId> = new Set([
 
 type Props = {
   settings: ToolSettings;
-  /** The name of the zone the zone tool is painting on, if any. */
   activeZone: string | null;
-  /** How many secret doors no find could reveal: no secret zone reaches them. */
+  /** Secret doors that no secret zone reaches, so no find could reveal them. */
   unfindable: number;
   onChange(settings: ToolSettings): void;
   onNewZone(): void;
@@ -83,10 +80,6 @@ function Choice({ label, pressed, onPick }: { label: string; pressed: boolean; o
   );
 }
 
-/**
- * The tools as a rail of icons down the side of the plan, each with its name, key and what it does in a
- * tooltip, and, for the tools that have options, a flyout beside the button in hand.
- */
 export function ToolPalette({
   settings,
   activeZone,

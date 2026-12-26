@@ -23,10 +23,7 @@ import type { Edits, Refusal } from './useEdits';
 
 const MAX_TRAP_DAMAGE_LENGTH = 24;
 
-/**
- * What happens to a creature of the party that walks into a trap: the saving throw it asks for, the damage and the
- * condition of a failed one, and whether it sets itself again. A trap with nothing here is only noticed.
- */
+/** A trap with nothing here is only noticed. */
 export function TrapFields({ map, zone, put }: { map: GridMap; zone: Zone; put: Edits['put'] }) {
   const { trap } = zone;
   const change = (patch: Partial<Trap>): Refusal =>

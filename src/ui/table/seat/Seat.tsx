@@ -57,7 +57,7 @@ type SeatProps = {
   campaignId: string;
   settingsPath: string;
   userId: string;
-  /** The quick game: no dossier, no scenes, and a map to pick when there is none. */
+  /** No dossier, no scenes, and a map to pick when there is none. */
   quick?: boolean;
 };
 

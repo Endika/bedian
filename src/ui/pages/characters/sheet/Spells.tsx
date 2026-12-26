@@ -10,7 +10,6 @@ import type { BlockProps, Casting, Change } from './blocks';
 const choiceLabel = ({ level, slot }: CastChoice): string =>
   slot ? `Lanzar con nivel ${level}` : level === 0 ? 'Lanzar' : 'Lanzar sin gastar espacio';
 
-/** What casting needs in the list: how each spell can be cast now, and whether it can be done yet. */
 type Castable = {
   readonly casting: Casting;
   readonly choices: ReadonlyMap<string, readonly CastChoice[]>;
@@ -72,7 +71,6 @@ function SpellList({
 }
 
 type Counted = SheetCounter & {
-  /** What one of them is called in the labels of the buttons. */
   readonly one: string;
 };
 
@@ -84,7 +82,6 @@ const slotCount = ({ key, level, total, left }: SlotPool): Counted => ({
   one: 'un espacio',
 });
 
-/** Something counted between rests: how much is left, and a button to spend one and another to get it back. */
 function Count({ of, change }: { readonly of: Counted; readonly change: Change }) {
   const { key, title, total, left, one } = of;
   const spend = (count: number) =>

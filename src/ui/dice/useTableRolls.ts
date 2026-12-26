@@ -17,7 +17,7 @@ import { useThrowQueue } from './useThrowQueue';
 
 const LOG_REFRESH_MS = 5000;
 
-/** How long a roll of a fight waits for its line, and a line for its roll, before each goes its own way. */
+/** How long a roll of a fight waits for its line, and a line for its roll. */
 const MATCH_WAIT_MS = 800;
 
 type Options = {
@@ -26,29 +26,23 @@ type Options = {
   isGm: boolean;
   /** Dice are thrown only where the board shows them; elsewhere the result goes straight to the log. */
   animates: boolean;
-  /** The lines of the record, and those that came while the person was looking. */
   events: readonly GameEvent[];
   fresh: readonly GameEvent[];
-  /** Whether the person looks from the game master's place. */
   asGm: boolean;
-  /** There is a fight at the table. */
   fighting: boolean;
-  /** The scenes of the board that wait to be told, by the roll of their attack. */
+  /** Keyed by the roll of their attack. */
   waiting: ReadonlySet<string>;
-  /** One of this person's own dice has landed. */
   onSettled(): void;
 };
 
-/** A roll to throw, and the die its line gives it when it is the d20 of an attack. */
 type ToThrow = { roll: RollMessage; die?: DieClaim };
 
 const shownAs = (roll: OpenRoll, die?: DieClaim): OpenRoll =>
   die ? { ...roll, actorTokenId: die.tokenId } : roll;
 
 /**
- * The rolls of a table: what the server lists, thrown for the table where the board shows it, and the
- * log they land in. What others rolled is thrown from the same seed; the d20 of an attack, whoever signs
- * it, is thrown from its line, so everybody who may read the line sees the same die land.
+ * Others' rolls are thrown from the same seed; the d20 of an attack is thrown from its line,
+ * so everybody who may read the line sees the same die land.
  */
 export function useTableRolls({
   campaignId,
@@ -70,9 +64,8 @@ export function useTableRolls({
   const hidden = useRef(false);
   const listedOnce = useRef(false);
   const missedLog = useRef(false);
-  // Rolls of a fight whose line has not come yet.
   const pending = useRef(new Map<string, { roll: RollMessage; since: number }>());
-  // Rolls on their way to the air: the die of an attack is owed until it is in the queue.
+  // The die of an attack is owed until it is in the queue.
   const delivering = useRef(new Set<string>());
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   const [gaveUp, setGaveUp] = useState<ReadonlySet<string>>(new Set());
@@ -85,7 +78,7 @@ export function useTableRolls({
   const latest = useRef({ claims, fighting, waiting, isGm });
   latest.current = { claims, fighting, waiting, isGm };
 
-  // The lines that promise a die whose roll has not been listed yet: the scene waits for it.
+  // A line may promise a die whose roll has not been listed yet.
   const owed = animates
     ? [...claims.attacks]
         .filter(
@@ -133,7 +126,6 @@ export function useTableRolls({
     }
   };
 
-  // What this person may read of the sealed rolls that are not thrown is kept for the log.
   const learn = async (rolls: readonly RollMessage[]) => {
     for (const roll of rolls) {
       if (secretsRef.current[roll.id] || !mayReadSecret(roll, userId, isGm)) continue;
@@ -142,7 +134,6 @@ export function useTableRolls({
     }
   };
 
-  // Where each roll goes: to the air, to the log, or to wait for the line that will tell what it is.
   const sort = (rolls: readonly RollMessage[]) => {
     const now = Date.now();
     const throws: ToThrow[] = [];
@@ -186,8 +177,7 @@ export function useTableRolls({
     await learn(logged);
   };
 
-  // Everyone's rolls, so a roll the gm reveals reaches the whole table; the secrets this person may read come with them.
-  // While one of this person's own dice is in the air the list waits: it would write the result into the log before it lands.
+  // The list waits while this person's die is in the air, or the log would show the result before it lands.
   const refreshLog = async () => {
     if (phaseRef.current !== 'idle') {
       missedLog.current = true;
@@ -203,8 +193,7 @@ export function useTableRolls({
     }
     if (!listed.ok) return;
     if (palette.ok) setColors(palette.value);
-    // What others rolled since the last listing is thrown here too, from the same seed. The first
-    // listing is the history of the table, and a tab that was hidden missed the throws: both only log.
+    // The first listing is history and a hidden tab missed the throws: both only log.
     const quiet = !listedOnce.current || hidden.current;
     listedOnce.current = true;
     hidden.current = false;
@@ -239,19 +228,17 @@ export function useTableRolls({
     document.addEventListener('visibilitychange', note);
     return () => document.removeEventListener('visibilitychange', note);
   }, []);
-  // A roll that came while a die was in the air is read once the die has landed.
   useEffect(() => {
     if (queue.phase !== 'idle' || !missedLog.current) return;
     missedLog.current = false;
     refreshLog();
   }, [queue.phase]);
 
-  // A line that comes tells what the rolls that wait are.
   useEffect(() => {
     if (pending.current.size > 0) settleWaiting();
   }, [claims, fighting]);
 
-  // A line that promises a die whose roll is not here yet asks for the rolls, and gives up waiting for it after a while.
+  // A line that promises a missing roll asks for the rolls, and stops waiting after a while.
   const wanted = owed.join();
   useEffect(() => {
     if (owed.length === 0) return;
@@ -280,7 +267,6 @@ export function useTableRolls({
     shakeSides: queue.shakeSides,
     thrown: queue.thrown,
     colors,
-    /** A die is in the air or waits, or one is on its way: a scene of the board waits for it. */
     held: queue.busy || owed.length > 0,
   };
 }

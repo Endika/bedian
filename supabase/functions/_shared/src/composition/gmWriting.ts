@@ -26,7 +26,6 @@ import { createSummaryHandler } from '../server/session/summaryHandler.ts';
 import type { Spend } from './aiSpend.ts';
 import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 
-/** What the model writes away from the game: the dossier of a campaign, its companions, its maps, the people of its places and what happened in a session. */
 export function composeWriting(deps: GmCompositionDeps, { writing }: Spend) {
   const { admin } = deps;
   const roles = createServerRoles(admin);

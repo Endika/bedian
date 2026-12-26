@@ -15,7 +15,6 @@ type Props = {
   portraits: Portraits | undefined;
 };
 
-/** The die in the air over the board, in the colour and with the piece of who throws it. */
 export function ThrownDie({ rolls, userId, seats, tokens, portraits }: Props) {
   const { dieColor } = useProfile();
   const { thrown, phase } = rolls;

@@ -23,13 +23,11 @@ import {
   sectionId,
 } from './sections';
 
-/** What a person has been in: the live errors of the fields and the way to tell that one was left. */
 export type LiveErrors = {
   error(itemId: string | null, field: string, path: string): string | null;
   touch(itemId: string | null, field: string): void;
 };
 
-/** What the last save found in the field, or else what its own rules say of it now. */
 export const fieldIssue = (
   issue: DossierIssue | null,
   live: LiveErrors,
@@ -47,7 +45,6 @@ function SecretMark() {
 const limitText = (spec: FieldSpec): string =>
   `${spec.required ? 'Obligatorio. ' : ''}Hasta ${spec.max} caracteres.`;
 
-/** One text field with its label, what it asks for and the problem `parseDossier` found in it, if it is this one. */
 export function TextField({
   id,
   spec,
@@ -105,11 +102,9 @@ type SectionProps = {
   items: readonly Item[];
   open: boolean;
   status: SectionStatus;
-  /** What is left in each item, in the order of `items`. */
   itemStatuses: readonly ItemStatus[];
-  /** The line under the name of each item card, in the order of `items`. */
+  /** In the order of `items`. */
   metas: readonly string[];
-  /** The one item whose card is open. */
   openId: string | null;
   onOpenItem(id: string | null): void;
   busy: boolean;
@@ -120,11 +115,10 @@ type SectionProps = {
   onAdd(): void;
   onRemove(id: string, index: number): void;
   onMove(id: string, by: -1 | 1, index: number): void;
-  /** What goes in the item before the text field of that name, such as the link that belongs next to it. */
+  /** Rendered before the text field of that name. */
   beforeField?: ((field: string, item: Item) => ComponentChildren) | undefined;
-  /** What stands in for the text fields of an item, when the section has an editor of its own for it. */
+  /** Replaces the text fields when the section has its own editor. */
   fieldsOf?: ((item: Item, name: string, index: number) => ComponentChildren) | undefined;
-  /** What goes in the item after its text fields. */
   afterFields?: ((item: Item, name: string) => ComponentChildren) | undefined;
 };
 

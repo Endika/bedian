@@ -3,12 +3,10 @@ import { silentTelemetry, type Telemetry } from '../../server/telemetry/Telemetr
 import { posthogCapture } from './posthogCapture.ts';
 
 type Options = {
-  /** Without a key nothing is measured. */
   key: string | undefined;
-  /** The function that reports. */
   source: string;
   send: typeof fetch;
-  /** Keeps the function alive until the event is sent, after it has answered. */
+  /** Keeps the function alive after it has answered, until the event is sent. */
   waitUntil(sending: Promise<unknown>): void;
 };
 

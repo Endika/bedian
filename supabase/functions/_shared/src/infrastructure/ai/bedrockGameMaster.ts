@@ -23,7 +23,7 @@ const toolSpec = (tool: GmTool) => ({
 
 const textBlock = (block: ContextBlock) => ({ text: block.content });
 
-/** The cacheable prefix goes to `system` and ends in a cache point; the rest is the one user message. */
+/** The cacheable prefix goes to `system` and ends in a cache point. */
 function converseBody(
   config: BedrockConfig,
   context: readonly ContextBlock[],
@@ -88,7 +88,6 @@ function readTurn(payload: unknown, model: string, role: TurnRole): GameMasterRe
   return { ok: true, turn };
 }
 
-/** A game master that asks Amazon Bedrock, through the Converse API with a signed request. */
 export function createBedrockGameMaster(
   config: BedrockConfig,
   fetchUrl: BedrockFetch,

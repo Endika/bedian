@@ -16,9 +16,7 @@ function hours(value: number): string {
 
 type Props = {
   entry: CatalogEntry;
-  /** This card is the one being prepared. */
   preparing: boolean;
-  /** Some card is being prepared: no other may start. */
   locked: boolean;
   error: string | null;
   onPrepare(): void;

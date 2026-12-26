@@ -12,12 +12,11 @@ type Options = {
   version: number;
 };
 
-/** What is written and not saved, kept in this browser, and what was left from the last time. */
 export function useKeptDraft({ campaignId, userId, opened, draft, dirty, version }: Options) {
   const drafts = useMemo(() => createDossierDraftStore(browserStorage(), userId), [userId]);
   const [offered, setOffered] = useState(() => drafts.load(campaignId));
   const [kept, setKept] = useState(true);
-  /** The dossier as it was opened or last saved: a draft that says the same is not kept. */
+  /** A draft that says the same as this is not kept. */
   const baseline = useRef(opened);
 
   useEffect(() => {
@@ -28,9 +27,7 @@ export function useKeptDraft({ campaignId, userId, opened, draft, dirty, version
   }, [offered, dirty, draft, version, drafts, campaignId]);
 
   return {
-    /** What was left unsaved the last time, while nobody has said what to do with it. */
     offered,
-    /** Whether the browser lets the draft be kept. */
     kept,
     settle: () => setOffered(null),
     clear: () => drafts.clear(campaignId),

@@ -228,7 +228,7 @@ fieldset.tool-group {
   color: var(--color-text-muted);
 }
 
-/* Guardar with nothing to save: a quiet word in the bar, not a button asking to be pressed. */
+/* Guardar with nothing to save is quiet, not a button asking to be pressed. */
 .tool-quiet,
 .tool-quiet[aria-disabled='true'] {
   border-color: transparent;
@@ -491,7 +491,7 @@ fieldset.tool-group {
   background: repeating-linear-gradient(45deg, transparent 0 4px, var(--color-line) 4px 6px);
 }
 
-/* The editor takes the whole window: the plan is the page, the app header steps aside, and the controls float on the plan. */
+/* The editor takes the whole window. */
 :root:has(.map-editor) .shell-header {
   display: none;
 }
@@ -554,7 +554,6 @@ fieldset.tool-group {
   outline-offset: -3px;
 }
 
-/* Everything that floats on the plan shares one surface: opaque parchment or charcoal, a gold hairline, a soft shadow. */
 .map-topbar,
 .map-rail,
 .map-options,
@@ -569,7 +568,6 @@ fieldset.tool-group {
   box-shadow: var(--float-shadow);
 }
 
-/* One row: where you are on the left, history and zoom in the middle, the panels and Guardar on the right. */
 .map-topbar {
   position: absolute;
   inset: var(--float-gap) var(--float-gap) auto;
@@ -746,7 +744,6 @@ main .map-back:not(.cta) {
   text-align: center;
 }
 
-/* Tooltips: the name and the key of each icon, on hover or keyboard focus. */
 [data-tip]::after {
   content: attr(data-tip);
   position: absolute;
@@ -866,7 +863,7 @@ main .map-back:not(.cta) {
   background: var(--color-gold);
 }
 
-/* The options of the tool in hand fly out beside its button, from its row of the rail down. */
+/* The options fly out beside their tool's button. */
 .map-options {
   --rail-top: calc(var(--float-gap) * 2 + var(--topbar-height));
   --flyout-top: var(--rail-top);
@@ -886,7 +883,7 @@ main .map-back:not(.cta) {
   overflow: auto;
 }
 
-/* Tall options climb back up the rail rather than run off the foot of the plan. */
+/* Tall options climb up the rail rather than run off the foot. */
 .map-options:has(.token-tool),
 .map-options:has(.prop-tool) {
   top: var(--rail-top);
@@ -920,7 +917,6 @@ main .map-back:not(.cta) {
   font-size: 0.9375rem;
 }
 
-/* What the tool in hand does, in one quiet line at the foot of the plan. */
 .map-status {
   position: absolute;
   bottom: var(--float-gap);
@@ -974,7 +970,7 @@ main .map-back:not(.cta) {
   border: 2px solid var(--color-action);
 }
 
-/* The panels stand under the bar and never past the foot of the plan: the head stays, the body scrolls, with a shadow at an edge that has more. */
+/* The head stays and the body scrolls, with a shadow at an edge that has more. */
 .floating-panel {
   position: absolute;
   top: calc(var(--float-gap) * 2 + var(--topbar-height));
@@ -1150,7 +1146,7 @@ main .map-back:not(.cta) {
   padding: 0;
 }
 
-/* Docked down the right side at a fixed width; the plan is fitted and scrolled clear of it. */
+/* The plan is fitted and scrolled clear of it. */
 .inspector {
   position: absolute;
   top: calc(var(--float-gap) * 2 + var(--topbar-height));
@@ -1267,7 +1263,6 @@ main .map-back:not(.cta) {
   display: none;
 }
 
-/* Tablets and phones: the rail and the minimap shrink, and the inspector is a sheet from the bottom. */
 @media (max-width: 63.99rem) {
   .map-editor {
     --float-gap: var(--space-2);
@@ -1330,7 +1325,6 @@ main .map-back:not(.cta) {
   }
 }
 
-/* From a tablet down, the zoom folds into a menu under one button. */
 @media (max-width: 48rem) {
   .map-topbar {
     gap: var(--space-2);
@@ -1367,7 +1361,6 @@ main .map-back:not(.cta) {
   }
 }
 
-/* Phones: the bar takes two rows, and the rail runs along the bottom. */
 @media (max-width: 36rem) {
   .map-editor {
     --topbar-height: 6.25rem;
@@ -1428,7 +1421,7 @@ main .map-back:not(.cta) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* Focusing a tool far along the rail must not slide the plan and the flyout sideways. */
+  /* Focusing a tool far along the rail must not slide the plan sideways. */
   .map-stage {
     overflow: hidden;
     overflow: clip;
@@ -1490,7 +1483,7 @@ main .map-back:not(.cta) {
   width: 100%;
 }
 
-/* The calibrator covers the plan: the picture on the left, the controls on the right or, on a tablet held upright, below. The actions stay in view at the foot of the controls. */
+/* The actions stay in view at the foot of the controls. */
 .calibrator {
   position: absolute;
   inset: 0;

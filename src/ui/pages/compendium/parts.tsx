@@ -38,7 +38,7 @@ export function Breadcrumb({ trail }: { trail: readonly Crumb[] }) {
   );
 }
 
-/** Label and value pairs; a null value leaves the pair out. */
+/** A null value leaves the pair out. */
 export function Facts({
   facts,
 }: {
@@ -73,25 +73,22 @@ function Illustration({ url, large }: { url: string | null; large?: boolean | un
   );
 }
 
-/** The illustration of a piece of equipment, nothing at all when it has none. The name is always next to it, so it says nothing of its own. */
+/** The name is always next to it, so the picture is decoration. */
 export function EquipmentImage({ itemId, large }: { itemId: string; large?: boolean }) {
   const { illustrations } = useServices();
   return <Illustration url={illustrations.equipment(itemId)} large={large} />;
 }
 
-/** The illustration of a magic item, nothing at all when it has none. */
 export function MagicItemImage({ itemId, large }: { itemId: string; large?: boolean }) {
   const { illustrations } = useServices();
   return <Illustration url={illustrations.magicItem(itemId)} large={large} />;
 }
 
-/** The illustration of a spell, nothing at all when it has none. */
 export function SpellImage({ spellId, large }: { spellId: string; large?: boolean }) {
   const { illustrations } = useServices();
   return <Illustration url={illustrations.spell(spellId)} large={large} />;
 }
 
-/** The illustration of a monster, nothing at all when it has none. */
 export function CreatureImage({ monsterId, large }: { monsterId: string; large?: boolean }) {
   const { illustrations } = useServices();
   return <Illustration url={illustrations.creature(monsterId)} large={large} />;

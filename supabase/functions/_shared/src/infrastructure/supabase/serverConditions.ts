@@ -3,7 +3,7 @@ import { CONCENTRATING, RAGING, SURRENDERED } from '../../domain/board/tokenCond
 import type { ConditionCatalog } from '../../server/board/ports.ts';
 import type { RuleProfiles } from './ruleProfiles.ts';
 
-/** The conditions of the rule profiles the server knows; exhaustion is left out, as a token counts its levels apart. After them come the surrender, the rage and the concentration. */
+/** Exhaustion is left out, as a token counts its levels apart. */
 export const createServerConditions = (profiles: RuleProfiles): ConditionCatalog => ({
   async idsOf(profileId) {
     const profile = await profiles.load(profileId);

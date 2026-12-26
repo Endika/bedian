@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 
-/** Whether any of the element is on the screen now; with no IntersectionObserver it always is. */
+/** Always true without IntersectionObserver. */
 export function useOnScreen<T extends Element>() {
   const ref = useRef<T>(null);
   const [onScreen, setOnScreen] = useState(true);

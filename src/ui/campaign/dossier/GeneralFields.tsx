@@ -2,7 +2,6 @@ import type { Desk } from './desk';
 import { fieldIssue, TextField } from './SectionEditor';
 import { fieldId, GENERAL_FIELDS } from './sections';
 
-/** What the dossier says of the whole campaign, before its items. */
 export function GeneralFields({ desk: { draft, busy, issue, live, change } }: { desk: Desk }) {
   return (
     <fieldset class="section dossier-general">

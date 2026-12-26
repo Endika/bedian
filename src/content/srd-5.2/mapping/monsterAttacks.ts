@@ -21,7 +21,6 @@ const NUMBERS: Readonly<Record<string, number>> = {
   cinco: 5,
   seis: 6,
 };
-/** "un ataque", "tres ataques", "y uno con", "dos veces": a number that counts attacks. */
 const ATTACKS_NAMED = /\b(un|uno|dos|tres|cuatro|cinco|seis)(?= ataques?\b| con | veces\b)/gu;
 const ALTERNATIVE = / o (?:realiza|hace|emplea|utiliza) /u;
 
@@ -29,7 +28,7 @@ const ALSO = ' más ';
 
 const metres = (text: string): number => Number(text.replace(',', '.'));
 
-/** "1d8 + 2" is "1d8+2" and "1d6 − 1" is "1d6-1"; a fixed amount keeps its figure. */
+/** "1d6 − 1" becomes "1d6-1"; a fixed amount keeps its figure. */
 const diceOf = (shown: string | undefined, amount: string): string =>
   shown === undefined ? amount : shown.replaceAll(/\s/gu, '').replace('−', '-');
 
@@ -43,11 +42,7 @@ function damageClause(glossary: Glossary): RegExp {
   );
 }
 
-/**
- * The damage a text states from its start: "7 (1d8 + 3) de daño cortante más 2 (1d4) de daño de
- * fuego". It stops at the first thing that is not a plain amount of damage, so an extra amount
- * that depends on a condition ("… si la tirada de ataque tenía ventaja") is not part of it.
- */
+/** Stops at the first thing that is not a plain amount, so conditional extra damage is left out. */
 export function damageFrom(text: string, glossary: Glossary): MonsterDamage[] {
   const clause = damageClause(glossary);
   const idOf = new Map(
@@ -104,11 +99,7 @@ function rangeOf(kind: string, reach: string): Omit<MonsterAttack, 'bonus' | 'da
       };
 }
 
-/**
- * The attack an action describes ("Tirada de ataque cuerpo a cuerpo: +4, …"); null if it is none
- * or its distances are unreadable. A hit that does no damage ("tendrá el estado de agarrado") has
- * an empty `damage`.
- */
+/** Null if not an attack or its distances are unreadable. A hit with no damage has an empty `damage`. */
 export function attackFrom(description: string, glossary: Glossary): MonsterAttack | null {
   const head = ATTACK_HEAD.exec(description);
   if (head === null) {
@@ -119,7 +110,7 @@ export function attackFrom(description: string, glossary: Glossary): MonsterAtta
   return range === null ? null : { ...range, bonus: Number(head[2]), damage };
 }
 
-/** The saving throw an entry asks for ("Tirada de salvación de Destreza: CD 13, …"); null if it asks for none. */
+/** Null when the entry asks for none. */
 export function saveFrom(description: string, glossary: Glossary): MonsterSave | null {
   const head = SAVE_HEAD.exec(description);
   if (head === null) {
@@ -143,11 +134,7 @@ export function saveFrom(description: string, glossary: Glossary): MonsterSave |
   };
 }
 
-/**
- * The attacks of the Multiattack action that its first sentence names: "un ataque de mordisco y
- * dos con sus garras" is 3. Of two ways to attack ("… o realiza dos ataques …") the larger counts.
- * It is 1 when there is no Multiattack or the sentence names no number.
- */
+/** From the first sentence of Multiattack; of two ways to attack the larger counts. 1 when it names no number. */
 export function attacksPerActionFrom(description: string | undefined): number {
   const sentence = (description ?? '').split('. ')[0] as string;
   const counts = sentence

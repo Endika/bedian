@@ -24,7 +24,6 @@ type Props = {
   pending: readonly DossierPending[];
   dirty: boolean;
   draftKept: boolean;
-  /** The last thing that was done. */
   heard: string;
   save: ReturnType<typeof useDossierSave>;
   maps: ReturnType<typeof useMapGeneration>;
@@ -32,7 +31,6 @@ type Props = {
   onGoTo(entry: DossierPending): void;
 };
 
-/** What the dossier lacks, how the work on it goes and the button that saves it. */
 export function SaveBar({
   bar,
   draft,

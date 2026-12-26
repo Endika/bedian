@@ -35,7 +35,6 @@ type Inputs = {
   seen: View;
   screen: Size;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
@@ -43,10 +42,8 @@ type Stroke = { cells: Cell[]; last: Cell };
 type Origin = { left: number; top: number };
 
 /**
- * The game master's fog brush: a square that paints cells of what the party remembers, either hiding
- * them again (`cover`) or making them explored (`reveal`). The cells stay marked until the server has taken them, so a refused stroke is not painted again by hand. A stroke is gathered while the pointer
- * drags, or with the keyboard (arrows move the cursor, Space marks, Enter applies), and sent in one go
- * when it ends, so the board is only asked once.
+ * Cells stay marked until the server takes them, so a refused stroke is not painted again. One request per stroke.
+ * `cover` hides cells of what the party remembers, `reveal` makes them explored.
  */
 export function useFogBrush({ board, view, scene, isGm, seen, screen, control, focusMap }: Inputs) {
   const { board: gateway } = useServices();
@@ -117,11 +114,9 @@ export function useFogBrush({ board, view, scene, isGm, seen, screen, control, f
       held.current = null;
       setMarked([]);
     },
-    /** Whether a stroke is under way, so that the drag and the drop are its own. */
     busy: () => held.current !== null,
   };
 
-  /** Shows where the brush would paint, under the pointer. */
   function hover(event: PointerEvent, origin: Origin) {
     if (!active || event.pointerType === 'touch') return;
     const cell = cellUnder(
@@ -144,7 +139,6 @@ export function useFogBrush({ board, view, scene, isGm, seen, screen, control, f
     control.say(fogMarkedMessage(next.length));
   }
 
-  /** The keys of the brush: arrows move it, Space marks, Enter applies and Escape clears the marks, then leaves. */
   function onKeyDown(event: KeyboardEvent): boolean {
     if (!active) return false;
     const step = arrowStep(event.key);
@@ -187,7 +181,6 @@ export function useFogBrush({ board, view, scene, isGm, seen, screen, control, f
     size,
     hasFog,
     marked,
-    /** The cells the brush would paint where it is. */
     under: active && at ? footprint(at) : [],
     toggle,
     setMode,

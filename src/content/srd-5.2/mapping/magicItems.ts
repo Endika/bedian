@@ -33,7 +33,6 @@ const CATEGORY_BY_TYPE: ReadonlyMap<string, MagicItemCategoryId> = new Map([
 
 export type ConcreteRarity = Exclude<MagicItemRarity, 'varies'>;
 
-/** The rarities a single item or version can have, from the common to the artifact. */
 export const CONCRETE_RARITIES = [
   'common',
   'uncommon',
@@ -52,10 +51,9 @@ const RARITY_BY_NAME: ReadonlyMap<string, ConcreteRarity> = new Map([
   ['Artifact', 'artifact'],
 ]);
 
-/** Some versions state their bonus in the rarity: "Uncommon (+1)" is "Uncommon". */
+/** "Uncommon (+1)" is "Uncommon". */
 const withoutBonus = (rarity: string): string => rarity.split(' (')[0] as string;
 
-/** The rarity of an item that comes in several, in the data and in the profile. */
 const VARIABLE_RARITY = 'Rarity Varies';
 
 export function mapMagicItemCategories(glossary: Glossary): MagicItemCategory[] {
@@ -85,7 +83,7 @@ function rarityOf(raw: RawMagicItem, variants: readonly MagicItemVariant[]): Mag
   return concreteRarity(raw.index, raw.rarity.name);
 }
 
-/** The type line of the text: "Weapon (Longsword)" is the type "Weapon" and the base "Longsword". */
+/** "Weapon (Longsword)" is type "Weapon" and base "Longsword". */
 function parseTypeLine(raw: RawMagicItem): { readonly type: string; readonly base: string | null } {
   const line = raw.desc[0] as string;
   const open = line.indexOf(' (');
@@ -106,7 +104,6 @@ function categoryOf(raw: RawMagicItem, type: string): MagicItemCategoryId {
   return category;
 }
 
-/** "Chain Mail" is the item "chain-mail". */
 const slug = (name: string): string => name.toLowerCase().replaceAll(' ', '-');
 
 function baseOf(
@@ -215,7 +212,7 @@ export function mapMagicItem(
   };
 }
 
-/** Every magic item without its versions, by id; the versions are inside the item they belong to. */
+/** Versions are inside the item they belong to. */
 export function mapMagicItems(
   raw: readonly RawMagicItem[],
   itemIds: ReadonlySet<string>,
@@ -229,7 +226,7 @@ export function mapMagicItems(
     .sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
 
-/** Refuses a Spanish text of an item or version the data does not have: the data changed. */
+/** Throws when the data no longer has a translated item or version. */
 export function assertMagicItemTextsUsed(
   raw: readonly RawMagicItem[],
   glossary: Glossary,
@@ -258,7 +255,7 @@ export function assertMagicItemTextsUsed(
   }
 }
 
-/** Refuses a fix for an item that does not need it: the data changed. */
+/** Refuses a fix for an item that does not need it. */
 export function assertMagicItemFixesUsed(raw: readonly RawMagicItem[], fixes: ClassFixes): void {
   const limited = new Set(
     raw.filter((item) => item['limited-to'] !== undefined).map(({ index }) => index),

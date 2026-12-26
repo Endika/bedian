@@ -37,24 +37,22 @@ import { CustomAttackForm, CustomSaveForm } from './CustomActs';
 import { Entries } from './Entries';
 import { AttackTargets, SaveTargets } from './Targets';
 
-/** What the menu of a creature in turn offers the game master to do with it. */
 export type ActsRequest = {
   kind: 'attack' | 'save';
   token: BoardToken;
   tokens: readonly BoardToken[];
   unit: DistanceUnit;
-  /** The size of the map and the feet of a cell of it. */
+  /** In cells and feet per cell. */
   map: AreaMap;
-  /** Where an area is put on the board: the menu hides while it is, and the form is told where it was put. */
+  /** The menu hides while an area is being put on the board. */
   area: {
     picking: boolean;
     begin(label: string, request: AreaPickRequest, done: (place: AreaPlace) => void): void;
   };
-  /** What went wrong with the last thing asked, in Spanish. */
+  /** In Spanish. */
   error: string | null;
-  /** Asks for the act; the menu closes and says `describe(answer)` once the server did it. */
+  /** The menu closes and says `describe(answer)` once the server did it. */
   run(act: Act, describe: (done: Acted) => string): Promise<void>;
-  /** Back to the entries of the menu. */
   onCancel(): void;
 };
 
@@ -73,7 +71,6 @@ const legendOf = (kind: ActsRequest['kind'], stage: Stage): string => {
   return attacks ? ATTACK_WITH : SAVE_WITH;
 };
 
-/** The entries of the stat block of the creature, or what to make up on the spot, and then who it is done to: inside the menu of the token. */
 export function ActsPanel(request: ActsRequest) {
   const { kind, token, tokens, unit, map, error, run, onCancel } = request;
   const stat = useStatBlock(token.monsterId);

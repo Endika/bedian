@@ -17,10 +17,10 @@ type Options = {
   onEnd(end: StrokeEnd): void;
 };
 
-/** The stroke of the pointer over the plan, which is on the map only when it ends. */
+/** The stroke is applied to the map only when it ends. */
 export function useStroke({ onPick, onEnd }: Options) {
   const [shown, setShown] = useState<Stroke | null>(null);
-  /** The same stroke, for the events that come before the next render. */
+  /** For events that come before the next render. */
   const live = useRef<Stroke | null>(null);
 
   const put = (stroke: Stroke | null) => {

@@ -14,10 +14,7 @@ export type LibraryMapRow = {
 
 const COLUMNS = 'id, name, schema_version, data, background_asset_id, updated_at';
 
-/**
- * The slice of a service-role Supabase client that reads the map libraries. It bypasses row level
- * security, so the owner must be named in every query, as `createServerMapLibrary` does.
- */
+/** Bypasses RLS: the owner must be named in every query. */
 export type ServerMapApi = {
   from(table: 'maps'): {
     select(columns: typeof COLUMNS): {

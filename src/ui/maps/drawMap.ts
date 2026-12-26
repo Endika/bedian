@@ -18,7 +18,7 @@ import { fillScaled } from './tileKit';
 
 const TERRAINS: readonly Exclude<Terrain, 'normal'>[] = ['difficult', 'water', 'impassable'];
 
-/** The mark each terrain keeps on every cell, so that it reads without colour: hatching, two waves, a cross. */
+/** So terrain reads without colour. */
 function terrainMark(ctx: DrawContext, terrain: Terrain, x: number, y: number, size: number) {
   if (terrain === 'impassable') {
     ctx.moveTo(x + 4, y + 4);
@@ -46,7 +46,6 @@ const MARK_COLOUR: Readonly<Record<Exclude<Terrain, 'normal'>, keyof Palette>> =
   impassable: 'impassableDetail',
 };
 
-/** Calls `visit` for each cell in the range that has `terrain`, and for which `only` holds. */
 function eachOf(
   map: GridMap,
   range: Window,
@@ -62,16 +61,12 @@ function eachOf(
   }
 }
 
-/** The materials that already look like hard going, where the hatching of difficult terrain would only dirty them. */
+/** Hatching would only dirty materials that already look like hard going. */
 const SLOW_LOOKING = new Set<Material | null>(['ice', 'snow', 'shallow']);
 
-/** How much of its mark difficult terrain keeps over those materials. */
 const SOFT_MARK_ALPHA = 0.3;
 
-/**
- * The texture of each terrain on the cells that have no material, then the materials with their soft
- * edges, then the mark each terrain keeps on all of its cells so that it reads without colour.
- */
+/** Every terrain cell keeps its mark, so it reads without colour. */
 function drawTerrain(
   ctx: DrawContext,
   map: GridMap,
@@ -121,14 +116,14 @@ function drawTerrain(
   }
 }
 
-/** How much of the texture of a terrain shows over a picture: enough to read it, not enough to hide the drawing. */
+/** Enough to read it, not enough to hide the drawing. */
 const TERRAIN_OVER_PICTURE = 0.55;
 
-/** With a picture under it the grid gets a light case so that it reads on dark and on light drawings alike. */
+/** A light case so the grid reads on dark and light drawings alike. */
 const GRID_CASE_WIDTH = 3;
 const GRID_CASE_ALPHA = 0.4;
 
-/** Draws the picture over the cells of the range, scaled so that its grid lines are the lines of the map. */
+/** Scaled so the picture's grid lines are the map's. */
 function drawBackground(ctx: DrawContext, map: GridMap, frame: Frame, layer: BackgroundLayer) {
   const { cellPx } = frame;
   const { column0, column1, row0, row1 } = frame.range;
@@ -142,11 +137,11 @@ function drawBackground(ctx: DrawContext, map: GridMap, frame: Frame, layer: Bac
   ctx.restore();
 }
 
-/** Whether the walls and windows of the map are drawn, on the same terms as its grid; the doors always are. */
+/** Doors are always drawn. */
 export const isWallsDrawn = (map: GridMap, background: BackgroundLayer | null): boolean =>
   background === null || map.wallsShown;
 
-/** Whether the grid of the map is drawn: always without a picture, as then there is nothing else to see, and as the map says with one. */
+/** Always drawn without a picture, as there is nothing else to see. */
 export const isGridDrawn = (map: GridMap, background: BackgroundLayer | null): boolean =>
   background === null || map.gridShown;
 
@@ -175,10 +170,7 @@ function drawGrid(ctx: DrawContext, frame: Frame, palette: Palette, cased: boole
   ctx.stroke();
 }
 
-/**
- * By night the remembered cells are told from the unexplored by their lines alone: over the fog, only on
- * the cells `shade` marks as remembered, the grid (when `withGrid`), the walls (when `withWalls`) and the doors in the muted colour of the memory.
- */
+/** By night only these lines tell remembered cells from unexplored ones. */
 export function drawMemoryTrace(
   ctx: DrawContext,
   map: GridMap,
@@ -213,14 +205,12 @@ export function drawMemoryTrace(
   ctx.restore();
 }
 
-/** A zone label may start this many cells to the left of a part being redrawn and reach into it. */
+/** In cells: a label starting this far left can reach into a redrawn part. */
 const LABEL_REACH = 4;
 
 /**
- * The still layers of the map, for the cells of the frame: the textured ground, the terrain, the props (a rug first, on the ground), the zones,
- * the picture under the grid when the map has one, the grid and the walls with their doors and windows. It is drawn into a cache and only redrawn when
- * one of them, the zoom, the colours or the layer in hand change; see `refreshOf`. With `part`, only
- * those cells are cleared and drawn again, clipped to them. With `edgeFocus`, the walls come forward.
+ * Drawn into a cache and redrawn only when a layer, the zoom, the colours or the layer in hand change (see `refreshOf`).
+ * With `part`, only those cells are redrawn.
  */
 export function drawStill(
   ctx: DrawContext,

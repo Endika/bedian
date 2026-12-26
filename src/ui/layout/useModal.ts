@@ -3,10 +3,7 @@ import { useEffect, useRef } from 'preact/hooks';
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-/**
- * Makes a box modal for the keyboard: the focus starts on `first`, stays inside while the box is there and goes
- * back to where it was when it leaves; Escape cancels. The box has at least one control.
- */
+/** The focus starts on `first`, is trapped and then restored; Escape cancels. The box needs at least one control. */
 export function useModal(first: RefObject<HTMLElement | null>, onCancel: () => void) {
   const box = useRef<HTMLDivElement>(null);
 

@@ -12,20 +12,17 @@ import {
 import './attackPicker.css';
 
 type Props = {
-  /** The attack already chosen, when the person is choosing the target. */
+  /** Set while choosing the target. */
   attack: AttackChoice | null;
   attacks: readonly AttackChoice[];
   targets: readonly TargetChoice[];
   onAttack(attack: AttackChoice): void;
   onTarget(attack: AttackChoice, target: TargetChoice): void;
-  /** Goes back to the attacks, or leaves when there is nothing to go back to. */
   onBack(): void;
   onLeave(): void;
-  /** Whether going back leads to the list of attacks. */
   canGoBack: boolean;
 };
 
-/** Under the bar of the turn: the attacks of the sheet, and then the creatures that may be attacked, with how far each is. */
 export function AttackPicker({
   attack,
   attacks,

@@ -4,7 +4,7 @@ import type { GameActor } from '../../application/gamelog/GameEvent';
 import { useServices } from '../services/ServicesProvider';
 import type { GameLogView } from './useGameLog';
 
-/** The record of the table in lines. A hidden roll that this reader may read (the gm for the gm's, the roller for their own) is shown open to them. */
+/** A hidden roll this reader may read (the gm the gm's, the roller their own) is shown open to them. */
 export function useChatLines(
   events: GameLogView['events'],
   whoOf: (actor: GameActor) => string,

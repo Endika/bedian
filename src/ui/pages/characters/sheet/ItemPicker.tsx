@@ -3,7 +3,7 @@ import type { AddableItem, Addables } from '../../../../application/character/sh
 import type { RuleProfile } from '../../../../domain/rules/RuleProfile';
 import { SelectField } from '../controls';
 
-/** Picks an item of the catalogue, or a spell, by words of its name; what is picked stays in the list whatever is searched next. */
+/** What is picked stays in the list whatever is searched next. */
 export function ItemPicker({
   id,
   label,
@@ -14,13 +14,11 @@ export function ItemPicker({
   value,
   onChange,
 }: {
-  /** What the ids of the fields start with. */
   readonly id: string;
   readonly label: string;
   readonly searchLabel: string;
   readonly empty: string;
   readonly profile: RuleProfile;
-  /** Which ones there are for the words typed. */
   readonly find: (profile: RuleProfile, query: string) => Addables;
   readonly value: AddableItem | null;
   readonly onChange: (item: AddableItem | null) => void;

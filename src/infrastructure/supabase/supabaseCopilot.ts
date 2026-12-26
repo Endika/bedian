@@ -23,7 +23,7 @@ export type SupabaseCopilotApi = {
   functions: { invoke(name: 'gm', options: { body: object }): Reply<unknown> };
   rpc(fn: 'discard_gm_proposal', args: { p_id: string }): Reply<boolean>;
   rpc(fn: 'export_gm_proposals' | 'export_table_narrations'): Reply<unknown>;
-  /** Row level security decides what comes back: proposals only to a gm. */
+  /** RLS gives proposals only to a gm. */
   from(table: 'gm_proposals'): {
     select(columns: typeof PROPOSAL_COLUMNS): {
       eq(

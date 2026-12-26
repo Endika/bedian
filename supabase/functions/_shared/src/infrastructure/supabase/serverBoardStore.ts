@@ -55,10 +55,7 @@ export type BoardRow = {
 const BOARD_COLUMNS =
   'id, campaign_id, version, schema_version, background_asset_id, board_secrets(data), campaigns!boards_campaign_id_fkey(profile_id, active_board_id)';
 
-/**
- * The slice of a service-role Supabase client it uses. It bypasses row level security, so it must
- * only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerBoardApi = {
   from(table: 'boards'): {
     select(columns: typeof BOARD_COLUMNS): {
@@ -238,7 +235,7 @@ export type ServerBoardApi = {
 
 const MARK_COLUMNS = 'zone_id, token_id, score, dc, found, cells';
 
-/** A step on a zone that warns has no score and no difficulty: it is a mark, but not of a check. */
+/** A warning zone's step is a mark with no score or difficulty. */
 type MarkRow = {
   zone_id: string;
   token_id: string;

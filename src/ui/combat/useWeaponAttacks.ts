@@ -19,10 +19,7 @@ type Read = Attacks & { characterId: string };
 const LOADING: Attacks = { sheet: 'loading', choices: [] };
 const FAILED: Attacks = { sheet: 'failed', choices: [] };
 
-/**
- * The attacks of the sheet of a character, read again whenever `turn` or `sheetSaved` change and when the table is told
- * something, as what they hold may have changed meanwhile. Its homebrew items count as the table decided. `own` says whether the sheet is the person's own or one cast at a table they run.
- */
+/** Read again when `turn` or `sheetSaved` change and when the table signals. `own`: the person's sheet, not one cast at a table they run. */
 export function useWeaponAttacks(
   campaignId: string,
   characterId: string | null,

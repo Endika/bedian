@@ -52,22 +52,19 @@ type Props = {
   campaignId: string;
   userId: string;
   stored: Dossier | null;
-  /** What the form starts with: `stored`, linked as far as its texts allow. */
+  /** `stored`, linked as far as its texts allow. */
   opened: Dossier | null;
-  /** The paths of the links `opened` has that `stored` has not. */
+  /** Paths of the links `opened` has and `stored` does not. */
   linked: readonly string[];
-  /** Why a dossier that could have been linked was not. */
   linkSkipped: LinkedDossier['skipped'];
-  /** The paths of the links to places that were gone and were taken out of `stored` on reading. */
+  /** Paths of the links to places that were gone, removed from `stored` on reading. */
   cleaned: readonly string[];
   version: number;
-  /** What is stored cannot be read: the form starts empty and saving replaces it. */
+  /** The stored dossier cannot be read: the form starts empty and saving replaces it. */
   unreadable: boolean;
-  /** Reads the dossier again, dropping what is on the screen. */
   reload(): void;
-  /** The place editor to open, by its key, for who comes back from its map. */
+  /** Key of the place editor to open for someone coming back from its map. */
   returnTo: string | undefined;
-  /** Puts the focus on the title of the page. */
   focusTitle(): void;
 };
 
@@ -166,7 +163,7 @@ export function DossierEditor({
   useStickyOffsets(bar, chips, writing);
   useScrollFocusedFieldClear();
 
-  // It waits for a save under way, which puts what it saved back in the form, and for an open question.
+  // Waits for a save under way, which puts what it saved back in the form, and for an open question.
   useEffect(() => {
     if (completion === null || saving || waiting) return;
     const { dossier, ...did } = mergeCompletion(completion.sent, draft, completion.completed);
@@ -186,7 +183,6 @@ export function DossierEditor({
 
   const creatures = () => creaturesOrNone(async () => (await compendium.monsters()).entries);
 
-  /** Puts in the form a dossier that comes from outside, linked by its texts. */
   const load = (result: LinkedDossier, message: string) => {
     setWriting(true);
     setOpenNotice(linkedNotice(result.linked) ?? skippedNotice(result.skipped));

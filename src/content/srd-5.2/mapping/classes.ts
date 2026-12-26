@@ -40,7 +40,6 @@ function hitDie(raw: RawClass): HitDie {
   return die;
 }
 
-/** What every class is mapped against, built once from the whole source. */
 interface Context {
   readonly source: ClassSource;
   readonly featureIds: ReadonlySet<string>;
@@ -96,10 +95,7 @@ function mapClass(raw: RawClass, context: Context): CharacterClass {
   };
 }
 
-/**
- * Refuses every fix, pick or tool category of the tables of this module that the data no
- * longer needs. It runs on the whole SRD data, so the importer calls it, not each mapping.
- */
+/** Refuses fixes, picks or tool categories the data no longer needs. Needs the whole SRD data, so the importer calls it. */
 export function assertClassTablesUsed(source: ClassSource, fixes: ClassFixes): void {
   assertFixesUsed(source.classes, fixes.packages);
   assertToolCategoriesUsed(source.classes, fixes.toolCategories);

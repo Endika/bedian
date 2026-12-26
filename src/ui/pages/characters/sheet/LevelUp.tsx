@@ -56,7 +56,6 @@ const BODIES: Readonly<
   spells: Spells,
 };
 
-/** Where the page goes back to: the table it was opened from, or the sheet. */
 type Back = { readonly href: string; readonly label: string };
 
 function Blocked({ back, message }: { readonly back: Back; readonly message: string }) {

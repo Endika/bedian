@@ -5,22 +5,19 @@ import { EditorIcon } from '../maps/icons';
 type Props = {
   id: string;
   rows: readonly SecretRow[];
-  /** Whether the rows are the game master's own, with difficulties and numbers, or what someone else's tokens found. */
+  /** The game master's rows carry difficulties and numbers; others only what their tokens found. */
   numbers: boolean;
-  /** Whose view it is when it is not the master's. */
   viewerLabel: string;
   chosen: string | null;
   onChoose(row: SecretRow): void;
-  /** Whether something asked of a zone is on its way, and what went wrong with the last one. */
   busy: boolean;
   problem: string;
   onAct(row: SecretRow, action: SecretAction): void;
-  /** Shows to the players the creature of a row that hides and was noticed. */
+  /** Only for a creature that hides and was noticed. */
   onReveal(row: SecretRow): void;
   onClose(): void;
 };
 
-/** What the map hides, and what each token made of it. Choosing a zone shows where it lies on the board; the game master arms, disarms or marks as found from here. */
 export function SecretsPanel({
   id,
   rows,

@@ -49,23 +49,19 @@ type Inputs = {
   view: ViewAnswer;
   scene: BoardScene;
   isGm: boolean;
-  /** Whether the person is looking at the whole board, as only the game master may: the edges they see are the real ones. */
+  /** Only the game master may see the whole board, whose edges are the real ones. */
   whole: boolean;
   seen: View;
   screen: Size;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
 const SIDES = { up: 'north', down: 'south', left: 'west', right: 'east' } as const;
 
 /**
- * The game master's way of editing walls, windows and doors in play: the edge tools of the map editor over
- * the board of the table. A stroke is gathered while the pointer drags, or with the keyboard (arrows
- * move the cursor, Shift and an arrow marks a side of its cell, Enter applies), and sent in one batch when
- * it ends. The last batch can be undone, and when the board was made from a map of the library, what was
- * changed can be carried to that map, only when the game master asks.
+ * Keyboard: arrows move the cursor, Shift+arrow marks a side of its cell, Enter applies. A stroke is sent in one batch.
+ * Changes reach the library map only when the game master asks.
  */
 export function useEdgeEditor({
   board,
@@ -135,7 +131,7 @@ export function useEdgeEditor({
     setTouched((now) => uniqueOf([...now, ...steps.map(({ edge }) => edge)]));
   }
 
-  /** Sends the last batch back, once, if what it changed is still as it left it. */
+  /** Once, and only if what it changed is still as it left it. */
   async function undo() {
     if (!last || control.busy()) return;
     const steps = last;
@@ -151,7 +147,6 @@ export function useEdgeEditor({
 
   const pending = original ? pendingForOriginal(view.map, original.map, touched) : [];
 
-  /** Applies to the map of the library what the table changed, once, as the game master asked. */
   async function saveOriginal(stored: StoredMap, changes: readonly EdgeChange[]) {
     if (saving.current) return;
     saving.current = true;
@@ -186,13 +181,11 @@ export function useEdgeEditor({
       held.current = null;
       setRun([]);
     },
-    /** Whether a stroke is under way, so that the drag and the drop are its own. */
     busy: () => held.current !== null,
   };
 
   const startCursor = () => cellAtCenter(seen, screen, scene.map);
 
-  /** The keys of the editor: arrows move the cursor, Shift and an arrow marks a side of its cell, Enter applies and Escape clears the marks, then leaves. */
   function onKeyDown(event: KeyboardEvent): boolean {
     if (!active) return false;
     const step = arrowStep(event.key);
@@ -233,7 +226,7 @@ export function useEdgeEditor({
     run,
     cursor: active ? at : null,
     canUndo: last !== null,
-    /** Carries the changes to the map of the library the board came from, or null when it has none to carry: the board came from no map of it, that map is gone or changed in size, or it has what was changed. */
+    /** Null when there is nothing to carry: no library map, it is gone or resized, or it already has the changes. */
     saveOriginal: original && pending.length > 0 ? () => saveOriginal(original, pending) : null,
     toggle,
     choose,

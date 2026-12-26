@@ -8,7 +8,7 @@ import { Draggable, type PieceHandlers } from './Draggable';
 
 type Props = { campaignId: string; tokens: readonly BoardToken[]; handlers: PieceHandlers };
 
-/** The people of the places of the campaign who are not on the board: a board that was made before them has nobody. */
+/** A board made before the places had people has none of them. */
 export function TownsfolkSection({ campaignId, tokens, handlers }: Props) {
   const { towns, illustrations } = useServices();
   const [people, setPeople] = useState<readonly Townsperson[]>([]);

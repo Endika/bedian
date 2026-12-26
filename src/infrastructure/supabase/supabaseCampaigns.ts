@@ -62,7 +62,6 @@ export type CampaignSummaryRow = {
   created_at: string;
 };
 
-/** What a new campaign gives back; the owner is the person, so it is not asked for. */
 export type CreatedCampaignRow = Omit<CampaignRow, 'owner_id'>;
 
 const CREATED_COLUMNS = 'id,title,profile_id,kind,created_at';
@@ -77,7 +76,7 @@ export type SupabaseCampaignsApi = {
   rpc(fn: 'export_campaigns'): Reply<ExportedCampaignRow[]>;
   rpc(fn: 'set_physical_dice', args: { p_campaign: string; p_enabled: boolean }): Reply<boolean>;
   rpc(fn: 'delete_campaign' | 'leave_campaign', args: { p_campaign: string }): Reply<unknown>;
-  /** Its one argument is named `c` in the database. */
+  /** The database names its one argument `c`. */
   rpc(fn: 'is_campaign_gm', args: { c: string }): Reply<boolean>;
   rpc(
     fn: 'set_campaign_settings',
@@ -93,7 +92,7 @@ export type SupabaseCampaignsApi = {
       p_bar_colors: string[];
     },
   ): Reply<unknown>;
-  /** Row level security hides the campaigns the person does not belong to. */
+  /** RLS hides campaigns the person does not belong to. */
   from(table: 'campaigns'): {
     insert(row: { title: string; profile_id: string; kind: 'campaign' }): {
       select(columns: typeof CREATED_COLUMNS): { single(): Reply<CreatedCampaignRow> };
@@ -111,10 +110,7 @@ const INVALID = { ok: false, error: 'invalid' } as const;
 const NOT_ALLOWED = { ok: false, error: 'forbidden' } as const;
 const GONE = { ok: true, value: null } as const;
 
-/**
- * Like the other calls, but a refusal by the database says the person may not, not that something
- * broke. Only called with an error that is there.
- */
+/** A database refusal means not allowed, not broken. Only call with an error. */
 const settingsFailure = (error: unknown): Failure<CampaignStoreError> =>
   (error as { code?: unknown }).code === '42501' ? NOT_ALLOWED : failure(error);
 
@@ -131,7 +127,6 @@ const isKind = (value: unknown): value is CampaignKind =>
   value === 'sandbox' || value === 'campaign';
 const isRole = (value: unknown): value is CampaignRole => value === 'gm' || value === 'player';
 
-/** The row as the database promises it, or null when it is not. */
 function toCreated(row: CreatedCampaignRow): CreatedCampaignRow | null {
   const { id, title, profile_id: profileId, kind, created_at: createdAt } = row;
   if (!isText(id) || !isText(title) || !isText(profileId) || !isKind(kind) || !isText(createdAt)) {

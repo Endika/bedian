@@ -97,7 +97,6 @@
   height: 2px;
 }
 
-/* What the story tells reads as a book, over what is said at the table and the dice. */
 .chat-narration {
   max-width: 66ch;
   margin-block: var(--space-1);
@@ -159,7 +158,6 @@
   gap: var(--space-1);
 }
 
-/* The kinds of message, and who speaks beside them when there is room. */
 .chat-how {
   display: flex;
   flex-wrap: wrap;
@@ -170,7 +168,7 @@
   flex: 1 1 11rem;
 }
 
-/* Over the foot of the log, taking no room: the gap it would add is taken back. */
+/* The negative margin takes back the gap it would add. */
 .chat-latest {
   position: relative;
   z-index: 1;
@@ -330,7 +328,6 @@
   }
 }
 
-/* On a phone the kinds of message and who speaks share a row. */
 @media (max-width: 40rem) {
   .chat-how {
     flex-wrap: nowrap;

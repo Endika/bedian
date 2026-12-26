@@ -25,7 +25,7 @@ export type MapRow = {
   updated_at: string;
 };
 
-/** A map without its data: the size is read out of the json by the database. */
+/** The database reads the size out of the json. */
 export type OutlineRow = {
   id: string;
   name: string;

@@ -22,7 +22,6 @@ type Props = {
   secrets: ReturnType<typeof useSecrets>;
   view: ViewAnswer;
   scene: BoardScene;
-  /** The part of the map on screen. */
   seen: View;
   screen: Size;
   unit: DistanceUnit;
@@ -32,7 +31,6 @@ type Props = {
   portraits: ReturnType<typeof usePortraits>;
 };
 
-/** What is drawn over the map, from the pieces up: the marks of the secrets, what is said and what the table adds. */
 export function StageLayers({
   gm,
   control,

@@ -2,11 +2,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MENU_WIDTH } from '../../application/board/table/menuPosition';
 
 type Props = {
-  /** Where the menu opens, in pixels of the stage. */
+  /** In pixels of the stage. */
   at: { left: number; top: number };
-  /** `open` asks to open the door as well as to find it. */
+  /** `open` asks to open the door as well as find it. */
   onChoose(open: boolean): void;
-  /** Escape, Tab or a press elsewhere: out of the menu without choosing. */
   onDismiss(): void;
 };
 
@@ -15,10 +14,7 @@ const ENTRIES = [
   { label: 'Descubrir y abrir', open: true },
 ] as const;
 
-/**
- * The choice that the game master has when touching a secret door: find it, or find it and open it.
- * It holds the focus while it is open and moves it with the arrows, as the menu of a token does.
- */
+/** Holds the focus while open and moves it with the arrows. */
 export function SecretDoorMenu({ at, onChoose, onDismiss }: Props) {
   const root = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);

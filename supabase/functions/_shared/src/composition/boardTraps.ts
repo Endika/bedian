@@ -13,7 +13,6 @@ import { createRoomsReader, type RoomsReader } from '../server/board/aiRooms.ts'
 import type { TrapDeps } from '../server/board/trapFinish.ts';
 import { createEffectCore, type EffectDeps } from '../server/combat/effectHandler.ts';
 
-/** What an AI is told of what the party found on a board, wired the same way wherever the scenes are read. */
 export function composeFoundReader(admin: ServerBoardApi & ServerTrapApi): FoundReader {
   return createFoundReader({
     store: createServerBoardStore(admin),
@@ -21,15 +20,10 @@ export function composeFoundReader(admin: ServerBoardApi & ServerTrapApi): Found
   });
 }
 
-/** The names of the rooms of a board, for the game master of the AI alone. */
+/** For the AI game master only. */
 export const composeRoomsReader = (admin: ServerBoardApi): RoomsReader =>
   createRoomsReader(createServerBoardStore(admin));
 
-/**
- * What a walk meets of the traps of a board, wired the same way wherever a token walks: the state of the traps in the
- * service-role client, who signs their lines, and the effect that goes off with them, written as a combat writes
- * whatever happens to a creature.
- */
 export function composeTraps(api: ServerTrapApi, effects: EffectDeps): TrapDeps {
   const effect = createEffectCore(effects);
   return {

@@ -18,21 +18,17 @@ type Props = {
   background: BackgroundState;
   onUploaded(asset: StoredAsset): void;
   onCalibrate(): void;
-  /** Shows or hides the grid of Bedian on the table. */
+  /** Bedian's own grid on the table. */
   onGridShown(shown: boolean): void;
-  /** Shows or hides the walls and windows of Bedian on the table. */
+  /** Bedian's own walls and windows on the table. */
   onWallsShown(shown: boolean): void;
-  /** Whether the editor draws the map as the table will, without a grid that is hidden. */
+  /** The editor draws the map as the table will, without a hidden grid. */
   previewing: boolean;
   onPreview(on: boolean): void;
   onRemove(): void;
   onRetry(): void;
 };
 
-/**
- * The body of the Fondo panel: pick a picture (it is shrunk and sent to the bucket while the person
- * waits, with what is being done in words), see how the grid sits on it, calibrate it again or take it off.
- */
 export function BackgroundTool({
   map,
   background,

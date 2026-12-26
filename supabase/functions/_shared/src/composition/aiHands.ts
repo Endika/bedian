@@ -54,7 +54,7 @@ import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 import { combatFor, homebrewFor, movementFor, perceptionFor, visionFor } from './ruleProfiles.ts';
 import { composeTurnFlow } from './turnFlow.ts';
 
-/** What an AI does on a board, wired once for the game master and for its companions: each plays from its own seat. */
+/** The game master and its companions each play from their own seat. */
 export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
   const { admin } = deps;
   const boards = createServerBoardStore(admin);
@@ -79,7 +79,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
       newId,
       byAi: true,
     });
-  // A step's rolls are written as the one who plays it, not as the owner whose budget pays for it.
+  // A step's rolls are written as the one who plays it, not as the owner whose budget pays.
   const rollAs = (actor?: EventActor) => rollWith(createRollEvents(gameEvents, actor));
   const combatRoller = createCombatRoller({
     roll: rollWith(silentRollEvents),
@@ -117,7 +117,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     rng,
     sha256,
   };
-  // The creatures that a walk provokes, and the trap that it goes off in, are worked out against the hit points of the sheets, as the combat reads them.
+  // Uses the sheets' hit points, as the combat reads them.
   const traps = composeTraps(admin, combatDeps);
   const notice: NoticeDeps = {
     perceptionFor,
@@ -155,7 +155,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
   });
   const combatAs = (seat: ActSeat) => createAiCombat(combatDeps, seat);
   const restStore = composeRestStore(admin, deps.profiles);
-  // The game master rests the party through the use case of its own button, so every rule of it holds for the model too.
+  // Rests go through the button's own use case, so its rules hold for the model too.
   const rest = createApplyHandler({
     roles,
     store: restStore,
@@ -178,7 +178,6 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     concentrations,
     profiles: deps.profiles,
   });
-  /** What an AI may do on the board, each time from the seat it plays. */
   const handsOf = (search: SearchSeat, combat: ActSeat, actor?: EventActor) => ({
     boards,
     move: turnMove,

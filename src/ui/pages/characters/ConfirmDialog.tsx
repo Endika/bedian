@@ -13,10 +13,7 @@ interface Props {
   readonly onCancel: () => void;
 }
 
-/**
- * A modal question. Focus starts on the safe answer, stays inside while the dialog is open and
- * goes back to where it was when it closes; Escape cancels.
- */
+/** Focus starts on the safe answer, stays inside and returns on close; Escape cancels. */
 export function ConfirmDialog({
   id,
   title,

@@ -12,7 +12,7 @@ import type { ServerVitalsApi } from './serverPartyVitals.ts';
 
 type SheetApi = Pick<ServerVitalsApi, 'from'>;
 
-/** The sheet of a character of a rule profile. Throws when it is not there or cannot be read. */
+/** Throws when it is missing or cannot be read. */
 async function sheetOf(api: SheetApi, profileId: string, characterId: string): Promise<Character> {
   const { data, error } = await api
     .from('characters')
@@ -30,7 +30,6 @@ async function profileOf(profiles: RuleProfiles, profileId: string): Promise<Rul
   return profile;
 }
 
-/** What a character adds to each check, as its sheet says; a sheet or a profile that cannot be read is a failure. */
 export function createServerCheckBonuses(api: SheetApi, profiles: RuleProfiles): CheckBonusSource {
   return {
     async of(profileId, characterId) {
@@ -40,12 +39,7 @@ export function createServerCheckBonuses(api: SheetApi, profiles: RuleProfiles):
   };
 }
 
-/**
- * The skill bonuses of a token as the rules of the SRD work them out: from the sheet of its character,
- * from the stat block of its creature, or 0 in every skill when it has neither. A sheet that is not there
- * or cannot be read, or a profile that is not known, is a failure: a bonus guessed without it would be
- * written as a failed check.
- */
+/** 0 in every skill without a sheet or a stat block. An unreadable sheet or unknown profile fails: a guessed bonus would write a false failed check. */
 export function createServerSkillBonuses(api: SheetApi, profiles: RuleProfiles): SkillBonusSource {
   return {
     async of(profileId, { characterId, monsterId }) {

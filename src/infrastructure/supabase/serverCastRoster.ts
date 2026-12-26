@@ -14,10 +14,7 @@ const SHEET_AND_PORTRAIT_COLUMNS = `${SHEET_COLUMNS}, portrait_asset_id` as cons
 
 const CAST_COLUMNS = 'character_id, campaign_seats!inner(campaign_id, user_id)';
 
-/**
- * The slice of a service-role Supabase client that reads who is cast and with which sheet. It bypasses
- * row level security: the sheets never reach the web, only what the board takes from them.
- */
+/** Bypasses RLS: sheets never reach the web, only what the board takes from them. */
 export type ServerCastApi = {
   from(table: 'seat_characters'): {
     select(columns: typeof CAST_COLUMNS): {
@@ -50,7 +47,7 @@ export type ServerCastApi = {
   };
 };
 
-/** How a rule profile reads the token of a character, or null for a profile this server does not know. */
+/** Null for a profile this server does not know. */
 export type TraitsOf = (
   profileId: string,
 ) => ((character: Character, profile: RuleProfile) => TokenTraits) | null;

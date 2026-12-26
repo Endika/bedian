@@ -15,7 +15,6 @@ export type GiftSeatRow = {
   campaign_seats: { campaigns: { title: string; profile_id: string } };
 };
 
-/** The slice of a service-role Supabase client that gives an item to a character. */
 export type ServerGiftApi = {
   from(table: 'seat_characters'): {
     select(columns: typeof SEAT_COLUMNS): {

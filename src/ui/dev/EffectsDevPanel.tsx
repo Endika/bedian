@@ -24,7 +24,6 @@ const frame = {
 
 const noop = () => {};
 
-/** The effect layer of the table over a fixed board, fed with the same lines a fight writes. */
 export function EffectsDevPanel() {
   const { sound } = useServices();
   const { settings } = useEffectSettings();

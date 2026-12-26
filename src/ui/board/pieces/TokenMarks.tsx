@@ -8,7 +8,7 @@ import {
 } from '../../../application/board/table/hitPointBars';
 import { footprint, type Mark, place } from './geometry';
 
-/** A speech bubble on the top left corner of a background character, so the game master knows it has a script. */
+/** Tells the game master it has a script. */
 export function ScriptMark({ view, at }: { view: View; at: Mark }) {
   const { x, y } = place(view, at.x, at.y);
   const radius = Math.max(6, Math.min(view.cellPx * 0.2, 10));
@@ -20,16 +20,13 @@ export function ScriptMark({ view, at }: { view: View; at: Mark }) {
   );
 }
 
-/** Cells from which a token is big enough to carry the word of its state under its bar. */
+/** From this cell size a token carries its state's word under the bar. */
 const WORD_FROM_CELL_PX = 36;
 
 const thinBar = (view: View): number => Math.max(4, Math.min(view.cellPx * 0.12, 8));
 const insetOf = (view: View): number => Math.max(2, view.cellPx * 0.06);
 
-/**
- * The hit points of a token along the foot of its square: a bar of what is left with the numbers
- * where they may be read, and only the word of its state, or a bar coloured by it, where they may not.
- */
+/** Where the numbers may not be read, only the state's word or a bar coloured by it. */
 export function HpBar({ view, mark }: { view: View; mark: HpMark }) {
   const box = footprint(view, mark, mark.size);
   const height = thinBar(view);
@@ -66,17 +63,13 @@ export function HpBar({ view, mark }: { view: View; mark: HpMark }) {
   );
 }
 
-/** The height of a bar of the token with room for its numbers inside, and of one without. */
+/** In pixels. */
 const BAR_WITH_NUMBERS_PX = 13;
 
-/** The room the word of the hit points takes above their bar. */
+/** In pixels, above the bar. */
 const HP_WORD_PX = 12;
 
-/**
- * The bars of a token, one on top of the other from the foot of its square, over the hit points bar when
- * it has one. Each is as long as its maximum, or as what it holds when that is more: the extra is the lighter
- * stretch at its end. The numbers go inside, in the ink that reads best on its colour, where the token is big enough.
- */
+/** A bar holding more than its maximum gets a lighter stretch for the extra. Numbers go inside when the token is big enough. */
 export function BarStack({ view, mark }: { view: View; mark: BarMark }) {
   const box = footprint(view, mark, mark.size);
   const inset = insetOf(view);
@@ -139,10 +132,7 @@ export function BarStack({ view, mark }: { view: View; mark: BarMark }) {
   );
 }
 
-/**
- * The conditions of a token as small badges in a row along the top of its square, never outside it: each
- * with the short code of its name, and a «+N» in the last place when they do not all fit. Their names are the title of each.
- */
+/** Never outside the token's square; «+N» when they do not all fit. */
 export function ConditionBadges({ view, mark }: { view: View; mark: ConditionMark }) {
   const box = footprint(view, mark, mark.size);
   const { badge, inset, shown, hidden } = badgeLayout(view.cellPx, mark.size, mark.badges.length);

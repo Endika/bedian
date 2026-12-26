@@ -7,10 +7,7 @@ import type {
   NewGameEvent,
 } from '../../server/gamelog/ports.ts';
 
-/**
- * The slice of a service-role Supabase client the function uses. It bypasses row level security,
- * so it must only ever be built inside an Edge Function, never in the browser bundle.
- */
+/** Bypasses RLS: only build it inside an Edge Function, never in the browser bundle. */
 export type ServerGameLogApi = {
   rpc(
     fn: 'append_game_event',
@@ -35,7 +32,6 @@ const FAILURES = new Map<string | undefined, AppendFailure>([
   ['54000', 'campaign_full'],
 ]);
 
-/** The columns a reader needs, whatever else the function answers with. */
 const projected = (row: GameEventRow): GameEventRow => ({
   seq: row.seq,
   actor_kind: row.actor_kind,

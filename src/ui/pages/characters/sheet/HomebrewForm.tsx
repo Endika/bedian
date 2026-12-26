@@ -63,7 +63,7 @@ const WHEN_SPENT: readonly { readonly id: HomebrewSpent; readonly label: string 
   { id: 'recharge', label: 'Se puede recargar' },
 ];
 
-/** The day here, as `2026-12-22`. */
+/** The local date, as `2026-12-22`. */
 const today = (): string => new Date().toLocaleDateString('sv-SE');
 
 function TextField({
@@ -102,7 +102,6 @@ function TextField({
   );
 }
 
-/** Makes an item from one of the rules, saying all along whether it is within them for the level. */
 export function HomebrewForm({
   profile,
   level,
@@ -116,7 +115,7 @@ export function HomebrewForm({
   readonly level: number;
   readonly madeBy: string;
   readonly origin: HomebrewOrigin;
-  /** What the game master planned to give, to start from; only they see the notes. */
+  /** Only the game master sees the notes. */
   readonly treasures?: readonly DossierTreasure[];
   readonly onMake: (item: HomebrewItem) => void;
   readonly onCancel: () => void;

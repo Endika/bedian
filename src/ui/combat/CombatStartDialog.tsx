@@ -21,23 +21,22 @@ import '../pages/characters/sheet/sheet.css';
 
 type Props = {
   tokens: readonly BoardToken[];
-  /** Whether the table is looked at as the game master, the only view with every creature to choose from. */
+  /** Only that view has every creature to choose from. */
   whole: boolean;
-  /** Starts the combat; says what went wrong, or null when it started. */
+  /** Resolves to what went wrong, or null when it started. */
   onStart(request: {
     requestKey: string;
     tokenIds: string[];
     surprised: string[];
   }): Promise<string | null>;
   onClose(): void;
-  /** A fresh key for each opening; replaced in tests. */
+  /** Replaced in tests. */
   newKey?: () => string;
 };
 
 const toggled = (list: readonly string[], id: string): string[] =>
   list.includes(id) ? list.filter((one) => one !== id) : [...list, id];
 
-/** The dialog that picks who fights, and who is surprised, for the game master to start a combat. */
 export function CombatStartDialog({
   tokens,
   whole,

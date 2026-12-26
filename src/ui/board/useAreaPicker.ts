@@ -30,18 +30,13 @@ type Inputs = {
   scene: BoardScene;
   seen: View;
   control: TableControl;
-  /** Gives the keyboard back to the map. */
   focusMap(): void;
 };
 
-/** The area being placed, and who it is for: the form that asked for it is told where it was put. */
+/** `done` tells the form that asked for it where it was put. */
 type Choosing = { picking: AreaPicking; label: string; done(place: AreaPlace): void };
 
-/**
- * The game master puts the area of a saving throw on the board: a tap, or the arrow keys, set the cursor and the
- * cells it would cover are shown at once; Space or Enter choose the cell, Escape leaves the form as it was. A cone
- * or a line asks for its origin and then for its aim. Nothing is sent from here: the form keeps what was chosen.
- */
+/** Nothing is sent from here: the form keeps what was chosen. A cone or a line asks for its origin and then its aim. */
 export function useAreaPicker({ scene, seen, control, focusMap }: Inputs) {
   const [choosing, setChoosing] = useState<Choosing | null>(null);
   const { map } = scene;
@@ -65,7 +60,6 @@ export function useAreaPicker({ scene, seen, control, focusMap }: Inputs) {
   function moveTo(current: Choosing, at: Cell) {
     if (!inside(at)) return control.say(AREA_OUTSIDE_MESSAGE);
     setChoosing({ ...current, picking: { ...current.picking, at } });
-    // The bar says how many cells it covers.
     control.say(placingCellMessage(at));
   }
 
@@ -87,7 +81,6 @@ export function useAreaPicker({ scene, seen, control, focusMap }: Inputs) {
     control.say(areaStartMessage(picking.stage, true));
   }
 
-  /** The keys of the choice: arrows move the cursor, Space and Enter choose its cell and Escape leaves. */
   function onKeyDown(current: Choosing, event: KeyboardEvent): boolean {
     if (event.altKey || event.ctrlKey || event.metaKey) return false;
     const step = arrowStep(event.key);
@@ -110,11 +103,9 @@ export function useAreaPicker({ scene, seen, control, focusMap }: Inputs) {
 
   return {
     begin,
-    /** Whether an area is being placed, which hides the menu that asked for it. */
     picking: choosing !== null,
-    /** Drops what is being placed without a word, as when the menu it came from is gone. */
+    /** Drops it without a word, as when its menu is gone. */
     drop,
-    /** The area being placed, or null while none is. */
     choosing: choosing && {
       label: choosing.label,
       stage: choosing.picking.stage,

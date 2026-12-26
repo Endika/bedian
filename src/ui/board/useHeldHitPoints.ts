@@ -2,13 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { HpMark } from '../../application/board/table/hitPointBars';
 import { holdBars, NOTHING_HELD, releaseAt } from '../../application/effects/hitPointHold';
 
-/** What the table tells the board of the fight, so that a bar drops with the blow: how many have landed on each creature. */
+/** Blows landed on each creature, so a bar drops with its blow. */
 export type Blows = { landed: ReadonlyMap<string, number> };
 
-/**
- * The bars of the hit points as the board draws them: those of creatures that were just hurt wait for the blow
- * that hurt them (see `holdBars`) and are let go by it, or by the clock.
- */
+/** A hurt creature's bar waits for the blow that hurt it, or for the clock. */
 export function useHeldHitPoints(marks: readonly HpMark[], blows: Blows | undefined): HpMark[] {
   const state = useRef(NOTHING_HELD);
   const [turn, wake] = useState(0);

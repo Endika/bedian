@@ -7,7 +7,6 @@ const COLUMNS = 'character_id, spell_id, level';
 
 type Row = { character_id: string; spell_id: string; level: number };
 
-/** The slice of a service-role Supabase client that reads what the characters concentrate on. */
 export type ConcentrationReadApi = {
   from(table: 'character_concentration'): {
     select(columns: typeof COLUMNS): {
@@ -16,7 +15,7 @@ export type ConcentrationReadApi = {
   };
 };
 
-/** The same, to end it too. It bypasses row level security: only a server host builds it. */
+/** Bypasses RLS: only a server host builds it. */
 export type ServerConcentrationApi = {
   from(table: 'character_concentration'): ReturnType<ConcentrationReadApi['from']> & {
     delete(): { eq(column: 'character_id', value: string): Reply<unknown> };
@@ -38,7 +37,6 @@ const failed = (): never => {
   throw new Error('concentration call failed');
 };
 
-/** What each of the characters concentrates on. */
 export async function concentrationsOf(
   api: ConcentrationReadApi,
   characterIds: readonly string[],

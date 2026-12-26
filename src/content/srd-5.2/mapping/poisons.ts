@@ -32,14 +32,13 @@ export function mapPoison(raw: RawPoison, glossary: Glossary): Poison {
   };
 }
 
-/** Every poison, by id. */
 export function mapPoisons(raw: readonly RawPoison[], glossary: Glossary): Poison[] {
   return raw
     .map((poison) => mapPoison(poison, glossary))
     .sort((a, b) => a.id.localeCompare(b.id, 'en'));
 }
 
-/** Refuses a Spanish text of a poison the data does not have: the data changed. */
+/** Throws when the data no longer has a translated poison. */
 export function assertPoisonTextsUsed(raw: readonly RawPoison[], glossary: Glossary): void {
   const ids = new Set(raw.map(({ index }) => index));
   for (const id of Object.keys(glossary.poisons)) {

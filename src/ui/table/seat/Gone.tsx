@@ -1,6 +1,5 @@
 import { withBase } from '../../../application/navigation/paths';
 
-/** What is left of the table for who no longer sits at it. */
 export const Gone = () => (
   <div class="panel" role="alert">
     <p>

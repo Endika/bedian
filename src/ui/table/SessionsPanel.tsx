@@ -5,9 +5,9 @@ import type { ListedSession, Recap } from '../../application/table/sessionRecap'
 export const SESSIONS_PANEL_ID = 'sessions-panel';
 
 type Props = {
-  /** The session to recall, on opening the table; none when the person asked for the list. */
+  /** Null when the person asked for the list. */
   recap: Recap | null;
-  /** The closed sessions, the newest first. */
+  /** Newest first. */
   sessions: readonly ListedSession[];
   onSeeAll(): void;
   onClose(): void;
@@ -18,15 +18,10 @@ const NO_SUMMARY = 'Sin resumen.';
 const titleOf = ({ number, startedAt }: ListedSession): string =>
   sessionLabel({ step: 'start', number, createdAt: startedAt }, new Date());
 
-/**
- * What happened in the sessions before, over the table and out of the way: a sheet that takes the focus when it opens and
- * gives it back with Escape or its button. It opens by itself once with the recap of the last session, and afterwards
- * only when the person asks for the list. It says nothing of why a session has no summary.
- */
+/** Takes the focus and gives it back; opens by itself only once, with the last session's recap. It never says why a session has no summary. */
 export function SessionsPanel({ recap, sessions, onSeeAll, onClose }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const recalling = recap !== null;
-  // The focus goes to the heading each time the panel changes what it shows.
   useEffect(() => {
     heading.current?.focus();
   }, [recalling]);
