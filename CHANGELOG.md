@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.325.0](https://github.com/Endika/bedian/compare/v0.324.0...v0.325.0) (2026-12-26)
+
+
+### Features
+
+* tell the game master what the rooms are called ([c10e2da](https://github.com/Endika/bedian/commit/c10e2da34257f6a56cd5324299a0f797402dcde4))
+
 ## [0.324.0](https://github.com/Endika/bedian/compare/v0.323.5...v0.324.0) (2026-12-26)
 
 
