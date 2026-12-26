@@ -32,6 +32,8 @@ jobs:
     permissions:
       contents: read
     steps:
+      # The port of the database is one of those Linux gives to outgoing connections.
+      - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - uses: actions/checkout@v7
       - uses: supabase/setup-cli@v3
         with:
