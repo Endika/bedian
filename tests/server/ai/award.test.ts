@@ -2,27 +2,46 @@ import { expect, test } from 'vitest';
 import { awardOfCall } from '../../../src/application/ai/awardCall';
 import { type AwardSheet, type AwardWrite, createAward } from '../../../src/server/ai/award';
 import { full as srdProfile } from '../../application/ai/contextFixtures';
-import { makeCharacter } from '../../domain/character/characterFixtures';
+import { classLevels, makeCharacter } from '../../domain/character/characterFixtures';
 
 const context = { userId: 'gm', campaignId: 'c1', boardId: 'b1' };
-const CALL = {
+const cleric = {
+  classes: [classLevels('cleric', 3)],
+  spells: {
+    byClass: {
+      cleric: {
+        cantripIds: [],
+        preparedIds: ['bless', 'shield-of-faith', 'cure-wounds'],
+        spellbookIds: [],
+      },
+    },
+    bonusCantripIds: {},
+  },
+};
+const CALL: { id: string; name: string; args: Record<string, string | number> } = {
   id: 'call',
   name: 'change_coins',
   args: { characterId: 'k1', amount: 5, currency: 'gp' },
 };
 
-function setup(options: { stale?: number; done?: boolean; profileId?: string } = {}) {
+function setup(
+  options: { stale?: number; done?: boolean; profileId?: string; held?: string } = {},
+) {
   const written: AwardWrite[] = [];
   let reads = 0;
   const run = createAward({
     readCall: awardOfCall,
     profiles: { load: async (id) => (id === 'srd-5.2' ? srdProfile : null) },
+    concentrations: {
+      of: async ([characterId = '']) =>
+        options.held === undefined ? [] : [{ characterId, spellId: options.held, level: 1 }],
+    },
     awards: {
       sheet: async (campaignId, characterId): Promise<AwardSheet | null> => {
         if (campaignId !== 'c1' || characterId !== 'k1') return null;
         reads += 1;
         return {
-          character: makeCharacter({ name: 'Kaela', coins: { gp: reads } }),
+          character: makeCharacter({ name: 'Kaela', coins: { gp: reads }, ...cleric }),
           profileId: options.profileId ?? 'srd-5.2',
           updatedAt: `t${reads}`,
         };
@@ -50,9 +69,10 @@ test('writes what the character carries over the sheet it read, and says what it
     {
       campaignId: 'c1',
       requestKey: 'key',
-      character: makeCharacter({ name: 'Kaela', coins: { gp: 6 } }),
+      character: makeCharacter({ name: 'Kaela', coins: { gp: 6 }, ...cleric }),
       updatedAt: 't1',
       line: { of: 'coins', what: 'po', amount: 5 },
+      concentrates: undefined,
     },
   ]);
 });
@@ -65,6 +85,7 @@ test('tells the reading of the call whether the combat has yet to begin', async 
       return { ok: false, code: 'combat_first', detail: 'open the fight' };
     },
     profiles: { load: async () => srdProfile },
+    concentrations: { of: async () => [] },
     awards: {
       sheet: async () => ({ character: makeCharacter({}), profileId: 'srd-5.2', updatedAt: 't' }),
       done: async () => false,
@@ -73,6 +94,24 @@ test('tells the reading of the call whether the combat has yet to begin', async 
   });
   expect(await run(context, CALL, 'key', true)).toMatchObject({ ok: false, code: 'combat_first' });
   expect(asked).toStrictEqual([true]);
+});
+
+const cast = (spellId: string) => ({
+  ...CALL,
+  name: 'cast_spell',
+  args: { characterId: 'k1', spellId },
+});
+
+test('a spell of concentration is kept with its level, and says which one it ends', async () => {
+  const first = setup();
+  expect(await first.give(cast('bless'))).toMatchObject({ ok: true });
+  expect(first.written[0]?.concentrates).toStrictEqual({ spellId: 'bless', level: 1 });
+  const data = async (held: string | undefined, spellId: string) =>
+    (await setup(held === undefined ? {} : { held }).give(cast(spellId))).data;
+  expect(await data(undefined, 'bless')).not.toHaveProperty('endsItsConcentrationOn');
+  expect(await data('bless', 'bless')).not.toHaveProperty('endsItsConcentrationOn');
+  expect(await data('bless', 'shield-of-faith')).toHaveProperty('endsItsConcentrationOn', 'bless');
+  expect(await data('bless', 'cure-wounds')).not.toHaveProperty('endsItsConcentrationOn');
 });
 
 test('works it out again over a sheet that changed meanwhile, and gives up after three times', async () => {

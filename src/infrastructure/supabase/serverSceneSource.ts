@@ -74,11 +74,12 @@ const shownAnchors = (tokens: readonly BoardToken[]): BoardToken[] =>
   tokens.filter(isShownToPlayers);
 
 const partyOf = (seated: readonly Seated[]): PartyMember[] =>
-  seated.map(({ character, token, companion }) => ({
+  seated.map(({ character, token, companion, concentration }) => ({
     character,
     tokenId: token.id,
     companion,
     exhaustion: token.exhaustion,
+    concentration,
   }));
 
 /** Who speaks a turn: the name of the one character of the person, or a neutral label when they have none or several. */

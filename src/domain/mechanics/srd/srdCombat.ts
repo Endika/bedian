@@ -169,6 +169,8 @@ export const srdCombat: CombatPolicy = {
 
   savePasses: (total, dc, { autoFail }) => !autoFail && total >= dc,
 
+  concentrationDc: (damage) => Math.min(30, Math.max(10, Math.floor(damage / 2))),
+
   afterDefences(amount, damageTypeId, { immunities, resistances, vulnerabilities }) {
     if (immunities.includes(damageTypeId)) return 0;
     const resisted = resistances.includes(damageTypeId) ? Math.floor(amount / 2) : amount;

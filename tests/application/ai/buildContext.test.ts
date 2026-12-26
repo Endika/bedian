@@ -380,3 +380,33 @@ describe('the objects of the scene', () => {
     expect(GM_INSTRUCTIONS).toContain('Do not invent furniture the list does not have');
   });
 });
+
+describe('the spells that are kept up', () => {
+  const told = (...kept: (string | undefined)[]) =>
+    buildContext(
+      {
+        ...baseInput(),
+        combat: combatBrief(),
+        party: kept.map((spellId, index) => ({
+          character: makeCharacter({ name: `Mago ${index}` }),
+          tokenId: null,
+          concentration: spellId === undefined ? undefined : { spellId, level: 4 },
+        })),
+      },
+      HUGE,
+    )
+      .map(({ content }) => content)
+      .filter((content) => content.startsWith('# Spells in force now'));
+
+  test('are told after the turns, in a combat too, with who keeps up each', () => {
+    const [spells] = told('web', undefined, 'wall-of-fire');
+    expect(spells).toContain(
+      '\n"Mago 0" keeps up web, "Mago 2" keeps up wall-of-fire. In a combat',
+    );
+    expect(spells).toContain('has ended.');
+  });
+
+  test('are not told when there are none', () => {
+    expect(told(undefined)).toStrictEqual([]);
+  });
+});

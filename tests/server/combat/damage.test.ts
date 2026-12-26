@@ -12,7 +12,7 @@ const NO_TEMP = { crit: false, temporaryHitPoints: 0 };
 describe('damage to a creature', () => {
   test('takes hit points off the token and leaves it up', () => {
     expect(hurt(srdCombat, creature(10), 4, NO_TEMP)).toStrictEqual({
-      token: { id: 'orc', hpCurrent: 6 },
+      token: { id: 'orc', hpCurrent: 6, blows: [4] },
       sheet: null,
       fell: null,
       fainted: false,
@@ -21,7 +21,7 @@ describe('damage to a creature', () => {
 
   test('drops it to 0 and down, and a creature does not become unconscious', () => {
     expect(hurt(srdCombat, creature(3), 3, NO_TEMP)).toStrictEqual({
-      token: { id: 'orc', hpCurrent: 0 },
+      token: { id: 'orc', hpCurrent: 0, blows: [3] },
       sheet: null,
       fell: 'down',
       fainted: false,
@@ -37,7 +37,7 @@ describe('damage to a creature', () => {
 describe('damage to a character', () => {
   test('is on the sheet, and the token keeps a copy of what is left', () => {
     expect(hurt(srdCombat, hero(10), 4, NO_TEMP)).toStrictEqual({
-      token: { id: 'hero', hpCurrent: 6 },
+      token: { id: 'hero', hpCurrent: 6, blows: [4] },
       sheet: { characterId: 'ch', current: 6, temporary: 0 },
       fell: null,
       fainted: false,

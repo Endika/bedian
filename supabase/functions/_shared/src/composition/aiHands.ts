@@ -24,6 +24,7 @@ import {
   createServerSkillBonuses,
 } from '../infrastructure/supabase/serverSkillBonuses.ts';
 import { createAward } from '../server/ai/award.ts';
+import { createEndConcentration } from '../server/ai/endConcentration.ts';
 import { createHomebrewGift } from '../server/ai/homebrewGift.ts';
 import { createMoveCore } from '../server/board/moveHandler.ts';
 import type { NoticeDeps } from '../server/board/noticing.ts';
@@ -35,6 +36,7 @@ import type { ActSeat } from '../server/combat/actHandler.ts';
 import { type AiCombatDeps, createAiCombat } from '../server/combat/aiCombat.ts';
 import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
+import { createLostSpells } from '../server/combat/concentration.ts';
 import { createWalkReactions } from '../server/combat/opportunity.ts';
 import { createTurnFlow } from '../server/combat/turnFlow.ts';
 import type { RollEvents } from '../server/dice/ports.ts';
@@ -46,16 +48,18 @@ import type { Spend } from './aiSpend.ts';
 import { composeTraps } from './boardTraps.ts';
 import { composeTravel } from './boardTravel.ts';
 import { combatReads } from './combatReader.ts';
+import { composeConcentration } from './concentration.ts';
 import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 import { combatFor, homebrewFor, movementFor, perceptionFor, visionFor } from './ruleProfiles.ts';
 
 /** What an AI does on a board, wired once for the game master and for its companions: each plays from its own seat. */
-export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
+export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
   const { admin } = deps;
   const boards = createServerBoardStore(admin);
   const roles = createServerRoles(admin);
   const newId = () => crypto.randomUUID();
-  const { combats, combatBoards, fighters } = combatReads(admin, deps.profiles);
+  const reads = combatReads(admin, deps.profiles);
+  const { fighters } = reads;
   const turnPatch = createPatchHandler({ store: boards, roles, visionFor });
   const gameEvents = createServerGameEventStore(admin);
   const { travel, placeMany } = composeTravel(deps, { boards, roles, newId, gameEvents });
@@ -78,6 +82,19 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
   const combatRoller = createCombatRoller({
     roll: rollWith(silentRollEvents),
     secrets: createServerRollSecrets(admin),
+  });
+  const lostSpells = createLostSpells();
+  const {
+    concentrations,
+    combats,
+    store: combatBoards,
+  } = composeConcentration(admin, {
+    ...reads,
+    store: reads.combatBoards,
+    roller: combatRoller,
+    sha256,
+    log,
+    onLost: lostSpells.add,
   });
   const combatDeps: AiCombatDeps = {
     store: combatBoards,
@@ -146,9 +163,11 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     homebrewFor,
     clock,
   });
+  const awards = createServerAwardStore(admin);
   const award = createAward({
     readCall: awardOfCall,
-    awards: createServerAwardStore(admin),
+    awards,
+    concentrations,
     profiles: deps.profiles,
   });
   /** What an AI may do on the board, each time from the seat it plays. */
@@ -168,6 +187,8 @@ export function composeHands(deps: GmCompositionDeps, { clock }: Spend) {
     rest,
     giveHomebrew,
     award,
+    lostSpells: lostSpells.take,
+    endConcentration: createEndConcentration({ awards, concentrations }),
     combat: combatAs(combat),
     movementFor,
     newId,

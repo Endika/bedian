@@ -445,6 +445,7 @@ describe('what goes in or out of a bag', () => {
         'take_item',
         'change_coins',
         'cast_spell',
+        'end_concentration',
         'recover_magic',
         'use_sorcery_points',
       ].map((name) => report(name)),
@@ -453,12 +454,17 @@ describe('what goes in or out of a bag', () => {
       'Quitado de su ficha.',
       'Monedas cambiadas en su ficha.',
       'Conjuro lanzado.',
+      'Concentración terminada.',
       'Magia recuperada en su ficha.',
       'Puntos de hechicería usados.',
     ]);
     expect(says('cast_spell', { spellId: 'fireball' })).toBe('Kaela lanza «fireball»');
+    expect(says('end_concentration', {})).toBe('Kaela deja de concentrarse en su conjuro');
     expect(says('recover_magic', {})).toBe('Kaela recupera parte de su magia');
     expect(says('use_sorcery_points', {})).toBe('Kaela usa sus puntos de hechicería');
+    expect(report('end_concentration', 'not_concentrating')).toBe(
+      'No se pudo terminar la concentración: no se concentra en ningún conjuro.',
+    );
     expect(report('recover_magic', 'no_recovery')).toBe(
       'No se pudo recuperar la magia: no puede hasta un descanso largo.',
     );

@@ -4,6 +4,7 @@ import { encodeFog } from '../_shared/src/application/board/fogCodec.ts';
 import { packMap } from '../_shared/src/application/board/mapCodec.ts';
 import type { BoardRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeTraps } from '../_shared/src/composition/boardTraps.ts';
+import { composeConcentration } from '../_shared/src/composition/concentration.ts';
 import { loadAmbientScripts } from '../_shared/src/content/ambient/index.ts';
 import { COVER_PORTRAITS } from '../_shared/src/content/people/coverPortraits.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
@@ -49,6 +50,7 @@ import {
   createServerCombatStore,
   type ServerCombatApi,
 } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
+import type { ServerConcentrationApi } from '../_shared/src/infrastructure/supabase/serverConcentrations.ts';
 import { createServerConditions } from '../_shared/src/infrastructure/supabase/serverConditions.ts';
 import {
   createServerFighters,
@@ -146,6 +148,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerVitalsApi &
   ServerCombatApi &
   ServerFightersApi &
+  ServerConcentrationApi &
   ServerRollsApi &
   ServerSearchApi &
   ServerTownsfolkApi &
@@ -160,7 +163,7 @@ const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdMaxHitPoints : null,
 );
-const store = withSheetHitPoints(createServerBoardStore(admin), vitals);
+const boards = withSheetHitPoints(createServerBoardStore(admin), vitals);
 const bestiary = createServerBestiary(profiles);
 const roles = createServerRoles(admin);
 const seatHolders = createServerSeatHolders(admin);
@@ -174,7 +177,6 @@ const visionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdVision : 
 const perceptionFor = (profileId: string) => (profileId === 'srd-5.2' ? srdPerception : null);
 const combatFor = (profileId: string) => (profileId === 'srd-5.2' ? srdCombat : null);
 
-const combats = createServerCombatStore(admin);
 const sha256: Sha256 = async (data) => new Uint8Array(await crypto.subtle.digest('SHA-256', data));
 const fighters = createServerFighters(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdCombatStats : null,
@@ -191,6 +193,15 @@ const roller = createCombatRoller({
     newId: () => crypto.randomUUID(),
   }),
   secrets: createServerRollSecrets(admin),
+});
+const { log, onFault } = observing('board');
+const { combats, store } = composeConcentration(admin, {
+  store: boards,
+  combats: createServerCombatStore(admin),
+  fighters,
+  roller,
+  sha256,
+  log,
 });
 const reactions = createWalkReactions({ combats, fighters, roller, combatFor, sha256 });
 const traps = composeTraps(admin, {
@@ -216,8 +227,6 @@ const boardMaking = {
   visionFor,
   newId: () => crypto.randomUUID(),
 };
-
-const { onFault } = observing('board');
 
 Deno.serve(
   createEndpoint<BoardRoute>({

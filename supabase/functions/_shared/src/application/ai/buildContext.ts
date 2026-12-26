@@ -113,10 +113,22 @@ const partyNow = ({ combat, party, scene, turns }: ContextInput): string[] => {
       ];
 };
 
+/** Read after the turns too: what a spell goes on doing is forgotten when it is only on the sheet of its caster. */
+const spellsNow = ({ party }: ContextInput): string[] => {
+  const kept = party.flatMap(({ character, concentration }) =>
+    concentration ? [`${JSON.stringify(character.name)} keeps up ${concentration.spellId}`] : [],
+  );
+  return kept.length === 0
+    ? []
+    : [
+        `# Spells in force now\n${kept.join(', ')}. In a combat each goes on acting only on the creature that has the turn now, and only if its rules, on the sheet of its caster, hurt or hinder whoever begins or ends a turn in it or beside it: play that before you end that turn, once, with creature_roll for the save and the dice of apply_damage. In the turn of a character that is not there, do nothing with them: what they do to the foes waits for the turn of each foe. Any other spell of concentration that the recent turns tell of has ended.`,
+      ];
+};
+
 /**
  * What the game master reads, in a fixed order: the stable prefix (instructions, table settings, rules,
  * dossier and the summaries of the sessions before; `cacheable`), then what changes now and then (sheets) and
- * what changes every turn (scene, turns, and out of a combat the other places, who of the party has got up from a fall and the foes in sight). The prefix depends only on the profile, the table settings, the dossier
+ * what changes every turn (scene, turns, and out of a combat the other places, who of the party has got up from a fall and the foes in sight, and always the spells that are kept up). The prefix depends only on the profile, the table settings, the dossier
  * and the summaries, which change when a session is closed or corrected, so a provider adapter can put its cache
  * point after the last cacheable block and hit it from the second turn on.
  * Blocks with nothing to say are left out.
@@ -146,6 +158,7 @@ export function buildContext(input: ContextInput, budget: ContextBudget): Contex
     ...(elsewhere === null ? [] : [elsewhere]),
     ...foesNow(input),
     ...partyNow(input),
+    ...spellsNow(input),
   ].map((content) => block('scene', content, false));
   const sceneOf = (view: SceneView) =>
     block(

@@ -83,6 +83,8 @@ export type TokenChange = {
   deathSuccesses?: number;
   deathFailures?: number;
   stable?: boolean;
+  /** The damage of each blow it took, which is told and not written. */
+  blows?: readonly number[];
 };
 
 /**

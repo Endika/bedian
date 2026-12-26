@@ -12,6 +12,7 @@ import type { Character } from '../../domain/character/Character.ts';
 import { characterAtTable } from '../../domain/mechanics/homebrewAtTable.ts';
 import { standardMechanics } from '../../domain/mechanics/MechanicsRegistry.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
+import type { Concentration } from '../../server/combat/concentration.ts';
 import type { RestStore } from '../../server/rest/ports.ts';
 import type { RuleProfiles } from './ruleProfiles.ts';
 import {
@@ -25,6 +26,7 @@ import {
   sheetsOf,
   tokensOf,
 } from './sceneTables.ts';
+import { concentrationsOf } from './serverConcentrations.ts';
 import { homebrewTables, type ServerHomebrewApi } from './serverHomebrewTables.ts';
 import { tableSettingsFromRow } from './tableSettingsRow.ts';
 
@@ -34,7 +36,13 @@ export type RestReader = Pick<RestStore, 'day' | 'window'>;
 export type SceneReaders = { api: ServerSceneApi; profiles: RuleProfiles; rests: RestReader };
 
 /** Somebody of the party on the board, whether a person or the AI plays them. */
-export type Seated = { character: Character; token: BoardToken; companion: boolean };
+export type Seated = {
+  character: Character;
+  token: BoardToken;
+  companion: boolean;
+  /** The spell it keeps up; none for one that concentrates on nothing. */
+  concentration?: Concentration | undefined;
+};
 
 /** Whether the party has seen or remembers a cell of the map, by index. It is read the first time it is asked for. */
 type PartyMemory = () => Promise<(index: number) => boolean>;
@@ -89,10 +97,23 @@ async function seatedAt(
     party.map((token) => token.characterId as string),
   );
   const atTable = await tableReader(api, campaignId, profile, sheets);
+  const held = await concentrationsOf(
+    api,
+    sheets.map(({ id }) => id),
+  );
   const characters = new Map(sheets.map((sheet) => [sheet.id, atTable(sheet)]));
   return party.flatMap((token) => {
     const character = characters.get(token.characterId as string);
-    return character ? [{ character, token, companion: aiCast.has(character.id) }] : [];
+    return character
+      ? [
+          {
+            character,
+            token,
+            companion: aiCast.has(character.id),
+            concentration: held.find(({ characterId }) => characterId === character.id),
+          },
+        ]
+      : [];
   });
 }
 

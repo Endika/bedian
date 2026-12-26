@@ -95,7 +95,9 @@ function createCourse({ board, combat, walker: first }: Scene) {
     }),
     add(reactor: Reactor, plan: Plan<unknown>) {
       for (const change of plan.tokens) {
-        tokens.set(change.id, { ...tokens.get(change.id), ...change });
+        const before = tokens.get(change.id);
+        const blows = [...(before?.blows ?? []), ...(change.blows ?? [])];
+        tokens.set(change.id, { ...before, ...change, blows });
         walker = changed(walker, change);
       }
       for (const sheet of plan.sheets) {
