@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.337.0](https://github.com/Endika/bedian/compare/v0.336.2...v0.337.0) (2026-12-26)
+
+
+### Features
+
+* **ui:** print the character sheet laid out for paper, with its portrait ([03a6416](https://github.com/Endika/bedian/commit/03a64167292a77cee5942c794018bed1dd55a5dd))
+
 ## [0.336.2](https://github.com/Endika/bedian/compare/v0.336.1...v0.336.2) (2026-12-26)
 
 
