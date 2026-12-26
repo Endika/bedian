@@ -315,6 +315,7 @@ function setup(options: {
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
     ambientScripts: [],
+    background: () => {},
     modelConfigured: true,
   };
   const handle = composeGm(deps);

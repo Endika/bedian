@@ -4,6 +4,9 @@ import { measuredLog } from '../_shared/src/server/telemetry/measured.ts';
 // Supabase's runtime offers it; Deno's own types do not know it.
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
+/** Lets a work go on after the answer was given. */
+export const background = (work: Promise<void>): void => EdgeRuntime.waitUntil(work);
+
 /** The telemetry of a function and its log. It measures nothing without `POSTHOG_KEY`. */
 export function observing(source: string) {
   const telemetry = createPosthogTelemetry({
