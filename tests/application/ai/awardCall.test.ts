@@ -21,6 +21,26 @@ test('an item is given or taken one at a time unless the call says how many', ()
   });
 });
 
+test('an item that is given comes with what the rules ask for all of it', () => {
+  expect(read('give_item', { itemId: 'lantern-hooded' })).toMatchObject({ price: '5 gp' });
+  expect(read('give_item', { itemId: 'lantern-hooded', quantity: 3 })).toMatchObject({
+    price: '15 gp',
+  });
+  expect(read('give_item', { itemId: 'arrows', quantity: 40 })).toMatchObject({ price: '2 gp' });
+  expect(read('give_item', { name: 'Llave' })).not.toHaveProperty('price');
+  expect(read('take_item', { itemId: 'rope' })).not.toHaveProperty('price');
+});
+
+test('an item that is not sold comes with no price', () => {
+  const free = {
+    ...profile,
+    items: profile.items.map((item) => (item.id === 'rope' ? { ...item, cost: null } : item)),
+  };
+  const call = { name: 'give_item', args: { characterId: 'k1', itemId: 'rope' } };
+  expect(awardOfCall(call, kaela, free)).toMatchObject({ ok: true });
+  expect(awardOfCall(call, kaela, free)).not.toHaveProperty('price');
+});
+
 test('a thing of the story goes by its name', () => {
   expect(read('give_item', { name: ' Llave ' })).toMatchObject({
     character: { keepsakes: [{ name: 'Llave', quantity: 1 }] },

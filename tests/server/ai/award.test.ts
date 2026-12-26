@@ -153,3 +153,13 @@ test('is refused with the reason, and nothing is written', async () => {
   });
   expect(written).toStrictEqual([]);
 });
+
+test('tells the price of what is given, and none for coins', async () => {
+  const lantern = {
+    id: 'call',
+    name: 'give_item',
+    args: { characterId: 'k1', itemId: 'lantern-hooded' },
+  };
+  expect(await setup().give(lantern)).toMatchObject({ data: { priceInTheRules: '5 gp' } });
+  expect(await setup().give()).not.toHaveProperty('data.priceInTheRules');
+});
