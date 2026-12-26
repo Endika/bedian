@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.334.0](https://github.com/Endika/bedian/compare/v0.333.0...v0.334.0) (2026-12-26)
+
+
+### Features
+
+* play the breath, the blows and the rush that a species gives ([7a58a5d](https://github.com/Endika/bedian/commit/7a58a5d3b5f2c47942772bf96f38d35c67a0c67e))
+
 ## [0.333.0](https://github.com/Endika/bedian/compare/v0.332.1...v0.333.0) (2026-12-26)
 
 
