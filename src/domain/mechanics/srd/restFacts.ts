@@ -3,8 +3,8 @@ import type { FeatureCounter } from '../../character/ClassFeatures';
 import type { AbilityStats } from '../../character/DerivedStats';
 import type { RuleProfile } from '../../rules/RuleProfile';
 import type { ClassHitDie } from '../RestPolicy';
-import { classFeatures } from './classFeatures';
 import { resolveCharacter } from './resolveCharacter';
+import { turnFeatures } from './speciesFeatures';
 import { srdDerivation } from './srdDerivation';
 
 /** What a rest looks at of a character's sheet that the rules derive from it. */
@@ -32,7 +32,7 @@ export function srdRestFacts(character: Character, profile: RuleProfile): RestFa
       level: levels.level,
       die: definition.hitDie,
     })),
-    counters: classFeatures(character, profile, modifierOf('cha')).flatMap(({ counter }) =>
+    counters: turnFeatures(character, profile, modifierOf).flatMap(({ counter }) =>
       counter === null ? [] : [counter],
     ),
   };

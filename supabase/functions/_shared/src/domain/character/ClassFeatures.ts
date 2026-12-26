@@ -1,5 +1,5 @@
 // Generated from src/domain/character/ClassFeatures.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-/** What a class lets a character do in its turn besides what everybody may. */
+/** What a class or a species lets a character do in its turn besides what everybody may. */
 export const CLASS_FEATURES = [
   'second-wind',
   'action-surge',
@@ -18,6 +18,16 @@ export const CLASS_FEATURES = [
   'bonus-strike',
   'flurry-of-blows',
   'flurry-strike',
+  'breath-cone',
+  'breath-line',
+  'draconic-flight',
+  'stonecunning',
+  'large-form',
+  'clouds-jaunt',
+  'fires-burn',
+  'frosts-chill',
+  'hills-tumble',
+  'adrenaline-rush',
 ] as const;
 
 export type ClassFeatureId = (typeof CLASS_FEATURES)[number];
@@ -28,6 +38,21 @@ export type FeatureCounter = {
   max: number;
   /** How many uses a short rest gives back; a long one gives them all. */
   onShortRest: number;
+};
+
+/** What a breath throws at every creature in its area, itself apart: they save with Dexterity for half. */
+export type Breath = {
+  shape: 'cone' | 'line';
+  feet: number;
+  dc: number;
+  dice: string;
+  damageTypeId: string;
+};
+
+/** What is added to a blow that has landed, on the creature it landed on. */
+export type AddedBlow = {
+  damage: { dice: string; damageTypeId: string } | null;
+  conditionId: string | null;
 };
 
 export type ClassFeature = {
@@ -42,6 +67,10 @@ export type ClassFeature = {
   healing?: string;
   /** The attack it makes, and how many times it may in the turn it is used. */
   strike?: { weaponId: string; times: number };
+  breath?: Breath;
+  blow?: AddedBlow;
+  /** The temporary hit points it gives. */
+  temporaryHitPoints?: number;
 };
 
 /** What a character has spent of each counter since it last rested; one it has not used is left out. */

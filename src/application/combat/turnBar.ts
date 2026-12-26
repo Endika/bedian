@@ -85,6 +85,9 @@ const featureWhy = (
   left: Resources,
 ): string | null => {
   if (uses?.left === 0) return NO_USES_LEFT;
+  if (id === 'breath-cone' || id === 'breath-line') {
+    return left.action || left.attacksLeft > 0 ? null : NO_ACTION_LEFT;
+  }
   if (id === 'reckless-attack') return left.action ? null : NO_ACTION_LEFT;
   if (id === 'action-surge') return left.action || left.attacksLeft > 0 ? ACTION_FIRST : null;
   if (id === 'rage' && actor.conditions.includes(RAGING)) return ALREADY_RAGING;
@@ -100,6 +103,8 @@ const TOUCHES: Partial<Record<ActionId, Touch | 'strike'>> = {
   'bonus-strike': 'strike',
   'flurry-of-blows': 'strike',
   'flurry-strike': 'strike',
+  'breath-cone': 'strike',
+  'breath-line': 'strike',
 };
 
 const featureAction = (feature: FeatureLeft, actor: BoardToken, left: Resources): BarAction => {

@@ -1,11 +1,13 @@
 // Generated from src/server/combat/actionPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { CLASS_FEATURES, type ClassFeatureId } from '../../domain/character/ClassFeatures.ts';
 import type { ActionAct } from './actBody.ts';
-import type { ActContext, PlanReply } from './actContext.ts';
+import type { PlanReply } from './actContext.ts';
 import { effectLines } from './combatLog.ts';
 import { leftOf, spentWhole } from './economy.ts';
-import { type FeatureResult, planFeature } from './featurePlan.ts';
+import { planFeature } from './featurePlan.ts';
+import type { FeatureResult } from './featureUse.ts';
 import type { SpentChange, TokenChange } from './ports.ts';
+import type { SaveContext } from './savePlan.ts';
 
 const isClassFeature = (action: ActionAct['action']): action is ClassFeatureId =>
   (CLASS_FEATURES as readonly string[]).includes(action);
@@ -24,7 +26,7 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
  * of the character is asked for in the same way: see `planFeature`.
  */
 export async function planAction(
-  ctx: ActContext,
+  ctx: SaveContext,
   act: ActionAct,
 ): Promise<PlanReply<FeatureResult>> {
   const { action } = act;

@@ -278,6 +278,27 @@ describe('the features of its class', () => {
     expect(why(blow, { action: true, attacksLeft: 1 })).toBeNull();
   });
 
+  test('breathe at a creature in place of an attack, and add to a blow with nothing to choose', () => {
+    for (const id of ['breath-cone', 'breath-line'] as const) {
+      const breath = counted(id, 'action', 2);
+      expect(offered({ features: [breath] })?.[0]?.touch).toStrictEqual({
+        needs: 'strike',
+        pool: null,
+      });
+      expect(why(breath)).toBeNull();
+      expect(why(breath, { action: false, attacksLeft: 1 })).toBeNull();
+      expect(why(breath, { action: true, attacksLeft: 0 })).toBeNull();
+      expect(why(breath, spent)).toBe('La acción ya está gastada.');
+    }
+    const burn = counted('fires-burn', 'none', 2);
+    expect(offered({ features: [burn], ...spent })?.[0]).toStrictEqual({
+      id: 'fires-burn',
+      label: 'Abrasión del fuego (2)',
+      act: { kind: 'action', action: 'fires-burn' },
+      why: null,
+    });
+  });
+
   test('offer a Reckless Attack while there is an action to attack with', () => {
     const reckless = { id: 'reckless-attack', economy: 'none', uses: null } as const;
     expect(why(reckless)).toBeNull();
