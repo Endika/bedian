@@ -303,10 +303,6 @@ describe('currentScene', () => {
     expect(await read({ row: null })).toStrictEqual({ ok: true, value: null });
   });
 
-  test('is none, not a failure, while the database has no such column yet', async () => {
-    expect(await read({ error: { code: '42703' } })).toStrictEqual({ ok: true, value: null });
-  });
-
   test('fails with the error of the database or when the answer is not a scene id', async () => {
     expect(await read({ error: { code: 'XX000' } })).toStrictEqual(failed('unknown'));
     expect(await read({ row: { current_scene_id: 7 } })).toStrictEqual(failed('unknown'));

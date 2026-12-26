@@ -227,15 +227,6 @@ describe.each([
     });
   });
 
-  test.each(['PGRST202', '42P01'])(
-    'is an empty list, not a failure, while the migration is not live (%s)',
-    async (code) => {
-      expect(
-        await createSupabaseGameLog(fakeApi({ rpc: { error: { code } } }).api)[method](),
-      ).toStrictEqual({ ok: true, value: [] });
-    },
-  );
-
   test('is network when the request fails, and unknown when the database refuses', async () => {
     expect(
       await createSupabaseGameLog(fakeApi({ rpc: { throws: new TypeError('x') } }).api)[method](),

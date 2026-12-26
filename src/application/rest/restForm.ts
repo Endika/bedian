@@ -81,15 +81,11 @@ export function restAsked({ plan, daysText, sleeps, interruptedOn }: RestForm): 
 
 /** Whether a member can be part of the rest: a whole night is for all but the dead and the unreadable. */
 const takesPart = ({ kind, short }: RestMember, full: boolean): boolean =>
-  full ? kind === 'rests' || kind === 'wakes' : short?.starts === true;
+  full ? kind === 'rests' || kind === 'wakes' : short.starts;
 
 /** Whether a member may be chosen at all; one that is dying may be, to be told that it has to be seen to first. */
 export const isSelectable = (member: RestMember, full: boolean): boolean =>
   full ? member.kind !== 'out' && member.kind !== 'unreadable' : takesPart(member, false);
-
-/** Whether the server knows short rests: it says what each member would do in one. */
-export const knowsShort = ({ members }: RestPreview): boolean =>
-  members.every(({ short }) => short !== null);
 
 const chosenOf = ({ left }: RestForm, { members }: RestPreview): RestMember[] =>
   members.filter((member) => member.chosen && !left.has(member.characterId));

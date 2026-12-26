@@ -53,18 +53,12 @@ const preview = {
 };
 
 describe('the preview of a rest', () => {
-  test('is read whole, and an older server may leave out what it does not know', () => {
+  test('is read whole, and may leave out what the rest or the table has nothing of', () => {
     expect(previewFromJson({ ...preview, more: 1 })).toStrictEqual(preview);
-    expect(tolerated(previewFromJson, preview)).toStrictEqual([
-      'members.0.short?',
-      'needs?',
-      'sleep?',
-      'journey?',
-    ]);
-    const { short: _short, ...before } = member;
-    expect(previewFromJson({ day: 4, members: [before] })).toStrictEqual({
+    expect(tolerated(previewFromJson, preview)).toStrictEqual(['needs?', 'sleep?', 'journey?']);
+    expect(previewFromJson({ day: 4, members: [member] })).toStrictEqual({
       day: 4,
-      members: [{ ...member, short: null }],
+      members: [member],
       needs: null,
       sleep: null,
       journey: null,

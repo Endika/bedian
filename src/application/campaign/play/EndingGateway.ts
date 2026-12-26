@@ -1,4 +1,4 @@
-export type EndingError = 'forbidden' | 'not_ready' | 'network' | 'unknown';
+export type EndingError = 'forbidden' | 'network' | 'unknown';
 
 export type EndingResult<T> = { ok: true; value: T } | { ok: false; error: EndingError };
 

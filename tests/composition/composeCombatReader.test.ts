@@ -3,6 +3,7 @@ import { packMap } from '../../src/application/board/mapCodec';
 import { composeCombatReader } from '../../src/composition/combatReader';
 import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import { openMap } from '../domain/board/moveFixtures';
+import { storedToken } from '../fakes/storedToken';
 
 const OWNER = 'd0000000-0000-4000-8000-000000000001';
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -13,25 +14,8 @@ const GOBLIN = 'a0000000-0000-4000-8000-000000000002';
 
 const done = <T>(data: T) => Promise.resolve({ data, error: null });
 
-const tokenRow = (id: string, overrides: Record<string, unknown>) => ({
-  id,
-  side: 'party',
-  owner_id: null,
-  character_id: null,
-  x: 1,
-  y: 1,
-  size: 1,
-  category: 'medium',
-  label: 'Aria',
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-  hp_current: 9,
-  hp_max: 12,
-  ...overrides,
-});
+const tokenRow = (id: string, over: Parameters<typeof storedToken>[0]) =>
+  storedToken({ id, y: 1, label: 'Aria', hp_current: 9, hp_max: 12, ...over });
 
 const combatantRow = (token: string, position: number, controller: string) => ({
   token_id: token,

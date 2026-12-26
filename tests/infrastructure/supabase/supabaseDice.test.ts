@@ -304,17 +304,6 @@ describe('tableDieColors', () => {
       error: 'rate_limited',
     });
   });
-
-  test.each([{ code: 'PGRST202' }, { status: 404 }])(
-    'an old database without the call is an empty palette, asked only once (%o)',
-    async (error) => {
-      const old = fakeApi({}, { error });
-      const dice = createSupabaseDice(old.api);
-      expect(await dice.tableDieColors(CAMPAIGN)).toStrictEqual({ ok: true, value: {} });
-      expect(await dice.tableDieColors(CAMPAIGN)).toStrictEqual({ ok: true, value: {} });
-      expect(old.calls).toHaveLength(1);
-    },
-  );
 });
 
 describe('listTable', () => {

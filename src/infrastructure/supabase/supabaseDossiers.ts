@@ -44,9 +44,6 @@ const failure = (error: unknown) => failureOf(error, mapDossierError);
 const attempt = <T>(run: () => Promise<T>) => attemptOf(run, mapDossierError);
 const invalid = { ok: false, error: 'invalid' } as const;
 
-/** The database has no such column yet: the web is deployed before its migration. */
-const MISSING_COLUMN = '42703';
-
 const isVersion = (value: unknown): value is number =>
   Number.isInteger(value) && Number(value) >= 1;
 
@@ -107,9 +104,6 @@ export function createSupabaseDossiers(api: SupabaseDossiersApi): DossierReposit
           .select('current_scene_id')
           .eq('id', campaignId)
           .maybeSingle();
-        if ((error as { code?: unknown } | null)?.code === MISSING_COLUMN) {
-          return { ok: true, value: null };
-        }
         if (error) return failure(error);
         const scene = data?.current_scene_id ?? null;
         return scene === null || typeof scene === 'string'

@@ -34,6 +34,7 @@ import { openMap } from '../domain/board/moveFixtures';
 import { makeCharacter } from '../domain/character/characterFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { createFakeTelemetry } from '../fakes/fakeTelemetry';
+import { storedToken } from '../fakes/storedToken';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
 const USER = 'd0000000-0000-4000-8000-000000000001';
@@ -114,23 +115,16 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     board_secrets: { data: JSON.parse(JSON.stringify(packMap(openMap(8, 5)))) },
     campaigns: { profile_id: profileId },
   };
-  const token = {
+  const token = storedToken({
     id: TOKEN,
     side: 'foe',
-    owner_id: null,
-    character_id: null,
-    x: 1,
     y: 1,
-    size: 1,
-    category: 'medium',
     label: 'Ogro',
-    speed_feet: 30,
-    light: null,
     visible_to_party: !hiddenFoe,
     hidden: hiddenFoe,
     hp_current: 20,
     hp_max: 20,
-  };
+  });
   const kept: unknown[] = [];
   const query = (maybe: unknown, inner?: () => unknown) => {
     const chain: Record<string, unknown> = {

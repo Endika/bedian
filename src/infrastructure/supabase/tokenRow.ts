@@ -4,8 +4,7 @@ import { type BoardToken, shownFace } from '../../domain/board/BoardToken';
 import { creatureStockName } from '../../domain/board/creaturePortrait';
 import type { SizeCategory, TokenSide } from '../../domain/board/GridMap';
 import { givenPortraitOf } from '../../domain/board/peoplePortraits';
-import { NO_BARS, type TokenBars } from '../../domain/board/tokenBars';
-import { NO_CONDITIONS } from '../../domain/board/tokenConditions';
+import type { TokenBars } from '../../domain/board/tokenBars';
 import type { GrammaticalGender } from '../../domain/character/Character';
 import { defaultPortraitKey } from '../../domain/character/defaultPortrait';
 
@@ -22,30 +21,24 @@ export type TokenRow = {
   category: SizeCategory;
   label: string;
   ambient_script: string | null;
-  /** Absent in a row of a database that does not have the column yet. */
-  monster_id?: string | null;
-  /** The portrait of a person the token was given. Absent in a row of a database that does not have the column yet. */
-  portrait?: string | null;
+  monster_id: string | null;
+  /** The portrait of a person the token was given. */
+  portrait: string | null;
   speed_feet: number;
   darkvision_feet: number;
   light: Record<string, unknown> | null;
   visible_to_party: boolean;
   hidden: boolean;
-  /** Absent in a row of a database that does not have the columns yet. */
-  hp_current?: number | null;
-  hp_max?: number | null;
-  /** Absent in a row of a database that does not have the column yet. */
-  bars?: TokenBars;
-  /** Absent in a row of a database that does not have the column yet. */
-  border_color?: string | null;
-  /** Absent in a row of a database that does not have the column yet. */
-  notice_dc?: number | null;
-  /** Absent in a row of a database that does not have the columns yet. */
-  conditions?: string[];
-  exhaustion?: number;
-  death_successes?: number;
-  death_failures?: number;
-  stable?: boolean;
+  hp_current: number | null;
+  hp_max: number | null;
+  bars: TokenBars;
+  border_color: string | null;
+  notice_dc: number | null;
+  conditions: string[];
+  exhaustion: number;
+  death_successes: number;
+  death_failures: number;
+  stable: boolean;
 };
 
 /** What `public.token_secrets` keeps of a token: only the server reads it, never the web. */
@@ -53,8 +46,7 @@ export type SecretRow = {
   copy_of: string | null;
   real_label: string | null;
   real_side: TokenCoverSide | null;
-  /** Absent in a row of a database that does not have the column yet. */
-  cover_portrait?: string | null;
+  cover_portrait: string | null;
 };
 
 type TokenCoverSide = NonNullable<BoardToken['cover']>['side'];
@@ -117,18 +109,18 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
     category: row.category,
     label: row.label,
     ambientScript: row.ambient_script,
-    monsterId: row.monster_id ?? null,
+    monsterId: row.monster_id,
     speedFeet: row.speed_feet,
     darkvisionFeet: row.darkvision_feet,
     light: row.light,
     visibleToParty: row.visible_to_party,
     hidden: row.hidden,
-    noticeDc: row.notice_dc ?? null,
-    hpCurrent: row.hp_current ?? null,
-    hpMax: row.hp_max ?? null,
+    noticeDc: row.notice_dc,
+    hpCurrent: row.hp_current,
+    hpMax: row.hp_max,
     hpState: null,
-    bars: row.bars ?? NO_BARS,
-    borderColor: row.border_color ?? null,
+    bars: row.bars,
+    borderColor: row.border_color,
     portraitAssetId: row.characters?.portrait_asset_id ?? null,
     defaultPortrait:
       stockPortraitOf(row.characters) ??
@@ -136,12 +128,12 @@ export const toToken = (row: StoredTokenRow): BoardToken => {
       illustrationOf(row.monster_id) ??
       AMBIENT_PORTRAITS.get(row.ambient_script) ??
       null,
-    conditions: row.conditions ?? NO_CONDITIONS,
-    exhaustion: row.exhaustion ?? 0,
+    conditions: row.conditions,
+    exhaustion: row.exhaustion,
     deathSaves: {
-      successes: row.death_successes ?? 0,
-      failures: row.death_failures ?? 0,
-      stable: row.stable ?? false,
+      successes: row.death_successes,
+      failures: row.death_failures,
+      stable: row.stable,
     },
     copyOf: secret?.copy_of ?? null,
     cover: null,

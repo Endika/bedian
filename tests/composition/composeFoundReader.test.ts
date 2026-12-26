@@ -4,6 +4,7 @@ import { composeFoundReader } from '../../src/composition/boardTraps';
 import type { GmCompositionDeps } from '../../src/composition/GmCompositionDeps';
 import type { Zone } from '../../src/domain/board/GridMap';
 import { openMap } from '../domain/board/moveFixtures';
+import { storedToken } from '../fakes/storedToken';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD = 'b0000000-0000-4000-8000-000000000001';
@@ -42,22 +43,7 @@ const zones: Zone[] = [
   },
 ];
 
-const tokenRow = (id: string) => ({
-  id,
-  side: 'party',
-  owner_id: 'u1',
-  character_id: null,
-  x: 1,
-  y: 1,
-  size: 1,
-  category: 'medium',
-  label: 'Aria',
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-});
+const tokenRow = (id: string) => storedToken({ id, owner_id: 'u1', y: 1, label: 'Aria' });
 
 function admin(withBoard = true) {
   const marks = [

@@ -35,15 +35,11 @@ const readBoardTown = reader<BoardTown>(
   }),
 );
 
-/** What the database says when the table is not there yet, as the web is deployed before its migration. */
-const NOT_READY: readonly unknown[] = ['PGRST205', '42P01'];
-
 function errorOf(error: unknown): TownError {
   if (error instanceof TypeError) return 'network';
   const code = isObject(error) ? error.code : undefined;
   if (code === '42501') return 'forbidden';
-  if (code === '23514') return 'invalid';
-  return NOT_READY.includes(code) ? 'not_ready' : 'unknown';
+  return code === '23514' ? 'invalid' : 'unknown';
 }
 
 async function answer<T, V>(
@@ -87,8 +83,8 @@ export function createSupabaseTowns(api: SupabaseTownsApi): TownGateway {
         () => api.rpc('board_town', { p_board: boardId }),
         (data) => readBoardTown(data) ?? QUIET_TOWN,
       ),
-    async exportMine() {
-      const rows = await answer(
+    exportMine: () =>
+      answer(
         () => table().select('campaign_id, place_id, data'),
         (all) =>
           (all ?? []).map(
@@ -98,8 +94,6 @@ export function createSupabaseTowns(api: SupabaseTownsApi): TownGateway {
               town: row.data,
             }),
           ),
-      );
-      return !rows.ok && rows.error === 'not_ready' ? { ok: true, value: [] } : rows;
-    },
+      ),
   };
 }

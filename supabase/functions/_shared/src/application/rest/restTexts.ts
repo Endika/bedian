@@ -179,7 +179,7 @@ export const diceText = (dice: readonly HitDiceSize[]): string =>
 export function shortMemberText(member: RestMember, givesNothing: boolean): string {
   if (member.kind === 'out') return OUT_TEXT;
   if (member.kind === 'unreadable') return UNREADABLE_TEXT;
-  if (!member.short?.starts) return 'está a 0 PG: no puede empezar el descanso';
+  if (!member.short.starts) return 'está a 0 PG: no puede empezar el descanso';
   if (givesNothing) return 'no recibe nada';
   return member.short.dice.some(({ left }) => left > 0)
     ? `podrá gastar dados de golpe: ${diceText(member.short.dice)}`

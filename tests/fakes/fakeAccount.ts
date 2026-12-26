@@ -32,7 +32,7 @@ export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount
 
     async getProfile(id) {
       calls.push(`getProfile:${id}`);
-      return failure ?? { ok: true, profile: { displayName, createdAt } };
+      return failure ?? { ok: true, profile: { displayName, createdAt, dieColor } };
     },
 
     async updateDisplayName(id, name) {
@@ -40,11 +40,6 @@ export function createFakeAccount(options: FakeAccountOptions = {}): FakeAccount
       if (failure) return failure;
       displayName = name;
       return { ok: true };
-    },
-
-    async getDieColor(id) {
-      calls.push(`getDieColor:${id}`);
-      return failure ?? { ok: true, dieColor };
     },
 
     async updateDieColor(id, color) {

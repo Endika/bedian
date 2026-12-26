@@ -31,7 +31,6 @@ describe('how an adventure stands', () => {
     [data({ ...stands, beaten: 3 }), 'unknown'],
     [data(null), 'unknown'],
     [error('42501'), 'forbidden'],
-    [error('PGRST202'), 'not_ready'],
     [error('XX000'), 'unknown'],
     [{ data: null, error: 'broken' }, 'unknown'],
     [new TypeError('Failed to fetch'), 'network'],

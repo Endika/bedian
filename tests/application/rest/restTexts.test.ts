@@ -63,7 +63,7 @@ const member = (over: Partial<RestMember> = {}): RestMember => ({
   temporaryHitPoints: null,
   exhaustion: null,
   dice: null,
-  short: null,
+  short: { starts: true, dice: [] },
   ...over,
 });
 
@@ -176,13 +176,9 @@ describe('what a short rest does for a member', () => {
     expect(memberText(member({ kind }))).toBe(text);
   });
 
-  test.each([
-    ['cannot start one', { starts: false, dice: [] }],
-    ['is not told of short rests', null],
-  ])('says the one that %s is left out', (_, short) => {
-    expect(shortMemberText(member({ kind: 'refused', short }), false)).toBe(
-      'está a 0 PG: no puede empezar el descanso',
-    );
+  test('says the one that cannot start one is left out', () => {
+    const down = member({ kind: 'refused', short: { starts: false, dice: [] } });
+    expect(shortMemberText(down, false)).toBe('está a 0 PG: no puede empezar el descanso');
   });
 
   test('is told for the rest the dialog is about to make', () => {

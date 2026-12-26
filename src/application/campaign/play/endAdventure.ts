@@ -36,7 +36,6 @@ export function proposedEnding(
 
 const MESSAGES: Record<EndingError, string> = {
   forbidden: 'Solo quien dirige la partida puede terminar la aventura.',
-  not_ready: 'Terminar la aventura aún no está disponible en este servidor.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

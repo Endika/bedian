@@ -68,12 +68,6 @@ const failure = async (error: unknown): Promise<Failure> => ({
 
 const dieColorRows = list(shape({ user_id: string, die_color: nullable(string) }));
 
-/** What PostgREST answers for a function the database does not have: an old database before the migration. */
-const isMissingFunction = (error: unknown) => {
-  const { code, status } = (error ?? {}) as { code?: unknown; status?: unknown };
-  return code === 'PGRST202' || status === 404;
-};
-
 const UNKNOWN: Failure = { ok: false, error: 'unknown' };
 
 export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
@@ -105,8 +99,6 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
         ? { ok: true as const, value: items }
         : UNKNOWN;
     });
-
-  let colorsMissing = false;
 
   return {
     roll: ({ campaignId, spec, purpose, requestKey, visibility, faces }) =>
@@ -151,13 +143,7 @@ export function createSupabaseDice(api: SupabaseDiceApi): DiceGateway {
 
     tableDieColors: (campaignId) =>
       guarded<Readonly<Record<string, string>>>(async () => {
-        // An old database never gets the call: nobody chose a colour there, so it is not asked again.
-        if (colorsMissing) return { ok: true as const, value: {} };
         const { data, error } = await api.rpc('table_die_colors', { p_campaign: campaignId });
-        if (isMissingFunction(error)) {
-          colorsMissing = true;
-          return { ok: true as const, value: {} };
-        }
         if (error) return failure(error);
         const rows = readOrNull(dieColorRows, data);
         if (!rows) return UNKNOWN;

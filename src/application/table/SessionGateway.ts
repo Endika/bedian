@@ -1,12 +1,5 @@
 export type SessionError =
-  | 'forbidden'
-  | 'not_ready'
-  | 'not_found'
-  | 'invalid'
-  | 'unavailable'
-  | 'bridge_down'
-  | 'network'
-  | 'unknown';
+  'forbidden' | 'not_found' | 'invalid' | 'unavailable' | 'bridge_down' | 'network' | 'unknown';
 
 export type SessionResult<T> = { ok: true; value: T } | { ok: false; error: SessionError };
 

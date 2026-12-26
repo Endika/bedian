@@ -19,7 +19,7 @@ export type GmSummaryRead = { ok: true; text: string | null } | { ok: false; mes
 export type SessionsView = {
   /** Every session the person may read, oldest first. */
   sessions: readonly GameSession[];
-  /** False until the sessions have been read once; a table whose server does not have them never loads. */
+  /** False until the sessions have been read once. */
   loaded: boolean;
   /** The session that is going on, if there is one. */
   open: GameSession | null;

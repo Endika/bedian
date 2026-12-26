@@ -6,7 +6,6 @@ import type { TownError } from './TownGateway';
 const MESSAGES: Readonly<Record<TownError, string>> = {
   forbidden: 'Solo quien dirige la mesa puede ver y cambiar los vecinos.',
   invalid: 'No caben más vecinos: acorta sus textos o quita a alguien.',
-  not_ready: 'Los vecinos todavía no están listos en el servidor: vuelve a probar en unos minutos.',
   network: NETWORK_MESSAGE,
   unknown: UNKNOWN_MESSAGE,
 };

@@ -44,6 +44,7 @@ import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
 import { createFakeRests } from '../../fakes/fakeRests';
 import { createFakeSearchStore } from '../../fakes/fakeSearchStore';
 import { projectColumns } from '../../fakes/projectColumns';
+import { storedToken } from '../../fakes/storedToken';
 import { board, boardToken, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -91,24 +92,8 @@ const boardRow = (over: Partial<SceneBoardRow> = {}): SceneBoardRow => ({
   ...over,
 });
 
-const tokenRow = (over: Partial<StoredTokenRow>): StoredTokenRow => ({
-  id: 't-aldara',
-  side: 'party',
-  owner_id: USER,
-  character_id: ALDARA,
-  x: 1,
-  y: 2,
-  size: 1,
-  category: 'medium',
-  label: 'Aldara',
-  ambient_script: null,
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-  ...over,
-});
+const tokenRow = (over: Partial<StoredTokenRow>) =>
+  storedToken({ id: 't-aldara', owner_id: USER, character_id: ALDARA, ...over });
 
 const characterRow = (id: string, name: string, homebrewItems?: readonly HomebrewItem[]) => {
   const { schemaVersion, data } = toColumns(
@@ -749,7 +734,12 @@ describe('who sees what', () => {
     const copy = tokenRow({
       id: 't-copy',
       x: 2,
-      token_secrets: { copy_of: 't-aldara', real_label: null, real_side: null },
+      token_secrets: {
+        copy_of: 't-aldara',
+        real_label: null,
+        real_side: null,
+        cover_portrait: null,
+      },
     });
     const { load } = setup(worldWith({ tokens: ok([tokenRow({}), copy]) }));
     const text = allText(await load()) as string;

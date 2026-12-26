@@ -65,8 +65,7 @@ export type RestMember = {
   exhaustion: Change | null;
   /** The dice the server rolls for it when the rest is made, so that the hit points above are a minimum. */
   dice: string | null;
-  /** Null when the server does not know short rests. */
-  short: ShortMember | null;
+  short: ShortMember;
 };
 
 /** How much of what it needs a person had of food or of water. */
@@ -154,11 +153,11 @@ export type JourneyPreview = {
 export type RestPreview = {
   day: number;
   members: readonly RestMember[];
-  /** Null when the server does not count food and water. */
+  /** Null where the rules count no food and water. */
   needs: NeedsPreview | null;
-  /** Null when the server does not know the save of the nights without sleep. */
+  /** Null where the rules ask no save for a night without sleep. */
   sleep: SleepPreview | null;
-  /** Null for a single night, and for a server that does not know journeys. */
+  /** Null for a single night. */
   journey: JourneyPreview | null;
 };
 

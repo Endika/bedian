@@ -9,7 +9,6 @@ import {
   askedFor,
   BLANK_FORM,
   isSelectable,
-  knowsShort,
   type RestForm,
   restAsked,
   restOutlook,
@@ -35,7 +34,7 @@ const preview = (over: Partial<RestPreview> = {}): RestPreview => ({
     member('ana'),
     member('bran', { kind: 'wakes', short: { starts: false, dice: [] } }),
     member('muerta', { kind: 'out', short: { starts: false, dice: [] } }),
-    member('ilegible', { kind: 'unreadable', short: null }),
+    member('ilegible', { kind: 'unreadable', short: { starts: false, dice: [] } }),
     member('fuera', { chosen: false }),
   ],
   needs: null,
@@ -108,11 +107,6 @@ test('nobody dead or unreadable may be chosen for a night, and for an hour only 
   const pick = (full: boolean) => names(preview().members.filter((one) => isSelectable(one, full)));
   expect(pick(true)).toStrictEqual(['ana', 'bran', 'fuera']);
   expect(pick(false)).toStrictEqual(['ana', 'fuera']);
-});
-
-test('the server knows short rests when it says what one is for every member', () => {
-  expect(knowsShort(preview())).toBe(false);
-  expect(knowsShort(preview({ members: [member('ana')] }))).toBe(true);
 });
 
 describe('who the night is worked out for', () => {

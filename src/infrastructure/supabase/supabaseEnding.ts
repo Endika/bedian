@@ -25,15 +25,9 @@ export type SupabaseEndingApi = {
   rpc(fn: 'campaign_end', args: { p_campaign: string; p_xp: number }): Reply;
 };
 
-/** What the database says while the migration is not live. */
-const CODES: Readonly<Record<string, EndingError>> = {
-  PGRST202: 'not_ready',
-  '42501': 'forbidden',
-};
-
 const errorOf = (error: unknown): EndingError => {
   if (error instanceof TypeError) return 'network';
-  return (isObject(error) ? CODES[String(error.code)] : undefined) ?? 'unknown';
+  return isObject(error) && error.code === '42501' ? 'forbidden' : 'unknown';
 };
 
 const endingOf: Parser<Ending> = shape({

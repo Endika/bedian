@@ -48,10 +48,7 @@ export type SupabaseSessionsApi = {
   };
 };
 
-/** What the database says while the migration of the sessions is not live: the table, the function or a column is not there. */
-const MISSING = ['PGRST202', 'PGRST205', '42P01', '42703'];
-
-const CODES = codesOf<Exclude<SessionError, 'forbidden' | 'not_ready' | 'invalid'>>({
+const CODES = codesOf<Exclude<SessionError, 'forbidden' | 'invalid'>>({
   not_found: true,
   unavailable: true,
   bridge_down: true,
@@ -61,7 +58,6 @@ const UNKNOWN = { ok: false, error: 'unknown' } as const;
 
 function errorOf(error: unknown): SessionError {
   if (error instanceof TypeError) return 'network';
-  if (isObject(error) && MISSING.includes(String(error.code))) return 'not_ready';
   if (isObject(error) && error.code === '42501') return 'forbidden';
   return isObject(error) && error.code === '22023' ? 'invalid' : 'unknown';
 }

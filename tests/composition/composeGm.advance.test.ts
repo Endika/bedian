@@ -8,6 +8,7 @@ import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { createFakeTelemetry } from '../fakes/fakeTelemetry';
 import { SCRIPTED_USAGE } from '../fakes/scriptedTextModel';
+import { storedToken } from '../fakes/storedToken';
 import { noCreatures } from '../server/ai/noDossier';
 
 const OWNER = 'd0000000-0000-4000-8000-000000000001';
@@ -94,21 +95,7 @@ function setup(options: Options) {
     return chain;
   };
   const map = JSON.parse(JSON.stringify(packMap(openMap(8, 5))));
-  const token = {
-    id: TOKEN,
-    side: 'party',
-    owner_id: MEMBER,
-    character_id: null,
-    x: 1,
-    y: 1,
-    size: 1,
-    category: 'medium',
-    label: 'Aldara',
-    speed_feet: 30,
-    light: null,
-    visible_to_party: true,
-    hidden: false,
-  };
+  const token = storedToken({ id: TOKEN, owner_id: MEMBER, y: 1 });
   const admin = {
     from(table: string) {
       if (table === 'campaign_members') {

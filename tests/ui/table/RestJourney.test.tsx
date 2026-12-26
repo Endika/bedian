@@ -111,12 +111,6 @@ describe('a night, which stays as quick as it was', () => {
         .map((radio) => (radio as HTMLInputElement).labels?.[0]?.textContent),
     ).toStrictEqual(['Descanso largo: cierra el día', 'Descanso corto', 'Pasar varios días']);
   });
-
-  test('is not told of journeys by a server that does not know short rests either', async () => {
-    mount(table({ members: [member({ short: null })] }));
-    await open();
-    expect(screen.queryByRole('radio')).toBeNull();
-  });
 });
 
 describe('a journey', () => {

@@ -1,7 +1,7 @@
 import type { Town, Townsperson } from '../../domain/ambient/Town';
 import type { BoardTown } from './chatter';
 
-export type TownError = 'forbidden' | 'invalid' | 'not_ready' | 'network' | 'unknown';
+export type TownError = 'forbidden' | 'invalid' | 'network' | 'unknown';
 
 export type TownResult<T> = { ok: true; value: T } | { ok: false; error: TownError };
 

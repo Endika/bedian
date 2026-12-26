@@ -2,19 +2,12 @@ import type { BoardToken, TokenCover } from '../../domain/board/BoardToken';
 import { COVER_SIDES } from '../../domain/board/BoardToken';
 import { CLUE_SENSES, SIZE_CATEGORIES, TOKEN_SIDES } from '../../domain/board/GridMap';
 import { HP_STATES } from '../../domain/board/hitPoints';
-import { isTokenBars, NO_BARS } from '../../domain/board/tokenBars';
-import {
-  isConditionList,
-  isDeathSaves,
-  isExhaustion,
-  NO_CONDITIONS,
-  NO_DEATH_SAVES,
-} from '../../domain/board/tokenConditions';
+import { isTokenBars } from '../../domain/board/tokenBars';
+import { isConditionList, isDeathSaves, isExhaustion } from '../../domain/board/tokenConditions';
 import { isHexColor } from '../../domain/shared/hexColor';
 import {
   boolean,
   fields,
-  filled,
   integer,
   isObject,
   list,
@@ -34,12 +27,13 @@ import type { BoardSummary, SecretsAnswer, ViewAnswer } from './BoardGateway';
 import { decodeFog } from './fogCodec';
 import { MAP_SCHEMA_VERSION, migrateMapData } from './mapCodec';
 
-const cover: Parser<TokenCover> = filled(
-  { portrait: null },
-  shape({ label: string, side: literal(...COVER_SIDES), portrait: nullable(string) }),
-);
+const cover: Parser<TokenCover> = shape({
+  label: string,
+  side: literal(...COVER_SIDES),
+  portrait: nullable(string),
+});
 
-const tokenShape = shape({
+const token: Parser<BoardToken> = shape({
   id: string,
   side: literal(...TOKEN_SIDES),
   ownerId: nullable(string),
@@ -70,25 +64,6 @@ const tokenShape = shape({
   copyOf: nullable(string),
   cover: nullable(cover),
 });
-
-/** Every field a function from before it leaves out reads as none. */
-const token: Parser<BoardToken> = filled(
-  {
-    monsterId: null,
-    hpCurrent: null,
-    hpMax: null,
-    hpState: null,
-    bars: NO_BARS,
-    borderColor: null,
-    noticeDc: null,
-    portraitAssetId: null,
-    defaultPortrait: null,
-    conditions: NO_CONDITIONS,
-    exhaustion: 0,
-    deathSaves: NO_DEATH_SAVES,
-  },
-  tokenShape,
-);
 
 const version = integer;
 const tokens = list(token);
@@ -173,12 +148,8 @@ export const wentToMapFromJson = reader(
   fields({ boardId: string, created: (value) => value === true }),
 );
 
-/** An older function does not send how many are elsewhere: it reads as none. */
 export const transferredGroupFromJson = reader(
-  filled(
-    { elsewhere: 0 },
-    shape({ fromBoardId: string, moved: integer, version, elsewhere: integer }),
-  ),
+  shape({ fromBoardId: string, moved: integer, version, elsewhere: integer }),
 );
 
 export const gatheredPartyFromJson = reader(shape({ placed: integer, version }));

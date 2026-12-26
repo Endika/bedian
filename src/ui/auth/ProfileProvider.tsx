@@ -32,10 +32,9 @@ export function ProfileProvider({ children }: { children: ComponentChildren }) {
     }
     let cancelled = false;
     account.getProfile(userId).then((result) => {
-      if (!cancelled && result.ok) setDisplayName(result.profile.displayName);
-    });
-    account.getDieColor(userId).then((result) => {
-      if (!cancelled && result.ok) setDieColor(result.dieColor);
+      if (cancelled || !result.ok) return;
+      setDisplayName(result.profile.displayName);
+      setDieColor(result.profile.dieColor);
     });
     return () => {
       cancelled = true;
