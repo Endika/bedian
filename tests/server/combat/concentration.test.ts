@@ -172,7 +172,7 @@ describe('a character that concentrates', () => {
 
   test('is not put to the test by what happens to a copy of it', async () => {
     const copy = { ...(cast()[0] as ReturnType<typeof cast>[number]), id: 'copy', copyOf: ARIA };
-    const w = setup({ tokens: [...cast(), copy], naturals: [20] });
+    const w = setup({ tokens: [...cast(), copy], naturals: [20, 20, 20] });
     const known: string[][] = [];
     const { of } = w.fighters;
     w.fighters.of = async (table, tokens) => {
