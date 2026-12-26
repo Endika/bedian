@@ -7,7 +7,8 @@ import { PRICES } from '../../src/domain/ai/CostLedger';
 import { openMap } from '../domain/board/moveFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
 import { createFakeTelemetry } from '../fakes/fakeTelemetry';
-import { noCreatures, noText } from '../server/ai/noDossier';
+import { SCRIPTED_USAGE } from '../fakes/scriptedTextModel';
+import { noCreatures } from '../server/ai/noDossier';
 
 const OWNER = 'd0000000-0000-4000-8000-000000000001';
 const MEMBER = 'd0000000-0000-4000-8000-000000000002';
@@ -53,12 +54,26 @@ const answer = (over: Record<string, unknown>): GameMasterResult => ({
   },
 });
 
+const LINE = {
+  seq: 5,
+  actor_kind: 'ai_gm',
+  actor_user_id: null,
+  actor_seat_id: null,
+  kind: 'narration',
+  visibility: 'all',
+  body: { text: 'Llegáis.' },
+  created_at: '2027-01-01T00:00:00Z',
+  author: null,
+  author_runs_table: false,
+};
+
 type Options = {
   claim: unknown;
   steps: GameMasterResult[];
   role?: string | null;
   after?: unknown;
   modelConfigured?: boolean;
+  notes?: unknown;
 };
 
 function setup(options: Options) {
@@ -134,17 +149,26 @@ function setup(options: Options) {
       if (fn === 'finish_turn_step' || fn === 'fail_turn_step') {
         return done(options.after ?? { phase: 'companions', gm_step: null });
       }
+      if (fn === 'claim_session_notes') return done(options.notes ?? null);
+      if (fn === 'session_summary_lines') return done([LINE]);
       if (fn === 'board_apply_walks') return done(5);
       return done({ seq: rpcs.length });
     },
   };
+  const works: Promise<void>[] = [];
   const queue = [...options.steps];
   const gm: GameMasterAI = { takeTurn: async () => queue.shift() as GameMasterResult };
   const telemetry = createFakeTelemetry();
   const handle = composeGm({
     admin: admin as unknown as GmCompositionDeps['admin'],
     gm,
-    text: noText,
+    text: {
+      complete: async () => ({
+        ok: true,
+        text: 'Llegaron.',
+        usage: { ...SCRIPTED_USAGE, model: 'm' },
+      }),
+    },
     creatures: noCreatures,
     profiles: { load: async () => null },
     scenes: {
@@ -166,6 +190,7 @@ function setup(options: Options) {
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
     ambientScripts: [],
+    background: (work) => works.push(work),
     modelConfigured: options.modelConfigured ?? true,
   });
   const advance = () =>
@@ -176,7 +201,7 @@ function setup(options: Options) {
         body: JSON.stringify({ action: 'advance', campaignId: CAMPAIGN }),
       }),
     );
-  return { advance, rpcs, telemetry };
+  return { advance, rpcs, telemetry, works };
 }
 
 describe('the advance action through the composition', () => {
@@ -214,6 +239,26 @@ describe('the advance action through the composition', () => {
       p_events: [
         { actor_kind: 'ai_gm', kind: 'narration', visibility: 'all', body: { text: 'Lo logra.' } },
       ],
+    });
+  });
+
+  test('has the notes of the session taken after the step of the game master, in the background', async () => {
+    const SESSION = 'f0000000-0000-4000-8000-0000000000bb';
+    const { advance, rpcs, works } = setup({
+      claim: gmClaim,
+      steps: [answer({})],
+      notes: { lease_id: LEASE, session_id: SESSION, text: '', from_seq: 5, to_seq: 9 },
+    });
+    await advance();
+    expect(works).toHaveLength(1);
+    await works[0];
+    expect(rpcs.find(({ fn }) => fn === 'claim_session_notes')?.args).toMatchObject({
+      p_campaign: CAMPAIGN,
+      p_lease_seconds: 150,
+    });
+    expect(rpcs.at(-1)).toStrictEqual({
+      fn: 'finish_session_notes',
+      args: { p_session: SESSION, p_lease: LEASE, p_text: 'Llegaron.', p_up_to: 9 },
     });
   });
 

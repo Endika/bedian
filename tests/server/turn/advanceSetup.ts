@@ -220,6 +220,7 @@ export function setup(options: Options = {}) {
     movementFor: () => srdMovement,
     newId: () => 'e0000000-0000-4000-8000-000000000001',
   };
+  const noted: [ownerId: string, campaignId: string][] = [];
   const scenes = {
     async load(request: unknown) {
       trace.push('scene');
@@ -246,6 +247,10 @@ export function setup(options: Options = {}) {
       trace.push('walk');
       walked.push(boardId);
       if (options.walkThrows) throw new Error('the walk failed');
+    },
+    takeNotes: (...args) => {
+      trace.push('notes');
+      noted.push(args);
     },
     gm(actor) {
       actors.push(actor);
@@ -283,6 +288,7 @@ export function setup(options: Options = {}) {
     logs,
     trace,
     walked,
+    noted,
   };
 }
 

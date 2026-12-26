@@ -7,9 +7,12 @@ import {
   GM_TOOLS_IN_PLAY,
 } from '../application/ai/gmTools.ts';
 import { spokeEvents, validateNarration } from '../application/ai/narration.ts';
+import { writeNotes } from '../application/ai/sessionNotes.ts';
 import { validateToolCall } from '../application/ai/validateToolCall.ts';
 import { createServerProposalStore } from '../infrastructure/supabase/serverProposalStore.ts';
 import { createServerRoundLog } from '../infrastructure/supabase/serverRoundLog.ts';
+import { createServerSessionNotes } from '../infrastructure/supabase/serverSessionNotes.ts';
+import { createServerSessionLines } from '../infrastructure/supabase/serverSessionSummaries.ts';
 import { createServerStoryLog } from '../infrastructure/supabase/serverStoryLog.ts';
 import { createServerTownsfolk } from '../infrastructure/supabase/serverTownsfolk.ts';
 import { createServerTurnStore } from '../infrastructure/supabase/serverTurnStore.ts';
@@ -23,6 +26,7 @@ import { AI_GM_SEARCH, companionSearch } from '../server/board/searchHandler.ts'
 import { companionSeat, GM_SEAT } from '../server/combat/aiCombat.ts';
 import { createInCombat } from '../server/combat/inCombat.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
+import { createNotesKeeper } from '../server/session/notesKeeper.ts';
 import { createAdvanceHandler } from '../server/turn/advanceHandler.ts';
 import { createOpenStoryHandler } from '../server/turn/openStoryHandler.ts';
 import { composeHands } from './aiHands.ts';
@@ -33,7 +37,7 @@ import { movementFor, visionFor } from './ruleProfiles.ts';
 /** What the model does at the table: the turns of the game master and of the companions, the round and the proposals. */
 export function composePlay(deps: GmCompositionDeps, spend: Spend) {
   const { admin } = deps;
-  const { playing, clock, log } = spend;
+  const { playing, writing, clock, log } = spend;
   const { handsOf, combatAs, boards, combats, roles, gameEvents } = composeHands(deps, spend);
   const proposals = createServerProposalStore(admin);
   const walkAmbient = createAmbientWalk({
@@ -82,6 +86,13 @@ export function composePlay(deps: GmCompositionDeps, spend: Spend) {
     limits: DEFAULT_COMPANION_LIMITS,
     ...handsOf(companionSearch(actor.seatId), companionSeat(actor.seatId), actor),
   });
+  const notes = createNotesKeeper({
+    ...writing('summary', deps.summaryText),
+    store: createServerSessionNotes(admin),
+    lines: createServerSessionLines(admin),
+    leaseSeconds: deps.leaseSeconds,
+    write: (model, input) => writeNotes({ model }, input),
+  });
   const advance = createAdvanceHandler({
     roles,
     turns: createServerTurnStore(admin),
@@ -91,6 +102,7 @@ export function composePlay(deps: GmCompositionDeps, spend: Spend) {
     boards,
     combat: combatAs(GM_SEAT),
     walkAmbient,
+    takeNotes: (ownerId, campaignId) => deps.background(notes(ownerId, campaignId)),
     gm: gmDeps,
     companion: companionDeps,
     clock,

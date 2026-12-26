@@ -201,6 +201,7 @@ async function travel(
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
     ambientScripts: [],
+    background: () => {},
     modelConfigured: true,
   });
   const response = await handle(

@@ -102,6 +102,7 @@ function setup(options: Options = {}) {
     allowedOrigin: 'https://app.example',
     leaseSeconds: 150,
     ambientScripts: [],
+    background: () => {},
     modelConfigured: true,
   });
   const open = () =>
