@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { ClassFeature } from '../../../src/domain/character/ClassFeatures';
 import { featuresLeft } from '../../../src/server/combat/featurePlan';
-import type { FighterAttack } from '../../../src/server/combat/ports';
+import { type Fighter, type FighterAttack, hitMark } from '../../../src/server/combat/ports';
 import { openMap, withEdge } from '../../domain/board/moveFixtures';
 import { aria, bodyOf, fight, ok, refused } from './fight';
 import { ANA, ARIA, BEN, BRAN, GM, GOB1, GOB2, ORC, SHADE } from './world';
@@ -456,6 +456,7 @@ describe('the strikes of a monk', () => {
     });
     expect(w.token(GOB1).hpCurrent).toBe(24);
     expect(w.row(ARIA)).toMatchObject({ bonusUsed: true, actionUsed: false, attacksMade: 0 });
+    expect(w.row(ARIA).marks).toStrictEqual([]);
     expect(w.combats.uses).toStrictEqual([]);
     expect(w.lines().every(({ kind }) => kind === 'combat_roll')).toBe(true);
     expect(await use(w, 'bonus-strike')).toStrictEqual(refused('nothing_left'));
@@ -484,6 +485,17 @@ describe('the strikes of a monk', () => {
     ok(await use(w, 'flurry-strike'));
     ok(await use(w, 'flurry-strike'));
     expect(await use(w, 'flurry-strike')).toStrictEqual(refused('nothing_left'));
+  });
+
+  test('leave the mark of the blow too, for one that may add to it', async () => {
+    const w = await monk();
+    const mine = w.fighters.fighters.get(ARIA) as Fighter;
+    const blow = { damage: null, conditionId: 'prone' };
+    const tumble = { ...feature('hills-tumble', 'none', 2), blow };
+    w.fighters.fighters.set(ARIA, { ...mine, features: [...(mine.features ?? []), tumble] });
+    w.roll(12, 3);
+    ok(await use(w, 'flurry-of-blows'));
+    expect(w.row(ARIA).marks).toStrictEqual([hitMark(GOB1), 'flurry']);
   });
 
   test('are not begun by another mark of the turn', async () => {
