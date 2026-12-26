@@ -27,7 +27,7 @@ function setup(reply: Reply) {
 const TEST = {
   campaignId: 'c1',
   requestKey: 'key',
-  characterId: 'k1',
+  tokenId: 't1',
   kept: false,
   events: [{ actor: { kind: 'ai_gm' }, kind: 'combat_roll', visibility: 'all', body: { a: 1 } }],
 } as const;
@@ -52,16 +52,22 @@ describe('what the characters concentrate on', () => {
     expect(asked).toStrictEqual([['character_concentration', 'delete', 'character_id', 'k1']]);
   });
 
+  test('is dropped by the creature of a token', async () => {
+    const { store, asked } = setup({ data: null, error: null });
+    await store.drop('t1');
+    expect(asked).toStrictEqual([['concentration_drop', { p_token: 't1' }]]);
+  });
+
   test('is tested with the lines of the save', async () => {
     const { store, asked } = setup({ data: null, error: null });
     await store.tested(TEST);
     expect(asked).toStrictEqual([
       [
-        'concentration_tested',
+        'concentration_saved',
         {
           p_campaign: 'c1',
           p_request_key: 'key',
-          p_character: 'k1',
+          p_token: 't1',
           p_kept: false,
           p_events: [expect.objectContaining({ actor_kind: 'ai_gm', body: { a: 1 } })],
         },
@@ -74,6 +80,7 @@ describe('what the characters concentrate on', () => {
     const failure = 'concentration call failed';
     await expect(store.of(['k1'])).rejects.toThrow(failure);
     await expect(store.end('k1')).rejects.toThrow(failure);
+    await expect(store.drop('t1')).rejects.toThrow(failure);
     await expect(store.tested(TEST)).rejects.toThrow(failure);
     await expect(setup({ data: null, error: null }).store.of(['k1'])).rejects.toThrow(failure);
   });

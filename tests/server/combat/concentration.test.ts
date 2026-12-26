@@ -33,6 +33,7 @@ function setup(
   const asked: (readonly string[])[] = [];
   const tests: Test[] = [];
   const logs: string[] = [];
+  const dropped: string[] = [];
   const lost = createLostSpells();
   const concentrations: ConcentrationStore = {
     async of(ids) {
@@ -45,9 +46,13 @@ function setup(
     async end(characterId) {
       held.delete(characterId);
     },
+    async drop(tokenId) {
+      dropped.push(tokenId);
+      held.delete(w.token(tokenId).characterId ?? '');
+    },
     async tested(one) {
       tests.push(one);
-      if (!one.kept) held.delete(one.characterId);
+      if (!one.kept) await concentrations.drop(one.tokenId);
     },
   };
   w.fighters.fighters.set(ARIA, {
@@ -70,7 +75,20 @@ function setup(
   const ai = createAiCombat({ ...w.aiDeps, combats }, GM_SEAT);
   const hurt = (tokenId: string, amount: number) =>
     ai.effect(CAMPAIGN, EFFECT, { kind: 'damage', tokenId, amount, damageTypeId: null });
-  return { ...w, ai, combats, fakeCombats: w.combats, watch, hurt, held, asked, tests, logs, lost };
+  return {
+    ...w,
+    ai,
+    combats,
+    fakeCombats: w.combats,
+    watch,
+    hurt,
+    held,
+    asked,
+    tests,
+    logs,
+    lost,
+    dropped,
+  };
 }
 
 describe('the difficulty of keeping a spell up', () => {
@@ -93,7 +111,7 @@ describe('a character that concentrates', () => {
       { spec: '1d20+3', campaignId: CAMPAIGN, rollerId: 'owner' },
     ]);
     expect(w.tests).toHaveLength(1);
-    expect(w.tests[0]).toMatchObject({ campaignId: CAMPAIGN, characterId: 'ch-aria', kept: true });
+    expect(w.tests[0]).toMatchObject({ campaignId: CAMPAIGN, tokenId: ARIA, kept: true });
     expect(w.tests[0]?.events[0]).toMatchObject({
       actor: ACTOR,
       kind: 'combat_roll',
@@ -158,7 +176,7 @@ describe('a character that concentrates', () => {
     expect(again.tests).toHaveLength(1);
   });
 
-  test('is not looked for when a creature is hurt, or somebody is healed', async () => {
+  test('is not looked for when a creature with no sheet is hurt, or somebody is healed', async () => {
     const w = setup();
     await w.hurt(GOB1, 3);
     w.token(ARIA).hpCurrent = 5;
@@ -190,6 +208,37 @@ describe('a character that concentrates', () => {
     });
     expect(w.tests).toHaveLength(1);
     expect(known).toStrictEqual([[ARIA]]);
+  });
+});
+
+describe('a creature with no sheet that carries the mark', () => {
+  const marked = (options: Parameters<typeof setup>[0]) => {
+    const w = setup(options);
+    w.token(GOB1).conditions = ['concentrating'];
+    return w;
+  };
+
+  test('saves too, and loses its spell with a failure', async () => {
+    const w = marked({ naturals: [1] });
+    await w.hurt(GOB1, 1);
+    expect(w.asked).toStrictEqual([]);
+    expect(w.tests).toMatchObject([{ tokenId: GOB1, kept: false }]);
+    expect(w.dropped).toStrictEqual([GOB1]);
+    expect(w.lost.take(CAMPAIGN)).toStrictEqual([`${w.token(GOB1).label}: the spell it kept up`]);
+  });
+
+  test('goes on with a success', async () => {
+    const w = marked({ naturals: [20] });
+    await w.hurt(GOB1, 1);
+    expect(w.tests).toMatchObject([{ tokenId: GOB1, kept: true }]);
+    expect(w.dropped).toStrictEqual([]);
+  });
+
+  test('loses it with no roll when it falls', async () => {
+    const w = marked({});
+    await w.hurt(GOB1, 99);
+    expect(w.tests).toStrictEqual([]);
+    expect(w.dropped).toStrictEqual([GOB1]);
   });
 });
 

@@ -15,7 +15,7 @@ import {
 describe('the limits', () => {
   test('are those of the database', () => {
     expect([MAX_CONDITIONS, MAX_CONDITION_ID, MAX_EXHAUSTION, DEATH_SAVE_LIMIT]).toStrictEqual([
-      15, 40, 6, 3,
+      16, 40, 6, 3,
     ]);
   });
 

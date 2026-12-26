@@ -22,12 +22,13 @@ export type ServerConcentrationApi = {
   from(table: 'character_concentration'): ReturnType<ConcentrationReadApi['from']> & {
     delete(): { eq(column: 'character_id', value: string): Reply<unknown> };
   };
+  rpc(fn: 'concentration_drop', args: { p_token: string }): Reply<unknown>;
   rpc(
-    fn: 'concentration_tested',
+    fn: 'concentration_saved',
     args: {
       p_campaign: string;
       p_request_key: string;
-      p_character: string;
+      p_token: string;
       p_kept: boolean;
       p_events: readonly ReturnType<typeof toEventRow>[];
     },
@@ -65,11 +66,15 @@ export function createServerConcentrations(api: ServerConcentrationApi): Concent
         .eq('character_id', characterId);
       if (error) failed();
     },
-    async tested({ campaignId, requestKey, characterId, kept, events }) {
-      const { error } = await api.rpc('concentration_tested', {
+    async drop(tokenId) {
+      const { error } = await api.rpc('concentration_drop', { p_token: tokenId });
+      if (error) failed();
+    },
+    async tested({ campaignId, requestKey, tokenId, kept, events }) {
+      const { error } = await api.rpc('concentration_saved', {
         p_campaign: campaignId,
         p_request_key: requestKey,
-        p_character: characterId,
+        p_token: tokenId,
         p_kept: kept,
         p_events: events.map(toEventRow),
       });

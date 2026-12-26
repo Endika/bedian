@@ -95,7 +95,7 @@ export const SCENE_TOOLS: readonly GmTool[] = [
   {
     name: 'set_condition',
     description:
-      'Put a condition on a token, or take it off, for example "poisoned" or "prone". When a foe surrenders, put "surrendered" on it: it stops fighting, the combat ends when no other foe stands, and the group gets its experience as if it had been beaten. Never leave a surrender only in the narration.',
+      'Put a condition on a token, or take it off, for example "poisoned" or "prone". When a foe surrenders, put "surrendered" on it: it stops fighting, the combat ends when no other foe stands, and the group gets its experience as if it had been beaten. Never leave a surrender only in the narration. When a creature that is not a character of the party casts a spell of concentration, put "concentrating" on it, and take it off when it lets go of the spell: the server makes its saves when it is hurt and takes it off if one fails. A character of the party gets it with cast_spell, with no call.',
     args: {
       tokenId: id('The token'),
       conditionId: id('The id of the condition, such as "poisoned"'),

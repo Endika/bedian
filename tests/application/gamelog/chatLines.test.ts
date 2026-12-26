@@ -447,6 +447,8 @@ describe('the combat lines', () => {
     ['condition_off', { conditionId: 'surrendered' }, 'vuelve a la lucha'],
     ['condition_on', { conditionId: 'raging' }, 'entra en furia'],
     ['condition_off', { conditionId: 'raging' }, 'sale de su furia'],
+    ['condition_on', { conditionId: 'concentrating' }, 'se concentra en un conjuro'],
+    ['condition_off', { conditionId: 'concentrating' }, 'deja de concentrarse'],
     ['action', {}, 'actúa'],
   ])('says a %s effect with %j as: %s', (what, rest, text) => {
     expect(textOf(effect({ what, ...rest }))).toBe(text);

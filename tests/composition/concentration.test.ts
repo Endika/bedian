@@ -13,13 +13,11 @@ test('a character that falls lets go of the spell it keeps up, in the database t
           error: null,
         }),
       }),
-      delete: () => ({
-        eq: async (...column: unknown[]) => {
-          asked.push(column);
-          return { data: null, error: null };
-        },
-      }),
     }),
+    rpc: async (...call: unknown[]) => {
+      asked.push(call);
+      return { data: null, error: null };
+    },
   } as unknown as ServerConcentrationApi;
   const w = world();
   const { combats } = composeConcentration(api, {
@@ -42,7 +40,7 @@ test('a character that falls lets go of the spell it keeps up, in the database t
     events: [{ actor: { kind: 'ai_gm' }, kind: 'combat_effect', visibility: 'all', body: {} }],
   });
   expect(asked).toStrictEqual([
-    ['character_id', 'ch-aria'],
+    ['concentration_drop', { p_token: ARIA }],
     [CAMPAIGN, 'Aria: web'],
   ]);
 });

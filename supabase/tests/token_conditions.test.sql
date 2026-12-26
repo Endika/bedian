@@ -133,14 +133,14 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$ update public.tokens set conditions = array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o']
-       where id = '22222222-2222-4222-8222-222222222222' $$,
-  'fifteen conditions are the most that is taken'
-);
-select throws_ok(
   $$ update public.tokens set conditions = array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p']
        where id = '22222222-2222-4222-8222-222222222222' $$,
-  '23514', null, 'sixteen are not'
+  'sixteen conditions are the most that is taken'
+);
+select throws_ok(
+  $$ update public.tokens set conditions = array['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q']
+       where id = '22222222-2222-4222-8222-222222222222' $$,
+  '23514', null, 'seventeen are not'
 );
 select lives_ok(
   $$ update public.tokens set conditions = array['half-cover-2'] where id = '22222222-2222-4222-8222-222222222222' $$,

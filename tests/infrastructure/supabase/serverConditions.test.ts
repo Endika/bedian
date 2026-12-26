@@ -10,10 +10,10 @@ import { createServerConditions } from '../../../src/infrastructure/supabase/ser
 const srd = createSrdRuleProfiles(createSrdProfileSource());
 
 describe('the conditions of the server', () => {
-  test('are those of the SRD profile but exhaustion, which a token counts in levels, and the surrender', async () => {
+  test('are those of the SRD profile but exhaustion, which a token counts in levels, and the ones that are not of the rules', async () => {
     const ids = await createServerConditions(srd).idsOf('srd-5.2');
-    expect(ids).toHaveLength(16);
-    expect(ids?.slice(-2)).toStrictEqual(['surrendered', 'raging']);
+    expect(ids).toHaveLength(17);
+    expect(ids?.slice(-3)).toStrictEqual(['surrendered', 'raging', 'concentrating']);
     expect(ids).not.toContain('exhaustion');
   });
 
@@ -23,7 +23,7 @@ describe('the conditions of the server', () => {
     expect(TOKEN_CONDITIONS.map(({ id }) => id)).toStrictEqual(ids);
     expect(CONDITION_IDS.map(({ name }) => name)).toStrictEqual(
       ids
-        ?.slice(0, -2)
+        ?.slice(0, -3)
         .map((id) => profile.conditions.find((condition) => condition.id === id)?.name),
     );
   });
