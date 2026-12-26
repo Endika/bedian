@@ -6,8 +6,15 @@ import { useServices } from '../services/ServicesProvider';
 /** After one of these the spell may have been cast: asking again with the same key casts it once. */
 const UNSURE: readonly string[] = ['network', 'unknown', 'unavailable'];
 
-/** Casts the spells of a character of the person at a table, and says what came of it. */
-export function useCasting(campaignId: string, characterId: string, onCast: () => void): Casting {
+/**
+ * Casts the spells of a character of the person at a table, and says what came of it. The sheet is read again after a
+ * spell and goes back to its top, so `note` is for whoever shows the sheet to say it there.
+ */
+export function useCasting(
+  campaignId: string,
+  characterId: string,
+  onCast: () => void,
+): Casting & { readonly note: string | null } {
   const { rest } = useServices();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
