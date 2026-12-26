@@ -5,7 +5,7 @@ import { PLAN_MATERIALS } from '../../domain/board/plan/roomMaterial';
 import { PROP_CATALOG } from '../../domain/board/propCatalog';
 import { SRD_TRAPS } from '../../domain/board/secrets/srdTraps';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
-import { renderTableSettings } from './renderContext';
+import { renderTableSettings } from './renderTableSettings';
 import type { TextRequest } from './TextModel';
 
 export type MapPromptInput = {

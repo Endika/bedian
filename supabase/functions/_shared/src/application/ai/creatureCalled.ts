@@ -1,7 +1,7 @@
 // Generated from src/application/ai/creatureCalled.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Monster } from '../../domain/rules/RuleProfile.ts';
 import { normalizeText } from '../compendium/normalize.ts';
-import { tongueOfCreature } from './renderContext.ts';
+import { tongueOfCreature } from './creatureTongue.ts';
 
 /** The creature of the rules that goes by a name or an id, whatever its capitals and accents, and whether it can speak. */
 export function creatureCalled(monsters: readonly Monster[], called: string) {

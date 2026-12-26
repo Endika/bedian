@@ -2,7 +2,7 @@ import { PEOPLE_PORTRAITS } from '../../domain/board/peoplePortraits';
 import { DOSSIER_SECTIONS, DOSSIER_TEXT_BOUNDS } from '../../domain/campaign/dossier/parseDossier';
 import type { TableSettings } from '../../domain/campaign/tableSettings';
 import type { MonsterIndexEntry } from '../../domain/rules/RuleProfile';
-import { renderTableSettings } from './renderContext';
+import { renderTableSettings } from './renderTableSettings';
 import type { TextRequest } from './TextModel';
 
 /** The creatures the writer may use: what the compendium of the profile lists. */
