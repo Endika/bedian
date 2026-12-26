@@ -5,9 +5,10 @@ import type { AbilityStats, WeaponAttackStats } from '../../character/DerivedSta
 import { homebrewEffects } from '../../character/Homebrew.ts';
 import type { RuleProfile } from '../../rules/RuleProfile.ts';
 import { characterAtTable, type HomebrewTable } from '../homebrewAtTable.ts';
-import { classFeatures, divineSpark, rageDamage, sneakAttack } from './classFeatures.ts';
+import { divineSpark, rageDamage, sneakAttack } from './classFeatures.ts';
 import { activeEffects, effectsOfKind } from './effects.ts';
 import { resolveCharacter } from './resolveCharacter.ts';
+import { turnFeatures } from './speciesFeatures.ts';
 import { srdDerivation } from './srdDerivation.ts';
 import { srdHomebrew } from './srdHomebrew.ts';
 
@@ -30,7 +31,7 @@ export type CharacterCombatStats = {
   /** The types of damage it takes half of. */
   resistances: readonly string[];
   creatureTypeId: string;
-  /** What its classes let it do in its turn. */
+  /** What its classes and its species let it do in its turn. */
   features: readonly ClassFeature[];
   /** What its rage adds to the damage of an attack made with Strength. */
   rageDamage: number;
@@ -78,7 +79,7 @@ export function srdCombatStats(
       ...worn.flatMap((effect) => (effect.kind === 'resistance' ? [effect.damageTypeId] : [])),
     ],
     creatureTypeId: CHARACTER_TYPE,
-    features: classFeatures(character, profile, modifierOf(abilities, 'cha')),
+    features: turnFeatures(character, profile, (ability) => modifierOf(abilities, ability)),
     rageDamage: rageDamage(character, profile),
     divineSpark: divineSpark(character, profile, modifierOf(abilities, 'wis')),
     sneakAttack: sneakAttack(character, profile),

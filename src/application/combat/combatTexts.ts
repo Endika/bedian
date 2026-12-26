@@ -117,6 +117,16 @@ export const ACTION_LABELS = {
   'bonus-strike': 'Golpe adicional',
   'flurry-of-blows': 'Ráfaga de golpes',
   'flurry-strike': 'Otro golpe',
+  'breath-cone': 'Aliento en cono',
+  'breath-line': 'Aliento en línea',
+  'draconic-flight': 'Vuelo dracónico',
+  stonecunning: 'Afinidad con la piedra',
+  'large-form': 'Forma grande',
+  'clouds-jaunt': 'Excursión de las nubes',
+  'fires-burn': 'Abrasión del fuego',
+  'frosts-chill': 'Frío de la escarcha',
+  'hills-tumble': 'Caída de las colinas',
+  'adrenaline-rush': 'Descarga de adrenalina',
 } as const;
 
 export const usesText = (label: string, left: number): string => `${label} (${left})`;

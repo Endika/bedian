@@ -7,12 +7,23 @@ import type {
   FeatureLeft,
 } from '../../domain/character/ClassFeatures';
 import type { ActContext, ActError, PlanReply } from './actContext';
-import { type AttackResult, planAttack } from './attackPlan';
+import { addToBlow, hasBareBlow } from './addedBlow';
+import { planAttack } from './attackPlan';
+import { breatheOut } from './breath';
 import { effectLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
+import { type FeatureResult, type Own, sheetsOf, useOf } from './featureUse';
 import { healed } from './healing';
-import type { CombatantRow, CombatEvent, SheetChange, SpentChange, TokenChange } from './ports';
+import type {
+  CombatantRow,
+  CombatEvent,
+  SheetChange,
+  SpentChange,
+  TokenChange,
+  TurnMark,
+} from './ports';
 import { clearLine, distanceFeet } from './reach';
+import type { SaveContext } from './savePlan';
 
 /** What using a feature gives in the turn; what a feature that is not here does is for the game master to tell. */
 const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
@@ -22,6 +33,7 @@ const GIVES: Partial<Record<ClassFeatureId, Omit<SpentChange, 'tokenId'>>> = {
   'patient-defense': { disengaged: true, dodging: true },
   'step-of-the-wind': { disengaged: true, dashes: 1 },
   'reckless-attack': { marks: ['reckless'] },
+  'adrenaline-rush': { dashes: 1 },
 };
 
 /** What a feature does besides spending: what changes, its lines, and how much of its counter it takes when that depends. */
@@ -126,19 +138,6 @@ const DOES: Partial<
   Record<ClassFeatureId, (ctx: ActContext, aim: FeatureAim, pool: number) => Promise<DoneReply>>
 > = { rage, 'lay-on-hands': layHands, 'cure-poison': curePoison };
 
-/** The sheets that change: the one of who is healed and the one of who spends, which may be the same. */
-const sheetsOf = (
-  characterId: string,
-  healedSheet: SheetChange | null,
-  use: SheetChange['use'] | null,
-): SheetChange[] => {
-  const spender = use ? { characterId, use } : null;
-  if (healedSheet?.characterId === characterId) return [{ ...healedSheet, ...spender }];
-  return [healedSheet, spender].filter((sheet) => sheet !== null);
-};
-
-type Own = ClassFeature & { spent: number };
-
 /** How many strikes of a Flurry of Blows are still to be made: none before it is used. */
 function flurryLeft({ strike }: Pick<ClassFeature, 'strike'>, { marks }: CombatantRow): number {
   const made = marks.filter((mark) => mark === 'flurry').length;
@@ -148,6 +147,7 @@ function flurryLeft({ strike }: Pick<ClassFeature, 'strike'>, { marks }: Combata
 /** Whether the turn is at a point where the feature may be used, for the ones that depend on what has been done in it. */
 function isDue(feature: Own, row: CombatantRow): boolean {
   if (feature.id === 'flurry-strike') return flurryLeft(feature, row) > 0;
+  if (feature.blow) return hasBareBlow(row);
   return (
     feature.id !== 'reckless-attack' ||
     (row.attacksMade === 0 && !row.surged && !row.marks.includes('reckless'))
@@ -175,10 +175,11 @@ export const featuresLeft = (features: readonly Own[], row: CombatantRow): Featu
 /** The strike that a feature makes, as any attack but paid for by the feature. */
 async function strikeWith(
   ctx: ActContext,
-  { id, economy, strike, counter }: Own,
+  feature: Own,
   targetId: string,
   said: CombatEvent[],
 ): Promise<PlanReply<FeatureResult>> {
+  const { id, economy, strike } = feature;
   const { token } = ctx.member;
   const planned = await planAttack(ctx, {
     targetId,
@@ -187,28 +188,21 @@ async function strikeWith(
   });
   if (!planned.ok) return planned;
   const { plan } = planned;
-  const flurry: Pick<SpentChange, 'marks'> = id === 'bonus-strike' ? {} : { marks: ['flurry'] };
+  const flurry: TurnMark[] = id === 'bonus-strike' ? [] : ['flurry'];
   return {
     ok: true,
     plan: {
       ...plan,
-      sheets: [
-        ...plan.sheets,
-        ...sheetsOf(
-          token.characterId as string,
-          null,
-          counter && { counterId: counter.id, max: counter.max },
-        ),
-      ],
-      spent: plan.spent.map((spent) => ({ ...spent, ...flurry })),
+      sheets: [...plan.sheets, ...sheetsOf(token.characterId as string, null, useOf(feature))],
+      spent: plan.spent.map((spent) => ({
+        ...spent,
+        marks: [...(spent.marks ?? []), ...flurry],
+      })),
       events: [...said, ...plan.events],
       result: { attack: plan.result },
     },
   };
 }
-
-/** What whoever uses a feature is told: the attack, when it makes one. */
-export type FeatureResult = { attack?: AttackResult };
 
 /**
  * A feature of the class of a character: it takes the action or the bonus action, spends one of its counter if it has
@@ -216,7 +210,7 @@ export type FeatureResult = { attack?: AttackResult };
  * back once it is spent, once a turn at most; a Reckless Attack is chosen before the first attack of the turn.
  */
 export async function planFeature(
-  ctx: ActContext,
+  ctx: SaveContext,
   featureId: ClassFeatureId,
   aim: FeatureAim,
 ): Promise<PlanReply<FeatureResult>> {
@@ -253,10 +247,24 @@ export async function planFeature(
     // Without a target the attack finds nobody, and says so.
     return strikeWith(ctx, feature, aim.targetId as string, said);
   }
+  if (feature.breath) return breatheOut(ctx, feature, feature.breath, aim.targetId, said);
+  if (feature.blow) return addToBlow(ctx, feature, feature.blow, said);
+  const { temporaryHitPoints = 0 } = feature;
   const doing =
     healing === undefined ? await DOES[featureId]?.(ctx, aim, pool) : await breathe(ctx, healing);
   if (doing?.ok === false) return doing;
-  const { change, sheet, uses = cost, events } = doing?.done ?? { events: [] };
+  const {
+    change,
+    sheet,
+    uses = cost,
+    events,
+  } = doing?.done ?? {
+    events: [],
+    sheet:
+      temporaryHitPoints > (fighter.temporaryHitPoints ?? 0)
+        ? { characterId, temporary: temporaryHitPoints }
+        : null,
+  };
   const use = counter && { counterId: counter.id, max: counter.max, ...(uses > 1 && { uses }) };
   return {
     ok: true,

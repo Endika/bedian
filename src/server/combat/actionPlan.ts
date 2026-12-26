@@ -1,10 +1,12 @@
 import { CLASS_FEATURES, type ClassFeatureId } from '../../domain/character/ClassFeatures';
 import type { ActionAct } from './actBody';
-import type { ActContext, PlanReply } from './actContext';
+import type { PlanReply } from './actContext';
 import { effectLines } from './combatLog';
 import { leftOf, spentWhole } from './economy';
-import { type FeatureResult, planFeature } from './featurePlan';
+import { planFeature } from './featurePlan';
+import type { FeatureResult } from './featureUse';
 import type { SpentChange, TokenChange } from './ports';
+import type { SaveContext } from './savePlan';
 
 const isClassFeature = (action: ActionAct['action']): action is ClassFeatureId =>
   (CLASS_FEATURES as readonly string[]).includes(action);
@@ -23,7 +25,7 @@ const SPENT_BY: Record<'dash' | 'disengage' | 'dodge' | 'other', Omit<SpentChang
  * of the character is asked for in the same way: see `planFeature`.
  */
 export async function planAction(
-  ctx: ActContext,
+  ctx: SaveContext,
   act: ActionAct,
 ): Promise<PlanReply<FeatureResult>> {
   const { action } = act;

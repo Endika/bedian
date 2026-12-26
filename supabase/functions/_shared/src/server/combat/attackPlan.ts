@@ -17,7 +17,13 @@ import {
 import type { CombatRoll, CombatRollFailure } from './combatRoller.ts';
 import { type Fall, type Hurt, harmTo, lostBy } from './damage.ts';
 import { leftOf, spentOn } from './economy.ts';
-import type { CombatEvent, Fighter, FighterAttack } from './ports.ts';
+import {
+  type CombatEvent,
+  type Fighter,
+  type FighterAttack,
+  hitMark,
+  type TurnMark,
+} from './ports.ts';
 import { clearLine, distanceFeet, hostileNearby } from './reach.ts';
 
 /** What an attack came to, as the person who made it is told. */
@@ -329,6 +335,9 @@ export async function planAttack(
   const { dealt } = damage;
   const harm = harmTo(policy, target, duel.theirs, totalOf(dealt), crit);
   const strike = { toHit, outcome, dealt, harm };
+  const mayAdd = duel.mine.features?.some(({ blow }) => blow !== undefined) === true;
+  const marks: TurnMark[] = sneak.length > 0 ? ['sneak-attack'] : [];
+  if (mayAdd && totalOf(dealt) > 0) marks.push(hitMark(target.id));
   return {
     ok: true,
     plan: {
@@ -337,7 +346,7 @@ export async function planAttack(
       spent: [
         {
           ...spentOn(act.economy, actor.id),
-          ...(sneak.length > 0 && act.economy !== 'reaction' ? { marks: ['sneak-attack'] } : {}),
+          ...(act.economy !== 'reaction' && { marks }),
         },
       ],
       events: await strikeLines(ctx, duel, attack, reach, strike),

@@ -35,6 +35,16 @@ const ACTIONS: Readonly<Record<string, string>> = {
   'bonus-strike': 'dar un golpe adicional',
   'flurry-of-blows': 'lanzar una Ráfaga de golpes',
   'flurry-strike': 'dar otro golpe de la ráfaga',
+  'breath-cone': 'exhalar su aliento en un cono',
+  'breath-line': 'exhalar su aliento en una línea',
+  'draconic-flight': 'desplegar sus alas dracónicas',
+  stonecunning: 'sentir las vibraciones de la piedra',
+  'large-form': 'crecer hasta un tamaño Grande',
+  'clouds-jaunt': 'teletransportarse con Excursión de las nubes',
+  'fires-burn': 'añadir a su golpe la Abrasión del fuego',
+  'frosts-chill': 'añadir a su golpe el Frío de la escarcha',
+  'hills-tumble': 'añadir a su golpe la Caída de las colinas',
+  'adrenaline-rush': 'usar Descarga de adrenalina',
 };
 
 const nameOf = (id: unknown, names: Names) => names[text(id)] ?? SOMETHING;

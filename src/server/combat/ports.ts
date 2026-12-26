@@ -18,7 +18,18 @@ export type CombatCampaign = {
 };
 
 /** What is remembered of a creature until its next turn begins. */
-export type TurnMark = 'sneak-attack' | 'reckless' | 'flurry';
+export type TurnMark = 'sneak-attack' | 'reckless' | 'flurry' | 'added-blow' | HitMark;
+
+/** That a blow of the turn hurt the creature of a token, for whoever may add something to it. */
+export type HitMark = `hit-${string}`;
+
+const HIT = 'hit-';
+
+export const hitMark = (tokenId: string): HitMark => `${HIT}${tokenId}`;
+
+/** The creatures that the blows of the turn hurt, in order and once for each blow. */
+export const hitIn = ({ marks }: Pick<CombatantRow, 'marks'>): string[] =>
+  marks.flatMap((mark) => (mark.startsWith(HIT) ? [mark.slice(HIT.length)] : []));
 
 /** One creature of the order, with what it has spent of its turn. */
 export type CombatantRow = {

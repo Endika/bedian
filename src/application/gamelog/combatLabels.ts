@@ -56,6 +56,16 @@ const ACTION_PHRASES: Readonly<Record<CombatActionId, string>> = {
   'bonus-strike': 'da un golpe con su acción adicional',
   'flurry-of-blows': 'lanza una Ráfaga de golpes',
   'flurry-strike': 'da otro golpe de la ráfaga',
+  'breath-cone': 'exhala su aliento en un cono',
+  'breath-line': 'exhala su aliento en una línea',
+  'draconic-flight': 'despliega unas alas espectrales',
+  stonecunning: 'siente las vibraciones de la piedra',
+  'large-form': 'crece hasta un tamaño Grande',
+  'clouds-jaunt': 'se teletransporta como un gigante de las nubes',
+  'fires-burn': 'añade a su golpe la Abrasión del fuego',
+  'frosts-chill': 'añade a su golpe el Frío de la escarcha',
+  'hills-tumble': 'añade a su golpe la Caída de las colinas',
+  'adrenaline-rush': 'usa Descarga de adrenalina: esprinta y gana puntos de golpe temporales',
   'reckless-attack':
     'ataca de forma temeraria: tiene ventaja con la Fuerza, y quien le ataque también',
 };
