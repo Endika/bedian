@@ -45,6 +45,7 @@ function setup(
         return {
           character: makeCharacter({ name: 'Kaela', coins: { gp: reads }, ...cleric }),
           profileId: options.profileId ?? 'srd-5.2',
+          ownerId: 'ana',
           updatedAt: `t${reads}`,
         };
       },
@@ -89,7 +90,12 @@ test('tells the reading of the call whether the combat has yet to begin', async 
     profiles: { load: async () => srdProfile },
     concentrations: { of: async () => [] },
     awards: {
-      sheet: async () => ({ character: makeCharacter({}), profileId: 'srd-5.2', updatedAt: 't' }),
+      sheet: async () => ({
+        character: makeCharacter({}),
+        profileId: 'srd-5.2',
+        ownerId: 'ana',
+        updatedAt: 't',
+      }),
       done: async () => false,
       write: async () => 'written',
     },

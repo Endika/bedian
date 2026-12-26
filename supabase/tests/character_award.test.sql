@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -36,9 +36,9 @@ create function pg_temp.sheet() returns jsonb language sql as $$
 $$;
 
 select ok(
-  not has_function_privilege('authenticated', 'public.character_award(uuid, uuid, jsonb, jsonb)', 'execute')
-  and not has_function_privilege('anon', 'public.character_award(uuid, uuid, jsonb, jsonb)', 'execute')
-  and has_function_privilege('service_role', 'public.character_award(uuid, uuid, jsonb, jsonb)', 'execute'),
+  not has_function_privilege('authenticated', 'public.character_award(uuid, uuid, jsonb, jsonb, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.character_award(uuid, uuid, jsonb, jsonb, uuid)', 'execute')
+  and has_function_privilege('service_role', 'public.character_award(uuid, uuid, jsonb, jsonb, uuid)', 'execute'),
   'only the server gives awards'
 );
 select is(pg_temp.award(1, 5), 'written', 'an award is written');
@@ -86,6 +86,20 @@ select ok(
   'but not one of nothing, of nobody or of another kind'
 );
 select ok(public.game_event_body_ok('session', '{"step":"start","number":1}'), 'and the other lines are read as before');
+
+select public.character_award(
+  'a0000000-0000-0000-0000-000000000001', 'f0000000-0000-0000-0000-000000000099',
+  jsonb_build_object(
+    'character_id', ch.id, 'updated_at', ch.updated_at, 'coins', '{}'::jsonb, 'equipment', '[]'::jsonb,
+    'keepsakes', '[]'::jsonb, 'spent_slots', '{}'::jsonb
+  ),
+  '{"who":["Kaela"],"of":"spell","what":"Telaraña","amount":2}', 'dddddddd-dddd-dddd-dddd-dddddddddddd'
+) from public.characters ch where ch.id = 'd0000000-0000-0000-0000-000000000001';
+select results_eq(
+  $$ select actor_kind, actor_user_id from public.game_events where request_key = 'f0000000-0000-0000-0000-000000000099' $$,
+  $$ values ('person', 'dddddddd-dddd-dddd-dddd-dddddddddddd'::uuid) $$,
+  'a spell cast from the sheet is a line of the person who casts it'
+);
 
 select * from finish();
 rollback;

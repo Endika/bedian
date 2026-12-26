@@ -16,6 +16,15 @@ export type RestError =
   | 'network'
   | 'unknown';
 
+/** Why a spell was not cast from the sheet. */
+export type CastError =
+  | RestError
+  | 'cast_by_ai'
+  | 'spell_not_ready'
+  | 'no_slot_needed'
+  | 'no_slots_left'
+  | 'armor_blocks';
+
 export type RestResult<T> = { ok: true; value: T } | { ok: false; error: RestError };
 
 /**
@@ -191,6 +200,16 @@ export type SpendRequest = {
   sides: number;
 };
 
+export type CastRequest = {
+  campaignId: string;
+  characterId: string;
+  /** One per attempt of the person: asking again with the same key casts it once. */
+  requestKey: string;
+  spellId: string;
+  /** The level it is cast at; 0 for a cantrip. */
+  level: number;
+};
+
 /** What a spent die gave: the hit points gained, or null when the server does not say (a die asked again). */
 export type Spent = { healed: number | null };
 
@@ -214,4 +233,6 @@ export type RestGateway = {
   hitDice(campaignId: string, characterId: string): Promise<RestResult<HitDiceView | null>>;
   /** Spends one hit die of a character in the short rest that is open. */
   spend(request: SpendRequest): Promise<RestResult<Spent>>;
+  /** Casts a spell of a character of the person, at a table that a person runs. */
+  cast(request: CastRequest): Promise<{ ok: true } | { ok: false; error: CastError }>;
 };

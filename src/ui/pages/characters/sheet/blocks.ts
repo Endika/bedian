@@ -6,6 +6,15 @@ import type { Gifts } from './useGifts';
 
 export type Change = (edit: (character: Character) => Character) => void;
 
+/** Casting from the sheet, at a table that a person runs. */
+export interface Casting {
+  readonly busy: boolean;
+  /** What came of the last spell, for the person to read. */
+  readonly note: string | null;
+  readonly error: string | null;
+  cast(spell: { readonly id: string; readonly name: string }, level: number): void;
+}
+
 export interface BlockProps {
   readonly model: SheetModel;
   readonly character: Character;
@@ -14,4 +23,8 @@ export interface BlockProps {
   /** Where what is made up on this sheet comes from. */
   readonly origin: HomebrewOrigin;
   readonly gifts: Gifts;
+  /** Null where nothing is cast from the sheet. */
+  readonly casting: Casting | null;
+  /** Whether the sheet holds changes that are not saved. */
+  readonly dirty: boolean;
 }

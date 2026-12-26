@@ -3,6 +3,7 @@ import { SHEET_COLUMNS, type SheetRow, sheetCharacter } from './characterSheet';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: { code?: string } | null }>;
 
+const OWNED_COLUMNS = `${SHEET_COLUMNS}, owner_id` as const;
 const SEAT_COLUMNS = 'character_id, campaign_seats!inner(campaign_id)';
 
 /** The slice of a service-role Supabase client that writes what a character of a table carries. */
@@ -21,8 +22,8 @@ export type ServerAwardApi = {
     };
   };
   from(table: 'characters'): {
-    select(columns: typeof SHEET_COLUMNS): {
-      eq(column: 'id', value: string): { maybeSingle(): Reply<SheetRow> };
+    select(columns: typeof OWNED_COLUMNS): {
+      eq(column: 'id', value: string): { maybeSingle(): Reply<SheetRow & { owner_id: string }> };
     };
   };
   from(table: 'game_events'): {
@@ -37,7 +38,13 @@ export type ServerAwardApi = {
   };
   rpc(
     fn: 'character_award',
-    args: { p_campaign: string; p_request_key: string; p_sheet: unknown; p_body: unknown },
+    args: {
+      p_campaign: string;
+      p_request_key: string;
+      p_sheet: unknown;
+      p_body: unknown;
+      p_caster?: string;
+    },
   ): Reply<string>;
 };
 
@@ -51,13 +58,19 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
           .eq('character_id', characterId)
           .eq('campaign_seats.campaign_id', campaignId)
           .maybeSingle(),
-        api.from('characters').select(SHEET_COLUMNS).eq('id', characterId).maybeSingle(),
+        api.from('characters').select(OWNED_COLUMNS).eq('id', characterId).maybeSingle(),
       ]);
       if (seat.error || sheet.error) throw new Error('award sheet lookup failed');
       const character = sheet.data && sheetCharacter(sheet.data);
       if (seat.data === null || !character) return null;
-      const { profile_id: profileId, updated_at: updatedAt } = sheet.data as SheetRow;
-      return { character, profileId, updatedAt };
+      const {
+        profile_id: profileId,
+        updated_at: updatedAt,
+        owner_id: ownerId,
+      } = sheet.data as SheetRow & {
+        owner_id: string;
+      };
+      return { character, profileId, ownerId, updatedAt };
     },
 
     async done(campaignId, requestKey) {
@@ -71,7 +84,7 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
       return data.length > 0;
     },
 
-    async write({ campaignId, requestKey, character, updatedAt, line, concentrates }) {
+    async write({ campaignId, requestKey, character, updatedAt, line, concentrates, castBy }) {
       const { data, error } = await api.rpc('character_award', {
         p_campaign: campaignId,
         p_request_key: requestKey,
@@ -87,6 +100,7 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
           }),
         },
         p_body: { who: [character.name], ...line },
+        ...(castBy !== undefined && { p_caster: castBy }),
       });
       if (error || (data !== 'written' && data !== 'stale')) throw new Error('award failed');
       return data;

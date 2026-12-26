@@ -18,6 +18,7 @@ import {
   whole,
 } from '../../domain/shared/schema.ts';
 import { type Body, uuid } from '../body.ts';
+import { slug } from '../combat/actBody.ts';
 
 /** The most people one rest is asked for: a table never has more characters than a board has tokens. */
 export const MAX_RESTERS = 100;
@@ -25,12 +26,25 @@ export const MAX_RESTERS = 100;
 /** `MAX_RESTERS` ids and the rest of the body fit with room to spare. */
 export const MAX_BODY_BYTES = 8192;
 
+const MAX_SPELL_LEVEL = 9;
+
 /** The most sides a die of the rules has, as the database allows. */
 const MAX_SIDES = 100;
 
 /** The campaign, and the character whose hit dice are asked for, if any. */
 export const parseViewBody = reader(
   fields({ campaignId: uuid, characterId: optional(uuid, null) }),
+);
+
+/** The spell a person casts from the sheet, and the level it is cast at: 0 for a cantrip. */
+export const parseCastBody = reader(
+  fields({
+    campaignId: uuid,
+    characterId: uuid,
+    requestKey: uuid,
+    spellId: slug,
+    level: whole(0, MAX_SPELL_LEVEL),
+  }),
 );
 
 const share = optional(literal('all', 'half', 'little', 'none'));

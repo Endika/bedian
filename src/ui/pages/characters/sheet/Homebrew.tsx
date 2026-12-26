@@ -32,7 +32,14 @@ type Undo = { item: HomebrewItem; index: number; healed: number };
 type Edit = (character: Character, id: string) => Character;
 
 /** The items made up for the character, each with what it does and its story. */
-export function HomebrewItems({ model, profile, character, change, origin, gifts }: BlockProps) {
+export function HomebrewItems({
+  model,
+  profile,
+  character,
+  change,
+  origin,
+  gifts,
+}: Omit<BlockProps, 'casting' | 'dirty'>) {
   const [message, setMessage] = useState('');
   const [undo, setUndo] = useState<Undo | null>(null);
   const { random } = useServices();

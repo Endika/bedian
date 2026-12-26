@@ -72,6 +72,34 @@ export const freeSpellsLeft = (character: Character, profile: RuleProfile): Free
         : Math.max(0, spell.uses - (character.spentSlots?.[freeKey(spell.spellId)] ?? 0)),
   }));
 
+/** A way to cast a spell now: the level it is cast at, 0 for a cantrip, and whether it takes a slot. */
+export type CastChoice = { readonly level: number; readonly slot: boolean };
+
+/** The ways a character can cast now each spell it has ready, by the id of the spell; a cantrip that keeps nothing up needs none. */
+export function castChoices(
+  character: Character,
+  profile: RuleProfile,
+): ReadonlyMap<string, readonly CastChoice[]> {
+  const stats = deriveStats(character, profile);
+  if (stats.spellcastingBlocked) return new Map();
+  const left = slotsOf(stats, character.spentSlots).filter((pool) => pool.left > 0);
+  const levels = [...new Set(left.map(({ level }) => level))].sort((a, b) => a - b);
+  const free = new Set(
+    freeSpellsLeft(character, profile)
+      .filter((spell) => spell.left !== 0)
+      .map(({ spellId }) => spellId),
+  );
+  return new Map(
+    readySpells(character, profile).map(({ id, level: own, concentration }) => {
+      if (own === 0) return [id, concentration ? [{ level: 0, slot: false }] : []];
+      const bySlot = levels
+        .filter((level) => (free.has(id) ? level > own : level >= own))
+        .map((level) => ({ level, slot: true }));
+      return [id, free.has(id) ? [{ level: own, slot: false }, ...bySlot] : bySlot];
+    }),
+  );
+}
+
 /** The character after it casts a spell, without a slot when its class lets it and none higher is asked for, and the line that tells it; or why it cannot. */
 export function castSpell(
   character: Character,

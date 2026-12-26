@@ -16,6 +16,7 @@ const SHEET = {
   schema_version: schemaVersion,
   data,
   updated_at: 't',
+  owner_id: 'ana',
 };
 const BROKEN: Reply = { error: { code: 'x' } };
 
@@ -51,6 +52,7 @@ describe('the sheet of an award', () => {
     expect(await awards.sheet('c1', 'k1')).toStrictEqual({
       character: kaela,
       profileId: 'srd-5.2',
+      ownerId: 'ana',
       updatedAt: 't',
     });
     expect(asked).toStrictEqual([
@@ -62,7 +64,7 @@ describe('the sheet of an award', () => {
         'campaign_seats.campaign_id',
         'c1',
       ],
-      ['characters', 'id, profile_id, schema_version, data, updated_at', 'id', 'k1'],
+      ['characters', 'id, profile_id, schema_version, data, updated_at, owner_id', 'id', 'k1'],
     ]);
   });
 
@@ -126,6 +128,8 @@ describe('writing an award', () => {
     const keepsakes = [{ name: 'Llave', quantity: 1 }];
     await awards.write({ ...award, character: { ...kaela, keepsakes } });
     expect(asked[1]?.[1]).toMatchObject({ p_sheet: { keepsakes } });
+    await awards.write({ ...award, castBy: 'ana' });
+    expect(asked.pop()).toStrictEqual(['character_award', { ...sent, p_caster: 'ana' }]);
     await awards.write({ ...award, concentrates: { spellId: 'web', level: 3 } });
     expect(asked[2]?.[1]).toMatchObject({
       p_sheet: { concentration: { spell_id: 'web', level: 3 } },

@@ -31,7 +31,7 @@ import { standardMechanics } from '../../../../domain/mechanics/MechanicsRegistr
 import type { SheetBlockId } from '../../../../domain/mechanics/SheetLayout';
 import { Field } from '../../../auth/Field';
 import { ConfirmDialog } from '../ConfirmDialog';
-import type { BlockProps } from './blocks';
+import type { BlockProps, Casting } from './blocks';
 import { Combat } from './Combat';
 import { Features } from './Features';
 import { Equipment, Proficiencies } from './Gear';
@@ -154,6 +154,7 @@ export function SheetView({
   onSaved,
   table = null,
   origin = EARLIER,
+  casting = null,
 }: Opened & {
   readonly mode?: SheetMode;
   /** Told whenever the sheet gains or loses changes that are not saved. */
@@ -164,6 +165,8 @@ export function SheetView({
   readonly table?: HomebrewTable | null;
   /** Where what is made up on it comes from: outside a campaign, from earlier games. */
   readonly origin?: HomebrewOrigin;
+  /** Casting from the sheet, where the table lets it. */
+  readonly casting?: Casting | null;
 }) {
   const { route } = useLocation();
   const [saved, setSaved] = useState(stored);
@@ -195,6 +198,8 @@ export function SheetView({
     change,
     origin,
     gifts,
+    casting,
+    dirty,
   });
   const change: BlockProps['change'] = (edit) => {
     setCharacter(edit);

@@ -184,3 +184,33 @@ describe('spend', () => {
     });
   });
 });
+
+describe('casting a spell from the sheet', () => {
+  const request = {
+    campaignId: CAMPAIGN,
+    characterId: 'c1',
+    requestKey: KEY,
+    spellId: 'web',
+    level: 2,
+  };
+
+  test('sends it under its key', async () => {
+    const { gateway, calls } = fakeApi({ data: { ok: true } });
+    expect(await gateway.cast(request)).toStrictEqual({ ok: true });
+    expect(calls).toStrictEqual([{ name: 'rest/cast', body: request }]);
+  });
+
+  test.each([
+    'cast_by_ai',
+    'spell_not_ready',
+    'no_slot_needed',
+    'no_slots_left',
+    'armor_blocks',
+    'forbidden',
+  ])('knows the code %s', async (code) => {
+    expect(await fakeApi({ error: httpError(code) }).gateway.cast(request)).toStrictEqual({
+      ok: false,
+      error: code,
+    });
+  });
+});
