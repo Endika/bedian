@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.335.1](https://github.com/Endika/bedian/compare/v0.335.0...v0.335.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* give the companions useful spells and the level of the party they join ([51365df](https://github.com/Endika/bedian/commit/51365df4317c3b6e3294fd79661ca64ad2151bc7))
+* resolve the spells of the companions and keep the turn of a player open ([d558884](https://github.com/Endika/bedian/commit/d558884921dfeb294840283634e1585f4a7dbb4e))
+
 ## [0.335.0](https://github.com/Endika/bedian/compare/v0.334.0...v0.335.0) (2026-12-26)
 
 
