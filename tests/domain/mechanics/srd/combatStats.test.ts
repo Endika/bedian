@@ -46,3 +46,37 @@ test('what its homebrew items give counts while they are worn', () => {
     srdCombatStats(makeCharacter({ homebrew: [{ ...cloak, equipped: false }] }), full, table),
   ).toMatchObject({ resistances: [], saveAdvantages: [] });
 });
+
+test('counts what its species gives, with what it wears', () => {
+  const statsOf = (over: Parameters<typeof makeCharacter>[0]) =>
+    srdCombatStats(makeCharacter(over), full, table);
+  const plain = {
+    resistances: [],
+    saveAdvantages: [],
+    conditionSaveAdvantages: [],
+    rerollsOnes: false,
+  };
+  expect(statsOf({})).toMatchObject(plain);
+  expect(statsOf({ speciesId: 'dwarf' })).toMatchObject({
+    ...plain,
+    resistances: ['poison'],
+    conditionSaveAdvantages: ['poisoned'],
+  });
+  expect(statsOf({ speciesId: 'halfling' })).toMatchObject({
+    ...plain,
+    conditionSaveAdvantages: ['frightened'],
+    rerollsOnes: true,
+  });
+  const ring = homebrew({
+    baseItemId: 'rope',
+    effects: [
+      { kind: 'resistance', damageTypeId: 'fire' },
+      { kind: 'advantage', on: { kind: 'save', abilityId: 'dex' } },
+    ],
+  });
+  const classes = [classLevels('fighter', 17)];
+  expect(statsOf({ speciesId: 'gnome', classes, homebrew: [ring] })).toMatchObject({
+    resistances: ['fire'],
+    saveAdvantages: ['int', 'wis', 'cha', 'dex'],
+  });
+});

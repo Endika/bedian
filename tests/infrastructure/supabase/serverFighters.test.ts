@@ -139,6 +139,13 @@ describe('the fighters of a board', () => {
     expect(named).toStrictEqual(['characters', SHEET_COLUMNS, 'id', 'profile_id']);
   });
 
+  test('a character has the defences and the luck of its species', async () => {
+    const { data } = toColumns(makeCharacter({ id: HERO, speciesId: 'halfling' }));
+    const { fighters } = setup({ rows: [sheet(HERO, data)] });
+    const found = (await fighters.of(TABLE, [at({ id: 't1', characterId: HERO })])).get('t1');
+    expect(found).toMatchObject({ conditionSaveAdvantages: ['frightened'], rerollsOnes: true });
+  });
+
   test('a homebrew weapon says whom its extra damage is for, but not what only a person can tell', async () => {
     const [bonus, dragons] = homebrew().effects;
     const burning = homebrew({

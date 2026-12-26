@@ -25,8 +25,10 @@ export interface CombatState {
   readonly dodging: boolean;
   /** Whether it attacks recklessly until its next turn: better with its Strength, and easier to hit. */
   readonly reckless?: boolean;
-  /** The abilities whose saving throws it makes with advantage, by something that it wears. */
+  /** The abilities whose saving throws it makes with advantage, by what it is or wears. */
   readonly saveAdvantages?: readonly string[] | undefined;
+  /** The conditions it saves against with advantage, whatever the ability. */
+  readonly conditionSaveAdvantages?: readonly string[] | undefined;
 }
 
 export interface Combatant {
@@ -150,7 +152,7 @@ export interface CombatPolicy {
     armorClass: number,
     autoCrit: boolean,
   ): AttackOutcome;
-  saveMode(target: CombatState, abilityId: AbilityId): SaveMode;
+  saveMode(target: CombatState, abilityId: AbilityId, conditionId?: string | null): SaveMode;
   /** Whether a saving throw meets the difficulty class. */
   savePasses(total: number, dc: number, mode: SaveMode): boolean;
   /** The difficulty of keeping the concentration on a spell after a blow of that much damage. */

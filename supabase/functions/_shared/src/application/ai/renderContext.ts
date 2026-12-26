@@ -530,6 +530,19 @@ function renderConcentration(
   return `Concentrating on ${spellId}, ${level === 0 ? 'a cantrip' : `cast at level ${level}`}${rules}. Whoever plays it may cast another spell of concentration over it, which ends this one, with nothing to ask. It is still in force: when its rules say that it hurts or hinders somebody again, as a turn begins or ends or as they enter it, write that down with lasting_effect and the server plays it; what it does to somebody who enters it in the middle of a turn is yours to play, with force_save or apply_damage`;
 }
 
+/** What its species gives it, by name, with the lineage it chose. */
+const renderTraits = ({ speciesChoices }: Character, { traits, choices }: Species): string => {
+  const lineages = choices.flatMap((choice) =>
+    choice.kind === 'lineage'
+      ? choice.options.filter(({ id }) => id === speciesChoices[choice.id])
+      : [],
+  );
+  return list(
+    'Species traits (what the server rolls already counts their resistances, their advantage on saving throws and their luck; the rest is yours)',
+    [...traits, ...lineages].map(({ name }) => name),
+  );
+};
+
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
   { character, tokenId, companion, exhaustion = 0, concentration }: PartyMember,
@@ -565,6 +578,7 @@ export function renderSheet(
         .map((s) => `${s.skillId} ${signed(s.bonus)}`),
     ),
   ];
+  lines.push(renderTraits(character, species));
   lines.push(...renderSpells(character, stats, profile));
   if (concentration) lines.push(renderConcentration(concentration, profile));
   lines.push(...renderBelongings(character));

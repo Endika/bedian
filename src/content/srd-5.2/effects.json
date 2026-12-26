@@ -295,5 +295,174 @@
       }
     ],
     "id": "ranger-extra-attack"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "poison",
+        "kind": "resistance"
+      },
+      {
+        "conditionId": "poisoned",
+        "kind": "condition-save-advantage"
+      }
+    ],
+    "id": "dwarven-resilience"
+  },
+  {
+    "effects": [
+      {
+        "conditionId": "charmed",
+        "kind": "condition-save-advantage"
+      }
+    ],
+    "id": "fey-ancestry"
+  },
+  {
+    "effects": [
+      {
+        "conditionId": "frightened",
+        "kind": "condition-save-advantage"
+      }
+    ],
+    "id": "brave"
+  },
+  {
+    "effects": [
+      {
+        "abilities": [
+          "int",
+          "wis",
+          "cha"
+        ],
+        "kind": "save-advantage"
+      }
+    ],
+    "id": "gnomish-cunning"
+  },
+  {
+    "effects": [
+      {
+        "kind": "reroll-ones"
+      }
+    ],
+    "id": "luck"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "acid",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-black"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "lightning",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-blue"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "fire",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-brass"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "lightning",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-bronze"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "acid",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-copper"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "fire",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-gold"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "poison",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-green"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "fire",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-red"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "cold",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-silver"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "cold",
+        "kind": "resistance"
+      }
+    ],
+    "id": "draconic-ancestor-white"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "poison",
+        "kind": "resistance"
+      }
+    ],
+    "id": "fiendish-legacy-abyssal"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "necrotic",
+        "kind": "resistance"
+      }
+    ],
+    "id": "fiendish-legacy-chthonic"
+  },
+  {
+    "effects": [
+      {
+        "damageTypeId": "fire",
+        "kind": "resistance"
+      }
+    ],
+    "id": "fiendish-legacy-infernal"
   }
 ]

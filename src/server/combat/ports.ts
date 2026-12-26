@@ -262,6 +262,10 @@ export type Fighter = {
   saveBonuses?: Readonly<Record<string, number>>;
   /** The abilities whose saving throws it makes with advantage. */
   saveAdvantages?: readonly string[];
+  /** The conditions it saves against with advantage, whatever the ability. */
+  conditionSaveAdvantages?: readonly string[];
+  /** Whether it rolls again a 1 on the d20 of its attacks and its saving throws. */
+  rerollsOnes?: boolean;
   saves?: readonly FighterSave[];
   defences?: Defences;
   /** The type of creature it is, as the rules name it; a plain token has none. */

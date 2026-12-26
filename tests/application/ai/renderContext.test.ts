@@ -25,6 +25,9 @@ import { wizardCharacter } from '../../domain/character/creationFixtures';
 import { homebrew } from '../../domain/character/homebrewFixtures';
 import { baseInput, full, roll, smallProfile, token } from './contextFixtures';
 
+const TRAITS =
+  'Species traits (what the server rolls already counts their resistances, their advantage on saving throws and their luck; the rest is yours): ';
+
 describe('rendering the context', () => {
   test('the instructions state the reply format and its limits', () => {
     expect(GM_INSTRUCTIONS).toContain('Send at most 40 blocks');
@@ -250,6 +253,7 @@ describe('rendering the context', () => {
         'Abilities: str 10 (+0), dex 10 (+0), con 10 (+0), int 10 (+0), wis 10 (+0), cha 10 (+0)',
         'Saving throws: str +2*, dex +0, con +2*, int +0, wis +0, cha +0',
         'Skills: athletics +2, intimidation +2',
+        `${TRAITS}Ingenioso, Diestro, Versátil`,
         'Equipment: longsword (in use), rope x2',
         'Things of the story: "Llave de bronce", "Reloj" x3',
         'Coins: 12 gp',
@@ -283,6 +287,27 @@ describe('rendering the context', () => {
     );
   });
 
+  test('names what its species gives it, with the lineage it chose and no other', () => {
+    const traitsOf = (speciesId: string, speciesChoices = {}) =>
+      renderParty(
+        [{ character: makeCharacter({ speciesId, speciesChoices }), tokenId: null }],
+        full,
+        'm',
+      )
+        .split('\n')
+        .find((line) => line.startsWith('Species traits'))
+        ?.split('): ')[1];
+    expect(traitsOf('halfling')).toBe(
+      'Valiente, Agilidad de mediano, Fortuna, Sigiloso por naturaleza',
+    );
+    expect(traitsOf('tiefling', { 'fiendish-legacy': 'fiendish-legacy-infernal' })).toBe(
+      'Visión en la oscuridad, Legado infernal, Presencia sobrenatural, Infernal',
+    );
+    expect(traitsOf('elf', { 'keen-senses': 'perception' })).toBe(
+      'Visión en la oscuridad, Linaje élfico, Linaje feérico, Sentidos agudos, Trance',
+    );
+  });
+
   test('writes the speed of the sheet in the unit of the table', () => {
     const speedOf = (unit: 'm' | 'ft') =>
       /speed ([^,]+),/.exec(
@@ -303,6 +328,7 @@ describe('rendering the context', () => {
         'Abilities: str 8 (-1), dex 12 (+1), con 14 (+2), int 17 (+3), wis 14 (+2), cha 10 (+0)',
         'Saving throws: str -1, dex +1, con +2, int +5*, wis +4*, cha +0',
         'Skills: arcana +5, history +5, insight +4, medicine +4, stealth +3',
+        `${TRAITS}Ingenioso, Diestro, Versátil`,
         'Cantrips (attack or save, dice): acid-splash (save, 1d6), fire-bolt (attack, 1d10), light, mage-hand, prestidigitation',
         'Spells ready (level, attack or save, dice): detect-magic (1), magic-missile (1, no roll to hit: apply its dice, never attack, 1d4), shield (1), sleep (1, save)',
         'Spell slots left: level 1: 2 of 2',

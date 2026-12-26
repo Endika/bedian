@@ -28,6 +28,15 @@ describe('what changes the roll to hit', () => {
     expect(w.requests()[0]?.spec).toBe('1d20+3');
   });
 
+  test('is a 1 that the attacker rolls again when it may', async () => {
+    const w = await fight();
+    w.fighters.fighters.set(ARIA, { ...aria, rerollsOnes: true });
+    w.roll(1, 15, 4);
+    expect(await w.swing(ANA, GOB1)).toMatchObject({
+      attack: { natural: 15, outcome: 'hit' },
+    });
+  });
+
   test('is a target that dodges, which is attacked with disadvantage', async () => {
     const w = await fight();
     w.row(GOB1).dodging = true;

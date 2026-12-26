@@ -1020,14 +1020,32 @@ describe('classes', () => {
       'barbarian-unarmored-defense',
       'bard-jack-of-all-trades',
       'blessed-warrior',
+      'brave',
       'defense',
+      'draconic-ancestor-black',
+      'draconic-ancestor-blue',
+      'draconic-ancestor-brass',
+      'draconic-ancestor-bronze',
+      'draconic-ancestor-copper',
+      'draconic-ancestor-gold',
+      'draconic-ancestor-green',
+      'draconic-ancestor-red',
+      'draconic-ancestor-silver',
+      'draconic-ancestor-white',
       'draconic-sorcery-draconic-resilience',
       'druidic-warrior',
+      'dwarven-resilience',
       'dwarven-toughness',
       'elven-lineage-wood-elf',
+      'fey-ancestry',
+      'fiendish-legacy-abyssal',
+      'fiendish-legacy-chthonic',
+      'fiendish-legacy-infernal',
       'fighter-extra-attack',
       'fighter-three-extra-attacks',
       'fighter-two-extra-attacks',
+      'gnomish-cunning',
+      'luck',
       'magician',
       'monk-body-and-mind',
       'monk-disciplined-survivor',
@@ -1115,6 +1133,35 @@ describe('classes', () => {
       { kind: 'skill-bonus', skillIds: ['arcana', 'nature'], ability: 'wis', minimum: 1 },
       { kind: 'extra-cantrips', count: 1, listClassId: null },
     ]);
+    expect(effects('dwarven-resilience')).toEqual([
+      { kind: 'resistance', damageTypeId: 'poison' },
+      { kind: 'condition-save-advantage', conditionId: 'poisoned' },
+    ]);
+    expect(effects('fey-ancestry')).toEqual([
+      { kind: 'condition-save-advantage', conditionId: 'charmed' },
+    ]);
+    expect(effects('brave')).toEqual([
+      { kind: 'condition-save-advantage', conditionId: 'frightened' },
+    ]);
+    expect(effects('gnomish-cunning')).toEqual([
+      { kind: 'save-advantage', abilities: ['int', 'wis', 'cha'] },
+    ]);
+    expect(effects('luck')).toEqual([{ kind: 'reroll-ones' }]);
+  });
+
+  it.each(['dragonborn', 'tiefling'])('gives each lineage of the %s its resistance', (id) => {
+    const options = byId(profile.species, id).choices.flatMap((choice) =>
+      choice.kind === 'lineage' ? choice.options : [],
+    );
+    expect(options.length).toBeGreaterThan(0);
+    for (const option of options) {
+      const [effect, ...more] = byId(profile.effects, option.id).effects;
+      const type = profile.damageTypes.find(
+        (one) => effect?.kind === 'resistance' && one.id === effect.damageTypeId,
+      );
+      expect(more).toEqual([]);
+      expect(option.description.toLowerCase()).toContain(type?.name.toLowerCase());
+    }
   });
 
   it('describes the barbarian', () => {

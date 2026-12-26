@@ -5,7 +5,7 @@ import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
 import type { AttackMode } from '../../domain/mechanics/CombatPolicy.ts';
 import type { AttackAct, CustomAttack, Economy } from './actBody.ts';
 import type { ActContext, PlanReply } from './actContext.ts';
-import { attackSpec, criticalDamage } from './attackDice.ts';
+import { criticalDamage, rollD20 } from './attackDice.ts';
 import {
   type AttackFacts,
   attackLines,
@@ -306,8 +306,9 @@ export async function planAttack(
   const { reach, mode } = aimed;
 
   const name = groupNameOf([actor]);
-  const rolled = await ctx.roll({
-    spec: attackSpec(mode.mode, attack.bonus + mode.penalty),
+  const rolled = await rollD20(ctx.roll, duel.mine, {
+    mode: mode.mode,
+    modifier: attack.bonus + mode.penalty,
     purpose: name === null ? 'Ataque' : `Ataque de ${name}`,
     visibility: groupSees([actor]) ? 'public' : 'gm',
   });
