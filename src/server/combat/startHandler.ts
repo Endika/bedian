@@ -3,7 +3,7 @@ import { canFight } from '../../domain/board/vitalStatus';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
 import type { Rng } from '../../domain/shared/Rng';
-import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { BoardReader, CampaignRoles } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import { parseStartBody, type StartBody } from './combatBody';
 import { groupNameOf, groupSees, initiativeLines, markerLines, turnLines } from './combatLog';
@@ -50,7 +50,7 @@ export type StartReply =
   | { ok: false; error: StartError };
 
 export type BeginDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   seats: CastSeats;

@@ -6,7 +6,7 @@ import { noticeAlong, type ZoneNotice } from '../../domain/board/secrets/noticeA
 import type { PerceptionPolicy } from '../../domain/mechanics/PerceptionPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { betterMarks } from './betterMarks';
-import type { BoardStore, LoadedBoard, SkillBonusSource, StoredMark, ZoneMark } from './ports';
+import type { LoadedBoard, MarkReader, SkillBonusSource, StoredMark, ZoneMark } from './ports';
 
 /** What a token of the party notices as it walks, and where its skills come from. */
 export type NoticeDeps = {
@@ -17,7 +17,7 @@ export type NoticeDeps = {
 
 /** What is known of a token before it looks: its skills and the marks of the board, or null when they cannot be read. */
 export const readSenses = (
-  store: Pick<BoardStore, 'marksOf'>,
+  store: MarkReader,
   skills: SkillBonusSource,
   board: LoadedBoard,
   token: BoardToken,
@@ -56,10 +56,7 @@ export type Noticing = (
   vision: VisionPolicy,
 ) => Promise<Noticed | null>;
 
-export function createNoticing(
-  store: Pick<BoardStore, 'marksOf'>,
-  notice: NoticeDeps | undefined,
-): Noticing {
+export function createNoticing(store: MarkReader, notice: NoticeDeps | undefined): Noticing {
   return async (board, token, cells, vision) => {
     if (!notice) return null;
     const perception = notice.perceptionFor(board.profileId);

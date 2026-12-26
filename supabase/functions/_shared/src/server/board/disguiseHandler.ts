@@ -3,7 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseDisguiseBody } from './boardBody.ts';
-import type { BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardReader, CampaignRoles, TokenWriter } from './ports.ts';
 import { observe } from './sight.ts';
 import { WRITE_ERRORS } from './tokenControl.ts';
 
@@ -19,7 +19,7 @@ export type DisguiseReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: DisguiseError };
 
 export type DisguiseHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;

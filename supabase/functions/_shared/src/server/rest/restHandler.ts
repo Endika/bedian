@@ -13,6 +13,7 @@ import {
   readTable,
   refusalOf,
   type Table,
+  type TableDeps,
 } from './restTable.ts';
 
 /** What a person sees of the hit dice of a character they play, or of any when they run the table. */
@@ -65,9 +66,7 @@ function shortViewOf(
  * What the day of the table is, for anyone at it; and, when it asks about a character, the hit dice of it for the
  * person who plays it or runs the table.
  */
-export function createViewHandler(
-  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
-) {
+export function createViewHandler(deps: RestDeps) {
   const { roles, store } = deps;
   return async (userId: string, body: unknown): Promise<ViewReply> => {
     const request = parseViewBody(body);
@@ -162,9 +161,7 @@ export function createSpendHandler(deps: ApplyDeps) {
  * Makes a table count the food and the water of its days, which starts every counter at 0, or stop counting them,
  * which lets go of what hunger and thirst held back. Only the game master does, and only under rules that have them.
  */
-export function createNeedsHandler(
-  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
-) {
+export function createNeedsHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<NeedsReply> => {
     const request = parseNeedsBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };
@@ -181,9 +178,7 @@ export function createNeedsHandler(
  * Makes a table ask a save for each night without a long rest, which starts every count of nights at 0, or stop
  * asking it. Only the game master does, and only under rules that have it.
  */
-export function createSleepHandler(
-  deps: Pick<RestDeps, 'roles' | 'store' | 'restFor' | 'needsFor'>,
-) {
+export function createSleepHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<SleepReply> => {
     const request = parseSleepBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };

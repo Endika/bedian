@@ -1,6 +1,6 @@
 // Generated from src/server/board/aiFound.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { ClueSense, ZoneKind } from '../../domain/board/GridMap.ts';
-import type { BoardStore, TrapStates } from './ports.ts';
+import type { BoardReader, MarkReader, TrapStates } from './ports.ts';
 import { projectSecrets } from './secretsHandler.ts';
 
 /** What the party found of a zone, as an AI that plays at the table is told: where, what and the words of its clue, and which of its tokens found it. */
@@ -28,7 +28,7 @@ export function createFoundReader({
   store,
   traps,
 }: {
-  store: BoardStore;
+  store: BoardReader & MarkReader;
   traps?: TrapStates;
 }): FoundReader {
   return async (boardId, tokenIds) => {

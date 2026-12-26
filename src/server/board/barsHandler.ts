@@ -2,7 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import { sameBars } from '../../domain/board/tokenBars';
 import { parseBarsBody } from './boardBody';
 import { tokensFor } from './playerView';
-import type { BoardStore, CampaignRoles } from './ports';
+import type { BoardReader, CampaignRoles, TokenWriter } from './ports';
 import { type ControlError, controlledToken, WRITE_ERRORS } from './tokenControl';
 
 export type BarsError = ControlError | 'invalid_request' | 'unavailable';
@@ -11,7 +11,7 @@ export type BarsReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: BarsError };
 
 export type BarsHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
 };
 

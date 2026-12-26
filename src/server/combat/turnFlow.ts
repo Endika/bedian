@@ -1,7 +1,7 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import {
   deathSaveLines,
@@ -27,7 +27,7 @@ export type FlowReply =
   | { ok: false; error: FlowFailure };
 
 export type TurnFlowDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   roller: CombatRoller;
   sha256: Sha256;

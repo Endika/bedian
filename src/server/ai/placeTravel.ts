@@ -1,7 +1,7 @@
 import type { PersonOfStory } from '../../domain/board/encounter/peopleToPlace';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier';
 import type { GoToMapReply } from '../board/goToMapHandler';
-import type { BoardStore } from '../board/ports';
+import type { BoardReader } from '../board/ports';
 import type { PreparedPlace } from '../board/preparePlace';
 import type { TransferReply } from '../board/transferHandler';
 
@@ -43,7 +43,7 @@ export type TravelReply =
 
 export type PlaceTravelDeps = {
   places: PlaceSource;
-  boards: Pick<BoardStore, 'load'>;
+  boards: BoardReader;
   /** The go-to-map use case a person goes through. */
   goToMap(userId: string, body: unknown): Promise<GoToMapReply>;
   /** Tells whoever runs the table that the story wants to go to a place that has no map. */

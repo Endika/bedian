@@ -2,7 +2,7 @@ import type { BoardToken } from '../../domain/board/BoardToken';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { loadBoardForGm } from './boardAccess';
 import { parseRemoveCopiesBody } from './boardBody';
-import type { BoardStore, CampaignRoles } from './ports';
+import type { BoardReader, CampaignRoles, TokenPlacement } from './ports';
 import { observe } from './sight';
 import { WRITE_ERRORS } from './tokenControl';
 
@@ -13,7 +13,7 @@ export type RemoveCopiesReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: RemoveCopiesError };
 
 export type RemoveCopiesHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;

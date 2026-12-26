@@ -1,7 +1,7 @@
 // Generated from src/server/combat/effectHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
-import type { BoardStore, ConditionCatalog } from '../board/ports.ts';
+import type { BoardReader, ConditionCatalog } from '../board/ports.ts';
 import type { EventActor } from '../gamelog/ports.ts';
 import type { CombatRoller } from './combatRoller.ts';
 import { type EffectError, type EffectRequest, type EffectResult, planEffect } from './effectPlan.ts';
@@ -16,7 +16,7 @@ export type EffectReply =
     };
 
 export type EffectDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   conditions: ConditionCatalog;

@@ -1,14 +1,14 @@
 // Generated from src/server/board/activateHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { boardOfGm } from './boardAccess.ts';
 import { parseActivateBody } from './boardBody.ts';
-import type { BoardActivator, BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardActivator, BoardReader, CampaignRoles } from './ports.ts';
 
 export type ActivateError = 'invalid_request' | 'board_not_found' | 'unavailable';
 
 export type ActivateReply = { ok: true; boardId: string } | { ok: false; error: ActivateError };
 
 export type ActivateHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader;
   roles: CampaignRoles;
   activator: BoardActivator;
 };

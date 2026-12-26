@@ -5,8 +5,9 @@ import { hidingZones } from '../../domain/board/secrets/hidingCreatures.ts';
 import { boardFor, canBeSeenAs } from './boardAccess.ts';
 import { parseSecretsBody } from './boardBody.ts';
 import type {
-  BoardStore,
+  BoardReader,
   CampaignRoles,
+  MarkReader,
   SeatHolders,
   StoredMark,
   TrapRead,
@@ -77,7 +78,7 @@ export type SecretsReply =
   | { ok: false; error: SecretsError };
 
 export type SecretsHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & MarkReader;
   roles: CampaignRoles;
   seats: SeatHolders;
   /** Without it a board has no traps and no triggers to tell of. */

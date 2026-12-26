@@ -5,7 +5,7 @@ import { loadBoardForGm } from './boardAccess.ts';
 import { parsePlaceManyBody } from './boardBody.ts';
 import { makeNewTokens } from './newTokens.ts';
 import { PLACE_WRITE_ERRORS, type PlaceError } from './placeHandler.ts';
-import type { Bestiary, BoardStore, CampaignRoles, CastRoster } from './ports.ts';
+import type { Bestiary, BoardReader, CampaignRoles, CastRoster, TokenPlacement } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type PlaceManyError = PlaceError;
@@ -15,7 +15,7 @@ export type PlaceManyReply =
   | { ok: false; error: PlaceManyError };
 
 export type PlaceManyHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   roster: CastRoster;
   bestiary: Bestiary;

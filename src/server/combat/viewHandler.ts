@@ -2,7 +2,7 @@ import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board
 import type { TokenSide } from '../../domain/board/GridMap';
 import type { TurnResources } from '../../domain/combat/CombatBrief';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardStore, CampaignRoles, SeatHolders } from '../board/ports';
+import type { BoardReader, CampaignRoles, SeatHolders } from '../board/ports';
 import { isUuid } from '../ids';
 import { parseViewBody } from './combatBody';
 import { featuresLeft } from './featurePlan';
@@ -43,7 +43,7 @@ export type CombatView = { id: string; version: number; round: number; entries: 
 export type ViewReply = { ok: true; combat: CombatView | null } | { ok: false; error: ViewError };
 
 export type ViewHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader;
   roles: CampaignRoles;
   seats: SeatHolders;
   combats: CombatStore;

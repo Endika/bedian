@@ -20,12 +20,12 @@ import {
 } from './restPlan.ts';
 import {
   counting,
-  type RestDeps,
   type RestError,
   readIdleTable,
   refusalOf,
   sleeping,
   type Table,
+  type TableDeps,
 } from './restTable.ts';
 
 /** What changes for one of the characters of the table, as the game master is told it before confirming. */
@@ -210,7 +210,7 @@ function previewOf(
  * What a rest or a journey would do for each character of the table, for the game master who is about to make it.
  * It is the plan the rest makes, with nothing rolled and nothing written: every save passes in it.
  */
-export function createPreviewHandler(deps: RestDeps) {
+export function createPreviewHandler(deps: TableDeps) {
   return async (userId: string, body: unknown): Promise<PreviewReply> => {
     const request: PreviewBody | null = parsePreviewBody(body);
     if (!request) return { ok: false, error: 'invalid_request' };

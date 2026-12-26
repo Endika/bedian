@@ -12,7 +12,7 @@ import type {
   CombatBrief,
 } from '../../domain/combat/CombatBrief';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { CombatantRow, CombatStore, Fighter, Fighters } from './ports';
 import { clearLine, distanceFeet } from './reach';
 import { isUp } from './standing';
@@ -32,7 +32,7 @@ export type CombatReader = {
 export type CombatReaderDeps = {
   /** The view of a combat as the server tells it to a person: the order is read from it, so that the party is told nothing else. */
   view(userId: string, body: unknown): Promise<ViewReply>;
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   combatFor(profileId: string): CombatPolicy | null;
