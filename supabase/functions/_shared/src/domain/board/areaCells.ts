@@ -6,12 +6,12 @@ import { gridLine } from './gridLine.ts';
 export const AREA_SHAPES = ['sphere', 'cone', 'line', 'cube'] as const;
 export type AreaShape = (typeof AREA_SHAPES)[number];
 
-/** The largest reach of an area, in feet: it keeps the cells of one area within what a line of the record can hold. */
+/** In feet. Keeps the cells of one area within what a line of the record can hold. */
 export const MAX_AREA_FEET = 60;
 
 /**
- * An area placed on a map. A sphere is centred on (`x`, `y`) and a cube too; a cone and a line start at it and run
- * towards `aim`, a cell other than the first.
+ * A sphere and a cube are centred on (`x`, `y`); a cone and a line start there and run towards
+ * `aim`, another cell.
  */
 export type AreaTemplate = {
   shape: AreaShape;
@@ -23,7 +23,6 @@ export type AreaTemplate = {
 
 export type AreaMap = { width: number; height: number; cellFeet: number };
 
-/** The number of a cell in a line of the record, the same for any map: a map is never wider than `MAX_SIDE`. */
 export const cellCode = ({ x, y }: Cell): number => y * MAX_SIDE + x;
 
 export const cellOfCode = (code: number): Cell => ({
@@ -31,7 +30,6 @@ export const cellOfCode = (code: number): Cell => ({
   y: Math.floor(code / MAX_SIDE),
 });
 
-/** The offsets from a cell that reach `distance` cells away along an axis, in order. */
 const spanOf = (distance: number): number[] =>
   Array.from({ length: 2 * distance + 1 }, (_, index) => index - distance);
 
@@ -52,7 +50,10 @@ function cube({ x, y }: AreaTemplate, side: number): Cell[] {
   }));
 }
 
-/** A cone is as wide at its end as it is long: a cell is in it when its angle to the axis is at most that of a half width. */
+/**
+ * SRD cone, as wide at its end as it is long: a cell is in when its angle to the axis is at most
+ * that of a half width.
+ */
 function cone({ x, y, aim }: AreaTemplate, length: number): Cell[] {
   const { x: ax, y: ay } = aim as Cell;
   const toward = { x: ax - x, y: ay - y };
@@ -82,7 +83,7 @@ function line({ x, y, aim }: AreaTemplate, length: number): Cell[] {
 const inside = ({ x, y }: Cell, map: AreaMap): boolean =>
   x >= 0 && y >= 0 && x < map.width && y < map.height;
 
-/** The cells of an area on a map, by their number: only those inside the map. The reach is measured from the centre of the cell where the area starts. */
+/** Only cells inside the map; the reach is measured from the centre of the origin cell. */
 export function areaCells(template: AreaTemplate, map: AreaMap): number[] {
   const reach = template.feet / map.cellFeet;
   const cells = {

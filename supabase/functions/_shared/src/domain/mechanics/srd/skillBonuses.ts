@@ -6,14 +6,12 @@ import { activeEffects } from './effects.ts';
 import { resolveCharacter } from './resolveCharacter.ts';
 import { skills } from './skills.ts';
 
-/** Who the bonuses are of: a character sheet, a creature of the bestiary, or nobody (a token with neither). */
+/** `{}` is nobody: a token with neither. */
 export type SkillSubject =
   { readonly sheet: Character } | { readonly creature: Monster } | Record<string, never>;
 
 /**
- * The bonus of every skill of the profile, by skill id. A sheet gives what the sheet derives; a
- * creature, what its stat block lists and, for the skills it does not list, the modifier of their
- * ability; nobody, 0 in every skill.
+ * A creature takes what its stat block lists, else the ability modifier; nobody, 0 in every skill.
  */
 export function skillBonuses(
   profile: RuleProfile,

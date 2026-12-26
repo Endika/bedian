@@ -8,7 +8,6 @@ import type {
   ProgressionColumn,
 } from '../../rules/RuleProfile.ts';
 
-/** The picks of an options choice held at a class level: those of the progression it follows, or its count from the level of the feature. */
 function optionsHeldAt(
   feature: ClassFeature,
   choice: Extract<FeatureChoice, { kind: 'options' }>,
@@ -48,7 +47,6 @@ function requestOf(
   return [{ featureId: feature.id, choice, count: choice.count, eligibleFeatIds: [] }];
 }
 
-/** What the features ask the character to pick when it reaches the class level. */
 export type ChoiceOf<K extends FeatureChoice['kind']> = Extract<FeatureChoice, { kind: K }>;
 
 export function choiceRequests(
@@ -61,7 +59,6 @@ export function choiceRequests(
   );
 }
 
-/** Whether an option can be picked at the class level, given the options picked with it. */
 export function optionMet(
   { prerequisite }: FeatureOption,
   classLevel: number,
@@ -74,7 +71,6 @@ export function optionMet(
   );
 }
 
-/** What was picked for a request, from the picks by feature id and then by choice id. */
 export const picksFor = (
   picks: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>,
   { featureId, choice }: FeatureChoiceRequest,

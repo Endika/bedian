@@ -1,2 +1,2 @@
-/** The text without the spaces around it, and only spaces, as the database's `btrim` takes them. */
+/** Only spaces, as the database's `btrim` does. */
 export const trimSpaces = (text: string): string => text.replace(/^ +| +$/g, '');

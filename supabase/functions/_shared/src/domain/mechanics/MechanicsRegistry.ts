@@ -23,7 +23,7 @@ import { srdSheetLayout } from './srd/srdSheetLayout.ts';
 import { srdVision } from './srd/srdVision.ts';
 import type { VisionPolicy } from './VisionPolicy.ts';
 
-/** The mechanics a profile plays by; a house profile reuses the policies that do not change and swaps those that do. */
+/** A house profile reuses the unchanged policies and swaps the others. */
 export interface MechanicsPolicies {
   readonly derivation: DerivationPolicy;
   readonly advancement: AdvancementPolicy;

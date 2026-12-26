@@ -30,7 +30,6 @@ export interface Language {
   readonly rare: boolean;
 }
 
-/** A named rule with its text, such as a weapon property. */
 export interface RuleTerm {
   readonly id: string;
   readonly name: string;
@@ -45,14 +44,12 @@ export interface Trait {
 
 export type Size = 'small' | 'medium';
 
-/** A type of damage, such as fire or slashing, with what the SRD gives as its examples. */
 export interface DamageType {
   readonly id: string;
   readonly name: string;
   readonly examples: string;
 }
 
-/** A condition a creature can have, such as grappled or poisoned, with what it does to the creature. */
 export interface Condition {
   readonly id: string;
   readonly name: string;
@@ -60,8 +57,8 @@ export interface Condition {
 }
 
 /**
- * An entry of the rules glossary. The tag is the id of the entry that names its family of rules
- * (action, condition, hazard...), and `seeAlso` the ids of the entries its text points to.
+ * `tag` is the id of the entry naming its family (action, condition, hazard...); `seeAlso`, the
+ * entries its text points to.
  */
 export interface RuleEntry {
   readonly id: string;
@@ -71,24 +68,22 @@ export interface RuleEntry {
   readonly description: string;
 }
 
-/** A part of a core rules chapter, such as "Advantage and Disadvantage", inside the part it belongs to. */
+/** Such as "Advantage and Disadvantage", inside its parent part. */
 export interface RuleSection {
   readonly id: string;
   readonly name: string;
   readonly parentId: string | null;
-  /** Whether it is a box set apart in the chapter rather than one of its headings. */
   readonly sidebar: boolean;
   readonly description: string;
 }
 
-/** A short form the rules use, such as "CA" for armor class, with what it stands for. */
+/** Such as "CA" for armor class. */
 export interface Abbreviation {
   readonly id: string;
   readonly abbreviation: string;
   readonly meaning: string;
 }
 
-/** One of the alignments a character may have. */
 export interface Alignment {
   readonly id: string;
   readonly name: string;
@@ -96,7 +91,7 @@ export interface Alignment {
 
 export interface Trinket {
   readonly id: string;
-  /** The result of the 1d100 roll that gives it; 100 stands for 00. */
+  /** The 1d100 result; 100 stands for 00. */
   readonly roll: number;
   readonly description: string;
 }

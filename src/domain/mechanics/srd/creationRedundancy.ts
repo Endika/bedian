@@ -1,7 +1,6 @@
 import { type ValidationIssue, warning } from '../../character/ValidationIssue';
 import type { ResolvedCharacter } from './resolveCharacter';
 
-/** The cantrips the species gives, from the species itself and from the lineage picked. */
 function speciesCantrips({ species, speciesPicks, profile }: ResolvedCharacter): string[] {
   const lineages = species.choices.flatMap((choice) =>
     choice.kind === 'lineage'
@@ -14,10 +13,7 @@ function speciesCantrips({ species, speciesPicks, profile }: ResolvedCharacter):
     .filter((id) => profile.spells.some((spell) => spell.id === id && spell.level === 0));
 }
 
-/**
- * Cantrips taken twice, from the species, the class and the origin feats: knowing one again gains
- * nothing, so the pick is better spent on another. They are warnings, for the player to see.
- */
+/** Knowing a cantrip again (species, class, origin feats) gains nothing: a warning. */
 export function cantripRedundancyIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   const { character } = resolved;
   const known = new Set(speciesCantrips(resolved));

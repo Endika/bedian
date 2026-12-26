@@ -40,21 +40,20 @@ const STYLES: ReadonlyMap<string, string> = new Map(
 
 const FALLBACK_STYLE = 'combatiente';
 
-/** The file names, without extension, of every stock portrait of a character. */
+/** File names without extension. */
 export const STOCK_PORTRAITS: readonly string[] = [...SPECIES.values()].flatMap((species) =>
   Object.values(GENDERS).flatMap((gender) =>
     [...new Set(STYLES.values())].map((style) => `${species}-${gender}-${style}`),
   ),
 );
 
-/** What picks the stock portrait of a character: its species, how it is spoken of and its first class. */
 export type PortraitLook = {
   speciesId: string;
   gender: GrammaticalGender | null;
   classId: string | null;
 };
 
-/** The file name, without extension, of the stock portrait of a character; null for a species that has none. */
+/** Null for a species that has none. */
 export function defaultPortraitKey({ speciesId, gender, classId }: PortraitLook): string | null {
   const species = SPECIES.get(speciesId);
   if (species === undefined) return null;
@@ -68,7 +67,7 @@ type Sheet = {
   classes: readonly { classId: string }[];
 };
 
-/** The stock portrait of a character as its sheet stands: it follows its first class. */
+/** Follows the first class. */
 export const defaultPortraitOf = (sheet: Sheet): string | null =>
   defaultPortraitKey({
     speciesId: sheet.speciesId,

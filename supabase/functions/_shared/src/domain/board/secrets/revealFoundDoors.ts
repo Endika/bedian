@@ -4,7 +4,6 @@ import { type EdgeAddress, horizontalIndex, verticalIndex } from '../edges.ts';
 import type { Edge, GridMap } from '../GridMap.ts';
 import type { ZoneNotice } from './noticeAlong.ts';
 
-/** The four edges that bound the cell at index `cell`. */
 function edgesOf(width: number, cell: number): EdgeAddress[] {
   const x = cell % width;
   const y = Math.floor(cell / width);
@@ -17,10 +16,8 @@ function edgesOf(width: number, cell: number): EdgeAddress[] {
 }
 
 /**
- * The map with every secret door that touches a `secret` zone that was found revealed, as the game master
- * reveals one by hand: a plain door that keeps its state, so one that is open stays open. A door that was
- * already revealed is not touched, and the same door found through two zones is revealed once. Null when no
- * door is revealed, so that a find that touches none leaves the map as it was.
+ * A found secret door becomes a plain one keeping its state, as when the game master reveals it.
+ * Null when no door is revealed.
  */
 export function revealFoundDoors(map: GridMap, noticed: readonly ZoneNotice[]): GridMap | null {
   const found = new Set(noticed.filter(({ found: met }) => met).map(({ zoneId }) => zoneId));

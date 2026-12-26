@@ -23,14 +23,12 @@ const modifier = (bonus: number, { advantage, disadvantage, penalty }: Notice): 
 };
 
 /**
- * SRD 5.2.1 noticing: a passive check is 10 plus the skill bonus, 5 more with advantage and 5 less
- * with disadvantage, which cancel each other. By sight a creature needs a clear line and light it
- * makes out: dim light is a disadvantage and darkness shows nothing. A creature that is blinded,
- * incapacitated or unconscious notices nothing, a poisoned one has disadvantage, and each level of
- * exhaustion takes 2 off. A check made on purpose adds the same to the d20 instead of to the 10. The hidden is noticed within 10 feet, by Perception, and a creature hides with Stealth.
- * Hearing and smell, which the SRD does not rule on, are the table's: they need no light, a wall or a
- * closed door in the way is a disadvantage and not a bar, a deafened creature hears nothing, and
- * everything else is as for sight.
+ * SRD 5.2.1: passive is 10 plus the bonus, ±5 for advantage or disadvantage; a check on purpose
+ * replaces the 10 with the d20. Sight needs a clear line and light; dim is disadvantage. Blinded,
+ * incapacitated or unconscious notices nothing; poisoned has disadvantage; each exhaustion level
+ * takes 2.
+ * Hearing and smell are the table's rule, as the SRD has none: no light needed, a wall or closed
+ * door is disadvantage, a deafened creature hears nothing.
  */
 export const srdPerception: PerceptionPolicy = {
   defaultSkillId: 'perception',

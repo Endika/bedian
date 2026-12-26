@@ -3,17 +3,15 @@ import { horizontalIndex, verticalIndex } from './edges.ts';
 import type { Edge, GridMap, Terrain } from './GridMap.ts';
 import { propCellsWhere } from './props.ts';
 
-/** The ground a creature can stand on: the water is swum and the rest cannot be crossed. */
+/** Water is swum, not stood on. */
 const STANDABLE: ReadonlySet<Terrain> = new Set(['normal', 'difficult']);
 
 /**
- * Whether a square of `size` cells with its top left cell at (x, y) is open ground a creature can stand
- * on: no impassable or watery ground, diagonal wall or prop with no way through in it, and no wall inside it.
- * The square must lie on the map.
+ * False on impassable or watery ground, a diagonal wall, an uncrossable prop or a wall inside the
+ * square. The square must lie on the map.
  */
 export type OpenGround = (size: number, x: number, y: number) => boolean;
 
-/** The rule for placing a creature on `map`; the props of the map are worked out once. */
 export function openGroundOf(
   map: Pick<GridMap, 'width' | 'terrain' | 'diagonals' | 'edges' | 'props'>,
 ): OpenGround {

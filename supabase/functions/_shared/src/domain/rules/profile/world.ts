@@ -16,9 +16,9 @@ export interface TravelPace {
 export interface TravelTerrain {
   readonly id: string;
   readonly name: string;
-  /** The fastest pace the terrain allows; null where the vehicle sets it. */
+  /** Null where the vehicle sets it. */
   readonly maxPaceId: string | null;
-  /** The distance of an encounter in metres: `count` dice of `sides` sides times `metresPerDie`. */
+  /** In metres: `count`d`sides` times `metresPerDie`. */
   readonly encounterDistance: {
     readonly count: number;
     readonly sides: number;
@@ -35,7 +35,7 @@ export interface Travel {
   readonly terrains: readonly TravelTerrain[];
 }
 
-/** The XP an encounter may be worth for each character of the party. */
+/** Per character of the party. */
 export interface EncounterXpBudget {
   readonly low: number;
   readonly moderate: number;
@@ -61,7 +61,7 @@ export interface Trap {
   readonly duration: string;
   readonly description: string;
   readonly countermeasures: string;
-  /** How to adapt the trap to higher levels; null where the trap has no rule for it. */
+  /** For higher levels; null when it has no rule. */
   readonly scaling: string | null;
   readonly levelTable: TrapLevelTable | null;
 }

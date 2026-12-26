@@ -21,14 +21,14 @@ export interface SpellComponents {
   readonly material: string | null;
 }
 
-/** Times, ranges and durations are text in Spanish, with distances in metres. */
+/** Times, ranges and durations are Spanish text, distances in metres. */
 export interface Spell {
   readonly id: string;
   readonly name: string;
   readonly level: SpellLevel;
   readonly school: SpellSchool;
   readonly classes: readonly string[];
-  /** Without the ritual option, which is the `ritual` flag. */
+  /** Without the ritual option, which is `ritual`. */
   readonly castingTime: string;
   readonly range: string;
   readonly components: SpellComponents;
@@ -36,7 +36,7 @@ export interface Spell {
   readonly concentration: boolean;
   readonly ritual: boolean;
   readonly description: string;
-  /** The cantrip upgrade or the effect of a higher-level slot; null when the spell has none. */
+  /** Cantrip upgrade or higher-slot effect; null for none. */
   readonly higherLevel: string | null;
 }
 
@@ -48,7 +48,7 @@ export interface MagicItemCategory {
   readonly name: string;
 }
 
-/** `varies` is an item that comes in several rarities, with `variants` or a table in its text. */
+/** `varies` has several rarities, in `variants` or a table in its text. */
 export type MagicItemRarity =
   'common' | 'uncommon' | 'rare' | 'very-rare' | 'legendary' | 'artifact' | 'varies';
 
@@ -57,21 +57,20 @@ export interface MagicItemRarityInfo {
   readonly name: string;
 }
 
-/** One of the versions an item comes in, such as the +1 armor, with a rarity of its own. */
 export interface MagicItemVariant {
   readonly id: string;
   readonly name: string;
   readonly rarity: Exclude<MagicItemRarity, 'varies'>;
 }
 
-/** The weapons or armor an item can be, as items of the profile or as a text such as "any sword". */
+/** As items of the profile or a text such as "any sword". */
 export interface MagicItemBase {
-  /** Empty when the item can be a whole category, which `description` then says. */
+  /** Empty when it can be a whole category, said in `description`. */
   readonly itemIds: readonly string[];
   readonly description: string | null;
 }
 
-/** Attunement the item needs, and who may attune to it (such as "un mago"), if not anyone. */
+/** `restriction` says who may attune (e.g. "un mago"); null for anyone. */
 export interface Attunement {
   readonly restriction: string | null;
 }
@@ -83,8 +82,8 @@ export interface MagicItem {
   readonly rarity: MagicItemRarity;
   readonly variants: readonly MagicItemVariant[];
   readonly attunement: Attunement | null;
-  /** Only the armor and weapons, as the SRD gives it. */
+  /** Only armor and weapons have it. */
   readonly base: MagicItemBase | null;
-  /** The whole text, one paragraph or table row per line. */
+  /** One paragraph or table row per line. */
   readonly description: string;
 }

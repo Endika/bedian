@@ -292,7 +292,6 @@ function assertRowsPerLevel(profile: RuleProfile): void {
   }
 }
 
-/** Refuses the tables of creation and game tools that disagree with the rest of the profile. */
 export function assertGameTables(profile: RuleProfile): void {
   assertScoreArrays(profile);
   assertLanguageTables(profile);

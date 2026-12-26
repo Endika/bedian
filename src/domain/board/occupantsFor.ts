@@ -6,7 +6,7 @@ import { statusOf } from './vitalStatus';
 const isFallen = (token: BoardToken): boolean =>
   token.hpState === 'down' || statusOf(token) !== 'up';
 
-/** The side each token takes when a creature of `mover` walks through it: a fallen one holds nobody back. */
+/** A fallen one holds nobody back: it counts as the mover's side. */
 export const occupantsFor = (
   tokens: readonly BoardToken[],
   mover: Allegiance,

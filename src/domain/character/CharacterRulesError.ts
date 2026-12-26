@@ -17,10 +17,7 @@ export type CharacterRulesReason =
   | 'several-armors'
   | 'several-shields';
 
-/**
- * A character the profile cannot work out: it uses something the profile does not have (a layer
- * may have removed it) or something the rules do not allow. The message is for logs only.
- */
+/** The message is for logs only. */
 export class CharacterRulesError extends Error {
   readonly reason: CharacterRulesReason;
   readonly reference: string;

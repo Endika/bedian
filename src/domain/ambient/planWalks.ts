@@ -10,13 +10,12 @@ import { seedOf } from '../shared/seedOf';
 import type { AmbientReaction, AmbientScript } from './AmbientScript';
 import { patrolCycle } from './patrolRoute';
 
-/** The most townsfolk that walk in one round. */
 export const MAX_WALKERS = 40;
 
-/** How close, in cells, someone of the party stops a character that greets, watches or calls the guards. */
+/** In cells. */
 export const STOP_DISTANCE = 2;
 
-/** How close, in cells, someone of the party makes a character that flees run. */
+/** In cells. */
 export const FLEE_DISTANCE = 4;
 
 const WANDER_TRIES = 4;
@@ -25,8 +24,8 @@ const PATROL_TRIES = 4;
 const STOPPED_BY_PARTY: readonly AmbientReaction[] = ['greet', 'watch', 'call_guards'];
 
 /**
- * What a townsperson remembers: where a wanderer was placed, the cell its walk left it on, which tells whether
- * somebody else moved it since, and for a patrol the route it follows and the step of its round it walks to.
+ * `home` is where a wanderer was placed; `last`, where its walk left it, tells whether somebody
+ * else moved it since; `leg` is the step of the patrol round it walks to.
  */
 export type WalkMemory = {
   tokenId: string;
@@ -38,25 +37,24 @@ export type WalkMemory = {
 
 export type WalkMove = { tokenId: string; to: Cell };
 
-/** What to remember of a wanderer or a patrol: the place it wanders around, the cell it now stands on and the step it walks to. */
 export type WalkPlace = { tokenId: string; home: Cell; last: Cell; leg: number };
 
 export type WalkPlan = { moves: WalkMove[]; places: WalkPlace[] };
 
 export type WalkInput = {
-  /** The whole map; the tokens it holds are ignored. */
+  /** Its tokens are ignored. */
   map: GridMap;
   tokens: readonly BoardToken[];
   scripts: readonly AmbientScript[];
   memories: readonly WalkMemory[];
-  /** The version of the board the tokens were read at: it seeds the dice and decides who walks first. */
+  /** The board version the tokens were read at: it seeds the dice and decides who walks first. */
   version: number;
   policy: MovementPolicy;
 };
 
 type Box = Pick<MapToken, 'x' | 'y' | 'size'>;
 
-/** How many cells apart two squares are, in king moves: 1 when they touch, and nothing above 0 when they overlap. */
+/** In king moves: 1 when they touch, 0 or less when they overlap. */
 const gapBetween = (a: Box, b: Box): number =>
   Math.max(
     b.x - (a.x + a.size - 1),
@@ -67,30 +65,19 @@ const gapBetween = (a: Box, b: Box): number =>
 
 const sameCell = (a: Cell, b: Cell): boolean => a.x === b.x && a.y === b.y;
 
-/** The walkers of the round: by id, from the one the version points at, no more than `MAX_WALKERS`. */
 function turnOf(walkers: readonly BoardToken[], version: number): BoardToken[] {
   const first = version % walkers.length;
   return [...walkers.slice(first), ...walkers.slice(0, first)].slice(0, MAX_WALKERS);
 }
 
 /**
- * The walk of the townsfolk of a board for one round, by rule and with no model: who moves, to which cell, and
- * what each wanderer is to remember. It is pure: the same board, memories and version give the same plan.
- *
- * Only townsfolk the game master left in view walk: a hidden one is not due yet, and a token whose script the
- * library lacks stays where it is. They are planned one after the other, by id from the one the version points at,
- * each with the earlier ones already moved, so two never end on one cell, and no more than `MAX_WALKERS` in a
- * round. A walk is a route of `findPath`, so walls, closed doors, terrain and corners rule it, and it is cut
- * where the feet run out and taken back to the last cell where it may stop: it never opens a door nor ends on
- * another token.
- *
- * Whoever the party sees reacts first. One that flees runs, at its whole speed, from someone of the party within
- * `FLEE_DISTANCE` cells; one that greets, watches or calls the guards stands still with someone within
- * `STOP_DISTANCE`. Otherwise a wanderer rests half of the rounds and else walks, at half its speed, to a cell
- * within its radius of the place it was put; that place is where it stands when somebody else moved it. A patrol
- * walks its route at half its speed, point after point (`patrolCycle` says in which order), and carries on from
- * where it is if somebody else moved it; one without a route stays still, like whoever stays where it is.
- * A point it cannot reach is passed over, and a patrol looks at no more than `PATROL_TRIES` of them in a round.
+ * One round of townsfolk walks, by rule and with no model. Pure: the same board, memories and
+ * version give the same plan.
+ * Hidden tokens do not walk. Walkers move one after another, each seeing the earlier ones moved, so
+ * two never end on one cell. A walk never opens a door nor ends on another token.
+ * Reactions to the party come first. Otherwise a wanderer rests half of the rounds and else walks
+ * at half speed within its radius of home, which moves when somebody else moved it. A patrol walks
+ * its route at half speed, skipping points it cannot reach.
  */
 export function planWalks(input: WalkInput): WalkPlan {
   const { map, tokens, scripts, memories, version, policy } = input;
@@ -116,7 +103,6 @@ export function planWalks(input: WalkInput): WalkPlan {
       Number.POSITIVE_INFINITY,
     );
 
-  /** The cell a token walking towards `goal` ends on with `feet` to walk, or null when it goes nowhere. */
   function walkToward(mover: MapToken, goal: Cell, feet: number): Cell | null {
     const context = { remainingFeet: feet, allegiance: 'party' as const, occupants };
     const route = findPath(world, mover, goal, policy, context);
@@ -168,7 +154,6 @@ export function planWalks(input: WalkInput): WalkPlan {
     return null;
   }
 
-  /** Walks a patrol towards the point of its round it is due to, and says the step it stands at afterwards. */
   function patrol(
     mover: MapToken,
     route: readonly Cell[],

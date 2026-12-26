@@ -6,9 +6,7 @@ type Item = { id: string };
 
 export type FilledDossier = {
   dossier: Dossier;
-  /** How many items were new. */
   added: number;
-  /** How many new items were left out because their section was full. */
   left: number;
 };
 
@@ -18,7 +16,6 @@ const orIfBlank = (written: string, proposed: string): string =>
 const orIfEmpty = <T>(chosen: readonly T[], proposed: readonly T[]): readonly T[] =>
   chosen.length === 0 ? proposed : chosen;
 
-/** The item with its blank texts taken from the proposed one. */
 function withTexts<T extends Item>(section: SectionName, item: T, proposed: T): T {
   const texts = Object.keys(DOSSIER_SECTIONS[section].fields).map((field) => {
     const key = field as keyof T;
@@ -39,7 +36,7 @@ const withFace = (npc: DossierNpc, proposed: DossierNpc): DossierNpc => {
   return { ...withTexts('npcs', npc, proposed), ...(portrait && { portrait }) };
 };
 
-/** The creatures are one thing, told as a text or as a list: with either, neither is proposed. */
+/** The creatures are one thing, as text or list: with either written, neither is proposed. */
 const withPlace = (encounter: DossierEncounter, proposed: DossierEncounter): DossierEncounter => {
   const { foes, foeList } =
     encounter.foes.trim() === '' && encounter.foeList.length === 0 ? proposed : encounter;
@@ -52,9 +49,8 @@ const withPlace = (encounter: DossierEncounter, proposed: DossierEncounter): Dos
 };
 
 /**
- * Completes a dossier with a proposal, by the ids of its items: what is blank is taken from it, and
- * the items it does not have go after its own. What is written or linked is never changed, whatever
- * the proposal says, and the map of a place is never proposed.
+ * Matched by item id: blanks are filled and unknown items appended. What is written or linked is
+ * never changed, and no map is proposed.
  */
 export function fillDossier(current: Dossier, proposal: Dossier): FilledDossier {
   let added = 0;

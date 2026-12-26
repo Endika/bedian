@@ -5,8 +5,7 @@ import { repeated } from '../../shared/lists';
 import type { ResolvedCharacter } from './resolveCharacter';
 
 /**
- * How many weapons the class lets the character master at the level, and which: those with a
- * mastery property that the class is proficient in. A class the profile limits to melee weapons gets no ranged ones.
+ * Those with a mastery property the class is proficient in; some classes are limited to melee ones.
  */
 export function masteryOffer(
   profile: Pick<RuleProfile, 'weapons' | 'levelAdvancement'>,
@@ -27,7 +26,6 @@ export function masteryOffer(
   };
 }
 
-/** Whether each class has the weapon masteries its level asks for, offered and once each, and none for a class the character lacks. */
 export function weaponMasteryIssues({
   character,
   classes,

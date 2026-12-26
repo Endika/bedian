@@ -1,6 +1,5 @@
 import type { DerivedStats } from '../character/DerivedStats';
 
-/** What a character adds to each check it can make: by the id of a skill, by that of an ability and, as `save-` and an ability, to a saving throw. A `death` saving throw takes none. */
 export const checkBonuses = ({
   skills,
   abilities,

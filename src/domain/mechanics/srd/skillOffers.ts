@@ -3,7 +3,6 @@ import type { ChoiceOf } from './featureRequests';
 import { proficientSkillIds } from './proficiencies';
 import type { ResolvedCharacter } from './resolveCharacter';
 
-/** The skills a choice of skills offers: those of its pool, narrowed by the skills the choice names. */
 export function offeredSkillIds(
   choice: ChoiceOf<'skill'>,
   resolved: ResolvedCharacter,

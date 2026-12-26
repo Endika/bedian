@@ -14,7 +14,6 @@ import { speed } from './speed.ts';
 import { attackBonus, classSpellcasting, pactMagic, saveDc, spellSlots } from './spellcasting.ts';
 import { attacksPerAction, weaponAttacks } from './weaponAttacks.ts';
 
-/** The derivation of the SRD 5.2 rules, which reads the effects the profile gives to each source. */
 export const srdDerivation: DerivationPolicy = {
   derive(character: Character, profile: RuleProfile): DerivedStats {
     const resolved = resolveCharacter(character, profile);

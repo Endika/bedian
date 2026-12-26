@@ -6,7 +6,6 @@ export const MAX_CONSTANT = 1000;
 export const MAX_NOTATION_LENGTH = 64;
 export const HIT_DIE_SIDES = 6;
 
-/** The faces of a d6 on which a house weapon hits, and the extra face that hits only a slow target. */
 export type WeaponHit = {
   faces: readonly number[];
   slowTargetFace: number | null;

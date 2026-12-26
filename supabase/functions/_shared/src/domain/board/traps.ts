@@ -1,7 +1,6 @@
 // Generated from src/domain/board/traps.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Trap } from './GridMap.ts';
 
-/** Whether two traps do the same, as the same save, damage, condition and rearming; two zones without one agree. */
 export const sameTrap = (a: Trap | undefined, b: Trap | undefined): boolean =>
   a === b ||
   (a !== undefined &&

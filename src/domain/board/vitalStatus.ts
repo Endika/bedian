@@ -3,8 +3,8 @@ import type { BoardToken } from './BoardToken';
 import { DEATH_SAVE_LIMIT } from './tokenConditions';
 
 /**
- * How a token stands. A character at 0 hit points is dying until it is stable or has failed three death
- * saves, which is dead; anything else at 0 is down. A token that counts no hit points is up.
+ * A character at 0 hit points is dying until stable, or dead after three failed death saves;
+ * anything else at 0 is down. A token that counts no hit points is up.
  */
 export function statusOf(token: BoardToken): VitalStatus {
   const hp = token.hpCurrent;
@@ -14,5 +14,5 @@ export function statusOf(token: BoardToken): VitalStatus {
   return token.deathSaves.stable ? 'stable' : 'dying';
 }
 
-/** Whether a token may take part in a combat that starts: one that is dying still rolls its death saves in it. */
+/** A dying one still rolls its death saves in the combat. */
 export const canFight = (token: BoardToken): boolean => !['down', 'dead'].includes(statusOf(token));

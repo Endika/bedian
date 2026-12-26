@@ -2,10 +2,12 @@
 import type { Rng } from '../shared/Rng.ts';
 import type { RollOutcome } from './RollOutcome.ts';
 
-/** SHA-256 of some bytes. The caller brings it: WebCrypto in the browser and in Deno. */
+/** The caller brings it: WebCrypto in the browser and in Deno. */
 export type Sha256 = (data: Uint8Array<ArrayBuffer>) => Promise<Uint8Array>;
 
-/** Domain separation: the first field of every preimage, so no other hash can be mistaken for it. */
+/**
+ * Domain separation: the first field of every preimage, so no other hash can be mistaken for it.
+ */
 const COMMITMENT_TAG = 'bedian.roll.v1';
 
 export const SALT_BYTES = 32;
@@ -16,15 +18,11 @@ export function toHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** 32 random bytes as 64 lowercase hex characters. */
+/** `SALT_BYTES` as lowercase hex. */
 export function generateSalt(rng: Rng): string {
   return toHex(Uint8Array.from({ length: SALT_BYTES }, () => rng.nextInt(0, 255)));
 }
 
-/**
- * The outcome as one exact string: fixed key order, no spaces, every die with its four keys in
- * order. Two equal outcomes always give the same text, and a different outcome never does.
- */
 export function canonicalOutcome(outcome: RollOutcome): string {
   const dice = outcome.dice.map(
     ({ term, sides, value, discarded }) =>
@@ -34,9 +32,8 @@ export function canonicalOutcome(outcome: RollOutcome): string {
 }
 
 /**
- * The bytes that are hashed: the fields `tag`, `rollId`, `spec`, `canonicalOutcome` and `salt`, in
- * that order, each as a 4 byte big-endian length followed by its UTF-8 bytes. The lengths make the
- * split between fields unambiguous: moving a character from one field to the next changes the bytes.
+ * Each field as a 4 byte big-endian length then its UTF-8 bytes, so the split between fields is
+ * unambiguous.
  */
 export function commitmentPreimage(
   rollId: string,
@@ -58,7 +55,6 @@ export function commitmentPreimage(
   return bytes;
 }
 
-/** The commitment: the SHA-256 of the preimage, as 64 lowercase hex characters. */
 export async function computeCommitment(
   sha256: Sha256,
   rollId: string,

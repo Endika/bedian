@@ -5,22 +5,25 @@ import { isObject } from '../../shared/schema';
 import { trimSpaces } from '../../shared/trimSpaces';
 import type { Dossier, DossierFoe } from './Dossier';
 
-/** About 6 000 tokens once written: the dossier is sent whole in every turn, and the context budget leaves room for the turn after it. */
+/**
+ * About 6 000 tokens: the dossier is sent whole in every turn, and the context budget leaves room
+ * for the turn after it.
+ */
 export const MAX_DOSSIER_BYTES = 24 * 1024;
 
-/** `line` fields are one line; the others may hold new lines. `required` ones need something besides spaces and new lines. */
+/** `line` fields are one line; `required` ones need something besides spaces and new lines. */
 export type Bounds = { max: number; required: boolean; line: boolean };
 
 const NAME: Bounds = { max: 80, required: true, line: true };
 const SHORT: Bounds = { max: 160, required: false, line: true };
 const LONG: Bounds = { max: 1000, required: false, line: false };
-/** What the board calls a creature: as long as a label. */
+/** As long as a board label. */
 const FOE_NAME: Bounds = { max: MAX_LABEL_LENGTH, required: false, line: true };
-/** `LONG` with room for the place an old encounter named in a text of its own (`placeInNotes`). */
+/** `LONG` with room for the text `placeInNotes` appends. */
 const ENCOUNTER_NOTES: Bounds = { max: 1200, required: false, line: false };
 const REQUIRED_LONG: Bounds = { max: 1000, required: true, line: false };
 
-/** The limits of the text fields of the dossier; the database only bounds its size. */
+/** The database only bounds the size of the dossier. */
 const TITLE_BOUNDS: Bounds = NAME;
 const PREMISE_BOUNDS: Bounds = { max: 2000, required: true, line: false };
 const HOOK_BOUNDS: Bounds = { max: 600, required: false, line: false };
@@ -58,14 +61,14 @@ export type DossierIssueReason =
   | 'bad_count'
   | 'too_big';
 
-/** The first thing wrong, with where it is: `title`, or `npcs[2].name`. */
+/** `path` is like `title` or `npcs[2].name`. */
 export type DossierIssue = { path: string; reason: DossierIssueReason };
 
-/** `cleaned` are the paths of the links to things that are not in the dossier, which were dropped. */
+/** `cleaned` are the paths of the dropped links to things not in the dossier. */
 export type DossierParse =
   { ok: true; dossier: Dossier; cleaned: readonly string[] } | { ok: false; issue: DossierIssue };
 
-/** How many places, people and treasures a scene has, each, and how many kinds of creature an encounter. */
+/** Per scene: places, people and treasures, each. Per encounter: kinds of creature. */
 export const MAX_LINKED = 12;
 export const MAX_FOE_COUNT = 20;
 const MAX_MONSTER_ID = 64;
@@ -74,7 +77,6 @@ const MONSTER_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const NOT_BLANK = /\S/;
 
-/** Whether `value` is an id the dossier accepts: a lowercase UUID. */
 export const isDossierId = (value: unknown): value is string =>
   typeof value === 'string' && UUID.test(value);
 const encoder = new TextEncoder();
@@ -92,7 +94,6 @@ function checkText(text: string, bounds: Bounds): DossierIssueReason | null {
   return null;
 }
 
-/** What is wrong with a text the way `parseDossier` would read it, if anything. */
 export const textProblem = (value: string, bounds: Bounds): DossierIssueReason | null =>
   checkText(clean(value), bounds);
 
@@ -105,13 +106,11 @@ function readText(value: unknown, bounds: Bounds, path: string) {
 
 type Read = { ok: true; value: unknown } | ReturnType<typeof bad>;
 
-/** A link that may be missing, which reads as none. */
 function readLink(value: unknown, path: string): Read {
   if (value === undefined || value === null) return { ok: true, value: null };
   return isDossierId(value) ? { ok: true, value } : bad(path, 'bad_id');
 }
 
-/** The face of a person. One there is not reads as none, as it is only how they look. */
 const readPortrait = (value: unknown): Read => ({
   ok: true,
   value: givenPortraitOf(value) ?? undefined,
@@ -164,8 +163,8 @@ function readFoes(value: unknown, path: string): Read {
 }
 
 /**
- * An encounter used to have a text of its own for the place, `where`: what one holds goes to the
- * end of its notes, so nothing that was written is lost.
+ * Stored encounters may carry a `where` text: it goes to the end of the notes, so nothing written
+ * is lost.
  */
 export function placeInNotes(encounter: Record<string, unknown>): Record<string, unknown> {
   const { where, notes, ...rest } = encounter;
@@ -176,7 +175,6 @@ export function placeInNotes(encounter: Record<string, unknown>): Record<string,
   return { ...rest, notes: NOT_BLANK.test(notes) ? `${notes}\n${place}` : place };
 }
 
-/** The links of each section, by field. Every one may be missing. */
 const LINKS: Readonly<
   Record<string, Readonly<Record<string, (value: unknown, path: string) => Read>>>
 > = {
@@ -186,7 +184,6 @@ const LINKS: Readonly<
   encounters: { placeId: readLink, foeList: readFoes },
 };
 
-/** The bounds a text is held to. */
 type Bound = (bounds: Bounds) => Bounds;
 
 function readItems(value: unknown, section: Section, name: string, bound: Bound) {
@@ -217,12 +214,11 @@ function readItems(value: unknown, section: Section, name: string, bound: Bound)
   return { ok: true, value: items } as const;
 }
 
-/** A link is missing, null, a text or a list: only the first two and an empty list hold nothing. */
 const isNoLink = (value: unknown): boolean => ((value ?? []) as readonly unknown[]).length === 0;
 
 /**
- * The dossier as it is stored: a link that holds nothing is left out, since a missing one reads as
- * none. A dossier without links is the same bytes it was before they existed.
+ * Links that hold nothing are left out, so a dossier without links serialises to the same bytes as
+ * one that never had the fields.
  */
 export function compactDossier(dossier: Dossier): Record<string, unknown> {
   const compact: Record<string, unknown> = { ...dossier };
@@ -238,10 +234,7 @@ export function compactDossier(dossier: Dossier): Record<string, unknown> {
   return compact;
 }
 
-/**
- * Takes out the links to things that are not in the dossier, as one that was deleted leaves them,
- * and tells where they were, by the paths of the original.
- */
+/** Such as one that was deleted leaves. `cleaned` holds paths in the original. */
 export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned: string[] } {
   const idsOf = (items: readonly { id: string }[]) => new Set(items.map((item) => item.id));
   const known = idsOf(dossier.places);
@@ -273,15 +266,13 @@ export function dropDanglingLinks(dossier: Dossier): { dossier: Dossier; cleaned
   return { dossier: { ...dossier, scenes, encounters }, cleaned };
 }
 
-/** `parseDossier` for one that is still being written: the texts it needs may be blank. */
+/** For a dossier still being written: required texts may be blank. */
 export const parseUnfinishedDossier = (input: unknown): DossierParse =>
   readDossier(input, (bounds) => ({ ...bounds, required: false }));
 
 /**
- * Checks what came from a person or from the database and gives the dossier cleaned: a tab becomes
- * a space, the characters `isCleanText` refuses go (new lines stay in the texts that may have them)
- * and the spaces around every text are trimmed. Fields it does not know are left out; the links
- * that are missing read as none, and the ones to something that is not there are dropped (`cleaned`).
+ * For input from a person or the database: tabs become spaces, unclean characters go and texts are
+ * trimmed. Unknown fields are left out.
  */
 export const parseDossier = (input: unknown): DossierParse =>
   readDossier(input, (bounds) => bounds);

@@ -5,7 +5,7 @@ import { FOOTPRINT_OF, type GridMap, type SizeCategory, type Zone } from '../Gri
 import { openGroundOf } from '../openGround';
 import { regionsOf } from '../regions';
 
-/** A piece to place: `label` is what the board shows and `name` its own name. A person has no creature of the bestiary. */
+/** `label` is what the board shows, `name` its own name. A person has a null `monsterId`. */
 export type WantedPiece = {
   label: string;
   name: string;
@@ -16,10 +16,10 @@ export type WantedPiece = {
 
 export type PlacedPiece = WantedPiece & { x: number; y: number };
 
-/** The speed a piece walks at on a board when nothing says otherwise: the walking speed of a medium creature in the SRD. */
+/** The walking speed of a Medium creature in the SRD. */
 const PIECE_SPEED_FEET = 30;
 
-/** The token of a piece as it is put on a board: where foes lurk everybody stands hidden until the party finds them, and elsewhere in plain sight. */
+/** Where foes lurk everybody stands hidden until the party finds them. */
 export const pieceToken = (
   { label, monsterId, category, portrait, x, y }: PlacedPiece,
   foesLurk: boolean,
@@ -37,11 +37,10 @@ export const pieceToken = (
 
 export type PiecePlan = {
   placed: PlacedPiece[];
-  /** The pieces that found no room, in the order they were asked for. */
   left: WantedPiece[];
 };
 
-/** How many cells apart from the party a piece stands when there is room to keep that far. */
+/** In cells; kept only when there is room. */
 const PARTY_CLEARANCE = 3;
 
 const squash = (text: string): string =>
@@ -53,7 +52,6 @@ const squash = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-/** The cells of the area zone named like the place, or null when the map has none or has several. */
 function roomOf(map: GridMap, placeName: string): ReadonlySet<number> | null {
   const wanted = squash(placeName);
   if (wanted === '') return null;
@@ -65,26 +63,28 @@ const key = (map: GridMap, x: number, y: number): number => y * map.width + x;
 
 type Standing = Pick<BoardToken, 'x' | 'y' | 'size' | 'side'>;
 
-/** Where pieces may stand: the cells, any of the map when null, the point they gather round and how far from the party they keep. */
+/**
+ * Null `cells` means any of the map. `middle` is where pieces gather, `clearance` how far from the
+ * party they keep.
+ */
 type Space = {
   cells: ReadonlySet<number> | null;
   middle: { x: number; y: number };
   clearance: number;
 };
 
-/** The room of the map named like the place when there is exactly one, else the whole map. */
 function spaceOfPlace(map: GridMap, placeName: string): Space {
   const cells = roomOf(map, placeName);
   return { cells, middle: middleOf(map, cells), clearance: PARTY_CLEARANCE };
 }
 
-/** The open ground around a cell, as far as a creature walks with no door to open, or null when the cell is not open ground. */
+/** The open ground reachable with no door to open, or null when the cell is not open ground. */
 function regionAt(map: GridMap, { x, y }: Cell): ReadonlySet<number> | null {
   const region = regionsOf(map, openGroundOf(map)).find((cells) => cells.includes(key(map, x, y)));
   return region ? new Set(region) : null;
 }
 
-/** The cell nearest to `at` with room for a creature of that size, on the same side of the walls and doors when `at` is open ground. */
+/** Stays on the same side of the walls and doors when `at` is open ground. */
 export function roomNear(
   map: GridMap,
   tokens: readonly Standing[],
@@ -101,7 +101,7 @@ export function roomNear(
   return found ? { x: found.x, y: found.y } : null;
 }
 
-/** The ground the party can walk to with no door to open, round the party; null when nobody of it is there. */
+/** Null when nobody of the party is on the board. */
 function spaceOfParty(map: GridMap, tokens: readonly Standing[]): Space | null {
   const leader = tokens.find(({ side }) => side === 'party');
   if (!leader) return null;
@@ -116,17 +116,15 @@ function spaceOfParty(map: GridMap, tokens: readonly Standing[]): Space | null {
 }
 
 export type PlaceCast = {
-  /** What the place is called. */
   name: string;
   foes: readonly WantedPiece[];
   people: readonly WantedPiece[];
-  /** Foes lurk in the place, so its people wait hidden among them. */
   foesLurk: boolean;
 };
 
 /**
- * Chooses the cells for the foes and the people of a place, up to `MAX_PASTED_TOKENS`. The people stand where the
- * party can see and reach them, unless foes lurk there or there is no such room: then they stand where the foes do.
+ * Up to `MAX_PASTED_TOKENS`. People stand where the party can see and reach them, unless foes lurk
+ * or there is no such room: then where the foes do.
  */
 export function placeCast(
   map: GridMap,
@@ -163,12 +161,8 @@ const asStanding = ({ x, y, category }: PlacedPiece): Standing => ({
 });
 
 /**
- * Chooses the cells for the pieces on the open ground of a space.
- * They gather round its middle, the biggest first, never on a wall, a diagonal wall,
- * impassable or watery ground, nor under a prop with no way through, nor on a token of the board or a piece placed before. They keep
- * the clearance of the space from the party where there is room to, and stand nearer when there is not.
- * What finds no room is returned in `left`, never dropped. Ties keep the order of the scan, so the pieces
- * asked first and the cell nearest the top left corner come first (the sort is stable).
+ * Biggest first, round the middle, keeping clear of the party where there is room. What finds none
+ * is returned in `left`, never dropped. Ties keep scan order (the sort is stable).
  */
 function placePieces<Piece extends Pick<WantedPiece, 'category'>>(
   map: GridMap,
@@ -223,7 +217,6 @@ function placePieces<Piece extends Pick<WantedPiece, 'category'>>(
   };
 }
 
-/** The centre of the room, or of the map when the place has no room. */
 function middleOf(map: GridMap, room: ReadonlySet<number> | null): { x: number; y: number } {
   if (room === null) return { x: map.width / 2, y: map.height / 2 };
   const cells = [...room];

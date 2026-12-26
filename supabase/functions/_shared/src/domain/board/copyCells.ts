@@ -8,7 +8,6 @@ type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 const chebyshev = (dx: number, dy: number): number => Math.max(Math.abs(dx), Math.abs(dy));
 const distanceSquared = (dx: number, dy: number): number => dx * dx + dy * dy;
 
-/** Every cell of the map, the ring around `origin` nearest first and in it the nearest, then from the top left. */
 function cellsNear(map: GridMap, origin: Cell): Cell[] {
   const cells = Array.from({ length: map.width * map.height }, (_, i) => ({
     x: i % map.width,
@@ -24,10 +23,6 @@ function cellsNear(map: GridMap, origin: Cell): Cell[] {
   });
 }
 
-/**
- * The top left cells of `count` squares of `size` cells that lie wholly on the map and on no token,
- * nor on one another, as near to `origin` as they can be; null when the map has not that much room.
- */
 export function freeCellsAround(
   map: GridMap,
   others: readonly Occupant[],

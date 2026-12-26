@@ -30,10 +30,8 @@ const refusal = (code: ValidationIssueCode, subject: string): LevelUpResult => (
 });
 
 /**
- * Takes the level, if the XP, the class and every pick allow it: the hit points rolled or fixed,
- * the subclass, what the new features ask for, the feats and their increases, the skills and tools
- * of a class joined, and the spells after the level. The character it gives has the hit points
- * the level adds on top of its current ones, unless it has none left: a level raises nobody from the ground.
+ * The added hit points go on top of the current ones, unless there are none left: a level raises
+ * nobody from the ground.
  */
 export function srdApplyLevelUp(
   character: Character,

@@ -18,7 +18,7 @@ export interface Caster {
   readonly classId: string;
   readonly level: number;
   readonly spellcasting: Spellcasting;
-  /** What the class adds to the spellcaster level of multiclassing; null when it does not cast with shared slots. */
+  /** Spellcaster level added for multiclassing; null when it does not cast with shared slots. */
   readonly sharedLevel: number | null;
 }
 
@@ -39,7 +39,7 @@ export function casters(resolved: ResolvedCharacter): Caster[] {
   });
 }
 
-/** Cantrips an option gives: from the list of its own class, which the class counts as known, or from another. */
+/** An option's cantrips: from its own class's list they count as known by the class. */
 export interface CantripGrant {
   readonly sourceId: string;
   readonly classId: string;
@@ -66,7 +66,6 @@ export function cantripGrants({ featureOptions, profile }: ResolvedCharacter): C
   );
 }
 
-/** The cantrips a class knows: its table plus those options give from its own list. */
 export function cantripsKnownBy(
   resolved: ResolvedCharacter,
   { classId, level, spellcasting }: Caster,
@@ -100,7 +99,10 @@ export function classSpellcasting(
   });
 }
 
-/** Spell slots by spell level - 1: the class table for one caster, the multiclass table for several; Pact Magic is apart. */
+/**
+ * By spell level - 1: the class table for one caster, the multiclass table for several; Pact Magic
+ * is apart.
+ */
 export function spellSlots(resolved: ResolvedCharacter): number[] {
   const sharing = casters(resolved).filter(({ sharedLevel }) => sharedLevel !== null);
   const [only, second] = sharing;

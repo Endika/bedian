@@ -8,9 +8,8 @@ const middleOf = (cells: readonly Cell[]): Cell => ({
 });
 
 /**
- * Where a party comes into a map it has not been on: in its first area, which is the room a drawn map is entered by, at
- * the middle of the side farthest from the rest of the areas. A map that is one single area is entered by an end of its
- * longer side. Null when the map has no areas, which is how a map painted by hand may be.
+ * A party comes into a new map by its first area, at the middle of the side farthest from the other
+ * areas (a lone area: an end of its longer side). Null without areas, as a hand-painted map may be.
  */
 export function entranceOf(map: Pick<GridMap, 'width' | 'zones'>): Cell | null {
   const [first, ...others] = map.zones

@@ -12,10 +12,8 @@ const keyOf = (reference: ItemReference): string =>
   'itemId' in reference ? `item:${reference.itemId}` : `category:${reference.categoryId}`;
 
 /**
- * Whether the equipment of the character is what the alternatives it took give: each item of the
- * packages in the quantity they say, and what the coins of the alternatives bought, at the prices
- * of the list. What is held beyond that is not from the package, and the coins left must be
- * what the purchases left of the coins of the alternatives.
+ * Held equipment must be what the packages taken give plus what their coins bought at list price,
+ * and the coins left what the purchases left.
  */
 export function equipmentIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   const { character, firstClass, background, profile } = resolved;

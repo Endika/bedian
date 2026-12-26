@@ -4,14 +4,14 @@ import type { Dossier, DossierEncounter, DossierFoe } from './Dossier.ts';
 import { FOE_SEPARATOR, parseFoePart } from './foeText.ts';
 import { MAX_FOE_COUNT, MAX_LINKED, parseDossier } from './parseDossier.ts';
 
-/** The part of a compendium creature that is needed to find it by name. */
 export type CreatureName = { id: string; name: string };
 
 export type LinkedDossier = {
   dossier: Dossier;
-  /** The paths of the links that were made. */
   linked: string[];
-  /** Why a dossier that could be linked was returned as it was: it would not fit its limit, or it is not valid. */
+  /**
+   * Set when the linked dossier would not fit its limit or is not valid: it is returned as it was.
+   */
   skipped: 'too_big' | 'invalid' | null;
 };
 
@@ -23,7 +23,7 @@ const squash = (text: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
-/** Each key to what it names, or to null when two things share it; a key that says nothing is left out. */
+/** Null when two things share a key; an empty key is left out. */
 function byKey<T>(items: readonly T[], key: (item: T) => string): Map<string, T | null> {
   const found = new Map<string, T | null>();
   for (const item of items) {
@@ -62,9 +62,8 @@ const hasLinks = (dossier: Dossier): boolean =>
   dossier.encounters.some((item) => item.placeId !== null || item.foeList.length > 0);
 
 /**
- * Gives each encounter the creatures its `foes` text names as the compendium does (case, accents and
- * punctuation do not count), a creature named twice with the sum of its counts, and the name of who it is when the text says so. What does not match
- * stays in the text, which is never touched.
+ * Case, accents and punctuation do not count; a creature named twice gets the sum. What does not
+ * match stays in `foes`, which is never touched.
  */
 export function linkFoes(dossier: Dossier, creatures: readonly CreatureName[]): LinkedDossier {
   const ids = new Map(
@@ -88,8 +87,8 @@ export function linkFoes(dossier: Dossier, creatures: readonly CreatureName[]): 
 }
 
 /**
- * Links the creatures of a dossier that has no link at all, as one written by hand as plain text. A
- * dossier with any is returned as it is, so a link its owner took away does not come back.
+ * Only a dossier with no link at all, as one written by hand: otherwise a link its owner removed
+ * would come back.
  */
 export const linkUnlinked = (
   dossier: Dossier,

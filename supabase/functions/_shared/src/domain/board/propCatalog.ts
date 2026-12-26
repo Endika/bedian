@@ -1,5 +1,4 @@
 // Generated from src/domain/board/propCatalog.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-/** Where a prop belongs, so that a map of a crypt is not furnished with a tavern's tables. */
 export const PROP_TAGS = [
   'crypt',
   'temple',
@@ -12,7 +11,7 @@ export const PROP_TAGS = [
 ] as const;
 export type PropTag = (typeof PROP_TAGS)[number];
 
-/** How much a prop covers whoever stands behind it, as the SRD sets it: none, half (+2) or three quarters (+5). */
+/** SRD cover: none, half (+2) or three quarters (+5). */
 export const COVERS = ['none', 'half', 'three_quarters'] as const;
 export type Cover = (typeof COVERS)[number];
 
@@ -20,22 +19,18 @@ export const MIN_PROP_SIDE = 1;
 export const MAX_PROP_SIDE = 3;
 
 export type PropDefinition = {
-  /** Stable, in English: maps keep it for good. */
   id: string;
-  /** In Spanish, as the table reads it. */
   name: string;
-  /** The name of its drawing, the file in `content/props`. */
   icon: string;
-  /** Cells wide and tall before any rotation. */
   width: number;
   height: number;
-  /** Nobody stands on or crosses its cells. */
   blocksMove: boolean;
-  /** Its cells are opaque, as a wall is; only for props that also block movement and are at most two cells a side. */
+  /**
+   * Opaque, as a wall. Only for props that also block movement and are at most two cells a side.
+   */
   blocksSight: boolean;
   cover: Cover;
   tags: readonly PropTag[];
-  /** Painted on the ground, under everything else, as a rug is. */
   flat?: boolean;
 };
 
@@ -318,7 +313,6 @@ export const PROP_CATALOG: readonly PropDefinition[] = [
   },
 ];
 
-/** The prop of a catalogue id, or undefined when there is none. */
 export function propById(id: string): PropDefinition | undefined {
   return PROP_CATALOG.find((prop) => prop.id === id);
 }

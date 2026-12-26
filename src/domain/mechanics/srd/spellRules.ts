@@ -9,11 +9,6 @@ import { cantripGrants, cantripsKnownBy, casters } from './spellcasting';
 const highestLevelWithSlots = (slots: readonly number[]): number =>
   slots.reduce((last, count, index) => (count > 0 ? index + 1 : last), 0);
 
-/**
- * What each casting class of the character lets it have, by its own table, as if it were the only
- * class: its own highest spell level, Pact Magic by its own row. The cantrips are those
- * of `cantripsKnownBy`, so the sheet and the validation count the same.
- */
 export function spellLimits(resolved: ResolvedCharacter): SpellLimits {
   const { spellbooks } = resolved.profile.levelAdvancement;
   return {
@@ -41,12 +36,11 @@ const NO_SPELLS: ClassSpells = { cantripIds: [], preparedIds: [], spellbookIds: 
 export interface ListRules {
   /** The class whose list the spells must be on. */
   readonly listClassId: string;
-  /** The highest spell level allowed; not looked at for a list of cantrips. */
+  /** Not looked at for cantrips. */
   readonly maxLevel: number;
   readonly cantrips: boolean;
 }
 
-/** What is wrong with a list of spells, apart from how many there are: repeats, the list, the kind and the level. */
 export function listProblems(
   ids: readonly string[],
   { listClassId, maxLevel, cantrips }: ListRules,
@@ -105,9 +99,8 @@ function classProblems(
 }
 
 /**
- * Whether the spells are what each casting class allows: its own cantrips, prepared spells and
- * spellbook, from its own list, of a level its slots reach, and the cantrips of other lists
- * that options give.
+ * Each casting class only from its own list, at levels its slots reach, plus the cantrips of other
+ * lists that options give.
  */
 export function spellIssues(
   spells: CharacterSpells,

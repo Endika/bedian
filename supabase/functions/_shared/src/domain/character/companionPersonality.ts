@@ -17,7 +17,7 @@ export type CompanionPersonality = Readonly<
   Record<(typeof COMPANION_PERSONALITY_FIELDS)[number], string>
 >;
 
-/** The longest text of the personality; a flaw and a fear together still fit the 600 characters of the sheet. */
+/** A flaw and a fear together still fit the 600 characters of the sheet. */
 export const MAX_COMPANION_TEXT = 280;
 
 export type PersonalityIssue = {
@@ -37,18 +37,14 @@ function readText(raw: unknown, path: string): TextRead {
   if (typeof raw !== 'string') return { ok: false, issue: { path, reason: 'not_text' } };
   const text = cleaned(raw);
   if (text === '') return { ok: false, issue: { path, reason: 'too_short' } };
-  // UTF-16 units, as the sheet counts them: the flaws and the fears together then fit the 600 of a sheet.
+  // UTF-16 units, as the sheet counts them.
   if (text.length > MAX_COMPANION_TEXT) {
     return { ok: false, issue: { path, reason: 'too_long' } };
   }
   return { ok: true, text };
 }
 
-/**
- * Reads the personality of a companion: six texts of one line, cleaned the way the dossier's are
- * (the characters that cannot be stored go, a tab or a new line becomes a space), none blank and
- * none longer than `MAX_COMPANION_TEXT`. Every text that is wrong is reported.
- */
+/** Tabs and new lines become spaces and unstorable characters go. Reports every wrong text. */
 export function parseCompanionPersonality(value: unknown): PersonalityParse {
   const source = isObject(value) ? value : {};
   const read = COMPANION_PERSONALITY_FIELDS.map((field) => ({
@@ -65,7 +61,6 @@ export function parseCompanionPersonality(value: unknown): PersonalityParse {
   };
 }
 
-/** The personality as the sheet keeps it: the fears join the flaws, and the line about the group is the relationships. */
 export const sheetPersonality = (personality: CompanionPersonality): Personality => ({
   traits: personality.traits,
   ideals: personality.ideals,

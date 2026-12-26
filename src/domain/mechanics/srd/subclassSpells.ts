@@ -1,9 +1,6 @@
 import type { CharacterClass } from '../../rules/RuleProfile';
 
-/**
- * The spells the subclass always has prepared at the class level, the ones that depend on an option
- * only when that option is among the picks.
- */
+/** Those that depend on an option only when it is among the picks. */
 export function alwaysPreparedSpellIds(
   definition: Pick<CharacterClass, 'subclasses'>,
   subclassId: string | null,

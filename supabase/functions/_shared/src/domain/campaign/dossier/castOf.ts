@@ -7,14 +7,13 @@ const peopleIn = (dossier: Dossier, scene: DossierScene | undefined): PersonOfSt
     .filter(({ id, name }) => scene?.npcIds.includes(id) && name.trim() !== '')
     .map(({ name, portrait }) => ({ name: name.trim(), ...(portrait && { portrait }) }));
 
-/** The people of the dossier who appear in a scene. */
 export const castOfScene = (dossier: Dossier, sceneId: string): PersonOfStory[] =>
   peopleIn(
     dossier,
     dossier.scenes.find(({ id }) => id === sceneId),
   );
 
-/** The people who are in a place when the party first gets there: those of the first scene it holds. */
+/** Who is there when the party first arrives: those of the first scene the place holds. */
 export const castOfPlace = (dossier: Dossier, placeId: string): PersonOfStory[] =>
   peopleIn(
     dossier,

@@ -4,7 +4,6 @@ import type { RuleProfile } from '../rules/RuleProfile.ts';
 import type { Character } from './Character.ts';
 import type { DerivedStats } from './DerivedStats.ts';
 
-/** The numbers of the sheet, by the derivation of the mechanics the profile plays by. */
 export function deriveStats(
   character: Character,
   profile: RuleProfile,

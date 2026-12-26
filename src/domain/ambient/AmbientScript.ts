@@ -14,11 +14,9 @@ export type AmbientCategory = (typeof AMBIENT_CATEGORIES)[number];
 export const AMBIENT_REACTIONS = ['ignore', 'greet', 'flee', 'watch', 'call_guards'] as const;
 export type AmbientReaction = (typeof AMBIENT_REACTIONS)[number];
 
-/** `patrol` follows a route the game master marks when placing it. */
 export type AmbientBehaviour =
   { kind: 'idle' } | { kind: 'wander'; radius: number } | { kind: 'patrol' };
 
-/** A background character the game master can place on a map: what it is, how it moves and what it says. */
 export type AmbientScript = {
   id: string;
   name: string;

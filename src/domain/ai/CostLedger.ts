@@ -1,4 +1,3 @@
-/** Tokens a call used, as the provider reports them. */
 export type TokenUsage = {
   inputTokens: number;
   outputTokens: number;
@@ -15,15 +14,13 @@ export type ModelPrice = {
 };
 
 export type PriceTable = {
-  /** The day the price list was read, `YYYY-MM-DD`. */
   takenOn: string;
   source: string;
   models: Readonly<Record<string, ModelPrice>>;
 };
 
 /**
- * Bedrock EU cross-region inference profiles, billed in USD, all four figures from the price list named in
- * `source`; `cacheWrite` is the five-minute cache write.
+ * Bedrock EU cross-region inference profiles, in USD; `cacheWrite` is the five-minute cache write.
  */
 export const PRICES: PriceTable = {
   takenOn: '2026-12-13',
@@ -54,9 +51,8 @@ function isCount(value: number): boolean {
 }
 
 /**
- * The cost of a call in whole micro-USDs. The four amounts are added up exactly and rounded up once,
- * so any call that used tokens costs at least one micro-USD and the estimate never falls short.
- * A model without a price is refused, never priced as free.
+ * Rounded up once so the estimate never falls short; an unpriced model is refused, never priced as
+ * free.
  */
 export function costOf(usage: TokenUsage, model: string, table: PriceTable = PRICES): CostResult {
   if (!Object.hasOwn(table.models, model)) return { ok: false, error: 'unknown_model' };

@@ -7,17 +7,17 @@ export type GroundMap = Pick<
   'width' | 'height' | 'terrain' | 'diagonals' | 'edges' | 'props'
 >;
 
-/** The ground by rows and how many of the cells looked at are not ground: with none, there is nothing to warn of. */
+/** `blocked` counts the cells looked at that are not ground. */
 export type Ground = { rows: GroundRow[]; blocked: number };
 
 type Anchor = { x: number; y: number; size: number };
 
-/** The ground of one row of the map, as inclusive ranges of columns, from the left. */
+/** Ranges of columns, inclusive. */
 export type GroundRow = { y: number; ranges: readonly (readonly [number, number])[] };
 
 /**
- * The cells a creature can stand on within `radius` cells of any anchor, by row, as ranges of columns; only the
- * cells that `known` says so of, so that a room nobody has seen is not described.
+ * Only cells within `radius` of an anchor that are `known`, so that a room nobody has seen is not
+ * described.
  */
 export function groundRows(
   map: GroundMap,

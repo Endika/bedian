@@ -2,9 +2,8 @@
 import type { CharacterRulesReason } from './CharacterRulesError.ts';
 
 /**
- * What a character or a level up gets wrong, by code. The domain has no texts for people: the
- * interface maps each code to its message. A reference the profile lacks has the code of the
- * `CharacterRulesError` that names it.
+ * The domain has no texts for people: the interface maps each code. A reference the profile lacks
+ * has its `CharacterRulesError` code.
  */
 export type ValidationIssueCode =
   | CharacterRulesReason
@@ -91,15 +90,10 @@ export type ValidationIssueCode =
 
 export type IssueSeverity = 'error' | 'warning';
 
-/**
- * `subject` is the id or value the issue is about: the ability, skill, class or feature that is wrong.
- * A warning does not stop the character: it is a suggestion for the interface.
- */
 export interface ValidationIssue {
   readonly code: ValidationIssueCode;
   readonly subject: string;
   readonly severity: IssueSeverity;
-  /** The number the subject should have had, for the issues that count. */
   readonly expected?: number;
 }
 
@@ -120,7 +114,6 @@ export const warning = (code: ValidationIssueCode, subject: string): ValidationI
 
 export const isBlocking = ({ severity }: ValidationIssue): boolean => severity === 'error';
 
-/** The issue in a list of one when the condition holds, or an empty list. */
 export const issueIf = (
   condition: boolean,
   code: ValidationIssueCode,

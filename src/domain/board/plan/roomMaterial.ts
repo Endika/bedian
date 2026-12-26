@@ -1,8 +1,8 @@
 import type { Material } from '../GridMap';
 
 /**
- * The materials a room may have: those a whole room can be made of and still be walked through. Deep
- * water and lava are left for the editor, where the game master can draw them in a part of a room.
+ * Those a whole room can be made of and still be walked through. Deep water and lava are left to
+ * the editor.
  */
 export const PLAN_MATERIALS = [
   'stone',
@@ -22,8 +22,8 @@ export const PLAN_MATERIALS = [
 export type PlanMaterial = (typeof PLAN_MATERIALS)[number];
 
 /**
- * What a word of a room name says about its floor. Plurals are read as the singular. The name is read
- * word by word, so the first word that says something wins, and this order only matters for one word.
+ * Matched word by word against the singular or plural; the first word that matches wins, so this
+ * order only matters within one word.
  */
 const BY_NAME: readonly (readonly [RegExp, PlanMaterial])[] = [
   [/\b(?:cueva|gruta|caverna|mina|tunel|galeria)(?:e?s)?\b/, 'cave'],
@@ -49,7 +49,6 @@ const withoutAccents = (text: string): string =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-/** The material that fits the first word of the name of a room that says something about a floor, or null when none does. */
 export function materialForRoomName(name: string): PlanMaterial | null {
   for (const word of withoutAccents(name).split(' ')) {
     const found = BY_NAME.find(([pattern]) => pattern.test(word));

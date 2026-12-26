@@ -14,7 +14,7 @@ const pickedBy = (
   wanted: (request: FeatureChoiceRequest) => boolean,
 ): string[] => requests.filter(wanted).flatMap((request) => picksFor(choice.picks, request));
 
-/** What the options and the alternatives to a feat picked say, by feature and choice, on top of what the character had. */
+/** Only options and alternatives to a feat are recorded, on top of what the character had. */
 function withRecordedChoices(
   character: Character,
   requests: readonly FeatureChoiceRequest[],

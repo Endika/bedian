@@ -8,26 +8,20 @@ import { shadowcast } from './shadowcast.ts';
 
 export type LightLevel = 'bright' | 'dim' | 'dark';
 
-/** From the darkest to the brightest: a level's position here is its rank. */
+/** Darkest first: the position is the rank. */
 export const LIGHT_LEVELS: readonly LightLevel[] = ['dark', 'dim', 'bright'];
 
-/**
- * The cells a light shines from: its own, or those of the token that carries it. A light whose
- * carrier is not on the map shines from nowhere.
- */
 function lightOrigins(map: GridMap, light: Light): Cell[] {
   if (light.tokenId === null) return [{ x: light.x, y: light.y }];
   return map.tokens.filter((token) => token.id === light.tokenId).flatMap(footprintCells);
 }
 
-/** How many cells away, at most, a light can reach. */
 const reachCells = (map: GridMap, light: Light): number =>
   Math.floor((light.brightFeet + light.dimFeet) / map.cellFeet);
 
 /**
- * The cells a light reaches, as 1s by `y * width + x`: those that can be seen from any cell it
- * shines from, up to its outer radius plus `extraCells`. Walls and closed doors cut it; windows and
- * open doors do not.
+ * 1 by `y * width + x` for cells seen from where it shines, up to its outer radius plus
+ * `extraCells`.
  */
 export function lightReach(
   map: GridMap,
@@ -46,10 +40,8 @@ export function lightReach(
 }
 
 /**
- * The light on every cell, by `y * width + x`: the best of all the lights that reach it. A light
- * reaches the cells it can see from where it shines, so walls and closed doors stop it, windows
- * and open doors do not. Up to `brightFeet` away, by the distance of the policy, is bright, and
- * `dimFeet` more is dim. A light always makes its own cell bright.
+ * The best of all lights per cell, by `y * width + x`. Walls and closed doors stop light; windows
+ * and open doors do not. A light always makes its own cell bright.
  */
 export function lightLevels(
   map: GridMap,

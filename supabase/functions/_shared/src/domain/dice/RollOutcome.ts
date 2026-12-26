@@ -13,8 +13,8 @@ export type RolledDie = {
 export type RollOutcome = {
   dice: readonly RolledDie[];
   total: number;
-  /** Whether the total passes the comparison; null when the spec has none. */
+  /** Null when the spec has no comparison. */
   success: boolean | null;
-  /** The house hit-face verdict; null when the spec has no hit faces. */
+  /** The house hit-face rule; null when the spec has no hit faces. */
   hit: HitVerdict | null;
 };

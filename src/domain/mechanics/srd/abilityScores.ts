@@ -8,17 +8,17 @@ export type AbilityModifiers = Readonly<Record<AbilityId, number>>;
 export const SCORE_MAX = 20;
 const EPIC_BOON_SCORE_MAX = 30;
 
-/** The score a feat may raise an ability to: 20, or 30 for an epic boon. */
+/** 20, or 30 for an epic boon. */
 export const scoreMaximumOf = ({ category }: Pick<Feat, 'category'>): number =>
   category === 'epic-boon' ? EPIC_BOON_SCORE_MAX : SCORE_MAX;
 
-/** Adds the increase without passing the maximum, and without taking anything from a score that is already above it. */
+/** Never passes the maximum, nor lowers a score already above it. */
 const raise = (score: number, increase: number, max: number): number =>
   Math.max(score, Math.min(max, score + increase));
 
 /**
- * The scores after the base scores, the increases of the background and of the feats (up to 20,
- * or 30 for an epic boon) and the increases that features give, each with its own maximum.
+ * Base, then background, then feats (to 20, or 30 for an epic boon), then features, each with its
+ * own maximum.
  */
 export function finalAbilityScores(
   { character, profile, featSelections }: ResolvedCharacter,

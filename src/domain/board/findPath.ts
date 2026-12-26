@@ -21,7 +21,6 @@ export type Entry = { f: number; h: number; g: number; index: number };
 
 const before = (a: Entry, b: Entry): boolean => a.f < b.f || (a.f === b.f && a.h < b.h);
 
-/** A binary min-heap ordered by `before`. */
 export class Frontier {
   private readonly items: Entry[] = [];
 
@@ -74,13 +73,9 @@ export class Frontier {
 }
 
 /**
- * The cheapest legal route for `token` to stop on `goal`, or null when there is none. It ignores
- * the movement left, so the caller can show a route that is too long; check it with `validateMove`.
- * A* over top left cells, with the cheapest possible step times the king-move distance as the
- * estimate (it never overestimates, so the route is the cheapest). Ties go to the entry closer to
- * the goal, neighbours are tried in a fixed order and the heap is deterministic, so the same input
- * always gives the same route. A goal that is off the map, cannot be crossed or is taken is refused
- * without searching.
+ * Ignores the movement left, so the caller can show a route that is too long; check it with
+ * `validateMove`. A* with an estimate that never overestimates. The same input always gives the
+ * same route.
  */
 export function findPath(
   map: GridMap,

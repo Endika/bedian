@@ -3,7 +3,6 @@ import type { Cell } from './edges.ts';
 import { type GridMap, MAX_PROPS, type PlacedProp } from './GridMap.ts';
 import { type PropDefinition, propById } from './propCatalog.ts';
 
-/** Cells wide and tall once turned: a quarter turn swaps them. */
 export function turnedSize(
   definition: Pick<PropDefinition, 'width' | 'height'>,
   rotation: PlacedProp['rotation'],
@@ -14,12 +13,10 @@ export function turnedSize(
     : { width: definition.width, height: definition.height };
 }
 
-/** The props placed on the map; a map saved before there were props has none. */
 export const propsOf = (map: Pick<GridMap, 'props'>): readonly PlacedProp[] => map.props ?? [];
 
 export type Box = { x: number; y: number; width: number; height: number };
 
-/** Every cell of a rectangle, row by row. */
 export function boxCells(box: Box): Cell[] {
   const cells: Cell[] = [];
   for (let y = box.y; y < box.y + box.height; y++) {
@@ -28,21 +25,19 @@ export function boxCells(box: Box): Cell[] {
   return cells;
 }
 
-/** The rectangle of cells a prop covers; null when its catalogue id is unknown. */
 export function propBox(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>): Box | null {
   const definition = propById(prop.propId);
   return definition ? { x: prop.x, y: prop.y, ...turnedSize(definition, prop.rotation) } : null;
 }
 
-/** Every cell a prop covers, row by row; none when its catalogue id is unknown. */
 export function propCells(prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>): Cell[] {
   const box = propBox(prop);
   return box ? boxCells(box) : [];
 }
 
 /**
- * Whether the party knows the prop: it has seen or remembers any cell it covers, as `known` tells by
- * the index of the cell. Furniture does not move, so a room left behind keeps its look.
+ * Seen or remembered, any cell of it: furniture does not move, so a room left behind keeps its
+ * look. `known` takes a cell index.
  */
 export const isPropKnown = (
   prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,
@@ -50,7 +45,6 @@ export const isPropKnown = (
   known: (index: number) => boolean,
 ): boolean => propCells(prop).some(({ x, y }) => known(y * width + x));
 
-/** The rectangles of the props of the map that have the property. */
 export function propBoxesWhere(
   map: Pick<GridMap, 'props'>,
   property: 'blocksMove' | 'blocksSight',
@@ -61,7 +55,6 @@ export function propBoxesWhere(
   });
 }
 
-/** The cells, as indices `y * width + x`, that the props of the map with the property cover. */
 export function propCellsWhere(
   map: Pick<GridMap, 'props' | 'width'>,
   property: 'blocksMove' | 'blocksSight',
@@ -78,8 +71,8 @@ export function propCellsWhere(
 export type PropProblem = 'unknown' | 'out_of_bounds' | 'overlap' | 'too_many';
 
 /**
- * Why a prop cannot lie where it is asked to, in the order the rules are checked, or null when it can:
- * `taken` holds the cells, as indices `y * width + x`, that other props already cover.
+ * Checked in the order of the returned reasons. `taken` holds the indices `y * width + x` already
+ * covered by other props.
  */
 export function propProblem(
   prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,
@@ -106,7 +99,6 @@ export function propProblem(
   return null;
 }
 
-/** The cells, as indices `y * width + x`, that the props cover, leaving out the one with id `except`. */
 export function coveredCells(
   props: readonly PlacedProp[],
   width: number,
@@ -120,7 +112,6 @@ export function coveredCells(
   return covered;
 }
 
-/** Whether a prop of the catalogue fits where it is asked to on the map, and if not, why; `except` is a prop that is leaving its place. */
 export function propPlacementProblem(
   map: GridMap,
   prop: Pick<PlacedProp, 'propId' | 'x' | 'y' | 'rotation'>,

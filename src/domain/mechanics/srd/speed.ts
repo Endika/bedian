@@ -5,8 +5,8 @@ import type { ResolvedCharacter } from './resolveCharacter';
 const HEAVY_ARMOR_SPEED_PENALTY = 3;
 
 /**
- * Speed in metres: the best base speed, plus what features add (a fixed amount, or the value of a
- * class table column at the class level), minus the penalty of heavy armor that is too heavy.
+ * In metres: best base speed, plus feature additions, minus the penalty for heavy armor beyond the
+ * wearer's Strength.
  */
 export function speed(
   resolved: ResolvedCharacter,

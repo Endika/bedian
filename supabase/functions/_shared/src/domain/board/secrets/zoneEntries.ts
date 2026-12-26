@@ -3,14 +3,12 @@ import type { Cell } from '../edges.ts';
 import { footprintCells } from '../footprint.ts';
 import type { GridMap, Zone } from '../GridMap.ts';
 
-/** A zone that a walk goes into, and the step of the walk that goes into it: the number of cells walked when it does, the first being 1. */
+/** `steps` counts the cells walked on entering, the first being 1. */
 export type ZoneEntry = { zoneId: string; steps: number };
 
 /**
- * The zones that a creature of `size` cells that walks `cells` from `start` goes into, each at the first step that puts
- * a cell of its footprint on the zone while no cell of it was there the step before: to go on inside a zone, or to
- * stand on one from the start, is not to go into it. The entries are in the order of the walk and, at the same step,
- * of the order of `zones`.
+ * Entering means no footprint cell was on the zone the step before: moving on inside it, or
+ * starting on it, is not entering. Ordered by step, then by `zones`.
  */
 export function zoneEntries(
   map: Pick<GridMap, 'width'>,

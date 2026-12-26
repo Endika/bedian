@@ -13,7 +13,6 @@ const UNARMED_STRIKE_NAME = 'Ataque sin armas';
 const MELEE_REACH_FEET = 5;
 const REACH_PROPERTY_FEET = 5;
 
-/** The weapons the character is trained with: whole categories, and single weapons. */
 export function weaponTraining({
   firstClass,
   classes,
@@ -48,10 +47,12 @@ function feetOrNull(metres: number | null): number | null {
 const byStrength = (weapon: Weapon, modifiers: AbilityModifiers): boolean =>
   weapon.properties.includes('finesse') ? modifiers.str >= modifiers.dex : !weapon.ranged;
 
-/** How a weapon is handled: the ability it uses, what that adds, and the dice of its damage. */
 type Handling = { byStrength: boolean; modifier: number; dice: string };
 
-/** Martial Arts lets a monk use the better of Strength and Dexterity, and its die in place of a smaller one (a monk weapon rolls a single die). */
+/**
+ * Martial Arts: the better of Strength and Dexterity, and its die in place of a smaller one (a monk
+ * weapon rolls a single die).
+ */
 function handlingOf(weapon: Weapon, modifiers: AbilityModifiers, artsDie: number | null): Handling {
   const artful = artsDie !== null && isMonkWeapon(weapon);
   const strong = artful ? modifiers.str >= modifiers.dex : byStrength(weapon, modifiers);
@@ -88,7 +89,7 @@ function weaponAttack(
   };
 }
 
-/** The attack of a homebrew item: the one of the weapon it is made from, with its name and what it adds while it has uses. */
+/** The attack of its base weapon, with its name and what it adds while it has uses. */
 function homebrewAttack(
   item: HomebrewItem,
   weapon: Weapon,
@@ -122,8 +123,8 @@ function homebrewAttack(
 }
 
 /**
- * The attack of a body: Strength plus proficiency to hit, and 1 plus Strength of bludgeoning damage; a monk rolls its die
- * and may use Dexterity.
+ * Strength plus proficiency, 1 plus Strength bludgeoning; a monk rolls its die and may use
+ * Dexterity.
  */
 function unarmedStrike(
   { str, dex }: AbilityModifiers,
@@ -149,7 +150,6 @@ function unarmedStrike(
   };
 }
 
-/** One attack for each weapon equipped, in the order of the equipment, then the homebrew ones, and the unarmed strike last. */
 export function weaponAttacks(
   resolved: ResolvedCharacter,
   modifiers: AbilityModifiers,
@@ -180,7 +180,7 @@ export function weaponAttacks(
   ];
 }
 
-/** The attacks of the Attack action: one, or the most any feature gives. */
+/** One, or the most any feature gives. */
 export function attacksPerAction(effects: readonly ActiveEffect[]): number {
   return Math.max(1, ...effectsOfKind(effects, 'extra-attack').map(({ effect }) => effect.attacks));
 }

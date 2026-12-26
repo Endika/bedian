@@ -7,16 +7,16 @@ import { effectsOfKind } from './effects.ts';
 import { resolveCharacter } from './resolveCharacter.ts';
 import { saveDc } from './spellcasting.ts';
 
-/** The character level from which a dragonborn flies and a goliath grows. */
+/** Character level from which a dragonborn flies and a goliath grows. */
 const GROWN_LEVEL = 5;
-/** The character levels that give a die to the breath of a dragonborn. */
+/** Character levels that add a die to the dragonborn's breath. */
 const BREATH_LEVELS = [1, 5, 11, 17];
 const BREATHS = [
   { id: 'breath-cone', shape: 'cone', feet: 15 },
   { id: 'breath-line', shape: 'line', feet: 30 },
 ] as const;
 
-/** What the ancestry of a goliath adds to a blow that lands. */
+/** Added to a blow that lands, by goliath ancestry. */
 const GIANT_BLOWS = {
   'giant-ancestry-fires-burn': {
     id: 'fires-burn',
@@ -32,7 +32,7 @@ const GIANT_BLOWS = {
   },
 } as const;
 
-/** What the species of a character lets it do in its turn, and how often between rests. */
+/** In its turn, and how often between rests. */
 export function speciesFeatures(
   character: Character,
   profile: RuleProfile,
@@ -94,7 +94,6 @@ export function speciesFeatures(
   }
 }
 
-/** Everything a character may use in its turn, by its classes and by its species. */
 export const turnFeatures = (
   character: Character,
   profile: RuleProfile,

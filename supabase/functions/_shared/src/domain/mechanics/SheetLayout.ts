@@ -21,17 +21,14 @@ export type SheetBlockId =
   | 'spells'
   | 'personality';
 
-/** A name that is either one of the profile, in the forms the gender of the character picks from, or plain text. */
 export type SheetTitle = GenderedName | string;
 
-/** The traits of the character that come from one place: a class, a subclass, the species, the background or its feats. */
 export interface SheetFeatureGroup {
   readonly id: string;
   readonly title: SheetTitle;
   readonly features: readonly Trait[];
 }
 
-/** One source of spells, with the ability it casts with when it has one. */
 export interface SheetSpellSource {
   readonly id: string;
   readonly title: SheetTitle;
@@ -43,21 +40,21 @@ export interface SheetSpellSource {
   readonly cantripIds: readonly string[];
   readonly preparedIds: readonly string[];
   readonly spellbookIds: readonly string[];
-  /** Those the character always has ready, as a subclass or the species gives them. */
+  /** Always ready, given by a subclass or the species. */
   readonly grantedIds: readonly string[];
 }
 
-/** A spell that a class always has ready and casts without a slot. */
+/** Always ready and cast without a slot. */
 export interface FreeSpell {
   readonly classId: string;
   readonly spellId: string;
-  /** How many times between long rests, or null for as many as it wants. */
+  /** Between long rests; null for unlimited. */
   readonly uses: number | null;
-  /** Whether it is cast only on whoever casts it. */
+  /** Only on the caster. */
   readonly self: boolean;
 }
 
-/** A feature that gives back some of the magic spent, once between long rests. */
+/** Once between long rests. */
 export interface MagicRecovery {
   readonly id: string;
   readonly name: string;
@@ -67,7 +64,7 @@ export interface MagicRecovery {
     | { readonly kind: 'points'; readonly points: number };
 }
 
-/** The points of a sorcerer, what it picked to spend them on, and what a slot of each level costs, from level 1. */
+/** `slotCosts` in points, from level 1. */
 export interface Sorcery {
   readonly points: number;
   readonly options: readonly {
@@ -78,7 +75,6 @@ export interface Sorcery {
   readonly slotCosts: readonly number[];
 }
 
-/** What a profile's rules decide about the lists of a sheet, by id: the interface names and formats them. */
 export interface SheetFacts {
   readonly hitDice: readonly { readonly level: number; readonly die: number }[];
   readonly featureGroups: readonly SheetFeatureGroup[];
@@ -93,16 +89,19 @@ export interface SheetFacts {
   readonly freeSpells: readonly FreeSpell[];
   readonly recoveries: readonly MagicRecovery[];
   readonly sorcery: Sorcery | null;
-  /** Whether the armor worn puts the wearer at a disadvantage on Stealth. */
+  /** The armor worn gives disadvantage on Stealth. */
   readonly stealthDisadvantage: boolean;
 }
 
 /**
- * Which blocks the sheet of a profile has and in what order. It must be pure and deterministic,
- * never repeat a block, and list a block only when it has something to show.
+ * Must be pure and deterministic, never repeat a block, and list one only when it has something to
+ * show.
  */
 export interface SheetLayout {
   blocks(stats: DerivedStats): readonly SheetBlockId[];
-  /** What the lists of the sheet hold. It must be pure and deterministic, and refuse a character the profile cannot work out with a `CharacterRulesError`. */
+  /**
+   * Must be pure and deterministic, and refuse a character the profile cannot work out with
+   * `CharacterRulesError`.
+   */
   facts(character: Character, profile: RuleProfile, stats: DerivedStats): SheetFacts;
 }

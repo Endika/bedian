@@ -6,23 +6,22 @@ export type DossierSection = keyof typeof DOSSIER_SECTIONS;
 
 export const DOSSIER_SECTION_NAMES = Object.keys(DOSSIER_SECTIONS) as readonly DossierSection[];
 
-/** What an item has blank or linked to nothing; `item` is null for the texts of the dossier itself. */
+/** `item` is null for the texts of the dossier itself. */
 export type DossierGap = {
   item: { section: DossierSection; id: string } | null;
   fields: readonly string[];
 };
 
-/** The links that can be completed. The map of a place is not one: only a person picks it. */
+/** The map of a place is not one: only a person picks it. */
 const LINK_FIELDS: Partial<Record<DossierSection, readonly string[]>> = {
   scenes: ['placeIds', 'npcIds', 'treasureIds'],
   encounters: ['placeId'],
 };
 
-/** Whether a text or a link of a dossier says nothing. */
 export const isBlank = (value: unknown): boolean =>
   value === null || (typeof value === 'string' ? value.trim() : (value as unknown[])).length === 0;
 
-/** What a dossier has yet to say, in its order. An encounter with creatures in its list lacks no foes. */
+/** An encounter with creatures in its list lacks no foes. */
 export function dossierGaps(dossier: Dossier): DossierGap[] {
   const gaps: DossierGap[] = [
     {

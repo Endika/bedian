@@ -4,7 +4,6 @@ import type { ChoiceOf } from './featureRequests.ts';
 import { proficientSkillIds } from './proficiencies.ts';
 import type { ResolvedCharacter } from './resolveCharacter.ts';
 
-/** The skills a choice of skills offers: those of its pool, narrowed by the skills the choice names. */
 export function offeredSkillIds(
   choice: ChoiceOf<'skill'>,
   resolved: ResolvedCharacter,

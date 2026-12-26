@@ -207,7 +207,6 @@ const checkTexts: Check = ({ ruleEntries, ruleSections, spells }, ids) => {
   }
 };
 
-/** Whether everything the profile names is in it. */
 export function assertReferences(profile: RuleProfile): void {
   const ids = profileIds(profile);
   for (const { id, ability } of profile.skills) ids.one(`skill "${id}"`, 'ability', ability);

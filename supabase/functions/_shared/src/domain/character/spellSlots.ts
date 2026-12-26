@@ -2,10 +2,9 @@
 import type { Character, SpentSlots } from './Character.ts';
 import type { DerivedStats } from './DerivedStats.ts';
 
-/** The key of the slots of Pact Magic, which a short rest gives back; those of the rest have their level for a key. */
+/** Pact Magic slots, back after a short rest; the other slots are keyed by level. */
 export const PACT_SLOTS = 'pact';
 
-/** The slots of one level a character has, and how many it has not spent. */
 export interface SlotPool {
   readonly key: string;
   readonly level: number;
@@ -13,7 +12,7 @@ export interface SlotPool {
   readonly left: number;
 }
 
-/** The slots of a character by level, those of Pact Magic last. */
+/** By level, Pact Magic last. */
 export function slotsOf(
   { spellSlots, pactMagic }: Pick<DerivedStats, 'spellSlots' | 'pactMagic'>,
   spent: SpentSlots = {},
@@ -30,13 +29,12 @@ export function slotsOf(
   ].filter(({ total }) => total > 0);
 }
 
-/** The key of what is spent of a spell that is cast without a slot some times between long rests; it is kept with the slots. */
+/** For a spell cast without a slot some times between long rests; kept with the slots. */
 export const freeKey = (spellId: string): string => `free-${spellId}`;
 
-/** The key of the sorcery points spent, kept with the slots. */
 export const SORCERY_POINTS = 'sorcery-points';
 
-/** The slot a spell takes: the lowest left that serves, one of Pact Magic before another of its level, as it comes back sooner. */
+/** The lowest level that serves; Pact Magic first, as it comes back sooner. */
 export function slotFor(pools: readonly SlotPool[], level: number): SlotPool | undefined {
   const able = pools.filter((pool) => pool.left > 0 && pool.level >= level);
   const lowest = Math.min(...able.map((pool) => pool.level));
@@ -44,7 +42,7 @@ export function slotFor(pools: readonly SlotPool[], level: number): SlotPool | u
   return serving.find(({ key }) => key === PACT_SLOTS) ?? serving[0];
 }
 
-/** The character with that many slots of a kind spent, and nothing said of slots when none is. */
+/** `spentSlots` is left out when nothing is spent. */
 export function withSpentSlots(character: Character, key: string, count: number): Character {
   const { spentSlots, ...rest } = character;
   const spent = Object.fromEntries(

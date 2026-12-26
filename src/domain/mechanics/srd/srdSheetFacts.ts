@@ -181,7 +181,6 @@ function featSources(resolved: ResolvedCharacter, stats: DerivedStats): SheetSpe
   );
 }
 
-/** What the lists of the sheet of the SRD 5.2 hold, worked out from the character as the rules resolve it. */
 export function srdSheetFacts(
   character: Character,
   profile: RuleProfile,

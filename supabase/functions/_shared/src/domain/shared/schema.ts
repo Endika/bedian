@@ -1,5 +1,5 @@
 // Generated from src/domain/shared/schema.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
-/** Reads untrusted JSON into a typed value, or throws `Mismatch`. Objects must have exactly the expected keys. */
+/** For untrusted JSON: throws `Mismatch`. Objects must have exactly the expected keys. */
 export class Mismatch extends Error {
   constructor() {
     super('mismatch');
@@ -9,7 +9,7 @@ export class Mismatch extends Error {
 
 export type Parser<T> = (value: unknown) => T;
 
-/** The value the parser reads, or null when the data is not what it expects; any other failure is a bug and is thrown. */
+/** Null on a mismatch; any other failure is a bug and is thrown. */
 export function readOrNull<T>(parse: Parser<T>, raw: unknown): T | null {
   try {
     return parse(raw);
@@ -58,7 +58,7 @@ export const dictionary =
       ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, parse(item)]))
       : fail();
 
-/** A dictionary whose keys come from a fixed set; the keys left out are simply absent. */
+/** Keys from a fixed set; those left out are absent. */
 export const partial =
   <K extends string, T>(keys: readonly K[], parse: Parser<T>): Parser<Partial<Record<K, T>>> =>
   (value) =>
@@ -82,9 +82,8 @@ export const shape =
   };
 
 /**
- * `base` with fields that may be absent: the ones that are not there are left out of what it reads, and the ones that
- * are there must read. What it reads is the base shape of what is sent without them, so a reader that expects
- * them keeps reading what a writer that does not know them sends.
+ * Absent optional fields are left out of the result and present ones must read, so a reader that
+ * expects them still reads what a writer unaware of them sends.
  */
 export const withOptional =
   <B extends object, O extends Record<string, Parser<unknown>>>(
@@ -103,7 +102,7 @@ export const withOptional =
     } as never;
   };
 
-/** One of several shapes, told apart by the string in the field `tag`. */
+/** Shapes told apart by the field `tag`. */
 export const tagged =
   <T>(tag: string, cases: Readonly<Record<string, Parser<T>>>): Parser<T> =>
   (value) => {
@@ -117,7 +116,7 @@ type Read<Spec extends Record<string, Parser<unknown>>> = {
   [Field in keyof Spec]: ReturnType<Spec[Field]>;
 };
 
-/** An object with these fields. Whatever else it carries is left out: `shape` is the one that refuses it. */
+/** Unknown fields are left out; `shape` refuses them. */
 export const fields =
   <Spec extends Record<string, Parser<unknown>>>(spec: Spec): Parser<Read<Spec>> =>
   (value) => {
@@ -127,7 +126,7 @@ export const fields =
     ) as Read<Spec>;
   };
 
-/** A function that reads what comes from outside, or gives null when it is not what it has to be. */
+/** For outside data: null when it does not read. */
 export const reader =
   <T>(parse: Parser<T>) =>
   (raw: unknown): T | null =>
@@ -140,7 +139,7 @@ export const that =
     throw new Mismatch();
   };
 
-/** What `parse` reads, only when it `holds`: for what depends on several fields at once. */
+/** For what depends on several fields at once. */
 export const where =
   <T>(parse: Parser<T>, holds: (read: T) => boolean): Parser<T> =>
   (value) => {
@@ -154,7 +153,7 @@ export const mapped =
   (value) =>
     to(parse(value));
 
-/** A field that may be left out, and what it is then. */
+/** What a left-out field reads as. */
 export function optional<T>(parse: Parser<T>): Parser<T | undefined>;
 export function optional<T, const Otherwise>(
   parse: Parser<T>,
@@ -164,7 +163,7 @@ export function optional<T, Otherwise>(parse: Parser<T>, otherwise?: Otherwise) 
   return (value: unknown) => (value === undefined ? otherwise : parse(value));
 }
 
-/** A field that may be null or left out, which is the same. */
+/** Null or left out, which is the same. */
 export const orNone = <T>(parse: Parser<T>): Parser<T | null> => optional(nullable(parse), null);
 
 export const whole = (min: number, max: number): Parser<number> =>
@@ -173,7 +172,7 @@ export const whole = (min: number, max: number): Parser<number> =>
       Number.isInteger(value) && (value as number) >= min && (value as number) <= max,
   );
 
-/** A text as `clean` leaves it, when it leaves something. */
+/** Mismatch when `clean` leaves nothing. */
 export const cleaned =
   <T>(clean: (text: string) => T | null): Parser<T> =>
   (value) => {
@@ -189,13 +188,13 @@ export const between =
     return list(parse)(value);
   };
 
-/** A list with nothing twice, `keyOf` being what tells two of its items apart. */
+/** `keyOf` tells two items apart. */
 export const distinct = <List extends readonly unknown[]>(
   parse: Parser<List>,
   keyOf: (item: List[number]) => unknown = (item) => item,
 ) => where(parse, (items) => new Set(items.map(keyOf)).size === items.length);
 
-/** Reads an object as if it had these values where it has none: for what an older writer leaves out. */
+/** Fills what an older writer leaves out. */
 export const filled =
   <T>(missing: Readonly<Record<string, unknown>>, parse: Parser<T>): Parser<T> =>
   (value) =>

@@ -2,12 +2,12 @@
 import { type Cell, type EdgeAddress, horizontalIndex, verticalIndex } from './edges.ts';
 
 /**
- * A point on the grid in half cells: both coordinates even is a corner of the grid, both odd is the
- * middle of a cell. Working in half cells keeps every test below on whole numbers.
+ * In half cells, which keeps every test on whole numbers: both coordinates even is a grid corner,
+ * both odd the middle of a cell.
  */
 export type Centre = { x2: number; y2: number };
 
-/** A stretch of a circle in whole degrees, clockwise from east (the plan has its y axis pointing down). */
+/** Whole degrees, clockwise from east (y points down). */
 export type Arc = { from: number; to: number };
 
 const horizontalEdge = (width: number, height: number, x: number, y: number): EdgeAddress[] =>
@@ -20,18 +20,15 @@ const verticalEdge = (width: number, height: number, x: number, y: number): Edge
     ? [{ axis: 'vertical', index: verticalIndex(width, x, y) }]
     : [];
 
-/** A wall across a whole cell from corner to corner, by the index `y * width + x` of the cell. */
+/** `cell` is `y * width + x`. */
 export type DiagonalCell = { cell: number; diagonal: 'backslash' | 'slash' };
 
-/** A shape made of edges and of diagonal walls, which together stand where the staircase of edges would. */
 export type SmoothShape = { edges: EdgeAddress[]; diagonals: DiagonalCell[] };
 
 /**
- * The corners the straight segment between two corners of the grid passes through, one edge at a
- * time, always to the corner that lies nearer to the segment (a tie goes sideways first; this also
- * sends it straight along the last column or row), so a long gentle slope is long runs with one step
- * between them. It starts from the left end, or the upper one when they share a column, so the same
- * two corners give the same path in either order.
+ * Corner to corner, always to the one nearer the segment; a tie goes sideways first, which also
+ * keeps it straight along the last column or row. It starts from the left (or upper) end, so both
+ * orders give the same path.
  */
 function linePath(a: Cell, b: Cell): Cell[] {
   // Stryker disable next-line EqualityOperator: equivalent, the same corner twice has no edges whichever way round
@@ -57,19 +54,16 @@ function linePath(a: Cell, b: Cell): Cell[] {
   return corners;
 }
 
-/** The edge of the map between two corners one step apart, if it is on the map. */
 const stepEdge = (width: number, height: number, p: Cell, q: Cell): EdgeAddress[] =>
   p.y === q.y
     ? horizontalEdge(width, height, Math.min(p.x, q.x), p.y)
     : verticalEdge(width, height, p.x, Math.min(p.y, q.y));
 
-/** The edges that follow the straight segment between two corners of the grid, dropping those outside the map. */
 export function lineEdges(a: Cell, b: Cell, width: number, height: number): EdgeAddress[] {
   const corners = linePath(a, b);
   return corners.slice(1).flatMap((q, i) => stepEdge(width, height, corners[i] as Cell, q));
 }
 
-/** The cell whose diagonal joins the ends of two steps along different axes, if the three corners turn. */
 const turnAt = (
   p: Cell,
   q: Cell,
@@ -84,10 +78,8 @@ const turnAt = (
     : undefined;
 
 /**
- * The same line with a diagonal wall wherever the staircase turns: two steps in a row along
- * different axes meet at a corner of one cell, and that cell's diagonal joins the two ends they
- * span, so the line stays whole. Pairs are taken from the left end; a turn whose cell is off the map
- * keeps its edges.
+ * Puts a diagonal wall wherever the staircase turns, keeping the line whole. Turns are paired from
+ * the left end; one whose cell is off the map keeps its edges.
  */
 export function smoothLine(a: Cell, b: Cell, width: number, height: number): SmoothShape {
   const corners = linePath(a, b);
@@ -120,10 +112,8 @@ const TURN = 360 * MICRO_DEGREES;
 const wrapped = (microDegrees: number): number => ((microDegrees % TURN) + TURN) % TURN;
 
 /**
- * Whether the direction (`dx`, `dy`) falls on the arc, ends included. The angle is rounded to a
- * millionth of a degree before it is compared, so the floating point noise of `atan2` cannot move a
- * direction that lies exactly on an end (those at multiples of 45° do) to the wrong side. An arc whose
- * ends are the same angle is the whole circle.
+ * Ends included; equal ends mean the whole circle. The angle is rounded so that `atan2` noise
+ * cannot push a direction lying exactly on an end (multiples of 45°) off the arc.
  */
 function onArc(arc: Arc | undefined, dx: number, dy: number): boolean {
   if (arc === undefined) return true;
@@ -133,11 +123,7 @@ function onArc(arc: Arc | undefined, dx: number, dy: number): boolean {
   return wrapped(angle - arc.from * MICRO_DEGREES) <= sweep;
 }
 
-/**
- * The ring of edges around the cells whose middle lies within `radius2` half cells of `centre`: every
- * edge with one such cell on one side and one that is not on the other, and only the map's own
- * edges. With an `arc`, only the edges whose middle lies in that stretch.
- */
+/** `radius2` is in half cells. With an `arc`, only the edges whose middle lies in it. */
 export function ringEdges(
   centre: Centre,
   radius2: number,
@@ -170,13 +156,9 @@ export function ringEdges(
 }
 
 /**
- * The ring of `ringEdges` with a diagonal wall in place of every step: a cell within the radius
- * with exactly two ring edges, on adjacent sides, loses them to its own diagonal, which joins the
- * far ends of the two. The cell inside is the one that goes solid, so the outer boundary stays on the
- * circle and only a little of the inside is given up; the outside cell at the same corner would
- * grow the shape past its radius. A cell with three or four ring edges (a one cell spur) and
- * a cell whose other edge is outside the arc keep their edges. The ring stays closed: each diagonal reaches
- * the same corners the two edges did.
+ * A cell inside the radius with exactly two adjacent ring edges trades them for its diagonal. The
+ * inside cell goes solid, not the outside one, so the shape never grows past its radius. The ring
+ * stays closed.
  */
 export function smoothRing(
   centre: Centre,
@@ -213,9 +195,8 @@ export function smoothRing(
 }
 
 /**
- * The cells from one cell to another in as straight a run as the grid allows, one per step along the
- * longer side, both ends included, as indices; exactly the diagonal at 45 degrees. A cell outside the map
- * is left out.
+ * One cell per step along the longer side, ends included, as indices; cells outside the map are
+ * left out.
  */
 export function cellRun(a: Cell, b: Cell, width: number, height: number): number[] {
   const steps = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
@@ -228,7 +209,7 @@ export function cellRun(a: Cell, b: Cell, width: number, height: number): number
   return cells;
 }
 
-/** The cells of the map whose middle lies within `radius2` half cells of `centre`, as indices in ascending order. */
+/** Ascending; `radius2` is in half cells. */
 export function discCells(
   centre: Centre,
   radius2: number,

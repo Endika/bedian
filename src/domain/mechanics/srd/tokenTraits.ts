@@ -7,13 +7,10 @@ import { srdDerivation } from './srdDerivation';
 
 const DARKVISION_TRAIT = /^darkvision-(\d+)$/;
 
-/** The lineages that see farther in the dark than their species: the SRD gives the rule in prose only. */
+/** The SRD gives the lineage's farther darkvision in prose only. */
 const LINEAGE_DARKVISION: Readonly<Record<string, number>> = { 'elven-lineage-drow': 120 };
 
-/**
- * The traits of a character's token under the SRD: medium when its species allows it and small otherwise, the speed
- * the sheet derives and the farthest darkvision its species and lineage give.
- */
+/** Medium when the species allows it, else small. */
 export function srdTokenTraits(character: Character, profile: RuleProfile): TokenTraits {
   const { species, speciesPicks } = resolveCharacter(character, profile);
   const seen = [

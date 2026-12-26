@@ -4,15 +4,12 @@ import { type PropDefinition, propById } from '../propCatalog';
 import { type Box, boxCells, propCells, turnedSize } from '../props';
 import type { PlanProp, PlanRoom, PropPlace } from './RoomPlan';
 
-/** What of an entry of the plan did not fit in its room. */
 export type Shortfall = { room: string; prop: string; wanted: number; placed: number };
 
 export type Furnishing = { props: PlacedProp[]; shortfalls: Shortfall[] };
 
 export type FurnishInput = {
-  /** The rooms with their cells as the map has them. */
   rooms: readonly PlanRoom[];
-  /** The cells on both sides of every door. */
   doorCells: readonly Cell[];
   props: readonly PlanProp[];
 };
@@ -22,7 +19,6 @@ type Point = { x: number; y: number };
 
 const keyOf = (x: number, y: number): string => `${x},${y}`;
 
-/** A repeatable stream of whole numbers, as many as asked for, from a whole-number seed. */
 export function randomFrom(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
@@ -40,7 +36,7 @@ const inRoom = (room: PlanRoom, { x, y }: Cell): boolean =>
 const middleOf = (box: Box): Point => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 const apart = (a: Point, b: Point): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 
-/** The cells that stay clear for the doors of a room: those beside each door and an L-shaped path to the nearest other door. */
+/** Kept clear: the cells beside each door and an L-shaped path to the nearest other door. */
 function walkway(room: PlanRoom, doorCells: readonly Cell[]): Set<string> {
   const mine = doorCells.filter((cell) => inRoom(room, cell));
   const clear = new Set(mine.map(({ x, y }) => keyOf(x, y)));
@@ -61,7 +57,7 @@ function walkway(room: PlanRoom, doorCells: readonly Cell[]): Set<string> {
   return clear;
 }
 
-/** Whether the cells of the room that nothing blocks are all one piece: no prop may shut a part of the room off. */
+/** No prop may shut a part of the room off. */
 function oneFloor(room: PlanRoom, blocked: ReadonlySet<string>): boolean {
   const free = new Set<string>();
   for (let y = room.y; y < room.y + room.height; y++) {
@@ -90,7 +86,7 @@ function oneFloor(room: PlanRoom, blocked: ReadonlySet<string>): boolean {
   return seen.size === free.size;
 }
 
-/** Every place a prop could lie in the room, in every turn that makes a different footprint, the turn that runs along the longer side of the room first. */
+/** One turn per distinct footprint, first the one that runs along the longer side of the room. */
 function positions(definition: PropDefinition, room: PlanRoom): Candidate[] {
   const roomWide = room.width >= room.height;
   // Stryker disable next-line EqualityOperator: equivalent, a prop as wide as it is tall is settled by the first test below
@@ -120,7 +116,7 @@ const against = (room: PlanRoom, box: Box) => ({
   right: box.x + box.width === room.x + room.width,
 });
 
-/** The candidates of an intention, best first. `mine` are the boxes already placed for the same entry. */
+/** Best first. `mine` are the boxes already placed for the same entry. */
 function ranked(
   place: PropPlace,
   all: readonly Candidate[],
@@ -171,7 +167,6 @@ function ranked(
   }
 }
 
-/** The distance from a box to the nearest of the others, or a large one when there are none. */
 const nearest = (box: Box, others: readonly Box[]): number =>
   Math.min(1000, ...others.map((other) => apart(middleOf(box), middleOf(other))));
 
@@ -185,10 +180,9 @@ const touching = (box: Box, others: readonly Box[]): boolean =>
   );
 
 /**
- * Chooses where each prop of the plan goes, never where the model said: the plan gives a room, a kind of prop, how many and an
- * intention, and the cells come from here. Nothing covers a door, the cells beside it or the straight way from it to the
- * nearest other door of its room, and a prop that blocks movement is left out if it would cut off a part of the room, or lie on
- * another prop. `seed` settles the ties, so a plan always gives the same map.
+ * The model gives room, kind, count and intention, never cells. Nothing covers a door, the cells
+ * beside it or the way to the room's nearest other door; a prop that blocks movement is left out if
+ * it would cut the room. `seed` settles ties, so a plan always gives the same map.
  */
 export function furnishRooms(input: FurnishInput, seed: number, newId: () => string): Furnishing {
   const random = randomFrom(seed);

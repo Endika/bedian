@@ -20,11 +20,9 @@ function isRemoval(operation: {
 type CollectionOperation<T extends { readonly id: string }> = T | RemoveOperation;
 
 /**
- * A partial profile. Scalar fields replace the lower value. Each collection
- * is a list of operations applied in order: an item with a new id is added,
- * an item with an existing id replaces the whole existing item (no field-level
- * merge), and `{ id, remove: true }` removes it. Within one layer an id may be
- * defined only once (remove then add is allowed).
+ * Scalars replace. Collections are operations in order: a new id is added, an existing one replaced
+ * whole (no field merge), `{ id, remove: true }` removes. An id is defined once per layer (remove
+ * then add is allowed).
  */
 export type ProfileLayer = Partial<ProfileScalars> & {
   readonly [K in keyof ProfileCollections]?: readonly CollectionOperation<
@@ -119,10 +117,7 @@ function assertBaseComplete(base: ProfileLayer): void {
   }
 }
 
-/**
- * Merges profile layers, lowest first. The first layer must be a complete
- * profile; later layers override it. Inputs are never mutated.
- */
+/** Lowest first; the first layer must be complete. Inputs are never mutated. */
 export function resolveProfile(layers: readonly ProfileLayer[]): RuleProfile {
   const [base] = layers;
   if (base === undefined) {

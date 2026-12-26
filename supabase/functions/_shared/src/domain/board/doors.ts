@@ -3,7 +3,7 @@ import { type Cell, type EdgeAddress, horizontalCount, verticalCount } from './e
 import { footprintCells } from './footprint.ts';
 import type { Edge, GridMap, MapToken } from './GridMap.ts';
 
-/** What can be asked of a door; the two that reveal are for a secret door and for the game master. */
+/** The two that reveal are for a secret door and for the game master. */
 export type DoorAction = 'open' | 'close' | 'reveal' | 'reveal_open';
 
 type PlainDoor = Extract<Edge, { kind: 'door' }>;
@@ -25,12 +25,10 @@ const countFor = (map: GridMap, { axis }: EdgeAddress): number =>
 const isEdgeOf = (map: GridMap, address: EdgeAddress): boolean =>
   isInteger(address.index) && address.index >= 0 && address.index < countFor(map, address);
 
-/** The edge at an address, or null when the address is not on the map. */
 export function edgeAt(map: GridMap, address: EdgeAddress): Edge | null {
   return isEdgeOf(map, address) ? (listFor(map, address)[address.index] as Edge) : null;
 }
 
-/** The map with `edge` at `address`, which must be on the map. */
 export function withEdgeAt(map: GridMap, address: EdgeAddress, edge: Edge): GridMap {
   const edges = { horizontal: [...map.edges.horizontal], vertical: [...map.edges.vertical] };
   edges[address.axis][address.index] = edge;
@@ -38,8 +36,7 @@ export function withEdgeAt(map: GridMap, address: EdgeAddress, edge: Edge): Grid
 }
 
 /**
- * The two cells that an edge divides, in reading order; one of them is outside the map for an edge
- * on the border. The address must be on the map.
+ * In reading order; one is outside the map for an edge on the border. `address` must be on the map.
  */
 export function cellsBesideEdge(
   map: Pick<GridMap, 'width'>,
@@ -61,7 +58,6 @@ export function cellsBesideEdge(
   ];
 }
 
-/** Whether the token stands against the edge: one of the cells it covers is beside it. */
 export function touchesEdge(map: GridMap, token: MapToken, address: EdgeAddress): boolean {
   const beside = cellsBesideEdge(map, address);
   return footprintCells(token).some((cell) =>
@@ -70,9 +66,8 @@ export function touchesEdge(map: GridMap, token: MapToken, address: EdgeAddress)
 }
 
 /**
- * What the action does to the edge. Only a plain door can be opened or closed: a secret door is no door
- * to whoever has not found it, and one that is locked does not move for either action. A door that is
- * already as asked is said not to have changed.
+ * Only a plain door opens or closes: a secret door is no door to whoever has not found it, and a
+ * locked one does not move.
  */
 export function workDoor(edge: Edge, action: DoorAction): DoorResult {
   if (action === 'reveal' || action === 'reveal_open')
@@ -84,8 +79,8 @@ export function workDoor(edge: Edge, action: DoorAction): DoorResult {
 }
 
 /**
- * A secret door found: it becomes a plain door that keeps its state. Asked to open it as well, a closed
- * one opens and a locked one stays locked, as any locked door does.
+ * A found secret door becomes a plain one keeping its state; asked to open too, a closed one opens
+ * and a locked one stays locked.
  */
 function revealDoor(edge: Edge, open: boolean): DoorResult {
   if (edge.kind !== 'secretDoor') return { ok: false, reason: 'not_secret' };

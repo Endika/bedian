@@ -10,7 +10,6 @@ export type DiceSpecReason =
   | 'bad_keep'
   | 'bad_hit_faces';
 
-/** Notation that is malformed or does not fit the limits. The message is for logs only. */
 export class DiceSpecError extends Error {
   readonly reason: DiceSpecReason;
 

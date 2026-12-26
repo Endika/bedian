@@ -2,7 +2,6 @@
 import { CharacterRulesError } from '../../character/CharacterRulesError.ts';
 import { issue, type ValidationIssue } from '../../character/ValidationIssue.ts';
 
-/** Runs what resolves a character and turns what the profile cannot work out into an issue, leaving any other error alone. */
 export function attempt<T>(
   action: () => T,
 ):

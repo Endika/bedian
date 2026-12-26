@@ -1,7 +1,6 @@
 import { ProfileError } from './ProfileError';
 import type { CharacterClass, RuleProfile } from './RuleProfile';
 
-/** The tables of a class that have a value for each level, by what an error calls them. */
 function tablesOf({ weaponMasteryByLevel, spellcasting, progression }: CharacterClass) {
   return Object.entries<readonly unknown[]>({
     weaponMasteryByLevel,
@@ -14,7 +13,6 @@ function tablesOf({ weaponMasteryByLevel, spellcasting, progression }: Character
   });
 }
 
-/** Whether there are levels, and each table reaches the last one. */
 export function assertLengths({ maxLevel, classes, ...profile }: RuleProfile): void {
   if (!Number.isInteger(maxLevel) || maxLevel < 1) {
     throw new ProfileError('maxLevel must be a positive integer');

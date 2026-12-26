@@ -167,7 +167,6 @@ function assertProp(
   for (const { x, y } of propCells(prop)) taken.add(y * size.width + x);
 }
 
-/** Throws a `GridMapError` for the first thing that makes the map unplayable; returns when there is none. */
 export function assertGridMap(map: GridMap): void {
   const { width, height } = map;
   ensure(inRange(width, MIN_SIDE, MAX_SIDE), 'width-out-of-range', String(width));

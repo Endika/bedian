@@ -9,7 +9,6 @@ import { regionsOf } from './regions.ts';
 
 type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 
-/** The numbers of the regions, nearest first by the cell of each that lies nearest to the point, then by scan order. */
 function regionsNearest(
   map: GridMap,
   regions: readonly (readonly number[])[],
@@ -24,17 +23,14 @@ function regionsNearest(
       ),
     ),
   );
-  // Array sort is stable, so regions as near as each other keep their scan order.
+  // Sort is stable, so equally near regions keep their scan order.
   return [...regions.keys()].sort((a, b) => (nearest[a] as number) - (nearest[b] as number));
 }
 
 /**
- * Where each token of a formation goes on a board whose party has just arrived: every token on ground a
- * creature can stand on (`openGroundOf`), and all of them in one walkable region, the first of the map,
- * counting from the one nearest to the cell `around` (the middle of the map when there is none), that has room for all. The tokens whose place by the
- * formation (its corner on `corner`) is a free cell of that region keep it, and the others take the cell
- * of the region nearest to it, in the order of the formation. The spots come in the order of the formation.
- * With no region that has room for all of them there is no plan.
+ * Puts the whole formation on standable ground of a single region: the first with room for all,
+ * nearest to `around` (default: the middle) first. Tokens whose place by `corner` is free there
+ * keep it; the others take the nearest cell, in formation order.
  */
 export function planArrival(
   formation: Formation,
@@ -84,7 +80,7 @@ export function planArrival(
   return { ok: false, reason: 'no_room' };
 }
 
-/** The cell nearest to `wanted` that `stands`, the topmost and leftmost of equals, or null when there is none. */
+/** The topmost and leftmost of equals. */
 function nearestStanding(map: GridMap, wanted: Cell, stands: (cell: Cell) => boolean): Cell | null {
   let best: Cell | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;

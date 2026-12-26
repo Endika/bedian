@@ -6,9 +6,8 @@ import type { OpenGround } from './openGround';
 const NO_REGION = -1;
 
 /**
- * The walkable regions of the map, each as the cells it holds (indices `y * width + x`): the cells a
- * creature can stand on that reach each other by steps along the four sides that no wall, window, secret
- * door or shut door stops. The regions come in the order of their first cell, row by row.
+ * Cells (indices `y * width + x`) that reach each other by orthogonal steps with no wall, window,
+ * secret door or shut door. Regions are ordered by their first cell, row by row.
  */
 export function regionsOf(map: GridMap, ground: OpenGround): number[][] {
   const { width } = map;
@@ -24,7 +23,8 @@ export function regionsOf(map: GridMap, ground: OpenGround): number[][] {
     for (const cell of cells) {
       const x = cell % width;
       const y = Math.floor(cell / width);
-      // Above or below the map there is no cell to label; at the sides the row would wrap to the next or the last one.
+      // Above or below the map there is no cell to label; at the sides the row would wrap to the
+      // next or the last one.
       const around: [number, number, Edge | undefined][] = [
         [x + 1, y, x + 1 < width ? map.edges.vertical[verticalIndex(width, x + 1, y)] : undefined],
         [x - 1, y, x > 0 ? map.edges.vertical[verticalIndex(width, x, y)] : undefined],
