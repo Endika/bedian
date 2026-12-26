@@ -15,6 +15,7 @@ import type { Character } from '../../domain/character/Character.ts';
 import { AI_CAST_COLUMNS } from './aiCast.ts';
 import type { ConcentrationReadApi } from './serverConcentrations.ts';
 import type { ServerHomebrewApi } from './serverHomebrewTables.ts';
+import type { LastingReadApi } from './serverLastingEffects.ts';
 import type { SessionMemoryApi } from './serverSessionMemory.ts';
 import type { ServerTownsfolkApi } from './serverTownsfolk.ts';
 import type { TableSettingsColumns } from './tableSettingsRow.ts';
@@ -55,6 +56,7 @@ const CHARACTER_COLUMNS = 'id, profile_id, schema_version, data, updated_at';
  */
 export type ServerSceneApi = SessionMemoryApi &
   ConcentrationReadApi &
+  LastingReadApi &
   ServerTownsfolkApi &
   ServerHomebrewApi & {
     from(table: 'boards'): {

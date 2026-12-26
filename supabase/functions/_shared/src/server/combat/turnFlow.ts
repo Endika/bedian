@@ -13,6 +13,7 @@ import {
   turnLines,
 } from './combatLog.ts';
 import type { CombatRoller } from './combatRoller.ts';
+import type { LastingEffects, TurnEdge } from './lastingEffects.ts';
 import type { CombatCampaign, CombatEvent, CombatStore, StoredCombat } from './ports.ts';
 import { isDying, isUp, vitalOf } from './standing.ts';
 import { acts, currentSlot, hasStandingFoe, nextStop, type Stop, slotsOf } from './turnOrder.ts';
@@ -31,6 +32,8 @@ export type TurnFlowDeps = {
   combats: CombatStore;
   roller: CombatRoller;
   sha256: Sha256;
+  /** What the spells that are kept up do as a turn begins or ends. */
+  lasting: LastingEffects;
   /** The most turns one request passes; the number of slots plus one, which is more than a lap needs. */
   passLimit?: number;
 };
@@ -67,7 +70,14 @@ const SAVE_ATTEMPTS = 2;
  * its death save as its turn begins, and that save is made on its own, with keys that come from the combat, the round
  * and the character and not from the request, so a request that fell half way and is made again never rolls twice.
  */
-export function createTurnFlow({ store, combats, roller, sha256, passLimit }: TurnFlowDeps) {
+export function createTurnFlow({
+  store,
+  combats,
+  roller,
+  sha256,
+  lasting,
+  passLimit,
+}: TurnFlowDeps) {
   async function stateOf(campaignId: string): Promise<State | null> {
     const combat = await combats.current(campaignId);
     const board = combat && (await store.load(combat.boardId));
@@ -184,6 +194,22 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
     };
   }
 
+  /** Lets the spells that are kept up act on the creatures of the slot whose turn begins or ends, and says how the combat is left. */
+  async function endure(
+    ctx: FlowContext,
+    state: State,
+    when: TurnEdge,
+  ): Promise<{ ok: true; state: State } | { ok: false; reply: FlowReply }> {
+    const { combat, board } = state;
+    const tokenIds = currentSlot(combat, board).tokens.map(({ id }) => id);
+    const hit = await lasting(ctx, combat, board, tokenIds, when);
+    if (hit === 'none') return { ok: true, state };
+    if (hit === 'moved') return { ok: false, reply: await standing(combat.campaignId) };
+    if (hit !== 'done') return { ok: false, reply: { ok: false, error: hit } };
+    const fresh = await stateOf(combat.campaignId);
+    return fresh ? { ok: true, state: fresh } : { ok: false, reply: ENDED };
+  }
+
   /** Moves the turn to `stop`, with the lines of the new round and of the turn it begins. */
   async function passTo(ctx: FlowContext, { combat }: State, stop: Stop) {
     const events = [
@@ -210,8 +236,8 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
 
   /**
    * Settles the turn the combat is on and, when `passIfActs`, passes it on if its slot can act; then keeps passing
-   * turns until a slot that can act has one. A character that revives on its save keeps its turn. The combat ends
-   * when no foe is left standing. The passes are bounded: a request that stops at the limit leaves the turn where it
+   * turns until a slot that can act has one. The spells that are kept up act as a turn ends and as the next begins. A
+   * character that revives on its save keeps its turn. The combat ends when no foe is left standing. The passes are bounded: a request that stops at the limit leaves the turn where it
    * got to, and the next one goes on from there.
    */
   async function run(ctx: FlowContext, first: State, passIfActs: boolean): Promise<FlowReply> {
@@ -219,6 +245,9 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
     if (!arrival.ok) return arrival.reply;
     let state = arrival.state;
     if (arrival.acts && (arrival.saved || !passIfActs)) return turnOf(state);
+    const left = await endure(ctx, state, 'end');
+    if (!left.ok) return left.reply;
+    state = left.state;
     const limit = passLimit ?? slotsOf(state.combat, state.board).length + 1;
     for (let passes = 0; passes < limit; passes += 1) {
       const slots = slotsOf(state.combat, state.board);
@@ -232,8 +261,10 @@ export function createTurnFlow({ store, combats, roller, sha256, passLimit }: Tu
       if (!next) return ENDED;
       const arrived = await arrive(ctx, next);
       if (!arrived.ok) return arrived.reply;
-      state = arrived.state;
-      if (arrived.acts) return turnOf(state);
+      const begun = await endure(ctx, arrived.state, 'start');
+      if (!begun.ok) return begun.reply;
+      state = begun.state;
+      if (acts(currentSlot(state.combat, state.board))) return turnOf(state);
     }
     return turnOf(state);
   }

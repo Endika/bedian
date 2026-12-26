@@ -39,7 +39,7 @@ import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
-import { noConcentration } from '../../fakes/noConcentration';
+import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
@@ -202,6 +202,7 @@ function setup(options: Options = {}) {
     giveHomebrew: noGift,
     award: noGift,
     endConcentration: noConcentration,
+    keepEffect: noLastingEffect,
     lostSpells: () => [],
     rest: async (_userId, body) => {
       rested.push(body);
@@ -308,6 +309,7 @@ describe('a turn with the scripted game master', () => {
       giveHomebrew: noGift,
       award: noGift,
       endConcentration: noConcentration,
+      keepEffect: noLastingEffect,
       lostSpells: () => [],
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,
@@ -634,6 +636,7 @@ describe('the spend', () => {
       giveHomebrew: noGift,
       award: noGift,
       endConcentration: noConcentration,
+      keepEffect: noLastingEffect,
       lostSpells: () => [],
       combat: createFakeAiCombat(),
       sha256: webCryptoSha256,

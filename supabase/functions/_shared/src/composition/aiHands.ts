@@ -12,6 +12,7 @@ import { createServerCastSeats } from '../infrastructure/supabase/serverCombatSt
 import { createServerConditions } from '../infrastructure/supabase/serverConditions.ts';
 import { createServerGameEventStore } from '../infrastructure/supabase/serverGameLogStore.ts';
 import { createServerGiftStore } from '../infrastructure/supabase/serverGiftStore.ts';
+import { createServerLastingEffects } from '../infrastructure/supabase/serverLastingEffects.ts';
 import {
   createServerMembership,
   createServerRollSecrets,
@@ -26,6 +27,7 @@ import {
 import { createAward } from '../server/ai/award.ts';
 import { createEndConcentration } from '../server/ai/endConcentration.ts';
 import { createHomebrewGift } from '../server/ai/homebrewGift.ts';
+import { createKeepEffect } from '../server/ai/lastingEffectTool.ts';
 import { createMoveCore } from '../server/board/moveHandler.ts';
 import type { NoticeDeps } from '../server/board/noticing.ts';
 import { createOpenDoors } from '../server/board/openDoors.ts';
@@ -38,7 +40,6 @@ import { createCombatTurns } from '../server/combat/boardTurns.ts';
 import { createCombatRoller, silentRollEvents } from '../server/combat/combatRoller.ts';
 import { createLostSpells } from '../server/combat/concentration.ts';
 import { createWalkReactions } from '../server/combat/opportunity.ts';
-import { createTurnFlow } from '../server/combat/turnFlow.ts';
 import type { RollEvents } from '../server/dice/ports.ts';
 import { createRollHandler } from '../server/dice/rollHandler.ts';
 import type { EventActor } from '../server/gamelog/ports.ts';
@@ -51,6 +52,7 @@ import { combatReads } from './combatReader.ts';
 import { composeConcentration } from './concentration.ts';
 import type { GmCompositionDeps } from './GmCompositionDeps.ts';
 import { combatFor, homebrewFor, movementFor, perceptionFor, visionFor } from './ruleProfiles.ts';
+import { composeTurnFlow } from './turnFlow.ts';
 
 /** What an AI does on a board, wired once for the game master and for its companions: each plays from its own seat. */
 export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
@@ -103,7 +105,13 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     seats: createServerCastSeats(admin),
     conditions: createServerConditions(deps.profiles),
     roller: combatRoller,
-    flow: createTurnFlow({ store: combatBoards, combats, roller: combatRoller, sha256 }),
+    flow: composeTurnFlow(admin, {
+      store: combatBoards,
+      combats,
+      fighters,
+      roller: combatRoller,
+      sha256,
+    }),
     combatFor,
     visionFor,
     rng,
@@ -189,6 +197,7 @@ export function composeHands(deps: GmCompositionDeps, { clock, log }: Spend) {
     award,
     lostSpells: lostSpells.take,
     endConcentration: createEndConcentration({ awards, concentrations }),
+    keepEffect: createKeepEffect(createServerLastingEffects(admin)),
     combat: combatAs(combat),
     movementFor,
     newId,

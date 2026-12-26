@@ -146,6 +146,8 @@ function describeAward({ name, args }: ProposedCall, names: Names): string | nul
       return `${who} lanza «${text(args.spellId)}»`;
     case 'end_concentration':
       return `${who} deja de concentrarse en su conjuro`;
+    case 'lasting_effect':
+      return `«${text(args.name)}» sigue haciendo efecto en cada turno`;
     case 'recover_magic':
       return `${who} recupera parte de su magia`;
     case 'use_sorcery_points':
@@ -215,6 +217,7 @@ const DONE: Readonly<Record<string, string>> = {
   change_coins: 'Monedas cambiadas en su ficha.',
   cast_spell: 'Conjuro lanzado.',
   end_concentration: 'Concentración terminada.',
+  lasting_effect: 'Efecto del conjuro apuntado.',
   recover_magic: 'Magia recuperada en su ficha.',
   use_sorcery_points: 'Puntos de hechicería usados.',
 };
@@ -243,6 +246,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   change_coins: 'No se pudieron cambiar las monedas',
   cast_spell: 'No se pudo lanzar el conjuro',
   end_concentration: 'No se pudo terminar la concentración',
+  lasting_effect: 'No se pudo apuntar el efecto del conjuro',
   recover_magic: 'No se pudo recuperar la magia',
   use_sorcery_points: 'No se pudieron usar los puntos de hechicería',
 };

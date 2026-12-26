@@ -30,7 +30,7 @@ import { createFakeSearch } from '../../fakes/fakeSearch';
 import { createFakeSpendReserver } from '../../fakes/fakeSpendReserver';
 import { noTravel } from '../../fakes/fakeTravel';
 import { createFakeRoundLog, createFakeTurnStore } from '../../fakes/fakeTurnStore';
-import { noConcentration } from '../../fakes/noConcentration';
+import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRest } from '../../fakes/noRest';
@@ -215,6 +215,7 @@ export function setup(options: Options = {}) {
     giveHomebrew: noGift,
     award: noGift,
     endConcentration: noConcentration,
+    keepEffect: noLastingEffect,
     lostSpells: () => [],
     combat,
     sha256: webCryptoSha256,

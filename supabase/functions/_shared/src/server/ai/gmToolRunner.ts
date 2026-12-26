@@ -16,6 +16,7 @@ import { createCombatTools } from './combatToolRunner.ts';
 import type { EndConcentration } from './endConcentration.ts';
 import type { ToolCall } from './gmPorts.ts';
 import type { GiveHomebrew } from './homebrewGift.ts';
+import type { KeepEffect } from './lastingEffectTool.ts';
 import { createMoveTool, type MoveToolDeps } from './moveTool.ts';
 import type { TravelReply } from './placeTravel.ts';
 import { createSpawnTool, type SpawnToolDeps } from './spawnTool.ts';
@@ -55,6 +56,8 @@ export type ToolRunnerDeps = MoveToolDeps &
     /** Gives a character coins or things of the story, or takes them away. */
     award: GiveAward;
     endConcentration: EndConcentration;
+    /** Writes down what a spell that is kept up does as the turns go by. */
+    keepEffect: KeepEffect;
     /** The spells of concentration that broke in the campaign since it was last asked. */
     lostSpells(campaignId: string): readonly string[];
     /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
@@ -345,6 +348,7 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['change_coins', award],
     ['cast_spell', castSpell],
     ['end_concentration', (context, call) => deps.endConcentration(context, call)],
+    ['lasting_effect', onToken((_, call, _board, token) => deps.keepEffect(call, token))],
     ['recover_magic', award],
     ['use_sorcery_points', award],
   ]);

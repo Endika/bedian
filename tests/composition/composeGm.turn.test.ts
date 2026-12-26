@@ -71,6 +71,17 @@ const answer = (over: Record<string, unknown>): GameMasterResult => ({
 const { schemaVersion, data } = toColumns(makeCharacter({ id: 'ch1', name: 'Kaela' }));
 const SHEET = { id: 'ch1', schema_version: schemaVersion, data, updated_at: 't' };
 
+const BURNS = {
+  name: 'Muro de fuego',
+  when: 'end',
+  save: null,
+  damage: { dice: '5', damageTypeId: 'fire' },
+  halfOnSuccess: false,
+  conditionId: null,
+  reach: { targetIds: [TOKEN] },
+  spares: [],
+};
+
 function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
   const tables: string[] = [];
   const rolls: Record<string, unknown>[] = [];
@@ -120,6 +131,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     hp_current: 20,
     hp_max: 20,
   };
+  const kept: unknown[] = [];
   const query = (maybe: unknown, inner?: () => unknown) => {
     const chain: Record<string, unknown> = {
       select: () => chain,
@@ -237,6 +249,10 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
         applied.push(args);
         return done({ applied: true });
       }
+      if (fn === 'lasting_effect_keep') {
+        kept.push(args);
+        return done(true);
+      }
       if (fn === 'board_search') {
         searches.push(args);
         return done({ applied: true, board_version: 5 });
@@ -271,6 +287,7 @@ function fakeAdmin(profileId: string, hiddenFoe = false, inCombat = false) {
     searches,
     gifts,
     awards,
+    kept,
     proposal,
   };
 }
@@ -456,6 +473,31 @@ describe('a whole turn through the composition', () => {
     expect((await response.json()).tools).toStrictEqual([
       { id: 'e', name: 'end_concentration', ok: true, data: { spell: 'web' } },
     ]);
+  });
+
+  test('writes down what a spell goes on doing', async () => {
+    const keep = {
+      id: 'k',
+      name: 'lasting_effect',
+      arguments: {
+        tokenId: TOKEN,
+        name: 'Muro de fuego',
+        when: 'end',
+        damage: '5',
+        damageType: 'fire',
+        targetIds: [TOKEN],
+      },
+    };
+    const { play, kept } = setup({
+      inCombat: true,
+      withRules: true,
+      steps: [answer({ toolCalls: [keep] }), answer({})],
+    });
+    const { response } = await play();
+    expect((await response.json()).tools).toStrictEqual([
+      { id: 'k', name: 'lasting_effect', ok: true, data: { kept: 'Muro de fuego' } },
+    ]);
+    expect(kept).toStrictEqual([{ p_token: TOKEN, p_effect: BURNS }]);
   });
 
   test('spends the feet of the turn when the token it moves is in a combat', async () => {

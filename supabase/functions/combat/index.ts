@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
 import { composeConcentration } from '../_shared/src/composition/concentration.ts';
+import { composeTurnFlow } from '../_shared/src/composition/turnFlow.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
@@ -29,6 +30,7 @@ import {
   createServerFighters,
   type ServerFightersApi,
 } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
+import type { ServerLastingApi } from '../_shared/src/infrastructure/supabase/serverLastingEffects.ts';
 import {
   createServerPartyVitals,
   type ServerVitalsApi,
@@ -48,7 +50,6 @@ import { createEndHandler } from '../_shared/src/server/combat/endHandler.ts';
 import { createEndTurnHandler } from '../_shared/src/server/combat/endTurnHandler.ts';
 import { createHoldHandler } from '../_shared/src/server/combat/holdHandler.ts';
 import { createStartHandler } from '../_shared/src/server/combat/startHandler.ts';
-import { createTurnFlow } from '../_shared/src/server/combat/turnFlow.ts';
 import { createViewHandler } from '../_shared/src/server/combat/viewHandler.ts';
 import { createRollHandler } from '../_shared/src/server/dice/rollHandler.ts';
 import { createEndpoint } from '../_shared/src/server/endpoint.ts';
@@ -69,6 +70,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCombatApi &
   ServerFightersApi &
   ServerConcentrationApi &
+  ServerLastingApi &
   ServerRollsApi &
   ServerVitalsApi;
 
@@ -109,7 +111,7 @@ const { combats, store } = composeConcentration(admin, {
   log,
   onLost: () => {},
 });
-const flow = createTurnFlow({ store, combats, roller, sha256 });
+const flow = composeTurnFlow(admin, { store, combats, fighters, roller, sha256 });
 
 Deno.serve(
   createEndpoint<CombatRoute>({

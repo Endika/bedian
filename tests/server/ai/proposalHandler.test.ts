@@ -17,7 +17,7 @@ import { createFakeProposalStore } from '../../fakes/fakeProposalStore';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
-import { noConcentration } from '../../fakes/noConcentration';
+import { noConcentration, noLastingEffect } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { noRollEvents } from '../../fakes/rollEvents';
@@ -81,6 +81,7 @@ function setup(over: { fighting?: boolean; walkFails?: boolean } = {}) {
     giveHomebrew: noGift,
     award: noGift,
     endConcentration: noConcentration,
+    keepEffect: noLastingEffect,
     lostSpells: () => [],
     rest: async (userId, body) => {
       rested.push({ userId, body });
