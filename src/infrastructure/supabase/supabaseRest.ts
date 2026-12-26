@@ -116,7 +116,7 @@ export function createSupabaseRest(api: SupabaseRestApi): RestGateway {
     spend: ({ campaignId, characterId, requestKey, sides }) =>
       call('rest/spend', { campaignId, characterId, requestKey, sides }, spentFromJson),
     cast: async (request) => {
-      const done = await ask('rest/cast', request, () => true, CAST_CODES);
+      const done = await ask('rest/cast', request, (answer) => answer, CAST_CODES);
       return done.ok ? { ok: true } : done;
     },
   };

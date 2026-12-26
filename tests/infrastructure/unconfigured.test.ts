@@ -281,6 +281,7 @@ test('the rest adapter answers network to everything', async () => {
   expect(
     await rest.spend({ campaignId: 'c', characterId: 'p', requestKey: 'k', sides: 8 }),
   ).toStrictEqual(network);
+  expect(await rest.cast({} as never)).toStrictEqual({ ok: false, error: 'network' });
 });
 
 test('the sessions adapter answers network to everything', async () => {

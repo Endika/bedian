@@ -227,6 +227,17 @@ describe('the ways to cast a spell now', () => {
     ]);
   });
 
+  test('go from the lowest up when only the slots of a pact are left for it', () => {
+    const both = wizard({
+      classes: [classLevels('wizard', 3), classLevels('warlock', 1)],
+      spentSlots: { '1': 4 },
+    });
+    expect(ways(both)).toStrictEqual([
+      { level: 1, slot: true },
+      { level: 2, slot: true },
+    ]);
+  });
+
   test('leave out the levels below its own', () => {
     const web = wizard({
       spells: {
@@ -254,6 +265,11 @@ describe('the ways to cast a spell now', () => {
     expect(ways(ranger, 'hunters-mark')).toStrictEqual([{ level: 1, slot: false }]);
     const spent = { ...ranger, spentSlots: { 'free-hunters-mark': most } };
     expect(ways(spent, 'hunters-mark')).toStrictEqual([{ level: 1, slot: true }]);
+    const paladin = makeCharacter({ classes: [classLevels('paladin', 5)] });
+    expect(ways(paladin, 'divine-smite')).toStrictEqual([
+      { level: 1, slot: false },
+      { level: 2, slot: true },
+    ]);
   });
 
   test('are none in armor that stops it, nor for a spell that is not ready', () => {

@@ -200,6 +200,11 @@ describe('casting a spell from the sheet', () => {
     expect(calls).toStrictEqual([{ name: 'rest/cast', body: request }]);
   });
 
+  test('is not taken as done with no answer', async () => {
+    const { gateway } = fakeApi({ data: null });
+    expect(await gateway.cast(request)).toStrictEqual({ ok: false, error: 'unknown' });
+  });
+
   test.each([
     'cast_by_ai',
     'spell_not_ready',
