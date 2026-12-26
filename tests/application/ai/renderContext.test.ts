@@ -491,6 +491,34 @@ describe('rendering the context', () => {
     expect(scene).toContain('- t-2 "Goblin" (foe) at 3,4, size 1, may speak');
   });
 
+  test('says how far from the nearest of the party, and how hurt, each of the others is', () => {
+    const foe = { characterId: null, side: 'foe', hpMax: 11, x: 19, y: 4 } as const;
+    const scene = renderScene(
+      {
+        ...baseInput().scene,
+        tokens: [
+          token({ id: 'p-1', label: 'Aldara', side: 'party', x: 1, y: 4, hpCurrent: 1, hpMax: 9 }),
+          token({ id: 'p-2', label: 'Bran "el Alto"', side: 'party', x: 3, y: 4 }),
+          token({ ...foe, id: 't-1', label: 'Lobo', hpCurrent: 11 }),
+          token({ ...foe, id: 't-2', label: 'Lobo', hpCurrent: 6 }),
+          token({ ...foe, id: 't-3', label: 'Lobo', hpCurrent: 5 }),
+          token({ ...foe, id: 't-4', label: 'Lobo', hpCurrent: 0 }),
+          token({ ...foe, id: 't-5', label: 'Lobo', hpCurrent: null, hpMax: null }),
+        ],
+      },
+      full.monsters,
+      'm',
+    );
+    const wolf = (id: string) => scene.match(new RegExp(`- ${id} .*`))?.[0];
+    const far = '"Lobo" (foe) at 19,4, size 1, 24 metres from "Bran \\"el Alto\\""';
+    expect(wolf('p-1')).toBe('- p-1 "Aldara" (party) at 1,4, size 1');
+    expect(wolf('t-1')).toBe(`- t-1 ${far}, may speak`);
+    expect(wolf('t-2')).toBe(`- t-2 ${far}, hurt, may speak`);
+    expect(wolf('t-3')).toBe(`- t-3 ${far}, badly hurt, may speak`);
+    expect(wolf('t-4')).toBe(`- t-4 ${far}, down, may speak`);
+    expect(wolf('t-5')).toBe(`- t-5 ${far}, may speak`);
+  });
+
   test('says what ails those in sight, and nothing of what a disguise hides', () => {
     const ailing = { characterId: null, side: 'foe', conditions: ['poisoned', 'prone'] } as const;
     const scene = renderScene(
@@ -540,10 +568,10 @@ describe('rendering the context', () => {
         '# Current scene, as the party sees it',
         'Location: Nave',
         'Map: 20 by 15 cells, 1.5 metres each.',
-        'From one token to another there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
-        'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:',
+        'Each token that is not of the party says how far it is from the nearest of them. Between any other two there are as many cells as the larger of the gaps between their columns and between their rows: count them before you say how far anyone is.',
+        'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen. One hurt since it came to the board says so too, and one that the story tells wounded still is, even if its line says nothing:',
         '- t-1 "Aldara" (party) at 3,4, size 1',
-        '- t-2 "Goblin" (foe) at 5,6, size 2, may speak',
+        '- t-2 "Goblin" (foe) at 5,6, size 2, 3 metres from "Aldara", may speak',
         'People of the story on the map but out of the sight of the party now (tell nothing they do without being seen; one who travels with the party goes along if you name it):',
         '- t-5 "Marga \\"la seca\\"" at 7,8',
         'Secrets of the game master (the players do not know them: never reveal them in narration):',
@@ -573,7 +601,7 @@ describe('rendering the context', () => {
       'm',
     );
     expect(scene).not.toContain(
-      'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen:\n- t-7',
+      'Tokens in sight (id, label, side, column and row of the top left cell). One that is dying, down, stable or dead says so; any other is on its feet, even if it was told fallen. One hurt since it came to the board says so too, and one that the story tells wounded still is, even if its line says nothing:\n- t-7',
     );
     expect(scene.split('\n').at(-1)).toBe(
       '- token t-7 "Huesos \\"1\\"" (foe) at 8,9, size 2, is hidden from the players until you reveal it, Esqueleto, CR 1/4, languages: understands common, cannot speak',

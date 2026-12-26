@@ -1,6 +1,7 @@
 // Generated from src/server/combat/breath.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { areaCells, cellOfCode } from '../../domain/board/areaCells.ts';
 import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import type { Breath } from '../../domain/character/ClassFeatures.ts';
 import type { PlanReply } from './actContext.ts';
@@ -8,7 +9,7 @@ import { areaLines } from './combatLog.ts';
 import { spentOn } from './economy.ts';
 import { type FeatureResult, type Own, sheetsOf, useOf } from './featureUse.ts';
 import type { CombatEvent } from './ports.ts';
-import { clearLine, distanceFeet } from './reach.ts';
+import { clearLine } from './reach.ts';
 import type { SaveContext } from './savePlan.ts';
 import { resolveSaves } from './saveResolution.ts';
 
@@ -39,7 +40,11 @@ export async function breatheOut(
       cells.some((code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, one) === 0) &&
       clearLine(map, token, one),
   );
-  if (!caught.includes(aimed)) return { ok: false, error: 'out_of_range' };
+  if (!caught.includes(aimed)) {
+    const near = distanceFeet(map, token, aimed) <= feet;
+    const error = near && !clearLine(map, token, aimed) ? 'no_line_of_sight' : 'out_of_range';
+    return { ok: false, error };
+  }
   const drawn = await areaLines(
     ctx.actor,
     { shape, damageTypeId, cells, seen: ctx.seenNow() },

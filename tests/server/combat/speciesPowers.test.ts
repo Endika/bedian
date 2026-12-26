@@ -88,7 +88,7 @@ describe('the breath of a dragonborn', () => {
       ...withWall(openMap(40, 8), { x: 2, y: 1 }, { x: 3, y: 1 }),
       fog: false,
     };
-    expect(await walled.use(GOB2)).toStrictEqual(refused('out_of_range'));
+    expect(await walled.use(GOB2)).toStrictEqual(refused('no_line_of_sight'));
     walled.roll(9, 2);
     ok(await walled.use(GOB1));
     expect(walled.requests()).toHaveLength(2);

@@ -75,6 +75,26 @@ describe('attack', () => {
     expect(await run(context('k'), call('attack', args))).toHaveProperty('data.targetFell', false);
   });
 
+  test('reminds of what goes with a critical hit, only while its target stands', async () => {
+    const { combat, run } = setup();
+    const args = { tokenId: T1, targetId: T2, entry: 'Garras' };
+    const strike = async (attack: { outcome: 'hit' | 'crit'; fell?: 'down' }) => {
+      combat.answers.act = {
+        ok: true,
+        round: 1,
+        position: 1,
+        attack: { total: 24, natural: 20, damage: 12, ...attack },
+      };
+      return run(context('k'), call('attack', args));
+    };
+    expect(await strike({ outcome: 'crit' })).toHaveProperty(
+      'data.note',
+      expect.stringContaining('twice its dice'),
+    );
+    expect(await strike({ outcome: 'crit', fell: 'down' })).not.toHaveProperty('data.note');
+    expect(await strike({ outcome: 'hit' })).not.toHaveProperty('data.note');
+  });
+
   test('leaves out what the reply has nothing to say about, and keeps a null result', async () => {
     const { combat, run } = setup();
     combat.answers.act = {

@@ -1,5 +1,6 @@
 import { type AreaTemplate, areaCells, cellOfCode } from '../../domain/board/areaCells';
 import type { BoardToken } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import type { GridMap } from '../../domain/board/GridMap';
 import { CONCENTRATING } from '../../domain/board/tokenConditions';
 import type { Sha256 } from '../../domain/dice/commitment';
@@ -21,7 +22,6 @@ import { uuid } from '../body';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody';
 import type { CombatRoller } from './combatRoller';
 import type { CombatStore, Fighters } from './ports';
-import { distanceFeet } from './reach';
 import { resolveSaves } from './saveResolution';
 import { isUp } from './standing';
 import type { FlowContext, FlowFailure, State } from './turnFlow';

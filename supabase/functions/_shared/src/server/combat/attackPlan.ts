@@ -1,5 +1,6 @@
 // Generated from src/server/combat/attackPlan.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { type BoardToken, isShownToPlayers } from '../../domain/board/BoardToken.ts';
+import { distanceFeet } from '../../domain/board/distance.ts';
 import { canFight } from '../../domain/board/vitalStatus.ts';
 import { isFixedDamage } from '../../domain/dice/plainDamage.ts';
 import type { AttackMode } from '../../domain/mechanics/CombatPolicy.ts';
@@ -24,7 +25,7 @@ import {
   hitMark,
   type TurnMark,
 } from './ports.ts';
-import { clearLine, distanceFeet, hostileNearby } from './reach.ts';
+import { clearLine, hostileNearby } from './reach.ts';
 
 /** What an attack came to, as the person who made it is told. */
 export type AttackResult = {

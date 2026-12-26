@@ -1,5 +1,6 @@
 import { areaCells, cellOfCode } from '../../domain/board/areaCells';
 import { isShownToPlayers } from '../../domain/board/BoardToken';
+import { distanceFeet } from '../../domain/board/distance';
 import { canFight } from '../../domain/board/vitalStatus';
 import type { Breath } from '../../domain/character/ClassFeatures';
 import type { PlanReply } from './actContext';
@@ -7,7 +8,7 @@ import { areaLines } from './combatLog';
 import { spentOn } from './economy';
 import { type FeatureResult, type Own, sheetsOf, useOf } from './featureUse';
 import type { CombatEvent } from './ports';
-import { clearLine, distanceFeet } from './reach';
+import { clearLine } from './reach';
 import type { SaveContext } from './savePlan';
 import { resolveSaves } from './saveResolution';
 
@@ -38,7 +39,11 @@ export async function breatheOut(
       cells.some((code) => distanceFeet(map, { ...cellOfCode(code), size: 1 }, one) === 0) &&
       clearLine(map, token, one),
   );
-  if (!caught.includes(aimed)) return { ok: false, error: 'out_of_range' };
+  if (!caught.includes(aimed)) {
+    const near = distanceFeet(map, token, aimed) <= feet;
+    const error = near && !clearLine(map, token, aimed) ? 'no_line_of_sight' : 'out_of_range';
+    return { ok: false, error };
+  }
   const drawn = await areaLines(
     ctx.actor,
     { shape, damageTypeId, cells, seen: ctx.seenNow() },
