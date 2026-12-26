@@ -1,15 +1,13 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { clipboardKey } from '../../../src/application/board/table/clipboard';
 import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
 import { openMapTools } from './mapTools';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, canvas, cell, fit, openTable, status } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const B = 'b0000000-0000-4000-8000-00000000000b';
 const ANA = 'a0000000-0000-4000-8000-0000000000a1';
 const BEN = 'e0000000-0000-4000-8000-0000000000b1';
@@ -30,14 +28,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const key = (name: string, extra: KeyboardEventInit = {}) =>
   fireEvent.keyDown(canvas(), { key: name, ...extra });
 const store = (world: TableWorld, id = A) =>
@@ -55,12 +46,7 @@ async function table(
     boards.map((spec) => ({ ...spec, map: { ...openMap(8, 8), fog: false } })),
   );
   ownedByBen(world);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -246,12 +232,7 @@ describe('copying and cutting', () => {
         }),
       ),
     );
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
+    openTable(world);
     await screen.findByRole('application');
     openMapTools();
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -381,12 +362,7 @@ describe('pasting', () => {
     ]);
     ownedByBen(world);
     store(world, B).board.tokens.splice(0);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
+    openTable(world);
     await screen.findByRole('application', { name: /^Tablero La cripta/ });
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
     chooseBoth();
@@ -473,12 +449,7 @@ describe('pasting', () => {
       }),
     );
     const placeMany = vi.spyOn(world.gateway, 'placeMany');
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
+    openTable(world);
     await screen.findByRole('application');
     openMapTools();
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
@@ -541,12 +512,7 @@ describe('cutting', () => {
     ]);
     ownedByBen(world);
     store(world, B).board.tokens.splice(0);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
+    openTable(world);
     await screen.findByRole('application', { name: /^Tablero La cripta/ });
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
     chooseBoth();

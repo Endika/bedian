@@ -1,50 +1,17 @@
-import {
-  act,
-  cleanup,
-  createEvent,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { act, createEvent, fireEvent, screen, waitFor } from '@testing-library/preact';
+import { describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, cell, onAScreen, openTable, pick, stageBox, status, store } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const orcOf = (world: TableWorld) =>
   store(world).board.tokens.find((token) => token.id === ORC) as NonNullable<
     ReturnType<TableWorld['fakes']['get']>
   >['store']['board']['tokens'][number];
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const marks = () => [...document.querySelectorAll('.piece-hp')] as SVGElement[];
 
 async function table(role: 'gm' | 'player', hp?: { current: number; max: number }) {
@@ -52,12 +19,7 @@ async function table(role: 'gm' | 'player', hp?: { current: number; max: number 
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
   if (hp) Object.assign(orcOf(world), { hpCurrent: hp.current, hpMax: hp.max });
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;
@@ -67,8 +29,6 @@ const openMenu = async () => {
   fireEvent(stageBox(), createEvent.contextMenu(stageBox(), cell(4, 4)));
   await screen.findByRole('menu', { name: 'Ficha de Orco' });
 };
-const pick = (name: string) =>
-  fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name }));
 const typeInto = (label: string, value: string) =>
   fireEvent.input(screen.getByLabelText(label), { target: { value } });
 const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }));

@@ -9,11 +9,11 @@ import { makeDossier as fixture, id } from '../../domain/campaign/dossier/dossie
 import { createFakeCompendium } from '../../fakes/fakeCompendium';
 import { createFakeDossierStore } from '../../fakes/fakeDossiers';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
+import { A } from '../board/tableStage';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
 import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const B = 'b0000000-0000-4000-8000-00000000000b';
 const MAP_A = id(90);
 const MAP_B = id(91);

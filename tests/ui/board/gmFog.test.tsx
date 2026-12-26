@@ -1,14 +1,11 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { isExplored } from '../../../src/domain/board/fog/FogMemory';
 import { openMap } from '../../domain/board/moveFixtures';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
 import { openMapTools } from './mapTools';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
-
-const A = 'b0000000-0000-4000-8000-00000000000a';
+import { A, canvas, cell, openTable, status, store } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
 beforeEach(() => {
   localStorage.clear();
@@ -26,18 +23,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const key = (name: string) => fireEvent.keyDown(canvas(), { key: name });
 const tool = (name: RegExp | string) => screen.getByRole('button', { name });
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const explored = (world: TableWorld) =>
   Array.from({ length: 64 }, (_, index) => index).filter((index) =>
     isExplored(store(world).fog, index),
@@ -47,12 +35,7 @@ async function table(role: 'gm' | 'player' = 'gm', fog = true) {
   const world = await tableWorld(role, [
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog } },
   ]);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());

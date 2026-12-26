@@ -5,12 +5,11 @@ import type { GridMap, Zone } from '../../../src/domain/board/GridMap';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
 import { openMapTools } from './mapTools';
+import { A, openTable, store } from './tableStage';
 import type { TableWorld } from './tableWorld';
-import { tableWorld, USER } from './tableWorld';
+import { tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 const FOE = 'a0000000-0000-4000-8000-0000000000f1';
 
@@ -48,19 +47,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const open = (world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) =>
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...extra,
-  });
-
 const table = (role: 'gm' | 'player', ...zones: Zone[]) =>
   tableWorld(role, [{ id: A, name: 'La cripta', map: hiding(...zones) }]);
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const noticed = (world: TableWorld, zoneId: string, score: number, dc: number, tokenId = MINE) =>
   store(world).marks.push({ zoneId, tokenId, score, dc, found: score >= dc });
 const nextVersion = (world: TableWorld, events: ReturnType<typeof createFakeTableEvents>) => {
@@ -87,7 +75,7 @@ describe('what a player’s tokens found', () => {
     const world = await table('player', trap, secret);
     noticed(world, 'z1', 17, 15);
     noticed(world, 'z2', 14, 12);
-    open(world);
+    openTable(world);
     await board();
     await waitFor(() => expect(signs()).toHaveLength(2));
     expect(signs('trap')[0]?.querySelectorAll('.found-cell')).toHaveLength(2);
@@ -103,7 +91,7 @@ describe('what a player’s tokens found', () => {
     const world = await table('player', trap, secret);
     noticed(world, 'z1', 17, 15);
     noticed(world, 'z2', 9, 12);
-    open(world);
+    openTable(world);
     await board();
     await waitFor(() => expect(signs()).toHaveLength(1));
     const page = document.body.innerHTML;
@@ -125,7 +113,7 @@ describe('what a player’s tokens found', () => {
     const events = createFakeTableEvents();
     const world = await table('player', trap, secret);
     noticed(world, 'z1', 17, 15);
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     await waitFor(() => expect(signs()).toHaveLength(1));
     expect(notice()).toBe('');
@@ -146,7 +134,7 @@ describe('what a player’s tokens found', () => {
   test('is asked when the version changes, and never by the five second refresh', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
     const world = await table('player', trap);
-    open(world);
+    openTable(world);
     await board();
     await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
     const views = world.gateway.views.length;
@@ -162,7 +150,7 @@ describe('what a player’s tokens found', () => {
     const events = createFakeTableEvents();
     const world = await table('player', trap);
     noticed(world, 'z1', 17, 15);
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     await waitFor(() => expect(signs()).toHaveLength(1));
     world.gateway.failSecrets({ ok: false, error: 'unknown' });
@@ -175,7 +163,7 @@ describe('what a player’s tokens found', () => {
     const events = createFakeTableEvents();
     const world = await table('player', trap, secret);
     const held = world.gateway.holdSecrets();
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     await waitFor(() => expect(held).toHaveLength(1));
     nextVersion(world, events);
@@ -203,7 +191,7 @@ describe('what a player’s tokens found', () => {
     for (const zones of [[], [trap, secret]]) {
       const events = createFakeTableEvents();
       const world = await table('player', ...zones);
-      open(world, { tableEvents: events });
+      openTable(world, { tableEvents: events });
       await board();
       await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
       await world.gateway.move({
@@ -231,7 +219,7 @@ describe('the clue of what a player’s tokens found', () => {
   test('is told as its words in the notice, the mark and the description, never read as markup', async () => {
     const events = createFakeTableEvents();
     const world = await table('player', { ...trap, clue: hiss }, { ...secret, clue: smell });
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
     noticed(world, 'z1', 17, 15);
@@ -260,7 +248,7 @@ describe('the clue of what a player’s tokens found', () => {
     ]) {
       const events = createFakeTableEvents();
       const world = await table('player', ...zones);
-      open(world, { tableEvents: events });
+      openTable(world, { tableEvents: events });
       await board();
       await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
       noticed(world, 'z1', 5, 15);
@@ -277,7 +265,7 @@ describe('the clue of what a player’s tokens found', () => {
 
   test('is read by the master in the panel, with the sense, the words and how far it reaches', async () => {
     const world = await table('gm', { ...trap, clue: hiss }, secret);
-    open(world);
+    openTable(world);
     await board();
     fireEvent.click(screen.getByRole('button', { name: 'Secretos' }));
     const aside = await screen.findByRole('complementary', { name: 'Secretos' });
@@ -296,7 +284,7 @@ describe('the game master looking as the party or a person', () => {
     const world = await table('gm', trap, secret);
     noticed(world, 'z1', 17, 15);
     noticed(world, 'z2', 3, 12);
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     fireEvent.change(viewer(), { target: { value: 'party' } });
     await waitFor(() => expect(signs()).toHaveLength(1));
@@ -312,7 +300,7 @@ describe('the game master looking as the party or a person', () => {
   test('is asked again when the viewer changes, and a find of the other viewer is not told as new', async () => {
     const world = await table('gm', trap);
     noticed(world, 'z1', 17, 15);
-    open(world);
+    openTable(world);
     await board();
     await waitFor(() => expect(world.gateway.asked).toHaveLength(1));
     expect(world.gateway.asked[0]).toStrictEqual({ boardId: A, viewer: 'gm' });
@@ -337,7 +325,7 @@ describe('the panel of secrets', () => {
 
   test('is for the game master only', async () => {
     const world = await table('player', trap);
-    open(world);
+    openTable(world);
     await board();
     expect(screen.queryByRole('button', { name: 'Secretos' })).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Secretos' })).toBeNull();
@@ -354,7 +342,7 @@ describe('the panel of secrets', () => {
     });
     noticed(world, 'z1', 12, 15);
     noticed(world, 'z2', 14, 12);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     await waitFor(() => expect(within(aside).getAllByRole('listitem').length).toBeGreaterThan(1));
     expect(within(aside).getByText('Losa suelta')).toBeTruthy();
@@ -371,18 +359,18 @@ describe('the panel of secrets', () => {
 
   test('says who has not come near, and when the map hides nothing', async () => {
     const world = await table('gm', trap);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     expect(await within(aside).findByText('Nadie se ha acercado aún.')).toBeTruthy();
     cleanup();
     const empty = await table('gm');
-    open(empty);
+    openTable(empty);
     expect(await within(await openPanel()).findByText('Este mapa no esconde nada.')).toBeTruthy();
   });
 
   test('shows where a zone is when it is chosen, and stops when it is chosen again', async () => {
     const world = await table('gm', trap, secret);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     const choice = await within(aside).findByRole('button', { name: /Losa suelta/ });
     expect(choice.getAttribute('aria-pressed')).toBe('false');
@@ -400,7 +388,7 @@ describe('the panel of secrets', () => {
     const world = await table('gm', trap, secret);
     noticed(world, 'z1', 17, 15);
     noticed(world, 'z2', 3, 12);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     await within(aside).findByText('Losa suelta');
     fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
@@ -420,7 +408,7 @@ describe('the panel of secrets', () => {
 
   test('says when the party has noticed nothing, and closes', async () => {
     const world = await table('gm', trap);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
       target: { value: 'party' },
@@ -436,7 +424,7 @@ describe('the panel of secrets', () => {
   test('names a token the board does not show as «Una ficha»', async () => {
     const world = await table('gm', trap);
     noticed(world, 'z1', 17, 15, 'a0000000-0000-4000-8000-0000000000ee');
-    open(world);
+    openTable(world);
     expect(
       await within(await openPanel()).findByText('Una ficha 17 contra 15 · lo nota'),
     ).toBeTruthy();
@@ -481,7 +469,7 @@ describe('the traps in the panel of secrets', () => {
 
   test('says whether each trap is armed, and how often it went off', async () => {
     const world = await trapTable('gm', armed, secret);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     expect(await within(aside).findByText('Armada')).toBeTruthy();
     cleanup();
@@ -498,7 +486,7 @@ describe('the traps in the panel of secrets', () => {
       ],
       stepped: [],
     };
-    open(sprung);
+    openTable(sprung);
     expect(
       await within(await openPanel()).findByText(
         'Sin rearmar · ha saltado 2 veces · falta aplicar su efecto',
@@ -508,7 +496,7 @@ describe('the traps in the panel of secrets', () => {
 
   test('is disarmed and armed again from the panel, and the state follows', async () => {
     const world = await trapTable('gm', armed);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     fireEvent.click(await within(aside).findByRole('button', { name: 'Desarmar' }));
     expect(await within(aside).findByRole('button', { name: 'Rearmar' })).toBeTruthy();
@@ -521,7 +509,7 @@ describe('the traps in the panel of secrets', () => {
 
   test('is marked as found by the party, and told to a player who then sees it', async () => {
     const world = await trapTable('gm', armed, warning);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     const buttons = await within(aside).findAllByRole('button', { name: 'Marcar como encontrada' });
     expect(buttons).toHaveLength(1);
@@ -538,7 +526,7 @@ describe('the traps in the panel of secrets', () => {
       ],
       stepped: [],
     };
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     fireEvent.click(await within(aside).findByRole('button', { name: 'Aplicar su efecto' }));
     await waitFor(() => expect(traps(world).effects).toHaveLength(1));
@@ -553,13 +541,13 @@ describe('the traps in the panel of secrets', () => {
         { zoneId: 'z3', tokenId: MINE },
       ],
     };
-    open(world);
+    openTable(world);
     expect(await within(await openPanel()).findByText('Pisada por Aldara')).toBeTruthy();
   });
 
   test('shows a problem when what was asked is refused, and no state a player could read', async () => {
     const world = await trapTable('gm', armed);
-    open(world);
+    openTable(world);
     const aside = await openPanel();
     const button = await within(aside).findByRole('button', { name: 'Desarmar' });
     traps(world).boardThere = false;
@@ -567,7 +555,7 @@ describe('the traps in the panel of secrets', () => {
     expect(await within(aside).findByRole('alert')).toBeTruthy();
     cleanup();
     const player = await trapTable('player', armed);
-    open(player);
+    openTable(player);
     await screen.findByRole('application');
     openMapTools();
     expect(document.body.innerHTML).not.toContain('Armada');

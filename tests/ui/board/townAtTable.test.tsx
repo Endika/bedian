@@ -6,10 +6,9 @@ import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTowns } from '../../fakes/fakeTowns';
 import { boardToken } from '../../server/board/boardFixtures';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { tableWorld, USER } from './tableWorld';
+import { A, openTable } from './tableStage';
+import { tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ON_BOARD: BoardTown = {
   people: [
     { id: MAREA.id, portrait: 'gente-pescador', lines: [] },
@@ -67,11 +66,7 @@ async function table(people = [MAREA, ODO]) {
       }),
     ),
   );
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
+  openTable(world, {
     towns: createFakeTowns({ stored: { [`${world.campaignId}/p1`]: TOWN }, onBoard: ON_BOARD }),
   });
   await screen.findByRole('application');

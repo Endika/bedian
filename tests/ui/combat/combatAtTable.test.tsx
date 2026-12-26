@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
 import {
   combatView,
@@ -8,28 +8,14 @@ import {
   type FakeCombat,
 } from '../../fakes/fakeCombatGateway';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
+import { A, onAScreen } from '../board/tableStage';
 import { type TableWorld, tableWorld, USER } from '../board/tableWorld';
-import { recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
+onAScreen();
 
 const truth = combatView(
   [

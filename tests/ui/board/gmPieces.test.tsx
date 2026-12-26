@@ -1,47 +1,13 @@
-import {
-  act,
-  cleanup,
-  createEvent,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, test, vi } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, canvas, cell, fit, onAScreen, openTable, stageBox, status, store } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const BEN = 'e0000000-0000-4000-8000-0000000000b1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const tokens = (world: TableWorld) => store(world).board.tokens;
 const panel = () => document.querySelector('.table-pieces') as HTMLElement;
 
@@ -51,12 +17,7 @@ async function table(role: 'gm' | 'player' = 'gm', withSeat = true) {
   ]);
   if (withSeat && role === 'gm') await world.seat(BEN, 'Bran', 'Ben');
   store(world).setRole(BEN, 'player');
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

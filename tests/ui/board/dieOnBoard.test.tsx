@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFakeDiceStore } from '../../fakes/fakeDice';
 import { isLocked } from '../dice/fixtures';
 import { type Call, recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, openTable } from './tableStage';
 import { tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const REQUEST = { spec: '1d6', purpose: '', requestKey: 'b0000000-0000-4000-8000-0000000000a1' };
 
 class FakeImage {
@@ -45,14 +44,7 @@ async function sitAtBoard(role: 'gm' | 'player') {
   const diceStore = createFakeDiceStore();
   diceStore.rolls.addMember(world.campaignId, USER, role);
   diceStore.rolls.addMember(world.campaignId, 'pau', role === 'gm' ? 'player' : 'gm');
-  const open = () =>
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      dice: diceStore.as(USER),
-    });
+  const open = () => openTable(world, { dice: diceStore.as(USER) });
   return { world, diceStore, open };
 }
 
@@ -102,13 +94,7 @@ describe('the die on the board', () => {
     const world = await tableWorld('gm', []);
     const diceStore = createFakeDiceStore();
     diceStore.rolls.addMember(world.campaignId, USER, 'gm');
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      dice: diceStore.as(USER),
-    });
+    openTable(world, { dice: diceStore.as(USER) });
     fireEvent.click(await screen.findByRole('button', { name: 'Tirar un d6' }));
     await waitFor(() => expect(document.querySelectorAll('.roll-card')).toHaveLength(1));
     expect(document.querySelector('.flat-die')).toBeNull();

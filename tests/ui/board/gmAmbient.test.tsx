@@ -1,45 +1,13 @@
-import {
-  act,
-  cleanup,
-  createEvent,
-  fireEvent,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { act, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, test } from 'vitest';
 import type { Services } from '../../../src/application/services';
 import { openMap } from '../../domain/board/moveFixtures';
 import { boardToken } from '../../server/board/boardFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, cell, onAScreen, openTable, store } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
+onAScreen();
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
-
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const tokens = (world: TableWorld) => store(world).board.tokens;
 const panel = () => document.querySelector('.table-pieces') as HTMLElement;
 const section = () => within(panel()).getByRole('region', { name: 'Ambiente' });
@@ -50,13 +18,7 @@ async function table(ambient?: Services['ambient']) {
   const world = await tableWorld('gm', [
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...(ambient ? { ambient } : {}),
-  });
+  openTable(world, { ...(ambient ? { ambient } : {}) });
   await screen.findByRole('application');
   await within(panel()).findByRole('heading', { name: 'Ambiente' });
   return world;
@@ -90,13 +52,7 @@ describe('the ambient section of the panel of pieces', () => {
   test('says it is loading, and that it could not load', async () => {
     let fail: (reason: Error) => void = () => {};
     const world = await tableWorld('gm', [{ id: A, name: 'La cripta' }]);
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      ambient: { scripts: () => new Promise((_, reject) => (fail = reject)) },
-    });
+    openTable(world, { ambient: { scripts: () => new Promise((_, reject) => (fail = reject)) } });
     await screen.findByRole('application');
     expect(await within(panel()).findByText('Cargando el ambiente…')).toBeTruthy();
     await act(async () => fail(new Error('x')));
@@ -197,12 +153,7 @@ describe('the ambient section of the panel of pieces', () => {
         ambientScript: 'guardia-de-ronda',
       }),
     );
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-    });
+    openTable(world);
     await screen.findByRole('application');
     await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
     expect(document.querySelectorAll('.piece-scripted')).toHaveLength(0);

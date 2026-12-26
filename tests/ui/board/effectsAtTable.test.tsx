@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { type Call, recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, openTable } from './tableStage';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORCO = 'a0000000-0000-4000-8000-0000000000f1';
 
@@ -75,15 +74,7 @@ async function table(role: 'gm' | 'player') {
     );
     await append('combat_effect', { what: 'damage', who: orco, by: aldara, amount: 5 }, visibility);
   };
-  const mount = () =>
-    renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-      auth: world.auth,
-      campaigns: world.campaignStore.as(USER),
-      board: world.gateway,
-      seats: world.seats,
-      gameLog: gameLog.as(USER),
-      tableEvents,
-    });
+  const mount = () => openTable(world, { gameLog: gameLog.as(USER), tableEvents });
   const heard = () =>
     act(async () => {
       tableEvents.emit(world.campaignId, { kind: 'events' });

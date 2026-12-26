@@ -1,36 +1,17 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/preact';
+import { describe, expect, test } from 'vitest';
 import { openMap } from '../../domain/board/moveFixtures';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, canvas, fake, onAScreen, openTable, status } from './tableStage';
 import { reloadBoard, type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const key = (name: string) => fireEvent.keyDown(canvas(), { key: name });
 const undoButton = () => screen.queryByRole('button', { name: 'Deshacer el último movimiento' });
 const enabled = () => undoButton()?.getAttribute('aria-disabled') === null;
-const fake = (world: TableWorld) =>
-  world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>;
 const token = (world: TableWorld, id: string) =>
   fake(world).store.board.tokens.find((candidate) => candidate.id === id);
 
@@ -38,12 +19,7 @@ async function table(role: 'gm' | 'player' = 'gm') {
   const world = await tableWorld(role, [
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-  });
+  openTable(world);
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

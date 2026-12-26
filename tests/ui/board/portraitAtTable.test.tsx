@@ -3,10 +3,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AssetGateway } from '../../../src/application/assets/AssetGateway';
 import { openMap } from '../../domain/board/moveFixtures';
 import { type Call, recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, openTable, tokenOf } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ALDARA = 'a0000000-0000-4000-8000-0000000000a1';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const FACE = 'e0000000-0000-4000-8000-0000000000e1';
@@ -36,14 +35,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const tokenOf = (world: TableWorld, id: string) => {
-  const found = (
-    world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>
-  ).store.board.tokens.find((token) => token.id === id);
-  if (!found) throw new Error(id);
-  return found;
-};
-
 const assetsOf = (): AssetGateway =>
   ({
     signUrls: async (ids: readonly string[]) => ({
@@ -60,13 +51,7 @@ async function table(tweak: (world: TableWorld) => void) {
     { id: A, name: 'La cripta', map: { ...openMap(8, 8), fog: false } },
   ]);
   tweak(world);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    assets: assetsOf(),
-  });
+  openTable(world, { assets: assetsOf() });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

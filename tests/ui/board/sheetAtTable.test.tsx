@@ -1,53 +1,25 @@
-import { cleanup, createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
+import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/preact';
+import { describe, expect, test } from 'vitest';
 import type { GmMode } from '../../../src/domain/campaign/tableSettings';
 import { openMap } from '../../domain/board/moveFixtures';
 import { fighterCharacter } from '../../domain/character/creationFixtures';
 import { createFakeRest } from '../../fakes/fakeRest';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
-import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import type { renderApp } from '../renderApp';
+import { A, cell, onAScreen, openTable, stageBox, tokenOf } from './tableStage';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const ORC = 'a0000000-0000-4000-8000-0000000000f1';
 const MINE = 'a0000000-0000-4000-8000-0000000000a1';
 const CHARACTER = 'd0000000-0000-4000-8000-0000000000c1';
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.spyOn(HTMLElement.prototype, 'setPointerCapture').mockImplementation(() => {});
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
-    () => recordingContext() as never,
-  );
-  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(800);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(600);
-});
+onAScreen();
 
-afterEach(() => {
-  cleanup();
-  vi.restoreAllMocks();
-});
-
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
-const cell = (x: number, y: number) => ({
-  clientX: fit.x + (x + 0.5) * fit.cellPx,
-  clientY: fit.y + (y + 0.5) * fit.cellPx,
-});
-const stageBox = () => document.querySelector('.table-board-stage') as HTMLElement;
 const rightClick = (x: number, y: number) =>
   fireEvent(stageBox(), createEvent.contextMenu(stageBox(), cell(x, y)));
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const tab = (name: string) => screen.queryByRole('tab', { name });
 
 type Tweak = (world: TableWorld) => void | Promise<void>;
-const tokenOf = (world: TableWorld, id: string) => {
-  const found = store(world).board.tokens.find((token) => token.id === id);
-  if (!found) throw new Error(id);
-  return found;
-};
 
 /** The table with the world as `tweak` leaves it, before anything is read from it. */
 async function table(
@@ -70,14 +42,7 @@ async function table(
     if (!made.ok) throw new Error(made.error);
   }
   await tweak?.(world);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    characters: mine,
-    ...extra,
-  });
+  openTable(world, { characters: mine, ...extra });
   await screen.findByRole('application');
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());
   return world;

@@ -1,17 +1,15 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/preact';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { fitView, NO_INSET } from '../../../src/application/board/editor/viewport';
 import { edgeAt, withEdgeAt } from '../../../src/domain/board/doors';
 import { horizontalIndex, verticalIndex } from '../../../src/domain/board/edges';
 import type { Edge, GridMap } from '../../../src/domain/board/GridMap';
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeMapStore } from '../../fakes/fakeMaps';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
 import { openMapTools } from './mapTools';
-import { type TableWorld, tableWorld, USER } from './tableWorld';
+import { A, canvas, fit, openTable, status, store } from './tableStage';
+import { type TableWorld, tableWorld } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const LIBRARY = 'e0000000-0000-4000-8000-000000000001';
 
 beforeEach(() => {
@@ -30,21 +28,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const fit = fitView({ width: 8, height: 8 }, { width: 800, height: 600 }, NO_INSET);
 /** A point on the grid: `x` and `y` are in cells, so (3, 2.5) is on the vertical line 3 at the middle of row 2. */
 const at = (x: number, y: number) => ({
   clientX: fit.x + x * fit.cellPx,
   clientY: fit.y + y * fit.cellPx,
 });
 const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
-const canvas = () => screen.getByRole('application');
-const status = () => document.querySelector('.table-board-status')?.textContent;
 const key = (name: string, init: object = {}) =>
   fireEvent.keyDown(canvas(), { key: name, ...init });
 const tool = (name: RegExp | string) => screen.getByRole('button', { name });
 const maybe = (name: RegExp | string) => screen.queryByRole('button', { name });
-const store = (world: TableWorld) =>
-  (world.fakes.get(A) as NonNullable<ReturnType<TableWorld['fakes']['get']>>).store;
 const edgeOf = (world: TableWorld, axis: 'horizontal' | 'vertical', index: number) =>
   edgeAt(store(world).board.map, { axis, index });
 const down = (x: number, y: number) => verticalIndex(8, x, y);
@@ -67,13 +60,7 @@ async function table({ role = 'gm', map, sourceMapId, maps }: Options = {}) {
       ...(sourceMapId ? { sourceMapId } : {}),
     },
   ]);
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...(maps ? { maps } : {}),
-  });
+  openTable(world, { ...(maps ? { maps } : {}) });
   await screen.findByRole('application');
   openMapTools();
   await waitFor(() => expect(document.querySelector('.piece-overlay')).toBeTruthy());

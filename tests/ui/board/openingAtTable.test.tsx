@@ -5,10 +5,9 @@ import { DEFAULT_TABLE_SETTINGS } from '../../../src/domain/campaign/tableSettin
 import { openMap } from '../../domain/board/moveFixtures';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { recordingContext } from '../maps/fakeContext';
-import { renderApp } from '../renderApp';
+import { A, openTable } from './tableStage';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const map: GridMap = { ...openMap(8, 8), fog: false };
 
 beforeEach(() => {
@@ -25,15 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
-
-const open = (world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) =>
-  renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...extra,
-  });
 
 const table = (role: 'gm' | 'player') => tableWorld(role, [{ id: A, name: 'La cripta', map }]);
 const board = () => screen.findByRole('application');
@@ -56,7 +46,7 @@ describe('where a table opens', () => {
   test('a solo game with an AI game master and a seat of one’s own opens as the party, never as the master', async () => {
     const world = await table('gm');
     await sitDown(world);
-    open(world);
+    openTable(world);
     await board();
     expect(looking()).toBe('party');
     expect(world.gateway.views.map(({ viewer }) => viewer)).toStrictEqual(['party']);
@@ -67,7 +57,7 @@ describe('where a table opens', () => {
       const world = await table('gm');
       await sitDown(world);
       await runBy(world, mode);
-      open(world);
+      openTable(world);
       await board();
       expect(looking()).toBe('gm');
       expect(world.gateway.views.map(({ viewer }) => viewer)).toStrictEqual(['gm']);
@@ -77,7 +67,7 @@ describe('where a table opens', () => {
 
   test('an AI game master with no seat of one’s own opens as the master', async () => {
     const world = await table('gm');
-    open(world);
+    openTable(world);
     await board();
     expect(looking()).toBe('gm');
   });
@@ -90,7 +80,7 @@ describe('where a table opens', () => {
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
-    open(world, {
+    openTable(world, {
       seats: {
         ...world.seats,
         list: async (id: string) => {
@@ -108,7 +98,9 @@ describe('where a table opens', () => {
 
   test('a table whose seats cannot be read opens as the master', async () => {
     const world = await table('gm');
-    open(world, { seats: { ...world.seats, list: async () => ({ ok: false, error: 'network' }) } });
+    openTable(world, {
+      seats: { ...world.seats, list: async () => ({ ok: false, error: 'network' }) },
+    });
     await board();
     expect(looking()).toBe('gm');
   });
@@ -117,7 +109,7 @@ describe('where a table opens', () => {
     const events = createFakeTableEvents();
     const world = await table('gm');
     await sitDown(world);
-    open(world, { tableEvents: events });
+    openTable(world, { tableEvents: events });
     await board();
     fireEvent.change(screen.getByRole('combobox', { name: 'Ver como' }), {
       target: { value: 'gm' },
@@ -135,7 +127,7 @@ describe('where a table opens', () => {
 
   test('a player opens as the party', async () => {
     const world = await table('player');
-    open(world);
+    openTable(world);
     await board();
     await waitFor(() =>
       expect(world.gateway.views.map(({ viewer }) => viewer)).toStrictEqual(['party']),

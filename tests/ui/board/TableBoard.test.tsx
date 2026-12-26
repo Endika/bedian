@@ -14,9 +14,9 @@ import { createFakeGameLog } from '../../fakes/fakeGameLog';
 import { createFakeTableEvents } from '../../fakes/fakeTableEvents';
 import { type Call, recordingContext } from '../maps/fakeContext';
 import { renderApp } from '../renderApp';
+import { A, openTable } from './tableStage';
 import { type TableWorld, tableWorld, USER } from './tableWorld';
 
-const A = 'b0000000-0000-4000-8000-00000000000a';
 const B = 'b0000000-0000-4000-8000-00000000000b';
 
 let ctx = recordingContext();
@@ -55,13 +55,7 @@ afterEach(() => {
 });
 
 function open(world: TableWorld, extra: Parameters<typeof renderApp>[1] = {}) {
-  return renderApp(`/bedian/campanas/${world.campaignId}/mesa`, {
-    auth: world.auth,
-    campaigns: world.campaignStore.as(USER),
-    board: world.gateway,
-    seats: world.seats,
-    ...extra,
-  });
+  return openTable(world, { ...extra });
 }
 
 const cripta = { id: A, name: 'La cripta' };
