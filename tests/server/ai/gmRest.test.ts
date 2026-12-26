@@ -5,6 +5,7 @@ import { createToolRunner, type ToolContext } from '../../../src/server/ai/gmToo
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeSearch } from '../../fakes/fakeSearch';
 import { noTravel } from '../../fakes/fakeTravel';
+import { noConcentration } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noGift } from '../../fakes/noGift';
 import { table } from '../board/boardFixtures';
@@ -29,6 +30,8 @@ function setup() {
     rest: rest.apply,
     giveHomebrew: noGift,
     award: noGift,
+    endConcentration: noConcentration,
+    lostSpells: () => [],
   });
   const context = (callKey?: string): ToolContext => ({
     userId: GM,

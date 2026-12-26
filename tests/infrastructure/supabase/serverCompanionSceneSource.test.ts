@@ -98,6 +98,7 @@ function worldWith(over: Record<string, Reply> = {}): Record<string, Reply> {
     tokens: ok([tokenRow('t-b', BRUNILDA, 'Brunilda'), tokenRow('t-a', ALDARA, 'Aldara')]),
     rolls: ok([]),
     campaign_members: ok([{ user_id: GM }]),
+    character_concentration: ok([]),
     characters: ok([characterRow(brunilda), characterRow(aldara)]),
     ...over,
   };

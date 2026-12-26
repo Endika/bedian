@@ -155,6 +155,7 @@ type World = {
   characters: Reply;
   game_sessions: Reply;
   homebrew_rulings: Reply;
+  character_concentration: Reply;
   campaigns: Reply;
   place_townsfolk: Reply;
 };
@@ -173,6 +174,7 @@ function worldWith(over: Partial<World> = {}): World {
     characters: ok([characterRow(ALDARA, 'Aldara')]),
     game_sessions: ok([]),
     homebrew_rulings: ok([]),
+    character_concentration: ok([]),
     campaigns: ok({ gm_mode: 'humano' }),
     place_townsfolk: ok([]),
     ...over,
@@ -282,6 +284,24 @@ describe('the days and the exhaustion of the scene', () => {
   });
 });
 
+test('the spell a character concentrates on is told on its sheet, and asked for the party only', async () => {
+  const { load, queries } = setup(
+    worldWith({
+      characters: ok([characterRow(ALDARA, 'Aldara')]),
+      character_concentration: ok([{ character_id: ALDARA, spell_id: 'web', level: 3 }]),
+    }),
+  );
+  const blocks = (await load())?.blocks ?? [];
+  expect(blocks.find((b) => b.content.startsWith('# Party'))?.content).toContain(
+    'Concentrating on web, cast at level 3',
+  );
+  expect(queries.find(({ table }) => table === 'character_concentration')?.steps).toContainEqual([
+    'in',
+    'character_id',
+    [ALDARA],
+  ]);
+});
+
 describe('the homebrew items of the party', () => {
   const strong = homebrew({ id: 'strong', effects: [{ kind: 'armor-class', bonus: 5 }] });
   const ruling = {
@@ -388,6 +408,13 @@ describe('the scene of a board', () => {
           ['in', 'id', [ALDARA]],
           ['in', 'owner_id', [USER, OTHER_USER]],
           ['eq', 'profile_id', 'srd-5.2'],
+        ],
+      },
+      {
+        table: 'character_concentration',
+        steps: [
+          ['select', 'character_id, spell_id, level'],
+          ['in', 'character_id', [ALDARA]],
         ],
       },
     ]);

@@ -45,7 +45,7 @@ export function hurt(
   });
   const wasUp = statusOf(token) === 'up';
   const fell = wasUp || after.status === 'dead' ? (FALLS[after.status] ?? null) : null;
-  const change: TokenChange = { id: token.id, hpCurrent: after.hitPoints };
+  const change: TokenChange = { id: token.id, hpCurrent: after.hitPoints, blows: [amount] };
   if (!isCharacter) return { token: change, sheet: null, fell, fainted: false };
   const fainted =
     wasUp &&

@@ -365,7 +365,9 @@ describe('what is written of an attack', () => {
     const seen = written(w);
     w.roll(12, 3);
     ok(await w.swing(ANA, GOB1));
-    expect(seen).toStrictEqual([{ tokens: [{ id: GOB1, hpCurrent: 24 }], sheets: [] }]);
+    expect(seen).toStrictEqual([
+      { tokens: [{ id: GOB1, hpCurrent: 24, blows: [expect.any(Number)] }], sheets: [] },
+    ]);
   });
 });
 

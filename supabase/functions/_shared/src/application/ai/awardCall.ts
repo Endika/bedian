@@ -1,9 +1,8 @@
 // Generated from src/application/ai/awardCall.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { Character } from '../../domain/character/Character.ts';
-import type { AwardLine } from '../../domain/gamelog/award.ts';
 import type { RuleProfile } from '../../domain/rules/RuleProfile.ts';
 import { type Award, type AwardRefusal, awarded } from '../character/award.ts';
-import { type CastRefusal, castSpell } from '../character/castSpell.ts';
+import { type Cast, type CastRefusal, castSpell } from '../character/castSpell.ts';
 import {
   type MagicRefusal,
   type MagicUse,
@@ -50,7 +49,7 @@ function awardOf({ name, args }: Pick<ToolCall, 'name' | 'args'>): Award {
 }
 
 export type AwardCallReading =
-  | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
+  | Extract<Cast, { ok: true }>
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
 const told = (use: MagicUse): AwardCallReading =>

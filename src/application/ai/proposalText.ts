@@ -144,6 +144,8 @@ function describeAward({ name, args }: ProposedCall, names: Names): string | nul
     }
     case 'cast_spell':
       return `${who} lanza «${text(args.spellId)}»`;
+    case 'end_concentration':
+      return `${who} deja de concentrarse en su conjuro`;
     case 'recover_magic':
       return `${who} recupera parte de su magia`;
     case 'use_sorcery_points':
@@ -212,6 +214,7 @@ const DONE: Readonly<Record<string, string>> = {
   take_item: 'Quitado de su ficha.',
   change_coins: 'Monedas cambiadas en su ficha.',
   cast_spell: 'Conjuro lanzado.',
+  end_concentration: 'Concentración terminada.',
   recover_magic: 'Magia recuperada en su ficha.',
   use_sorcery_points: 'Puntos de hechicería usados.',
 };
@@ -239,6 +242,7 @@ const NOT_DONE: Readonly<Record<string, string>> = {
   take_item: 'No se pudo quitar',
   change_coins: 'No se pudieron cambiar las monedas',
   cast_spell: 'No se pudo lanzar el conjuro',
+  end_concentration: 'No se pudo terminar la concentración',
   recover_magic: 'No se pudo recuperar la magia',
   use_sorcery_points: 'No se pudieron usar los puntos de hechicería',
 };
@@ -285,6 +289,7 @@ const REASONS: Readonly<Record<string, string>> = {
   breaks_the_rules: 'es demasiado para el nivel del personaje',
   too_many_gifts: 'el personaje tiene demasiadas cosas por coger',
   not_enough_coins: 'no le llega el dinero',
+  not_concentrating: 'no se concentra en ningún conjuro',
   no_slots_left: 'no le quedan espacios de ese nivel',
   no_recovery: 'no puede hasta un descanso largo',
   nothing_to_recover: 'no ha gastado nada que pueda recuperar',

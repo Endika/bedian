@@ -47,7 +47,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'cast_spell',
     description:
-      'Have a character of the party cast a spell of level 1 or more that its sheet lists as ready: it spends the slot and is refused when none is left, or spends none for a spell that its sheet casts without a slot, unless you ask for a higher level. In a combat it takes no action by itself: a spell that you do not resolve with attack or force_save needs take_action with "other" as well, and its economy. Send together, in one reply, the cast_spell and the calls that resolve it: its attack or force_save, or its dice to apply_damage or heal when nothing is rolled for it (the extra damage of a Divine Smite, after the hit). One that adds damage to every hit of its caster on a target (the mark of a hunter, a hex) goes on doing it in later turns: after each hit, apply_damage with its dice. Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. A cantrip and a spell cast as a ritual need no call.',
+      'Have a character of the party cast a spell of level 1 or more that its sheet lists as ready: it spends the slot and is refused when none is left, or spends none for a spell that its sheet casts without a slot, unless you ask for a higher level. In a combat it takes no action by itself: a spell that you do not resolve with attack or force_save needs take_action with "other" as well, and its economy. Send together, in one reply, the cast_spell and the calls that resolve it: its attack or force_save, or its dice to apply_damage or heal when nothing is rolled for it (the extra damage of a Divine Smite, after the hit). One that adds damage to every hit of its caster on a target (the mark of a hunter, a hex) goes on doing it in later turns: after each hit, apply_damage with its dice. One that needs concentration stays on the sheet of its caster until it ends, and another of them ends the one before; the server makes the saves to keep it when its caster is hurt. Call it before you tell what the spell does, in a combat too, where it goes with the tool that applies its effect. A cantrip and a spell cast as a ritual need no call.',
     args: {
       characterId: id('The character who casts it'),
       spellId: id('The id of the spell, as its sheet lists it'),
@@ -58,6 +58,12 @@ export const PARTY_TOOLS: readonly GmTool[] = [
         false,
       ),
     },
+  },
+  {
+    name: 'end_concentration',
+    description:
+      'Have a character of the party let go of the spell its sheet says it is concentrating on: because its player wants to, because its duration is over or because what it was for is done. Damage that breaks it, a fall and another spell of concentration end it by themselves, with no call.',
+    args: { characterId: id('The character who lets go of it') },
   },
   {
     name: 'recover_magic',

@@ -126,6 +126,10 @@ describe('writing an award', () => {
     const keepsakes = [{ name: 'Llave', quantity: 1 }];
     await awards.write({ ...award, character: { ...kaela, keepsakes } });
     expect(asked[1]?.[1]).toMatchObject({ p_sheet: { keepsakes } });
+    await awards.write({ ...award, concentrates: { spellId: 'web', level: 3 } });
+    expect(asked[2]?.[1]).toMatchObject({
+      p_sheet: { concentration: { spell_id: 'web', level: 3 } },
+    });
   });
 
   test('says when a sheet had changed, and fails on anything else', async () => {

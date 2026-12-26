@@ -13,6 +13,7 @@ import type { RollReply } from '../dice/rollHandler.ts';
 import type { ApplyReply } from '../rest/restApply.ts';
 import type { GiveAward } from './award.ts';
 import { createCombatTools } from './combatToolRunner.ts';
+import type { EndConcentration } from './endConcentration.ts';
 import type { ToolCall } from './gmPorts.ts';
 import type { GiveHomebrew } from './homebrewGift.ts';
 import { createMoveTool, type MoveToolDeps } from './moveTool.ts';
@@ -53,6 +54,9 @@ export type ToolRunnerDeps = MoveToolDeps &
     giveHomebrew: GiveHomebrew;
     /** Gives a character coins or things of the story, or takes them away. */
     award: GiveAward;
+    endConcentration: EndConcentration;
+    /** The spells of concentration that broke in the campaign since it was last asked. */
+    lostSpells(campaignId: string): readonly string[];
     /** What the AI does in a combat and to its creatures, through the use cases of the combat. */
     combat: AiCombat;
     newId(): string;
@@ -340,15 +344,25 @@ export function createToolRunner(deps: ToolRunnerDeps): ToolRunner {
     ['take_item', award],
     ['change_coins', award],
     ['cast_spell', castSpell],
+    ['end_concentration', (context, call) => deps.endConcentration(context, call)],
     ['recover_magic', award],
     ['use_sorcery_points', award],
   ]);
 
-  return async (context, call) => {
+  const run: ToolRunner = async (context, call) => {
     const tool = tools.get(call.name);
     if (tool) return tool(context, call);
     return call.name in ROLLED_FOR && call.args.dice !== undefined
       ? withRolledAmount(context, call)
       : fight(context, call);
+  };
+
+  return async (context, call) => {
+    const result = await run(context, call);
+    if (!result.ok) return result;
+    const lost = deps.lostSpells(context.campaignId);
+    return lost.length === 0
+      ? result
+      : { ...result, data: { ...result.data, concentrationLost: lost.join(', ') } };
   };
 }

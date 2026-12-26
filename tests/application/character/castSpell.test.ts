@@ -105,6 +105,20 @@ describe('casting a spell', () => {
     expect(cast(blur, 'blur', 1)).toMatchObject({ line: { amount: 2 } });
   });
 
+  test('says what is kept with concentration, at the level it was cast', () => {
+    const blur = wizard({
+      spells: {
+        byClass: { wizard: { cantripIds: [], preparedIds: ['blur', 'shield'], spellbookIds: [] } },
+        bonusCantripIds: {},
+      },
+    });
+    expect(cast(blur, 'blur')).toMatchObject({ concentrates: { spellId: 'blur', level: 2 } });
+    expect(cast(blur, 'shield')).not.toHaveProperty('concentrates');
+    const ranger = makeCharacter({ classes: [classLevels('ranger', 1)] });
+    const mark = { concentrates: { spellId: 'hunters-mark', level: 1 } };
+    expect(cast(ranger, 'hunters-mark')).toMatchObject({ line: { of: 'free-spell' }, ...mark });
+  });
+
   test('takes no slot while the class gives it free, and then one', () => {
     const paladin = (spentSlots = {}) =>
       makeCharacter({ classes: [classLevels('paladin', 2)], spentSlots });

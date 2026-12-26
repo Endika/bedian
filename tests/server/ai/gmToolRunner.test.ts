@@ -21,6 +21,7 @@ import { openMap, withEdge, withTerrain, withWall } from '../../domain/board/mov
 import { createFakeAiCombat } from '../../fakes/fakeAiCombat';
 import { createFakeRollStore } from '../../fakes/fakeRollStore';
 import { createFakeSearch } from '../../fakes/fakeSearch';
+import { noConcentration } from '../../fakes/noConcentration';
 import { noDoors } from '../../fakes/noDoors';
 import { noRollEvents } from '../../fakes/rollEvents';
 import { sequenceRng } from '../../fakes/sequenceRng';
@@ -82,6 +83,7 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
     travel?: TravelReply;
     search?: SearchReply;
     rest?: ApplyReply;
+    lost?: string[];
   } = {};
   const searching = createFakeSearch();
   const rested: { userId: string; body: unknown }[] = [];
@@ -96,6 +98,8 @@ function setup(boardOverrides: Parameters<typeof table>[0] = {}, map?: GridMap) 
       awards.push(asked);
       return succeed(asked[1], { what: 'po' });
     },
+    endConcentration: noConcentration,
+    lostSpells: () => stub.lost?.splice(0) ?? [],
     giveHomebrew: async (...asked) => {
       gifts.push(asked);
       return succeed(asked[1], { item: 'Botas' });
@@ -1274,6 +1278,27 @@ describe('search', () => {
     );
     expect(result).toMatchObject({ ok: false, code: 'board_not_found' });
     expect(searching.calls).toStrictEqual([]);
+  });
+});
+
+test('tells once, with the next thing that is done, of the spells that broke', async () => {
+  const { run, stub } = setup();
+  stub.lost = ['Tesa: bless', 'Ilan: web'];
+  const refused = await run(context(), call('end_concentration', { characterId: 'c' }));
+  expect(refused.data).toStrictEqual({});
+  const done = () => run(context(), call('give_item', { characterId: 'c' }));
+  expect((await done()).data).toStrictEqual({
+    what: 'po',
+    concentrationLost: 'Tesa: bless, Ilan: web',
+  });
+  expect((await done()).data).toStrictEqual({ what: 'po' });
+});
+
+test('lets go of a spell for whoever is asked', async () => {
+  const { run } = setup();
+  expect(await run(context(), call('end_concentration', { characterId: 'c' }))).toMatchObject({
+    ok: false,
+    code: 'not_concentrating',
   });
 });
 

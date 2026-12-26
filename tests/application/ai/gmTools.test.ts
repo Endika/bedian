@@ -86,6 +86,7 @@ describe('the catalogue of a companion', () => {
         (name) =>
           ![
             'cast_spell',
+            'end_concentration',
             'recover_magic',
             'use_sorcery_points',
             'take_item',
@@ -95,6 +96,7 @@ describe('the catalogue of a companion', () => {
       ),
       'rest',
       'cast_spell',
+      'end_concentration',
       'recover_magic',
       'use_sorcery_points',
       'give_item',
@@ -205,6 +207,7 @@ describe('the catalogue', () => {
       'go_to_place',
       'rest',
       'cast_spell',
+      'end_concentration',
       'recover_magic',
       'use_sorcery_points',
       'give_item',

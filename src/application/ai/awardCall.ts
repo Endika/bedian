@@ -1,8 +1,7 @@
 import type { Character } from '../../domain/character/Character';
-import type { AwardLine } from '../../domain/gamelog/award';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
 import { type Award, type AwardRefusal, awarded } from '../character/award';
-import { type CastRefusal, castSpell } from '../character/castSpell';
+import { type Cast, type CastRefusal, castSpell } from '../character/castSpell';
 import {
   type MagicRefusal,
   type MagicUse,
@@ -49,7 +48,7 @@ function awardOf({ name, args }: Pick<ToolCall, 'name' | 'args'>): Award {
 }
 
 export type AwardCallReading =
-  | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
+  | Extract<Cast, { ok: true }>
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
 const told = (use: MagicUse): AwardCallReading =>

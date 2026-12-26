@@ -152,6 +152,8 @@ export interface CombatPolicy {
   saveMode(target: CombatState, abilityId: AbilityId): SaveMode;
   /** Whether a saving throw meets the difficulty class. */
   savePasses(total: number, dc: number, mode: SaveMode): boolean;
+  /** The difficulty of keeping the concentration on a spell after a blow of that much damage. */
+  concentrationDc(damage: number): number;
   afterDefences(amount: number, damageTypeId: string, defences: Defences): number;
   onDamage(vital: Vital, amount: number, context: DamageContext): Vital;
   /** The result of a death saving throw; a vital that is not dying is not changed. */

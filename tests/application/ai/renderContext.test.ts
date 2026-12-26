@@ -258,6 +258,30 @@ describe('rendering the context', () => {
     );
   });
 
+  test('tells the spell that is kept up with its rules, and its level', () => {
+    const linesOf = (spellId: string) =>
+      renderParty(
+        [{ character: makeCharacter(), tokenId: null, concentration: { spellId, level: 4 } }],
+        full,
+        'm',
+      )
+        .split('\n')
+        .filter((line) => line.startsWith('Concentrating'));
+    const [line, ...more] = linesOf('wall-of-fire');
+    const spell = full.spells.find(({ id }) => id === 'wall-of-fire');
+    expect(more).toStrictEqual([]);
+    expect(line).toContain(`on wall-of-fire, cast at level 4 (${spell?.duration}): "`);
+    expect(line).toContain(JSON.stringify(spell?.higherLevel).slice(1, -1));
+    expect(line).toContain('. It is still in force');
+    expect(linesOf('gone')[0]).toMatch(/^Concentrating on gone, cast at level 4\. Whoever/);
+    expect(linesOf('blur')[0]).toContain(
+      `${JSON.stringify(full.spells.find(({ id }) => id === 'blur')?.description)}. Whoever`,
+    );
+    expect(renderParty([{ character: makeCharacter(), tokenId: null }], full, 'm')).not.toContain(
+      'Concentrating',
+    );
+  });
+
   test('writes the speed of the sheet in the unit of the table', () => {
     const speedOf = (unit: 'm' | 'ft') =>
       /speed ([^,]+),/.exec(

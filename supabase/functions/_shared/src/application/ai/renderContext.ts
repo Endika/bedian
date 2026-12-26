@@ -45,6 +45,8 @@ export type PartyMember = {
   companion?: boolean;
   /** Its levels of exhaustion, 0 to 6; none when they are not read. */
   exhaustion?: number;
+  /** The spell it keeps up with its concentration, and the level it was cast at. */
+  concentration?: { spellId: string; level: number } | undefined;
 };
 
 /** `playing` marks the notes of the session that is still going on. */
@@ -513,9 +515,22 @@ function renderSpells(character: Character, stats: DerivedStats, profile: RulePr
   ];
 }
 
+/** A spell that is kept up, with its rules whole: what it goes on doing turn after turn is in no other place of the context. */
+function renderConcentration(
+  { spellId, level }: { spellId: string; level: number },
+  { spells }: RuleProfile,
+): string {
+  const spell = spells.find(({ id }) => id === spellId);
+  const rules =
+    spell === undefined
+      ? ''
+      : ` (${spell.duration}): ${JSON.stringify([spell.description, spell.higherLevel ?? ''].join(' ').trim())}`;
+  return `Concentrating on ${spellId}, cast at level ${level}${rules}. Whoever plays it may cast another spell of concentration over it, which ends this one, with nothing to ask. It is still in force: when its rules say that it hurts or hinders somebody again, as a turn begins or ends or as they enter it, play that with creature_roll, or with the dice of apply_damage`;
+}
+
 /** The name and the personality are text a model or a person wrote: they go quoted, as data. */
 export function renderSheet(
-  { character, tokenId, companion, exhaustion = 0 }: PartyMember,
+  { character, tokenId, companion, exhaustion = 0, concentration }: PartyMember,
   profile: RuleProfile,
   unit: DistanceUnit,
 ): string {
@@ -549,6 +564,7 @@ export function renderSheet(
     ),
   ];
   lines.push(...renderSpells(character, stats, profile));
+  if (concentration) lines.push(renderConcentration(concentration, profile));
   lines.push(...renderBelongings(character));
   const homebrew = homebrewCards({ homebrew: (character.homebrew ?? []).filter(isThere) }, profile);
   if (homebrew.length > 0) {

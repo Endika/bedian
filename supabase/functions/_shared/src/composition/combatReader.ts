@@ -12,6 +12,7 @@ import {
   createServerCombatStore,
   type ServerCombatApi,
 } from '../infrastructure/supabase/serverCombatStore.ts';
+import type { ServerConcentrationApi } from '../infrastructure/supabase/serverConcentrations.ts';
 import {
   createServerFighters,
   type ServerFightersApi,
@@ -30,6 +31,7 @@ export type CombatReadsApi = ServerBoardApi &
   ServerCampaignAccessApi &
   ServerCombatApi &
   ServerFightersApi &
+  ServerConcentrationApi &
   ServerVitalsApi;
 
 /** What every reader of a combat shares: its store, the board with the hit points of the sheets, and the fighters. */

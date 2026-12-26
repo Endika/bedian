@@ -72,7 +72,7 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
       return data.length > 0;
     },
 
-    async write({ campaignId, requestKey, character, updatedAt, line }) {
+    async write({ campaignId, requestKey, character, updatedAt, line, concentrates }) {
       const { data, error } = await api.rpc('character_award', {
         p_campaign: campaignId,
         p_request_key: requestKey,
@@ -83,6 +83,9 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
           equipment: character.equipment,
           keepsakes: character.keepsakes ?? [],
           spent_slots: character.spentSlots ?? {},
+          ...(concentrates && {
+            concentration: { spell_id: concentrates.spellId, level: concentrates.level },
+          }),
         },
         p_body: { who: [character.name], ...line },
       });

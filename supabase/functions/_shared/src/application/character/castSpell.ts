@@ -11,7 +11,13 @@ export type CastRefusal =
   'spell_not_ready' | 'no_slot_needed' | 'no_slots_left' | 'armor_blocks' | 'combat_first';
 
 export type Cast =
-  | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
+  | {
+      readonly ok: true;
+      readonly character: Character;
+      readonly line: AwardLine;
+      /** Set for a spell that lasts while its caster concentrates on it. */
+      readonly concentrates?: { readonly spellId: string; readonly level: number };
+    }
   | { readonly ok: false; readonly code: CastRefusal };
 
 /** What the rules say of a character for its sheet. */
@@ -88,12 +94,19 @@ export function castSpell(
   if (beforeCombat && isHarmful(spell)) return refused('combat_first');
   const stats = deriveStats(character, profile);
   if (stats.spellcastingBlocked) return refused('armor_blocks');
+  const held = (at: number) =>
+    spell.concentration ? { concentrates: { spellId, level: at } } : {};
   const free = freeSpellsLeft(character, profile).find((one) => one.spellId === spellId);
   if (free !== undefined && free.left !== 0 && level <= spell.level) {
     const line = { of: 'free-spell', what: spell.name, amount: spell.level } as const;
-    if (free.uses === null) return { ok: true, character, line };
+    if (free.uses === null) return { ok: true, character, line, ...held(spell.level) };
     const spent = character.spentSlots?.[freeKey(spellId)] ?? 0;
-    return { ok: true, character: withSpentSlots(character, freeKey(spellId), spent + 1), line };
+    return {
+      ok: true,
+      character: withSpentSlots(character, freeKey(spellId), spent + 1),
+      line,
+      ...held(spell.level),
+    };
   }
   const slot = slotFor(slotsOf(stats, character.spentSlots), Math.max(spell.level, level));
   if (slot === undefined) return refused('no_slots_left');
@@ -101,5 +114,6 @@ export function castSpell(
     ok: true,
     character: withSpentSlots(character, slot.key, slot.total - slot.left + 1),
     line: { of: 'spell', what: spell.name, amount: slot.level },
+    ...held(slot.level),
   };
 }

@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 import { observing } from '../_runtime/observing.ts';
 import type { CombatRoute } from '../_shared/src/application/shared/functionRoutes.ts';
+import { composeConcentration } from '../_shared/src/composition/concentration.ts';
 import type { Sha256 } from '../_shared/src/domain/dice/commitment.ts';
 import { srdCombatStats } from '../_shared/src/domain/mechanics/srd/combatStats.ts';
 import { srdMaxHitPoints } from '../_shared/src/domain/mechanics/srd/sheetHitPoints.ts';
@@ -23,6 +24,7 @@ import {
   createServerCombatStore,
   type ServerCombatApi,
 } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
+import type { ServerConcentrationApi } from '../_shared/src/infrastructure/supabase/serverConcentrations.ts';
 import {
   createServerFighters,
   type ServerFightersApi,
@@ -66,6 +68,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerCampaignAccessApi &
   ServerCombatApi &
   ServerFightersApi &
+  ServerConcentrationApi &
   ServerRollsApi &
   ServerVitalsApi;
 
@@ -73,9 +76,8 @@ const profiles = createSrdRuleProfiles(createSrdTableProfileSource());
 const vitals = createServerPartyVitals(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdMaxHitPoints : null,
 );
-const store = withSheetHitPoints(createServerBoardStore(admin), vitals);
+const boards = withSheetHitPoints(createServerBoardStore(admin), vitals);
 const roles = createServerRoles(admin);
-const combats = createServerCombatStore(admin);
 const fighters = createServerFighters(admin, profiles, (profileId) =>
   profileId === 'srd-5.2' ? srdCombatStats : null,
 );
@@ -97,9 +99,16 @@ const roller = createCombatRoller({
   }),
   secrets: createServerRollSecrets(admin),
 });
+const { log, onFault } = observing('combat');
+const { combats, store } = composeConcentration(admin, {
+  store: boards,
+  combats: createServerCombatStore(admin),
+  fighters,
+  roller,
+  sha256,
+  log,
+});
 const flow = createTurnFlow({ store, combats, roller, sha256 });
-
-const { onFault } = observing('combat');
 
 Deno.serve(
   createEndpoint<CombatRoute>({

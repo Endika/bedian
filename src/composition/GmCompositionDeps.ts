@@ -8,6 +8,7 @@ import type { ServerCampaignAccessApi } from '../infrastructure/supabase/serverC
 import type { ServerCampaignBoardsApi } from '../infrastructure/supabase/serverCampaignBoards';
 import type { ServerCampaignApi } from '../infrastructure/supabase/serverCampaignTable';
 import type { ServerCombatApi } from '../infrastructure/supabase/serverCombatStore';
+import type { ServerConcentrationApi } from '../infrastructure/supabase/serverConcentrations';
 import type { ServerFightersApi } from '../infrastructure/supabase/serverFighters';
 import type { ServerGameLogApi } from '../infrastructure/supabase/serverGameLogStore';
 import type { ServerGiftApi } from '../infrastructure/supabase/serverGiftStore';
@@ -52,6 +53,7 @@ export type GmCompositionDeps = {
     ServerPlaceApi &
     ServerCombatApi &
     ServerFightersApi &
+    ServerConcentrationApi &
     ServerVitalsApi &
     ServerSessionApi &
     ServerNotesApi &

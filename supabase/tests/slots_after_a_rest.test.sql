@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id, email) values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com');
 insert into public.campaigns (id, owner_id, title, profile_id, kind) values
@@ -42,6 +42,8 @@ select ok(
   and has_function_privilege('service_role', 'public.rest_break(uuid, uuid, int, jsonb, jsonb, jsonb)', 'execute'),
   'only the server makes a rest'
 );
+insert into public.character_concentration (character_id, spell_id, level)
+select id, 'web', 2 from public.characters where id::text like 'c9c0%';
 select is(pg_temp.pause(1, '["c9c00000-0000-0000-0000-000000000001"]'), 'true', 'a short rest is made');
 select is(pg_temp.spent('Aldara'), '{"1":2}'::jsonb, 'and gives back the slots of the pact alone');
 select is(pg_temp.spent('Bruno'), '{"pact":1}'::jsonb, 'to whoever rested');
@@ -50,7 +52,13 @@ select is(pg_temp.spent('Bruno'), null, 'and nothing is said of slots once none 
 select is(pg_temp.night(3, 7, array['c9c00000-0000-0000-0000-000000000001'::uuid]) || (pg_temp.spent('Aldara') ->> '1'), 'false2',
   'a long rest that is not made gives back nothing');
 select is(pg_temp.night(4, 1, '{}') || (pg_temp.spent('Aldara') ->> '1'), 'true2', 'nor does one give it to who did not sleep');
+select is((select count(*) from public.character_concentration where character_id::text like 'c9c0%'), 2::bigint, 'and whoever has not slept keeps up its spell');
 select pg_temp.night(5, 2, array['c9c00000-0000-0000-0000-000000000001'::uuid]);
+select results_eq(
+  $$ select character_id::text from public.character_concentration where character_id::text like 'c9c0%' $$,
+  $$ values ('c9c00000-0000-0000-0000-000000000002') $$,
+  'and a long rest ends the one of whoever does'
+);
 select is(pg_temp.spent('Aldara'), null, 'and it gives back every slot to who did');
 
 select * from finish();

@@ -1,6 +1,7 @@
 import type { Character } from '../../domain/character/Character';
 import type { AwardLine } from '../../domain/gamelog/award';
 import type { RuleProfile } from '../../domain/rules/RuleProfile';
+import type { ConcentrationStore } from '../combat/concentration';
 import type { ToolCall } from './gmPorts';
 import { fail, succeed, type ToolContext, type ToolResult } from './toolResult';
 
@@ -11,11 +12,15 @@ export type AwardSheet = {
   readonly updatedAt: string;
 };
 
+type Held = { readonly spellId: string; readonly level: number };
+
 export type AwardWrite = Pick<AwardSheet, 'character' | 'updatedAt'> & {
   readonly campaignId: string;
   /** Names the award: the same one twice is written once. */
   readonly requestKey: string;
   readonly line: AwardLine;
+  /** The spell that the character concentrates on from now on, in place of the one before. */
+  readonly concentrates?: Held | undefined;
 };
 
 export type AwardStore = {
@@ -34,12 +39,18 @@ export type ReadAwardCall = (
   profile: RuleProfile,
   beforeCombat?: boolean,
 ) =>
-  | { readonly ok: true; readonly character: Character; readonly line: AwardLine }
+  | {
+      readonly ok: true;
+      readonly character: Character;
+      readonly line: AwardLine;
+      readonly concentrates?: Held;
+    }
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
 export type AwardDeps = {
   readonly readCall: ReadAwardCall;
   readonly awards: AwardStore;
+  readonly concentrations: Pick<ConcentrationStore, 'of'>;
   readonly profiles: { load(profileId: string): Promise<RuleProfile | null> };
 };
 
@@ -56,7 +67,7 @@ const ATTEMPTS = 3;
 
 /** Gives a character coins or things, or takes them away, on its sheet and with a line in the record. */
 export const createAward =
-  ({ readCall, awards, profiles }: AwardDeps): GiveAward =>
+  ({ readCall, awards, concentrations, profiles }: AwardDeps): GiveAward =>
   async ({ campaignId }, call, requestKey, beforeCombat) => {
     if (await awards.done(campaignId, requestKey)) return succeed(call, {});
     for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
@@ -66,16 +77,25 @@ export const createAward =
       if (profile === null) return fail(call, 'unavailable');
       const read = readCall(call, sheet.character, profile, beforeCombat);
       if (!read.ok) return fail(call, read.code, {}, read.detail);
-      const { character, line } = read;
+      const { character, line, concentrates } = read;
+      const [dropped] = concentrates ? await concentrations.of([character.id]) : [];
       const outcome = await awards.write({
         campaignId,
         requestKey,
         character,
         updatedAt: sheet.updatedAt,
         line,
+        concentrates,
       });
       if (outcome === 'written') {
-        return succeed(call, { character: character.name, what: line.what, amount: line.amount });
+        return succeed(call, {
+          character: character.name,
+          what: line.what,
+          amount: line.amount,
+          ...(dropped && dropped.spellId !== concentrates?.spellId
+            ? { endsItsConcentrationOn: dropped.spellId }
+            : {}),
+        });
       }
     }
     return fail(call, 'conflict');

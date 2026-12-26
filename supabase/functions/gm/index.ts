@@ -25,6 +25,7 @@ import type { ServerCampaignAccessApi } from '../_shared/src/infrastructure/supa
 import type { ServerCampaignBoardsApi } from '../_shared/src/infrastructure/supabase/serverCampaignBoards.ts';
 import type { ServerCampaignApi } from '../_shared/src/infrastructure/supabase/serverCampaignTable.ts';
 import type { ServerCombatApi } from '../_shared/src/infrastructure/supabase/serverCombatStore.ts';
+import type { ServerConcentrationApi } from '../_shared/src/infrastructure/supabase/serverConcentrations.ts';
 import type { ServerFightersApi } from '../_shared/src/infrastructure/supabase/serverFighters.ts';
 import type { ServerGameLogApi } from '../_shared/src/infrastructure/supabase/serverGameLogStore.ts';
 import type { ServerGiftApi } from '../_shared/src/infrastructure/supabase/serverGiftStore.ts';
@@ -88,6 +89,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerPlaceApi &
   ServerCombatApi &
   ServerFightersApi &
+  ServerConcentrationApi &
   ServerVitalsApi &
   ServerSessionApi &
   ServerNotesApi &
