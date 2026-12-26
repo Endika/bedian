@@ -1758,6 +1758,7 @@ describe('the turns of a combat', () => {
     test.each([
       ['is down', { hpCurrent: 0 }],
       ['has surrendered', { conditions: ['surrendered'] }],
+      ['cannot act', { conditions: ['incapacitated'] }],
       ['counts no hit points', { hpCurrent: null }],
     ])('is not asked for of who %s', async (_, more) => {
       expect((await passing([idle, idle], true, { ...captain, ...more })).requests).toHaveLength(1);

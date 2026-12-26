@@ -92,6 +92,8 @@ const WHY_REFUSED: Partial<Record<string, string>> = {
     'the action, bonus action or reaction it takes is spent already in this turn: this says nothing of the spell slots',
   out_of_range:
     'the target is further than this attack reaches: use one with enough range, or send together move_token next to it and the attack again',
+  no_line_of_sight:
+    'a wall or a closed door is between them: send together move_token next to the target and the attack again, or strike at somebody it sees',
   unknown_condition:
     'send the id of the condition, in English and lowercase, such as "prone". Who drops to 0 hit points is unconscious already: put nothing on it',
 };
