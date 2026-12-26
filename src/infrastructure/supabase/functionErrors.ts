@@ -1,6 +1,32 @@
 import type { BudgetScope } from '../../application/ai/TextModel';
+import { isObject } from '../../domain/shared/schema';
 
-type FunctionError = { name?: unknown; context?: unknown };
+type Fields = Readonly<Record<string, unknown>>;
+
+const fieldsOf = (value: unknown): Fields => (isObject(value) ? value : {});
+
+/** The body of the answer of a function, with no fields when there is none to read or it is not JSON. */
+async function bodyOf(context: Fields): Promise<Fields> {
+  try {
+    return fieldsOf(await (context as { json(): Promise<unknown> }).json());
+  } catch {
+    return {};
+  }
+}
+
+/** Why a call to an Edge Function failed: it never arrived, or what the client says of it and what the function answered. */
+export async function functionFailure(
+  error: unknown,
+): Promise<'network' | { name: unknown; status: unknown; body: Fields }> {
+  const { name, context } = fieldsOf(error);
+  if (error instanceof TypeError || name === 'FunctionsFetchError') return 'network';
+  const answer = fieldsOf(context);
+  return {
+    name,
+    status: answer.status,
+    body: name === 'FunctionsHttpError' ? await bodyOf(answer) : {},
+  };
+}
 
 /** What the local bridge adapter throws up when nothing listens where the bridge should be. */
 export const BRIDGE_UNREACHABLE = 'BridgeUnreachableError';
@@ -34,25 +60,18 @@ export async function mapFunctionFailure<E extends string = never>(
   error: unknown,
   codes?: readonly E[],
 ): Promise<{ error: E | 'network' | 'unknown'; scope?: BudgetScope }> {
-  const { name, context } = (typeof error === 'object' && error ? error : {}) as FunctionError;
   const known = (code: unknown) => codes?.find((candidate) => candidate === code);
+  const failed = await functionFailure(error);
+  if (failed === 'network') return { error: 'network' };
+  const { name, status, body } = failed;
   if (name === BRIDGE_UNREACHABLE) return { error: known('bridge_down') ?? 'network' };
-  if (error instanceof TypeError || name === 'FunctionsFetchError') return { error: 'network' };
-  const down = known('unavailable') ?? 'unknown';
-  if (name === 'FunctionsRelayError') return { error: down };
-  if (name !== 'FunctionsHttpError') return { error: 'unknown' };
-  let body: { error?: unknown; scope?: unknown } | null | undefined;
-  try {
-    body = (await (context as { json: () => Promise<unknown> }).json()) as typeof body;
-  } catch {
-    // No context, no reader or a body that is not JSON: there is no code.
-  }
-  const code = known(body?.error);
+  const code = known(body.error);
   if (code === undefined) {
-    const { status } = (context ?? {}) as { status?: unknown };
-    return { error: GATEWAY_DOWN.includes(status as number) ? down : 'unknown' };
+    const isDown =
+      name === 'FunctionsRelayError' ||
+      (name === 'FunctionsHttpError' && GATEWAY_DOWN.some((down) => down === status));
+    return { error: (isDown ? known('unavailable') : undefined) ?? 'unknown' };
   }
-  // Stryker disable next-line OptionalChaining: a known code means the body was read, so it is never null here
-  const scope = SCOPES.find((candidate) => candidate === body?.scope);
+  const scope = SCOPES.find((candidate) => candidate === body.scope);
   return scope === undefined ? { error: code } : { error: code, scope };
 }

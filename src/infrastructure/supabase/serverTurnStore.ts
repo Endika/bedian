@@ -1,4 +1,4 @@
-import { isObject } from '../../domain/shared/schema';
+import { isObject, literal, readOrNull } from '../../domain/shared/schema';
 import { isUuid } from '../../server/ids';
 import type {
   AiGmMode,
@@ -60,23 +60,21 @@ async function read<T>(reply: Reply<T>): Promise<T | null> {
   return error ? failed() : data;
 }
 
-const PHASES: ReadonlySet<unknown> = new Set(['players', 'gm', 'companions']);
-const GM_STEPS: ReadonlySet<unknown> = new Set(['ai', 'review', 'person']);
+const readPhase = literal<TurnPosition['phase']>('players', 'gm', 'companions');
+const readGmStep = literal<NonNullable<TurnPosition['gmStep']>>('ai', 'review', 'person');
 
 function positionOf(value: unknown, busy: boolean): TurnPosition {
-  if (!isObject(value) || !PHASES.has(value.phase)) {
-    return failed();
-  }
+  if (!isObject(value)) return failed();
   const { gm_step: gmStep, retry_at: retryAt } = value;
   return {
-    phase: value.phase as TurnPosition['phase'],
-    gmStep: GM_STEPS.has(gmStep) ? (gmStep as 'ai') : null,
+    phase: readOrNull(readPhase, value.phase) ?? failed(),
+    gmStep: readOrNull(readGmStep, gmStep),
     retryAt: typeof retryAt === 'string' ? Date.parse(retryAt) : 0,
     busy,
   };
 }
 
-const COMBAT_KINDS: ReadonlySet<unknown> = new Set(['foe', 'answer', 'companion', 'close']);
+const readCombatKind = literal<CombatStepKind>('foe', 'answer', 'companion', 'close');
 
 /** The combat a step was handed out in; absent outside a combat, and refused if it is not exactly that. */
 function combatOf(value: unknown): ClaimedCombat | undefined {
@@ -85,8 +83,7 @@ function combatOf(value: unknown): ClaimedCombat | undefined {
     !isObject(value) ||
     !isUuid(value.combat_id) ||
     typeof value.round !== 'number' ||
-    typeof value.position !== 'number' ||
-    !COMBAT_KINDS.has(value.kind)
+    typeof value.position !== 'number'
   ) {
     return failed();
   }
@@ -94,7 +91,7 @@ function combatOf(value: unknown): ClaimedCombat | undefined {
     combatId: value.combat_id,
     round: value.round,
     position: value.position,
-    kind: value.kind as CombatStepKind,
+    kind: readOrNull(readCombatKind, value.kind) ?? failed(),
   };
 }
 

@@ -61,15 +61,10 @@ export function createServerAwardStore(api: ServerAwardApi): AwardStore {
         api.from('characters').select(OWNED_COLUMNS).eq('id', characterId).maybeSingle(),
       ]);
       if (seat.error || sheet.error) throw new Error('award sheet lookup failed');
-      const character = sheet.data && sheetCharacter(sheet.data);
-      if (seat.data === null || !character) return null;
-      const {
-        profile_id: profileId,
-        updated_at: updatedAt,
-        owner_id: ownerId,
-      } = sheet.data as SheetRow & {
-        owner_id: string;
-      };
+      if (seat.data === null || sheet.data === null) return null;
+      const character = sheetCharacter(sheet.data);
+      if (!character) return null;
+      const { profile_id: profileId, updated_at: updatedAt, owner_id: ownerId } = sheet.data;
       return { character, profileId, ownerId, updatedAt };
     },
 

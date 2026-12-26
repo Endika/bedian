@@ -28,7 +28,7 @@ import {
 import type { BoardRoute } from '../../application/shared/functionRoutes';
 import type { MoveReason } from '../../domain/board/MoveError';
 import { attempt, failure, mapBoardDeleteError, mapNetworkError } from './errors';
-import { codesOf } from './functionErrors';
+import { codesOf, functionFailure } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
@@ -103,26 +103,14 @@ const REASONS = codesOf<MoveReason>({
   too_far: true,
 });
 
-type FunctionError = { name?: unknown; context?: unknown };
-
 /** Reads the short code the function answers with, and for a refused move the rule and the step. */
 async function mapBoardError(error: unknown): Promise<BoardFailure> {
-  const { name, context } = (typeof error === 'object' && error ? error : {}) as FunctionError;
-  if (error instanceof TypeError || name === 'FunctionsFetchError') {
-    return { ok: false, error: 'network' };
-  }
-  if (name !== 'FunctionsHttpError') return { ok: false, error: 'unknown' };
-  let body: { error?: unknown } | null | undefined;
-  try {
-    body = (await (context as { json: () => Promise<unknown> }).json()) as typeof body;
-  } catch {
-    // No context, no reader or a body that is not JSON: there is no code.
-  }
-  const code = body?.error;
+  const failed = await functionFailure(error);
+  if (failed === 'network') return { ok: false, error: 'network' };
+  const { error: code, reason: given, step } = failed.body;
   if (code === 'move_refused') {
-    const { reason: given, step } = body as { reason?: unknown; step: number };
     const reason = REASONS.find((known) => known === given);
-    return reason && Number.isInteger(step) && step >= 0
+    return reason && typeof step === 'number' && Number.isInteger(step) && step >= 0
       ? { ok: false, error: 'move_refused', reason, step }
       : { ok: false, error: 'unknown' };
   }
