@@ -174,6 +174,20 @@ describe('who has got up since a fall the turns tell', () => {
   });
 });
 
+test('the notes of the session being played are told apart from the sessions before', () => {
+  expect(
+    renderSummaries([
+      { session: 1, text: 'one' },
+      { session: 2, text: 'two', playing: true },
+    ])
+      .split('\n')
+      .slice(2),
+  ).toStrictEqual([
+    'Session 1: "one"',
+    'Session 2, the one being played, until a while ago: "two"',
+  ]);
+});
+
 describe('the budget', () => {
   const turnsOf = (blocks: ReturnType<typeof buildContext>): string | undefined =>
     blocks.find((b) => b.content.startsWith('# Recent turns'))?.content;

@@ -20,6 +20,7 @@ import type { ServerRestApi } from '../infrastructure/supabase/serverRestStore.t
 import type { ServerRollsApi } from '../infrastructure/supabase/serverRollStore.ts';
 import type { ServerRoundApi } from '../infrastructure/supabase/serverRoundLog.ts';
 import type { ServerSearchApi } from '../infrastructure/supabase/serverSearchStore.ts';
+import type { ServerNotesApi } from '../infrastructure/supabase/serverSessionNotes.ts';
 import type { ServerSessionApi } from '../infrastructure/supabase/serverSessionSummaries.ts';
 import type { ServerStoryApi } from '../infrastructure/supabase/serverStoryLog.ts';
 import type { ServerTownsfolkApi } from '../infrastructure/supabase/serverTownsfolk.ts';
@@ -54,6 +55,7 @@ export type GmCompositionDeps = {
     ServerFightersApi &
     ServerVitalsApi &
     ServerSessionApi &
+    ServerNotesApi &
     ServerTrapApi &
     ServerSearchApi &
     ServerRestApi &
@@ -83,6 +85,8 @@ export type GmCompositionDeps = {
   /** The Auth API as the person with this JWT sees it. */
   authApiFor(jwt: string): AuthApi;
   allowedOrigin: string;
+  /** Keeps the host alive for a work that nobody waits for. */
+  background(work: Promise<void>): void;
   /** How long a step of the round belongs to whoever took it, before it counts as lost. */
   leaseSeconds: number;
   /** False when no model is wired (the game master is the unavailable one), so the round is never tried. */

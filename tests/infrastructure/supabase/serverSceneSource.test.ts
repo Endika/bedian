@@ -1236,16 +1236,15 @@ describe('the sessions before', () => {
     );
   });
 
-  test('reads the newest ready summaries for the game master, with its own version, once and apart', async () => {
+  test('reads the newest summaries for the game master, with its own version, once and apart', async () => {
     const { load, queries } = setup(withSessions([session(2), session(1)]));
     await load();
     expect(queries.filter(({ table }) => table === 'game_sessions')).toStrictEqual([
       {
         table: 'game_sessions',
         steps: [
-          ['select', 'number, summary, summary_gm'],
+          ['select', 'number, ended_at, summary, summary_gm, session_notes(text)'],
           ['eq', 'campaign_id', CAMPAIGN],
-          ['eq', 'summary_state', 'ready'],
           ['order', 'number', { ascending: false }],
           ['limit', 10],
         ],

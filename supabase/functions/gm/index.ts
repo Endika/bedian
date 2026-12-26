@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
-import { observing } from '../_runtime/observing.ts';
+import { background, observing } from '../_runtime/observing.ts';
 import { composeFoundReader } from '../_shared/src/composition/boardTraps.ts';
 import { composeCombatReader } from '../_shared/src/composition/combatReader.ts';
 import { composeGm } from '../_shared/src/composition/composeGm.ts';
@@ -40,6 +40,7 @@ import {
   createServerSceneSource,
 } from '../_shared/src/infrastructure/supabase/serverSceneSource.ts';
 import type { ServerSearchApi } from '../_shared/src/infrastructure/supabase/serverSearchStore.ts';
+import type { ServerNotesApi } from '../_shared/src/infrastructure/supabase/serverSessionNotes.ts';
 import type { ServerSessionApi } from '../_shared/src/infrastructure/supabase/serverSessionSummaries.ts';
 import type { ServerStoryApi } from '../_shared/src/infrastructure/supabase/serverStoryLog.ts';
 import type { ServerTrapApi } from '../_shared/src/infrastructure/supabase/serverTrapStates.ts';
@@ -89,6 +90,7 @@ const admin = createClient(env.url, env.serviceRoleKey, noSession) as unknown as
   ServerFightersApi &
   ServerVitalsApi &
   ServerSessionApi &
+  ServerNotesApi &
   ServerTrapApi &
   ServerSearchApi &
   ServerRestApi &
@@ -205,6 +207,7 @@ Deno.serve(
         global: { headers: { Authorization: `Bearer ${jwt}` } },
       }).auth,
     allowedOrigin: env.allowedOrigin,
+    background,
     leaseSeconds: LEASE_SECONDS,
     modelConfigured,
   }),

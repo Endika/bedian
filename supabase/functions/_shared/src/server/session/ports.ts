@@ -47,3 +47,19 @@ export type SummaryLines<Line> = {
     reader: SummaryReader,
   ): Promise<readonly Line[]>;
 };
+
+/** The work of adding to the notes of the open session the lines from `fromSeq` to `toSeq`, both included. */
+export type NotesClaim = {
+  leaseId: string;
+  sessionId: string;
+  notes: string;
+  fromSeq: number;
+  toSeq: number;
+};
+
+export type NotesStore = {
+  /** Takes the work for `leaseSeconds` when enough was said since the last notes; null when there is nothing to do. */
+  claim(campaignId: string, leaseSeconds: number): Promise<NotesClaim | null>;
+  /** Writes the notes, unless the lease is no longer the one held. */
+  finish(claim: NotesClaim, text: string): Promise<void>;
+};

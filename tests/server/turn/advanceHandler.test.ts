@@ -41,6 +41,22 @@ describe('the request', () => {
   });
 });
 
+describe('the notes of the session', () => {
+  test('are asked for the owner once the game master has played', async () => {
+    const { handler, noted } = setup();
+    await handler('u1', body);
+    expect(noted).toStrictEqual([[OWNER, CAMPAIGN]]);
+  });
+
+  test('are left for later when the step failed or was of a companion', async () => {
+    const failed = setup({ sceneThrows: true });
+    await failed.handler('u1', body);
+    const companion = setup({ claim: companionClaim, steps: [{ narration: say('Voy.') }] });
+    await companion.handler('u1', body);
+    expect([failed.noted, companion.noted]).toStrictEqual([[], []]);
+  });
+});
+
 describe('when there is no step', () => {
   test('says none and reads where the round stands', async () => {
     const { handler, turns, requests } = setup({ claim: null, position: position() });
@@ -140,7 +156,7 @@ describe('the townsfolk', () => {
   test('walk before the game master reads the scene, so that it narrates where they stand', async () => {
     const { handler, trace, walked } = setup({ steps: [{ narration: say('Pasa la ronda.') }] });
     await handler('u1', body);
-    expect(trace).toStrictEqual(['walk', 'scene']);
+    expect(trace).toStrictEqual(['walk', 'scene', 'notes']);
     expect(walked).toStrictEqual([BOARD_ID]);
   });
 

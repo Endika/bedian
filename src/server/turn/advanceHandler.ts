@@ -46,6 +46,8 @@ export type AdvanceDeps<Tool extends { name: string }> = {
   combat: AiCombat;
   /** Walks the townsfolk of a board for the answer the step gives; it throws when it cannot. */
   walkAmbient(boardId: string): Promise<void>;
+  /** Has the notes of the session brought up to date, on their own: the step does not wait for them. */
+  takeNotes(ownerId: string, campaignId: string): void;
   /** The deps of a turn whose rolls are written as the actor. */
   gm(actor: StepActor): GmTurnHandlerDeps<Tool>;
   companion(actor: StepActor): CompanionTurnPlayDeps<Tool>;
@@ -329,6 +331,7 @@ export function createAdvanceHandler<Tool extends { name: string }>(deps: Advanc
       (combat?.kind === 'foe' || combat?.kind === 'companion' || ended);
     if (combat && playedTheTurn) await passTurn(campaignId, combat);
     const settled = await settleNewCombat(campaignId, claim);
+    if (claim.step === 'gm' && outcome.ok) deps.takeNotes(claim.ownerId, campaignId);
     return answer(ranOf(claim), playedTheTurn || settled ? null : finished, campaignId);
   };
 }

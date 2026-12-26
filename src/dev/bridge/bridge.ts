@@ -155,6 +155,7 @@ export async function startBridge(deps: BridgeDeps): Promise<{
         }) as { auth: AuthApi }
       ).auth,
     allowedOrigin: DEV_ORIGINS[0] as string,
+    background: () => {},
     leaseSeconds: BRIDGE_LEASE_SECONDS,
     modelConfigured: true,
   });
