@@ -16,7 +16,7 @@ import {
   where,
   whole,
 } from '../../domain/shared/schema';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, LoadedBoard } from '../board/ports';
 import { uuid } from '../body';
 import { areaTemplate, MAX_DC, MAX_TARGETS, plainDamage, shortName, slug } from './actBody';
 import type { CombatRoller } from './combatRoller';
@@ -113,7 +113,7 @@ export function reaches(
 }
 
 export type LastingDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   roller: CombatRoller;

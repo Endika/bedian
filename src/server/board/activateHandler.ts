@@ -1,13 +1,13 @@
 import { boardOfGm } from './boardAccess';
 import { parseActivateBody } from './boardBody';
-import type { BoardActivator, BoardStore, CampaignRoles } from './ports';
+import type { BoardActivator, BoardReader, CampaignRoles } from './ports';
 
 export type ActivateError = 'invalid_request' | 'board_not_found' | 'unavailable';
 
 export type ActivateReply = { ok: true; boardId: string } | { ok: false; error: ActivateError };
 
 export type ActivateHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader;
   roles: CampaignRoles;
   activator: BoardActivator;
 };

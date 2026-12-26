@@ -1,7 +1,7 @@
 // Generated from src/server/board/secretActHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { looksForParty } from '../../domain/board/BoardToken.ts';
 import { parseSecretActBody } from './boardBody.ts';
-import type { BoardStore, CampaignRoles, TrapStates } from './ports.ts';
+import type { BoardReader, CampaignRoles, TrapStates } from './ports.ts';
 import { pendingOf, type TrapFinisher } from './trapFinish.ts';
 
 export type SecretActError =
@@ -10,7 +10,7 @@ export type SecretActError =
 export type SecretActReply = { ok: true } | { ok: false; error: SecretActError };
 
 export type SecretActHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader;
   roles: CampaignRoles;
   states: TrapStates;
   finish: TrapFinisher;

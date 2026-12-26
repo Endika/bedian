@@ -172,8 +172,12 @@ export type Transfer = {
 export type TransferResult =
   { ok: true; fromVersion: number; toVersion: number } | { ok: false; error: WriteFailure };
 
-export type BoardStore = {
+export type BoardReader = {
   load(boardId: string): Promise<LoadedBoard | null>;
+};
+
+/** What the party remembers of a board. */
+export type FogStore = {
   /**
    * What the party has ever seen of a board, for a map of that size: an empty memory when nothing is
    * stored or what is stored is for a map of another size.
@@ -184,6 +188,14 @@ export type BoardStore = {
    * `'unreadable'` instead of empty, so that a write which replaces the memory never wipes it.
    */
   readFog(boardId: string, width: number, height: number): Promise<FogMemory | 'unreadable'>;
+  /**
+   * Replaces what the party remembers of the board with `explored` (this one may forget, where every
+   * sight only adds), in one step and only if the board is still at `version`.
+   */
+  saveFog(boardId: string, explored: FogMemory, version: number): Promise<WriteResult>;
+};
+
+export type TokenWalker = {
   /**
    * Puts a token on a cell and records what the party sees from there, in one step and only if the
    * board is still at `version`; answers the new version. With `spend`, the feet are taken from the turn
@@ -205,13 +217,14 @@ export type BoardStore = {
     doors?: RevealedMap,
     secrets?: WalkSecrets,
   ): Promise<MoveWriteResult>;
+};
+
+export type MarkReader = {
   /** What the tokens of a board have noticed of what the map hides, found or not. */
   marksOf(boardId: string): Promise<StoredMark[]>;
-  /**
-   * Replaces what the party remembers of the board with `explored` (this one may forget, where every
-   * sight only adds), in one step and only if the board is still at `version`.
-   */
-  saveFog(boardId: string, explored: FogMemory, version: number): Promise<WriteResult>;
+};
+
+export type MapWriter = {
   /**
    * Replaces the whole map and what players are shown of it, and records what the party sees with
    * the doors as they are now, in one step and only if the board is still at `version`.
@@ -223,6 +236,10 @@ export type BoardStore = {
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
+};
+
+/** Which tokens stand on a board: those that come, go or change of board. */
+export type TokenPlacement = {
   /**
    * Adds the tokens and records what the party sees with them there, in one step, with one move of the
    * version, and only if the board is still at `version`: all of them go on or none does. They are
@@ -258,27 +275,31 @@ export type BoardStore = {
     sight: Sight,
   ): Promise<WriteResult>;
   /**
-   * Puts the cover of the token on it, or takes it off when it has none, in one step with one move of the
-   * version and only if the board is still at `version`. What players read of the token becomes its
-   * shown face; the truth is kept where they cannot read it, or dropped when there is no cover.
+   * Moves tokens from one board of a campaign to another and records what the party sees of both, in one
+   * step with one move of each version and only if both boards are still at the version they were read at:
+   * the tokens keep their ids, so everything that belongs to a token goes with it.
    */
-  coverToken(
+  transferTokens(transfer: Transfer): Promise<TransferResult>;
+};
+
+/** What is changed of a token that stays where it is. */
+export type TokenWriter = {
+  /**
+   * Writes the side, the label, the owner, the hidden flag, the hit points, the conditions and the exhaustion of a token, and records what the party
+   * sees, in one step and only if the board is still at `version`.
+   */
+  patchToken(
     boardId: string,
     token: BoardToken,
     version: number,
     sight: Sight,
   ): Promise<WriteResult>;
   /**
-   * Moves tokens from one board of a campaign to another and records what the party sees of both, in one
-   * step with one move of each version and only if both boards are still at the version they were read at:
-   * the tokens keep their ids, so everything that belongs to a token goes with it.
+   * Puts the cover of the token on it, or takes it off when it has none, in one step with one move of the
+   * version and only if the board is still at `version`. What players read of the token becomes its
+   * shown face; the truth is kept where they cannot read it, or dropped when there is no cover.
    */
-  transferTokens(transfer: Transfer): Promise<TransferResult>;
-  /**
-   * Writes the side, the label, the owner, the hidden flag, the hit points, the conditions and the exhaustion of a token, and records what the party
-   * sees, in one step and only if the board is still at `version`.
-   */
-  patchToken(
+  coverToken(
     boardId: string,
     token: BoardToken,
     version: number,
@@ -301,6 +322,15 @@ export type BoardStore = {
     version: number,
   ): Promise<WriteResult>;
 };
+
+/** Everything the boards are kept with. Whoever uses them asks only for the part it needs. */
+export type BoardStore = BoardReader &
+  FogStore &
+  TokenWalker &
+  MarkReader &
+  MapWriter &
+  TokenPlacement &
+  TokenWriter;
 
 export type WalkStore = {
   /** Where the wanderers of a board were put and the cell their walk left them on. */

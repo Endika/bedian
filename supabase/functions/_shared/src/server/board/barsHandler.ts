@@ -3,7 +3,7 @@ import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import { sameBars } from '../../domain/board/tokenBars.ts';
 import { parseBarsBody } from './boardBody.ts';
 import { tokensFor } from './playerView.ts';
-import type { BoardStore, CampaignRoles } from './ports.ts';
+import type { BoardReader, CampaignRoles, TokenWriter } from './ports.ts';
 import { type ControlError, controlledToken, WRITE_ERRORS } from './tokenControl.ts';
 
 export type BarsError = ControlError | 'invalid_request' | 'unavailable';
@@ -12,7 +12,7 @@ export type BarsReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: BarsError };
 
 export type BarsHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
 };
 

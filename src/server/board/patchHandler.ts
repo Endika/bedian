@@ -4,7 +4,13 @@ import { statusOf } from '../../domain/board/vitalStatus';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { loadBoardForGm } from './boardAccess';
 import { type HitPointsChange, parsePatchBody } from './boardBody';
-import type { BoardStore, CampaignRoles, ConditionCatalog, PartyVitals } from './ports';
+import type {
+  BoardReader,
+  CampaignRoles,
+  ConditionCatalog,
+  PartyVitals,
+  TokenWriter,
+} from './ports';
 import { observe } from './sight';
 import { WRITE_ERRORS } from './tokenControl';
 
@@ -21,7 +27,7 @@ export type PatchReply =
   { ok: true; version: number; tokens: BoardToken[] } | { ok: false; error: PatchError };
 
 export type PatchHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenWriter;
   roles: CampaignRoles;
   /** Where a character's hit points are written, which is its sheet; without it they cannot be changed. */
   vitals?: PartyVitals;

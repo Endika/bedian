@@ -5,7 +5,7 @@ import { freeCellsAround } from '../../domain/board/copyCells.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parseCopyBody } from './boardBody.ts';
-import type { BoardStore, CampaignRoles, PlaceFailure } from './ports.ts';
+import type { BoardReader, CampaignRoles, PlaceFailure, TokenPlacement } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type CopyError =
@@ -22,7 +22,7 @@ export type CopyReply =
   | { ok: false; error: CopyError };
 
 export type CopyHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */
   visionFor(profileId: string): VisionPolicy | null;

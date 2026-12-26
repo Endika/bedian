@@ -1,6 +1,6 @@
 import type { Sha256 } from '../../domain/dice/commitment';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
-import type { BoardStore, ConditionCatalog } from '../board/ports';
+import type { BoardReader, ConditionCatalog } from '../board/ports';
 import type { EventActor } from '../gamelog/ports';
 import type { CombatRoller } from './combatRoller';
 import { type EffectError, type EffectRequest, type EffectResult, planEffect } from './effectPlan';
@@ -15,7 +15,7 @@ export type EffectReply =
     };
 
 export type EffectDeps = {
-  store: BoardStore;
+  store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
   conditions: ConditionCatalog;

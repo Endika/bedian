@@ -1,6 +1,6 @@
 import { looksForParty } from '../../domain/board/BoardToken';
 import { parseSecretActBody } from './boardBody';
-import type { BoardStore, CampaignRoles, TrapStates } from './ports';
+import type { BoardReader, CampaignRoles, TrapStates } from './ports';
 import { pendingOf, type TrapFinisher } from './trapFinish';
 
 export type SecretActError =
@@ -9,7 +9,7 @@ export type SecretActError =
 export type SecretActReply = { ok: true } | { ok: false; error: SecretActError };
 
 export type SecretActHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader;
   roles: CampaignRoles;
   states: TrapStates;
   finish: TrapFinisher;

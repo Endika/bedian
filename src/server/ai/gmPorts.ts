@@ -1,6 +1,6 @@
 import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger';
 import type { GmMode } from '../../domain/campaign/tableSettings';
-import type { BoardStore, CampaignRoles } from '../board/ports';
+import type { BoardReader, CampaignRoles } from '../board/ports';
 import type { BudgetLimits } from './budget';
 import type { Clock, SpendReserver } from './ports';
 
@@ -115,7 +115,7 @@ export type GmTurnDeps<Tool extends { name: string }> = {
   spokeEvents(blocks: readonly NarrationBlock[]): SpokeEvent[];
   validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
   scenes: SceneSource;
-  boards: BoardStore;
+  boards: BoardReader;
   roles: CampaignRoles;
   /** Books the spend of each model call before it is made. */
   reserver: SpendReserver;

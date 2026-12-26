@@ -4,7 +4,7 @@ import { type PersonOfStory, peopleToPlace } from '../../domain/board/encounter/
 import { type PlacedPiece, pieceToken, placeCast } from '../../domain/board/encounter/placePieces.ts';
 import type { DossierFoe } from '../../domain/campaign/dossier/Dossier.ts';
 import type { PlaceManyReply } from './placeManyHandler.ts';
-import type { BoardStore } from './ports.ts';
+import type { BoardReader } from './ports.ts';
 
 /** How many foes, which stand hidden, and how many people were put on the board, with how many of each are missing from it. */
 export type PreparedPlace = {
@@ -15,7 +15,7 @@ export type PreparedPlace = {
 };
 
 export type PlacePreparerDeps = {
-  boards: Pick<BoardStore, 'load'>;
+  boards: BoardReader;
   /** The creatures of the bestiary of a rule profile; none for a profile this server does not know. */
   creaturesOf(profileId: string): Promise<readonly Creature[]>;
   /** The use case that puts several tokens on a board. */

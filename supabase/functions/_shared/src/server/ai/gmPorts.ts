@@ -1,7 +1,7 @@
 // Generated from src/server/ai/gmPorts.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { PriceTable, TokenUsage } from '../../domain/ai/CostLedger.ts';
 import type { GmMode } from '../../domain/campaign/tableSettings.ts';
-import type { BoardStore, CampaignRoles } from '../board/ports.ts';
+import type { BoardReader, CampaignRoles } from '../board/ports.ts';
 import type { BudgetLimits } from './budget.ts';
 import type { Clock, SpendReserver } from './ports.ts';
 
@@ -116,7 +116,7 @@ export type GmTurnDeps<Tool extends { name: string }> = {
   spokeEvents(blocks: readonly NarrationBlock[]): SpokeEvent[];
   validateToolCall(call: RawToolCall, catalogue: readonly Tool[]): ToolCallVerdict;
   scenes: SceneSource;
-  boards: BoardStore;
+  boards: BoardReader;
   roles: CampaignRoles;
   /** Books the spend of each model call before it is made. */
   reserver: SpendReserver;

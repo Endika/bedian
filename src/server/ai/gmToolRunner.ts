@@ -1,5 +1,5 @@
 import type { PatchReply } from '../board/patchHandler';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, LoadedBoard } from '../board/ports';
 import type { SearchReply } from '../board/searchHandler';
 import type { AiCombat } from '../combat/aiCombat';
 import { isFoeInSight } from '../combat/foesInSight';
@@ -22,7 +22,7 @@ export type ToolRunnerDeps = MoveToolDeps &
   SpawnToolDeps &
   RollToolDeps &
   CallKeyDeps & {
-    boards: BoardStore;
+    boards: BoardReader;
     /** The use case that changes a token, which shows a hidden one. */
     patch(userId: string, body: unknown): Promise<PatchReply>;
     /** A search on purpose with a token of the board, as the seat that plays this runner; the same key is the same search. */

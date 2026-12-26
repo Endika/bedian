@@ -1,6 +1,6 @@
 import { loadBoardForGm } from './boardAccess';
 import { parseAmbientBody } from './boardBody';
-import type { BoardStore, CampaignRoles, LoadedBoard, WriteResult } from './ports';
+import type { BoardReader, CampaignRoles, LoadedBoard, WriteResult } from './ports';
 import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type AmbientError =
@@ -9,7 +9,7 @@ export type AmbientError =
 export type AmbientReply = { ok: true; version: number } | { ok: false; error: AmbientError };
 
 export type AmbientHandlerDeps = {
-  store: Pick<BoardStore, 'load'>;
+  store: BoardReader;
   roles: CampaignRoles;
   /** Walks the townsfolk of a loaded board; `again` walks them although the answer of the turn was walked for. */
   walk(board: LoadedBoard, again: boolean): Promise<WriteResult>;
