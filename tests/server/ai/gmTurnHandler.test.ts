@@ -966,10 +966,11 @@ describe('a table with a copilot', () => {
     });
 
     test('twice is invalid_reply after two calls to the model, both booked and settled', async () => {
+      const lonely = [{ kind: 'speech', speakerId: 'nobody', text: 'Hola.' }];
       const { handler, requests, proposals, queries, inserted } = copilot({
         steps: [
-          { narration: spider, toolCalls: [move('a', T1, 3, 1)] },
-          { narration: spider, toolCalls: [move('b', T1, 3, 1)] },
+          { narration: lonely, toolCalls: [move('a', T1, 3, 1)] },
+          { narration: lonely, toolCalls: [move('b', T1, 3, 1)] },
           { narration: say('Never asked.') },
         ],
       });
@@ -978,6 +979,31 @@ describe('a table with a copilot', () => {
       expect(queries).toHaveLength(2);
       expect(inserted).toHaveLength(2);
       expect(proposals.kept).toHaveLength(0);
+    });
+
+    test('twice is invalid_reply when what is told is not even a list', async () => {
+      const { handler, requests } = copilot({
+        steps: [{ narration: 'Hola.' }, { narration: 'Hola.' }],
+      });
+      expect(await handler(GM, body())).toStrictEqual({ ok: false, error: 'invalid_reply' });
+      expect(requests).toHaveLength(2);
+    });
+
+    test('twice leaves out only what is wrong, and proposes the rest', async () => {
+      const mixed = [
+        { kind: 'narration', text: 'La araña baja.' },
+        { kind: 'speech', speakerId: 'nobody', text: 'Hola.' },
+        { kind: 'narration', text: 'Se detiene.' },
+      ];
+      const { handler, requests, proposals } = copilot({
+        steps: [{ narration: mixed }, { narration: mixed }],
+      });
+      proposed(await handler(GM, body()));
+      expect(requests).toHaveLength(2);
+      expect(proposals.kept[0]?.blocks).toStrictEqual([
+        { kind: 'narration', text: 'La araña baja.' },
+        { kind: 'narration', text: 'Se detiene.' },
+      ]);
     });
   });
 });
