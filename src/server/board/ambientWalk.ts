@@ -2,6 +2,7 @@ import type { AmbientScript } from '../../domain/ambient/AmbientScript';
 import { planWalks } from '../../domain/ambient/planWalks';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { scriptsOn } from './localScripts';
 import type { BoardReader, LoadedBoard, Townsfolk, WalkStore, WriteResult } from './ports';
 import { observe } from './sight';
@@ -12,10 +13,8 @@ export type BoardWalkerDeps = {
   scripts: readonly AmbientScript[];
   /** The people of the campaign, who do what their own scripts say. */
   townsfolk: Pick<Townsfolk, 'ofCampaign'>;
-  /** How a rule profile prices movement, or null for a profile this server does not know. */
-  movementFor(profileId: string): MovementPolicy | null;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  movementFor: ByProfile<MovementPolicy>;
+  visionFor: ByProfile<VisionPolicy>;
 };
 
 export type AmbientWalkDeps = BoardWalkerDeps & { boards: BoardReader };

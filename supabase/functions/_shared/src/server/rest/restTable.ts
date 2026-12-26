@@ -2,6 +2,7 @@
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { NeedsPolicy, NeedsRules } from '../../domain/mechanics/NeedsPolicy.ts';
 import type { RestPolicy } from '../../domain/mechanics/RestPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
 import type {
@@ -32,10 +33,8 @@ export type RestError =
 
 /** The rules a table may play by. */
 type RulesDeps = {
-  /** How a rule profile lets a creature rest, or null for a profile this server does not know. */
-  restFor(profileId: string): RestPolicy | null;
-  /** How a rule profile makes hunger and thirst tell, or null for a profile this server does not know. */
-  needsFor(profileId: string): NeedsPolicy | null;
+  restFor: ByProfile<RestPolicy>;
+  needsFor: ByProfile<NeedsPolicy>;
 };
 
 /** What it takes to read a table as a rest sees it, for a person who may. */

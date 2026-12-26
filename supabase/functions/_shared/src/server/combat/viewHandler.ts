@@ -3,6 +3,7 @@ import { type BoardToken, isShownToPlayers, shownFace } from '../../domain/board
 import type { TokenSide } from '../../domain/board/GridMap.ts';
 import type { TurnResources } from '../../domain/combat/CombatBrief.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, CampaignRoles, SeatHolders } from '../board/ports.ts';
 import { isUuid } from '../ids.ts';
 import { parseViewBody } from './combatBody.ts';
@@ -49,8 +50,7 @@ export type ViewHandlerDeps = {
   seats: SeatHolders;
   combats: CombatStore;
   fighters: Fighters;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
 };
 
 const unseen = (slot: Slot, current: boolean): CombatEntry => ({

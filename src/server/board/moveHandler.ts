@@ -9,6 +9,7 @@ import { revealFoundDoors } from '../../domain/board/secrets/revealFoundDoors';
 import { validateMove } from '../../domain/board/validateMove';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { parseMoveBody } from './boardBody';
 import { createWalkTraps } from './moveTraps';
 import { createNoticing, type NoticeDeps } from './noticing';
@@ -72,10 +73,8 @@ export type MoveOutcome =
 export type MoveHandlerDeps = {
   store: BoardReader & MarkReader & TokenWalker;
   roles: CampaignRoles;
-  /** How a rule profile prices movement, or null for a profile this server does not know. */
-  movementFor(profileId: string): MovementPolicy | null;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  movementFor: ByProfile<MovementPolicy>;
+  visionFor: ByProfile<VisionPolicy>;
   /** Where a token stands in the combat of its board; without it a move never meets one. */
   turns?: CombatTurns;
   /** Without it a move notices nothing. */

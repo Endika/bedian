@@ -1,12 +1,12 @@
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy';
+import type { ByProfile } from '../ByProfile';
 import type { CombatTurns } from '../board/ports';
 import type { CombatStore } from './ports';
 import { isUp } from './standing';
 
 export type BoardTurnsDeps = {
   combats: CombatStore;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
 };
 
 /**

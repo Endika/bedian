@@ -1,6 +1,7 @@
 // Generated from src/server/board/placeHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import { loadBoardForGm } from './boardAccess.ts';
 import { parsePlaceBody } from './boardBody.ts';
 import { makeNewTokens } from './newTokens.ts';
@@ -35,8 +36,7 @@ export type PlaceHandlerDeps = {
   roles: CampaignRoles;
   roster: CastRoster;
   bestiary: Bestiary;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The slugs of the ambient scripts a token may carry. */
   ambientScripts: ReadonlySet<string>;
   /** The id of a token that is new. */

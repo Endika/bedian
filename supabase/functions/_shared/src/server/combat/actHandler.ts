@@ -3,6 +3,7 @@ import { isShownToPlayers } from '../../domain/board/BoardToken.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import { cellsSeenNow } from '../board/sight.ts';
 import type { EventActor } from '../gamelog/ports.ts';
@@ -35,10 +36,8 @@ export type ActCoreDeps = {
   fighters: Fighters;
   flow: TurnFlow;
   roller: CombatRoller;
-  /** How a rule profile plays a fight, or null for a profile this server does not know. */
-  combatFor(profileId: string): CombatPolicy | null;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
+  visionFor: ByProfile<VisionPolicy>;
   sha256: Sha256;
 };
 

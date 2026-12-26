@@ -13,6 +13,7 @@ import {
 import { NO_BARS } from '../../domain/board/tokenBars';
 import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../domain/board/tokenConditions';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
+import type { ByProfile } from '../ByProfile';
 import { parseCreateBody } from './boardBody';
 import { projectMapForPlayers } from './playerView';
 import type {
@@ -42,8 +43,7 @@ export type CreateHandlerDeps = {
   library: MapLibrary;
   townsfolk: Pick<Townsfolk, 'ofMap'>;
   profiles: CampaignProfiles;
-  /** How a rule profile turns light into sight, or null for a profile this server does not know. */
-  visionFor(profileId: string): VisionPolicy | null;
+  visionFor: ByProfile<VisionPolicy>;
   /** The id of a token that is new: the ones of the library map are not kept, as it may make many boards. */
   newId(): string;
 };

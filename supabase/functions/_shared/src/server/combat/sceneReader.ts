@@ -14,6 +14,7 @@ import type {
   CombatBrief,
 } from '../../domain/combat/CombatBrief.ts';
 import type { CombatPolicy } from '../../domain/mechanics/CombatPolicy.ts';
+import type { ByProfile } from '../ByProfile.ts';
 import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import type { CombatantRow, CombatStore, Fighter, Fighters } from './ports.ts';
 import { clearLine } from './reach.ts';
@@ -37,7 +38,7 @@ export type CombatReaderDeps = {
   store: BoardReader;
   combats: CombatStore;
   fighters: Fighters;
-  combatFor(profileId: string): CombatPolicy | null;
+  combatFor: ByProfile<CombatPolicy>;
 };
 
 /** The combat moved between the two reads of it: the order and the rows are not of the same turn. */
