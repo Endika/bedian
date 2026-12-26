@@ -85,6 +85,13 @@ describe('validating narration', () => {
     });
   });
 
+  test('drops the soft hyphens, which a word is written with and nobody sees', () => {
+    expect(validateNarration([{ kind: 'narration', text: 'asin\u00ADte' }], SCENE)).toStrictEqual({
+      ok: true,
+      blocks: [{ kind: 'narration', text: 'asinte' }],
+    });
+  });
+
   test('refuses a text that names a tool', () => {
     const text = 'Sorne necesita lanzarlo con cast_spell.';
     const refused = {
