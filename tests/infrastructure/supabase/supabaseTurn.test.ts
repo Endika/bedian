@@ -84,17 +84,6 @@ describe('read', () => {
     });
   });
 
-  test.each(['42P01'])(
-    'a database that does not have the table yet (%s) is not ready',
-    async (code) => {
-      const { api } = fakeApi({ table: { error: { code } } });
-      expect(await createSupabaseTurn(api).read(CAMPAIGN)).toStrictEqual({
-        ok: false,
-        error: 'not_ready',
-      });
-    },
-  );
-
   test('any other failure is told by what it is, and a thrown one too', async () => {
     const failing = fakeApi({ table: { error: { code: '500' } } });
     expect(await createSupabaseTurn(failing.api).read(CAMPAIGN)).toStrictEqual({

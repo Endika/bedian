@@ -10,7 +10,16 @@ import {
   summaryNotice,
 } from '../../../src/application/table/sessions';
 
-const row = { id: 's1', number: 3, started_at: '2026-12-19T20:00:00Z', ended_at: null };
+const row = {
+  id: 's1',
+  number: 3,
+  started_at: '2026-12-19T20:00:00Z',
+  ended_at: null,
+  summary: null,
+  summary_state: 'none',
+  summary_error: null,
+  summary_by_hand: false,
+};
 
 describe('sessionOf', () => {
   test('reads an open session and a closed one', () => {
@@ -31,13 +40,6 @@ describe('sessionOf', () => {
 
   test.each(['out_of_budget'])('knows the reason %s', (reason) => {
     expect(sessionOf({ ...row, summary_error: reason }).summaryReason).toBe(reason);
-  });
-
-  test('a server without the summaries yet leaves their fields out, and a null one has no reason', () => {
-    expect(sessionOf({ ...row, summary: null, summary_error: null })).toMatchObject({
-      summary: null,
-      summaryReason: null,
-    });
   });
 
   test.each([['null', null]])('refuses %s', (_name, value) => {
@@ -159,7 +161,6 @@ describe('summaryNotice', () => {
 
 test.each([
   ['forbidden', 'Solo quien dirige la mesa puede hacer esto con las sesiones.'],
-  ['not_ready', 'Las sesiones aún no están disponibles en este servidor.'],
   ['not_found', 'No encontramos esa sesión.'],
   ['invalid', 'Escribe algún texto, de 8000 caracteres como mucho.'],
   ['unavailable', 'El servidor no responde ahora mismo. Vuelve a intentarlo dentro de un rato.'],

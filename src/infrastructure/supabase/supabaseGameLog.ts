@@ -12,7 +12,6 @@ import type {
   GameLogGateway,
   GameLogResult,
 } from '../../application/gamelog/GameLogGateway';
-import { isObject } from '../../domain/shared/schema';
 import { codesOf, mapFunctionError } from './functionErrors';
 
 type Reply<T> = PromiseLike<{ data: T | null; error: unknown }>;
@@ -34,7 +33,7 @@ export type SupabaseGameLogApi = {
   from(table: 'game_events'): { select(columns: typeof EVENT_COLUMNS): Rows };
 };
 
-const CODES = codesOf<Exclude<GameLogError, 'not_ready'>>({
+const CODES = codesOf<GameLogError>({
   invalid_request: true,
   not_member: true,
   forbidden: true,
@@ -49,14 +48,6 @@ const failure = async (error: unknown): Promise<Failure> => ({
   ok: false,
   error: await mapFunctionError(error, CODES),
 });
-
-const NOT_READY: Failure = { ok: false, error: 'not_ready' };
-
-/** What the database says while the migration of the record is not live: the table or the function is not there. */
-const MISSING = ['PGRST202', 'PGRST205', '42P01'];
-
-const isMissing = (error: unknown): boolean =>
-  isObject(error) && MISSING.includes(String(error.code));
 
 type ExportFunction = 'export_game_events' | 'export_game_sessions' | 'export_character_wear';
 
@@ -77,8 +68,6 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
   const exportRows = (fn: ExportFunction) =>
     guarded<readonly object[]>(async () => {
       const { data, error } = await api.rpc(fn);
-      // Before the migration is live there is nothing to give, and that is not a failure.
-      if (isMissing(error)) return { ok: true as const, value: [] };
       if (error) return failure(error);
       return isRows(data) ? { ok: true as const, value: data } : UNKNOWN;
     });
@@ -89,7 +78,7 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
       const { data, error } = await (before === null ? query : query.lt('seq', before))
         .order('seq', { ascending: false })
         .limit(EVENT_PAGE_SIZE);
-      if (error) return isMissing(error) ? NOT_READY : failure(error);
+      if (error) return failure(error);
       const read = readRows(data);
       if (read === null) return UNKNOWN;
       return {
@@ -126,7 +115,7 @@ export function createSupabaseGameLog(api: SupabaseGameLogApi): GameLogGateway {
           .gt('seq', after)
           .order('seq', { ascending: true })
           .limit(NEWER_LIMIT);
-        if (error) return isMissing(error) ? NOT_READY : failure(error);
+        if (error) return failure(error);
         const read = readRows(data);
         if (read === null) return UNKNOWN;
         return { ok: true as const, value: { events: read.events, newest: read.last ?? after } };

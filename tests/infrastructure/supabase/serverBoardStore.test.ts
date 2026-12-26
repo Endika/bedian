@@ -221,7 +221,12 @@ describe('load', () => {
           {
             ...TOKEN,
             id: 't2',
-            token_secrets: { copy_of: 't1', real_label: null, real_side: null },
+            token_secrets: {
+              copy_of: 't1',
+              real_label: null,
+              real_side: null,
+              cover_portrait: null,
+            },
           },
         ],
         error: null,
@@ -775,7 +780,12 @@ describe('what players read of a disguised token', () => {
       ...TOKEN,
       label: 'La posadera',
       side: 'neutral',
-      token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe' },
+      token_secrets: {
+        copy_of: null,
+        real_label: 'Doppelganger',
+        real_side: 'foe',
+        cover_portrait: null,
+      },
     });
 
   test('is read as the truth with the cover apart: the row holds the cover', () => {
@@ -795,7 +805,7 @@ describe('what players read of a disguised token', () => {
   test('a secret that holds no disguise leaves the token as it is', () => {
     const plain = toToken({
       ...TOKEN,
-      token_secrets: { copy_of: 't0', real_label: null, real_side: null },
+      token_secrets: { copy_of: 't0', real_label: null, real_side: null, cover_portrait: null },
     });
     expect(plain).toMatchObject({ label: 'Ogro', side: 'foe', cover: null, copyOf: 't0' });
   });

@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks';
 import type { RestPreview } from '../../../application/rest/RestGateway';
-import { knowsShort, type RestOutlook } from '../../../application/rest/restForm';
+import type { RestOutlook } from '../../../application/rest/restForm';
 import {
   DEATH_CONFIRM,
   dayLabel,
@@ -64,13 +64,13 @@ function RestBody({ desk, read }: { desk: RestDesk; read: NonNullable<RestDesk['
         <FoodAndWater desk={desk} needs={needs} nameOf={nameIn(preview)} />
       ) : null}
       {asked.full && sleep !== null ? <SleepSaves desk={desk} sleep={sleep} /> : null}
-      {knowsShort(preview) && !asked.journeying ? (
+      {asked.journeying ? null : (
         <Tick
           label={INTERRUPTED_LABEL}
           checked={asked.interrupted}
           onChange={(interruptedOn) => change({ interruptedOn })}
         />
-      ) : null}
+      )}
       {outlook.risk === '' ? null : (
         <Tick
           danger
@@ -111,7 +111,7 @@ export function RestDialog({ campaignId, onRested, onCancel }: Props) {
           {REST_TITLE}
           {read === null ? '' : `: ${dayLabel(read.preview.day)}`}
         </h2>
-        {read !== null && knowsShort(read.preview) ? <RestPlan desk={desk} /> : null}
+        {read === null ? null : <RestPlan desk={desk} />}
         <p id="rest-body">{restIntro(asked.kind, asked.interrupted, asked.days)}</p>
         {read === null && desk.unread === null ? <p role="status">{REST_LOADING}</p> : null}
         <Problem text={desk.unread} />

@@ -23,6 +23,7 @@ import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
 import { createFakeRests } from '../../fakes/fakeRests';
 import { projectColumns } from '../../fakes/projectColumns';
+import { storedToken } from '../../fakes/storedToken';
 import { board, boardToken, table, visionFor } from '../../server/board/boardFixtures';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
@@ -53,23 +54,8 @@ const characterRow = (character: typeof brunilda) => {
   };
 };
 
-const tokenRow = (id: string, characterId: string, label: string): TokenRow => ({
-  id,
-  side: 'party',
-  owner_id: GM,
-  character_id: characterId,
-  x: 1,
-  y: 2,
-  size: 1,
-  category: 'medium',
-  label,
-  ambient_script: null,
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-});
+const tokenRow = (id: string, characterId: string, label: string) =>
+  storedToken({ id, owner_id: GM, character_id: characterId, label });
 
 type Reply = { data: unknown; error: { code?: string } | null };
 const ok = (data: unknown): Reply => ({ data, error: null });

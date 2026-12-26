@@ -58,8 +58,6 @@ describe('the people of a place', () => {
   test.each([
     [error('42501'), 'forbidden'],
     [error('23514'), 'invalid'],
-    [error('PGRST205'), 'not_ready'],
-    [error('42P01'), 'not_ready'],
     [error('XX000'), 'unknown'],
     [{ data: null, error: 'broken' }, 'unknown'],
     [new TypeError('Failed to fetch'), 'network'],
@@ -126,12 +124,9 @@ describe('the export of all of them', () => {
     ]);
   });
 
-  test.each([data(null), error('PGRST205')])(
-    'is empty when there is nothing (%o)',
-    async (reply) => {
-      expect(await towns(reply).gateway.exportMine()).toStrictEqual({ ok: true, value: [] });
-    },
-  );
+  test('is empty when there is nothing', async () => {
+    expect(await towns(data(null)).gateway.exportMine()).toStrictEqual({ ok: true, value: [] });
+  });
 
   test('says why it could not be', async () => {
     expect(await towns(error('XX000')).gateway.exportMine()).toStrictEqual({

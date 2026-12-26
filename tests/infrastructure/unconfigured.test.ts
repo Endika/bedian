@@ -47,7 +47,6 @@ test('the account adapter answers network to everything', async () => {
   const network = { ok: false, error: 'network' };
   expect(await account.getProfile('u')).toStrictEqual(network);
   expect(await account.updateDisplayName('u', 'n')).toStrictEqual(network);
-  expect(await account.getDieColor('u')).toStrictEqual(network);
   expect(await account.updateDieColor('u', 'azure')).toStrictEqual(network);
   expect(await account.deleteOwnAccount()).toStrictEqual(network);
   expect(await account.exportOwnData()).toStrictEqual(network);

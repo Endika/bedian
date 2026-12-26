@@ -6,10 +6,11 @@ import {
   createServerRestStore,
   type ServerRestApi,
 } from '../../../src/infrastructure/supabase/serverRestStore';
-import { type StoredTokenRow, TOKEN_COLUMNS } from '../../../src/infrastructure/supabase/tokenRow';
+import { TOKEN_COLUMNS } from '../../../src/infrastructure/supabase/tokenRow';
 import type { RestWrite, ShortRestWrite, SpendWrite } from '../../../src/server/rest/ports';
 import { full } from '../../application/ai/contextFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { storedToken } from '../../fakes/storedToken';
 
 const CAMPAIGN = 'c0000000-0000-4000-8000-000000000001';
 const BOARD_A = 'b0000000-0000-4000-8000-00000000000a';
@@ -44,28 +45,9 @@ const sheetRow = (
   return { id, profile_id: 'srd-5.2', schema_version: schemaVersion, data, updated_at: stamp };
 };
 
-const tokenRow = (
-  id: string,
-  boardId: string,
-  characterId: string | null,
-): StoredTokenRow & { board_id: string } => ({
-  id,
+const tokenRow = (id: string, boardId: string, characterId: string | null) => ({
+  ...storedToken({ id, character_id: characterId, y: 1, exhaustion: 2 }),
   board_id: boardId,
-  side: 'party',
-  owner_id: null,
-  character_id: characterId,
-  x: 1,
-  y: 1,
-  size: 1,
-  category: 'medium',
-  label: 'Aldara',
-  ambient_script: null,
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-  exhaustion: 2,
 });
 
 function setup(

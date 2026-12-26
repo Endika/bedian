@@ -1,6 +1,5 @@
 import type {
   AccountGateway,
-  DieColorResult,
   ExportResult,
   ProfileResult,
   Result,
@@ -8,7 +7,7 @@ import type {
 import { attempt as attemptOf, failure as failureOf, mapNetworkError } from './errors';
 import { mapFunctionError } from './functionErrors';
 
-type ProfileRow = { display_name: string; created_at: string };
+type ProfileRow = { display_name: string; created_at: string; die_color: string | null };
 
 export type SupabaseAccountApi = {
   auth: {
@@ -19,19 +18,11 @@ export type SupabaseAccountApi = {
     signOut(options: { scope: 'local' }): PromiseLike<{ error: unknown }>;
   };
   from(table: 'profiles'): {
-    select(columns: 'display_name, created_at'): {
+    select(columns: 'display_name, created_at, die_color'): {
       eq(
         column: 'id',
         value: string,
       ): { maybeSingle(): PromiseLike<{ data: ProfileRow | null; error: unknown }> };
-    };
-    select(columns: 'die_color'): {
-      eq(
-        column: 'id',
-        value: string,
-      ): {
-        maybeSingle(): PromiseLike<{ data: { die_color: string | null } | null; error: unknown }>;
-      };
     };
     update(values: { display_name: string } | { die_color: string | null }): {
       eq(column: 'id', value: string): PromiseLike<{ error: unknown }>;
@@ -55,22 +46,12 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
     attempt(async () => {
       const { data, error } = await api
         .from('profiles')
-        .select('display_name, created_at')
+        .select('display_name, created_at, die_color')
         .eq('id', userId)
         .maybeSingle();
       if (error || !data) return failure(error);
-      return { ok: true, profile: { displayName: data.display_name, createdAt: data.created_at } };
-    });
-
-  const readDieColor = (userId: string): Promise<DieColorResult> =>
-    attempt(async () => {
-      const { data, error } = await api
-        .from('profiles')
-        .select('die_color')
-        .eq('id', userId)
-        .maybeSingle();
-      if (error || !data) return failure(error);
-      return { ok: true, dieColor: data.die_color };
+      const { display_name: displayName, created_at: createdAt, die_color: dieColor } = data;
+      return { ok: true, profile: { displayName, createdAt, dieColor } };
     });
 
   return {
@@ -84,8 +65,6 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
           .eq('id', userId);
         return error ? failure(error) : { ok: true };
       }),
-
-    getDieColor: readDieColor,
 
     updateDieColor: (userId, dieColor): Promise<Result> =>
       attempt(async () => {
@@ -112,18 +91,14 @@ export function createSupabaseAccount(api: SupabaseAccountApi): AccountGateway {
       attempt(async () => {
         const { data, error } = await api.auth.getUser();
         if (error || !data.user) return failure(error);
-        const profile = await getProfile(data.user.id);
-        if (!profile.ok) return profile;
-        // Read apart and best effort: the export of the rest of the data does not depend on the colour.
-        const color = await readDieColor(data.user.id);
+        const found = await getProfile(data.user.id);
+        if (!found.ok) return found;
         return {
           ok: true,
           data: {
             userId: data.user.id,
             email: data.user.email ?? '',
-            displayName: profile.profile.displayName,
-            createdAt: profile.profile.createdAt,
-            dieColor: color.ok ? color.dieColor : null,
+            ...found.profile,
           },
         };
       }),

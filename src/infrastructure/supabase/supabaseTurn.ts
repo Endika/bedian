@@ -23,17 +23,11 @@ export type SupabaseTurnApi = {
   };
 };
 
-const CODES = codesOf<Exclude<TurnError, 'not_ready'>>({
+const CODES = codesOf<TurnError>({
   not_found: true,
   unavailable: true,
   bridge_down: true,
 });
-
-/** What the database says while the migration of the turn is not live: the table or the function is not there. */
-const MISSING = ['PGRST202', 'PGRST205', '42P01'];
-
-const isMissing = (error: unknown): boolean =>
-  isObject(error) && MISSING.includes(String(error.code));
 
 const ran = literal<Advanced['ran']>('gm', 'proposal', 'companion', 'none');
 const next = literal<Advanced['next']>('run', 'wait', 'idle', 'ask');
@@ -53,7 +47,7 @@ const UNKNOWN = { ok: false, error: 'unknown' } as const;
 export function createSupabaseTurn(api: SupabaseTurnApi): TurnGateway {
   const failed = async (error: unknown): Promise<TurnResult<never>> => ({
     ok: false,
-    error: isMissing(error) ? 'not_ready' : await mapFunctionError(error, CODES),
+    error: await mapFunctionError(error, CODES),
   });
 
   const guarded = async <T>(run: () => Promise<TurnResult<T>>): Promise<TurnResult<T>> => {

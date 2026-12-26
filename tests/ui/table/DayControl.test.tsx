@@ -23,7 +23,7 @@ const member = (over: Partial<RestMember> = {}): RestMember => ({
   temporaryHitPoints: null,
   exhaustion: { from: 2, to: 1 },
   dice: null,
-  short: null,
+  short: { starts: true, dice: [] },
   ...over,
 });
 
@@ -212,14 +212,6 @@ describe('the dialog of a short rest', () => {
       ],
     });
   const kind = (name: string) => screen.getByRole('radio', { name }) as HTMLInputElement;
-
-  test('is offered only when the server knows short rests', async () => {
-    mount(createFakeRest({ members: [member()] }));
-    await open();
-    await screen.findByText('Ana');
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('checkbox', { name: 'Los interrumpen' })).toBeNull();
-  });
 
   test('starts as a long rest, and says who may spend hit dice when it is a short one', async () => {
     mount(table());

@@ -14,6 +14,7 @@ import {
   makeLinkedDossier,
 } from '../domain/campaign/dossier/dossierFixtures';
 import { createFakeSpendReserver } from '../fakes/fakeSpendReserver';
+import { storedToken } from '../fakes/storedToken';
 import { noCreatures, noText } from '../server/ai/noDossier';
 
 const USER = 'd0000000-0000-4000-8000-000000000001';
@@ -49,24 +50,8 @@ const goTo = (placeId: string, companionIds?: string[]) => ({
   arguments: { placeId, ...(companionIds && { companionIds }) },
 });
 
-const tokenRow = (over: Record<string, unknown>) => ({
-  id: HERO,
-  side: 'party',
-  owner_id: USER,
-  character_id: null,
-  x: 1,
-  y: 1,
-  size: 1,
-  category: 'medium',
-  label: 'Aldara',
-  ambient_script: null,
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: true,
-  hidden: false,
-  ...over,
-});
+const tokenRow = (over: Parameters<typeof storedToken>[0]) =>
+  storedToken({ id: HERO, owner_id: USER, y: 1, ...over });
 
 const boardRow = (boardId: string, version: number) => ({
   id: boardId,

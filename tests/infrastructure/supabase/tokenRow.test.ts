@@ -4,25 +4,10 @@ import {
   toToken,
   toTokenRow,
 } from '../../../src/infrastructure/supabase/tokenRow';
+import { storedToken } from '../../fakes/storedToken';
 
-const row = (overrides: Partial<StoredTokenRow> = {}): StoredTokenRow => ({
-  id: 't1',
-  side: 'foe',
-  owner_id: null,
-  character_id: null,
-  x: 1,
-  y: 2,
-  size: 1,
-  category: 'medium',
-  label: 'Araña',
-  ambient_script: null,
-  speed_feet: 30,
-  darkvision_feet: 0,
-  light: null,
-  visible_to_party: false,
-  hidden: false,
-  ...overrides,
-});
+const row = (over: Partial<StoredTokenRow> = {}) =>
+  storedToken({ side: 'foe', label: 'Araña', visible_to_party: false, ...over });
 
 describe('the creature of a token', () => {
   test('is read from its row', () => {
@@ -33,21 +18,31 @@ describe('the creature of a token', () => {
   test('stays with the token whose row is a disguise: the secret changes the face and nothing else', () => {
     const disguised = toToken({
       ...row({ monster_id: 'doppelganger', label: 'Posadera', side: 'neutral' }),
-      token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe' },
+      token_secrets: {
+        copy_of: null,
+        real_label: 'Doppelganger',
+        real_side: 'foe',
+        cover_portrait: null,
+      },
     });
     expect(disguised).toMatchObject({ monsterId: 'doppelganger', label: 'Doppelganger' });
   });
 
-  test.each([['none in a database that keeps no pictures yet', {}, null]])(
-    'a disguise shows %s',
-    (_name, kept, portrait) => {
-      const token = toToken({
+  test('a disguise shows the face it was given, or none', () => {
+    const wearing = (portrait: string | null) =>
+      toToken({
         ...row({ label: 'Posadera', side: 'neutral' }),
-        token_secrets: { copy_of: null, real_label: 'Doppelganger', real_side: 'foe', ...kept },
-      });
-      expect(token.cover).toStrictEqual({ label: 'Posadera', side: 'neutral', portrait });
-    },
-  );
+        token_secrets: {
+          copy_of: null,
+          real_label: 'Doppelganger',
+          real_side: 'foe',
+          cover_portrait: portrait,
+        },
+      }).cover;
+    const cover = { label: 'Posadera', side: 'neutral' };
+    expect(wearing(null)).toStrictEqual({ ...cover, portrait: null });
+    expect(wearing('gente-tabernera')).toStrictEqual({ ...cover, portrait: 'gente-tabernera' });
+  });
 });
 
 describe('the hit points of a token', () => {
@@ -73,10 +68,9 @@ describe('the bars of a token', () => {
 });
 
 describe('how hard a token is to notice', () => {
-  test('is read from its row, and is none when the row has none or the database has no such column yet', () => {
+  test('is read from its row, and is none when the row has none', () => {
     expect(toToken(row({ notice_dc: 14 })).noticeDc).toBe(14);
     expect(toToken(row({ notice_dc: null })).noticeDc).toBeNull();
-    expect(toToken(row()).noticeDc).toBeNull();
   });
 });
 
@@ -102,14 +96,6 @@ describe('the conditions and death saves of a token', () => {
       conditions: ['prone'],
       exhaustion: 3,
       deathSaves: { successes: 1, failures: 2, stable: true },
-    });
-  });
-
-  test('are none in a row of a database that has no such columns yet', () => {
-    expect(toToken(row())).toMatchObject({
-      conditions: [],
-      exhaustion: 0,
-      deathSaves: { successes: 0, failures: 0, stable: false },
     });
   });
 });

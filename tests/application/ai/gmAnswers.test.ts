@@ -23,15 +23,15 @@ const answer = {
   refused: true,
 };
 
-test('a turn is read whole and strictly, but an older function does not say whether it was refused', () => {
+test('a turn is read whole and strictly, and was not refused when it does not say so', () => {
   expect(gmAnswerFromJson(answer)).toStrictEqual(answer);
   const ofData = (path: string) => path.startsWith('tools.0.data.');
   expect(tolerated(gmAnswerFromJson, answer).filter((path) => !ofData(path))).toStrictEqual([
     'refused?',
   ]);
   expect(takesMore(gmAnswerFromJson, answer)).toStrictEqual(['tools.0.data', 'tools.1.data']);
-  const { refused: _refused, ...older } = answer;
-  expect(gmAnswerFromJson(older)?.refused).toBe(false);
+  const { refused: _refused, ...accepted } = answer;
+  expect(gmAnswerFromJson(accepted)?.refused).toBe(false);
   expect(gmAnswerFromJson(null)).toBeNull();
 });
 

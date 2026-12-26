@@ -6,7 +6,7 @@ import {
   literal,
   mapped,
   nullable,
-  optional,
+  orNone,
   type Parser,
   reader,
   string,
@@ -23,9 +23,6 @@ import type {
   Spent,
 } from './RestGateway';
 
-/** For what an older server leaves out. */
-const sinceThen = <T>(parse: Parser<T>) => optional(parse, null);
-
 const diceSize = { sides: integer, total: integer, left: integer };
 const change = { from: integer, to: integer };
 const rations = list(fields({ fromId: string, count: integer }));
@@ -40,7 +37,7 @@ const member: Parser<RestMember> = fields({
   temporaryHitPoints: nullable(fields(change)),
   exhaustion: nullable(fields(change)),
   dice: nullable(string),
-  short: sinceThen(fields({ starts: boolean, dice: list(fields(diceSize)) })),
+  short: fields({ starts: boolean, dice: list(fields(diceSize)) }),
 });
 
 const share = literal('all', 'half', 'little', 'none');
@@ -99,7 +96,7 @@ const hitDiceView: Parser<HitDiceView> = fields({
   hitPoints: fields({ current: integer, max: integer }),
   dice: list(fields({ ...diceSize, roll: nullable(string) })),
   open: boolean,
-  needs: sinceThen(needsView),
+  needs: orNone(needsView),
 });
 
 /** The day a `view` or an `apply` answer says, or null when it does not say one. */
@@ -108,9 +105,9 @@ export const dayFromJson = reader(mapped(fields({ day: integer }), ({ day }) => 
 const preview: Parser<RestPreview> = fields({
   day: integer,
   members: list(member),
-  needs: sinceThen(needsPreview),
-  sleep: sinceThen(sleepPreview),
-  journey: sinceThen(journeyPreview),
+  needs: orNone(needsPreview),
+  sleep: orNone(sleepPreview),
+  journey: orNone(journeyPreview),
 });
 export const previewFromJson = reader(preview);
 
@@ -123,8 +120,8 @@ export const needsModeFromJson = reader(
 export const sleepSavesFromJson = reader(mapped(fields({ on: boolean }), ({ on }) => on));
 
 /** What a `view` answer says of the hit dice of a character, or null when it is not an answer; it holds null when it says none. */
-export const hitDiceFromJson = reader(fields({ short: sinceThen(hitDiceView) }));
+export const hitDiceFromJson = reader(fields({ short: orNone(hitDiceView) }));
 
 /** What a `spend` answer says: the hit points gained, if it says. */
-const spent: Parser<Spent> = fields({ healed: sinceThen(integer) });
+const spent: Parser<Spent> = fields({ healed: orNone(integer) });
 export const spentFromJson = reader(spent);

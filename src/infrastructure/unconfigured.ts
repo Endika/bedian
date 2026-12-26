@@ -47,7 +47,6 @@ export function createUnconfiguredAccount(): AccountGateway {
   return {
     getProfile: async () => UNAVAILABLE,
     updateDisplayName: async () => UNAVAILABLE,
-    getDieColor: async () => UNAVAILABLE,
     updateDieColor: async () => UNAVAILABLE,
     deleteOwnAccount: async () => UNAVAILABLE,
     exportOwnData: async () => UNAVAILABLE,

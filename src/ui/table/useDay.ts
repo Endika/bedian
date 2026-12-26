@@ -7,8 +7,7 @@ import { useServices } from '../services/ServicesProvider';
 const REFRESH_MS = 10000;
 
 /**
- * The day of the game of a table, read again when the table says it moved. It is null until it is read,
- * so a server that does not have days shows nothing.
+ * The day of the game of a table, read again when the table says it moved, and null until it is read.
  */
 export function useDay(campaignId: string): { day: number | null; look: () => Promise<void> } {
   const { rest } = useServices();

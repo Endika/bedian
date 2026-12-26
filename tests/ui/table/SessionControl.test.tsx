@@ -61,17 +61,14 @@ function gate(fake: FakeSessions) {
 }
 
 describe('before the sessions are known', () => {
-  test.each(['not_ready', 'network'] as const)(
-    'says and offers nothing, not even to the game master, while they cannot be read (%s)',
-    async (failure) => {
-      const fake = createFakeSessions();
-      fake.failure = failure;
-      const { view } = mount(fake);
-      await settle();
-      expect(view.container.textContent).toBe('');
-      expect(screen.queryByRole('button')).toBeNull();
-    },
-  );
+  test('says and offers nothing, not even to the game master, while they cannot be read', async () => {
+    const fake = createFakeSessions();
+    fake.failure = 'network';
+    const { view } = mount(fake);
+    await settle();
+    expect(view.container.textContent).toBe('');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
 });
 
 describe('for a player', () => {

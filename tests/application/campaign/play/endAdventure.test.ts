@@ -78,7 +78,6 @@ describe('proposing the end', () => {
     [{ ok: true, value: { ended: true, party, beaten: [] } }, /ya está terminada/],
     [{ ok: true, value: { ended: false, party: [], beaten: [] } }, /ningún personaje/],
     [{ ok: false, error: 'forbidden' }, /^Solo quien dirige/],
-    [{ ok: false, error: 'not_ready' }, /aún no está disponible/],
     [{ ok: false, error: 'network' }, /conex/],
     [{ ok: false, error: 'unknown' }, /./],
   ] as const)('says why it cannot end now (%o)', async (read, message) => {

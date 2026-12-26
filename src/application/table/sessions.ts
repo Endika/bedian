@@ -28,12 +28,6 @@ const reason = literal<SummaryReason>(
   'too_long',
 );
 
-/** A field a server that does not have the summaries yet leaves out: it reads as if there were no summary. */
-const orElse =
-  <T>(parse: Parser<T>, absent: T): Parser<T> =>
-  (value) =>
-    value === undefined ? absent : parse(value);
-
 /** A session as a row or as the functions answer it; what else they say is not read. */
 export const sessionOf: Parser<GameSession> = (value) => {
   if (!isObject(value)) throw new Mismatch();
@@ -42,10 +36,10 @@ export const sessionOf: Parser<GameSession> = (value) => {
     number: integer(value.number),
     startedAt: string(value.started_at),
     endedAt: nullable(string)(value.ended_at),
-    summary: orElse(nullable(string), null)(value.summary),
-    summaryState: orElse(state, 'none')(value.summary_state),
-    summaryReason: orElse(nullable(reason), null)(value.summary_error),
-    summaryByHand: orElse(boolean, false)(value.summary_by_hand),
+    summary: nullable(string)(value.summary),
+    summaryState: state(value.summary_state),
+    summaryReason: nullable(reason)(value.summary_error),
+    summaryByHand: boolean(value.summary_by_hand),
   };
 };
 
@@ -59,7 +53,6 @@ export const lastClosed = (sessions: readonly GameSession[]): GameSession | null
 
 const MESSAGES: Record<SessionError, string> = {
   forbidden: 'Solo quien dirige la mesa puede hacer esto con las sesiones.',
-  not_ready: 'Las sesiones aún no están disponibles en este servidor.',
   not_found: 'No encontramos esa sesión.',
   invalid: `Escribe algún texto, de ${SUMMARY_MAX_LENGTH} caracteres como mucho.`,
   unavailable: 'El servidor no responde ahora mismo. Vuelve a intentarlo dentro de un rato.',

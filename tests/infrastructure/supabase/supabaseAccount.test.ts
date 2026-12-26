@@ -2,43 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { createSupabaseAccount } from '../../../src/infrastructure/supabase/supabaseAccount';
 import { createFakeAccountApi } from '../../fakes/fakeSupabaseApis';
 
-const row = { display_name: 'ana', created_at: '2026-12-11T10:00:00Z' };
+const row = { display_name: 'ana', created_at: '2026-12-11T10:00:00Z', die_color: 'azure' };
 const user = { id: 'u1', email: 'ana@example.com' };
 
 describe('the colour of the dice', () => {
-  test('reads it apart from the profile, null being the default', async () => {
-    const api = createFakeAccountApi({ dieRow: { die_color: 'azure' } });
-    expect(await createSupabaseAccount(api).getDieColor('u1')).toStrictEqual({
-      ok: true,
-      dieColor: 'azure',
-    });
-    expect(api.calls).toStrictEqual([
-      {
-        method: 'select',
-        args: { table: 'profiles', columns: 'die_color', column: 'id', value: 'u1' },
-      },
-    ]);
-    const none = createFakeAccountApi({ dieRow: { die_color: null } });
-    expect(await createSupabaseAccount(none).getDieColor('u1')).toStrictEqual({
-      ok: true,
-      dieColor: null,
-    });
-  });
-
-  test('fails when the profile is missing or the column is not there yet', async () => {
-    expect(
-      await createSupabaseAccount(createFakeAccountApi({ dieRow: null })).getDieColor('u1'),
-    ).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-    const old = createFakeAccountApi({ selectError: { code: '42703' } });
-    expect(await createSupabaseAccount(old).getDieColor('u1')).toStrictEqual({
-      ok: false,
-      error: 'unknown',
-    });
-  });
-
   test('writes it to the own profile, and reports a refusal', async () => {
     const api = createFakeAccountApi();
     expect(await createSupabaseAccount(api).updateDieColor('u1', 'rose')).toStrictEqual({
@@ -63,12 +30,17 @@ describe('getProfile', () => {
     const api = createFakeAccountApi({ row });
     expect(await createSupabaseAccount(api).getProfile('u1')).toStrictEqual({
       ok: true,
-      profile: { displayName: 'ana', createdAt: '2026-12-11T10:00:00Z' },
+      profile: { displayName: 'ana', createdAt: '2026-12-11T10:00:00Z', dieColor: 'azure' },
     });
     expect(api.calls).toStrictEqual([
       {
         method: 'select',
-        args: { table: 'profiles', columns: 'display_name, created_at', column: 'id', value: 'u1' },
+        args: {
+          table: 'profiles',
+          columns: 'display_name, created_at, die_color',
+          column: 'id',
+          value: 'u1',
+        },
       },
     ]);
   });
@@ -137,7 +109,7 @@ describe('deleteOwnAccount', () => {
 
 describe('exportOwnData', () => {
   test('joins the email, the profile and the colour of the dice', async () => {
-    const api = createFakeAccountApi({ user, row, dieRow: { die_color: 'azure' } });
+    const api = createFakeAccountApi({ user, row });
     expect(await createSupabaseAccount(api).exportOwnData()).toStrictEqual({
       ok: true,
       data: {

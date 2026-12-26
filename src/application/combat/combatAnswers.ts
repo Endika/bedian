@@ -37,7 +37,7 @@ const resources: Parser<Resources> = fields({
   action: boolean,
   bonus: boolean,
   reaction: boolean,
-  holdReaction: optional(boolean, false),
+  holdReaction: boolean,
   threats: optional(list(fields({ tokenId: string, reachFeet: integer })), []),
   attacksLeft: integer,
   features: optional(

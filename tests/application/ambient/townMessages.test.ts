@@ -15,7 +15,6 @@ test('says why the people of a place could not be read or saved', () => {
     'Solo quien dirige la mesa puede ver y cambiar los vecinos.',
   );
   expect(townErrorMessage('invalid')).toContain('No caben más vecinos');
-  expect(townErrorMessage('not_ready')).toContain('todavía no están listos');
   expect(townErrorMessage('network')).toBe(NETWORK_MESSAGE);
   expect(townErrorMessage('unknown')).toBe(UNKNOWN_MESSAGE);
 });

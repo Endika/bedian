@@ -139,7 +139,6 @@ describe.each([
 
   test.each([
     ['42501', 'forbidden'],
-    ['PGRST202', 'not_ready'],
     ['XX000', 'unknown'],
   ])('reads the code %s as %s', async (code, error) => {
     expect(

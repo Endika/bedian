@@ -20,27 +20,10 @@ import {
 import { encodeFog } from '../../../src/application/board/fogCodec';
 import { packMap } from '../../../src/application/board/mapCodec';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
-import { NO_BARS } from '../../../src/domain/board/tokenBars';
-import { NO_CONDITIONS, NO_DEATH_SAVES } from '../../../src/domain/board/tokenConditions';
 import { openMap } from '../../domain/board/moveFixtures';
 import { takesMore, tolerated } from '../../domain/shared/tolerated';
 import { boardToken } from '../../server/board/boardFixtures';
 
-/** What a function that does not know a field of a token yet leaves out, and what it reads as. */
-const LATER = {
-  monsterId: null,
-  hpCurrent: null,
-  hpMax: null,
-  hpState: null,
-  bars: NO_BARS,
-  borderColor: null,
-  noticeDc: null,
-  portraitAssetId: null,
-  defaultPortrait: null,
-  conditions: NO_CONDITIONS,
-  exhaustion: 0,
-  deathSaves: NO_DEATH_SAVES,
-};
 const full = {
   ...boardToken(),
   ownerId: 'u1',
@@ -66,18 +49,14 @@ const tokenRead = (raw: unknown) =>
   tokensAnswerFromJson({ version: 1, tokens: [raw] })?.tokens[0] ?? null;
 
 describe('a token', () => {
-  test('is read whole, and strictly but for what an older function leaves out', () => {
+  test('is read whole and strictly', () => {
     expect(tokenRead(full)).toStrictEqual(full);
-    const lax = tolerated(tokenRead, full).filter((path) => !/^(light|bars)\./.test(path));
-    const later = Object.keys(LATER).map((field) => `${field}?`);
-    expect(new Set(lax)).toStrictEqual(new Set([...later, 'cover.portrait?']));
+    expect(
+      tolerated(tokenRead, full).filter((path) => !/^(light|bars)\./.test(path)),
+    ).toStrictEqual([]);
     expect(takesMore(tokenRead, full).filter((path) => !/^bars/.test(path))).toStrictEqual([
       'light',
     ]);
-    const older = Object.fromEntries(Object.entries(full).filter(([field]) => !(field in LATER)));
-    expect(tokenRead(older)).toStrictEqual({ ...full, ...LATER });
-    const { portrait: _portrait, ...cover } = full.cover;
-    expect(tokenRead({ ...full, cover })?.cover).toStrictEqual({ ...cover, portrait: null });
   });
 });
 

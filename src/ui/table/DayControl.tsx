@@ -5,7 +5,7 @@ import { useDay } from './useDay';
 
 /**
  * The day of the game, for everyone at the table; and for the game master the way to end it with a long
- * rest. It says nothing until the day is read, so a server that does not have days shows nothing.
+ * rest. It says nothing until the day is read.
  */
 export function DayControl({
   campaignId,

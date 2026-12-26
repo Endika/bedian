@@ -8,8 +8,6 @@ export type GameLogError =
   | 'rate_limited'
   | 'daily_limit'
   | 'campaign_full'
-  /** The record is not there yet: the web app is ahead of the database. */
-  | 'not_ready'
   | 'network'
   | 'unknown';
 

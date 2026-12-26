@@ -27,7 +27,7 @@ const member = (over: Partial<RestMember> = {}): RestMember => ({
   temporaryHitPoints: null,
   exhaustion: { from: 2, to: 1 },
   dice: null,
-  short: null,
+  short: { starts: true, dice: [] },
   ...over,
 });
 
