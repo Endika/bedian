@@ -78,12 +78,6 @@ test('the game master gets the people, written for the settings of the table', a
   ]);
 });
 
-test('a screen that says nothing of the people of the story is answered too', async () => {
-  const { handle, drafted } = setup();
-  await handle('gm', { ...BODY, cast: undefined });
-  expect(drafted[0]?.input.cast).toStrictEqual([]);
-});
-
 test('each call to the model is booked for what it costs', async () => {
   const { handle, drafted, reserver } = setup();
   await handle('gm', BODY);
@@ -102,6 +96,7 @@ test.each([
   { count: 13 },
   { people: 'nadie' },
   { cast: 'nadie' },
+  { cast: undefined },
   { people: [{ ...MAREA, name: '' }] },
 ])('a request with %o is refused before asking anybody', async (wrong) => {
   const { handle, asked } = setup();

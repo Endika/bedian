@@ -141,7 +141,7 @@ test('the people of a place are written through the composition, with the portra
   const { post, model, reserver, telemetry } = setup([
     JSON.stringify({ people: [tila], talks: [] }),
   ]);
-  const response = await post({ ...BODY, action: 'draft-town', count: 3, people: [] });
+  const response = await post({ ...BODY, action: 'draft-town', count: 3, people: [], cast: [] });
   expect(response.status).toBe(200);
   const { town } = await response.json();
   expect(town).toStrictEqual({ people: [{ ...tila, id: expect.any(String) }], talks: [] });

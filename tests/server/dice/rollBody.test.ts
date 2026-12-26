@@ -16,7 +16,6 @@ const read = {
 
 test('a roll is public and of the server unless it says otherwise, and never brings its result', () => {
   expect(parseRollBody({ ...roll, seed: 7, outcome: 20 })).toStrictEqual(read);
-  expect(parseRollBody({ ...roll, actorTokenId: null })).toStrictEqual(read);
   for (const visibility of ['public', 'gm', 'self']) {
     expect(parseRollBody({ ...roll, visibility })).toStrictEqual({ ...read, visibility });
   }
@@ -32,7 +31,6 @@ test('a roll is public and of the server unless it says otherwise, and never bri
       visibility: ['secret', null],
       source: ['cloud', null],
       faces: [[20], null],
-      actorTokenId: [ID, 0, ''],
     }),
   ).toStrictEqual([]);
 });
