@@ -118,6 +118,7 @@ describe('the portrait on the sheet', () => {
           characterId={FIGHTER_ID}
           name="Aldara"
           defaultPortrait={null}
+          onShown={() => undefined}
         />
       </ServicesProvider>,
     );

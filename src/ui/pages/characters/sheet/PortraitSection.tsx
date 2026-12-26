@@ -42,13 +42,21 @@ type Props = {
   name: string;
   /** The stock portrait the character wears while it has none of its own. */
   defaultPortrait: string | null;
+  /** Told the picture it wears each time it changes; null for one that only has its initial. */
+  onShown: (url: string | null) => void;
 };
 
 /**
  * The portrait of a character, which every token of it wears at the table in place of its initial: pick a
  * photo, choose with three sliders what the round window shows of it, and keep it, change it or take it away.
  */
-export function PortraitSection({ repository, characterId, name, defaultPortrait }: Props) {
+export function PortraitSection({
+  repository,
+  characterId,
+  name,
+  defaultPortrait,
+  onShown,
+}: Props) {
   const { assets, illustrations, uploads } = useServices();
   const picker = useRef<HTMLInputElement>(null);
   const saving = useRef(false);
@@ -60,6 +68,8 @@ export function PortraitSection({ repository, characterId, name, defaultPortrait
   const [notice, setNotice] = useState('');
   const busy = stage !== null;
   const stock = defaultPortrait === null ? null : illustrations.portrait(defaultPortrait);
+  const shown = current.status === 'ready' ? current.url : stock;
+  useEffect(() => onShown(shown), [shown]);
 
   const show = async (assetId: string | null): Promise<Current> => {
     if (assetId === null) return { status: 'none' };
@@ -118,7 +128,7 @@ export function PortraitSection({ repository, characterId, name, defaultPortrait
 
   const preview = editing && previewOf(editing.picked, controls, PREVIEW_PX);
 
-  const save = async (shown: Editing, crop: PortraitCrop) => {
+  const save = async (edited: Editing, crop: PortraitCrop) => {
     if (saving.current) return;
     saving.current = true;
     setError(null);
@@ -126,7 +136,7 @@ export function PortraitSection({ repository, characterId, name, defaultPortrait
       { assets, ...uploads },
       repository,
       characterId,
-      shown.image,
+      edited.image,
       crop,
       setStage,
     );
@@ -155,12 +165,10 @@ export function PortraitSection({ repository, characterId, name, defaultPortrait
     setControls((before) => ({ ...before, ...changes }));
 
   return (
-    <section class="sheet-portrait no-print" aria-label="Retrato">
+    <section class="sheet-portrait" aria-label="Retrato">
       <div class="sheet-portrait-face">
-        {current.status === 'ready' ? (
-          <img src={current.url} alt={`Retrato de ${name}`} width={96} height={96} />
-        ) : stock ? (
-          <img src={stock} alt={`Retrato de ${name}`} width={96} height={96} />
+        {shown ? (
+          <img src={shown} alt={`Retrato de ${name}`} width={96} height={96} />
         ) : (
           <span class="sheet-portrait-none" aria-hidden="true">
             {[...name][0]?.toUpperCase()}

@@ -1,7 +1,7 @@
 import type { SkillProficiency } from '../../../../domain/character/DerivedStats';
 import type { BlockProps } from './blocks';
 
-const MARKS: Readonly<Record<SkillProficiency, { mark: string; text: string | null }>> = {
+export const MARKS: Readonly<Record<SkillProficiency, { mark: string; text: string | null }>> = {
   none: { mark: '', text: null },
   half: { mark: '½', text: 'con la mitad de la competencia' },
   proficient: { mark: '●', text: 'con competencia' },

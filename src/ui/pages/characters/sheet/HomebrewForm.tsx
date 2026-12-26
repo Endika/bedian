@@ -148,7 +148,7 @@ export function HomebrewForm({
     );
   };
   return (
-    <fieldset class="sheet-add sheet-homebrew-form no-print">
+    <fieldset class="sheet-add sheet-homebrew-form">
       <legend>Crear algo nuevo</legend>
       <p class="wz-hint">
         Se parte de algo que ya existe en las reglas y se le añade lo que lo hace especial.
