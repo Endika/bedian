@@ -98,7 +98,7 @@ export async function rollGroups(
   { fighters, roller }: Pick<BeginDeps, 'fighters' | 'roller'>,
   policy: CombatPolicy,
   campaign: CombatCampaign,
-  request: StartRequest,
+  request: Pick<StartRequest, 'campaignId' | 'requestKey'>,
   groups: readonly Group[],
   tokens: readonly BoardToken[],
   ids: () => Promise<string>,

@@ -27,5 +27,8 @@ export const isFoeInSight = (token: BoardToken): boolean =>
   !token.conditions.some((id) => OUT_OF_THE_FIGHT.includes(id));
 
 /** The foes in sight that are not among `named`: nobody watches a fight from three steps away. */
-export const foesInSight = (tokens: readonly BoardToken[], named: readonly string[]): string[] =>
+export const foesInSight = (
+  tokens: readonly BoardToken[],
+  named: readonly (string | null)[],
+): string[] =>
   tokens.filter((token) => isFoeInSight(token) && !named.includes(token.id)).map(({ id }) => id);

@@ -52,7 +52,7 @@ export const isHarmful = (spell: Pick<Spell, 'castingTime' | 'description'>): bo
   spell.castingTime.startsWith('Acción') &&
   (rollsOf(spell).length > 0
     ? diceOf(spell).length > 0 && spell.description.includes('daño')
-    : /\d+d\d+[^.]* de daño[^.]* al objetivo/.test(spell.description));
+    : /\dd\d[^.]* de daño[^.]* al objetivo/.test(spell.description));
 
 export type FreeSpellLeft = FreeSpell & { readonly left: number | null };
 

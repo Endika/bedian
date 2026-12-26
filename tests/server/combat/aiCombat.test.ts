@@ -528,6 +528,45 @@ describe('passing the turn', () => {
       expect(order(w)).toStrictEqual([GOB1, GOB2, SHADE, ORC, ARIA, BRAN]);
     });
 
+    test('passes to it when it comes after the last one', async () => {
+      const w = await inSight();
+      (w.combats.combat as { position: number }).position = 4;
+      w.dice.naturals.push(1);
+      expect(await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w, { position: 4 }))).toMatchObject({
+        round: 1,
+        position: 5,
+      });
+      expect(order(w)?.at(-1)).toBe(SHADE);
+    });
+
+    test('rolls for it under the key of the turn that passes', async () => {
+      const keys = await Promise.all(
+        ['end-1', 'end-2'].map(async (key) => {
+          const w = await inSight();
+          w.dice.naturals.push(18);
+          await w.ai.endTurn(CAMPAIGN, key, turnOfWorld(w));
+          return w.dice.requests.at(-1)?.requestKey;
+        }),
+      );
+      expect(new Set(keys).size).toBe(2);
+    });
+
+    test('looks for nobody to add when there is no such foe', async () => {
+      const w = await begun();
+      const asked: string[] = [];
+      const { current } = w.combats;
+      w.combats.current = async (id) => {
+        asked.push(id);
+        return current(id);
+      };
+      await w.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(w));
+      const alone = asked.length;
+      Object.assign(w.token(SHADE), { visibleToParty: true, hidden: false });
+      w.dice.naturals.push(18);
+      await w.ai.endTurn(CAMPAIGN, 'end-2', turnOfWorld(w, { position: 2 }));
+      expect(asked.length - alone).toBeGreaterThan(alone);
+    });
+
     test('leaves the order as it is when a person runs the table, or the turn has moved', async () => {
       const copilot = await inSight('copiloto');
       await copilot.ai.endTurn(CAMPAIGN, 'end-1', turnOfWorld(copilot));
