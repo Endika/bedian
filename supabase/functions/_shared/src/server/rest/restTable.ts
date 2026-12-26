@@ -4,7 +4,15 @@ import type { NeedsPolicy, NeedsRules } from '../../domain/mechanics/NeedsPolicy
 import type { RestPolicy } from '../../domain/mechanics/RestPolicy.ts';
 import type { CampaignRoles } from '../board/ports.ts';
 import type { CombatRoller, CombatRollFailure } from '../combat/combatRoller.ts';
-import type { NeedsMode, NeedsWear, RestBoard, RestCampaign, RestStore } from './ports.ts';
+import type {
+  NeedsMode,
+  NeedsWear,
+  RestBoard,
+  RestCampaign,
+  RestRules,
+  RestStore,
+  RestTableReader,
+} from './ports.ts';
 import { charactersOn, type Member, membersOf } from './restPlan.ts';
 
 export type RestError =
@@ -22,14 +30,21 @@ export type RestError =
   | 'cannot_spend'
   | CombatRollFailure;
 
-export type RestDeps = {
-  roles: CampaignRoles;
-  store: RestStore;
+/** The rules a table may play by. */
+type RulesDeps = {
   /** How a rule profile lets a creature rest, or null for a profile this server does not know. */
   restFor(profileId: string): RestPolicy | null;
   /** How a rule profile makes hunger and thirst tell, or null for a profile this server does not know. */
   needsFor(profileId: string): NeedsPolicy | null;
 };
+
+/** What it takes to read a table as a rest sees it, for a person who may. */
+export type TableDeps = RulesDeps & {
+  roles: CampaignRoles;
+  store: RestTableReader & RestRules;
+};
+
+export type RestDeps = TableDeps & { store: RestStore };
 
 /** What a rest that rolls dice needs besides. */
 export type ApplyDeps = RestDeps & {
@@ -76,7 +91,7 @@ export async function refusalOf(
 
 /** The campaign and how its profile lets creatures rest, or null for one this server does not know. */
 export async function knownOf(
-  { store, restFor, needsFor }: Pick<RestDeps, 'store' | 'restFor' | 'needsFor'>,
+  { store, restFor, needsFor }: RulesDeps & { store: RestTableReader },
   campaignId: string,
 ): Promise<Known | null> {
   const campaign = await store.campaignOf(campaignId);
@@ -86,7 +101,7 @@ export async function knownOf(
 
 /** Whether the table counts food and water and, when it does, what hunger and thirst hold of its characters. */
 async function needsOf(
-  store: RestStore,
+  store: RestRules,
   campaignId: string,
   rules: NeedsPolicy,
   characterIds: readonly string[],
@@ -97,7 +112,7 @@ async function needsOf(
 
 /** Whether the table asks a save for its nights without a long rest and, when it does, how many each character has gone through. */
 async function sleepOf(
-  store: RestStore,
+  store: RestRules,
   campaignId: string,
   rules: NeedsRules,
   characterIds: readonly string[],
@@ -108,7 +123,7 @@ async function sleepOf(
 
 /** The table as it is now: the day, the boards and who is at it. */
 export async function readTable(
-  store: RestStore,
+  store: RestTableReader & RestRules,
   campaignId: string,
   known: Known,
 ): Promise<Table> {
@@ -137,7 +152,7 @@ export const sleeping = ({ sleep }: Table): TableSleep | null => (sleep?.on ? sl
 
 /** The table as it is now when it is at rest. A combat on says so before anything else. */
 export async function readIdleTable(
-  deps: Pick<RestDeps, 'store' | 'restFor' | 'needsFor'>,
+  deps: TableDeps,
   campaignId: string,
 ): Promise<{ ok: true; table: Table } | { ok: false; error: 'unavailable' | 'combat_running' }> {
   const known = await knownOf(deps, campaignId);

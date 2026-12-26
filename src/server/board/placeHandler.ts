@@ -3,7 +3,14 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { loadBoardForGm } from './boardAccess';
 import { parsePlaceBody } from './boardBody';
 import { makeNewTokens } from './newTokens';
-import type { Bestiary, BoardStore, CampaignRoles, CastRoster, PlaceFailure } from './ports';
+import type {
+  Bestiary,
+  BoardReader,
+  CampaignRoles,
+  CastRoster,
+  PlaceFailure,
+  TokenPlacement,
+} from './ports';
 import { observe } from './sight';
 
 export type PlaceError =
@@ -23,7 +30,7 @@ export type PlaceReply =
   | { ok: false; error: PlaceError };
 
 export type PlaceHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & TokenPlacement;
   roles: CampaignRoles;
   roster: CastRoster;
   bestiary: Bestiary;

@@ -1,6 +1,6 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import type { Sha256 } from '../../domain/dice/commitment';
-import type { BoardStore, LoadedBoard } from '../board/ports';
+import type { BoardReader, LoadedBoard } from '../board/ports';
 import { uuidFromKey } from '../combat/uuidFromKey';
 import type { ToolCall } from './gmPorts';
 import { fail, type ToolContext, type ToolResult, type ToolRunner } from './toolResult';
@@ -32,7 +32,7 @@ export type ToolTargets = {
   onToken(tool: TokenTool): ToolRunner;
 };
 
-export function createToolTargets(boards: Pick<BoardStore, 'load'>): ToolTargets {
+export function createToolTargets(boards: BoardReader): ToolTargets {
   async function boardOf({ boardId, campaignId }: ToolContext): Promise<LoadedBoard | null> {
     const board = await boards.load(boardId);
     return board?.campaignId === campaignId ? board : null;

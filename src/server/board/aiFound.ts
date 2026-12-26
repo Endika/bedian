@@ -1,5 +1,5 @@
 import type { ClueSense, ZoneKind } from '../../domain/board/GridMap';
-import type { BoardStore, TrapStates } from './ports';
+import type { BoardReader, MarkReader, TrapStates } from './ports';
 import { projectSecrets } from './secretsHandler';
 
 /** What the party found of a zone, as an AI that plays at the table is told: where, what and the words of its clue, and which of its tokens found it. */
@@ -27,7 +27,7 @@ export function createFoundReader({
   store,
   traps,
 }: {
-  store: BoardStore;
+  store: BoardReader & MarkReader;
   traps?: TrapStates;
 }): FoundReader {
   return async (boardId, tokenIds) => {

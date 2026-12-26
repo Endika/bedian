@@ -17,7 +17,14 @@ import { boardFor } from './boardAccess';
 import { parseSearchBody, type SearchBody } from './boardBody';
 import { lookAlong, type NoticeDeps, readSenses } from './noticing';
 import { type BoardRole, projectMapForPlayers } from './playerView';
-import type { BoardStore, CampaignRoles, LoadedBoard, SearchStore, SearchWrite } from './ports';
+import type {
+  BoardReader,
+  CampaignRoles,
+  LoadedBoard,
+  MarkReader,
+  SearchStore,
+  SearchWrite,
+} from './ports';
 import { observe } from './sight';
 
 export type SearchError =
@@ -51,7 +58,7 @@ export type SearchReply =
   | { ok: false; error: SearchError };
 
 export type SearchCoreDeps = {
-  store: BoardStore;
+  store: BoardReader & MarkReader;
   searches: SearchStore;
   combats: CombatStore;
   roller: CombatRoller;
@@ -70,7 +77,11 @@ export type SearchSeat = {
   controls(token: BoardToken): boolean;
 };
 
-export type SearchHandlerDeps = { store: BoardStore; roles: CampaignRoles; core: SearchCore };
+export type SearchHandlerDeps = {
+  store: BoardReader & MarkReader;
+  roles: CampaignRoles;
+  core: SearchCore;
+};
 
 const SEARCH_LABEL = 'Buscar';
 

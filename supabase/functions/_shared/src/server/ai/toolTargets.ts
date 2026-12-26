@@ -1,7 +1,7 @@
 // Generated from src/server/ai/toolTargets.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import type { BoardToken } from '../../domain/board/BoardToken.ts';
 import type { Sha256 } from '../../domain/dice/commitment.ts';
-import type { BoardStore, LoadedBoard } from '../board/ports.ts';
+import type { BoardReader, LoadedBoard } from '../board/ports.ts';
 import { uuidFromKey } from '../combat/uuidFromKey.ts';
 import type { ToolCall } from './gmPorts.ts';
 import { fail, type ToolContext, type ToolResult, type ToolRunner } from './toolResult.ts';
@@ -33,7 +33,7 @@ export type ToolTargets = {
   onToken(tool: TokenTool): ToolRunner;
 };
 
-export function createToolTargets(boards: Pick<BoardStore, 'load'>): ToolTargets {
+export function createToolTargets(boards: BoardReader): ToolTargets {
   async function boardOf({ boardId, campaignId }: ToolContext): Promise<LoadedBoard | null> {
     const board = await boards.load(boardId);
     return board?.campaignId === campaignId ? board : null;

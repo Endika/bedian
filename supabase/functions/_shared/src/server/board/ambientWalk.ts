@@ -4,7 +4,7 @@ import { planWalks } from '../../domain/ambient/planWalks.ts';
 import type { MovementPolicy } from '../../domain/mechanics/MovementPolicy.ts';
 import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy.ts';
 import { scriptsOn } from './localScripts.ts';
-import type { BoardStore, LoadedBoard, Townsfolk, WalkStore, WriteResult } from './ports.ts';
+import type { BoardReader, LoadedBoard, Townsfolk, WalkStore, WriteResult } from './ports.ts';
 import { observe } from './sight.ts';
 
 export type BoardWalkerDeps = {
@@ -19,7 +19,7 @@ export type BoardWalkerDeps = {
   visionFor(profileId: string): VisionPolicy | null;
 };
 
-export type AmbientWalkDeps = BoardWalkerDeps & { boards: Pick<BoardStore, 'load'> };
+export type AmbientWalkDeps = BoardWalkerDeps & { boards: BoardReader };
 
 /**
  * Walks the townsfolk of a loaded board for one round, by rule: the plan of `planWalks` is written with what

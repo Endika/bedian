@@ -5,7 +5,7 @@ import type { VisionPolicy } from '../../domain/mechanics/VisionPolicy';
 import { boardFor, canBeSeenAs } from './boardAccess';
 import { parseViewBody } from './boardBody';
 import { lightsOfExplored, projectMapForPlayers, tokensFor, viewersOf } from './playerView';
-import type { BoardStore, CampaignRoles, SeatHolders } from './ports';
+import type { BoardReader, CampaignRoles, FogStore, SeatHolders } from './ports';
 
 export type ViewError = 'invalid_request' | 'board_not_found' | 'player_not_found' | 'unavailable';
 
@@ -27,7 +27,7 @@ export type ViewReply =
   | { ok: false; error: ViewError };
 
 export type ViewHandlerDeps = {
-  store: BoardStore;
+  store: BoardReader & FogStore;
   roles: CampaignRoles;
   seats: SeatHolders;
   /** How a rule profile turns light into sight, or null for a profile this server does not know. */

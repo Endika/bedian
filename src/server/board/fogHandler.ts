@@ -2,7 +2,7 @@ import { isExplored, paintFogCells } from '../../domain/board/fog/FogMemory';
 import { boardFor } from './boardAccess';
 import type { FogBody } from './boardBody';
 import { parseFogBody } from './boardBody';
-import type { BoardStore, CampaignRoles } from './ports';
+import type { BoardReader, CampaignRoles, FogStore } from './ports';
 import { BOARD_WRITE_ERRORS } from './tokenControl';
 
 export type FogError =
@@ -15,7 +15,7 @@ export type FogError =
 
 export type FogReply = { ok: true; version: number } | { ok: false; error: FogError };
 
-export type FogHandlerDeps = { store: BoardStore; roles: CampaignRoles };
+export type FogHandlerDeps = { store: BoardReader & FogStore; roles: CampaignRoles };
 
 /** What one reading of the board and one write of its fog come to: `retry` is a board that changed in between. */
 type Attempt = FogReply | 'retry';
