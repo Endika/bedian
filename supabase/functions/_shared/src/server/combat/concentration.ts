@@ -102,9 +102,11 @@ export function createConcentrationWatch(deps: ConcentrationDeps) {
         lose(token);
         continue;
       }
-      const blows = tokens.find(({ id }) => id === token.id)?.blows ?? [];
+      const blows = tokens.flatMap((one) =>
+        one.id === token.id && one.blows ? one.blows.filter((amount) => amount > 0) : [],
+      );
       const unsteadied = new Map([[token.id, known.get(token.id) as Fighter]]);
-      for (const damage of blows.filter((amount) => amount > 0)) {
+      for (const damage of blows) {
         const key = await ids();
         const saved = await resolveSaves(
           {
