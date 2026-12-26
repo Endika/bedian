@@ -1,5 +1,5 @@
 import { statusOf } from '../../domain/board/vitalStatus';
-import { isFoeInSight } from '../combat/foesInSight';
+import { isFoeInSight, isHelpless } from '../combat/foesInSight';
 import { isUp } from '../combat/standing';
 import { restrictToCombatant } from './combatantToolRunner';
 import { isGameMasterOfBoard } from './gmAccess';
@@ -209,7 +209,11 @@ export function playGmTurn<Tool extends { name: string }>(
     const tokens = await deps.combat.tokens(context.campaignId);
     const up = tokens
       .filter(
-        (token) => turn?.tokenIds.includes(token.id) && token.hpCurrent !== null && isUp(token),
+        (token) =>
+          turn?.tokenIds.includes(token.id) &&
+          token.hpCurrent !== null &&
+          isUp(token) &&
+          !isHelpless(token),
       )
       .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;

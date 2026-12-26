@@ -1,16 +1,20 @@
 import type { BoardToken } from '../../domain/board/BoardToken';
 import { isUp } from './standing';
 
-/** A foe held by any of these is out of the fight until somebody says otherwise: a prisoner, or one asleep. */
-const OUT_OF_THE_FIGHT: readonly string[] = [
-  'grappled',
+const HELPLESS: readonly string[] = [
   'incapacitated',
   'paralyzed',
   'petrified',
-  'restrained',
   'stunned',
   'unconscious',
 ];
+
+/** A foe held by any of these is out of the fight until somebody says otherwise: a prisoner, or one asleep. */
+const OUT_OF_THE_FIGHT: readonly string[] = [...HELPLESS, 'grappled', 'restrained'];
+
+/** Whether a creature has a condition that takes its actions away. */
+export const isHelpless = ({ conditions }: BoardToken): boolean =>
+  conditions.some((id) => HELPLESS.includes(id));
 
 /** Whether a token is a foe on its feet, free to fight, that the party sees. */
 export const isFoeInSight = (token: BoardToken): boolean =>

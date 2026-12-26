@@ -1,6 +1,6 @@
 // Generated from src/server/ai/gmTurnHandler.ts by scripts/sync-functions-shared.mjs. Do not edit: run `npm run functions:sync`.
 import { statusOf } from '../../domain/board/vitalStatus.ts';
-import { isFoeInSight } from '../combat/foesInSight.ts';
+import { isFoeInSight, isHelpless } from '../combat/foesInSight.ts';
 import { isUp } from '../combat/standing.ts';
 import { restrictToCombatant } from './combatantToolRunner.ts';
 import { isGameMasterOfBoard } from './gmAccess.ts';
@@ -210,7 +210,11 @@ export function playGmTurn<Tool extends { name: string }>(
     const tokens = await deps.combat.tokens(context.campaignId);
     const up = tokens
       .filter(
-        (token) => turn?.tokenIds.includes(token.id) && token.hpCurrent !== null && isUp(token),
+        (token) =>
+          turn?.tokenIds.includes(token.id) &&
+          token.hpCurrent !== null &&
+          isUp(token) &&
+          !isHelpless(token),
       )
       .map(({ label, hpCurrent }) => `${label} has ${hpCurrent} hit points left`);
     return up.length === 0 ? undefined : `${up.join(', ')}${UP_AND_FIGHTING}`;
