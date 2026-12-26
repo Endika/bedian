@@ -49,8 +49,16 @@ function awardOf({ name, args }: Pick<ToolCall, 'name' | 'args'>): Award {
 }
 
 export type AwardCallReading =
-  | Extract<Cast, { ok: true }>
+  | (Extract<Cast, { ok: true }> & { readonly price?: string })
   | { readonly ok: false; readonly code: string; readonly detail: string };
+
+/** What the rules ask for so many of a thing, such as "5 gp"; nothing for one that is not sold. */
+function priceOf(itemId: unknown, many: number, profile: RuleProfile): { price: string } | null {
+  const item = profile.items.find(({ id }) => id === itemId);
+  if (!item?.cost) return null;
+  const { amount, currencyId } = item.cost;
+  return { price: `${(amount * many) / item.bundleSize} ${currencyId}` };
+}
 
 const told = (use: MagicUse): AwardCallReading =>
   use.ok ? use : { ...use, detail: DETAILS[use.code] };
@@ -83,5 +91,8 @@ export function awardOfCall(
     return { ok: false, code: 'no_change', detail: 'the amount cannot be zero' };
   }
   const done = awarded(character, profile, award);
-  return done.ok ? done : { ...done, detail: DETAILS[done.code] };
+  if (!done.ok) return { ...done, detail: DETAILS[done.code] };
+  return call.name === 'give_item'
+    ? { ...done, ...priceOf(call.args.itemId, award.amount, profile) }
+    : done;
 }

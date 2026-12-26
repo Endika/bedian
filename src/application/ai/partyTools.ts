@@ -133,7 +133,7 @@ export const PARTY_TOOLS: readonly GmTool[] = [
   {
     name: 'give_item',
     description:
-      'Put something in the bag of a character, in the same turn you tell that they get it: what they find, are given, buy or make. Send "itemId" for an item of the rules, or "name" for a thing of the story, such as a key, a letter or a watch. It is a plain thing with no powers: for a special one use give_homebrew. When it is bought, call change_coins first.',
+      'Put something in the bag of a character, in the same turn you tell that they get it: what they find, are given, buy or make. Send "itemId" for an item of the rules, or "name" for a thing of the story, such as a key, a letter or a watch. It is a plain thing with no powers: for a special one use give_homebrew. When it is bought, call change_coins once you have read the answer, which tells what the rules ask for all of it: charge that, unless you tell why it is cheaper or dearer.',
     args: {
       characterId: id('The character who receives it'),
       ...CARRIED,

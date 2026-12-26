@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { faceKey, shownFaceKey } from '../../../application/assets/portraitFace';
 import type { BoardSummary, ViewAnswer } from '../../../application/board/BoardGateway';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../../application/board/editor/viewport';
 import { anchorOf } from '../../../application/board/secrets/zoneCells';
 import { buildScene } from '../../../application/board/table/boardScene';
-import { centerOn, startView } from '../../../application/board/table/centerView';
+import { bringIntoView, centerOn, startView } from '../../../application/board/table/centerView';
 import {
   FREE_MOVE_NOTE,
   GM_KEYBOARD_HELP,
@@ -186,6 +186,13 @@ export function LoadedStage({
     onSheet: (token) => onSheet?.(token),
   });
   const marks = useBoardMarks({ view, viewer, barColors, combat, blows });
+  const acting = marks.inTurn[0];
+  const actingAt = acting && `${acting.id}:${acting.x}:${acting.y}`;
+  const onScreen = screen.width > 0;
+  // Only a new turn or a step of who acts moves the map, never the person looking around
+  useEffect(() => {
+    if (acting) setSeen((now) => bringIntoView(now, acting, map, screen) ?? now);
+  }, [actingAt, onScreen]);
   const secrets = useSecrets(board.id, viewer, view.version, view.tokens, map.width, unit);
   const search = useSearch(board.id);
   const status = useTransient(control.message, control.messageSeq, STATUS_MS);

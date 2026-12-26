@@ -39,3 +39,24 @@ export function startView(
   if (token === null || whole.cellPx >= BASE_CELL_PX) return whole;
   return keepInReach(centerOn({ cellPx: BASE_CELL_PX, x: 0, y: 0 }, token, screen), map, screen);
 }
+
+/** How many cells a token must keep from the edges of the screen to count as seen. */
+const EDGE_CELLS = 1;
+
+/**
+ * The view that brings a token to the middle of the screen, or null when it is all in sight already, with a little
+ * room around it, or there is no screen yet: whoever looks at the map is moved only when they would miss it.
+ */
+export function bringIntoView(
+  view: View,
+  token: { x: number; y: number; size: number },
+  map: Size,
+  screen: Size,
+): View | null {
+  if (screen.width === 0) return null;
+  const shows = (cell: number, offset: number, length: number) =>
+    offset + (cell - EDGE_CELLS) * view.cellPx >= 0 &&
+    offset + (cell + token.size + EDGE_CELLS) * view.cellPx <= length;
+  if (shows(token.x, view.x, screen.width) && shows(token.y, view.y, screen.height)) return null;
+  return keepInReach(centerOn(view, token, screen), map, screen);
+}

@@ -48,6 +48,8 @@ export type ReadAwardCall = (
       readonly character: Character;
       readonly line: AwardLine;
       readonly concentrates?: Held;
+      /** What the rules ask for all that is given. */
+      readonly price?: string;
     }
   | { readonly ok: false; readonly code: string; readonly detail: string };
 
@@ -81,7 +83,7 @@ export const createAward =
       if (profile === null) return fail(call, 'unavailable');
       const read = readCall(call, sheet.character, profile, beforeCombat);
       if (!read.ok) return fail(call, read.code, {}, read.detail);
-      const { character, line, concentrates } = read;
+      const { character, line, concentrates, price } = read;
       const dropped =
         concentrates &&
         (await concentrations.of([character.id])).find(
@@ -100,6 +102,7 @@ export const createAward =
           character: character.name,
           what: line.what,
           amount: line.amount,
+          ...(price !== undefined && { priceInTheRules: price }),
           ...(dropped && { endsItsConcentrationOn: dropped.spellId }),
         });
       }
