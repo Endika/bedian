@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.327.0](https://github.com/Endika/bedian/compare/v0.326.0...v0.327.0) (2026-12-26)
+
+
+### Features
+
+* keep up a spell with concentration ([094037e](https://github.com/Endika/bedian/commit/094037e9130fb3ad8ba4d2a12ca1c27eecbb5822))
+
 ## [0.326.0](https://github.com/Endika/bedian/compare/v0.325.1...v0.326.0) (2026-12-26)
 
 
