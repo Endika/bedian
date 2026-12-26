@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.333.0](https://github.com/Endika/bedian/compare/v0.332.1...v0.333.0) (2026-12-26)
+
+
+### Features
+
+* count the resistances, the save advantages and the luck of every species in a fight ([2197b66](https://github.com/Endika/bedian/commit/2197b66aa05ee077cc138d5ea34aac8db36a0bf0))
+
 ## [0.332.1](https://github.com/Endika/bedian/compare/v0.332.0...v0.332.1) (2026-12-26)
 
 
