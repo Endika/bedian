@@ -2,6 +2,7 @@ import type { ClassAdvancementOption, LevelUpResult } from '../../../domain/char
 import type { Character } from '../../../domain/character/Character';
 import { levelUpOptions } from '../../../domain/character/levelUp';
 import type { AbilityId, RuleProfile } from '../../../domain/rules/RuleProfile';
+import { spellOrder } from '../spellOrder';
 import { bumped, currentScores, increaseRule } from './increases';
 import { grantedSpellIds, planOf, previewLevelUp, spellChoicesOf } from './plan';
 import { picksOf, requestView } from './requests';
@@ -108,10 +109,11 @@ function pickSpells(
   if (limits === null) return start;
   const granted = grantedSpellIds(character, option, start.subclassId, start.picks, profile);
   const choices = spellChoicesOf(profile, limits, granted);
+  const spells = spellOrder(choices.spells);
   const lists: readonly (readonly [SpellList, number, readonly string[]])[] = [
-    ['cantripIds', limits.cantrips, choices.cantrips.map(({ id }) => id)],
-    ['spellbookIds', limits.spellbook ?? 0, choices.spells.map(({ id }) => id)],
-    ['preparedIds', limits.prepared, choices.spells.map(({ id }) => id)],
+    ['cantripIds', limits.cantrips, spellOrder(choices.cantrips)],
+    ['spellbookIds', limits.spellbook ?? 0, spells],
+    ['preparedIds', limits.prepared, spells],
   ];
   return lists.reduce((state, [list, max, offered]) => {
     // A class that casts has its entry in the spells from level 1.
@@ -129,7 +131,7 @@ function pickSpells(
 
 /**
  * The character with its next level, taking at every pick the first thing the rules offer, except the
- * subclass, which is `subclassId` when the level offers it. The level-up engine of the sheet decides
+ * spells, which go in their own order, and the subclass, which is `subclassId` when the level offers it. The level-up engine of the sheet decides
  * whether the result is valid; its issues come back as they are.
  */
 function levelOnce(

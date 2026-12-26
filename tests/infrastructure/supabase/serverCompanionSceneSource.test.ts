@@ -7,6 +7,7 @@ import { toColumns } from '../../../src/application/character/characterDto';
 import type { BoardToken } from '../../../src/domain/board/BoardToken';
 import { emptyFog } from '../../../src/domain/board/fog/FogMemory';
 import type { GridMap } from '../../../src/domain/board/GridMap';
+import type { Character } from '../../../src/domain/character/Character';
 import type { RuleProfiles } from '../../../src/infrastructure/supabase/ruleProfiles';
 import type { ServerSceneApi } from '../../../src/infrastructure/supabase/sceneTables';
 import { createServerCompanionSceneSource } from '../../../src/infrastructure/supabase/serverSceneSource';
@@ -16,6 +17,7 @@ import { createPlaceHandler } from '../../../src/server/board/placeHandler';
 import { combatBrief, full } from '../../application/ai/contextFixtures';
 import { openMap, withTerrain } from '../../domain/board/moveFixtures';
 import { makeCharacter } from '../../domain/character/characterFixtures';
+import { clericCharacter } from '../../domain/character/creationFixtures';
 import { createFakeBoardStore } from '../../fakes/fakeBoardStore';
 import { createFakeCombatReader } from '../../fakes/fakeCombatReader';
 import { createFakeFoundReader } from '../../fakes/fakeFoundReader';
@@ -200,6 +202,18 @@ describe('the scene of a companion', () => {
   test('is the one the companion reads, with its own token and character', async () => {
     const scene = await setup().load();
     expect(scene).toMatchObject({ tokenId: 't-b', characterId: BRUNILDA, cantrips: [] });
+  });
+
+  test('names the cantrips of its sheet and none of its other spells', async () => {
+    const cleric = clericCharacter({ id: BRUNILDA, personality: PERSONALITY });
+    const scene = await setup(
+      worldWith({ characters: ok([characterRow(cleric), characterRow(aldara)]) }),
+    ).load();
+    const { cantripIds, preparedIds } = cleric.spells.byClass
+      .cleric as Character['spells']['byClass'][string];
+    expect(preparedIds.length).toBeGreaterThan(0);
+    expect(scene?.cantrips).toStrictEqual(expect.arrayContaining([...cantripIds]));
+    for (const id of preparedIds) expect(scene?.cantrips).not.toContain(id);
   });
 
   test('is told what its own token found and nobody else’s: it only asks for that', async () => {

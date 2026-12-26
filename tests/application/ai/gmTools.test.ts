@@ -108,7 +108,7 @@ describe('the catalogue of a companion in a combat', () => {
     [
       'damage with no dice',
       'apply_damage',
-      { tokenId: 't2', amount: 9, damageType: 'force', spellId: 'magic-missile' },
+      { tokenId: 't2', damageType: 'force', spellId: 'magic-missile' },
     ],
   ])('refuses %s', (_what, name, sent) => {
     expect(own(name, JSON.parse(JSON.stringify(sent)))).toMatchObject({ ok: false });

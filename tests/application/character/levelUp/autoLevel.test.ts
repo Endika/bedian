@@ -110,6 +110,18 @@ describe('raising a character', () => {
     expect(spells?.cantripIds).toHaveLength(4);
   });
 
+  test('takes for a caster something that harms, and spells of all the levels it reaches', () => {
+    const { character } = levelUpTo(levelOne('cleric'), profile, 5, null) as {
+      character: Character;
+    };
+    const { cantripIds, preparedIds } = character.spells.byClass
+      .cleric as Character['spells']['byClass'][string];
+    const levels = preparedIds.map((id) => profile.spells.find((one) => one.id === id)?.level);
+    expect(cantripIds).toContain('sacred-flame');
+    expect(preparedIds).toContain('guiding-bolt');
+    expect(new Set(levels)).toStrictEqual(new Set([1, 2, 3]));
+  });
+
   test('prepares only spells that are in the spellbook it already has, whatever it holds', () => {
     const base = levelOne('wizard');
     const own = base.spells.byClass.wizard as Character['spells']['byClass'][string];

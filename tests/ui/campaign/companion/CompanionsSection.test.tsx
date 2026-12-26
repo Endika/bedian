@@ -153,6 +153,29 @@ describe('asking for companions', () => {
     expect(screen.queryByLabelText('Idea del compañero 2')).toBeNull();
   });
 
+  test('tells the level of the group again when somebody sits down in the page', async () => {
+    const { world, table } = await page({ mine: [summary('hero', 5)] });
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir plaza para una persona' }));
+    const sit = await screen.findByRole('button', { name: 'Sentarme aquí en la plaza 1' });
+    expect(screen.getByText(/Empezarán al nivel del grupo: 1\./)).toBeTruthy();
+    const { list } = world.props.seats;
+    world.props.seats.list = async (id) => {
+      const seats = await list(id);
+      return seats.ok
+        ? {
+            ok: true,
+            value: seats.value.map((seat) => ({
+              ...seat,
+              characters: [{ id: 'hero', name: 'Ignea', principal: true }],
+            })),
+          }
+        : seats;
+    };
+    expect(table).toBeTruthy();
+    fireEvent.click(sit);
+    expect(await screen.findByText(/Empezarán al nivel del grupo: 5\./)).toBeTruthy();
+  });
+
   test('a suggestion fills in the idea of its companion', async () => {
     await page();
     const buttons = await screen.findAllByRole('button', {
