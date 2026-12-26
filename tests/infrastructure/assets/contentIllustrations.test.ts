@@ -19,8 +19,8 @@ test('a background character shows the portrait of its script, or none', () => {
   expect(illustrations.ambient('nobody')).toBeNull();
 });
 
-test('a spell shows its own picture, or that of its kind', () => {
+test('a spell shows its own picture, or none when it is not of the book', () => {
   const illustrations = createContentIllustrations();
-  expect(illustrations.spell('fireball')).toBe('/bedian/spells/own/fireball.webp');
-  expect(illustrations.spell('fire-storm')).toBe('/bedian/spells/fuego.webp');
+  expect(illustrations.spell('fire-storm')).toBe('/bedian/spells/fire-storm.webp');
+  expect(illustrations.spell('nobody')).toBeNull();
 });
