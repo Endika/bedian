@@ -1,5 +1,5 @@
 begin;
-select plan(102);
+select plan(105);
 
 insert into auth.users (id, email) values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'alice@example.com'),
@@ -109,6 +109,27 @@ select is((select (l ->> 'author_runs_table')::boolean from got, jsonb_array_ele
 select is((select (l ->> 'author_runs_table')::boolean from got, jsonb_array_elements(r) l where n = 2 and l ->> 'actor_user_id' = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb' and l ->> 'kind' = 'message'), false, 'and that a player does not');
 select is((select (l ->> 'author_runs_table')::boolean from got, jsonb_array_elements(r) l where n = 3 and l ->> 'actor_kind' = 'ai_gm' limit 1), false, 'the AI is no person');
 select is(public.session_summary_lines('a8000000-0000-0000-0000-000000000001', 500, 600, 'gm') is not null, true, 'a stretch with no lines is an empty list');
+
+-- Who plays two characters is named, in each message, as the one it was said through.
+insert into public.characters (id, owner_id, profile_id, schema_version, data) values
+  ('c8000000-0000-0000-0000-000000000003', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'srd-5.2', 1, '{"name":"Bruna"}');
+insert into public.boards (id, campaign_id, map_snapshot, schema_version, name) values
+  ('b8000000-0000-0000-0000-000000000001', 'a8000000-0000-0000-0000-000000000001', '{"edges":"EQ==","zones":[],"tokens":[]}', 1, 'Plaza');
+insert into public.tokens (id, board_id, owner_id, character_id, label, x, y, size, category, side) values
+  ('d8000000-0000-0000-0000-000000000001', 'b8000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'c8000000-0000-0000-0000-000000000003', 'Bruna', 1, 1, 1, 'medium', 'party'),
+  ('d8000000-0000-0000-0000-000000000002', 'b8000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', null, 'Lobo', 2, 1, 1, 'medium', 'party');
+create temp table said (n int, seq bigint);
+grant all on said to public;
+set local role service_role;
+insert into said select 921, pg_temp.event('bob', 'message', 'all', '{"style":"action","text":"Escondo la llave","token_id":"d8000000-0000-0000-0000-000000000001"}');
+insert into said select 922, pg_temp.event('bob', 'message', 'all', '{"style":"action","text":"Aúllo","token_id":"d8000000-0000-0000-0000-000000000002"}');
+insert into got select n, public.session_summary_lines('a8000000-0000-0000-0000-000000000001', seq, seq, 'gm') from said;
+reset role;
+delete from public.tokens where id = 'd8000000-0000-0000-0000-000000000001';
+insert into got select 923, public.session_summary_lines('a8000000-0000-0000-0000-000000000001', seq, seq, 'gm') from said where n = 921;
+select is((select r -> 0 ->> 'author' from got where n = 921), 'Bruna', 'a message is of the character it was said through');
+select is((select r -> 0 ->> 'author' from got where n = 922), 'Aldara', 'of the principal when the token is of no character');
+select is((select r -> 0 ->> 'author' from got where n = 923), 'Aldara', 'and when the token is gone');
 
 -- Claim: the work goes to one.
 set local role service_role;
