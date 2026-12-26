@@ -94,12 +94,12 @@ export function createAiCombat(deps: AiCombatDeps, seat: ActSeat): AiCombat {
 
   /** The combat with the foes that have come into sight since it began, which fight from now on as those in sight at its start do. */
   async function withLateFoes(campaign: CombatCampaign, state: State, key: string): Promise<State> {
-    const inOrder = state.combat.combatants.flatMap(({ tokenId }) => tokenId ?? []);
+    const inOrder = state.combat.combatants.map(({ tokenId }) => tokenId);
     const tokenIds = foesInSight(state.board.tokens, inOrder);
     if (tokenIds.length === 0) return state;
     const requestKey = await uuidFromKey(sha256, `${key}:late`, 0);
     const { campaignId } = state.board;
-    const joined = await join(seat, campaign, { campaignId, requestKey, tokenIds, surprised: [] });
+    const joined = await join(seat, campaign, { campaignId, requestKey, tokenIds });
     return (joined.ok && (await flow.stateOf(campaignId))) || state;
   }
 
