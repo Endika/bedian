@@ -15,7 +15,7 @@ export function Keepsakes({ character, change }: Pick<BlockProps, 'character' | 
   const said = name.trim();
   return (
     <>
-      <h3 class={keepsakes.length === 0 ? 'no-print' : undefined}>Objetos de la historia</h3>
+      <h3>Objetos de la historia</h3>
       <ul class="sheet-items">
         {keepsakes.map((one) => (
           <li key={one.name}>
@@ -23,7 +23,7 @@ export function Keepsakes({ character, change }: Pick<BlockProps, 'character' | 
               {one.name}
               {one.quantity > 1 ? ` ×${one.quantity}` : null}
             </span>
-            <span class="sheet-item-actions no-print">
+            <span class="sheet-item-actions">
               <button
                 type="button"
                 class="button button-quiet"
@@ -40,10 +40,10 @@ export function Keepsakes({ character, change }: Pick<BlockProps, 'character' | 
           </li>
         ))}
       </ul>
-      <p class="no-print" role="status" tabIndex={-1} ref={status}>
+      <p role="status" tabIndex={-1} ref={status}>
         {message}
       </p>
-      <div class="sheet-add no-print">
+      <div class="sheet-add">
         <label for="keepsake-name">Algo de la historia que llevas</label>
         <input
           id="keepsake-name"

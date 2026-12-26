@@ -1,0 +1,283 @@
+@page {
+  margin: 12mm;
+}
+
+@media print {
+  :root,
+  :root[data-theme='light'],
+  :root[data-theme='dark'] {
+    color-scheme: light;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .shell-header,
+  .shell-footer,
+  .skip-link,
+  .no-print {
+    display: none !important;
+  }
+
+  main:has(.printed),
+  main:has(.printed) > .container {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .printed {
+    --ink: #1d1710;
+    --accent: #6b1d14;
+    --rule: #b9a27a;
+
+    display: block;
+    color: var(--ink);
+    font: 8.5pt / 1.35 var(--font-ui);
+  }
+
+  .printed :is(h1, h2, h3, p, ul, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+
+  .printed :is(h1, h2, h3) {
+    color: var(--accent);
+    break-after: avoid;
+  }
+
+  .printed small {
+    font-size: 0.85em;
+  }
+
+  .printed h2 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2mm;
+  }
+
+  .printed h2 small {
+    color: var(--ink);
+    font: 6.5pt var(--font-ui);
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .printed .facts {
+    display: block;
+  }
+
+  .printed .facts :is(dt, dd) {
+    display: inline;
+  }
+
+  .printed .facts dt {
+    margin-right: 1mm;
+  }
+
+  .printed-head {
+    display: flex;
+    align-items: center;
+    gap: 6mm;
+    padding-bottom: 4mm;
+    border-bottom: 1.5pt solid var(--accent);
+  }
+
+  .printed-head img {
+    flex: none;
+    width: 34mm;
+    height: 34mm;
+    border: 1.5pt solid var(--accent);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .printed-head h1 {
+    font-size: 26pt;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  .printed-head p {
+    font-size: 11pt;
+  }
+
+  .printed-figures,
+  .printed-abilities {
+    display: flex;
+    gap: 2mm;
+    margin-top: 4mm !important;
+    list-style: none;
+  }
+
+  .printed-figures li,
+  .printed-abilities li {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 1.5mm 1mm;
+    border: 0.75pt solid var(--rule);
+    border-radius: 2mm;
+    text-align: center;
+  }
+
+  .printed-figures strong {
+    font: 700 12pt / 1.4 var(--font-ui);
+    white-space: nowrap;
+  }
+
+  .printed-figures span {
+    font-size: 7pt;
+    line-height: 1.2;
+  }
+
+  .printed-abilities li {
+    border: 1pt solid var(--accent);
+  }
+
+  .printed-ability-name {
+    font-weight: 700;
+  }
+
+  .printed-abilities strong {
+    font: 700 19pt / 1.25 var(--font-display);
+  }
+
+  .printed-score {
+    font-size: 10pt;
+  }
+
+  .printed-body {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    gap: 4mm 5mm;
+    margin-top: 4mm;
+  }
+
+  .printed-body > :first-child {
+    grid-row: span 2;
+  }
+
+  .printed-body > :nth-child(4) {
+    grid-column: 2 / -1;
+  }
+
+  .printed-body > div > .printed-box + .printed-box {
+    margin-top: 4mm;
+  }
+
+  .printed-box > h2,
+  .printed-part > h2 {
+    margin-bottom: 1.5mm;
+    border-bottom: 0.75pt solid var(--accent);
+    font-size: 12pt;
+  }
+
+  .printed-rows {
+    list-style: none;
+  }
+
+  .printed-rows li {
+    display: grid;
+    grid-template-columns: 3mm minmax(0, 1fr) auto;
+    gap: 1mm;
+    padding: 0.6mm 0;
+    border-bottom: 0.5pt solid var(--rule);
+    break-inside: avoid;
+  }
+
+  .printed-box > p,
+  .printed-box .printed-entry,
+  .printed .facts > div {
+    display: block;
+    margin-top: 1.5mm;
+  }
+
+  .printed-entry h3 {
+    font-size: 8.5pt;
+  }
+
+  .printed-written {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .printed-entry {
+    break-inside: avoid;
+  }
+
+  .printed-part {
+    margin-top: 6mm;
+  }
+
+  .printed-body + .printed-part {
+    margin-top: 0;
+    break-before: page;
+  }
+
+  .printed-part .facts {
+    display: flex;
+    gap: 6mm;
+  }
+
+  .printed-part h3 {
+    margin: 2mm 0 1mm;
+    font-size: 10pt;
+  }
+
+  .printed-columns {
+    columns: 2;
+    column-gap: 6mm;
+  }
+
+  .printed .rich-text :is(p, ul) {
+    margin-bottom: 1mm;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .printed .rich-text ul {
+    padding-left: 4mm;
+  }
+
+  .printed-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1mm 6mm;
+    list-style: none;
+  }
+
+  .printed-slots span {
+    font-size: 11pt;
+    letter-spacing: 1pt;
+  }
+
+  .printed-spells {
+    width: 100%;
+    margin-top: 1.5mm;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .printed-spells :is(th, td) {
+    padding: 0.6mm 2mm 0.6mm 0;
+    border-bottom: 0.5pt solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .printed-spells tr {
+    break-inside: avoid;
+  }
+
+  .printed-spells tbody th {
+    padding-top: 2mm;
+    color: var(--accent);
+    break-after: avoid;
+  }
+}

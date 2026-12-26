@@ -74,10 +74,10 @@ export function HomebrewItems({
   const { displayName } = useProfile();
   return (
     <>
-      <h3 class={model.homebrew.length === 0 ? 'no-print' : undefined}>Creaciones</h3>
-      {gifts.failed ? <p class="no-print">{GIFTS_FAILED}</p> : null}
+      <h3>Creaciones</h3>
+      {gifts.failed ? <p>{GIFTS_FAILED}</p> : null}
       {gifts.waiting.length === 0 ? null : (
-        <ul class="sheet-homebrew no-print" aria-label="Te entregan">
+        <ul class="sheet-homebrew" aria-label="Te entregan">
           {gifts.waiting.map((gift) => {
             const { item } = gift;
             const [card] = homebrewCards({ homebrew: [item] }, profile) as [HomebrewCard];
@@ -151,27 +151,19 @@ export function HomebrewItems({
               {card.cost === '' ? null : <p>A cambio: {card.cost}</p>}
               {card.uses === null ? null : <p class="sheet-homebrew-meta">{card.uses}</p>}
               {card.wearable ? (
-                <>
-                  <label class="sheet-check no-print">
-                    <input
-                      type="checkbox"
-                      checked={card.equipped}
-                      aria-label={`Equipado: ${card.name}`}
-                      onChange={(event) =>
-                        change((found) =>
-                          withHomebrewEquipped(
-                            found,
-                            profile,
-                            card.id,
-                            event.currentTarget.checked,
-                          ),
-                        )
-                      }
-                    />
-                    <span aria-hidden="true">Equipado</span>
-                  </label>
-                  {card.equipped ? <span class="print-only">Equipado</span> : null}
-                </>
+                <label class="sheet-check">
+                  <input
+                    type="checkbox"
+                    checked={card.equipped}
+                    aria-label={`Equipado: ${card.name}`}
+                    onChange={(event) =>
+                      change((found) =>
+                        withHomebrewEquipped(found, profile, card.id, event.currentTarget.checked),
+                      )
+                    }
+                  />
+                  <span aria-hidden="true">Equipado</span>
+                </label>
               ) : null}
               <details>
                 <summary aria-label={`Historia de ${card.name}`}>Historia</summary>
@@ -184,7 +176,7 @@ export function HomebrewItems({
                   ))}
                 </dl>
               </details>
-              <div class="sheet-item-actions no-print">
+              <div class="sheet-item-actions">
                 {card.canHeal ? (
                   <button
                     type="button"
@@ -251,11 +243,11 @@ export function HomebrewItems({
           }}
         />
       ) : (
-        <button type="button" class="button button-quiet no-print" onClick={() => setMaking(true)}>
+        <button type="button" class="button button-quiet" onClick={() => setMaking(true)}>
           Crear algo nuevo
         </button>
       )}
-      <div class="sheet-dropped no-print" role="status" tabIndex={-1} ref={status}>
+      <div class="sheet-dropped" role="status" tabIndex={-1} ref={status}>
         {message}
         {undo === null ? null : (
           <button

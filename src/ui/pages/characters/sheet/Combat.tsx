@@ -33,7 +33,7 @@ export function Combat({ model, character, change }: BlockProps) {
         <p class="visually-hidden" role="status">
           {hitPointsAnnouncement(current, maximum, temporary)}
         </p>
-        <div class="sheet-hp-buttons no-print">
+        <div class="sheet-hp-buttons">
           {STEPS.map(({ delta, label, text }) => (
             <button
               key={delta}
@@ -46,7 +46,7 @@ export function Combat({ model, character, change }: BlockProps) {
             </button>
           ))}
         </div>
-        <div class="sheet-hp-fields no-print">
+        <div class="sheet-hp-fields">
           <NumberField
             id="hp-current"
             label="Puntos de golpe actuales"

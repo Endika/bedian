@@ -38,6 +38,7 @@ import { Equipment, Proficiencies } from './Gear';
 import type { Opened } from './LoadedCharacter';
 import { Personality } from './Personality';
 import { PortraitSection } from './PortraitSection';
+import { PrintedSheet } from './PrintedSheet';
 import { Abilities, Saves, Skills } from './Scores';
 import { Spells } from './Spells';
 import { useGifts } from './useGifts';
@@ -75,9 +76,9 @@ const LevelUpLink = ({
   readonly campaignId?: string | null;
 }) =>
   dirty ? (
-    <p class="no-print">Guarda los cambios para poder subir de nivel.</p>
+    <p>Guarda los cambios para poder subir de nivel.</p>
   ) : (
-    <a class="cta no-print" href={levelUpPath(id, campaignId)}>
+    <a class="cta" href={levelUpPath(id, campaignId)}>
       Subir de nivel
     </a>
   );
@@ -102,7 +103,7 @@ function Progress({
         Experiencia: <strong>{formatNumber(experience.current)}</strong>
         {experience.next === null ? null : ` de ${formatNumber(experience.next)}`} PX
       </p>
-      <div class="sheet-xp no-print">
+      <div class="sheet-xp">
         <div class="sheet-number">
           <label for="xp-gained">Experiencia ganada</label>
           <input
@@ -128,10 +129,10 @@ function Progress({
       </div>
       {progress.kind === 'ready' ? <LevelUpLink id={id} dirty={dirty} /> : null}
       {progress.kind === 'needs-experience' ? (
-        <p class="no-print">Te {experienceMissing(progress.missing)} para subir de nivel.</p>
+        <p>Te {experienceMissing(progress.missing)} para subir de nivel.</p>
       ) : null}
       {progress.kind === 'max-level' ? (
-        <p class="no-print">Has llegado al nivel máximo: no hay más peldaños que subir.</p>
+        <p>Has llegado al nivel máximo: no hay más peldaños que subir.</p>
       ) : null}
     </div>
   );
@@ -173,6 +174,7 @@ export function SheetView({
   const [character, setCharacter] = useState(stored.character);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const [announcement, setAnnouncement] = useState('');
+  const [portrait, setPortrait] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [deleting, setDeleting] = useState<{ busy: boolean; error: string | null } | null>(null);
   const model = useMemo(
@@ -191,6 +193,10 @@ export function SheetView({
       setAnnouncement(RELOADED);
     }
   }, [reloaded]);
+  const printed = useMemo(
+    () => mode === 'page' && <PrintedSheet {...{ model, character, portrait }} />,
+    [mode, model, character, portrait],
+  );
   const props = (change: BlockProps['change']): BlockProps => ({
     model,
     character,
@@ -232,126 +238,130 @@ export function SheetView({
   const otherIssues = issues.filter(({ subject }) => subject !== 'name');
 
   return (
-    <article class="sheet">
-      <header class="sheet-head">
-        <h1 tabIndex={-1} ref={heading}>
-          {model.name}
-        </h1>
-        <p class="sheet-identity">
-          {model.identity.line} · Nivel {model.identity.level}
-        </p>
-        <PortraitSection
-          repository={repository}
-          characterId={character.id}
-          name={model.name}
-          defaultPortrait={defaultPortraitOf(character)}
-        />
-        {mode === 'page' ? (
-          <details class="sheet-rename no-print">
-            <summary>Cambiar el nombre</summary>
-            <Field
-              id="character-name"
-              label="Nombre del personaje"
-              type="text"
-              value={character.name}
-              autocomplete="off"
-              error={
-                nameIssue === undefined
-                  ? undefined
-                  : issueMessage(nameIssue, profile, character.grammaticalGender)
-              }
-              maxLength={MAX_NAME_LENGTH + 20}
-              onInput={(name) => change((found) => renamed(found, name))}
+    <>
+      <article class="sheet no-print">
+        <header class="sheet-head">
+          <h1 tabIndex={-1} ref={heading}>
+            {model.name}
+          </h1>
+          <p class="sheet-identity">
+            {model.identity.line} · Nivel {model.identity.level}
+          </p>
+          <PortraitSection
+            repository={repository}
+            characterId={character.id}
+            name={model.name}
+            defaultPortrait={defaultPortraitOf(character)}
+            onShown={setPortrait}
+          />
+          {mode === 'page' ? (
+            <details class="sheet-rename">
+              <summary>Cambiar el nombre</summary>
+              <Field
+                id="character-name"
+                label="Nombre del personaje"
+                type="text"
+                value={character.name}
+                autocomplete="off"
+                error={
+                  nameIssue === undefined
+                    ? undefined
+                    : issueMessage(nameIssue, profile, character.grammaticalGender)
+                }
+                maxLength={MAX_NAME_LENGTH + 20}
+                onInput={(name) => change((found) => renamed(found, name))}
+              />
+            </details>
+          ) : null}
+          {mode === 'page' ? (
+            <Progress
+              model={model}
+              dirty={dirty}
+              id={character.id}
+              onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
             />
-          </details>
-        ) : null}
-        {mode === 'page' ? (
-          <Progress
-            model={model}
-            dirty={dirty}
-            id={character.id}
-            onAdd={(amount) => change((found) => withExperience(found, profile, amount))}
-          />
-        ) : null}
-        {mode === 'table' && model.progress.kind === 'ready' ? (
-          <LevelUpLink
-            id={character.id}
-            dirty={dirty}
-            campaignId={origin.kind === 'campaign' ? origin.campaignId : null}
-          />
-        ) : null}
-        {mode === 'viewing' ? null : (
-          <div class="sheet-actions no-print">
-            <button
-              type="button"
-              class="button"
-              disabled={!dirty || issues.length > 0 || status.kind === 'saving'}
-              onClick={save}
-            >
-              {status.kind === 'saving' ? SAVING : 'Guardar cambios'}
-            </button>
-            {mode === 'page' ? (
-              <>
-                <button type="button" class="button button-quiet" onClick={() => window.print()}>
-                  Imprimir la ficha
-                </button>
-                <button
-                  type="button"
-                  class="button button-quiet"
-                  onClick={() => setDeleting({ busy: false, error: null })}
-                >
-                  Borrar el personaje
-                </button>
-                <a class="button button-quiet" href={withBase('/personajes')}>
-                  Tus personajes
-                </a>
-              </>
-            ) : null}
+          ) : null}
+          {mode === 'table' && model.progress.kind === 'ready' ? (
+            <LevelUpLink
+              id={character.id}
+              dirty={dirty}
+              campaignId={origin.kind === 'campaign' ? origin.campaignId : null}
+            />
+          ) : null}
+          {mode === 'viewing' ? null : (
+            <div class="sheet-actions">
+              <button
+                type="button"
+                class="button"
+                disabled={!dirty || issues.length > 0 || status.kind === 'saving'}
+                onClick={save}
+              >
+                {status.kind === 'saving' ? SAVING : 'Guardar cambios'}
+              </button>
+              {mode === 'page' ? (
+                <>
+                  <button type="button" class="button button-quiet" onClick={() => window.print()}>
+                    Imprimir la ficha
+                  </button>
+                  <button
+                    type="button"
+                    class="button button-quiet"
+                    onClick={() => setDeleting({ busy: false, error: null })}
+                  >
+                    Borrar el personaje
+                  </button>
+                  <a class="button button-quiet" href={withBase('/personajes')}>
+                    Tus personajes
+                  </a>
+                </>
+              ) : null}
+            </div>
+          )}
+          <div class="sheet-status" role="status">
+            {announcement}
+            {status.kind === 'saved' ? SAVED : null}
+            {dirty && status.kind === 'idle' ? UNSAVED : null}
           </div>
+          {otherIssues.map((found) => (
+            <p key={found.subject} class="form-error" role="alert">
+              {issueMessage(found, profile, character.grammaticalGender)}
+            </p>
+          ))}
+          {status.kind === 'failed' ? (
+            <p class="form-error" role="alert">
+              {status.message}
+            </p>
+          ) : null}
+          {status.kind === 'conflict' ? (
+            <div class="form-error" role="alert">
+              <p>{status.message}</p>
+              <button type="button" class="button button-quiet" onClick={reload}>
+                {RELOAD_HINT}
+              </button>
+            </div>
+          ) : null}
+        </header>
+        <fieldset class="sheet-grid" disabled={mode === 'viewing'}>
+          {model.blocks.map((id) => {
+            const Block = BLOCKS[id];
+            return <Block key={id} {...props(change)} />;
+          })}
+        </fieldset>
+        {deleting === null ? null : (
+          <ConfirmDialog
+            id="delete-character"
+            title={DELETE_TITLE}
+            body={DELETE_BODY}
+            confirmLabel="Borrar para siempre"
+            cancelLabel="Conservarlo"
+            busy={deleting.busy}
+            error={deleting.error}
+            onConfirm={remove}
+            onCancel={() => setDeleting(null)}
+          />
         )}
-        <div class="sheet-status no-print" role="status">
-          {announcement}
-          {status.kind === 'saved' ? SAVED : null}
-          {dirty && status.kind === 'idle' ? UNSAVED : null}
-        </div>
-        {otherIssues.map((found) => (
-          <p key={found.subject} class="form-error no-print" role="alert">
-            {issueMessage(found, profile, character.grammaticalGender)}
-          </p>
-        ))}
-        {status.kind === 'failed' ? (
-          <p class="form-error no-print" role="alert">
-            {status.message}
-          </p>
-        ) : null}
-        {status.kind === 'conflict' ? (
-          <div class="form-error no-print" role="alert">
-            <p>{status.message}</p>
-            <button type="button" class="button button-quiet" onClick={reload}>
-              {RELOAD_HINT}
-            </button>
-          </div>
-        ) : null}
-      </header>
-      <fieldset class="sheet-grid" disabled={mode === 'viewing'}>
-        {model.blocks.map((id) => {
-          const Block = BLOCKS[id];
-          return <Block key={id} {...props(change)} />;
-        })}
-      </fieldset>
-      {deleting === null ? null : (
-        <ConfirmDialog
-          id="delete-character"
-          title={DELETE_TITLE}
-          body={DELETE_BODY}
-          confirmLabel="Borrar para siempre"
-          cancelLabel="Conservarlo"
-          busy={deleting.busy}
-          error={deleting.error}
-          onConfirm={remove}
-          onCancel={() => setDeleting(null)}
-        />
-      )}
-    </article>
+      </article>
+      {printed}
+    </>
   );
 }

@@ -22,7 +22,7 @@ function CastButtons({ spell, by }: { readonly spell: SheetSpell; readonly by: C
   const ways = choices.get(spell.id) ?? [];
   if (ways.length === 0) return null;
   return (
-    <div class="sheet-cast no-print">
+    <div class="sheet-cast">
       {ways.map((way) => (
         <button
           key={way.level}
@@ -76,7 +76,7 @@ type Counted = SheetCounter & {
   readonly one: string;
 };
 
-const slotCount = ({ key, level, total, left }: SlotPool): Counted => ({
+export const slotCount = ({ key, level, total, left }: SlotPool): Counted => ({
   key,
   title: key === PACT_SLOTS ? `Pacto, nivel ${level}` : `Nivel ${level}`,
   total,
@@ -95,7 +95,7 @@ function Count({ of, change }: { readonly of: Counted; readonly change: Change }
       <strong class="sheet-big">
         {left} <small>de {total}</small>
       </strong>
-      <span class="sheet-slot-buttons no-print">
+      <span class="sheet-slot-buttons">
         <button
           type="button"
           class="button button-quiet"
@@ -158,9 +158,9 @@ export function Spells({ model, character, profile, change, casting, dirty }: Bl
       )}
       {casting === null ? null : (
         <>
-          {dirty ? <p class="no-print">{CAST_AFTER_SAVING}</p> : null}
+          {dirty ? <p>{CAST_AFTER_SAVING}</p> : null}
           {casting.error === null ? null : (
-            <p class="form-error no-print" role="alert">
+            <p class="form-error" role="alert">
               {casting.error}
             </p>
           )}

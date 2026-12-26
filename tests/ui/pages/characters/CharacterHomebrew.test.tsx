@@ -41,7 +41,8 @@ test('each homebrew item shows what it does, at what cost, and its story', async
 test('a spell says how it is cast and is never worn', async () => {
   const spell = homebrew({ name: 'Bola de hielo', baseItemId: 'shield', baseKind: 'spell' });
   await openSheet(fighter(0, { homebrew: [spell] }));
-  expect(screen.getByText(/^Abjuración de nivel 1\. Se lanza como Escudo: /)).toBeTruthy();
+  const gear = within(screen.getByRole('region', { name: 'Equipo' }));
+  expect(gear.getByText(/^Abjuración de nivel 1\. Se lanza como Escudo: /)).toBeTruthy();
   expect(screen.queryByLabelText('Equipado: Bola de hielo')).toBeNull();
 });
 

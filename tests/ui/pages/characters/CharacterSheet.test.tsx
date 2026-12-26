@@ -228,8 +228,9 @@ describe('the spells cast without a slot', () => {
         },
       }),
     );
+    const spells = within(screen.getByRole('region', { name: 'Conjuros' }));
     expect(
-      screen.getByText('Sin gastar espacio, siempre que quieras: Armadura de mago.'),
+      spells.getByText('Sin gastar espacio, siempre que quieras: Armadura de mago.'),
     ).toBeTruthy();
     expect(screen.queryByRole('list', { name: 'Otros usos' })).toBeNull();
   });
@@ -301,8 +302,8 @@ describe('editing the rest', () => {
     expect((await storedOf(repository, FIGHTER_ID)).character.name).toBe('Zoe');
   });
 
-  test('personality is saved, and prints as text', async () => {
-    const { repository, view } = await openSheet(fighter(0));
+  test('personality is saved', async () => {
+    const { repository } = await openSheet(fighter(0));
     input('Ideales', 'Justicia');
     input('Vínculos', 'Mi hermana');
     fireEvent.click(save());
@@ -314,10 +315,6 @@ describe('editing the rest', () => {
       flaws: '',
       relationships: '',
     });
-    const printed = [...view.container.querySelectorAll('.print-only')].map((n) => n.textContent);
-    expect(printed).toContain('IdealesJusticia');
-    expect(printed).toContain('VínculosMi hermana');
-    expect(printed.some((text) => text?.startsWith('Defectos'))).toBe(false);
   });
 
   test('quantities, equipment and coins', async () => {
@@ -450,14 +447,11 @@ describe('editing the rest', () => {
 });
 
 describe('notes', () => {
-  test('are written under the personality, saved and printed', async () => {
+  test('are written under the personality and saved', async () => {
     const { repository } = await openSheet(fighter(0));
     const block = within(screen.getByRole('region', { name: 'Personalidad y notas' }));
     expect(block.getByText(PERSONALITY_PRIVACY)).toBeTruthy();
-    expect(block.queryByRole('heading', { name: 'Notas' })).toBeNull();
     input('Notas', 'Debo una vuelta al posadero.');
-    expect(block.getByRole('heading', { level: 3, name: 'Notas' })).toBeTruthy();
-    expect(block.getByText('Debo una vuelta al posadero.', { selector: 'p' })).toBeTruthy();
     fireEvent.click(save());
     await screen.findByText(SAVED);
     expect((await storedOf(repository, FIGHTER_ID)).character.notes).toBe(
@@ -609,32 +603,5 @@ describe('deleting', () => {
     await waitFor(() => expect(location.pathname).toBe('/bedian/personajes'));
     expect(store.calls).toContain(`delete:${USER}:${WIZARD_ID}`);
     await screen.findByText(/El archivo está vacío/);
-  });
-});
-
-describe('printing', () => {
-  test('the button prints, and what only serves the screen is marked', async () => {
-    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
-    const { view } = await openSheet(fighter(0));
-    click('Imprimir la ficha');
-    expect(print).toHaveBeenCalledTimes(1);
-    const hidden = [...view.container.querySelectorAll('.no-print')];
-    expect(
-      hidden.some((node) =>
-        node.contains(screen.getByRole('button', { name: 'Imprimir la ficha' })),
-      ),
-    ).toBe(true);
-    expect(
-      hidden.some((node) =>
-        node.contains(screen.getByRole('button', { name: 'Quitar 1 punto de golpe' })),
-      ),
-    ).toBe(true);
-    expect(
-      hidden.some((node) => node.contains(screen.getByLabelText('Cantidad de Jabalina'))),
-    ).toBe(true);
-    const shown = [...view.container.querySelectorAll('.print-only')].map(
-      (node) => node.textContent,
-    );
-    expect(shown).toContain('×8');
   });
 });

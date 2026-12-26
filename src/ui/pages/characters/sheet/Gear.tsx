@@ -38,7 +38,7 @@ function AddItem({
   const [chosen, setChosen] = useState<AddableItem | null>(null);
   const [quantity, setQuantity] = useState(1);
   return (
-    <fieldset class="sheet-add no-print">
+    <fieldset class="sheet-add">
       <legend>Añadir al equipo</legend>
       <ItemPicker
         id="add"
@@ -110,38 +110,30 @@ export function Equipment({ model, profile, character, change, origin, gifts }: 
               <EquipmentImage itemId={item.itemId} />
               <span>{item.name}</span>
             </span>
-            <span class="print-only">×{item.quantity}</span>
-            <span class="no-print">
-              <NumberField
-                id={`item-${item.itemId}`}
-                label={`Cantidad de ${item.name}`}
-                value={item.quantity}
-                min={1}
-                max={MAX_STACK}
-                onCommit={(value) => change((found) => withQuantity(found, item.itemId, value))}
-              />
-            </span>
+            <NumberField
+              id={`item-${item.itemId}`}
+              label={`Cantidad de ${item.name}`}
+              value={item.quantity}
+              min={1}
+              max={MAX_STACK}
+              onCommit={(value) => change((found) => withQuantity(found, item.itemId, value))}
+            />
             {item.wearable ? (
-              <>
-                <label class="sheet-check no-print">
-                  <input
-                    type="checkbox"
-                    checked={item.equipped}
-                    aria-label={`Equipado: ${item.name}`}
-                    onChange={(event) =>
-                      change((found) =>
-                        withEquipped(found, profile, item.itemId, event.currentTarget.checked),
-                      )
-                    }
-                  />
-                  <span aria-hidden="true">Equipado</span>
-                </label>
-                {item.equipped ? <span class="print-only">Equipado</span> : null}
-              </>
+              <label class="sheet-check">
+                <input
+                  type="checkbox"
+                  checked={item.equipped}
+                  aria-label={`Equipado: ${item.name}`}
+                  onChange={(event) =>
+                    change((found) =>
+                      withEquipped(found, profile, item.itemId, event.currentTarget.checked),
+                    )
+                  }
+                />
+                <span aria-hidden="true">Equipado</span>
+              </label>
             ) : null}
-            <span
-              class={`sheet-item-actions no-print${item.openable ? ' sheet-item-actions-wide' : ''}`}
-            >
+            <span class={`sheet-item-actions${item.openable ? ' sheet-item-actions-wide' : ''}`}>
               {item.openable ? (
                 <button
                   type="button"
@@ -164,7 +156,7 @@ export function Equipment({ model, profile, character, change, origin, gifts }: 
           </li>
         ))}
       </ul>
-      <div class="sheet-dropped no-print" role="status" tabIndex={-1} ref={status}>
+      <div class="sheet-dropped" role="status" tabIndex={-1} ref={status}>
         {message}
         {dropped === null ? null : (
           <button
@@ -194,19 +186,14 @@ export function Equipment({ model, profile, character, change, origin, gifts }: 
       <ul class="sheet-coins">
         {model.coins.map((coin) => (
           <li key={coin.currencyId}>
-            <span class="no-print">
-              <NumberField
-                id={`coin-${coin.currencyId}`}
-                label={`${coin.name} (${coin.abbreviation})`}
-                value={coin.amount}
-                min={0}
-                max={MAX_COINS}
-                onCommit={(value) => change((found) => withCoins(found, coin.currencyId, value))}
-              />
-            </span>
-            <span class="print-only">
-              {coin.name} ({coin.abbreviation}): {coin.amount}
-            </span>
+            <NumberField
+              id={`coin-${coin.currencyId}`}
+              label={`${coin.name} (${coin.abbreviation})`}
+              value={coin.amount}
+              min={0}
+              max={MAX_COINS}
+              onCommit={(value) => change((found) => withCoins(found, coin.currencyId, value))}
+            />
           </li>
         ))}
       </ul>
