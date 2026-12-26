@@ -27,6 +27,7 @@ import {
 } from '../../application/board/boardAnswers';
 import type { BoardRoute } from '../../application/shared/functionRoutes';
 import type { MoveReason } from '../../domain/board/MoveError';
+import { fields, literal, reader, whole } from '../../domain/shared/schema';
 import { attempt, failure, mapBoardDeleteError, mapNetworkError } from './errors';
 import { codesOf, functionFailure } from './functionErrors';
 
@@ -92,7 +93,7 @@ const CODES = codesOf<BoardError>({
   not_found: true,
 });
 
-const REASONS = codesOf<MoveReason>({
+const MOVE_REASONS = codesOf<MoveReason>({
   out_of_bounds: true,
   not_adjacent: true,
   blocked_by_wall: true,
@@ -103,15 +104,19 @@ const REASONS = codesOf<MoveReason>({
   too_far: true,
 });
 
+const readRefusal = reader(
+  fields({ reason: literal(...MOVE_REASONS), step: whole(0, Number.MAX_SAFE_INTEGER) }),
+);
+
 /** Reads the short code the function answers with, and for a refused move the rule and the step. */
 async function mapBoardError(error: unknown): Promise<BoardFailure> {
   const failed = await functionFailure(error);
   if (failed === 'network') return { ok: false, error: 'network' };
-  const { error: code, reason: given, step } = failed.body;
+  const { error: code } = failed.body;
   if (code === 'move_refused') {
-    const reason = REASONS.find((known) => known === given);
-    return reason && typeof step === 'number' && Number.isInteger(step) && step >= 0
-      ? { ok: false, error: 'move_refused', reason, step }
+    const refusal = readRefusal(failed.body);
+    return refusal
+      ? { ok: false, error: 'move_refused', ...refusal }
       : { ok: false, error: 'unknown' };
   }
   return { ok: false, error: CODES.find((known) => known === code) ?? 'unknown' };
