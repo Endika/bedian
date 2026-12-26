@@ -96,6 +96,8 @@ describe('whom it reaches', () => {
     expect(who({ reach: { area, beyondFeet: 0 } }, at(ORC, 3, 1))).toBe(false);
     expect(who({ reach: { area, beyondFeet: 10 } }, at(ORC, 3, 1))).toBe(true);
     expect(who({ reach: { area, beyondFeet: 5 } }, at(ORC, 4, 1))).toBe(false);
+    const wide = { ...area, feet: 15 };
+    expect(who({ reach: { area: wide, beyondFeet: 0 } }, caster)).toBe(true);
   });
 
   test('never the ones it spares', () => {
@@ -180,6 +182,14 @@ describe('the turns go by', () => {
     expect(w.asked()[1]).toContain('2d20');
   });
 
+  test('somebody else who dodges gives it no advantage', async () => {
+    const w = await begun({}, [4, 1]);
+    const row = w.combats.combat?.combatants.find(({ tokenId }) => tokenId === BRAN);
+    Object.assign(row ?? {}, { dodging: true });
+    await w.end(1);
+    expect(w.asked()).toStrictEqual(['5d8', '1d20+0']);
+  });
+
   test('nobody is touched out of its reach, nor by one who no longer keeps it up or has gone', async () => {
     const far = await begun({ reach: { targetIds: [ORC] } }, []);
     expect(await far.end(1)).toStrictEqual(turn(2));
@@ -235,8 +245,13 @@ describe('the turns go by', () => {
     expect(await w.end(1)).toStrictEqual(turn(2));
     expect(w.token(ARIA).hpCurrent).toBe(6);
     const restless = await begun({}, [4, 1]);
-    restless.combats.apply = async () => ({ applied: false, reason: 'stale' });
+    let tries = 0;
+    restless.combats.apply = async () => {
+      tries += 1;
+      return { applied: false, reason: 'stale' };
+    };
     expect(await restless.end(1)).toStrictEqual({ ok: false, error: 'unavailable' });
+    expect(tries).toBe(2);
     expect(restless.combats.combat?.position).toBe(1);
   });
 
