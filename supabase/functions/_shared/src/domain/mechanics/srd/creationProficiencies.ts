@@ -17,7 +17,10 @@ const skillRequests = (
       (request.choice.pool.source === 'proficient') === expertise,
   );
 
-/** The skills the class gives to pick, with what its level 1 features add: the right number, offered, and not already had from the background or the species. */
+/**
+ * The class's picks plus level 1 features'; those the background or species already give are
+ * warnings.
+ */
 export function skillIssues(
   resolved: ResolvedCharacter,
   requests: readonly FeatureChoiceRequest[],
@@ -48,7 +51,6 @@ export function skillIssues(
   ];
 }
 
-/** The expertise of level 1 features: the right number, in skills the character is proficient in, once each. */
 export function expertiseIssues(
   resolved: ResolvedCharacter,
   requests: readonly FeatureChoiceRequest[],
@@ -78,9 +80,7 @@ const refersTo = (reference: ItemReference, item: { id: string; categories: read
     : item.categories.includes(reference.categoryId);
 
 /**
- * The tools the character picks, each from its own source: those the class lets it pick, the right
- * number among those it offers, and the tool of a category that some backgrounds give in place of
- * a given one, which is one of that category.
+ * The class's tools, plus the tool of a category that some backgrounds give instead of a fixed one.
  */
 export function toolIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   const { character, firstClass, background, profile } = resolved;
@@ -124,7 +124,6 @@ export function toolIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   ];
 }
 
-/** The languages: those of the standard table, as many as the profile says, and those its level 1 features add, none known already. */
 export function languageIssues(
   resolved: ResolvedCharacter,
   requests: readonly FeatureChoiceRequest[],

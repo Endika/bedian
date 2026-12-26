@@ -31,7 +31,7 @@ import {
 import { materialForRoomName, PLAN_MATERIALS, type PlanMaterial } from './roomMaterial';
 import { sharedWall } from './sharedWall';
 
-/** A plan that passed may still carry warnings: details of it that were dropped, which are not worth asking the model again for. */
+/** Warnings are dropped details not worth asking the model again for. */
 export type PlanResult =
   | { ok: true; plan: RoomPlan; warnings: readonly PlanIssue[] }
   | { ok: false; issues: readonly PlanIssue[] };
@@ -41,14 +41,12 @@ const ID = /^[A-Za-z0-9_-]+$/;
 const isInt = (value: unknown, min: number, max: number): value is number =>
   Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 
-/** The text without the spaces around it, if it is one clean line of at most `max` characters. */
 function line(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;
   const text = value.trim();
   return text !== '' && [...text].length <= max && isCleanText(text) ? text : null;
 }
 
-/** A list of at most `max` records, or the issue that says why not. */
 function records(
   value: unknown,
   path: string,
@@ -68,8 +66,8 @@ function records(
 }
 
 /**
- * The material the model chose for a room. It is the model's guess at a detail, so a missing or unknown
- * one is not an error: the name of the room says what is likely, or nothing, and the floor stays plain.
+ * The model's guess at a detail, so a missing or unknown one is no error: the room name decides, or
+ * the floor stays plain.
  */
 function materialOf(chosen: unknown, name: string | null): PlanMaterial | null {
   const known = PLAN_MATERIALS.find((material) => material === chosen);
@@ -119,7 +117,6 @@ function readRooms(raw: unknown, issues: PlanIssue[]): PlanRoom[] {
 const overlaps = (a: PlanRoom, b: PlanRoom): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
-/** The rooms that cover cells of another, and the plan if it is too big for a map. */
 function layoutIssues(rooms: readonly PlanRoom[]): PlanIssue[] {
   const issues = rooms.flatMap((room, index) =>
     rooms
@@ -233,8 +230,8 @@ function readLights(raw: unknown, rooms: readonly PlanRoom[], issues: PlanIssue[
 }
 
 /**
- * The furnishing of the rooms. A prop that is not in the catalogue is a detail the model got wrong, as
- * a material can be, so it is dropped with a warning and the plan stands; anything else wrong is an issue.
+ * An unknown prop is a detail the model got wrong, so it is dropped with a warning; anything else
+ * wrong is an issue.
  */
 function readProps(
   raw: unknown,
@@ -281,10 +278,7 @@ function readProps(
   return props;
 }
 
-/**
- * The traps and secrets of the rooms. As with the props, a trap that is not in the catalogue is a detail the model got wrong:
- * its entry is dropped with a warning; anything else wrong is an issue. Only a trap carries a trap.
- */
+/** As with props, an unknown trap drops its entry with a warning. Only a trap carries a trap. */
 function readSecrets(
   raw: unknown,
   rooms: readonly PlanRoom[],
@@ -322,7 +316,7 @@ function readSecrets(
   return secrets;
 }
 
-/** The rooms that cannot be reached from the first one through the doors, which a secret door is not one of. */
+/** From the first room; a secret door is no way through. */
 function unreachable(rooms: readonly PlanRoom[], doors: readonly PlanDoor[]): PlanRoom[] {
   const reached = new Set([(rooms[0] as PlanRoom).id]);
   for (let grew = true; grew; ) {
@@ -338,11 +332,8 @@ function unreachable(rooms: readonly PlanRoom[], doors: readonly PlanDoor[]): Pl
 }
 
 /**
- * Reads a plan from what a model wrote and checks it: the figures are in range, no room covers
- * another, every door is in a wall that its two rooms share, every light is in its room and every
- * room can be reached through the doors. It reports every problem it finds, not only the first.
- * Traps, secrets and secret doors are only read when `secrets` says the plan was asked for them: otherwise
- * what the model wrote of them is ignored, and every door is a plain one.
+ * Reports every problem, not only the first. Unless `secrets` says the plan was asked for them,
+ * what the model wrote of traps, secrets and secret doors is ignored.
  */
 export function parseRoomPlan(
   raw: unknown,

@@ -9,7 +9,6 @@ import { offeredSkillIds } from './skillOffers.ts';
 import { srdValidateCreation } from './srdCreation.ts';
 import { alwaysPreparedSpellIds } from './subclassSpells.ts';
 
-/** Creation and level up by the rules of the SRD 5.2. */
 export const srdAdvancement: AdvancementPolicy = {
   validateCreation: srdValidateCreation,
   levelUpOptions: srdLevelUpOptions,

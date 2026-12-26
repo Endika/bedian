@@ -7,20 +7,18 @@ import type { HomebrewMeasure, HomebrewPolicy, HomebrewWeight } from '../Homebre
 /** More than any level allows. */
 const BEYOND = 100;
 
-/** What an item of each rarity is worth. */
 const UNCOMMON = 1;
 const RARE = 3;
 const VERY_RARE = 5;
 const LEGENDARY = 8;
 
-/** The most an item is worth by the level of its character, which grows with the rarities it finds: room for two small effects at first. */
+/** By character level, growing with the rarities it finds: room for two small effects at first. */
 function allowanceAt(level: number): number {
   if (level >= 17) return 10;
   if (level >= 11) return 6;
   return level >= 5 ? 4 : 2;
 }
 
-/** The average of plain dice, or null for a text that is none. */
 function averageOf(dice: string): number | null {
   if (!isPlainDamage(dice)) return null;
   if (isFixedDamage(dice)) return Number(dice);
@@ -32,11 +30,11 @@ function averageOf(dice: string): number | null {
   );
 }
 
-/** What a bonus is worth by its size, from 1; one the rules never give is beyond them. */
+/** `worth` is indexed by bonus - 1; a bonus the rules never give is beyond them. */
 const byBonus = (bonus: number, worth: readonly number[]): number =>
   bonus <= 0 ? 0 : (worth[bonus - 1] ?? BEYOND);
 
-/** A share of `full`, which is what an average of `reference` is worth. */
+/** `full` is what an average of `reference` is worth. */
 const byAverage = (dice: string, reference: number, full: number): number => {
   const average = averageOf(dice);
   return average === null ? BEYOND : Math.max(0, Math.ceil((average / reference) * full));
@@ -85,27 +83,27 @@ function weigh(effect: HomebrewEffect): HomebrewWeight | null {
   }
 }
 
-/** Whether it can be used more than once; what cannot, the SRD counts as half. */
+/** What cannot be used more than once, the SRD counts as half. */
 const lasts = (uses: HomebrewUses): boolean =>
   uses.kind !== 'charges' || uses.maximum > 1 || uses.whenSpent === 'recharge';
 
-/** A potion heals once, so healing is worth its weight for each time it is there, and has no end when it is there always. */
+/** A potion heals once, so healing counts once per use available, and without end when always. */
 function healingTimes(uses: HomebrewUses): number {
   if (uses.kind === 'always') return BEYOND;
   if (uses.kind === 'daily') return 2;
   return uses.whenSpent === 'recharge' ? 2 * uses.maximum : uses.maximum;
 }
 
-/** What one more level of a spell slot adds: 1d6 of damage to a Fireball, 2d4 to a Healing Word. */
+/** What one more slot level adds: 1d6 to a Fireball, 2d4 to a Healing Word. */
 const DAMAGE_PER_SLOT = 3.5;
 const HEALING_PER_SLOT = 5;
 
-/** What a cantrip that does more is worth to begin with, as it is cast without a slot. */
+/** A cantrip that does more starts higher, as it is cast without a slot. */
 const AT_WILL = 2;
 
 const MAX_SPELL_LEVEL = 9;
 
-/** How many levels higher a spell is for what it does besides the one it is made from. */
+/** Points are spell levels added to the base spell. */
 function weighOnSpell(effect: HomebrewEffect): HomebrewWeight | null {
   switch (effect.kind) {
     case 'damage':
@@ -119,7 +117,10 @@ function weighOnSpell(effect: HomebrewEffect): HomebrewWeight | null {
   }
 }
 
-/** A spell weighed as the level it would have, against the highest one a full caster of the level casts. */
+/**
+ * Weighed as the level it would have, against the highest a full caster of the character level
+ * casts.
+ */
 function measureSpell(
   spellLevel: number,
   effects: readonly HomebrewEffect[],
@@ -134,7 +135,7 @@ function measureSpell(
   };
 }
 
-/** The SRD weighed by the rarity of its own magic items: what a character of the level may find. */
+/** Weighed by the rarity of the SRD's own magic items. */
 export const srdHomebrew: HomebrewPolicy = {
   measure(item, level, profile) {
     const { effects, uses } = item;

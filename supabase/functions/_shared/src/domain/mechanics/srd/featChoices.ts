@@ -24,7 +24,6 @@ const proficienciesOf = (taken: readonly Taken[]): Picked<'proficiencies'>[] =>
     choices !== null && choices.kind === 'proficiencies' ? [choices] : [],
   );
 
-/** The skills and the tools the feats of the character gave it, whoever took them. */
 export function featProficiencies(resolved: ResolvedCharacter): {
   readonly skillIds: string[];
   readonly toolIds: string[];
@@ -36,7 +35,6 @@ export function featProficiencies(resolved: ResolvedCharacter): {
   };
 }
 
-/** The spells the feats of the character gave, by feat. */
 export function featSpells(
   resolved: ResolvedCharacter,
 ): { readonly featId: string; readonly choices: Picked<'spells'> }[] {
@@ -45,7 +43,6 @@ export function featSpells(
   );
 }
 
-/** What was picked for a feat of the species when the species gives none. */
 function speciesFeatIssues({ speciesPicks, character }: ResolvedCharacter): ValidationIssue[] {
   return issueIf(
     speciesPicks.featIds.length === 0 && character.originFeats.species !== null,
@@ -104,7 +101,6 @@ function proficiencyChoiceIssues(
   ];
 }
 
-/** The proficiencies a feat gave that the character had already, or that another pick of the feats gave. */
 function redundantIssues(resolved: ResolvedCharacter, taken: readonly Taken[]): ValidationIssue[] {
   const { character, background, speciesPicks } = resolved;
   const skills = [
@@ -153,7 +149,6 @@ function choiceIssues(
   return [issue('feat-choices-mismatch', feat.id)];
 }
 
-/** A feat that is taken again for another list of spells, not for the same one. */
 function repeatedListIssues(taken: readonly Taken[]): ValidationIssue[] {
   return [...new Set(taken.map(({ feat }) => feat.id))].flatMap((featId) =>
     repeated(
@@ -166,11 +161,6 @@ function repeatedListIssues(taken: readonly Taken[]): ValidationIssue[] {
   );
 }
 
-/**
- * What the character picked for its feats: the origin feats are those the background and the
- * species give, each has what its data asks for (spells of one list and an ability, or
- * proficiencies of the kinds it allows) and a feat taken again takes another list.
- */
 export function featChoiceIssues(resolved: ResolvedCharacter): ValidationIssue[] {
   const taken = takenBy(resolved);
   return [

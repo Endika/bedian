@@ -13,7 +13,6 @@ import { SCORE_MAX } from './abilityScores.ts';
 
 const BACKGROUND_SHAPES: readonly string[] = ['2,1', '1,1,1'];
 
-/** Whether the base scores are what the method of the draft gives: the array assigned, a point buy inside the budget, or the dice thrown. */
 export function abilityScoreMethodIssues(
   method: AbilityScoreMethod,
   { baseAbilityScores }: Character,
@@ -60,7 +59,7 @@ export function abilityScoreMethodIssues(
   }
 }
 
-/** Whether the background raises the abilities it offers by +2 and +1 or +1, +1 and +1, none past 20. */
+/** +2 and +1, or +1, +1 and +1, only on the offered abilities and none past 20. */
 export function backgroundIncreaseIssues(
   { backgroundAbilityIncreases, baseAbilityScores }: Character,
   background: Background,

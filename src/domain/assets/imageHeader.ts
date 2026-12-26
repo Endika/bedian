@@ -14,7 +14,7 @@ const hasBytesAt = (bytes: Uint8Array, offset: number, expected: readonly number
 const viewOf = (bytes: Uint8Array): DataView =>
   new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-/** The type the first bytes say the file is, whatever its name or its declared type say. */
+/** By magic bytes, whatever the name or the declared type say. */
 export function sniffImageType(bytes: Uint8Array): ImageType | null {
   if (hasBytesAt(bytes, 0, PNG_SIGNATURE)) return 'image/png';
   if (hasBytesAt(bytes, 0, JPEG_SIGNATURE)) return 'image/jpeg';
@@ -78,8 +78,8 @@ function webpSize(bytes: Uint8Array): ImageSize | null {
 }
 
 /**
- * The pixel size a file declares in its header, read without decoding it, or null if the header
- * is cut or odd. Only what is needed before a decode can blow up the memory.
+ * Read without decoding, to stop an image that would blow up the memory. Null if the header is cut
+ * or odd.
  */
 export function readImageSize(bytes: Uint8Array, type: ImageType): ImageSize | null {
   if (type === 'image/png') return pngSize(bytes);

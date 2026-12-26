@@ -14,7 +14,6 @@ const hasSpells = ({
   innateSpellcasting !== null ||
   featSpellcasting.length > 0;
 
-/** The sheet of the SRD 5.2: the six scores first, then the numbers of play, then what the character is and carries. */
 export const srdSheetLayout: SheetLayout = {
   blocks(stats: DerivedStats): readonly SheetBlockId[] {
     const spells: SheetBlockId[] = hasSpells(stats) ? ['spells'] : [];

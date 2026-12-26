@@ -1,12 +1,12 @@
 import type { Visibility } from '../visibility/computeVisibility';
 
 /**
- * The cells a group has ever seen, one bit each by `y * width + x`: cell `i` is bit `i % 8` of byte
- * `floor(i / 8)`, and the unused bits of the last byte stay clear. Never mutate `bits`.
+ * One bit per cell `i = y * width + x`: bit `i % 8` of byte `floor(i / 8)`; the unused bits of the
+ * last byte stay clear. Never mutate `bits`.
  */
 export type FogMemory = { width: number; height: number; bits: Uint8Array };
 
-/** How to paint a cell: black, remembered but greyed with no creatures, or seen now. */
+/** `explored` is greyed, with no creatures. */
 export type FogCellState = 'unexplored' | 'explored' | 'visible';
 
 const byteCount = (cells: number): number => Math.ceil(cells / 8);
@@ -17,10 +17,7 @@ export const emptyFog = (width: number, height: number): FogMemory => ({
   bits: new Uint8Array(byteCount(width * height)),
 });
 
-/**
- * The memory read from its bytes, or null when they are not exactly what a memory of that size
- * keeps: a wrong length, or a bit set past the last cell.
- */
+/** Null on a wrong length or a bit set past the last cell. */
 export function fogFromBytes(width: number, height: number, bytes: Uint8Array): FogMemory | null {
   const cells = width * height;
   if (bytes.length !== byteCount(cells)) return null;
@@ -32,7 +29,6 @@ export function fogFromBytes(width: number, height: number, bytes: Uint8Array): 
 export const isExplored = (memory: FogMemory, index: number): boolean =>
   ((memory.bits[index >> 3] as number) >> (index & 7)) % 2 === 1;
 
-/** A cell the group makes out now: in sight and lit enough for someone to see it. */
 const isSeen = (visibility: Visibility, index: number): boolean =>
   visibility.perceived[index] !== 'dark';
 
@@ -42,7 +38,6 @@ function assertSameSize(memory: FogMemory, visibility: Visibility): void {
   }
 }
 
-/** The memory with every cell seen now added. It only ever adds: nothing is forgotten. */
 export function mergeFog(memory: FogMemory, visibility: Visibility): FogMemory {
   assertSameSize(memory, visibility);
   const bits = Uint8Array.from(memory.bits);
@@ -63,10 +58,7 @@ export function fogCellState(
   return isExplored(memory, index) ? 'explored' : 'unexplored';
 }
 
-/**
- * The memory with the given cells remembered (`explored`) or forgotten, whichever is asked; the others
- * keep their bit. The game master's brush is the only thing that forgets.
- */
+/** The game master's brush is the only thing that forgets. */
 export function paintFogCells(
   memory: FogMemory,
   indices: readonly number[],

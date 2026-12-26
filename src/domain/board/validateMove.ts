@@ -8,9 +8,8 @@ import { buildWorld, checkStep, type MoveContext } from './moveStep';
 export type MoveResult = { ok: true; cost: number; end: Cell } | { ok: false; error: MoveError };
 
 /**
- * Whether `token` can walk `path`, a list of top left cells that starts at the cell next to the
- * token's own and ends where it stops. A movement that is not a number counts as none left. An empty path is a move that costs nothing. Stops at the
- * first step that breaks a rule.
+ * `path` holds top left cells, from the one next to the token's own to where it stops. A movement
+ * that is not a number counts as none left. An empty path costs nothing.
  */
 export function validateMove(
   map: GridMap,

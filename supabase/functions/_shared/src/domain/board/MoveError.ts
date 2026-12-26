@@ -9,7 +9,7 @@ export type MoveReason =
   | 'occupied'
   | 'too_far';
 
-/** Why a move was refused, and at which step of the path (counting from 0). The message is for the player. */
+/** `step` counts from 0; the message is for the player. */
 export type MoveError = { reason: MoveReason; step: number; message: string };
 
 const MESSAGES: Readonly<Record<MoveReason, string>> = {

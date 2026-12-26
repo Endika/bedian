@@ -2,7 +2,10 @@
 import type { Effect } from '../../rules/RuleProfile.ts';
 import { featuresOf, type ResolvedCharacter } from './resolveCharacter.ts';
 
-/** An effect the character has, with the level its conditions and per-level amounts count: the class level for a class feature, the character level otherwise. */
+/**
+ * `level` is what conditions and per-level amounts count: class level for a class feature, else
+ * character level.
+ */
 export interface ActiveEffect<E extends Effect = Effect> {
   readonly effect: E;
   readonly level: number;

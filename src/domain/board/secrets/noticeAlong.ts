@@ -15,9 +15,8 @@ import { type LightLevel, lightLevels } from '../visibility/lightLevels';
 import { buildOpacity, SIGHT_SCALE } from '../visibility/opacity';
 import { shadowcast } from '../visibility/shadowcast';
 
-/** How a creature perceives, with the bonus it has in each skill (0 for one the map names and it lacks). */
+/** A skill missing from `skillBonuses` has bonus 0. */
 export type Noticer = {
-  /** The side of the square of cells it covers. */
   size: number;
   senses: Senses;
   conditions: readonly string[];
@@ -25,14 +24,10 @@ export type Noticer = {
   skillBonuses: ReadonlyMap<string, number>;
 };
 
-/** The rules that decide what it notices and how far it sees; with `natural`, what a d20 showed, it is looking on purpose and the score is that of a check instead of a passive one. */
+/** With `natural` (the d20 roll) it is looking on purpose: a check instead of a passive score. */
 export type NoticeRules = { vision: VisionPolicy; perception: PerceptionPolicy; natural?: number };
 
-/**
- * What a creature made of a zone along its path: its best passive score against the difficulty,
- * and the position on the path (the top left cell of the creature) where it got that score, the
- * first one if several tie. `found` is whether the score meets the difficulty.
- */
+/** The best score along the path; `at` is the first position (top left cell) that got it. */
 export type ZoneNotice = {
   zoneId: string;
   score: number;
@@ -41,8 +36,7 @@ export type ZoneNotice = {
   at: Cell;
 };
 
-/** `sense` is how the zone is made out and `feet` how far from it that reaches, which a clue says and a zone without one leaves to the rules. */
-/** What each sense asks of the policy: sight looks at the light too, the others only at what lies in the way. */
+/** Only sight looks at the light; hearing and smell only at what lies in the way. */
 const noticedBy = (
   perception: PerceptionPolicy,
 ): Record<ClueSense, (s: SightSituation) => Notice | null> => ({
@@ -53,16 +47,16 @@ const noticedBy = (
 
 type Candidate = { zone: Zone; dc: number; skillId: string; sense: ClueSense; feet: number };
 
-/** What the map lets through and how lit each of its cells is. */
 type Scene = { opacity: ReturnType<typeof buildOpacity>; light: ReturnType<typeof lightLevels> };
 
-/** What a creature standing with a cell of its footprint on `origin` makes of a zone, whatever the position it is in. */
 type Reading = { candidate: Candidate; score: number };
 
-/** The kinds of zone that ask for a check: a trigger has none by design, and an area is only where the rest lies. */
 const CHECKED_KINDS: readonly ZoneKind[] = ['trap', 'secret'];
 
-/** A zone the database could not keep a mark of (an id or a difficulty that only a hand-written row has) is left out, not allowed to stop a move. */
+/**
+ * A zone whose id or DC the database cannot keep a mark of (only hand-written rows) is left out
+ * rather than allowed to stop a move.
+ */
 const isChecked = ({ id, kind, dc }: Zone): boolean =>
   CHECKED_KINDS.includes(kind) &&
   (dc as number) >= MIN_DC &&
@@ -73,17 +67,11 @@ const isChecked = ({ id, kind, dc }: Zone): boolean =>
 const indexOf = (map: GridMap, { x, y }: Cell): number => y * map.width + x;
 
 /**
- * The zones a creature notices without trying while it goes along `path`, the cell it leaves
- * from first, with the whole of its footprint at each position. It looks from every cell of its
- * footprint at the cells of a zone that are within reach of it (`perception.noticeFeet`, or the
- * `feet` of the clue the zone carries) or in the same `area` zone as it, by the sense the zone is made
- * out by (sight, unless its clue says another). Each sense asks the policy what it needs: sight a clear
- * line (walls, closed and secret doors and props block it) and the light it perceives there; hearing
- * and smell only fare worse behind them. The best score over the whole path counts. Only a `trap` or
- * a `secret` zone with a difficulty is checked, and a zone that was never seen is left out.
- * Lights that a token carries shine from where the map has that token. The light and the
- * opacity are worked out once, and not at all when no zone is within reach; and what is read from a cell, once however
- * many positions use it.
+ * `path` starts with the cell it leaves from. It looks from every footprint cell at zone cells
+ * within reach (the clue's `feet`, else `perception.noticeFeet`) or in the same `area`, by the
+ * clue's sense (default sight). Walls, closed and secret doors and props block sight; hearing and
+ * smell only fare worse behind them. The best score over the path counts. Token lights shine from
+ * where the map has the token.
  */
 export function noticeAlong(
   map: GridMap,

@@ -4,11 +4,11 @@ import type { ResolvedCharacter } from './resolveCharacter';
 
 const DIE_COLUMN = 'martial-arts-die';
 
-/** What a monk fights with as it does with its body: simple melee weapons, and martial ones that are light. */
+/** Simple melee weapons, and martial ones that are light. */
 export const isMonkWeapon = ({ ranged, category, properties }: Weapon): boolean =>
   !ranged && (category === 'simple' || properties.includes('light'));
 
-/** The faces of the Martial Arts die of a monk with no armour nor shield and nothing in hand but monk weapons; null for anybody else. */
+/** Die faces for a monk with no armour or shield and only monk weapons in hand; null otherwise. */
 export function martialArtsDie(resolved: ResolvedCharacter): number | null {
   const { character, profile, classes, bodyArmor, shield } = resolved;
   const monk = classes.find(({ levels }) => levels.classId === 'monk');

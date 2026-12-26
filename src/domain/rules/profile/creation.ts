@@ -1,7 +1,7 @@
 import type { AbilityId } from './basics';
 import type { ArmorCategory, WeaponCategory } from './equipment';
 
-/** The way to roll the six scores: the dice thrown, and how many of the highest are added up. */
+/** `keepHighest` dice of each roll are added. */
 export interface RandomScoreMethod {
   readonly rolls: number;
   readonly dice: number;
@@ -27,7 +27,6 @@ export interface AbilityScoreGeneration {
     readonly budget: number;
     readonly costs: readonly PointBuyCost[];
   };
-  /** How to assign the standard array to each class. */
   readonly standardArrayByClass: readonly ClassScoreArray[];
 }
 
@@ -40,9 +39,9 @@ export interface LanguageRoll {
 export interface LanguageTables {
   readonly standard: {
     readonly sides: number;
-    /** The language every player character knows, which is not rolled. */
+    /** Not rolled. */
     readonly knownByAllId: string;
-    /** The standard languages a character picks besides the one everyone knows. */
+    /** Besides the one everyone knows. */
     readonly chosenCount: number;
     readonly rows: readonly LanguageRoll[];
   };
@@ -55,31 +54,28 @@ export interface LevelAdvancementStep {
 }
 
 export interface LevelAdvancement {
-  /** The hit points a character has at level 1 before the Constitution modifier, by class id. */
+  /** Before the Constitution modifier, by class id. */
   readonly levelOneHitPoints: Readonly<Record<string, number>>;
-  /** The fixed hit points gained per level above the first before the Constitution modifier, by class id. */
+  /** Per level above the first, before the Constitution modifier, by class id. */
   readonly fixedHitPoints: Readonly<Record<string, number>>;
   readonly steps: readonly LevelAdvancementStep[];
-  /** The spells a class keeps in a spellbook, by class id: those it starts with and those it adds per level after the first. */
+  /** By class id. */
   readonly spellbooks: Readonly<Record<string, SpellbookSize>>;
-  /** What a character may replace when it gains a level in each class, by class id. */
+  /** By class id. */
   readonly replacements: Readonly<Record<string, ReplacementRule>>;
-  /** The classes whose weapon masteries are for melee weapons only. */
+  /** Classes whose weapon masteries are for melee weapons only. */
   readonly meleeMasteryClassIds: readonly string[];
 }
 
-/**
- * How many of what a character has it may replace when it gains a level in the class; null leaves
- * it free, as it is for what the class changes when it rests.
- */
+/** Per level gained in the class; null is free, as for what the class changes when it rests. */
 export interface ReplacementRule {
   readonly cantrips: number | null;
   readonly prepared: number | null;
-  /** The cantrips an option gives from the list of another class, for each option. */
+  /** From another class's list, per option. */
   readonly bonusCantrips: number | null;
-  /** The fighting style feats it may replace by another one. */
+  /** Fighting style feats it may replace. */
   readonly fightingStyles: number;
-  /** The options picked in a feature, by feature id; a feature not here is free. */
+  /** By feature id; one not listed is free. */
   readonly choices: Readonly<Record<string, number>>;
 }
 
@@ -99,7 +95,6 @@ export interface StartingGold {
   readonly dice: { readonly count: number; readonly sides: number; readonly multiplier: number };
 }
 
-/** What a character starting at a level in the band has besides the standard equipment. */
 export interface StartingBand {
   readonly minLevel: number;
   readonly maxLevel: number;
@@ -108,7 +103,7 @@ export interface StartingBand {
 }
 
 export interface MulticlassPrerequisite {
-  /** Whether the character needs the minimum score in all the abilities or in any one of them. */
+  /** The minimum in all the abilities or in any one. */
   readonly match: 'all' | 'any';
   readonly abilityIds: readonly AbilityId[];
 }
@@ -116,7 +111,7 @@ export interface MulticlassPrerequisite {
 export interface MulticlassProficiencies {
   readonly weaponCategories: readonly WeaponCategory[];
   readonly armorCategories: readonly ArmorCategory[];
-  /** The skills to choose: from every skill or from the skills of the class. */
+  /** From every skill or from the class's. */
   readonly skills: { readonly count: number; readonly pool: 'any' | 'class' } | null;
   readonly toolIds: readonly string[];
   readonly toolChoices: { readonly count: number; readonly categoryId: string } | null;
@@ -125,15 +120,15 @@ export interface MulticlassProficiencies {
 export interface MulticlassClass {
   readonly classId: string;
   readonly prerequisite: MulticlassPrerequisite;
-  /** How the levels of the class count towards the spellcaster level; half the levels round up. */
+  /** Half levels round up. */
   readonly casterShare: 'full' | 'half' | null;
   readonly proficiencies: MulticlassProficiencies;
 }
 
 export interface Multiclassing {
-  /** The score a character needs in the primary abilities of the new class and the current ones. */
+  /** In the primary abilities of the new class and the current ones. */
   readonly minimumScore: number;
   readonly classes: readonly MulticlassClass[];
-  /** Spell slots by spellcaster level - 1 and then by spell level - 1; 0 where there are none. */
+  /** By [spellcaster level - 1][spell level - 1]. */
   readonly casterSpellSlots: readonly (readonly number[])[];
 }

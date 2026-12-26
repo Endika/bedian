@@ -1,6 +1,5 @@
 import type { Trap } from './GridMap';
 
-/** Whether two traps do the same, as the same save, damage, condition and rearming; two zones without one agree. */
 export const sameTrap = (a: Trap | undefined, b: Trap | undefined): boolean =>
   a === b ||
   (a !== undefined &&

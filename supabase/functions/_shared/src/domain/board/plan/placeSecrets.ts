@@ -7,11 +7,8 @@ import { randomFrom } from './furnishRooms.ts';
 import type { PlanRoom, PlanSecret } from './RoomPlan.ts';
 
 export type SecretsInput = {
-  /** The rooms with their cells as the map has them. */
   rooms: readonly PlanRoom[];
-  /** The width of the map, to turn a cell into its index. */
   width: number;
-  /** The cells on both sides of every door, which stay clear. */
   doorCells: readonly Cell[];
   props: readonly PlacedProp[];
   secrets: readonly PlanSecret[];
@@ -20,10 +17,9 @@ export type SecretsInput = {
 const SECRET_NAME = 'Secreto';
 
 /**
- * The zones of the hidden things of a plan. The model chose the room and the trap; the cell is chosen here, never by the model:
- * one that is no door cell, no prop and not another hidden thing's, picked with `seed` so that a plan always gives the same map.
- * A trap takes its name, its saving throw and its damage from the catalogue, and only its difficulty to notice from the plan.
- * A thing in a room with no cell left is not placed.
+ * The cell is chosen here, never by the model: no door, prop or other hidden thing, by `seed`. A
+ * trap takes name, save and damage from the catalogue and only the DC from the plan. One with no
+ * cell left is not placed.
  */
 export function placeSecrets(input: SecretsInput, seed: number, newId: () => string): Zone[] {
   const random = randomFrom(seed);

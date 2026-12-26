@@ -1,5 +1,5 @@
-/** What the `gm` function is told in `action` when the summaries of a closed session are to be written. */
+/** Sent as `action` to the `gm` function to write the summaries of a closed session. */
 export const SUMMARISE_ACTION = 'summarise-session';
 
-/** The numbers of the sessions of a table: the database holds them from 1 to this. */
+/** The database holds session numbers from 1 to this. */
 export const MAX_SESSION_NUMBER = 100_000;

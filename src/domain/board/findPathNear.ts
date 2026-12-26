@@ -5,7 +5,7 @@ import type { GridMap, MapToken } from './GridMap';
 import type { MoveContext } from './moveStep';
 import type { Box } from './props';
 
-/** Every top left cell where `token` would touch `target` without covering it, diagonals included, row by row. */
+/** Row by row: `findPathNear` breaks ties by this order. */
 export function cellsBeside(token: Pick<MapToken, 'size'>, target: Box): Cell[] {
   const cells: Cell[] = [];
   for (let y = target.y - token.size; y <= target.y + target.height; y++) {
@@ -22,10 +22,8 @@ export function cellsBeside(token: Pick<MapToken, 'size'>, target: Box): Cell[] 
 }
 
 /**
- * The cheapest legal route for `token` to stop beside `target`, with the cell it ends on, or null when
- * no cell beside it can be reached. A token already beside the target gets an empty route. Cells
- * of equal cost go to the first in `cellsBeside`, the lowest row and then the lowest column, so the
- * same input always gives the same cell.
+ * A token already beside the target gets an empty route. Cells of equal cost go to the first in
+ * `cellsBeside`.
  */
 export function findPathNear(
   map: GridMap,

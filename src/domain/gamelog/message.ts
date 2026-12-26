@@ -1,6 +1,5 @@
 /**
- * What a person writes at the table: what their character does, what it says, or a comment from
- * outside the story. The last is never taken by the AI as an action of the character.
+ * `ooc`, a comment from outside the story, is never taken by the AI as an action of the character.
  */
 export const MESSAGE_STYLES = ['action', 'speech', 'ooc'] as const;
 
@@ -14,8 +13,8 @@ export const MAX_MESSAGE_LENGTH = 2000;
 const CONTROL_EXCEPT_NEWLINE = /[^\P{C}\n]/u;
 
 /**
- * The text of a message as the record keeps it: without the blank space around it, or null when it
- * is empty, too long (in characters, not bytes) or holds a control character other than a line break.
+ * Trimmed; null when empty, too long (in characters) or holding a control character other than a
+ * line break.
  */
 export function cleanMessageText(raw: string): string | null {
   const text = raw.replace(/^\s+|\s+$/g, '');

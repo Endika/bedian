@@ -7,10 +7,8 @@ import { FOOTPRINT_OF, type GridMap, type MapToken } from './GridMap.ts';
 type Occupant = Pick<MapToken, 'x' | 'y' | 'size'>;
 
 /**
- * The free cell nearest to `wanted` for a square of `size` cells to stand on: the cell itself if it is
- * free, then ever wider rings around it, the closest cell of each ring, the topmost and leftmost of
- * equals. A `wanted` off the map counts as the nearest cell where the square lies on it. Null when
- * there is no room for the square anywhere.
+ * Searches ever wider rings; in a ring the closest, then the topmost and leftmost. A `wanted` off
+ * the map counts as the nearest cell where the square fits on it.
  */
 export function nearestFreeCell(
   map: GridMap,
@@ -46,18 +44,14 @@ export function nearestFreeCell(
   return null;
 }
 
-/** A token of the formation on the cell it will take, and whether it is not the cell the formation asked for. */
 export type PasteSpot = { token: FormationToken; at: Cell; moved: boolean };
 
 export type PastePlan =
   { ok: true; spots: PasteSpot[]; moved: number } | { ok: false; reason: 'no_room' };
 
 /**
- * Where each token of a formation goes when its corner is put on `corner`: where the formation has it,
- * and for every token whose place is off the map or taken by a token of the board, the free cell
- * nearest to it. The tokens that fit keep their places whatever the others do; the others are placed
- * after them, in the order of the formation. The spots come in the order of the formation. With no
- * room for one of them there is no plan.
+ * Tokens that fit keep their places; the rest take the free cell nearest to theirs, in formation
+ * order. Spots also come in that order.
  */
 export function planPaste(
   formation: Formation,

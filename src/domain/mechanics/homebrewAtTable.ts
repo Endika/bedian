@@ -5,25 +5,25 @@ import type { HomebrewPolicy } from './HomebrewPolicy';
 
 export type HomebrewVerdict = 'accepted' | 'plain';
 
-/** What the game master of a table decided about an item of a character, as it was then. */
+/** About the item as it was then. */
 export interface HomebrewRuling {
   readonly itemId: string;
   readonly content: string;
   readonly verdict: HomebrewVerdict;
 }
 
-/** What a table needs to say which items count at it. */
+/** What says which items count at a table. */
 export interface HomebrewTable {
   readonly campaignId: string;
-  /** Whether a person runs it: with the AI nobody can accept what the rules do not. */
+  /** With the AI nobody can accept what the rules do not. */
   readonly humanGm: boolean;
   readonly rulings: readonly HomebrewRuling[];
 }
 
-/** How an item stands at a table: it counts, or it acts as the plain item it is made from, for good or until it is decided. */
+/** `plain`: it acts as its base item for good; `waiting`: until decided. */
 export type HomebrewStanding = 'counts' | 'plain' | 'waiting';
 
-/** The text of what an item is and does, whatever is left of its uses: a decision is about this and no longer holds when it changes. */
+/** A decision is about this text and lapses when it changes; uses left are not part of it. */
 export function homebrewContent({
   name,
   baseItemId,
@@ -62,7 +62,7 @@ export function homebrewStanding(
   return fits && isFromElsewhere(item, campaignId) ? 'counts' : 'waiting';
 }
 
-/** The character as it plays at a table: what does not count there does nothing special. */
+/** What does not count at the table has no effects. */
 export function characterAtTable(
   character: Character,
   table: HomebrewTable,

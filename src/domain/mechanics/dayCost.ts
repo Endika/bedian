@@ -12,7 +12,7 @@ import type {
 
 const sum = (numbers: Iterable<number>): number => [...numbers].reduce((total, n) => total + n, 0);
 
-/** The one among those who share a board with `hungry` that has most rations left, the first of them on a tie. */
+/** Among those who share a board with `hungry`; the first on a tie. */
 function richest(
   hungry: Diner,
   diners: readonly Diner[],
@@ -30,8 +30,8 @@ function richest(
 }
 
 /**
- * Who eats from whose rations: each eats its own first, and whoever still needs more takes them one by one from
- * the richest of those who share a board with them. Each one's rations, by whose they were, own first.
+ * Each eats its own first; who still needs more takes rations one by one from the richest of those
+ * sharing a board. Lists own first.
  */
 function shareRations(
   rules: NeedsRules,
@@ -70,11 +70,7 @@ function fateOf(rules: NeedsRules, ifPassed: NeedState, ifFailed: NeedState): Fa
   return rules.isFatal(ifFailed) ? 'diesIfSaveFails' : 'survives';
 }
 
-/**
- * What a day costs a group under `rules`: what each one eats and drinks and from whose equipment, what the
- * group lacks, who has to save and what happens to each whether they pass or fail, so it can be told before
- * anything is done. Nothing here is rolled, written or taken from anybody.
- */
+/** Nothing is rolled, written or taken: it can be told before anything is done. */
 export function dayCostOf(
   rules: NeedsRules,
   diners: readonly Diner[],

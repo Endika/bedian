@@ -16,12 +16,6 @@ import { spellIssues, spellLimits } from './spellRules';
 import { srdDerivation } from './srdDerivation';
 import { weaponMasteryIssues } from './weaponMasteries';
 
-/**
- * What keeps a character from being a valid level 1 character of the SRD 5.2: what it uses must exist
- * in the profile, the scores must come from the method it names, the background, the class and the
- * species must have their picks, and the equipment, the spells and the hit points must be those of
- * a character that has just been made.
- */
 export function srdValidateCreation(character: Character, profile: RuleProfile): ValidationIssue[] {
   const resolution = attempt(() => resolveCharacter(character, profile));
   if (resolution.issue !== null) {

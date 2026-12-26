@@ -28,36 +28,30 @@ export interface ResolvedFeat {
   readonly feat: Feat;
 }
 
-/** The origin feat of the background or of the Versatile trait of the species, with what was picked for it. */
 export interface ResolvedOriginFeat {
   readonly source: 'background' | 'species';
   readonly feat: Feat;
   readonly choices: FeatChoices | null;
 }
 
-/** An option of a class feature the character picked and has the level for. */
 export interface ResolvedFeatureOption {
-  /** The class that has the feature the option belongs to. */
   readonly classId: string;
   readonly option: FeatureOption;
   readonly classLevel: number;
 }
 
-/** What the character picked when it chose its species, by kind of choice. */
 export interface SpeciesPicks {
   readonly lineageOptionIds: readonly string[];
   readonly skillIds: readonly string[];
   readonly featIds: readonly string[];
 }
 
-/** A character whose references the profile has, with the parts the rules work on found. */
 export interface ResolvedCharacter {
   readonly character: Character;
   readonly profile: RuleProfile;
   readonly species: Species;
   readonly speciesPicks: SpeciesPicks;
   readonly background: Background;
-  /** The class the character started with. */
   readonly firstClass: ResolvedClass;
   readonly classes: readonly ResolvedClass[];
   readonly featSelections: readonly ResolvedFeat[];
@@ -80,7 +74,6 @@ function find<T extends { readonly id: string }>(
   return found;
 }
 
-/** The features of a class the character has the subclass for. */
 export function featuresOf({ levels, definition }: ResolvedClass): ClassFeature[] {
   return [
     ...definition.features,
@@ -149,7 +142,6 @@ function resolveSpeciesChoices(
   };
 }
 
-/** The options the choices of a feature with the id offer: their options, or the alternatives to the feat of a choice of feat. */
 function optionsOfChoice(feature: ClassFeature, choiceId: string): FeatureOption[] {
   const asked = feature.choices.filter(({ id }) => id === choiceId);
   return [
@@ -197,7 +189,6 @@ function resolveFeatureOptions(
   });
 }
 
-/** What the feats had their takers pick, whoever took them. */
 function featChoicesOf(character: Character): FeatChoices[] {
   const { background, species } = character.originFeats;
   return [background, species, ...character.feats.map(({ choices }) => choices)].filter(
@@ -277,7 +268,6 @@ function equippedArmors(character: Character, profile: RuleProfile): readonly Ar
   return profile.armors.filter(({ id }) => equippedIds.includes(id));
 }
 
-/** Finds everything the rules need in the profile, or says with a `CharacterRulesError` what is missing. */
 export function resolveCharacter(character: Character, profile: RuleProfile): ResolvedCharacter {
   const classes = character.classes.map((levels) => resolveClass(levels, profile));
   const [firstClass] = classes;

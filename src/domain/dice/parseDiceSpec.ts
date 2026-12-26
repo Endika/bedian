@@ -19,7 +19,7 @@ const TERM = /([+-]?)(?:(\d*)d(%|\d+)(?:k([hl])(\d+))?(?:\[([^\]]*)\])?|(\d+))/y
 const COMPARISON = /^(>=|<=|>|<|=)([+-]?\d+)$/;
 const HIT_FACES = /^(\d(?:-\d)*)(?:\((\d)\))?$/;
 
-/** Reads a notation such as `2d20kh1+5>=15` or `1d6[6-5-4(3)]`; throws a `DiceSpecError` if it does not fit. */
+/** Such as `2d20kh1+5>=15` or `1d6[6-5-4(3)]`; throws `DiceSpecError`. */
 export function parseDiceSpec(notation: string): DiceSpec {
   if (notation.length > MAX_NOTATION_LENGTH) throw new DiceSpecError('too_long', notation);
   const text = notation.toLowerCase();

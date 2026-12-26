@@ -13,7 +13,6 @@ import type { ResolvedCharacter, ResolvedFeat } from './resolveCharacter';
 
 const keyOf = ({ featureId, choice }: FeatureChoiceRequest): string => `${featureId}.${choice.id}`;
 
-/** The choices of the species that the character has not made. */
 export function speciesChoiceIssues({ character, species }: ResolvedCharacter): ValidationIssue[] {
   return species.choices
     .filter(({ id }) => !Object.hasOwn(character.speciesChoices, id))
@@ -40,7 +39,7 @@ function optionIssues(
   ];
 }
 
-/** The options picked at level 1, and the picks of features the level does not reach. */
+/** Also flags picks for features the level does not reach. */
 export function featureOptionIssues(
   resolved: ResolvedCharacter,
   requests: readonly FeatureChoiceRequest[],
@@ -94,8 +93,8 @@ function classPickIssues(
 }
 
 /**
- * The feats of the character: the ones the level 1 features ask for (a fighting style, or the
- * alternative to it) and the increases of any feat, which at level 1 there are none.
+ * Level 1 features may ask for a fighting style or its alternative; there are no feat increases at
+ * level 1.
  */
 export function featIssues(
   resolved: ResolvedCharacter,

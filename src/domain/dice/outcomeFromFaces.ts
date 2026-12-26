@@ -2,7 +2,7 @@ import type { DiceGroup, DiceSpec } from './DiceSpec';
 import { evaluateSpec } from './evaluateSpec';
 import type { RollOutcome } from './RollOutcome';
 
-/** One die the person has to read: the faces are asked for in the order of the notation. */
+/** Faces are asked for in the order of the notation. */
 export type DieSlot = { term: number; sides: number };
 
 export type FacesProblem = 'wrong_count' | 'face_out_of_range';
@@ -14,7 +14,6 @@ const groupsOf = (spec: DiceSpec): { group: DiceGroup; term: number }[] =>
   // Stryker disable next-line ConditionalExpression: equivalent, see above
   spec.terms.flatMap((group, term) => (group.kind === 'dice' ? [{ group, term }] : []));
 
-/** The dice a notation needs, one slot for every die, in the order of the notation. */
 export function dieSlots(spec: DiceSpec): DieSlot[] {
   return groupsOf(spec).flatMap(({ group, term }) =>
     Array.from({ length: group.count }, () => ({ term, sides: group.sides })),
@@ -25,9 +24,8 @@ const isFace = (value: number, sides: number): boolean =>
   Number.isInteger(value) && value >= 1 && value <= sides;
 
 /**
- * The outcome of dice that were read off real dice: the same keep rules, total, comparison and hit
- * verdict as a server roll, from the faces given. The count has to match the notation exactly and
- * every face has to exist on its die; nothing else is trusted.
+ * For real dice: the count must match the notation and every face exist on its die; nothing else is
+ * trusted.
  */
 export function outcomeFromFaces(spec: DiceSpec, faces: readonly number[]): FacesResult {
   const slots = dieSlots(spec);

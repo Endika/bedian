@@ -28,7 +28,7 @@ export function featIssues(
     ]);
 }
 
-/** What stops a fighting style feat being replaced by another feat of the category; a feat the profile lacks is reported when the character is resolved. */
+/** A feat the profile lacks is reported when the character is resolved. */
 export function swapIssues(
   { from, to }: FightingStyleSwap,
   { resolved, scores }: Context,

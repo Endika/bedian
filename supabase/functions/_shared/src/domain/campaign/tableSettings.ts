@@ -10,7 +10,7 @@ export const GM_MODES = ['ia', 'copiloto', 'humano'] as const;
 export type PlayMode = (typeof PLAY_MODES)[number];
 export type GmMode = (typeof GM_MODES)[number];
 
-/** How a table wants to be played; the database enforces the same limits. */
+/** The database enforces the same limits. */
 export type TableSettings = {
   playMode: PlayMode;
   gmMode: GmMode;
@@ -19,11 +19,8 @@ export type TableSettings = {
   /** Topics that may happen but are told without detail. */
   veils: readonly string[];
   romance: boolean;
-  /** What distances are shown and typed in at this table; the rules stay in feet. */
   distanceUnit: DistanceUnit;
-  /** How much the AI writes in each reply. */
   replyLength: ReplyLength;
-  /** The colours of the three bars of a token at this table. */
   barColors: BarColors;
 };
 
@@ -45,7 +42,7 @@ export type TableSettingsIssue =
   | { field: 'lines' | 'veils'; reason: 'too_many' }
   | { field: 'lines' | 'veils'; reason: 'too_long'; item: string };
 
-/** Trims the spaces around every item (only spaces, as `btrim` does), drops the empty ones and the repeats (the first wins), as the database does. */
+/** As the database does: trims only spaces, drops empty items and repeats. */
 export function normalizeLimits(items: readonly string[]): string[] {
   const seen = new Set<string>();
   for (const item of items) {
@@ -55,7 +52,6 @@ export function normalizeLimits(items: readonly string[]): string[] {
   return [...seen];
 }
 
-/** What the database would refuse, so a screen can say it before saving. */
 export function validateTableSettings(settings: TableSettings): TableSettingsIssue[] {
   const issues: TableSettingsIssue[] = [];
   for (const field of ['lines', 'veils'] as const) {

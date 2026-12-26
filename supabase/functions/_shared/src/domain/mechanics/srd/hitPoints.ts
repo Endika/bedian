@@ -4,8 +4,8 @@ import { type ActiveEffect, effectsOfKind } from './effects.ts';
 import type { ResolvedCharacter } from './resolveCharacter.ts';
 
 /**
- * Maximum hit points: the first level of the first class has the maximum, the rest the roll or
- * the fixed value, never below 1; features add per level of the class or of the character.
+ * Level 1 of the first class is the maximum, the rest the roll or fixed value, never below 1;
+ * features add per class or character level.
  */
 export function maxHitPoints(
   { classes, profile, totalLevel }: ResolvedCharacter,

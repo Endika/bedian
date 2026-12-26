@@ -80,8 +80,8 @@ export function passivePerception(skillStats: readonly SkillStats[]): number {
 }
 
 /**
- * Initiative is a Dexterity check without a skill: Alert adds the proficiency bonus. Jack of All
- * Trades does not apply, as it is for checks of a skill.
+ * A Dexterity check without a skill: Alert adds the proficiency bonus, and Jack of All Trades, for
+ * skill checks, does not apply.
  */
 export function initiative(
   modifiers: AbilityModifiers,

@@ -3,9 +3,8 @@ import type { Comparison, DiceGroup, DiceSpec, WeaponHit } from './DiceSpec';
 import type { HitVerdict, RolledDie, RollOutcome } from './RollOutcome';
 
 /**
- * The one place that turns faces into an outcome: keep rules, total, comparison and hit verdict.
- * `facesOf` gives the faces of each dice group, in the order the notation lists them; whoever
- * draws them (the server's generator, or a person reading physical dice) is the caller's business.
+ * The one place that turns faces into an outcome. `facesOf` gives the faces of each dice group in
+ * notation order; drawing them is the caller's business.
  */
 export function evaluateSpec(
   spec: DiceSpec,

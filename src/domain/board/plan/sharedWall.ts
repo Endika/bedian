@@ -3,8 +3,8 @@ import type { Cell } from '../edges';
 export type Rect = { x: number; y: number; width: number; height: number };
 
 /**
- * The cells on either side of the wall two rectangles share, as pairs (a cell of `a`, the cell of
- * `b` beside it), from the top or the left. Empty when they do not touch along a side.
+ * Pairs of (cell of `a`, cell of `b` beside it), from the top or the left. Empty when they share no
+ * side.
  */
 export function sharedWall(a: Rect, b: Rect): { a: Cell; b: Cell }[] {
   const top = Math.max(a.y, b.y);

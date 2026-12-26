@@ -2,10 +2,8 @@
 import type { Cell } from './edges.ts';
 
 /**
- * Every cell the segment between the centres of two cells touches, from `from` to `to`. A segment
- * that passes exactly through a corner touches both cells beside it, so the cells form a 4-connected
- * set (a list where each cell is a neighbour, corners included, of the one before). Only integers are compared, so it is exact: the same
- * cells in either direction, and the same line for the same cells.
+ * A line through a corner touches both cells beside it, so there are no gaps. Exact integer maths:
+ * the same cells in either direction.
  */
 export function gridLine(from: Cell, to: Cell): Cell[] {
   const stepX = Math.sign(to.x - from.x);

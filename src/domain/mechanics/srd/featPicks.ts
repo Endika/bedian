@@ -11,7 +11,6 @@ import { featuresOf, type ResolvedCharacter } from './resolveCharacter';
 
 export type FeatRequest = Extract<FeatureChoice, { kind: 'feat' }>;
 
-/** The feats the character has: the picks of its levels, the origin feat of the background and those of the species. */
 export function heldFeatIds(resolved: ResolvedCharacter): string[] {
   return [
     ...resolved.featSelections.map(({ feat }) => feat.id),
@@ -22,7 +21,7 @@ export function heldFeatIds(resolved: ResolvedCharacter): string[] {
 
 const namedBy = (id: string, featureId: string): boolean => id.endsWith(`-${featureId}`);
 
-/** Whether a feature of a class of the character, named by its id without the class, has been gained or is the one being gained. */
+/** `featureId` is without the class. The one being gained counts. */
 function hasFeature(
   resolved: ResolvedCharacter,
   featureId: string,
@@ -38,14 +37,13 @@ function hasFeature(
   );
 }
 
-/** What a feat is taken in: the character and what it has at the level it reaches. */
 export interface FeatMoment {
   readonly resolved: ResolvedCharacter;
   readonly levelAfter: number;
   readonly scores: ReadonlyMap<AbilityId, number>;
-  /** The feats the character has besides the one taken. */
+  /** Besides the one taken. */
   readonly held: readonly string[];
-  /** The feature that asks for the feat, which counts as had for the prerequisite. */
+  /** It counts as had for the prerequisite. */
   readonly gaining: string | null;
 }
 
@@ -66,10 +64,7 @@ function prerequisiteMet(feat: Feat, moment: FeatMoment): boolean {
   );
 }
 
-/**
- * What stops the character taking the feat for the choice at the level it will have after
- * gaining the feat: the category, the prerequisite, taking it twice when it is not repeatable.
- */
+/** At the level after gaining the feat. */
 export function featProblems(
   feat: Feat,
   request: Pick<FeatRequest, 'category' | 'anyFeat'>,
@@ -86,9 +81,8 @@ export function featProblems(
 }
 
 /**
- * Whether the increases of a feat are what its data says: one of its shapes (+2 or +1 and +1 for
- * Ability Score Improvement, +1 for an epic boon or Grappler), on the abilities it names, and
- * none of them wasted against the maximum. A feat with no increase takes none.
+ * One of the shapes its data says (+2 or +1 and +1 for Ability Score Improvement, +1 for an epic
+ * boon or Grappler), on its abilities and none wasted against the maximum.
  */
 export function featIncreaseIssues(
   feat: Feat,

@@ -79,7 +79,7 @@ export interface ProfileCollections {
   readonly currencies: readonly Currency[];
   readonly abbreviations: readonly Abbreviation[];
   readonly trinkets: readonly Trinket[];
-  /** The alignments of a character, in the order of the grid: lawful, neutral and chaotic for each of good, neutral and evil. */
+  /** Grid order: lawful, neutral and chaotic for each of good, neutral and evil. */
   readonly alignments: readonly Alignment[];
   readonly traps: readonly Trap[];
   readonly effects: readonly SourceEffects[];
@@ -88,18 +88,17 @@ export interface ProfileCollections {
 export interface ProfileScalars {
   readonly id: string;
   readonly name: string;
-  /** The set of game mechanics the profile plays by, which the mechanics registry resolves. */
   readonly mechanicsId: string;
   readonly baseCurrencyId: string;
   readonly maxLevel: number;
-  /** Total XP needed to reach each level, indexed by level - 1. */
+  /** Total XP to reach each level, by level - 1. */
   readonly xpByLevel: readonly number[];
-  /** Proficiency bonus, indexed by level - 1. */
+  /** By level - 1. */
   readonly proficiencyBonusByLevel: readonly number[];
   readonly abilityScoreGeneration: AbilityScoreGeneration;
   readonly languageTables: LanguageTables;
   readonly levelAdvancement: LevelAdvancement;
-  /** In the order of the levels, which together cover the levels from 2 to the maximum. */
+  /** In level order, together covering 2 to the maximum. */
   readonly startingAtHigherLevels: readonly StartingBand[];
   readonly multiclassing: Multiclassing;
   readonly travel: Travel;

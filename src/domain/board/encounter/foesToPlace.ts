@@ -5,27 +5,22 @@ import { MAX_LABEL_LENGTH } from '../GridMap';
 import { categoryOfMonster } from '../monsterCategory';
 import type { WantedPiece } from './placePieces';
 
-/** What a bestiary has to tell of a creature for it to be put on a board. */
 export type Creature = Pick<MonsterIndexEntry, 'id' | 'name' | 'sizes'>;
 
 export type FoesToPlace = {
-  /** The foes the board still lacks, each with its name. */
   wanted: WantedPiece[];
-  /** The creatures of the encounter the bestiary does not have, with how many of each. */
   unknown: DossierFoe[];
 };
 
-/** The name with a number after it, the name cut where the label would be too long. */
 function labelOf(name: string, number: number | null): string {
   const suffix = number === null ? '' : ` ${number}`;
   return `${[...name].slice(0, MAX_LABEL_LENGTH - suffix.length).join('')}${suffix}`;
 }
 
 /**
- * What an encounter still needs on a board: for each creature, the foes it asks for less the tokens of
- * that creature already there, whoever put them. The ones that are missing are numbered on from the
- * ones that stand, when the encounter has more than one of it, and go by the name the encounter gives them if it does. A creature the index does not know is
- * named in `unknown`.
+ * What the encounter asks for less the tokens of that creature already there, whoever put them.
+ * Missing ones are numbered on from those, when there is more than one, and take the encounter's
+ * name for them if it has one.
  */
 export function foesToPlace(
   foeList: readonly DossierFoe[],

@@ -3,13 +3,11 @@ import { edgeAt } from './doors.ts';
 import { type EdgeAddress, sameEdge } from './edges.ts';
 import type { Edge, GridMap } from './GridMap.ts';
 
-/** An edge of the map and what it is to become. */
 export type EdgeChange = { edge: EdgeAddress; to: Edge };
 
 /**
- * The map with every change made, and how many of them were a real change (an edge that already is
- * what it is asked to be does not count), or null when a change names an edge that is not on the map.
- * Each edge may be named once.
+ * Null when a change names an edge off the map. `changed` counts only real changes. Each edge may
+ * be named once.
  */
 export function applyEdgeChanges(
   map: GridMap,

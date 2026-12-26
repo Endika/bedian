@@ -7,33 +7,35 @@ import type { MoveReason } from './MoveError.ts';
 import { propCellsWhere } from './props.ts';
 
 /**
- * What the mover knows about the rest of the table. Secret doors stay walls for it: once the
- * party finds one, the map holds it as a plain door.
+ * Secret doors stay walls for the mover: once the party finds one, the map holds it as a plain
+ * door.
  */
 export type MoveContext = {
   remainingFeet: number;
   allegiance: Allegiance;
-  /** The side of each other token, by id; a token that is not here counts as hostile. */
+  /** A token that is not here counts as hostile. */
   occupants: ReadonlyMap<string, Allegiance>;
 };
 
 export type StepResult = { ok: true; feet: number } | { ok: false; reason: MoveReason };
 
-/** What a search needs to ask about steps over and over, with the answers it has worked out so far. */
 export type MoveWorld = {
   map: GridMap;
   token: MapToken;
   policy: MovementPolicy;
   context: MoveContext;
-  /** The cells, as indices `y * width + x`, that a prop with no way through covers. */
+  /** Indices `y * width + x` covered by a prop with no way through. */
   solid: ReadonlySet<number>;
-  /** The other token on each cell, by `y * width + x`. */
+  /** By `y * width + x`. */
   owners: readonly (MapToken | undefined)[];
-  /** The feet that a footprint with its top left cell on each cell costs; NaN until asked, infinity when it cannot be crossed. */
+  /**
+   * Feet for a footprint with its top left cell there: NaN until asked, infinity when it cannot be
+   * crossed.
+   */
   anchorFeet: Float64Array;
-  /** Whether each cell can be crossed at all: 0 until asked, 1 when it can, 2 when it cannot. */
+  /** 0 until asked, 1 open, 2 not. */
   cellOpen: Uint8Array;
-  /** Whether a footprint can shift one cell in each direction from each cell: 0 until asked, 1 when it can, 2 when it cannot. */
+  /** By cell and direction: 0 until asked, 1 can shift, 2 cannot. */
   shifts: Uint8Array;
 };
 
@@ -64,22 +66,21 @@ export function buildWorld(
   };
 }
 
-/** Whether an edge stops a creature walking across it: a wall, a window, a secret door or a door that is not open. */
 export const blocks = (edge: Edge): boolean =>
   edge.kind === 'wall' ||
   edge.kind === 'window' ||
   edge.kind === 'secretDoor' ||
   (edge.kind === 'door' && edge.state !== 'open');
 
-/** Whether a one cell shift along one axis goes towards higher coordinates; `dx + dy` is 1 or -1. */
+/** `dx + dy` is 1 or -1. */
 const isForward = (dx: number, dy: number): boolean => dx + dy === 1;
 
 const blockedAt = (edges: readonly Edge[], index: number): boolean => blocks(edges[index] as Edge);
 
 /**
- * Whether a token at `from` can shift one cell along one axis. Every edge that touches a cell it
- * newly covers, on the side of the cells it covers before or after, must be open: that is the edge
- * it crosses on each lane, and for a large token also the walls that would end up inside it.
+ * Every edge touching a newly covered cell, on the side of the cells covered before or after, must
+ * be open: the ones each lane crosses and, for a large token, the walls that would end up inside
+ * it.
  */
 function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boolean {
   const { map, token } = world;
@@ -114,7 +115,7 @@ function shiftsFreely(world: MoveWorld, from: Cell, dx: number, dy: number): boo
   return free;
 }
 
-/** A cell with a diagonal wall, or under a prop nobody can cross, is solid, as a pillar is: nobody stands or passes there. */
+/** A diagonal wall or an uncrossable prop makes a cell solid, like a pillar. */
 const terrainAt = (world: MoveWorld, x: number, y: number): Terrain => {
   const index = y * world.map.width + x;
   return world.map.diagonals[index] === 'none' && !world.solid.has(index)
@@ -131,10 +132,7 @@ function isOpen(world: MoveWorld, x: number, y: number): boolean {
   return world.cellOpen[index] === 1;
 }
 
-/**
- * Whether the cells that a token newly covers when it shifts one cell along one axis from `from`
- * can all be crossed, leaving out those that `to` covers too (they are judged as the destination).
- */
+/** Cells that `to` also covers are judged as the destination. */
 function stripIsOpen(world: MoveWorld, from: Cell, dx: number, dy: number, to: Cell): boolean {
   const { size } = world.token;
   const forward = isForward(dx, dy);
@@ -165,7 +163,6 @@ function footprintTerrain(world: MoveWorld, at: Cell): Terrain[] {
   return terrains;
 }
 
-/** Whether a token could stop with its top left cell on `at`, a spot inside the map: the ground can be crossed and nobody is there. */
 export function canStopAt(world: MoveWorld, at: Cell): boolean {
   if (footprintFeet(world, at) === Number.POSITIVE_INFINITY) return false;
   const { size } = world.token;
@@ -178,10 +175,8 @@ export function canStopAt(world: MoveWorld, at: Cell): boolean {
 }
 
 /**
- * Whether a token can take one step from `from` (a spot it can be at) to `to`, and what it costs.
- * `isLast` is whether the token stops at `to`, where nobody may already be. A diagonal step is
- * refused as a cut corner when any edge around the corner blocks, or when the corner is filled by
- * terrain that cannot be crossed: a pillar, a tree or any other feature that fills its space.
+ * `isLast`: the token stops at `to`, where nobody may already be. A diagonal is a cut corner when
+ * any edge around the corner blocks or uncrossable terrain fills it (a pillar, a tree).
  */
 export function checkStep(world: MoveWorld, from: Cell, to: Cell, isLast: boolean): StepResult {
   const { map, token, policy, context } = world;

@@ -2,11 +2,11 @@ import type { FreeSpell, MagicRecovery, Sorcery } from '../SheetLayout';
 import type { ResolvedCharacter, ResolvedClass } from './resolveCharacter';
 
 const SMITE_LEVEL = 2;
-/** The level of a warlock from which Magical Cunning gives back all the slots. */
+/** Warlock level from which Magical Cunning gives back all the slots. */
 const ELDRITCH_MASTER_LEVEL = 20;
-/** The options of Metamagic that cost two points; the others cost one. */
+/** Metamagic options costing two points; the others cost one. */
 const DEAR_OPTIONS: readonly string[] = ['quickened-spell', 'heightened-spell'];
-/** The points that a slot of each level costs, the first being of level 1, and the level of sorcerer it asks for. */
+/** Points per slot level (from level 1) and the sorcerer level it needs. */
 const SLOT_COSTS = [
   { cost: 2, from: 2 },
   { cost: 3, from: 3 },
@@ -15,7 +15,7 @@ const SLOT_COSTS = [
   { cost: 7, from: 9 },
 ];
 
-/** The invocations of a warlock that cast a spell without a slot: how many times between long rests, null for as often as it wants, and whether only on itself. */
+/** Warlock invocations that cast without a slot: `uses` per long rest, null for unlimited. */
 const INVOKED = [
   { optionId: 'armor-of-shadows', spellId: 'mage-armor', uses: null, self: true },
   { optionId: 'ascendant-step', spellId: 'levitate', uses: null, self: true },
@@ -31,13 +31,12 @@ const INVOKED = [
   { optionId: 'whispers-of-the-grave', spellId: 'speak-with-dead', uses: null, self: false },
 ];
 
-/** The value of a column of the table of a class at its level, zero when it has none. */
 const tableValue = ({ levels: { level }, definition }: ResolvedClass, column: string): number =>
   definition.progression.find(({ id }) => id === column)?.values[level - 1] ?? 0;
 
 type Free = Omit<FreeSpell, 'classId'>;
 
-/** The spells each class casts without a slot; the ones with no uses are not cast yet. */
+/** Those with 0 uses are not cast yet. */
 const FREE: readonly {
   readonly classId: string;
   readonly spellsOf: (own: ResolvedClass, optionIds: readonly string[]) => Free[];
@@ -63,7 +62,6 @@ const FREE: readonly {
   },
 ];
 
-/** The spells that the classes of a character always have ready and cast without a slot. */
 export function freeSpells({ classes, featureOptions, profile }: ResolvedCharacter): FreeSpell[] {
   const optionIds = featureOptions.map(({ option }) => option.id);
   return classes
@@ -75,7 +73,6 @@ export function freeSpells({ classes, featureOptions, profile }: ResolvedCharact
     .filter(({ spellId, uses }) => uses !== 0 && profile.spells.some(({ id }) => id === spellId));
 }
 
-/** What a class gives back of the magic it has spent, once between long rests. */
 function recoveryOf({ levels: { level }, definition }: ResolvedClass): MagicRecovery[] {
   const half = Math.ceil(level / 2);
   const gives: Readonly<Record<string, MagicRecovery['gives']>> = {
@@ -92,7 +89,7 @@ function recoveryOf({ levels: { level }, definition }: ResolvedClass): MagicReco
 export const magicRecoveries = ({ classes }: ResolvedCharacter): MagicRecovery[] =>
   classes.flatMap(recoveryOf);
 
-/** The sorcery points of a sorcerer and the options of Metamagic it picked; null for whoever has none. */
+/** Null for whoever has none. */
 export function sorceryOf({ classes, featureOptions }: ResolvedCharacter): Sorcery | null {
   const own = classes.find(({ levels }) => levels.classId === 'sorcerer');
   if (own === undefined) return null;

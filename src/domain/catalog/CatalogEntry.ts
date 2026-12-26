@@ -10,7 +10,7 @@ export type CatalogEntry = {
   players: [number, number];
   tags: string[];
   profile: 'srd-5.2';
-  /** Each encounter's `foes` reads `2 × Esqueleto; 1 × Gul`: a count, ×, and the Spanish SRD name, split by `;`. */
+  /** Each encounter's `foes` reads `2 × Esqueleto; 1 × Gul`, with Spanish SRD names. */
   dossier: Dossier;
 };
 

@@ -2,16 +2,13 @@ import type { Cell } from '../edges';
 import type { GridMap, Trap, Zone } from '../GridMap';
 import { zoneEntries } from './zoneEntries';
 
-/** A zone of the kind `trap` that says what it does. */
 export type TrapZone = Zone & { trap: Trap };
 
-/** The trap that a walk goes off in, and the number of cells it walks to be in it. */
 export type TrapCut = { zone: TrapZone; steps: number };
 
 /**
- * Where a walk is cut: the first armed trap that the creature goes into, at the step that goes into it, or null when it
- * goes into none. A zone of the kind `trap` that does not say what it does is only a thing to notice, and a trap that
- * is not armed (`isArmed`) lets the creature through. Only one trap goes off for each walk, and the walk stops there.
+ * One trap per walk, which stops there. A `trap` zone with no `trap` is only a thing to notice, and
+ * one not armed lets the creature through.
  */
 export function trapCut(
   map: Pick<GridMap, 'width' | 'zones'>,
@@ -29,7 +26,6 @@ export function trapCut(
     : null;
 }
 
-/** The zones of the kind `trigger` that a walk goes into and that nobody (`stepped`) had stepped on before. */
 export function newTriggers(
   map: Pick<GridMap, 'width' | 'zones'>,
   stepped: ReadonlySet<string>,

@@ -9,7 +9,9 @@ import type { ResolvedCharacter } from './resolveCharacter.ts';
 
 const BASE_ARMOR_CLASS = 10;
 
-/** The armor categories a character is trained in: all of the first class, what multiclassing gives for the rest, and what the options it picked grant. */
+/**
+ * All of the first class's, what multiclassing gives for the rest, and what picked options grant.
+ */
 export function trainedCategories({
   firstClass,
   classes,
@@ -28,7 +30,7 @@ export function trainedCategories({
   return new Set([...firstClass.definition.armorProficiencies, ...granted, ...fromOptions]);
 }
 
-/** Heavy armor takes no Dexterity at all, even a penalty. */
+/** Heavy armor takes no Dexterity, not even a penalty. */
 function dexterityBonus(armor: Armor, dexterity: number): number {
   if (armor.category === 'heavy') {
     return 0;
@@ -37,9 +39,8 @@ function dexterityBonus(armor: Armor, dexterity: number): number {
 }
 
 /**
- * The armor class: worn armor, or 10 plus Dexterity without it, or the unarmored defense of a
- * feature when it gives more; a shield adds to it if the character is trained with shields, and
- * features add to worn armor. What a homebrew item adds counts however the character is dressed.
+ * Armor, or 10 plus Dexterity, or a feature's unarmored defense when higher. Shields need training;
+ * feature bonuses may require worn armor; homebrew counts however dressed.
  */
 export function armorClass(
   resolved: ResolvedCharacter,

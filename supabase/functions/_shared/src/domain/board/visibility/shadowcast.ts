@@ -2,17 +2,16 @@
 import type { Cell } from '../edges.ts';
 import type { Opacity } from './opacity.ts';
 
-/** The column of the first tile of a row that its start slope reaches: the product rounded, ties up. */
+/** The product rounded, ties up. */
 const firstColumn = (depth: number, num: number, den: number): number =>
   Math.floor((2 * depth * num + den) / (2 * den));
 
-/** The column of the last tile of a row that its end slope reaches: the product rounded, ties down. */
+/** The product rounded, ties down. */
 const lastColumn = (depth: number, num: number, den: number): number =>
   Math.ceil((2 * depth * num - den) / (2 * den));
 
 /**
- * The eight octants: how far along x and y one tile across and one tile out lead (`across` is
- * the step along the row of a scan, `out` the step from one row to the next).
+ * `[acrossX, acrossY, outX, outY]`: a step along the row of a scan, and from one row to the next.
  */
 const OCTANTS: readonly (readonly [number, number, number, number])[] = [
   [1, 0, 0, -1],
@@ -26,11 +25,8 @@ const OCTANTS: readonly (readonly [number, number, number, number])[] = [
 ];
 
 /**
- * The cells that can be seen from the centre of `origin`, as 1s in an array by `y * width + x`
- * (the origin included), by symmetric shadowcasting (Albert Ford) on the finer grid of `Opacity`,
- * in eight octants each swept at slopes from 0 to 1. Slopes are exact fractions. A cell is seen
- * when the line between the two centres is clear of the walls, so if one cell sees another, the
- * other sees it back. The sweep stops `maxCells` cells out: nothing farther is needed.
+ * Symmetric shadowcasting (Albert Ford) on the grid of `Opacity`, with exact fraction slopes: if
+ * one cell sees another, it is seen back. 1s by `y * width + x`, origin included.
  */
 export function shadowcast(
   opacity: Opacity,
@@ -95,7 +91,6 @@ export function shadowcast(
   return seen;
 }
 
-/** The middle tile of each side of a cell, from its top left tile. */
 const SIDES = [
   { dx: 0, dy: -1 },
   { dx: 1, dy: 0 },
@@ -104,9 +99,8 @@ const SIDES = [
 ] as const;
 
 /**
- * A cell with a diagonal wall has an opaque centre, which the sweep never marks. It is seen when a
- * neighbour is, through the side they share: an opaque middle tile there (a wall, a closed door, the
- * frame of the map) shuts it. Needs a scale of 4 or more, or the diagonal itself covers the middle of a side.
+ * An opaque centre is never marked by the sweep: such a cell is seen when a neighbour is, through
+ * an open shared side. Needs a scale of 4 or more.
  */
 function revealCrossed(
   { scale, columns, pad, stride, opaque, crossed }: Opacity,

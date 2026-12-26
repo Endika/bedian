@@ -2,40 +2,30 @@ import { horizontalIndex, verticalIndex } from '../edges';
 import type { Edge, GridMap } from '../GridMap';
 import { propBoxesWhere } from '../props';
 
-/** Tiles along the side of a cell on the grid that sight is worked out on. */
 export const SIGHT_SCALE = 4;
 
 /**
- * The map on a finer grid of `scale` tiles to a cell side (an even number). Cell (x, y) is the
- * tile at its centre, `scale * x + scale / 2` by `scale * y + scale / 2`; the edge between two
- * cells is the line of `scale + 1` tiles that runs along it, ends included. A tile is opaque when
- * it is part of a sight-blocking edge, so a wall ends in a pillar of one tile, or of a diagonal wall
- * (a line of `scale + 1` tiles from corner to corner of its cell, ends included, so it is welded to the
- * pillars of the edges that meet it, and one tile wider so that the line has no gap at the vertex
- * where two of its tiles touch), or of a prop that blocks sight (every tile inside the rectangle of its
- * cells, its outline left open so that its sides can be seen), and the outer frame of the grid is always opaque. Around it lies a margin of opaque tiles wide enough that no sweep
- * can ever read beyond the array.
+ * A finer grid of `scale` (even) tiles per cell side: cell (x, y) is centred at tile `scale * x +
+ * scale / 2`, and the edge between two cells is a line of `scale + 1` tiles, ends included. A
+ * diagonal wall is welded to the pillars and two tiles thick, so it has no gap. A blocking prop
+ * leaves its outline open so its sides can be seen. The outer frame is opaque, inside a margin wide
+ * enough that no sweep reads past the array.
  */
 export type Opacity = {
   scale: number;
-  /** Tiles per row, the frame included: `scale * width + 1`. */
   columns: number;
-  /** Tile rows, the frame included: `scale * height + 1`. */
   rows: number;
-  /** Tiles of margin on every side. */
   pad: number;
-  /** Tiles per row of `opaque`, the margin included. */
   stride: number;
-  /** 1 where the tile blocks sight, by `(row + pad) * stride + column + pad`. */
+  /** 1 where sight is blocked, by `(row + pad) * stride + column + pad`. */
   opaque: Uint8Array;
-  /** The cells with a diagonal wall or a prop that blocks sight, as indices `y * width + x`: the centre of each is opaque, so sight reaches the cell only through a neighbour. */
+  /**
+   * Indices `y * width + x` of cells with a diagonal wall or blocking prop: their centre is opaque,
+   * so they are seen only through a neighbour.
+   */
   crossed: readonly number[];
 };
 
-/**
- * Walls, closed and locked doors and secret doors in any state block sight; windows and open doors
- * do not. Terrain never blocks sight, however impassable it is.
- */
 export const blocksSight = (edge: Edge): boolean =>
   edge.kind === 'wall' ||
   edge.kind === 'secretDoor' ||

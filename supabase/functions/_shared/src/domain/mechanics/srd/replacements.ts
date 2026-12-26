@@ -4,7 +4,6 @@ import { issue, type ValidationIssue } from '../../character/ValidationIssue.ts'
 import type { Feat } from '../../rules/RuleProfile.ts';
 import type { ResolvedCharacter } from './resolveCharacter.ts';
 
-/** The value held under the key, as a list of none or one. */
 const recorded = <V>(record: Readonly<Record<string, V>>, key: string): V[] =>
   Object.entries(record)
     .filter(([name]) => name === key)
@@ -13,13 +12,11 @@ const recorded = <V>(record: Readonly<Record<string, V>>, key: string): V[] =>
 const dropped = (was: readonly string[], now: readonly string[]): string[] =>
   was.filter((id) => !now.includes(id));
 
-/** What goes past the limit; null leaves it free. */
 const beyond = (ids: readonly string[], limit: number | null): ValidationIssue[] =>
   limit === null
     ? []
     : ids.slice(limit).map((id) => issue('replacement-limit-exceeded', id, limit));
 
-/** What a feat had its taker pick, as the ids of the spells and of the proficiencies. */
 const pickedIds = (choices: FeatChoices | null): string[] =>
   choices === null
     ? []
@@ -27,15 +24,14 @@ const pickedIds = (choices: FeatChoices | null): string[] =>
       ? [...choices.cantripIds, ...choices.spellIds]
       : [...choices.skillIds, ...choices.toolIds];
 
-/** What the feat lets be replaced at each level: some of its spells, and none of its proficiencies. */
+/** Some spells and no proficiencies. */
 const featLimit = ({ choices }: Feat): number =>
   choices !== null && choices.kind === 'spells' ? choices.replacements : 0;
 
 /**
- * Whether the character replaced no more than the rules let it when it gained a level in the
- * class: what it had and no longer has, apart from what is new. A class that is not the one that
- * gained the level replaces nothing when its rules limit it, and what the rules leave free is
- * not looked at. The spellbook only grows, and what the feats had it pick changes as they say.
+ * Counts what was had and is gone. A class other than the one levelled replaces nothing when
+ * limited; null limits are not checked. The spellbook only grows; feat picks change as the feat
+ * says.
  */
 export function replacementIssues(
   before: ResolvedCharacter,

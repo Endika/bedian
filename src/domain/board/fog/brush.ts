@@ -1,13 +1,12 @@
 import type { Cell } from '../edges';
 
-/** The most cells one fog request may name: a map is at most 60 by 60, so a whole one goes in two. */
+/** Per request: a map is at most 60 by 60, so a whole one goes in two. */
 export const MAX_FOG_CELLS = 1800;
 
-/** The widths of the game master's brush, in cells: it paints a square around the cell it is on. */
+/** Sides in cells of a square centred on the pointed cell. */
 export const BRUSH_SIZES = [1, 3, 5] as const;
 export type BrushSize = (typeof BRUSH_SIZES)[number];
 
-/** The cells of the map that a square brush of `size` cells covers when it is centred on `at`. */
 export function brushFootprint(at: Cell, size: BrushSize, width: number, height: number): Cell[] {
   const reach = (size - 1) / 2;
   const cells: Cell[] = [];
@@ -19,7 +18,7 @@ export function brushFootprint(at: Cell, size: BrushSize, width: number, height:
   return cells;
 }
 
-/** The cells on the straight line from one cell to another, both included, so that a fast drag leaves no gaps. */
+/** Both ends included, so that a fast drag leaves no gaps. */
 export function cellsBetween(from: Cell, to: Cell): Cell[] {
   const steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
   if (steps === 0) return [from];
@@ -29,7 +28,6 @@ export function cellsBetween(from: Cell, to: Cell): Cell[] {
   }));
 }
 
-/** The cells of `current` followed by those of `more` that it does not have yet. */
 export function addCells(current: readonly Cell[], more: readonly Cell[]): Cell[] {
   const known = new Set(current.map(({ x, y }) => `${x},${y}`));
   const added: Cell[] = [];
@@ -43,7 +41,6 @@ export function addCells(current: readonly Cell[], more: readonly Cell[]): Cell[
   return [...current, ...added];
 }
 
-/** The cells in lists of at most `MAX_FOG_CELLS`, which is what one request takes. */
 export function fogBatches(cells: readonly Cell[]): Cell[][] {
   return Array.from({ length: Math.ceil(cells.length / MAX_FOG_CELLS) }, (_, index) =>
     cells.slice(index * MAX_FOG_CELLS, (index + 1) * MAX_FOG_CELLS),

@@ -5,32 +5,27 @@ import { LIGHT_LEVELS, type LightLevel, lightLevels } from './lightLevels';
 import { buildOpacity, SIGHT_SCALE } from './opacity';
 import { shadowcast } from './shadowcast';
 
-/** A token that looks, with what its creature senses beyond sight (none when left out). */
+/** No `senses` means none beyond sight. */
 export type Viewer = { tokenId: string; senses?: Senses };
 
 /**
- * What the group sees, by `y * width + x` for the cells. `inSight` is whether any viewer has a
- * clear line to the cell, lit or not; `light` is the light on it, for drawing; `perceived` is the
- * best light that any viewer with the cell in sight makes out there, by the policy, and `dark`
- * when none does: a cell that is in sight but dark is not really seen.
+ * Cells by `y * width + x`. `inSight`: some viewer has a clear line, lit or not. `light`: for
+ * drawing. `perceived`: the best light a viewer in sight makes out; a cell in sight but `dark` is
+ * not really seen.
  */
 export type Visibility = {
   inSight: readonly boolean[];
   light: readonly LightLevel[];
   perceived: readonly LightLevel[];
-  /** The ids of the tokens the group makes out. */
   visibleTokens: ReadonlySet<string>;
 };
 
 const BLIND: Senses = { darkvisionFeet: 0 };
 
 /**
- * Line of sight and light for the viewers of a group, whose sight is pooled. Walls, closed and
- * locked doors and secret doors in any state block sight; windows and open doors do not, and
- * neither terrain nor other tokens do. A viewer that is not on the map sees nothing. A token is
- * visible when one of its cells is perceived, and a viewer's own token is always visible. A large
- * viewer looks from each of its cells. Without fog every cell is in sight and every token visible,
- * `perceived` is then the light as it is, and the light is still worked out.
+ * The group's sight is pooled; a large viewer looks from each of its cells; one not on the map sees
+ * nothing. A viewer's own token is always visible. Neither terrain nor tokens block sight. Without
+ * fog every cell is in sight and every token visible, and `perceived` is the light.
  */
 export function computeVisibility(
   map: GridMap,

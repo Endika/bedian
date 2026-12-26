@@ -36,7 +36,6 @@ type Kind = keyof ReturnType<typeof idsByKind>;
 
 export type ProfileIds = ReturnType<typeof profileIds>;
 
-/** Asks whether what an `owner` names is in the profile, and refuses the profile when it is not. */
 export function profileIds(profile: RuleProfile) {
   const known = idsByKind(profile);
   const all = (owner: string, kind: Kind, named: Iterable<string>): void => {

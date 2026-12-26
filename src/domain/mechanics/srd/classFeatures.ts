@@ -6,21 +6,21 @@ import { martialArtsDie } from './martialArts';
 import { resolveCharacter } from './resolveCharacter';
 import { UNARMED_STRIKE_ID } from './weaponAttacks';
 
-/** The level that first gives Action Surge, and the one that gives its second use. */
+/** Action Surge: first and second use. */
 const SURGE_LEVELS = [2, 17];
-/** The level of a rogue from which the bonus action dashes and disengages. */
+/** Rogue level from which the bonus action dashes and disengages. */
 const CUNNING_LEVEL = 2;
-/** The level of a barbarian from which it attacks recklessly. */
+/** Barbarian level from which it attacks recklessly. */
 const RECKLESS_LEVEL = 2;
-/** The level of a bard from which a short rest gives Bardic Inspiration back. */
+/** Bard level from which a short rest gives Bardic Inspiration back. */
 const FONT_LEVEL = 5;
 const INNATE_SORCERIES = 2;
-/** The strikes of a Flurry of Blows, and the level of a monk from which it has one more. */
+/** Flurry of Blows strikes; one more from the monk level below. */
 const FLURRY_BLOWS = 2;
 const HEIGHTENED_LEVEL = 10;
-/** The levels of a cleric that give a die to its Divine Spark: the first one gives the feature. */
+/** Cleric levels that add a Divine Spark die; the first gives the feature. */
 const SPARK_LEVELS = [2, 7, 13, 18];
-/** The hit points that Lay on Hands holds for each level of paladin, and the ones that curing a poison takes. */
+/** Lay on Hands pool per paladin level, and the cost of curing a poison. */
 const HANDS_PER_LEVEL = 5;
 const CURE_COST = 5;
 
@@ -32,10 +32,6 @@ const bonus = (id: ClassFeatureId, counter: FeatureCounter | null = null): Class
   counter,
 });
 
-/**
- * What the classes of a character let it do in its turn, and how often between rests. A feature that several classes
- * give is there once, with the most uses that any of them gives.
- */
 export function classFeatures(
   character: Character,
   profile: RuleProfile,
@@ -145,7 +141,7 @@ export function classFeatures(
   );
 }
 
-/** What the Divine Spark of a cleric rolls, its Wisdom included; none for whoever cannot channel it. */
+/** Wisdom included; undefined for whoever cannot channel it. */
 export function divineSpark(
   character: Character,
   profile: RuleProfile,
@@ -157,7 +153,7 @@ export function divineSpark(
   return dice === 0 ? undefined : plusDamage(`${dice}d8`, wisdomModifier);
 }
 
-/** What the tables of the classes of a character say in a column, added up; 0 when none of them has it. */
+/** Summed across classes; 0 when none has the column. */
 const inTables = (character: Character, profile: RuleProfile, columnId: string): number =>
   resolveCharacter(character, profile)
     .classes.flatMap(({ levels, definition }) =>
@@ -167,11 +163,11 @@ const inTables = (character: Character, profile: RuleProfile, columnId: string):
     )
     .reduce((sum, value) => sum + value, 0);
 
-/** What the rage of a barbarian adds to the damage of an attack made with Strength; 0 for whoever is none. */
+/** For attacks made with Strength. */
 export const rageDamage = (character: Character, profile: RuleProfile): number =>
   inTables(character, profile, 'rage-damage');
 
-/** The dice the Sneak Attack of a rogue adds, or none for whoever is none. */
+/** Undefined for a non-rogue. */
 export function sneakAttack(character: Character, profile: RuleProfile): string | undefined {
   const dice = inTables(character, profile, 'sneak-attack');
   return dice === 0 ? undefined : `${dice}d6`;

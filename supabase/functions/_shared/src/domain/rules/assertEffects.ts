@@ -16,14 +16,12 @@ function effectAbilities(effect: Effect): readonly AbilityId[] {
   return [];
 }
 
-/** A feature and what is chosen in it, as each may have effects of its own. */
 const sourcesOfFeature = ({ id, choices }: ClassFeature) => [
   { id },
   ...choices.filter((choice) => choice.kind === 'options').flatMap(({ options }) => options),
   ...choices.filter((choice) => choice.kind === 'feat').flatMap(({ alternatives }) => alternatives),
 ];
 
-/** The class of each feature, and of each option of a feature, that may have effects. */
 function classOfSource(classes: readonly CharacterClass[]): ReadonlyMap<string, CharacterClass> {
   return new Map(
     classes.flatMap((characterClass) =>
@@ -40,7 +38,7 @@ const sourcesOfSpecies = ({ traits, choices }: Species) => [
   ...choices.filter((choice) => choice.kind === 'lineage').flatMap(({ options }) => options),
 ];
 
-/** What only the features of a class can do: count its levels, or read a column of its table. */
+/** Only a class feature can count class levels or read a column of the class table. */
 function assertClassEffect(id: string, effect: Effect, owner: CharacterClass | undefined): void {
   if (owner === undefined && effect.kind === 'max-hp' && effect.scope === 'class') {
     throw new ProfileError(`effects of "${id}" count class levels but it is not a class feature`);
@@ -55,7 +53,6 @@ function assertClassEffect(id: string, effect: Effect, owner: CharacterClass | u
   }
 }
 
-/** Every effect belongs to a source of the profile, and only what its source can have. */
 export function assertEffects(profile: RuleProfile, ids: ProfileIds): void {
   const classes = classOfSource(profile.classes);
   const others = new Set(

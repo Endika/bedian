@@ -18,7 +18,6 @@ import { featuresOf, type ResolvedCharacter, resolveCharacter } from './resolveC
 import { spellLimits } from './spellRules.ts';
 import { masteryOffer } from './weaponMasteries.ts';
 
-/** The character a level in the class would make before any pick, which the spell limits are read from. */
 function afterLevel(character: Character, definition: CharacterClass, profile: RuleProfile) {
   const fixed = profile.levelAdvancement.fixedHitPoints[definition.id] as number;
   return {
@@ -104,7 +103,6 @@ function optionFor(
   };
 }
 
-/** Whether the character may take a level in the class: one it has, or a new one whose prerequisites it and its classes meet. */
 function canTake(
   resolved: ResolvedCharacter,
   scores: ReadonlyMap<AbilityId, number>,
@@ -118,10 +116,6 @@ function canTake(
   );
 }
 
-/**
- * What the character can pick for its next level, in each class it may take it in. Nothing when it
- * is at the maximum level of the profile or has not the XP of the next level.
- */
 export function srdLevelUpOptions(character: Character, profile: RuleProfile): LevelUpOptions {
   const resolved = resolveCharacter(character, profile);
   const { totalLevel } = resolved;

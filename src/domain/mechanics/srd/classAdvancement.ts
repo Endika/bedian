@@ -1,10 +1,5 @@
 import type { ClassLevels } from '../../character/Character';
 
-/**
- * The classes after taking a level in one: a class the character lacks joins at level 1, and the
- * hit points gained go after those of the levels before, which take the fixed value when the list
- * is shorter. The first class has no entry for its level 1.
- */
 export function advanceClass(
   classes: readonly ClassLevels[],
   classId: string,

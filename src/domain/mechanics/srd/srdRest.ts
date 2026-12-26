@@ -4,10 +4,16 @@ import type { ClassHitDie, LongRestKind, RestPolicy, Sleeper } from '../RestPoli
 /** SRD 5.2.1 "Long Rest": «Exhaustion Reduced … its level decreases by 1». */
 const EXHAUSTION_REMOVED = 1;
 
-/** SRD 5.2.1 "Stabilizing a Character": a Stable creature that isn't healed «regains 1 Hit Point after 1d4 hours». */
+/**
+ * SRD 5.2.1 "Stabilizing a Character": a Stable creature that isn't healed «regains 1 Hit Point
+ * after 1d4 hours».
+ */
 const STABLE_WAKES_WITH = 1;
 
-/** Only stone does not wear off in a night: the SRD ends the other conditions before that, or lets a rest end them. */
+/**
+ * Only petrification does not wear off in a night: the SRD ends the other conditions before that,
+ * or lets a rest end them.
+ */
 const OUTLASTS_A_NIGHT = 'petrified';
 
 const KINDS: Readonly<Record<VitalStatus, LongRestKind>> = {
@@ -19,9 +25,10 @@ const KINDS: Readonly<Record<VitalStatus, LongRestKind>> = {
 };
 
 /**
- * SRD 5.2.1 "Short Rest": «To start a Short Rest, you must have at least 1 Hit Point», and for each Hit Point Die
- * spent «roll the die and add your Constitution modifier to it. You regain Hit Points equal to the total (minimum of
- * 1 Hit Point)». "Multiclassing": dice of the same type pool together and those of different types are tracked apart.
+ * SRD 5.2.1 "Short Rest": «To start a Short Rest, you must have at least 1 Hit Point», and for each
+ * Hit Point Die spent «roll the die and add your Constitution modifier to it. You regain Hit Points
+ * equal to the total (minimum of 1 Hit Point)». "Multiclassing": dice of the same type pool
+ * together, different types apart.
  */
 const MINIMUM_HEALED = 1;
 
@@ -31,10 +38,10 @@ const leftOf = ({ hitDice, spentHitDice }: Sleeper): Record<string, number> =>
   );
 
 /**
- * SRD 5.2.1 long rest. To start one «you must have at least 1 Hit Point», so a creature that is dying or down
- * stops it and a dead one is not in it. A stable one has 0 and cannot rest: it only gets its 1 hit point back.
- * Whoever does rest «regains all lost Hit Points and all spent Hit Point Dice», loses its Temporary Hit Points,
- * which «last until they're depleted or you finish a Long Rest», and loses 1 level of exhaustion.
+ * SRD 5.2.1: to start one «you must have at least 1 Hit Point», so dying or down stops it and a
+ * dead one is not in it; a stable one only regains 1. Whoever rests «regains all lost Hit Points
+ * and all spent Hit Point Dice», loses Temporary Hit Points, which «last until they're depleted or
+ * you finish a Long Rest», and 1 level of exhaustion.
  */
 export const srdRest: RestPolicy = {
   longRestKind: (status) => KINDS[status],

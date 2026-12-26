@@ -3,8 +3,8 @@ import type { Currency } from '../rules/RuleProfile';
 export type Coins = Readonly<Record<string, number>>;
 
 /**
- * The coins left after paying an amount of a currency, or null when they are not enough. It pays with the coins of
- * that currency, then with smaller ones, and last it breaks a larger one, whose change comes in the largest coins.
+ * Null when not enough. Pays with that currency, then smaller ones, and last breaks a larger one,
+ * giving change in the largest coins.
  */
 export function paid(
   coins: Coins,
@@ -17,7 +17,6 @@ export function paid(
   if (own === undefined) return null;
   const left: Record<string, number> = { ...coins };
   let owed = amount * own.valueInBase;
-  // Once the smaller ones are gone, going up from the bottom only finds the larger ones.
   for (const { id, valueInBase } of [own, ...byValue.slice(0, at).reverse(), ...byValue]) {
     const held = left[id] ?? 0;
     const used = Math.min(held, Math.ceil(owed / valueInBase));

@@ -33,8 +33,8 @@ const TARGET_EXPOSED = [
 const TARGET_HELPLESS = ['paralyzed', 'unconscious'];
 const AUTO_FAILED_SAVES = ['paralyzed', 'stunned', 'unconscious', 'petrified'];
 /**
- * What a fight does to a creature that is on its feet: the SRD measures nearly all of it in rounds. Poison, petrification,
- * unconsciousness and invisibility outlast the last blow.
+ * What ends with a fight: the SRD measures nearly all of it in rounds. Poison, petrification,
+ * unconsciousness and invisibility outlast it.
  */
 const FIGHT_CONDITIONS = [
   RAGING,
@@ -54,11 +54,11 @@ const AUTO_FAILED_ABILITIES: readonly AbilityId[] = ['str', 'dex'];
 const has = (state: CombatState, ids: readonly string[]): boolean =>
   ids.some((id) => state.conditions.includes(id));
 
-/** Dodging is lost while the creature cannot act or cannot move. */
+/** Dodging is lost while the creature cannot act or move. */
 const dodges = (state: CombatState): boolean =>
   state.dodging && !has(state, [...CANNOT_ACT, ...HOLDS_STILL]);
 
-/** Any advantage and any disadvantage cancel each other, however many there are of each. */
+/** Any advantage and any disadvantage cancel out, however many of each. */
 const modeOf = (advantage: boolean, disadvantage: boolean): AttackMode['mode'] => {
   if (advantage === disadvantage) return 'normal';
   return advantage ? 'advantage' : 'disadvantage';
@@ -75,10 +75,9 @@ const settle = (vital: Vital, status: Vital['status']): Vital => ({
 });
 
 /**
- * SRD 5.2.1 combat. Initiative ties go to the higher modifier, then to the party over the foes, then
- * to the number the caller drew. Exhaustion costs 5 feet of speed and 2 on every d20 roll per level.
- * Damage first spends the temporary hit points; a character that drops to 0 is dying, and one that is
- * hit at 0 fails a death save, two on a critical hit. Damage left over that reaches the maximum kills.
+ * SRD 5.2.1. Initiative ties: higher modifier, then the party, then `tiebreak`. Exhaustion costs 5
+ * feet and 2 per d20 roll per level. A character at 0 is dying; a hit there fails a death save, two
+ * on a critical; leftover damage reaching the maximum kills.
  */
 export const srdCombat: CombatPolicy = {
   fightConditions: FIGHT_CONDITIONS,

@@ -6,10 +6,8 @@ import { openGroundOf } from '../board/openGround.ts';
 import type { AmbientScript } from './AmbientScript.ts';
 import { isTownspersonId, type Town, type Townsperson } from './Town.ts';
 
-/** How far, in cells, somebody who strolls goes from where they were put. */
 const STROLL_RADIUS = 4;
 
-/** What somebody of a place does on a board, as any other background character: they are called by their trade, and greet the party. */
 export const scriptOf = ({
   id,
   name,
@@ -28,11 +26,9 @@ export const scriptOf = ({
   reaction: 'greet',
 });
 
-/** Whether somebody of a place stands on the board, whose script the library does not have. */
 export const hasTownsfolk = (tokens: readonly { ambientScript: string | null }[]): boolean =>
   tokens.some(({ ambientScript }) => isTownspersonId(ambientScript));
 
-/** The people in groups, each with those they talk to, in the order they were written. */
 function circles({ people, talks }: Town): Townsperson[][] {
   const groups: Townsperson[][] = [];
   const left = new Set(people.map(({ id }) => id));
@@ -54,8 +50,8 @@ function circles({ people, talks }: Town): Townsperson[][] {
 const apart = (a: Cell, b: Cell): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 /**
- * Where the people of a place stand on its map when the board is made: spread over the open ground, those who talk to
- * each other together, with a cell between them while there is room. Who does not fit is left out.
+ * Those who talk to each other stand together, a cell apart while there is room. Who does not fit
+ * is left out.
  */
 export function placeTown(map: GridMap, town: Town): { person: Townsperson; at: Cell }[] {
   const ground = openGroundOf(map);

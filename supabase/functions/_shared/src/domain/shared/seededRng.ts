@@ -3,7 +3,7 @@ import { assertRngRange, type Rng } from './Rng.ts';
 
 const UINT32 = 2 ** 32;
 
-/** A deterministic generator (mulberry32): the same seed always gives the same dice, for tests and replays. */
+/** mulberry32: deterministic, for tests and replays. */
 export function seededRng(seed: number): Rng {
   let state = seed >>> 0;
   const next = (): number => {

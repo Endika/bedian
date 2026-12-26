@@ -5,17 +5,19 @@ import { EXHAUSTION_ROLL_PENALTY } from './srdCombat';
 /** SRD 5.2.1 "Exhaustion": «You die if your Exhaustion level is 6». */
 const FATAL_EXHAUSTION = 6;
 
-/** SRD 5.2.1 "Malnutrition": «A creature that eats nothing for 5 days automatically gains 1 Exhaustion level». */
+/**
+ * SRD 5.2.1 "Malnutrition": «A creature that eats nothing for 5 days automatically gains 1
+ * Exhaustion level».
+ */
 const STARVING_DAY = 5;
 
 /** SRD 5.2.1 "Malnutrition": «must succeed on a DC 10 Constitution saving throw». */
 const MALNUTRITION_SAVE: NeedSave = { abilityId: 'con', dc: 10 };
 
-/** The difficulty of the save of the first night in a row without a long rest, and what each further night adds. */
+/** For the first night in a row without a long rest, and what each further one adds. */
 const SLEEPLESS_DC = 10;
 const SLEEPLESS_DC_STEP = 5;
 
-/** The levels a day of hunger and thirst adds, and whether the days without food are one more. */
 function levelsOf(
   state: NeedState,
   intake: Intake,
@@ -29,11 +31,12 @@ function levelsOf(
 }
 
 /**
- * SRD 5.2.1 hunger and thirst, for a Small or Medium creature, which needs «1 gallon» of water a day: «A Waterskin
- * holds up to 4 pints», so two a day. A ration is a day of food. «A creature that drinks less than half the
- * required water for a day gains 1 Exhaustion level at the day's end»; «A creature that eats but consumes less
- * than half the required food for a day must succeed on a DC 10 Constitution saving throw or gain 1 Exhaustion
- * level»; exhaustion from either «can't be removed until the creature» takes the full amount of a day.
+ * SRD 5.2.1 for a Small or Medium creature, «1 gallon» of water a day: «A Waterskin holds up to 4
+ * pints», so two. A ration is a day of food. «A creature that drinks less than half the required
+ * water for a day gains 1 Exhaustion level at the day's end»; «A creature that eats but consumes
+ * less than half the required food for a day must succeed on a DC 10 Constitution saving throw or
+ * gain 1 Exhaustion level»; exhaustion from either «can't be removed until the creature» takes the
+ * full amount of a day.
  */
 const rules: NeedsRules = {
   portionsPerDay: 1,

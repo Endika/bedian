@@ -2,24 +2,20 @@
 import type { TokenSide } from '../board/GridMap.ts';
 import type { FeatureLeft } from '../character/ClassFeatures.ts';
 
-/** What a creature has left of its turn, in feet. */
 export type TurnResources = {
   movementFeet: number;
   movementLeftFeet: number;
-  /** Whether the action, the bonus action and the reaction are still free. */
   action: boolean;
   bonus: boolean;
   reaction: boolean;
-  /** Whether its player keeps the reaction for something else, so that it makes no opportunity attack. */
   holdReaction?: boolean;
-  /** The creatures the person sees that would attack this one if it walked out of their reach, and how far each reaches. */
+  /** Creatures the person sees that would attack this one if it walked out of their reach. */
   threats?: { tokenId: string; reachFeet: number }[];
   attacksLeft: number;
-  /** What its classes let it do in its turn, with the uses it has left. */
   features?: readonly FeatureLeft[];
 };
 
-/** One slot of the order as a reader is told it: `name` is null for a slot it does not see. */
+/** `name` is null for a slot the reader does not see. */
 export type BriefSlot = {
   position: number;
   name: string | null;
@@ -48,10 +44,8 @@ export type BriefSave = {
   halfOnSuccess: boolean;
 };
 
-/** A creature the one in turn can see, and how far it is. */
 export type BriefSight = { tokenId: string; name: string; feet: number };
 
-/** A creature of the slot in turn: what its reader may know of it. */
 export type BriefCreature = {
   tokenId: string;
   name: string;
@@ -60,17 +54,16 @@ export type BriefCreature = {
   armorClass: number | null;
   conditions: readonly string[];
   resources: TurnResources | null;
-  /** What its Divine Spark rolls, for a cleric that has it. */
+  /** What a cleric's Divine Spark rolls. */
   divineSpark?: string;
   attacks: readonly BriefAttack[];
   saves: readonly BriefSave[];
   sees: readonly BriefSight[];
 };
 
-/** The combat of a table as the model of one reader reads it; the server writes it for that reader and no other. */
+/** Written by the server for one reader and no other. */
 export type CombatBrief = {
   round: number;
   slots: readonly BriefSlot[];
-  /** The creatures of the slot in turn that the reader may act with or know of. */
   creatures: readonly BriefCreature[];
 };

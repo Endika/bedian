@@ -1,7 +1,6 @@
 import type { Cell } from './edges';
 import type { GridMap, MapToken } from './GridMap';
 
-/** Whether a square of `size` cells with its top left cell at `at` lies wholly inside the map. */
 export const fitsAt = (map: GridMap, size: number, at: Cell): boolean =>
   Number.isInteger(at.x) &&
   Number.isInteger(at.y) &&
@@ -10,7 +9,6 @@ export const fitsAt = (map: GridMap, size: number, at: Cell): boolean =>
   at.x + size <= map.width &&
   at.y + size <= map.height;
 
-/** Every cell a token covers, row by row. */
 export function footprintCells(token: Pick<MapToken, 'x' | 'y' | 'size'>): Cell[] {
   const cells: Cell[] = [];
   for (let y = token.y; y < token.y + token.size; y++) {
@@ -21,11 +19,7 @@ export function footprintCells(token: Pick<MapToken, 'x' | 'y' | 'size'>): Cell[
 
 export type PlaceRefusal = 'out_of_bounds' | 'occupied';
 
-/**
- * Why a token of `size` cannot stand with its top left cell on `at`, or null when it can: it does not
- * lie wholly inside the map, or it would cover a cell of another token. The ground is not judged:
- * whoever places a token may put it on any terrain.
- */
+/** The ground is not judged: a token may be placed on any terrain. */
 export function refusalToPlace(
   map: GridMap,
   others: readonly Pick<MapToken, 'x' | 'y' | 'size'>[],
