@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.325.1](https://github.com/Endika/bedian/compare/v0.325.0...v0.325.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* let foes that come into sight join the combat ([362bf1c](https://github.com/Endika/bedian/commit/362bf1c874389bf3b8fc9decc7ec9c739e0acbb0))
+* open the combat before a spell that harms ([19c1ea6](https://github.com/Endika/bedian/commit/19c1ea6fab0c7106f4f320d08b55fe9b2cfe04f2))
+
 ## [0.325.0](https://github.com/Endika/bedian/compare/v0.324.0...v0.325.0) (2026-12-26)
 
 
