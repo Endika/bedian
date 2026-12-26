@@ -79,7 +79,11 @@ export const PARTY_TOOLS: readonly GmTool[] = [
     args: {
       tokenId: id('The creature that keeps up the spell'),
       name: text('The name of the spell, in the language of the table', MAX_EFFECT_NAME),
-      when: oneOf(['start', 'end'], 'Whether it acts as a turn begins or as it ends', true),
+      when: oneOf(
+        ['start', 'end'],
+        'Whether its rules make it act as a turn begins or as it ends. In the rules of this table, whatever you remember of others, nearly every area acts as it ends (spirit-guardians, moonbeam, wall-of-fire, cloudkill); web, sleet-storm, stinking-cloud, conjure-elemental and ensnaring-strike act as it begins',
+        true,
+      ),
       abilityId: oneOf(ABILITIES, 'The ability of the save; leave it out when there is no save'),
       dc: integer('The difficulty class of the save', 0, 100, false),
       damage: text('The damage dice, such as 5d8, at the level it was cast', MAX_DICE_TEXT, false),
